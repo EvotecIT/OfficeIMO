@@ -38,6 +38,9 @@ public sealed class EmailStoreNativeDirectoryExportOptions {
 
     /// <summary>Destination native directory format.</summary>
     public EmailStoreNativeDirectoryFormat Format { get; }
+
+    /// <summary>Skips items listed under search folders, which only reference messages stored elsewhere.</summary>
+    internal bool SkipSearchFolders { get; set; }
     /// <summary>Optional source folder identifier.</summary>
     public string? FolderId { get; }
     /// <summary>Whether descendant source folders are included.</summary>

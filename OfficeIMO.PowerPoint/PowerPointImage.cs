@@ -1,40 +1,20 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml.Office2019.Drawing.SVG;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
-using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents an image placed on a slide.
     /// </summary>
     public partial class PowerPointImage : PowerPointShape {
-        private readonly SlidePart? _initialSlidePart;
-        private SlidePart? _slidePart => Element.Ancestors<Slide>().FirstOrDefault()?.SlidePart ?? _initialSlidePart;
-        private readonly OpenXmlPartContainer? _initialOwnerPart;
-        private OpenXmlPartContainer _ownerPart => _initialOwnerPart is null or DocumentFormat.OpenXml.Packaging.SlidePart ? (_slidePart ?? RelationshipOwnerPart)! : _initialOwnerPart;
-
         internal PowerPointImage(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
         }
 
         internal PowerPointImage(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) : base(part, tree, node) {
         }
 
-        internal PowerPointImage(Picture picture, SlidePart slidePart) : this(picture, slidePart, slidePart) {
+        internal PowerPointImage(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
         }
-
-        internal PowerPointImage(Picture picture, OpenXmlPartContainer ownerPart) : this(picture, null, ownerPart) {
-        }
-
-        private PowerPointImage(Picture picture, SlidePart? slidePart, OpenXmlPartContainer ownerPart) : base(picture, ownerPart) {
-            _initialSlidePart = slidePart;
-            _initialOwnerPart = ownerPart ?? throw new ArgumentNullException(nameof(ownerPart));
-        }
-
-        internal SlidePart SlidePart => _slidePart ?? throw new InvalidOperationException("This picture is not owned by a slide part.");
-
-        private Picture Picture => (Picture)Element;
 
         /// <summary>
         ///     Gets the MIME content type of the underlying image.
@@ -47,8 +27,12 @@ namespace OfficeIMO.PowerPoint {
         public string? MimeType => ContentType;
 
         internal Uri? ClickHyperlink {
-            get => PowerPointHyperlinkResolver.Resolve(_ownerPart, _slidePart ?? OwnerSlide?.SlidePart,
-                Picture.NonVisualPictureProperties?.NonVisualDrawingProperties?.GetFirstChild<A.HyperlinkOnClick>());
+            get {
+                const int presentation = OfficeXmlNamespaces.PresentationML;
+                OfficeXmlNode hyperlink = XmlElement.Child(presentation, "nvPicPr").Child(presentation, "cNvPr")
+                    .Child(Drawing, "hlinkClick");
+                return PowerPointHyperlinkResolver.Resolve(OwnerPartRef, SlidePartRef, hyperlink);
+            }
         }
 
         /// <summary>
@@ -65,61 +49,42 @@ namespace OfficeIMO.PowerPoint {
                 return;
             }
 
-            PartTypeInfo partTypeInfo = type.ToPartTypeInfo();
-            SlidePart slidePart = SlidePart;
-
-            Picture picture = (Picture)Element;
-            A.Blip blip = picture.BlipFill?.Blip ?? throw new InvalidOperationException("Picture has no image");
-            string? previousRelationshipId = blip.Embed?.Value;
-
-            string imageExtension = PowerPointPartFactory.GetImageExtension(type);
-            string imagePartUri = PowerPointPartFactory.GetIndexedPartUri(
-                slidePart.OpenXmlPackage,
-                "ppt/media",
-                "image",
-                imageExtension,
-                allowBaseWithoutIndex: false);
-            ImagePart imagePart = PowerPointPartFactory.CreatePart<ImagePart>(
-                slidePart,
-                partTypeInfo.ContentType,
-                imagePartUri);
-            if (newImage.CanSeek) {
-                newImage.Position = 0;
+            PowerPointPartRef part = OwnerPartRef;
+            if (part.Kind != PowerPointPartKind.Slide) {
+                throw new InvalidOperationException("This picture is not owned by a slide part.");
             }
-            imagePart.FeedData(newImage);
-            string relId = slidePart.GetIdOfPart(imagePart);
-            blip.Embed = relId;
-            string[] replacedVectorIds = RemoveVectorSources(blip);
+            if (ImageBlip.IsNone) throw new InvalidOperationException("Picture has no image");
 
-            foreach (string relationshipId in replacedVectorIds.Prepend(previousRelationshipId).OfType<string>().Distinct(StringComparer.Ordinal)) {
-                if (IsRelationshipReferenced(relationshipId)) continue;
-                try {
-                    OpenXmlPart? oldPart = slidePart.GetPartById(relationshipId);
-                    if (oldPart != null) {
-                        slidePart.DeletePart(oldPart);
-                    }
-                } catch (ArgumentOutOfRangeException) {
-                    // The previous relationship may already be absent on damaged input.
-                }
+            string id = PowerPointSlide.AddImagePayload(part, newImage, type, PowerPointImageContentTypes.GetExtension(type), rootedTarget: true);
+            OfficeXmlNode blip = ImageBlip;
+            var replaced = new HashSet<string>(StringComparer.Ordinal);
+            if (blip.Attribute(OfficeXmlNamespaces.Relationships, "embed") is { Length: > 0 } previous) replaced.Add(previous);
+            blip.SetAttribute(OfficeXmlNamespaces.Relationships, "embed", id);
+            RemoveVectorSources(blip, replaced);
+            part.MarkEdited();
+            foreach (string oldId in replaced) part.RemoveRelationshipIfUnused(oldId, part);
+        }
+
+        private static void RemoveVectorSources(OfficeXmlNode blip, ISet<string> replaced) {
+            OfficeXmlNode extensions = blip.Child(Drawing, "extLst");
+            if (extensions.IsNone) return;
+            foreach (OfficeXmlNode extension in extensions.Children(Drawing, "ext").ToList()) {
+                OfficeXmlNode vector = extension.Child(SvgBlipNamespace, "svgBlip");
+                if (vector.IsNone) continue;
+                if (vector.Attribute(OfficeXmlNamespaces.Relationships, "embed") is { Length: > 0 } id) replaced.Add(id);
+                RemovePictureChild(extension);
+            }
+            bool empty = extensions.Tree is { } tree
+                ? extensions.FirstChild.IsNone && !tree.HasTrailingMarkup(extensions.Node)
+                : extensions.ChildNodes().Count == 0;
+            if (empty) {
+                RemovePictureChild(extensions);
             }
         }
 
-        /// <summary>
-        ///     An SVG source in the blip extension list is drawn in place of the embedded raster, so it would keep
-        ///     showing the old image after a replacement.
-        /// </summary>
-        private static string[] RemoveVectorSources(A.Blip blip) {
-            A.BlipExtensionList? extensions = blip.GetFirstChild<A.BlipExtensionList>();
-            if (extensions == null) return Array.Empty<string>();
-            var removed = new List<string>();
-            foreach (A.BlipExtension extension in extensions.Elements<A.BlipExtension>().ToArray()) {
-                SVGBlip? vector = extension.GetFirstChild<SVGBlip>();
-                if (vector == null) continue;
-                if (vector.Embed?.Value is string relationshipId) removed.Add(relationshipId);
-                extension.Remove();
-            }
-            if (!extensions.HasChildren) extensions.Remove();
-            return removed.ToArray();
+        private static void RemovePictureChild(OfficeXmlNode child) {
+            if (child.Tree is { } tree) tree.RemoveKeepingAdjacentMarkup(child.Node);
+            else child.Remove();
         }
 
         /// <summary>
@@ -284,28 +249,33 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private void SetSourceRectangle(int? left, int? top, int? right, int? bottom) {
-            A.SourceRectangle? rect = Picture.BlipFill?.SourceRectangle;
-
+            OfficeXmlNode fill = PictureBlipFill;
+            OfficeXmlNode rect = fill.Child(Drawing, "srcRect");
             if (left == null && top == null && right == null && bottom == null) {
-                rect?.Remove();
+                if (rect.IsNone) return;
+                RemovePictureChild(rect);
+                OwnerPartRef.MarkEdited();
                 return;
             }
 
-            if (Picture.BlipFill == null) {
-                Picture.BlipFill = new BlipFill();
+            if (fill.IsNone) {
+                const int presentation = OfficeXmlNamespaces.PresentationML;
+                OfficeXmlNode picture = XmlElement;
+                fill = picture.InsertBefore(picture.CreateElement(presentation, "blipFill"),
+                    picture.Child(presentation, "spPr"));
             }
-
-            rect ??= new A.SourceRectangle();
-            rect.Left = left;
-            rect.Top = top;
-            rect.Right = right;
-            rect.Bottom = bottom;
-            Picture.BlipFill.SourceRectangle = rect;
+            bool add = rect.IsNone;
+            if (add) rect = fill.CreateElement(Drawing, "srcRect");
+            rect.SetInt32Attribute("l", left);
+            rect.SetInt32Attribute("t", top);
+            rect.SetInt32Attribute("r", right);
+            rect.SetInt32Attribute("b", bottom);
+            if (add) {
+                OfficeXmlNode blip = fill.Child(Drawing, "blip");
+                fill.InsertBefore(rect, blip.Exists ? blip.NextSibling : fill.FirstChild);
+            }
+            OwnerPartRef.MarkEdited();
         }
 
-        private bool IsRelationshipReferenced(string relationshipId) {
-            return SlideRoot.Descendants().Any(element => element is A.Blip { } blip && blip.Embed?.Value == relationshipId
-                || element is SVGBlip { } vector && vector.Embed?.Value == relationshipId);
-        }
     }
 }

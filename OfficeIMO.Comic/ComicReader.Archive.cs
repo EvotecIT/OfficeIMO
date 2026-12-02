@@ -16,13 +16,13 @@ public static partial class ComicReader {
         options.IncludeFile = path => SelectArchiveMember(path, omitted, reportHiddenMembers);
         (ArchiveFormat container, IReadOnlyList<ArchiveEntryData> entries) = IsCbt(sourceName)
             ? (ArchiveFormat.Tar, ArchiveReader.ReadTar(source, options, rejectLinks: true, token))
-            : IsCbr(sourceName) ? ArchiveReader.ReadZipSevenZipOrRar5(source, options, token)
+            : IsCbr(sourceName) ? ArchiveReader.ReadZipSevenZipOrRar(source, options, token)
             : IsSevenZip(sourceName) ? (ArchiveFormat.SevenZip, ArchiveReader.ReadSevenZip(source, options, token))
             : (ArchiveFormat.Zip, ArchiveReader.ReadZip(source, options, token));
         string format = container switch {
             ArchiveFormat.Tar => "CBT",
             ArchiveFormat.SevenZip => "CB7",
-            ArchiveFormat.Rar5 => "CBR",
+            ArchiveFormat.Rar5 or ArchiveFormat.RarLegacy => "CBR",
             _ => "CBZ"
         };
         ReportOmittedMembers(format, omitted, diagnostics);

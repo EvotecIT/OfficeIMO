@@ -2,33 +2,40 @@ using System.Xml;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         private const string ClassicCommentContentType = "application/vnd.openxmlformats-officedocument.presentationml.comments+xml";
         private const string ClassicAuthorContentType = "application/vnd.openxmlformats-officedocument.presentationml.commentAuthors+xml";
         private HashSet<OfficeXmlTree>? _validatedClassicCommentParts;
+        private Dictionary<OfficeXmlNode, DateTime>? _nonUtcClassicCommentDates;
+        private Dictionary<OfficeXmlNode, string>? _classicCommentTextWithCarriageReturns;
         private Dictionary<OfficeXmlTree, (int Version, IReadOnlyList<OfficeOpcRelationship> Links, bool XmlValidated)>? _classicCommentMutationLinks;
 
         private void ResetClassicCommentAddValidation() {
             _validatedClassicCommentParts = null;
             _classicCommentMutationLinks = null;
             _classicCommentGraph = null;
+            _validatedClassicCommentSlideXml = null;
+            _validatedClassicCommentSlideTrees = null;
         }
 
         private OfficeOpcEditablePackage? GetEditableClassicCommentPackage(PowerPointSlide slide) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(slide);
-            if (EditablePackage is not { } package || !CanReadClassicCommentsInPackage(package)) return null;
+            if (EditablePackage is not { } package) return null;
             if (slide.OwnerDocument != this || slide.RemovedFromPackage) {
                 throw new ArgumentException("The slide does not belong to this presentation.", nameof(slide));
             }
-            return slide.PackagePartName is { } part && GetPackageSlideEntry(part) != null ? package : null;
+            if (slide.PackagePartName is not { } part) return null;
+            if (package.PartExists(part) && !string.Equals(package.GetContentType(part), SlideContentType, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("The presentation slide list contains an invalid slide reference.");
+            return CanReadClassicCommentsInPackage(package) && GetPackageSlideEntry(part) != null ? package : null;
         }
 
         private PowerPointClassicComment? TryAddPackageClassicComment(OfficeOpcEditablePackage package, PowerPointSlide slide,
             PowerPointCommentAuthor author, string text, long x, long y, DateTime? created) {
-            if (created is { Kind: not DateTimeKind.Utc } || text.IndexOf('\r') >= 0) return null;
             string main;
             string slideName = slide.PackagePartName!;
             string? authorsPart;
@@ -36,6 +43,7 @@ namespace OfficeIMO.PowerPoint {
             string? newCommentsRelId = null;
             string? newAuthorsRelId = null;
             string? newCommentTarget = null;
+            int? initialCommentPartCount = null;
             bool foundSlide = false;
             OfficeXmlNode authors, comments = default, matching;
             uint authorId;
@@ -53,7 +61,7 @@ namespace OfficeIMO.PowerPoint {
                 foreach ((_, _, string part) in slides.Entries) {
                     if (!TryReadClassicCommentMutationPart(package, part, ClassicCommentsRelationship, "cmLst",
                         out var links, out string? entryPart, out OfficeXmlNode entries)) return null;
-                    if (entryPart != null) linkedParts.Add(entryPart);
+                    if (entryPart != null) linkedParts.Add(PartIdentity(entryPart));
                     if (PartIdentity(part).Equals(PartIdentity(slideName), StringComparison.OrdinalIgnoreCase)) {
                         foundSlide = true;
                         targetLinks = links;
@@ -61,15 +69,22 @@ namespace OfficeIMO.PowerPoint {
                         comments = entries;
                     }
                     foreach (OfficeXmlNode entry in entries.Children(ClassicCommentNamespace, "cm")) {
-                        if (!HasTransitionalClassicCommentName(entry)) return null;
+                        if (!IsClassicCommentMarkup(entry)) return null;
                         if (ReadClassicUnsigned(entry, "authorId") == authorId && ReadClassicUnsigned(entry, "idx") is { } index) {
                             usedIndexes.Add(index);
                         }
                     }
                 }
                 if (!foundSlide || targetLinks == null ||
-                    package.CountParts(ClassicAuthorContentType, includeDeleted: false) != (authorsPart == null ? 0 : 1) ||
-                    package.CountParts(ClassicCommentContentType, includeDeleted: false) != linkedParts.Count) return null;
+                    package.CountParts(ClassicAuthorContentType, includeDeleted: false) != (authorsPart == null ? 0 : 1)) return null;
+                int storedCommentParts = package.CountParts(ClassicCommentContentType, includeDeleted: false);
+                if (storedCommentParts != linkedParts.Count) {
+                    using var graph = LegacyPptPackageView.Inspect(this);
+                    // Unreachable parts keep their bytes and names without advancing the comment part sequence.
+                    if (graph.PresentationParts.Any(part => part.Definition.Markup && part.RelationshipType == ClassicCommentsRelationship &&
+                        !linkedParts.Contains(PartIdentity(part.View.Name)))) return null;
+                    initialCommentPartCount = package.CountParts(ClassicCommentContentType) - storedCommentParts + linkedParts.Count;
+                }
                 if (authorsPart == null) newAuthorsRelId = ReservePackageMutationRelationshipId(mainLinks!);
                 if (commentPart == null) {
                     newCommentsRelId = ReservePackageMutationRelationshipId(targetLinks);
@@ -89,7 +104,7 @@ namespace OfficeIMO.PowerPoint {
             }
             if (newCommentsRelId != null) {
                 string target = newCommentTarget!;
-                commentPart = NextPartName(package, ClassicCommentContentType, target.Substring(0, target.Length - 4), ".xml");
+                commentPart = NextPartName(package, ClassicCommentContentType, target.Substring(0, target.Length - 4), ".xml", initialCommentPartCount);
             }
 
             if (newAuthorsRelId != null) {
@@ -103,24 +118,52 @@ namespace OfficeIMO.PowerPoint {
                     ClassicCommentsRelationship, "cmLst", newCommentsRelId);
             }
 
-            OfficeXmlNode comment = comments.CreateElement(ClassicCommentNamespace, "cm");
+            OfficeXmlNode comment = CreateClassicCommentElement(comments, "cm");
             comment.SetUInt32Attribute("authorId", authorId);
-            comment.SetAttribute("dt", XmlConvert.ToString(created ?? DateTime.UtcNow, XmlDateTimeSerializationMode.Utc));
+            SetClassicCommentCreated(comment, created ?? DateTime.UtcNow);
             comment.SetUInt32Attribute("idx", indexes.Next);
-            OfficeXmlNode position = comment.CreateElement(ClassicCommentNamespace, "pos");
+            OfficeXmlNode position = CreateClassicCommentElement(comment, "pos");
             position.SetInt64Attribute("x", x);
             position.SetInt64Attribute("y", y);
             comment.Append(position);
-            OfficeXmlNode content = comment.CreateElement(ClassicCommentNamespace, "text");
-            content.SetInnerText(text);
+            OfficeXmlNode content = CreateClassicCommentElement(comment, "text");
+            SetClassicCommentText(comment, content, text);
             comment.Append(content);
-            comments.Append(comment);
+            comments.InsertBefore(comment, comments.Child(ClassicCommentNamespace, "extLst"));
 
             if (newAuthorsRelId != null || newCommentsRelId != null) InvalidatePackageRelationships();
             MarkPackageEdited();
-            var binding = new PowerPointClassicCommentListBinding(this, slide, commentPart!, new[] { comment });
-            return new PowerPointClassicComment(this, slide, binding, 0);
+            return new PowerPointClassicComment(this, slide, commentPart!, comment);
         }
+
+        internal DateTime? ReadClassicCommentCreated(OfficeXmlNode comment) {
+            if (_nonUtcClassicCommentDates?.TryGetValue(comment, out DateTime assigned) == true) return assigned;
+            string? text = comment.Attribute("dt");
+            if (text == string.Empty) throw new InvalidOperationException("The classic comment's creation timestamp has no value.");
+            return text == null ? null : XmlConvert.ToDateTime(text, XmlDateTimeSerializationMode.Utc);
+        }
+
+        internal void SetClassicCommentCreated(OfficeXmlNode comment, DateTime value) {
+            comment.SetAttribute("dt", XmlConvert.ToString(value, XmlDateTimeSerializationMode.Utc));
+            if (value.Kind != DateTimeKind.Utc) {
+                (_nonUtcClassicCommentDates ??= new Dictionary<OfficeXmlNode, DateTime>())[comment] = value;
+            } else {
+                _nonUtcClassicCommentDates?.Remove(comment);
+            }
+        }
+
+        internal void SetClassicCommentText(OfficeXmlNode comment, OfficeXmlNode element, string text) {
+            if (text.IndexOf('\r') < 0) {
+                _classicCommentTextWithCarriageReturns?.Remove(comment);
+                element.SetInnerText(text);
+                return;
+            }
+            (_classicCommentTextWithCarriageReturns ??= new Dictionary<OfficeXmlNode, string>())[comment] = text;
+            element.SetInnerText(text.Replace("\r\n", "\n").Replace('\r', '\n'));
+        }
+
+        internal string? AssignedClassicCommentText(OfficeXmlNode comment) =>
+            _classicCommentTextWithCarriageReturns?.TryGetValue(comment, out string? text) == true ? text : null;
 
         private static bool TryFindClassicCommentAuthor(OfficeXmlNode authors, PowerPointCommentAuthor identity,
             out OfficeXmlNode matching, out uint authorId) {
@@ -128,7 +171,7 @@ namespace OfficeIMO.PowerPoint {
             authorId = 0U;
             var usedIds = new HashSet<uint>();
             foreach (OfficeXmlNode entry in authors.Children(ClassicCommentNamespace, "cmAuthor")) {
-                if (!HasTransitionalClassicCommentName(entry)) return false;
+                if (!IsClassicCommentMarkup(entry)) return false;
                 uint? id = ReadClassicUnsigned(entry, "id");
                 if (id.HasValue) usedIds.Add(id.Value);
                 if (matching.IsNone && entry.Attribute("name") == identity.Name && entry.Attribute("initials") == identity.ClassicInitials) {
@@ -147,15 +190,19 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void AppendClassicCommentAuthor(OfficeXmlNode authors, PowerPointCommentAuthor author, uint id, uint lastIndex) {
-            OfficeXmlTree tree = authors.Tree!;
-            string authorNamespace = tree.Namespaces.GetUriById(tree.UriIdOf(authors.Node));
-            OfficeXmlNode entry = authors.CreateElement(authorNamespace, "cmAuthor", "p");
+            OfficeXmlNode entry = CreateClassicCommentElement(authors, "cmAuthor");
             entry.SetUInt32Attribute("id", id);
             entry.SetAttribute("name", author.Name);
             entry.SetAttribute("initials", author.ClassicInitials);
             entry.SetUInt32Attribute("lastIdx", lastIndex);
             entry.SetUInt32Attribute("clrIdx", id);
-            authors.Append(entry);
+            authors.InsertBefore(entry, authors.Child(ClassicCommentNamespace, "extLst"));
+        }
+
+        internal static OfficeXmlNode CreateClassicCommentElement(OfficeXmlNode parent, string localName) {
+            OfficeXmlTree tree = parent.Tree!;
+            string uri = tree.Namespaces.GetUriById(tree.UriIdOf(parent.Node));
+            return parent.CreateElement(uri, localName, "p");
         }
 
         private bool TryReadClassicCommentMutationPart(OfficeOpcEditablePackage package, string owner, string relationship,
@@ -179,7 +226,7 @@ namespace OfficeIMO.PowerPoint {
             bool validCache = _classicCommentMutationLinks?.TryGetValue(tree, out cached) == true && cached.Version == tree.Version;
             if (validCache && (!validateXml || cached.XmlValidated)) return cached.Links;
             IReadOnlyList<OfficeOpcRelationship>? links = validCache ? cached.Links :
-                ReadPackageMutationRelationships(package, owner, requireTransitionalTypes: true);
+                ReadPackageMutationRelationships(package, owner, requireTransitionalTypes: !_strictSource);
             if (links == null) return null;
             if (validateXml) {
                 using Stream stream = package.OpenPartContentStream(part, default);
@@ -194,12 +241,17 @@ namespace OfficeIMO.PowerPoint {
             if (partName == null) return true;
             if (root.Tree is not { } tree) return false;
             if (_validatedClassicCommentParts?.Contains(tree) == true) return true;
-            if (tree.HasCommentsOrInstructions()) return false;
+            ValidateClassicCommentMarkup(package, partName, root);
+            return true;
+        }
+
+        internal void ValidateClassicCommentMarkup(OfficeOpcEditablePackage package, string partName, OfficeXmlNode root) {
+            OfficeXmlTree tree = root.Tree ?? throw new InvalidDataException("The classic comment part has no root element.");
+            if (_validatedClassicCommentParts?.Contains(tree) == true) return;
             using Stream part = package.OpenPartContentStream(partName, default);
             PowerPointXmlReader.ValidatePackagePartXml(part);
             _validatedClassicCommentParts ??= new HashSet<OfficeXmlTree>();
             _validatedClassicCommentParts.Add(tree);
-            return true;
         }
 
         private OfficeXmlNode CreateClassicCommentPart(OfficeOpcEditablePackage package, string owner, string part,

@@ -10,6 +10,14 @@ internal static partial class PdfDocumentSemanticEnricher {
         int maximum,
         PdfUnderstandingWorkBudget budget) {
         if (roles is null) return Array.Empty<PdfTaggedListItemSource>();
+        int runCount = page.DecodedRuns.Count;
+        if (runCount == 0) return Array.Empty<PdfTaggedListItemSource>();
+        // Keep the scan's work charge and report the same failing unit when the limit is tight.
+        if (!roles.HasListOwnerOnPage(page.PageNumber) && runCount <= budget.Maximum - budget.Consumed) {
+            budget.Consume(runCount);
+            return Array.Empty<PdfTaggedListItemSource>();
+        }
+
         var items = new Dictionary<int, PdfTaggedListItemSource>();
         foreach (PdfTextSpan run in page.DecodedRuns) {
             budget.Consume();
@@ -29,32 +37,45 @@ internal static partial class PdfDocumentSemanticEnricher {
     }
 
     private sealed partial class TaggedContentRoleIndex {
-        private readonly Dictionary<int, Dictionary<MarkedContentKey, TaggedListContent?>> _listContentByPage = new();
+        private readonly Dictionary<int, Dictionary<MarkedContentKey, TaggedListContent>> _listContentByPage = new();
+
+        internal bool HasListOwnerOnPage(int pageNumber) => _listContentByPage.ContainsKey(pageNumber);
 
         private void AddListContent(int pageNumber, MarkedContentKey key, TaggedListContent? content) {
-            if (!_listContentByPage.TryGetValue(pageNumber, out Dictionary<MarkedContentKey, TaggedListContent?>? page)) {
-                page = new Dictionary<MarkedContentKey, TaggedListContent?>();
+            _listContentByPage.TryGetValue(pageNumber, out Dictionary<MarkedContentKey, TaggedListContent>? page);
+            if (page is not null && page.TryGetValue(key, out TaggedListContent existing)) {
+                if (existing != content) {
+                    page.Remove(key);
+                    if (page.Count == 0) _listContentByPage.Remove(pageNumber);
+                }
+                return;
+            }
+
+            // Add calls this before recording the role key. A previous binding with no unique owner stays unowned.
+            if (!content.HasValue || HasExactRoleKey(pageNumber, key)) return;
+            if (page is null) {
+                page = new Dictionary<MarkedContentKey, TaggedListContent>();
                 _listContentByPage.Add(pageNumber, page);
             }
-            // Conflicting structure references cannot establish a unique list owner.
-            if (page.TryGetValue(key, out TaggedListContent? existing)) {
-                if (existing != content) page[key] = null;
-            } else {
-                page.Add(key, content);
-            }
+            page.Add(key, content.Value);
         }
 
         internal TaggedListContent? GetListContent(int pageNumber, PdfReadPage readPage, MarkedContentKey key) {
-            if (!_listContentByPage.TryGetValue(pageNumber, out Dictionary<MarkedContentKey, TaggedListContent?>? page)) return null;
-            if (page.TryGetValue(key, out TaggedListContent? exact)) return exact;
+            if (!_listContentByPage.TryGetValue(pageNumber, out Dictionary<MarkedContentKey, TaggedListContent>? page)) return null;
+            if (page.TryGetValue(key, out TaggedListContent exact)) return exact;
+            // An exact structure binding without an owner shadows the same MCID in another scope.
+            if (HasExactRoleKey(pageNumber, key)) return null;
             if (!key.ContentStreamObjectNumber.HasValue) {
                 MarkedContentKey? scoped = ResolveUniquePageContentKey(pageNumber, readPage, key.MarkedContentId);
-                return scoped.HasValue && page.TryGetValue(scoped.Value, out TaggedListContent? found) ? found : null;
+                return scoped.HasValue && page.TryGetValue(scoped.Value, out TaggedListContent found) ? found : null;
             }
             return readPage.IsPageContentStreamObjectNumber(key.ContentStreamObjectNumber) &&
-                page.TryGetValue(new MarkedContentKey(null, key.MarkedContentId), out TaggedListContent? unscoped)
+                page.TryGetValue(new MarkedContentKey(null, key.MarkedContentId), out TaggedListContent unscoped)
                 ? unscoped : null;
         }
+
+        private bool HasExactRoleKey(int pageNumber, MarkedContentKey key) =>
+            _rolesByPage.TryGetValue(pageNumber, out Dictionary<MarkedContentKey, List<string>>? page) && page.ContainsKey(key);
     }
 }
 

@@ -106,6 +106,21 @@ input to 256 MiB, output to 512 MiB, and raster work to 25 million pixels per pa
 Use the `--maximum-pages`, `--maximum-input-bytes`, `--maximum-output-bytes`, and
 `--maximum-pixels-per-page` options within the ranges listed by `officeimo pdf --help`.
 
+## Access databases
+
+```shell
+officeimo access inspect inventory.accdb
+officeimo access export-table inventory.accdb --table Items --output items.xlsx
+officeimo access export-attachments inventory.accdb --table Assets --column Files --output attachments
+officeimo access compare original.accdb edited.accdb --table Items
+```
+
+The commands open MDB and ACCDB files read-only. Inspection inventories decoded application objects and observed dependencies. Comparison reports inventory changes and can also report added, removed, or modified keys for a selected table with a compatible single-column primary key. A completed comparison exits with code 0 even when it finds changes.
+
+Choose a new CSV or XLSX path for a local scalar table. CSV escapes formula-like text and represents both null and empty text as blank fields. XLSX writes strings as literal cells on the Data worksheet. It also writes integers and decimals wider than 15 significant digits and dates before 1900 or with submillisecond precision as text. Use attachment export for a qualified attachment column. It creates a new directory with generated filenames and reports each file's name, byte count and hash.
+
+Use `--max-rows` to limit selected table scans and `--max-attachment-bytes` to limit the total decoded attachment bytes. Each input defaults to a limit of 64 MiB and 16,384 physical pages. An explicit `--max-input-bytes` sets the byte limit and adjusts the page allowance. The JSON result goes to standard output. Run `officeimo access --help` for the available options.
+
 ## Invoice workflows
 
 Invoice commands return versioned JSON with separate model, mapping and standards
@@ -341,6 +356,11 @@ officeimo extract report.docx --format markdown --output report.md
 # Return a compact JSON inspection result
 officeimo inspect deck.pptx
 
+# List a split archive in volume order and verify one member
+officeimo archive list backup.part1.rar --volume backup.part2.rar
+officeimo archive verify backup.part1.rar --volume backup.part2.rar --ordinal 0
+officeimo archive extract bundle.7z --output unpacked --entry notes/readme.txt
+
 # Inspect and convert tabular data without loading an editable workbook
 officeimo tabular sheets workbook.xlsx
 # schema prints each column's type as string, integer, number, boolean or datetime
@@ -365,7 +385,7 @@ officeimo workflow optimize-images first.docx second.docx --output-directory opt
 # Export selected PDF pages to validated images
 officeimo workflow export-pages report.pdf --output .\report-pages --pages 1-3,last --image-format png
 
-# Assemble an ordered PDF from files, folders, images, and ZIP archives
+# Assemble an ordered PDF from files, folders, images, and archive bundles
 officeimo workflow assemble cover.png report.docx appendices .\attachments.zip --output complete.pdf
 
 # Inspect print-sheet placement without requiring a platform printer driver
@@ -398,7 +418,7 @@ Markdown destinations, and JSON destinations for sources without a data route, a
 
 `officeimo reader read` accepts iWork directory bundles with `.pages`, `.numbers`, or `.key` extensions as individual documents. Folder discovery also keeps each bundle intact. Export files and asset directories must be outside the source bundle; reported size and content hashes describe the bounded captured package. These Reader outputs are semantic extraction, with the same rendering limits as other Reader routes.
 
-Apple-to-OOXML and Apple-to-PDF conversion accept ZIP files and local directory packages and returns JSON with typed fidelity diagnostics, producer/projection facts, source snapshot SHA-256, coverage, and publication status. Defaults reject partial editable reconstruction and previews without known complete coverage. Use `--iwork-mode auto|editable|visual`, `--allow-partial`, `--allow-incomplete-preview`, and `--normalize-worksheet-names` only when those acceptance choices fit the task. `--max-input-bytes` and `--max-output-bytes` bound conversion. Directory-package checksums describe a private transport ZIP, identified by `snapshotKind = DirectoryPackage`. Root replacement and changes to file membership or content prevent publication. The destination must be outside the source package and separate from its members. Native permission-scoped directory intake remains outside this local-filesystem contract. PDF requires complete editable reconstruction and retains both source and PDF-stage evidence; partial output, previews, content exclusion and PDF-stage omissions or failures are rejected.
+Apple-to-OOXML and Apple-to-PDF conversion accept ZIP files and local directory packages and returns JSON with typed fidelity diagnostics, producer/projection facts, source snapshot SHA-256, coverage, and publication status. Defaults reject partial editable reconstruction and previews without known complete coverage. Use `--iwork-mode auto|editable|visual`, `--allow-partial`, `--allow-incomplete-preview`, and `--normalize-worksheet-names` only when those acceptance choices fit the task. `--max-input-bytes` and `--max-output-bytes` bound conversion. Directory-package checksums describe a private transport ZIP, identified by `snapshotKind = DirectoryPackage`. Root replacement and changes to file membership or content prevent publication. The destination must be outside the source package and separate from its members. Native permission-scoped directory intake remains outside this local-filesystem contract. PDF requires complete editable reconstruction and retains both source and PDF-stage evidence. To choose a Keynote PDF layout, pass `--keynote-pdf-layout notes` for notes pages or `--keynote-pdf-layout slides` to omit speaker notes with a diagnostic. Previews, partial editable output, and other unaccepted PDF omissions prevent publication.
 
 All `convert`, `read`, `extract`, `reader` and `agent convert` destinations are protected from accidental replacement. Pass `--force` explicitly when an existing output file should be replaced.
 
@@ -410,6 +430,7 @@ All `convert`, `read`, `extract`, `reader` and `agent convert` destinations are 
 - `officeimo read` and `officeimo extract` are convenient aliases for `officeimo reader read`.
 - `officeimo inspect` is a convenient alias for `officeimo agent inspect`.
 - `officeimo tabular` lists workbook sheets, reports reader schemas, and converts CSV, TSV, XLSX, XLSB, or XLS tabular data.
+- `officeimo access` [inspects, exports and compares native Access databases](#access-databases).
 - `officeimo query` selects values from YAML, JSON, or TOML files with wildcards, recursive descent, and filters, and prints each match's path and line and column as text or JSON.
 - `officeimo workflow` exports PDF pages, assembles mixed document sources, and creates deterministic print-sheet plans.
 - `officeimo pdf redact` plans, applies, verifies, and batch-runs source-bound PDF redaction recipes with privacy-safe JSON evidence. `batch --request` accepts the strict `officeimo.pdf.redaction.batch-request.v1` file-set contract, preserves deterministic relative-path ordering, and supports atomic-all or continue-per-item publication. Framework-dependent tool builds load optional provider assemblies only from explicit `--ocr-provider-assembly` paths and select one with `--ocr-provider`; NativeAOT hosts must register a statically linked provider through `OcrEngineCatalog`. The default tool still includes no OCR runtime or model. Use `--ocr-language`, `--ocr-min-confidence`, and repeated `--ocr-option key=value` values for non-secret configuration. Passwords are accepted only through named environment variables, and provider credentials should remain behind environment or secret-store references. Output, evidence, and manifests can never replace the PDF, recipe, decisions, or batch-request input, even with `--force`; zero-area verification of re-encrypted output accepts `--expected-output-sha256` from prior apply evidence. Signing a derivative remains an API-host responsibility because the CLI does not construct external signers.
@@ -419,6 +440,7 @@ All `convert`, `read`, `extract`, `reader` and `agent convert` destinations are 
 - `officeimo html` converts HTML or MHTML to PDF and reports renderer capabilities.
 - `officeimo reader` extracts individual documents or folders as Markdown or JSON and reports supported formats.
 - `officeimo markup` parses, validates, emits, previews, and exports OfficeIMO Markup.
+- Validate configuration with `officeimo config validate values.yaml --schema values.schema.json --format json`. YAML streams report every document in order. Preview a JSON Patch with `officeimo config patch values.yaml --patch scale.json --schema values.schema.json`. Add `--write` to save the patched file after validation succeeds. A write fails if the input changed while the command was running. Use `--merge` for JSON Merge Patch. YAML patch pointers address the first document.
 - `officeimo yaml lint` checks YAML files and folders against yamllint-style rules (text or `officeimo.yaml.lint.v1` JSON, exit code 1 on errors), and `--fix` applies the safe fixes, changing only the repaired lines. `officeimo yaml format` rewrites files in one layout (`--indent`, `--sequences`, `--quotes`, `--line-ending`), with `--write` to replace them and `--check` for CI. Files keep their encoding and byte-order mark.
 - `officeimo agent` returns bounded JSON for inspection, search, selected fetch, conversion, and capability discovery.
 - `officeimo mcp serve --stdio` exposes the compact agent operations to MCP clients.
@@ -429,7 +451,8 @@ Workflow output is protected from accidental replacement. Pass `--force` to repl
 existing image folder or assembled PDF. Assembly preserves caller source order, expands
 folders and ZIP entries in deterministic path order, and applies bounded archive entry,
 size, and compression checks before publication. Supported explicit inputs are PDF, DOCX,
-XLSX, PPTX, HTML, common raster image formats, folders, and ZIP archives.
+XLSX, PPTX, HTML, common raster image formats, folders, ZIP, 7z, single-volume
+RAR5 and supported TAR bundles.
 
 ## Hidden data before sharing
 

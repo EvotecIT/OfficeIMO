@@ -21,14 +21,7 @@ namespace OfficeIMO.Access {
             if (column.Type != 9 && column.Type != 11 && column.Type != 17 || column.Type == 11 && !column.Variable || column.Calculated || table.Indexes.Any(x => x.Columns.Contains(column)))
                 throw new NotSupportedException("Native payload replacement requires a nonindexed binary column.");
             if (column.Type == 11 && column.OwnedLongPages == 0) throw new NotSupportedException("The native binary column has no qualified long-value usage map.");
-            cancellation.ThrowIfCancellationRequested();
-            byte[] snapshot = database.Snapshot();
-            if (snapshot.Length > maximumBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
-            AccessNativeWriter writer = new AccessNativeWriter(maximumBytes, cancellation);
-            for (int position = 0; position < snapshot.Length; position += PageSize) {
-                cancellation.ThrowIfCancellationRequested(); byte[] page = new byte[PageSize];
-                Buffer.BlockCopy(snapshot, position, page, 0, PageSize); writer._pages.Add(page);
-            }
+            AccessNativeWriter writer = CopySnapshot(database, maximumBytes, cancellation);
             if (replacements.Count == 0) return writer;
             Column payloadColumn = new Column(column.Name, 11, column.Size, variable: true);
             HashSet<uint> physicalRows = new HashSet<uint>();
@@ -62,6 +55,20 @@ namespace OfficeIMO.Access {
             return writer;
         }
 
+        private static AccessNativeWriter CopySnapshot(AccessNativeDatabase database, long maximumBytes, CancellationToken cancellation) {
+            cancellation.ThrowIfCancellationRequested();
+            byte[] snapshot = database.Snapshot();
+            if (snapshot.Length > maximumBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
+            var writer = new AccessNativeWriter(maximumBytes, cancellation);
+            for (int position = 0; position < snapshot.Length; position += PageSize) {
+                cancellation.ThrowIfCancellationRequested();
+                byte[] page = new byte[PageSize];
+                Buffer.BlockCopy(snapshot, position, page, 0, PageSize);
+                writer._pages.Add(page);
+            }
+            return writer;
+        }
+
         private void UpdateLongMap(AccessNativeDatabase database, AccessNativeTable table, AccessNativeColumn column) {
             if (column.OwnedLongPages == 0 || column.FreeLongPages == 0 || column.AmbiguousLongMaps
                 || column.OwnedLongPages >> 8 != column.FreeLongPages >> 8 || column.OwnedLongPages == column.FreeLongPages)
@@ -75,7 +82,7 @@ namespace OfficeIMO.Access {
             ReplaceDefinitionPointer(database, table.DefinitionPage, column.LongMapDefinitionOffset + 4, checked(((uint)page << 8) | 1));
         }
 
-        private void ReplaceDataRow(AccessNativeTable table, int number, int slot, byte[] replacement) {
+        private void ReplaceDataRow(AccessNativeTable table, int number, int slot, byte[] replacement, bool allowOverflow = true) {
             byte[] original = _pages[number]; int count = AccessNativeBinary.U16(original, 12);
             if (count > 255 || slot >= count) throw new InvalidDataException("Native replacement row is outside its page directory.");
             List<byte[]> rows = new List<byte[]>(); List<int> flags = new List<int>();
@@ -89,6 +96,7 @@ namespace OfficeIMO.Access {
                 occupied = checked(occupied + row.Length); rows.Add(row); flags.Add(entry & 0xe000);
             }
             if (occupied > PageSize) {
+                if (!allowOverflow) throw new NotSupportedException("The edited native row does not fit on its original page.");
                 if (replacement.Length > PageSize - 16 || rows[slot].Length < 4)
                     throw new NotSupportedException("The edited native row exceeds its qualified overflow page capacity.");
                 int overflow = Allocate(); _pages[overflow] = DataPage(table.DefinitionPage, new[] { replacement });

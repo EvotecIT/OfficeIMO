@@ -171,8 +171,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsExternSheetTable externSheetTable = LegacyXlsExternSheetTable.Create(document, sheets);
             LegacyXlsFormulaNameIndex formulaNameIndex = LegacyXlsDefinedNameWriter.CreateFormulaNameIndex(document, sheets, externSheetTable);
             var sharedStringItems = new SharedStringLookup(document);
-            LegacyXlsWritePreflight.ThrowIfUnsupported(document, sheets, sharedStringItems, fontTable, formulaNameIndex);
-            LegacyXlsStyleTable styleTable = LegacyXlsStyleTable.Create(document, sheets, fontTable);
+            OfficeXmlNode stylesheet = LegacyXlsWritePreflight.ThrowIfUnsupported(document, sheets, sharedStringItems, fontTable, formulaNameIndex);
+            LegacyXlsStyleTable styleTable = LegacyXlsStyleTable.Create(stylesheet, sheets, fontTable);
             ReserveWorksheetTabColors(sheets, fontTable);
             var worksheetCells = new List<LegacyXlsCell>[sheets.Length];
             for (int i = 0; i < sheets.Length; i++) {
@@ -234,7 +234,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             WriteRecord(stream, 0x0160, BuildUInt16Payload(0));
 
-            OfficeXmlNode stylesheet = ExcelPartRef.Workbook(document).WorkbookStyles.Root;
             foreach (TableStyleRecord tableStyleRecord in CreateTableStyleRecords(stylesheet)) {
                 WriteRecord(stream, tableStyleRecord.RecordType, tableStyleRecord.Payload);
             }

@@ -11,9 +11,9 @@ public sealed partial class IWorkRuntimeWorkload {
     private static readonly string[] NativePagesText = ["hello pages", "", "second paragraph with some words\""];
     private static readonly object[,] NativeNumbersCells = { { "a", "b", "C" }, { 1d, 2d, 3d }, { "x", "y", "Z" } };
 
-    /// <summary>Gets the explicitly accepted native Numbers cell-padding omission count; zero in other lanes.</summary>
-    public int KnownPaddingOmissionCount { get; private set; }
-    /// <summary>Gets the pinned Numbers automatic-decimal and border-width approximation count.</summary>
+    /// <summary>Gets the standard Numbers cell-padding approximation count.</summary>
+    public int KnownPaddingApproximationCount { get; private set; }
+    /// <summary>Gets the other qualified Numbers layout and formatting approximation count.</summary>
     public int KnownNumbersApproximationCount { get; private set; }
 
     /// <summary>Loads a pinned independent corpus fixture outside measurement.</summary>
@@ -40,27 +40,27 @@ public sealed partial class IWorkRuntimeWorkload {
     }
 
     private void ValidateNativeNumbersConversionPolicy(IWorkConversionReport report) {
-        KnownPaddingOmissionCount = report.Diagnostics.Count(diagnostic =>
-            diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_OMITTED"
-            && diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
+        KnownPaddingApproximationCount = report.Diagnostics.Count(diagnostic =>
+            diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"
+            && diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Approximation);
         KnownNumbersApproximationCount = report.Diagnostics.Count(diagnostic =>
             diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Approximation
-            && diagnostic.Code is "IWORK_NUMBERS_AUTOMATIC_DECIMALS_APPROXIMATED" or "IWORK_NUMBERS_BORDER_WIDTH_APPROXIMATED");
-        if (!report.IsPartialEditableReconstruction || report.HasErrors || KnownPaddingOmissionCount != 1
-            || KnownNumbersApproximationCount != 2
+            && diagnostic.Code is "IWORK_NUMBERS_AUTOMATIC_DECIMALS_APPROXIMATED" or "IWORK_NUMBERS_BORDER_WIDTH_APPROXIMATED"
+                or "IWORK_NUMBERS_WORKSHEET_LAYOUT_APPROXIMATED");
+        if (report.IsPartialEditableReconstruction || report.HasErrors || KnownPaddingApproximationCount != 1
+            || KnownNumbersApproximationCount < 2
             || report.ReconstructedItemCount != _units + 2 // Nine cells, one sheet and one table.
             || report.SourceUnits.Count == 0
             || report.SourceUnits.Any(unit => unit.Disposition != IWorkSourceUnitDisposition.Reconstructed)
             || report.SourceReferenceIssues.Count != 0 || report.SourceDeclarationIssues.Count != 0
             || report.SourceCellIssues.Count != 0 || report.FormulaCells.Count != 0
             || report.Diagnostics.Any(diagnostic => diagnostic.LossKind != global::OfficeIMO.OfficeConversionLossKind.None
-                && !(diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission
-                    && diagnostic.Code is "IWORK_NUMBERS_CELL_PADDING_OMITTED" or "IWORK_PARTIAL_EDITABLE_RECONSTRUCTION")
                 && !(diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Approximation
-                    && diagnostic.Code is "IWORK_NUMBERS_AUTOMATIC_DECIMALS_APPROXIMATED" or "IWORK_NUMBERS_BORDER_WIDTH_APPROXIMATED")
+                    && diagnostic.Code is "IWORK_NUMBERS_AUTOMATIC_DECIMALS_APPROXIMATED" or "IWORK_NUMBERS_BORDER_WIDTH_APPROXIMATED"
+                        or "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED" or "IWORK_NUMBERS_WORKSHEET_LAYOUT_APPROXIMATED")
                 && !(diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Unassessed
                     && diagnostic.Code == "IWORK_RECORD_FIDELITY_UNASSESSED")))
-            throw new InvalidDataException("The pinned Numbers workload requires its known padding omission, two approximations and source-record assessment metadata: "
+            throw new InvalidDataException("The pinned Numbers workload requires complete editable content and its reported layout and formatting approximations: "
                 + string.Join("; ", report.Diagnostics.Select(diagnostic => diagnostic.Code)));
     }
 

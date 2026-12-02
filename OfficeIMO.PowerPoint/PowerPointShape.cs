@@ -103,7 +103,7 @@ namespace OfficeIMO.PowerPoint {
                     case "grpSp":
                         return PowerPointShapeContentType.Group;
                     case "pic":
-                        return IsMediaPicture(element) ? PowerPointShapeContentType.Media : PowerPointShapeContentType.Picture;
+                        return PowerPointMedia.ReadKind(element).HasValue ? PowerPointShapeContentType.Media : PowerPointShapeContentType.Picture;
                     case "graphicFrame": {
                         OfficeXmlNode data = element.Child(OfficeXmlNamespaces.DrawingML, "graphic").Child(OfficeXmlNamespaces.DrawingML, "graphicData");
                         if (!data.Child(OfficeXmlNamespaces.DrawingML, "tbl").IsNone) return PowerPointShapeContentType.Table;

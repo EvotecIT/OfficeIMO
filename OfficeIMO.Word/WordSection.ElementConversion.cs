@@ -1,5 +1,4 @@
 using OfficeIMO.OpenXml.Internal;
-using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word;
 
@@ -12,37 +11,23 @@ public partial class WordSection {
     internal static IReadOnlyList<WordElement> WrapBlockElements(
         WordDocument document,
         IEnumerable<OfficeXmlNode> blocks,
-        CancellationToken cancellationToken = default) =>
-        ProjectBlockElements(document, blocks, includeEmbeddedDocuments: false, cancellationToken: cancellationToken).AsReadOnly();
-
-    internal static List<WordElement> ProjectBlockElements(WordDocument document, IEnumerable<OfficeXmlNode> blocks,
-        bool includeEmbeddedDocuments = true, bool omitSectionBoundaries = true, CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) {
         var elements = new List<WordElement>();
         foreach (OfficeXmlNode block in blocks) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (block.NamespaceId != W || !block.IsModelElement()) continue;
-            switch (block.LocalName) {
-                case "p" when !omitSectionBoundaries || !IsPureSectionBreakParagraph(block):
+            // The typed walk this replaces never matched blocks the package holds untyped.
+            if (!block.IsModelElement()) continue;
+            if (block.Is(SectionNamespace, "p")) {
+                if (!IsPureSectionBreakParagraph(block)) {
                     elements.AddRange(document.ConvertParagraphNodeToWordParagraphs(block, cancellationToken));
-                    break;
-                case "tbl":
-                    elements.Add(new WordTable(document, block));
-                    break;
-                case "sdt":
-                    elements.Add(WrapBlockControl(document, block));
-                    break;
-                case "altChunk" when includeEmbeddedDocuments:
-                    elements.Add(new WordEmbeddedDocument(document, block));
-                    break;
+                }
+            } else if (block.Is(SectionNamespace, "tbl")) {
+                elements.Add(new WordTable(document, block));
+            } else if (WordConverterNodes.IsBlockContentControl(block)) {
+                // Suppress conversion-time field updates; the returned model remains editable.
+                elements.Add(ConvertStdBlockToWordElements(document, block));
             }
         }
-        return elements;
-    }
-
-    internal static WordElement WrapBlockControl(WordDocument document, OfficeXmlNode block) {
-        if (WordCoverPage.IsCoverPageControl(block)) return new WordCoverPage(document, block);
-        if (WordTableOfContent.WrapGalleryControl(document, block) is { } toc) return toc;
-        if (WordWatermark.IsWatermarkBlock(block)) return new WordWatermark(document, block);
-        return new WordStructuredDocumentTag(document, block, isBlock: true);
+        return elements.AsReadOnly();
     }
 }

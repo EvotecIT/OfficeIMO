@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
@@ -8,15 +7,6 @@ namespace OfficeIMO.Word;
 public partial class WordSection {
     private const int SectionNamespace = OfficeXmlNamespaces.WordprocessingML;
     private OfficeXmlNode _ownedSectionNode;
-    private SectionProperties? _sdkSectionProperties;
-
-    internal SectionProperties _sectionProperties {
-        get {
-            EnsureSdkSection();
-            return _sdkSectionProperties ?? throw new InvalidOperationException("The section is no longer part of the document.");
-        }
-        set => _sdkSectionProperties = value;
-    }
 
     internal OfficeXmlNode SectionNode {
         get {
@@ -30,7 +20,7 @@ public partial class WordSection {
                     if (_ownedSectionNode.Exists) return _ownedSectionNode;
                 }
             }
-            return OfficeXmlNode.FromSdk(_sectionProperties);
+            return SdkSectionNode;
         }
     }
 
@@ -297,29 +287,6 @@ public partial class WordSection {
         if (_document.IsDisposed) _document.OpenSdkPackageAfterDispose();
         else _document.OpenSdkPackage(null);
     }
-
-    internal void BindSdkSection(WordSection sdk, object?[] nodes) {
-        int node = _ownedSectionNode.Node;
-        if (_document.IsDisposed && !ReferenceEquals(_ownedSectionNode.Tree, _document._ownedNodeTree)) {
-            node = _document.DisposedCopyNode(node);
-        }
-        if (node < 0 || node >= nodes.Length || !ReferenceEquals(nodes[node], sdk._sdkSectionProperties)) return;
-        _ownedSectionNode = default;
-        _sdkSectionProperties = sdk._sdkSectionProperties;
-        _sdkDocument = sdk._sdkDocument;
-        _paragraph = sdk._paragraph;
-        _headers.Default = RebindStory(_headers.Default, sdk._headers.Default);
-        _headers.First = RebindStory(_headers.First, sdk._headers.First);
-        _headers.Even = RebindStory(_headers.Even, sdk._headers.Even);
-        _footers.Default = RebindStory(_footers.Default, sdk._footers.Default);
-        _footers.First = RebindStory(_footers.First, sdk._footers.First);
-        _footers.Even = RebindStory(_footers.Even, sdk._footers.Even);
-
-        static T? RebindStory<T>(T? owned, T? loaded) where T : WordHeaderFooter =>
-            owned != null && loaded != null && owned.BindSdkStory(loaded) ? owned : loaded;
-    }
-
-    internal bool HasSdkSection => _sdkSectionProperties != null;
 }
 
 public partial class WordDocument {

@@ -217,7 +217,7 @@ public sealed class IWorkCorpusTests {
         using var result = IWorkSourceDocument.Load(Fixture("numbers-parser/test-10-formulas.numbers"), IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
 
         Assert.False(result.IsVisualFallback);
-        IWorkTestPolicy.AssertCellPaddingOmission(result.Report);
+        IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
         ExcelSheet first = result.Value.Sheets[0];
         Assert.Equal("A1+A2", first.GetFormulaText(2, 2));
         Assert.Equal("SUM(A1:A2)", first.GetFormulaText(6, 2));

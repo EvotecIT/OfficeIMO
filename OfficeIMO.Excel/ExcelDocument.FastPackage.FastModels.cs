@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
                     WriteWorkbookEntry(archive, model);
                     WriteWorkbookRelationshipsEntry(archive, model.Worksheets, model.HasStyles, model.HasSharedStrings);
                     if (model.Stylesheet != null) {
-                        WriteTextEntry(archive, "xl/styles.xml", "<?xml version=\"1.0\" encoding=\"utf-8\"?>" + model.Stylesheet.OuterXml);
+                        WriteRawPartEntry(archive, "xl/styles.xml", model.Stylesheet);
                     }
 
                     if (model.HasSharedStrings && model.SharedStrings != null) {
@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel {
             private FastWorkbookPackageModel(
                 string workbookContentType,
                 IReadOnlyList<FastWorksheetPackageModel> worksheets,
-                Stylesheet? stylesheet,
+                byte[]? stylesheet,
                 SharedStringTable? sharedStrings,
                 IReadOnlyList<Table> tables,
                 FileVersion? fileVersion,
@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel {
 
             internal string WorkbookContentType { get; }
 
-            internal Stylesheet? Stylesheet { get; }
+            internal byte[]? Stylesheet { get; }
 
             internal bool HasStyles => Stylesheet != null;
 
@@ -275,7 +275,7 @@ namespace OfficeIMO.Excel {
                 model = new FastWorkbookPackageModel(
                     workbookPart.ContentType,
                     worksheets,
-                    workbookPart.WorkbookStylesPart?.Stylesheet,
+                    ReadStylesheetForFastSave(workbookPart),
                     sharedStrings!,
                     tables,
                     workbookPart.Workbook.GetFirstChild<FileVersion>(),

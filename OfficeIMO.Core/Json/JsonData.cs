@@ -171,7 +171,7 @@ public sealed class JsonData {
     public static JsonData ParseNumber(string text, JsonDataLocation location = default) {
         if (text is null) throw new ArgumentNullException(nameof(text));
         if (!TryParseNumber(text, out double value, out JsonExactNumber exact, out bool hasExact)) {
-            throw new FormatException("'" + text + "' is not a number, or its exponent is outside the supported range of nine digits.");
+            throw new FormatException("'" + text + "' is not a number, or its exponent is outside the supported range of nine significant digits.");
         }
         return new JsonData(value, exact, hasExact, location);
     }

@@ -7,21 +7,51 @@ using OfficeIMO.Epub;
 
 namespace OfficeIMO.Comic;
 
-/// <summary>Reads CBZ, CBT, CB7 and RAR5 comic archives as ordered raster pages with optional ComicInfo metadata.</summary>
+/// <summary>Reads CBZ, CBT, CB7 and CBR comic archives as ordered raster pages with optional ComicInfo metadata.</summary>
 public static partial class ComicReader {
     /// <summary>Maximum compressed comic archive input size.</summary>
     public const long MaximumInputBytes = 128L * 1024 * 1024;
     private const string Component = "OfficeIMO.Comic";
 
-    /// <summary>Projects a CBZ, CBT, CB7 or RAR5 CBR stream into a writable fixed-layout EPUB publication with fidelity evidence.</summary>
+    /// <summary>Projects a CBZ, CBT, CB7 or CBR stream into a writable fixed-layout EPUB publication with fidelity evidence.</summary>
     /// <param name="source">The readable comic archive stream.</param>
-    /// <param name="sourceName">The original filename. A .cbr name accepts ZIP, 7z, or RAR5 content.</param>
+    /// <param name="sourceName">The original filename. A .cbr name accepts ZIP, 7z, supported RAR5, or single-volume stored legacy RAR content.</param>
     /// <param name="maximumInputBytes">The caller's compressed input limit, capped by <see cref="MaximumInputBytes"/>.</param>
     /// <param name="cancellationToken">Cancels archive reading and publication projection.</param>
     public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "comic.cbz",
         long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) {
         var diagnostics = new List<OfficeDiagnostic>();
         var (format, pages, comicInfo) = ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken);
+        return CreatePublication(sourceName, format, pages, comicInfo, diagnostics, cancellationToken);
+    }
+
+    /// <summary>Projects a complete explicitly ordered RAR5 comic set into a fixed-layout EPUB publication.
+    /// The caller's streams stay open and seekable volume positions are restored.</summary>
+    public static OfficeConversionResult<EpubPublication> ImportRar5Volumes(IReadOnlyList<Stream> volumes,
+        string sourceName = "comic.cbr", long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) {
+        using var inspection = ArchiveInspector.OpenRar5Volumes(volumes,
+            ComicInspectionOptions(Math.Min(maximumInputBytes, MaximumInputBytes), StandardComicExpandedBytes), cancellationToken);
+        return ImportSelectedVolumes(inspection, sourceName, cancellationToken);
+    }
+
+    private static OfficeConversionResult<EpubPublication> ImportSelectedVolumes(ArchiveInspection inspection, string sourceName,
+        CancellationToken token) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
+        var diagnostics = new List<OfficeDiagnostic>();
+        var (pages, metadata) = SelectComicMembers(inspection, "CBR", diagnostics, token);
+        var requested = pages.Concat(metadata).ToArray();
+        using ArchiveReadBatch batch = inspection.ReadMembersToTemporaryStorage(requested.Select(item => item.Entry.Ordinal).ToArray(),
+            StandardComicExpandedBytes, token);
+        var pageData = new ArchiveEntryData[pages.Length];
+        for (int index = 0; index < pageData.Length; index++) pageData[index] = ReadComicMember(batch.Members[index],
+            pages[index].Path, token);
+        ArchiveEntryData? comicInfo = metadata.Length == 0 ? null
+            : ReadComicMember(batch.Members[pages.Length], metadata[0].Path, token);
+        return CreatePublication(sourceName, "CBR", pageData, comicInfo, diagnostics, token);
+    }
+
+    private static OfficeConversionResult<EpubPublication> CreatePublication(string sourceName, string format,
+        ArchiveEntryData[] pages, ArchiveEntryData? comicInfo, List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken) {
         XElement? metadata = ReadMetadata(comicInfo, format, diagnostics, cancellationToken);
 
         string title = Text(metadata, "Title") ?? Path.GetFileNameWithoutExtension(sourceName);
@@ -67,16 +97,18 @@ public static partial class ComicReader {
     internal static bool Probe(Stream source, string? name, long maximumInputBytes, CancellationToken token) {
         if (IsCbt(name)) return ProbeTar(source, maximumInputBytes, token);
         if (IsSevenZip(name)) return ProbeContainer(source, maximumInputBytes, false, token);
+        ArchiveFormat expected = ArchiveFormat.Zip;
         if (IsCbr(name)) {
             ArchiveFormat? container = source.CanSeek ? ArchiveExtractor.DetectLeadingMagic(source, token) : null;
             if (container == ArchiveFormat.SevenZip) return ProbeContainer(source, maximumInputBytes, false, token);
-            if (container != ArchiveFormat.Zip) return ProbeContainer(source, maximumInputBytes, true, token);
+            if (container == ArchiveFormat.RarLegacy) expected = ArchiveFormat.RarLegacy;
+            else if (container != ArchiveFormat.Zip) return ProbeContainer(source, maximumInputBytes, true, token);
         }
         try {
             using var archive = ArchiveInspector.Open(source, new ArchiveInspectionOptions {
                 MaxInputBytes = maximumInputBytes, MaxEntryCount = 2_000, MaxEntryBytes = 16L * 1024 * 1024
             }, token);
-            return archive.Format == ArchiveFormat.Zip && archive.Entries.Any(entry =>
+            return archive.Format == expected && archive.Entries.Any(entry =>
                 !entry.IsDirectory && entry.CanRead && OfficeImageReader.IsKnownImageExtension(entry.RawName));
         } catch (Exception error) when (error is InvalidDataException or NotSupportedException or IOException) {
             return false;
@@ -105,10 +137,10 @@ public static partial class ComicReader {
         }
     }
 
-    private static bool IsSevenZip(string? sourceName) =>
+    internal static bool IsSevenZip(string? sourceName) =>
         sourceName?.EndsWith(".cb7", StringComparison.OrdinalIgnoreCase) == true;
 
-    private static bool IsCbr(string? name) => name?.EndsWith(".cbr", StringComparison.OrdinalIgnoreCase) == true;
+    internal static bool IsCbr(string? name) => name?.EndsWith(".cbr", StringComparison.OrdinalIgnoreCase) == true;
 
     private static OfficeDiagnostic Loss(string code, string message, string? path = null) =>
         new(code, OfficeDiagnosticSeverity.Warning, message, path, Component, OfficeConversionLossKind.Omission);

@@ -1858,7 +1858,7 @@ namespace OfficeIMO.Tests
         }
 
         private static void ApplyPatternFill(ExcelSheet sheet, int row, int column, PatternValues pattern, string foregroundArgb, string backgroundArgb) {
-            WorkbookPart workbookPart = sheet.WorksheetPart.GetParentParts().OfType<WorkbookPart>().Single();
+            WorkbookPart workbookPart = sheet.Document.OpenXmlDocument.WorkbookPart!;
             WorkbookStylesPart stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
             Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
             stylesheet.Fills ??= new Fills(

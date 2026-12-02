@@ -49,15 +49,17 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
         source.AddSlide(PowerPointSlideLayoutType.Blank);
         var color = new A.RgbColorModelHex { Val = "336699" };
         color.Append(new A.Alpha { Val = 50000 });
-        source.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide!.CommonSlideData!.Background =
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideParts.Single().Slide!.CommonSlideData!.Background =
             new Background(new BackgroundProperties(new A.SolidFill(color)));
-        Assert.Equal(8, source.Slides[0].GetBackground().Color!.Length);
+        using PowerPointDocument loaded = fixture.Load();
+        Assert.Equal(8, loaded.Slides[0].GetBackground().Color!.Length);
 
-        OdfConversionResult<OdpPresentation> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Null(result.Value.Slides[0].BackgroundColor);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "slide-backgrounds" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 

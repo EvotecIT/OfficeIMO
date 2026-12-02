@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.LegacyPpt.Write;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -8,11 +9,8 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
-    /// The parts a binary presentation projects into its scratch presentation. The projection adds masters, layouts,
-    /// themes and the other parts through the scratch document's package while the Open XML SDK has not opened it. Some
-    /// engine calls the projection makes (slide titles, OLE objects, media, tables, notes) open the SDK; parts needed
-    /// after that (sounds, pictures and theme overrides of slides and notes) are written into the saved package bytes,
-    /// with the relationship ids the markup already names.
+    /// The parts a binary presentation projects into its scratch presentation. The projection writes masters, layouts,
+    /// themes, media and slide content into the editable package with the relationship IDs referenced by the markup.
     /// </summary>
     public sealed partial class PowerPointDocument {
         internal const string LegacyThemeContentType = "application/vnd.openxmlformats-officedocument.theme+xml";
@@ -112,7 +110,7 @@ namespace OfficeIMO.PowerPoint {
                         if (main != null) return PowerPointPartRef.Package(_document, main);
                         throw new InvalidDataException("The scratch presentation has no main part.");
                     }
-                    return PowerPointPartRef.Package(_document, "/ppt/presentation.xml").Current;
+                    return PowerPointPartRef.Package(_document, "/ppt/presentation.xml");
                 }
             }
 
@@ -270,9 +268,9 @@ namespace OfficeIMO.PowerPoint {
                 return id;
             }
 
-            /// <summary>Writes the parts added after the SDK opened the scratch presentation into its saved bytes.</summary>
-            internal byte[] ApplyPending(byte[] packageBytes) {
-                if (!HasPending) return packageBytes;
+            /// <summary>Finishes the binary projection by writing its deferred parts and document properties.</summary>
+            internal byte[] ApplyPending(byte[] packageBytes, LegacyPptPackage? properties) {
+                if (!HasPending && properties == null) return packageBytes;
                 using var input = new MemoryStream(packageBytes, writable: false);
                 using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
                 var names = new string[_pendingParts.Count];
@@ -290,6 +288,7 @@ namespace OfficeIMO.PowerPoint {
                     package.AddRelationship(relationship.Owner, relationship.Type,
                         OfficeOpcPartNames.GetRelativeTarget(relationship.Owner, target), id: relationship.Id);
                 }
+                if (properties != null) LegacyPptPropertySetCodec.Apply(package, properties);
                 using var output = new MemoryStream();
                 package.Save(output);
                 return output.ToArray();

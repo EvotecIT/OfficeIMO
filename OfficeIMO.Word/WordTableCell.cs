@@ -1,7 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 using Color = OfficeIMO.OfficeColor;
 
 namespace OfficeIMO.Word {
@@ -18,12 +17,6 @@ namespace OfficeIMO.Word {
 
         private readonly OfficeXmlNode _cellNode;
         internal OfficeXmlNode CellNode => _document.ReadRetainedNode(_cellNode);
-
-        // The SDK's XML comments and processing instructions are physical children too.
-        internal static IEnumerable<OfficeXmlNode> PhysicalChildren(OfficeXmlNode cell) =>
-            cell.SdkElement is DocumentFormat.OpenXml.OpenXmlElement element
-                ? element.ChildElements.Select(OfficeXmlNode.FromSdk)
-                : cell.Elements();
 
         /// <summary>
         /// Gets all <see cref="WordParagraph"/> instances contained in the cell.
@@ -197,7 +190,7 @@ namespace OfficeIMO.Word {
                 if (element.Is(W, "p")) {
                     elements.AddRange(_document.ConvertParagraphNodeToWordParagraphs(element));
                 } else if (element.Is(W, "altChunk")) {
-                    elements.Add(new WordEmbeddedDocument(_document, element));
+                    elements.Add(WrapEmbeddedDocument(element));
                 } else if (element.Is(W, "sdt")) {
                     elements.Add(WordDocumentTraversal.ProjectBlockControl(_document, element));
                 } else if (element.Is(W, "tbl")) {
@@ -410,8 +403,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode paragraph = cell.ModelChildren("p").LastOrDefault();
             if (paragraph.Exists && (removePrecedingParagraph || !HasMeaningfulParagraphContent(paragraph))) paragraph.Remove();
 
-            WordTable table = WordTable.InsertAuthoredTable(_document, cell, WordTableXml.TerminalExtension(cell),
-                rows, columns, tableStyle);
+            var table = WordTable.InsertAuthoredTable(_document, cell, WordTableXml.TerminalExtension(cell), rows, columns, tableStyle);
             // Word requires a trailing paragraph after a table in a cell.
             OfficeXmlNode trailing = WordTableXml.AppendContent(CellNode, "p");
             OfficeXmlNode spacing = WordTableXml.AppendContent(WordTableXml.AppendContent(trailing, "pPr"), "spacing");

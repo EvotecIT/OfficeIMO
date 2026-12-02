@@ -4,7 +4,7 @@ namespace OfficeIMO.Archives;
 public enum ArchiveCompression {
     /// <summary>No CAB folder compression applies, for example for external MSI source files.</summary>
     None,
-    /// <summary>Uncompressed CAB folder bytes.</summary>
+    /// <summary>Stored, uncompressed member or folder bytes.</summary>
     Store,
     /// <summary>MSZIP compressed CAB folder bytes.</summary>
     MsZip,
@@ -14,7 +14,7 @@ public enum ArchiveCompression {
     Quantum,
     /// <summary>An unrecognized or unsupported compression method.</summary>
     Unknown,
-    /// <summary>ZIP Deflate compression.</summary>
+    /// <summary>Raw Deflate compression, including ZIP method 8 and 7z Deflate.</summary>
     Deflate,
     /// <summary>7z LZMA compression.</summary>
     Lzma,
@@ -23,7 +23,13 @@ public enum ArchiveCompression {
     /// <summary>ZIP Zstandard compression (method 93).</summary>
     Zstandard,
     /// <summary>RAR5 member compression using the supported managed decoder profile.</summary>
-    Rar5
+    Rar5,
+    /// <summary>bzip2 compression, including ZIP method 12 and 7z BZip2.</summary>
+    BZip2,
+    /// <summary>Deflate64 compression with a 64 KiB history.</summary>
+    Deflate64,
+    /// <summary>A 7z BCJ2 folder combines four lanes with optional upstream compression.</summary>
+    Bcj2
 }
 
 /// <summary>A passive inventory diagnostic. Inventory support does not verify payload integrity.</summary>
@@ -42,9 +48,10 @@ public sealed class ArchiveInspectionEntry {
         ArchiveCompression compression, ushort? rawCompression, int? folderOrdinal,
         long? folderCompressedBytes, long? folderExpandedBytes, int? folderFrameCount, int? folderChecksumFrameCount,
         ArchiveInspectionDiagnostic? diagnostic, bool isDirectory = false, long? compressedLength = null, DateTimeOffset? lastWriteTime = null,
-        ArchiveEntryKind kind = ArchiveEntryKind.File, string? linkTarget = null, int? unixMode = null) {
+        ArchiveEntryKind kind = ArchiveEntryKind.File, string? linkTarget = null, int? unixMode = null, int? rar5SolidGroupOrdinal = null) {
         Kind = isDirectory ? ArchiveEntryKind.Directory : kind;
         LinkTarget = linkTarget; UnixMode = unixMode;
+        Rar5SolidGroupOrdinal = rar5SolidGroupOrdinal;
         CompressedLength = compressedLength; LastWriteTime = lastWriteTime;
         Ordinal = ordinal; RawName = rawName; RawFileName = rawFileName; AuthoredPath = authoredPath;
         Length = length; CabinetName = cabinetName; CabinetOrdinal = cabinetOrdinal; Sequence = sequence;
@@ -60,7 +67,7 @@ public sealed class ArchiveInspectionEntry {
     public string? LinkTarget { get; }
     /// <summary>Unix permission bits carried by the member, when available.</summary>
     public int? UnixMode { get; }
-    /// <summary>Declared ZIP compressed payload bytes; null for shared CAB/MSI folder compression.</summary>
+    /// <summary>Declared packed member bytes, when known independently of a containing folder.</summary>
     public long? CompressedLength { get; }
     /// <summary>ZIP DOS timestamp interpreted with zero offset, without claiming the producer timezone; null when invalid or absent.</summary>
     public System.DateTimeOffset? LastWriteTime { get; }
@@ -76,25 +83,28 @@ public sealed class ArchiveInspectionEntry {
     public long Length { get; }
     /// <summary>Exact MSI Media cabinet reference, including '#' for embedded cabinets; null for a standalone CAB.</summary>
     public string? CabinetName { get; }
-    /// <summary>CFFILE ordinal within the embedded cabinet; null when no supported embedded source exists.</summary>
+    /// <summary>Source CFFILE ordinal within one cabinet or logical origin ordinal within a cabinet set.
+    /// Null for formats without a cabinet member and MSI entries without a supported embedded source.</summary>
     public int? CabinetOrdinal { get; }
     /// <summary>Authored MSI File.Sequence; null for ZIP/CAB.</summary>
     public int? Sequence { get; }
     /// <summary>Declared member or containing folder compression.</summary>
     public ArchiveCompression Compression { get; }
-    /// <summary>Raw CAB typeCompress field including codec parameters, or ZIP or RAR5 compression method; null when absent.</summary>
+    /// <summary>Raw CAB typeCompress field including codec parameters, or ZIP or RAR compression method; null when absent.</summary>
     public ushort? RawCompression { get; }
-    /// <summary>Zero-based folder ordinal in the source cabinet.</summary>
+    /// <summary>Zero-based folder ordinal in the source cabinet or logical folder ordinal in a cabinet set.</summary>
     public int? FolderOrdinal { get; }
+    /// <summary>Source ordinal of the shared RAR5 solid group's first member, including for the first member itself.
+    /// Null for independent members and other formats.</summary>
+    public int? Rar5SolidGroupOrdinal { get; }
     /// <summary>Aggregate compressed CFDATA payload bytes for the shared folder, not a per-file compressed size.</summary>
     public long? FolderCompressedBytes { get; }
     /// <summary>Aggregate declared expansion of the shared folder, including gaps and other members.</summary>
     public long? FolderExpandedBytes { get; }
-    /// <summary>Number of CFDATA frames in the complete containing folder.</summary>
+    /// <summary>Number of logical CFDATA decoder frames in the complete containing folder.</summary>
     public int? FolderFrameCount { get; }
-    /// <summary>Number of containing-folder frames declaring a nonzero CAB checksum. Inventory does not check these values.
-    /// A successful OpenRead or ReadMembers verifies these frame checksums; zero-checksum frames have no checksum verification.
-    /// CAB frame checksums are corruption checks, not cryptographic hashes or authenticity evidence.</summary>
+    /// <summary>Number of logical frames with at least one nonzero physical CAB checksum declaration.
+    /// A successful read verifies all declared checksums on the frame pieces. These are corruption checks.</summary>
     public int? FolderChecksumFrameCount { get; }
     /// <summary>True when the declared source and codec can be read. Checksums and decoded integrity are verified by OpenRead.</summary>
     public bool CanRead => Diagnostic == null;

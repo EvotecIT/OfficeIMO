@@ -11003,6 +11003,12 @@
               "pipeline": "none"
             },
             {
+              "name": "Preview",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "Document",
               "type": "YamlDocument",
               "mandatory": false,
@@ -11022,6 +11028,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Preview",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -11421,6 +11433,12 @@
               "pipeline": "none"
             },
             {
+              "name": "JsonSchemaPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "Detailed",
               "type": "switch",
               "mandatory": false,
@@ -11467,6 +11485,12 @@
               "pipeline": "none"
             },
             {
+              "name": "JsonSchemaPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "Detailed",
               "type": "switch",
               "mandatory": false,
@@ -11505,6 +11529,12 @@
             {
               "name": "Schema",
               "type": "YamlSchema",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "JsonSchemaPath",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -12033,6 +12063,12 @@
               "pipeline": "none"
             },
             {
+              "name": "Preview",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "Document",
               "type": "TomlDocument",
               "mandatory": false,
@@ -12052,6 +12088,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Preview",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -12361,6 +12403,12 @@
               "pipeline": "none"
             },
             {
+              "name": "JsonSchemaPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "Detailed",
               "type": "switch",
               "mandatory": false,
@@ -12389,6 +12437,12 @@
               "pipeline": "none"
             },
             {
+              "name": "JsonSchemaPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "Detailed",
               "type": "switch",
               "mandatory": false,
@@ -12409,6 +12463,12 @@
             {
               "name": "Untrusted",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "JsonSchemaPath",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             },

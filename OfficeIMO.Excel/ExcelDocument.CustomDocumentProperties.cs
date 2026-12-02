@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml.CustomProperties;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -56,7 +55,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }, out _)) return;
 
-            RefreshCustomDocumentProperties(OfficeXmlNode.FromSdk(_spreadSheetDocument.CustomFilePropertiesPart?.Properties));
+            RefreshCustomDocumentProperties(GetMaterializedPropertiesPart(ExcelPartKind.CustomProperties).Root);
         }
 
         private void RefreshCustomDocumentProperties(OfficeXmlNode root) {
@@ -90,12 +89,10 @@ namespace OfficeIMO.Excel {
         internal void SaveCustomDocumentProperties() {
             if (CustomProperties.Count == 0 && !_customDocumentPropertiesDirty) return;
 
-            CustomFilePropertiesPart? customPart = _spreadSheetDocument.CustomFilePropertiesPart;
-            if (customPart == null && CustomProperties.Count != 0) customPart = _spreadSheetDocument.AddCustomFilePropertiesPart();
-            if (customPart != null) {
-                Properties properties = customPart.Properties ??= new Properties();
-                if (WriteCustomProperties(OfficeXmlNode.FromSdk(properties))) properties.Save();
-                else _spreadSheetDocument.DeletePart(customPart);
+            ExcelPartRef customPart = GetMaterializedPropertiesPart(ExcelPartKind.CustomProperties, create: CustomProperties.Count != 0);
+            if (customPart.Exists) {
+                if (WriteCustomProperties(customPart.Root)) customPart.SaveRoot();
+                else DeleteMaterializedPropertiesPart(customPart);
             }
             CompleteCustomPropertiesSave();
         }

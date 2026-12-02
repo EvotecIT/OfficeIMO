@@ -26,7 +26,6 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(200, group.Top.ToEmus());
                 Assert.Equal(900, group.Width.ToEmus());
                 Assert.Equal(1000, group.Height.ToEmus());
-                Assert.False(presentation.IsSdkLoaded);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
@@ -61,7 +60,6 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(300, childB.Top.ToEmus());
                 Assert.Equal(150, childB.Width.ToEmus());
                 Assert.Equal(120, childB.Height.ToEmus());
-                Assert.False(presentation.IsSdkLoaded);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
@@ -70,16 +68,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void GroupedShapeReferencesFollowUngroupingAfterTheSdkOpens() {
+        public void GroupedShapeReferencesFollowUngroupingAfterSaving() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape first = slide.AddShape(OfficePresetShapeType.Rectangle, name: "First");
             PowerPointAutoShape second = slide.AddShape(OfficePresetShapeType.Rectangle, name: "Second");
             PowerPointGroupShape group = slide.GroupShapes([first, second]);
             PowerPointShape heldChild = slide.GetGroupChildren(group)[1];
-            Assert.False(presentation.IsSdkLoaded);
 
-            _ = presentation.OpenXmlDocument;
+            _ = presentation.ToBytes();
             var children = slide.UngroupShape(group);
             first.Name = "Renamed first";
             heldChild.Name = "Renamed second";
@@ -92,9 +89,44 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void UngroupRejectsGroupOwnedExtensionBranchesBeforeMovingAnyShape(bool openSdk) {
+        [InlineData(5U, 6U)]
+        [InlineData(6U, 5U)]
+        public void GroupingReservesDrawingIdsFromBothCompatibilityBranches(uint choiceId, uint fallbackId) {
+            using var original = PowerPointDocument.Create();
+            PowerPointSlide authoringSlide = original.AddSlide();
+            authoringSlide.AddShape(OfficePresetShapeType.Rectangle, name: "First");
+            authoringSlide.AddShape(OfficePresetShapeType.Rectangle, name: "Second");
+            byte[] source = PowerPointPackageFixture.Edit(original, package => {
+                var tree = package.PresentationPart!.SlideParts.Single().Slide.CommonSlideData!.ShapeTree!;
+                var selected = (Shape)tree.Elements<Shape>().First().CloneNode(true);
+                selected.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = choiceId;
+                var fallback = (Shape)selected.CloneNode(true);
+                fallback.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = fallbackId;
+                var alternate = new AlternateContent(new AlternateContentChoice(selected) { Requires = "p" },
+                    new AlternateContentFallback(fallback));
+                alternate.AddNamespaceDeclaration("p", "http://schemas.openxmlformats.org/presentationml/2006/main");
+                tree.AppendChild(alternate);
+                tree.AppendChild(new ExtensionListWithModification());
+            });
+
+            using var presentation = PowerPointDocument.Load(new MemoryStream(source, writable: false));
+            PowerPointSlide slide = Assert.Single(presentation.Slides);
+            slide.GroupShapes(slide.Shapes);
+
+            byte[] bytes = presentation.ToBytes();
+            using var reopened = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
+            Assert.Equal(7U, Assert.Single(reopened.Slides[0].Shapes.OfType<PowerPointGroupShape>()).Id);
+            XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+            XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            XElement saved = ReadDrawingTree(bytes);
+            Assert.Equal(p + "extLst", saved.Elements().Last().Name);
+            XElement alternate = saved.Element(mc + "AlternateContent")!;
+            Assert.Equal(choiceId, (uint)alternate.Element(mc + "Choice")!.Descendants(p + "cNvPr").Single().Attribute("id")!);
+            Assert.Equal(fallbackId, (uint)alternate.Element(mc + "Fallback")!.Descendants(p + "cNvPr").Single().Attribute("id")!);
+        }
+
+        [Fact]
+        public void UngroupRejectsGroupOwnedExtensionBranchesBeforeMovingAnyShape() {
             byte[] authored;
             using (var presentation = PowerPointDocument.Create()) {
                 PowerPointSlide slide = presentation.AddSlide();
@@ -106,14 +138,15 @@ namespace OfficeIMO.Tests {
                 slide.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(0),
                     OfficeLength.Points(10), OfficeLength.Points(10), "Following");
 
-                var sdkSlide = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide;
-                ShapeTree tree = sdkSlide.CommonSlideData!.ShapeTree!;
-                var choice = new AlternateContentChoice(new ExtensionListWithModification()) { Requires = "p14" };
-                var wrapper = new AlternateContent(choice, new AlternateContentFallback(new ExtensionListWithModification()));
-                wrapper.AddNamespaceDeclaration("p14", "http://schemas.microsoft.com/office/powerpoint/2010/main");
-                tree.Elements<GroupShape>().Single().AppendChild(wrapper);
-                tree.AppendChild(new ExtensionListWithModification());
-                authored = presentation.ToBytes();
+                authored = PowerPointPackageFixture.Edit(presentation, package => {
+                    var sdkSlide = package.PresentationPart!.SlideParts.Single().Slide;
+                    ShapeTree tree = sdkSlide.CommonSlideData!.ShapeTree!;
+                    var choice = new AlternateContentChoice(new ExtensionListWithModification()) { Requires = "p14" };
+                    var wrapper = new AlternateContent(choice, new AlternateContentFallback(new ExtensionListWithModification()));
+                    wrapper.AddNamespaceDeclaration("p14", "http://schemas.microsoft.com/office/powerpoint/2010/main");
+                    tree.Elements<GroupShape>().Single().AppendChild(wrapper);
+                    tree.AppendChild(new ExtensionListWithModification());
+                });
             }
 
             using var original = PresentationDocument.Open(new MemoryStream(authored, writable: false), false,
@@ -125,11 +158,9 @@ namespace OfficeIMO.Tests {
 
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
             PowerPointSlide reopened = Assert.Single(loaded.Slides);
-            if (openSdk) _ = loaded.OpenXmlDocument;
             var group = Assert.IsType<PowerPointGroupShape>(reopened.Shapes[0]);
 
             Assert.Throws<InvalidOperationException>(() => reopened.UngroupShape(group));
-            Assert.Equal(openSdk, loaded.IsSdkLoaded);
             Assert.Same(group, reopened.Shapes[0]);
             Assert.Equal("Following", reopened.Shapes[1].Name);
             Assert.Equal(new[] { "First", "Second" }, reopened.GetGroupChildren(group).Select(shape => shape.Name));
@@ -153,11 +184,13 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape b = slide.AddRectangle(OfficeLength.Points(15), OfficeLength.Points(5),
                     OfficeLength.Points(5), OfficeLength.Points(5), "Second");
                 slide.GroupShapes([a, b]);
-                GroupShape group = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single()
-                    .Slide.CommonSlideData!.ShapeTree!.Elements<GroupShape>().Single();
-                group.InsertAfter(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--drawing marker-->"),
-                    group.Elements<Shape>().First());
-                authored = presentation.ToBytes();
+                authored = PowerPointPackageFixture.Edit(presentation, package => {
+                    GroupShape group = package.PresentationPart!.SlideParts.Single()
+                        .Slide.CommonSlideData!.ShapeTree!.Elements<GroupShape>().Single();
+                    group.InsertAfter(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--drawing marker-->"),
+                        group.Elements<Shape>().First());
+                    group.AppendChild(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?groupTail retained?>"));
+                });
             }
 
             using PowerPointDocument loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
@@ -172,6 +205,7 @@ namespace OfficeIMO.Tests {
             XElement tree = XDocument.Load(markup).Descendants(p + "spTree").Single();
             XComment marker = Assert.Single(tree.Nodes().OfType<XComment>());
             Assert.Equal("drawing marker", marker.Value);
+            Assert.Equal("groupTail", Assert.IsType<XProcessingInstruction>(tree.LastNode).Target);
         }
 
         [Fact]

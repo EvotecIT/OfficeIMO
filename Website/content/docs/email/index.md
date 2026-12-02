@@ -42,20 +42,31 @@ using OfficeIMO.Email;
 EmailDocument message = EmailDocument.Load("message.msg");
 Console.WriteLine(message.Subject);
 Console.WriteLine(message.Body.Text);
-message.Save("message.eml");
+var options = new EmailWriterOptions(EmailConversionLossPolicy.Warn);
+EmailWriteResult converted = message.Save("message.eml", options);
+foreach (EmailDiagnostic diagnostic in converted.Diagnostics) {
+    Console.WriteLine(diagnostic.Message);
+}
 ```
 
 ### PowerShell
 
 ```powershell
-Open-OfficeEmail -Path .\message.msg | Save-OfficeEmail -Path .\message.eml
+$options = New-OfficeEmailWriterOptions -AllowLoss
+$converted = Open-OfficeEmail -Path .\message.msg |
+    Save-OfficeEmail -Path .\message.eml -Options $options -PassThru
+$converted.Diagnostics
 ```
+
+Use the C# and PowerShell loss options after reviewing what EML cannot carry.
 
 ### CLI
 
 ```sh
 officeimo convert message.msg message.eml
 ```
+
+The CLI reports Outlook-specific metadata that EML cannot carry. Add `--require-no-loss` to leave the destination unchanged when that omission is detected.
 
 ## What the package covers
 

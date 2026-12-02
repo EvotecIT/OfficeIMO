@@ -16,13 +16,16 @@ The [archive support matrix](../OfficeIMO.Archives/SUPPORT.md) records the
 supported profiles and limits. Formats share passive inventory by source
 ordinal, grouped read planning, verification results, private staging and
 portable extraction paths. CAB/MSI and 7z verify complete selected folders.
-RAR5 verifies stored split pieces and complete members. Version-0 compressed reads verify exact block boundaries and checksums over filtered output.
+RAR5 verifies ordered packed parts and complete logical members. Version-0
+compressed reads verify exact block boundaries and any checksums over filtered
+output. Solid reads also verify the required predecessors.
 Complete in-memory reads retain their documented array limits.
 
 ZIP and gzip use a managed Deflate decoder with 32 KiB of history. CAB and other
 Core consumers retain their own qualified paths. The 7z reader supports
-Copy, LZMA and LZMA2 with an optional final Delta filter. Managed writers cover
-ZIP, CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and the Copy profile of 7z.
+Copy, LZMA and LZMA2 with an optional final Delta filter, and BZip2 in simple
+data folders. Managed writers cover ZIP, CAB, ar, cpio, TAR, gzip, Zstandard,
+LZ4, bzip2 and the Copy profile of 7z.
 
 New readers enter through signature detection, passive inventory, planning,
 verified member reads and staged extraction. The Reader adapter uses the engine
@@ -56,11 +59,11 @@ No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 | TAR, sparse | POSIX pax/ustar, GNU tar manual (sparse formats 0.0, 0.1, 1.0) | Written specification |
 | cpio | POSIX odc, SVR4 newc/crc descriptions | Written specification |
 | ar | System V/GNU and BSD `ar` format descriptions | Written specification |
-| 7z, AES | `7zFormat.txt` | Container written; AES key derivation not specified |
-| bzip2 | No formal specification; informal format descriptions only | Decision |
-| Deflate64 | APPNOTE names method 9 without defining it | Decision |
+| 7z, AES | `7zFormat.txt`; [independent AES wire specification](../Build/Archives/SevenZipAes/7Z-AES-WIRE.md) | Qualified AES payload and encrypted-header reader profiles |
+| bzip2 | Published format descriptions and reference binaries | [Qualified wire specification](officeimo.bzip2-wire-specification.md) |
+| Deflate64 | APPNOTE names method 9; [independent wire evidence](../Build/Archives/SevenZipDeflate/README.md) | Qualified ZIP method 9 and 7z data folders |
 | PPMd H and I | Only the reference source | Decision |
-| BCJ/branch filters (x86, ARM, ARM64, PowerPC, SPARC, IA-64, RISC-V) | Named in xz and 7z formats, defined only by source | Decision |
+| BCJ/branch filters | Named in xz and 7z formats; [independent branch-filter evidence](../Build/Archives/SevenZipBranchFilters/README.md) | x86, ARM and ARM64 qualified for 7z data folders; other profiles need evidence |
 | Quantum (CAB) | No Microsoft specification; only independent descriptions of the format | Planned; which description counts as the source is part of the open specification decision |
 | CAB creation | [MS-CAB] for the container and MSZIP; for LZX, the LZX data compression format document from Microsoft's Cabinet SDK ([MS-PATCH] LZX DELTA is a derivative, not the CAB format itself) | MSZIP: written specification. LZX: confirm that document as the source before the encoder starts |
 | RAR5 container | RARLAB technical note | Written container specification. Compressed payloads need a separate specification. |
@@ -69,13 +72,9 @@ No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 
 Package placement is settled above. Open: which sources are acceptable for formats defined only by another project's source code or by informal descriptions.
 
-1. **bzip2:** implement from informal format descriptions and validate only against the reference tool's output, or leave out.
-2. **Deflate64:** same question; the only definition is behavioural (64 KiB window, extended length and distance codes).
-3. **PPMd:** no specification exists apart from source code. Leave out unless a written description is accepted.
-4. **Branch filters and 7z AES key derivation:** defined only by source code. Leave out, or accept independent descriptions.
-5. **CAB Quantum:** no Microsoft specification; independent descriptions exist.
-
-These stay out until the decision is made.
+1. **PPMd:** verify generation-specific models and termination before implementation.
+2. **Additional branch filters:** verify each transform and coder graph with independent fixtures.
+3. **CAB Quantum:** verify the independent descriptions and choose a specification source.
 
 ## Compressed RAR5
 
@@ -86,11 +85,11 @@ algorithm version 0. It covers methods 1–5 and dictionaries through 64 MiB.
 The [interoperability evidence](officeimo.rar5-interoperability.md) ties the
 compressed wire rules to reproducible fixtures and expected output.
 
-The decoder belongs inside the existing RAR5 reader. Inspection, verified
-copying and extraction share the same limits and integrity checks. Verify
-declared length and member checksums before publication. Larger dictionaries,
-solid history, compressed volume sets and algorithm version 1 require separate
-evidence.
+The [solid and split specification](officeimo.rar5-solid-split-specification.md)
+extends that profile to dependent members and explicitly ordered volume sets.
+The existing RAR5 reader owns the group history and logical packed stream.
+Inspection, verified copying and extraction share the same limits and integrity
+checks. Larger dictionaries and algorithm version 1 require separate evidence.
 
 ## Delivery evidence
 

@@ -312,8 +312,8 @@
           "detail": "Word, Excel, PowerPoint, RTF, text, HTML, Markdown, XPS, Visio and Publisher",
           "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" },
           "notes": {
-            "windows": "Also DjVu, CHM, OpenDocument text, spreadsheets, presentations and Draw, email and EPUB, with conversion diagnostics. The conversion workbench also writes Word from Markdown, HTML, RTF and ODT, and converts between Office and OpenDocument. It converts CBZ, CBT, CB7, CBR in the supported RAR5 profile, FB2, FB2.ZIP and unencrypted MOBI, PalmDOC PDB and AZW3 to PDF. The reader supports stored records and PalmDOC compression.",
-            "linux": "Also DjVu, CHM, OpenDocument text, spreadsheets, presentations and Draw, email and EPUB, with conversion diagnostics. The conversion workbench also writes Word from Markdown, HTML, RTF and ODT, and converts between Office and OpenDocument. It converts CBZ, CBT, CB7, CBR in the supported RAR5 profile, FB2, FB2.ZIP and unencrypted MOBI, PalmDOC PDB and AZW3 to PDF. The reader supports stored records and PalmDOC compression."
+            "windows": "Also DjVu, CHM, OpenDocument text, spreadsheets, presentations and Draw, email and EPUB, with conversion diagnostics. The conversion workbench also writes Word from Markdown, HTML, RTF and ODT, and converts between Office and OpenDocument. It converts CBZ, CBT, CB7, CBR including supported single-volume solid RAR5, FB2, FB2.ZIP and unencrypted MOBI, PalmDOC PDB and AZW3 to PDF. The reader supports stored records and PalmDOC compression.",
+            "linux": "Also DjVu, CHM, OpenDocument text, spreadsheets, presentations and Draw, email and EPUB, with conversion diagnostics. The conversion workbench also writes Word from Markdown, HTML, RTF and ODT, and converts between Office and OpenDocument. It converts CBZ, CBT, CB7, CBR including supported single-volume solid RAR5, FB2, FB2.ZIP and unencrypted MOBI, PalmDOC PDB and AZW3 to PDF. The reader supports stored records and PalmDOC compression."
           }
         },
         {
@@ -477,9 +477,11 @@
         {
           "id": "pdf-assembly",
           "title": "Assemble a PDF",
-          "detail": "PDFs, images, Office files, whole folders and ZIP archives in a chosen order",
+          "detail": "PDFs, images, Office files, folders and archive bundles in a chosen order",
           "support": { "windows": "available", "linux": "available", "mac": "partial", "ipad": "partial", "iphone": "partial" },
           "notes": {
+            "windows": "Accepts ZIP, 7z, single-volume RAR5 and plain or supported compressed TAR bundles, including .tar.bz2.",
+            "linux": "Accepts ZIP, 7z, single-volume RAR5 and plain or supported compressed TAR bundles, including .tar.bz2.",
             "mac": "PDFs, images and Office files in a chosen order; no folders or ZIP archives.",
             "ipad": "PDFs, images and Office files in a chosen order; no folders or ZIP archives.",
             "iphone": "PDFs, images and Office files in a chosen order; no folders or ZIP archives."

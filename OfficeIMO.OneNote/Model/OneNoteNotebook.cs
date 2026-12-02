@@ -5,6 +5,19 @@ namespace OfficeIMO.OneNote;
 /// </summary>
 public sealed class OneNoteNotebook {
     internal OneNoteExtendedGuid? TableOfContentsRootObjectId { get; set; }
+    internal bool IsRootTableOfContentsComplete { get; private set; } = true;
+
+    /// <summary>
+    /// Whether the notebook was created in memory or its source hierarchy and section contents were loaded.
+    /// Metadata-only reads, unread source members, and excluded source groups make this false.
+    /// </summary>
+    public bool IsContentComplete { get; private set; } = true;
+
+    internal void MarkContentIncomplete(OneNoteSectionGroup? group = null, bool entriesOmitted = false) {
+        IsContentComplete = false;
+        if (group != null) group.IsContentComplete = false;
+        else if (entriesOmitted) IsRootTableOfContentsComplete = false;
+    }
 
     /// <summary>Notebook identity when available. Serialization assigns and retains an identity for a new notebook.</summary>
     public Guid? Id { get; set; }
@@ -42,6 +55,7 @@ public sealed class OneNoteNotebook {
 /// </summary>
 public sealed class OneNoteSectionGroup {
     internal OneNoteExtendedGuid? TableOfContentsRootObjectId { get; set; }
+    internal bool IsContentComplete { get; set; } = true;
 
     /// <summary>
     /// Relative navigation order among sibling sections and section groups when loaded from or written to a notebook TOC.
@@ -79,6 +93,9 @@ public sealed class OneNoteSectionGroup {
 /// </summary>
 public sealed partial class OneNoteSection : IDisposable {
     internal OneNoteSectionPreservationState? PreservationState { get; set; }
+
+    /// <summary>Whether this section contains loaded pages or was created in memory. An unread TOC placeholder is incomplete.</summary>
+    public bool IsContentComplete { get; internal set; } = true;
 
     /// <summary>
     /// Relative navigation order among sibling sections and section groups when loaded from or written to a notebook TOC.

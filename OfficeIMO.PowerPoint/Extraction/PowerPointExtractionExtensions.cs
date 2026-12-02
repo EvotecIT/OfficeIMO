@@ -45,19 +45,22 @@ public static class PowerPointExtractionExtensions {
         return ExtractDocumentChunks(presentation, snapshot, ResolveMaxChars(chunking), sourcePath, cancellationToken);
     }
 
-    // A presentation whose SDK package is not open yet is read with the streamed slide reader, which gives the same
-    // chunks; when it cannot read the package, the model does, with its own errors.
+    // Stream the package when possible and use the slide model for presentations with pending edits.
     private static IEnumerable<PowerPointExtractChunk> ExtractDocumentChunks(PowerPointDocument presentation,
         PowerPointExtractOptions extract, int maxChars, string? sourcePath, CancellationToken cancellationToken) {
         List<PowerPointExtractChunk>? streamed = presentation.TryExtractChunksWithoutSdk(extract, maxChars, sourcePath, cancellationToken);
         IEnumerable<PowerPointExtractChunk> chunks = streamed
-            ?? ExtractChunksCore(EnumerateModelSlides(presentation, extract, cancellationToken), extract, maxChars, sourcePath, cancellationToken);
+            ?? ExtractModelChunks(presentation, extract, maxChars, sourcePath, cancellationToken);
         foreach (PowerPointExtractChunk chunk in chunks) {
             // Streamed chunks are read before the first is returned; cancelling still stops the rest.
             cancellationToken.ThrowIfCancellationRequested();
             yield return chunk;
         }
     }
+
+    internal static IEnumerable<PowerPointExtractChunk> ExtractModelChunks(PowerPointDocument presentation,
+        PowerPointExtractOptions extract, int maxChars, string? sourcePath, CancellationToken cancellationToken) =>
+        ExtractChunksCore(EnumerateModelSlides(presentation, extract, cancellationToken), extract, maxChars, sourcePath, cancellationToken);
 
     internal static IEnumerable<PowerPointExtractChunk> ExtractMarkdownChunks(PowerPointSlideReader reader,
         PowerPointExtractOptions? extract, PowerPointExtractChunkingOptions? chunking, string? sourcePath,

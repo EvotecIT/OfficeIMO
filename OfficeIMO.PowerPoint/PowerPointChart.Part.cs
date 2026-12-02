@@ -45,7 +45,7 @@ namespace OfficeIMO.PowerPoint {
         internal OfficeXmlNode PlotAreaNode => ChartNode.Child(CNs, "plotArea");
 
         /// <summary>Records an edit of the chart space, so the document writes it.</summary>
-        internal void MarkChartEdited() => ChartPartRef.SaveRootEdited();
+        internal void MarkChartEdited() => ChartPartRef.MarkEdited();
 
         /// <summary>The chart part as the shared chart reader and writer see it.</summary>
         internal IOfficeChartPart SharedChartPart {
@@ -170,7 +170,7 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeXmlNode RootOf(PowerPointPartRef part) {
             if (part.IsNone) return default;
             OfficeXmlNode root = part.Root;
-            if (root.IsNone && !part.Current.IsSdk) throw new InvalidDataException("The part '" + part.Name + "' could not be read.");
+            if (root.IsNone) throw new InvalidDataException("The part '" + part.Name + "' could not be read.");
             return root;
         }
 
@@ -184,7 +184,7 @@ namespace OfficeIMO.PowerPoint {
             return packages;
         }
 
-        public void MarkEdited() => _part.SaveRootEdited();
+        public void MarkEdited() => _part.MarkEdited();
 
         private sealed class EmbeddedPackage : IOfficeChartEmbeddedPackage {
             private readonly PowerPointPartRef _package;

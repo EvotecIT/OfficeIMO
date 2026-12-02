@@ -6564,6 +6564,16 @@ Styled hyperlinks retain alignment, protection and font details while applying b
 
 `ValidateOpenXml = true` permits eligible fast package writers. Their ZIP compression favors write throughput and can produce larger files than the standard save path. Set `DisableFastPackageWriter = true` together with validation to retain standard package finalization.
 
+## Excel save and workbook doctor validation
+
+`ExcelSaveOptions.ValidateOpenXml` and the workbook doctor's Open XML checks validate the workbook's package relationships, worksheet structure, cells, and references to styles and shared strings. The PowerShell options `-ValidateOpenXml` and `-NoOpenXmlValidation` control these checks. Run version-specific schema validation against the exported workbook from a test or build helper.
+
+`ExcelExecutionPolicy.UseOpenXmlValidatorInDebug` now checks worksheet element ordering in debug builds. The grid integrity checks continue to follow `WorksheetValidation`.
+
+## Excel query connection metadata
+
+Create connections for `AddQueryBackedTable` with a SpreadsheetML `connections` root. Excel rejects an incompatible connection container before keeping an authored query. An extended worksheet query part can supply a connection ID for cell-backed parameter edits in the current session. Structural edits leave the XML of opaque extended query parts intact. Native query-table parts support structural reference updates.
+
 ## Excel future-function spelling
 
 Normal and array formula authoring stores `IFNA`, `MINIFS` and `MAXIFS` with the XLSX `_xlfn.` prefix. For example, `CellFormula(1, 1, "IFNA(NA(),99)")` stores `_xlfn.IFNA(NA(),99)`, which `GetFormulaText` returns. Update literal formula-text comparisons to use that stored spelling. Prefix expansion above 8,192 characters throws before changing the destination cells.
@@ -6574,7 +6584,7 @@ Regenerate Numbers files created by the earlier scalar-table codec when native f
 
 ## Numbers table-cell padding
 
-Numbers conversion reads padding from applicable body, header and footer cell styles, including empty cells. XLSX has no equivalent four-sided cell padding setting, so these tables produce `IWORK_NUMBERS_CELL_PADDING_OMITTED`. A conversion previously reported as complete can now require explicit partial acceptance.
+Numbers conversion reads padding from applicable body, header and footer cell styles, including empty cells. XLSX uses its own cell spacing. Explicit zero and the qualified native padding profiles produce `IWORK_NUMBERS_CELL_PADDING_APPROXIMATED`. Other insets produce `IWORK_NUMBERS_CELL_PADDING_OMITTED` and require explicit partial acceptance.
 
 To retain the editable values, formulas and supported styles while accepting this omission, use the result API and inspect its report:
 
@@ -7277,7 +7287,7 @@ Missing or unbraced required arguments, graphics options, counter-based referenc
 
 ## iWork destination omissions and Reader identity
 
-Editable iWork output with known destination omissions requires `AllowPartialEditableReconstruction = true`. This includes Numbers cell padding, unsupported rich text and table paragraph styles, along with assessed Pages and Keynote destination omissions. Automatic conversion otherwise uses an available permitted visual preview; `EditableOnly` rejects the omission. Inspect `Report.IsPartialEditableReconstruction` and use `RequireCompleteEditableReconstruction()` when partial output is unacceptable. The shared workflow defaults reject these results before publication. Accepted approximation diagnostics and conservative unassessed source records retain their separate fidelity categories.
+Editable iWork output with known destination omissions requires `AllowPartialEditableReconstruction = true`. This includes unrecovered Numbers formula expressions and nonstandard cell padding, unsupported rich text and table paragraph styles, and known Pages and Keynote destination omissions. Automatic conversion otherwise uses an available permitted visual preview; `EditableOnly` rejects the omission. Inspect `Report.IsPartialEditableReconstruction` and use `RequireCompleteEditableReconstruction()` when partial output is unacceptable. The shared workflow defaults reject these results before publication. Accepted approximation diagnostics and conservative unassessed source records retain their separate fidelity categories.
 
 Reader file and stream hashes and byte lengths now describe the captured bytes used for extraction. Reingest sources whose stored content and hash could have come from different file versions. Directory bundles retain their logical package-content hashes. Nested `Index.zip` detection accepts both supported document paths. Recovered Keynote slides retain their source positions after missing or malformed earlier references; refresh stored slide citations that depended on compacted indices.
 
@@ -8072,7 +8082,7 @@ and keeps static fence materialization and document placement in their owners.
 
 `ToWord`, `ToExcel` and `ToPowerPoint` can return partial or preview output when explicitly permitted by the conversion options. Retain their common report or use the typed result API to inspect that output. `result.RequireCompleteEditableReconstruction()` checks assessed completeness, returns the destination on success and disposes rejected output. Record-level fidelity and identical appearance remain separate checks.
 
-Use `source.WithCancellation(newToken)` for another independently cancellable operation on an already loaded source. It replaces the old token while sharing source bytes and parsed messages. Empty shared line-spacing/tab-stop declarations now resolve to single spacing and no custom tabs; sources previously incomplete solely for these defaults can convert strictly. Numbers Natural alignment maps to General rather than forcing numeric cells left. Apple epoch timestamps use tick arithmetic consistently across runtimes, retaining submillisecond root-comment times on legacy consumers.
+Pass an operation token to the adapter to override the token captured at load. Use `source.WithCancellation(newToken)` to retain that independent source view. Give direct `SaveAs*` conversions a path separate from the source file or bundle. Sources opened by path or through an identifiable file stream retain their file identity. Direct replacement briefly frees the destination name while validating the displaced file, then publishes completed output with an exclusive install. If another save claims the path, the error reports where to recover the displaced file. A caller-owned output stream can contain partial bytes if cancellation occurs during copying. Empty shared line-spacing/tab-stop declarations now resolve to single spacing and no custom tabs; sources previously incomplete solely for these defaults can convert strictly. Numbers Natural alignment maps to General rather than forcing numeric cells left. Apple epoch timestamps use tick arithmetic consistently across runtimes, retaining submillisecond root-comment times on legacy consumers.
 
 ### iWork cell decoding evidence
 
@@ -9630,11 +9640,15 @@ layout algorithm and preserves table and cell preferred widths. The explicit
 width helpers retain their action-oriented behavior. `SetFixedWidth(percent)`
 sets the table width only; it no longer rewrites each cell to an equal width.
 
-Excel package-metadata creation methods now return `ExcelPackagePartInfo`
-instead of an Open XML SDK package part. Use its `RelationshipId`, `Uri`,
-`ContentType`, and `RelationshipType` properties. Applications that intentionally
-perform low-level package editing can still start from
-`ExcelDocument.OpenXmlDocument`.
+Excel package-metadata creation methods return `ExcelPackagePartInfo`. Use its
+`RelationshipId`, `Uri`, `ContentType`, and `RelationshipType` properties to
+identify the part.
+
+`ExcelDocument.OpenXmlDocument` is internal in OfficeIMO 4.0. Use
+`ExcelDocument.Sheets` to edit worksheets and `ExcelDocument.Inspect()` to
+read workbook metadata. Use `AddWorkbookMetadataPart` or
+`AddWorksheetMetadataPart` to attach custom XML. For other low-level edits,
+save the workbook first and open the saved package separately.
 
 `ExcelSheet.BeginNoLock()` is no longer public. Use `ExcelSheet.Batch(...)` to
 group worksheet mutations under one write lock.

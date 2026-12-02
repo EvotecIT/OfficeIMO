@@ -19,16 +19,15 @@ public sealed partial class ArchiveInspection {
             return Array.AsReadOnly(new[] { TarEntry(0, memberName, size, ArchiveEntryKind.File, source.GZip?.ModificationTime, null, null, null) });
         }
 
-        List<TarArchiveEntry> listing = TarArchiveContent.ReadDirectory(source.Stream, _limits, token);
+        List<TarArchiveEntry> listing = TarArchiveContent.ReadDirectory(source.Stream, _limits, token,
+            checkEntrySize: !_limits.DeferTarEntrySizeLimitUntilRead);
         var entries = new ArchiveInspectionEntry[listing.Count];
         _tarOffsets = new long[entries.Length];
         long expanded = 0;
         foreach (TarArchiveEntry member in listing) {
             token.ThrowIfCancellationRequested();
-            if (boundDeclaredMembers) {
-                _limits.CheckEntry(member.Length);
+            if (boundDeclaredMembers)
                 ArchiveLimits.Add(ref expanded, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
-            }
             entries[member.Ordinal] = TarEntry(member.Ordinal, member.Name, member.Length, member.Kind,
                 member.LastWriteTime, member.LinkTarget, member.Mode, source.Compressed ? null : member.Length);
             _tarOffsets[member.Ordinal] = member.DataOffset;
@@ -104,20 +103,18 @@ public sealed partial class ArchiveInspection {
         ArchiveReadPlan plan = PlanRead(ordinals, token);
         ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
         ArchiveLimits.Check(plan.SelectedBytes, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
-        ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaximumBytes - (_package?.Work ?? _rar5?.Work ?? _tarWorkBytes),
+        ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaximumBytes - (_rarLegacy?.Work ?? _package?.Work ?? _tarWorkBytes),
             nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
         _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
 
         var members = new List<ArchiveReadMember>(plan.Entries.Count);
-        long rar5WorkBefore = _rar5?.Work ?? 0;
         try {
             foreach (ArchiveInspectionEntry entry in plan.Entries) {
                 token.ThrowIfCancellationRequested();
                 members.Add(new ArchiveReadMember(entry, OpenRead(entry.Ordinal, token)));
             }
             token.ThrowIfCancellationRequested();
-            long work = _rar5 == null ? plan.DecompressionWorkBytes : _rar5.Work - rar5WorkBefore;
-            return new ArchiveReadBatch(members, plan.SelectedBytes, plan.DecodedBytes, work);
+            return new ArchiveReadBatch(members, plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
         } catch {
             foreach (ArchiveReadMember member in members) member.Content.Dispose();
             throw;

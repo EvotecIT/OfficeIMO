@@ -1,6 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word;
 
@@ -9,9 +8,9 @@ public partial class WordParagraph {
     private void ApplyDefaultTableNumberAlignment() {
         OfficeXmlNode paragraph = ParagraphNode;
         OfficeXmlNode cell = paragraph.Parent;
-        if (!cell.Is(W, "tc") || cell.ModelChildren("p").Count() != 1 || cell.ModelChildren("tbl").Any()) return;
+        if (!cell.IsModel("tc") || cell.ModelChildren("p").Count() != 1 || cell.ModelChildren("tbl").Any()) return;
         OfficeXmlNode table = cell.Ancestor(W, "tbl");
-        if (table.WChild("tblPr").WChild("tblStyle").WVal() != WordThemeDefaults.TableStyleId) return;
+        if (table.ModelChild("tblPr").ModelChild("tblStyle").Attribute(W, "val") != "OfficeIMOModern") return;
         WordParagraphAlignment alignment = _document.EffectiveCreationTheme.TableStyle.NumberAlignment switch {
             OfficeAlignment.Right => WordParagraphAlignment.Right,
             OfficeAlignment.Center => WordParagraphAlignment.Center,
@@ -20,28 +19,31 @@ public partial class WordParagraph {
             _ => WordParagraphAlignment.Left
         };
         bool numeric = WordNumericText.IsNumber(Text);
-        if (numeric && IsUnaligned(paragraph) && paragraph.ModelChildren("r").Count() == 1) ParagraphAlignment = alignment;
+        OfficeXmlNode properties = paragraph.ModelChild("pPr");
+        if (numeric && properties.ModelChild("jc").IsNone && properties.ModelChild("pStyle").IsNone && paragraph.ModelChildren("r").Count() == 1)
+            ParagraphAlignment = alignment;
         ApplyDefaultNumericHeaderAlignment(table, cell, numeric, alignment);
     }
 
     /// <summary>Infers plain numeric columns while retaining authored header alignment, styles and rich content.</summary>
     private void ApplyDefaultNumericHeaderAlignment(OfficeXmlNode table, OfficeXmlNode sourceCell, bool numeric,
         WordParagraphAlignment alignment) {
-        OfficeXmlNode firstRow = WordTableXml.Rows(table).FirstOrDefault();
+        OfficeXmlNode firstRow = WordTableXml.Rows(table).FirstOrDefault(static node => node.IsModelElement());
         if (firstRow.IsNone || !numeric && sourceCell.Parent != firstRow) return;
-        if (!WordTable.HasFirstRowFormatting(table) && !WordTableRow.ReadOnOff(firstRow.WChild("trPr").WChild("tblHeader"))) return;
+        OfficeXmlNode repeat = firstRow.ModelChild("trPr").ModelChild("tblHeader");
+        if (!WordTable.HasFirstRowFormatting(table) && (repeat.IsNone || !WordTableRow.ReadOnOff(repeat))) return;
         if (!WordTableCellSpanResolver.TryGetLogicalColumn(sourceCell, out int column)) return;
         OfficeXmlNode header = FindCell(firstRow, column);
         if (header.IsNone || WordTableCellSpanResolver.GetColumnSpan(header) != 1 || header.ModelChildren("tbl").Any()) return;
-        OfficeXmlNode[] paragraphs = header.ModelChildren("p").ToArray();
-        if (paragraphs.Length != 1) return;
-        OfficeXmlNode paragraph = paragraphs[0];
-        OfficeXmlNode run = paragraph.ModelChildren("r").FirstOrDefault();
-        if (run.IsNone || !IsUnaligned(paragraph) || paragraph.ModelChildren("r").Count() != 1 ||
-            paragraph.Elements().Any(element => !element.Is(W, "r") && !element.Is(W, "pPr"))) return;
-
+        OfficeXmlNode[] headerParagraphs = header.ModelChildren("p").ToArray();
+        if (headerParagraphs.Length != 1) return;
+        OfficeXmlNode paragraph = headerParagraphs[0];
+        OfficeXmlNode properties = paragraph.ModelChild("pPr");
+        if (!properties.ModelChild("jc").IsNone || !properties.ModelChild("pStyle").IsNone ||
+            paragraph.ModelChildren("r").Count() != 1 || paragraph.Elements().Any(element => !element.IsModel("r") && !element.IsModel("pPr"))) return;
         bool sawNumber = false;
-        foreach (OfficeXmlNode row in WordTableXml.Rows(table).Skip(1)) {
+        foreach (OfficeXmlNode row in WordTableXml.Rows(table).SkipWhile(row => row != firstRow).Skip(1)) {
+            if (!row.IsModelElement()) continue;
             OfficeXmlNode value = FindCell(row, column);
             if (value.IsNone || WordTableCellSpanResolver.GetColumnSpan(value) != 1 || value.ModelChildren("tbl").Any() ||
                 value.ModelChildren("p").Count() != 1) return;
@@ -50,14 +52,10 @@ public partial class WordParagraph {
             if (!WordNumericText.IsNumber(text)) return;
             sawNumber = true;
         }
-        if (sawNumber) Wrap(_document, paragraph, run).ParagraphAlignment = alignment;
+        if (sawNumber) Wrap(_document, paragraph).ParagraphAlignment = alignment;
 
         static OfficeXmlNode FindCell(OfficeXmlNode row, int column) => WordTableXml.Cells(row)
-            .FirstOrDefault(candidate => WordTableCellSpanResolver.TryGetLogicalColumn(candidate, out int start) && start == column);
-    }
-
-    private static bool IsUnaligned(OfficeXmlNode paragraph) {
-        OfficeXmlNode properties = paragraph.WChild("pPr");
-        return properties.WChild("jc").IsNone && properties.WChild("pStyle").IsNone;
+            .FirstOrDefault(candidate => candidate.IsModelElement() &&
+                WordTableCellSpanResolver.TryGetLogicalColumn(candidate, out int start) && start == column);
     }
 }

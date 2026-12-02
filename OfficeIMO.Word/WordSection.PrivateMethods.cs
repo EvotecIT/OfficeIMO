@@ -1,15 +1,73 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 using System.Diagnostics;
-using Ovml = DocumentFormat.OpenXml.Vml.Office;
 
 namespace OfficeIMO.Word {
     // Section in WordDocument
     public partial class WordSection {
+        /// <summary>
+        /// Converts tables to WordTables
+        /// </summary>
+        /// <param name="document"></param>
+        /// <param name="tables"></param>
+        /// <returns></returns>
+        internal static List<WordTable> ConvertTableToWordTable(WordDocument document, IEnumerable<OfficeXmlNode> tables) {
+            var list = new List<WordTable>();
+            foreach (OfficeXmlNode table in tables) {
+                list.Add(new WordTable(document, table));
+            }
+            return list;
+        }
+
         internal static List<WordWatermark> ProjectWatermarks(WordDocument document, IEnumerable<OfficeXmlNode> blocks) =>
             blocks.Where(WordWatermark.IsWatermarkBlock).Select(block => new WordWatermark(document, block)).ToList();
+
+        private static string? DocPartGallery(OfficeXmlNode block) =>
+            block.ModelChild("sdtPr").ModelChild("docPartObj").ModelChild("docPartGallery").Attribute(SectionNamespace, "val");
+
+        /// <summary>
+        /// Converts StdBlock to WordCoverPage
+        /// </summary>
+        /// <param name="document"></param>
+        /// <param name="sdtBlocks"></param>
+        /// <returns></returns>
+        internal static WordCoverPage? ConvertStdBlockToCoverPage(WordDocument document, IEnumerable<OfficeXmlNode> sdtBlocks) {
+            foreach (OfficeXmlNode sdtBlock in sdtBlocks) {
+                if (sdtBlock.IsNone) {
+                    continue;
+                }
+
+                if (DocPartGallery(sdtBlock) == "Cover Pages") {
+                    return new WordCoverPage(document, sdtBlock);
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Converts StdBlock to WordElement
+        /// </summary>
+        /// <param name="document"></param>
+        /// <param name="sdtBlock"></param>
+        /// <returns></returns>
+        internal static WordElement ConvertStdBlockToWordElements(WordDocument document, OfficeXmlNode sdtBlock) {
+            if (sdtBlock.IsNone) {
+                return new WordStructuredDocumentTag(document, OfficeXmlNode.None.CreateElement(OfficeXmlNamespaces.WordprocessingML, "sdt"), isBlock: true);
+            }
+
+            string? gallery = DocPartGallery(sdtBlock);
+            if (gallery == "Cover Pages") {
+                return new WordCoverPage(document, sdtBlock);
+            } else if (gallery == "Table of Contents") {
+                // Reading the elements must not change the document: only an explicit update queues a rebuild.
+                return WordTableOfContent.WrapGalleryControl(document, sdtBlock) ?? WrapSdkTableOfContent(document, sdtBlock);
+            }
+
+            if (WordWatermark.IsWatermarkBlock(sdtBlock)) return new WordWatermark(document, sdtBlock);
+            return new WordStructuredDocumentTag(document, sdtBlock, isBlock: true);
+        }
 
         /// <summary>
         /// Converts paragraphs to WordParagraphs
@@ -17,12 +75,12 @@ namespace OfficeIMO.Word {
         /// <param name="document"></param>
         /// <param name="paragraphs"></param>
         /// <returns></returns>
-        internal static List<WordParagraph> ConvertParagraphsToWordParagraphs(WordDocument document, IEnumerable<Paragraph> paragraphs) {
-            var list = paragraphs is ICollection<Paragraph> collection
+        internal static List<WordParagraph> ConvertParagraphsToWordParagraphs(WordDocument document, IEnumerable<OfficeXmlNode> paragraphs) {
+            var list = paragraphs is ICollection<OfficeXmlNode> collection
                 ? new List<WordParagraph>(collection.Count)
                 : new List<WordParagraph>();
 
-            foreach (Paragraph paragraph in paragraphs) {
+            foreach (OfficeXmlNode paragraph in paragraphs) {
                 AppendParagraphToWordParagraphs(document, paragraph, list);
             }
 
@@ -39,7 +97,7 @@ namespace OfficeIMO.Word {
         /// <returns></returns>
         internal static List<WordParagraph> ConvertParagraphToWordParagraphs(
             WordDocument document,
-            Paragraph paragraph,
+            OfficeXmlNode paragraph,
             bool splitPaginationMarkers = false,
             CancellationToken cancellationToken = default) {
             var list = new List<WordParagraph>();
@@ -47,159 +105,178 @@ namespace OfficeIMO.Word {
             return list;
         }
 
+        /// <summary>
+        /// Projects an SDK-backed paragraph into its run, field and inline object handles. An owned paragraph takes the
+        /// owned projection, which has no pagination split.
+        /// </summary>
         private static void AppendParagraphToWordParagraphs(
             WordDocument document,
-            Paragraph paragraph,
+            OfficeXmlNode paragraph,
             List<WordParagraph> list,
             bool splitPaginationMarkers = false,
             CancellationToken cancellationToken = default) {
+            const int W = SectionNamespace;
             cancellationToken.ThrowIfCancellationRequested();
-            var childElements = paragraph.ChildElements;
+            if (paragraph.Tree != null) {
+                list.AddRange(WordOwnedParagraphs.ProjectParagraph(document, paragraph));
+                return;
+            }
+
+            OfficeXmlNode first = paragraph.FirstChild;
             if (!splitPaginationMarkers) {
-                // Sibling links instead of ChildElements.Count, which walks every child on each call.
-                OpenXmlElement? first = paragraph.FirstChild;
-                if (first == null) {
-                    list.Add(new WordParagraph(document, paragraph));
+                if (first.IsNone) {
+                    list.Add(WordParagraph.Wrap(document, paragraph));
                     return;
                 }
 
-                OpenXmlElement? second = first.NextSibling();
-                if (second == null) {
-                    if (first is Run onlyRun) {
-                        list.Add(new WordParagraph(document, paragraph, onlyRun));
+                OfficeXmlNode second = first.NextSibling;
+                if (second.IsNone) {
+                    if (first.IsModel("r")) {
+                        list.Add(WordParagraph.Wrap(document, paragraph, first));
                         return;
                     }
 
-                    if (first is ParagraphProperties) {
-                        list.Add(new WordParagraph(document, paragraph));
+                    if (first.IsModel("pPr")) {
+                        list.Add(WordParagraph.Wrap(document, paragraph));
                         return;
                     }
                 }
 
-                if (first is ParagraphProperties &&
-                    second is Run contentRun &&
-                    contentRun.NextSibling() == null) {
-                    list.Add(new WordParagraph(document, paragraph, contentRun));
+                if (first.IsModel("pPr") &&
+                    second.IsModel("r") &&
+                    second.NextSibling.IsNone) {
+                    list.Add(WordParagraph.Wrap(document, paragraph, second));
                     return;
                 }
             }
 
-            if (childElements.Count == 1 && childElements[0] is ParagraphProperties) {
+            if (first.Exists && first.NextSibling.IsNone && first.IsModel("pPr")) {
                 // basically empty, we still want to track it, but that's about it
-                list.Add(new WordParagraph(document, paragraph));
-            } else if (childElements.Any()) {
-                List<Run> runList = new List<Run>();
+                list.Add(WordParagraph.Wrap(document, paragraph));
+            } else if (first.Exists) {
+                var runList = new List<OfficeXmlNode>();
                 int fieldDepth = 0;
                 var fieldRunPositions = new List<int>();
 
-                void AddRun(Run run, Hyperlink? hyperlink = null) {
+                void AddRun(OfficeXmlNode run, OfficeXmlNode hyperlink = default) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    WordParagraph wordParagraph;
-                    IReadOnlyList<Run> logicalRuns = splitPaginationMarkers ? SplitRunByPaginationMarkers(run) : new[] { run };
+                    IReadOnlyList<OfficeXmlNode> logicalRuns = splitPaginationMarkers ? SplitRunByPaginationMarkers(paragraph, run) : new[] { run };
                     if (logicalRuns.Count > 1) {
-                        foreach (Run logicalRun in logicalRuns) {
+                        foreach (OfficeXmlNode logicalRun in logicalRuns) {
                             AddRun(logicalRun, hyperlink);
                         }
 
                         return;
                     }
 
-                    var fieldChar = run.ChildElements.OfType<FieldChar>().FirstOrDefault();
-                    var marker = fieldChar?.FieldCharType?.Value;
+                    string? marker = run.ModelChild("fldChar").Attribute(W, "fldCharType");
                     if (fieldDepth > 0) {
                         runList.Add(run);
                         fieldRunPositions.Add(list.Count);
-                        if (marker == FieldCharValues.Begin) fieldDepth++;
-                        else if (marker == FieldCharValues.End && --fieldDepth == 0) {
+                        if (marker == "begin") fieldDepth++;
+                        else if (marker == "end" && --fieldDepth == 0) {
                             if (!ProcessComplexFieldWithHardBreaks(runList, hyperlink)) {
-                                wordParagraph = new WordParagraph(document, paragraph, runList);
-                                wordParagraph._hyperlink = hyperlink;
-                                list.Add(wordParagraph);
+                                WordParagraph field = WordParagraph.WrapField(document, paragraph, default, runList);
+                                if (hyperlink.Exists) field.SetInlineHyperlink(hyperlink);
+                                list.Add(field);
                             }
 
-                            runList = new List<Run>();
+                            runList = new List<OfficeXmlNode>();
                             fieldRunPositions.Clear();
                         }
                     } else {
-                        if (marker == FieldCharValues.Begin) {
+                        if (marker == "begin") {
                             runList.Add(run);
                             fieldRunPositions.Add(list.Count);
                             fieldDepth = 1;
                         } else {
-                            wordParagraph = new WordParagraph(document, paragraph, run);
-                            wordParagraph._hyperlink = hyperlink;
-                            list.Add(wordParagraph);
+                            list.Add(hyperlink.Exists
+                                ? WordParagraph.WrapHyperlink(document, paragraph, hyperlink, run)
+                                : WordParagraph.Wrap(document, paragraph, run));
                         }
                     }
                 }
 
-                void ProcessElement(OpenXmlElement element, Hyperlink? hyperlinkContext = null) {
+                void ProcessElement(OfficeXmlNode element, OfficeXmlNode hyperlinkContext = default) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    WordParagraph wordParagraph;
-                    if (element is Run run) {
-                        AddRun(run, hyperlinkContext);
-                    } else if (element is InsertedRun || element is MoveToRun) {
-                        foreach (OpenXmlElement child in element.ChildElements) {
-                            ProcessElement(child, hyperlinkContext);
-                        }
-                    } else if (element is DeletedRun || element is MoveFromRun) {
-                        // Image export follows Word's final view by default: inserted/moved-to text is visible, deleted/moved-from text is hidden.
-                    } else if (element is Hyperlink hyperlink) {
-                        if (splitPaginationMarkers && ContainsPaginationMarker(hyperlink)) {
-                            foreach (OpenXmlElement child in hyperlink.ChildElements) {
-                                ProcessElement(child, hyperlink);
+                    // The typed walk this replaces never reached elements the package holds untyped.
+                    if (!element.IsModelElement()) return;
+                    if (element.NamespaceId == OfficeXmlNamespaces.Math && element.LocalName is "oMath" or "oMathPara") {
+                        list.Add(WordParagraph.WrapEquation(document, paragraph, element));
+                        return;
+                    }
+                    if (element.NamespaceId != W) {
+                        Debug.WriteLine("Please implement me! " + element.LocalName);
+                        return;
+                    }
+
+                    switch (element.LocalName) {
+                        case "r":
+                            AddRun(element, hyperlinkContext);
+                            break;
+                        case "ins":
+                        case "moveTo":
+                        case "customXml":
+                            foreach (OfficeXmlNode child in element.Children()) {
+                                ProcessElement(child, hyperlinkContext);
                             }
-                        } else {
-                            wordParagraph = new WordParagraph(document, paragraph, hyperlink);
-                            list.Add(wordParagraph);
-                        }
-                    } else if (element is SimpleField simpleField) {
-                        if (!splitPaginationMarkers || !ProcessSimpleFieldWithHardBreaks(simpleField, hyperlinkContext)) {
-                            wordParagraph = new WordParagraph(document, paragraph, simpleField);
-                            list.Add(wordParagraph);
-                        }
-                    } else if (element is CustomXmlRun customXml) {
-                        foreach (OpenXmlElement child in customXml.ChildElements)
-                            ProcessElement(child, hyperlinkContext);
-                    } else if (element is BookmarkStart bookmarkStart) {
-                        wordParagraph = new WordParagraph(document, paragraph, bookmarkStart);
-                        list.Add(wordParagraph);
-                    } else if (element is BookmarkEnd) {
-                        // not needed, we will search for matching bookmark end in the bookmark (i guess)
-                    } else if (element is CommentRangeStart || element is CommentRangeEnd) {
-                        // Comment range anchors are structural; the visible final-view marker is carried by CommentReference.
-                    } else if (element is DocumentFormat.OpenXml.Math.OfficeMath officeMath) {
-                        wordParagraph = new WordParagraph(document, paragraph, officeMath);
-                        list.Add(wordParagraph);
-                    } else if (element is DocumentFormat.OpenXml.Math.Paragraph mathParagraph) {
-                        wordParagraph = new WordParagraph(document, paragraph, mathParagraph);
-                        list.Add(wordParagraph);
-                    } else if (element is SdtRun sdtRun) {
-                        if (splitPaginationMarkers && ProcessInlineContentControl(sdtRun, hyperlinkContext)) {
-                            return;
-                        }
+                            break;
+                        case "del":
+                        case "moveFrom":
+                            // Image export follows Word's final view by default: inserted/moved-to text is visible, deleted/moved-from text is hidden.
+                            break;
+                        case "hyperlink":
+                            if (splitPaginationMarkers && ContainsPaginationMarker(element)) {
+                                foreach (OfficeXmlNode child in element.Children()) {
+                                    ProcessElement(child, element);
+                                }
+                            } else {
+                                list.Add(WordParagraph.WrapHyperlink(document, paragraph, element));
+                            }
+                            break;
+                        case "fldSimple":
+                            if (!splitPaginationMarkers || !ProcessSimpleFieldWithHardBreaks(element, hyperlinkContext)) {
+                                list.Add(WordParagraph.WrapField(document, paragraph, element, runs: null));
+                            }
+                            break;
+                        case "bookmarkStart":
+                            list.Add(WrapSdkBookmark(document, paragraph, element));
+                            break;
+                        case "bookmarkEnd":
+                            // not needed, we will search for matching bookmark end in the bookmark (i guess)
+                            break;
+                        case "commentRangeStart":
+                        case "commentRangeEnd":
+                            // Comment range anchors are structural; the visible final-view marker is carried by CommentReference.
+                            break;
+                        case "sdt":
+                            if (!WordConverterNodes.IsInlineContentControl(element)) break;
+                            if (splitPaginationMarkers && ProcessInlineContentControl(element, hyperlinkContext)) {
+                                return;
+                            }
 
-                        list.Add(new WordParagraph(document, paragraph, sdtRun));
-                    } else if (element is ProofError) {
-
-                    } else if (element is ParagraphProperties) {
-
-                    } else {
-                        Debug.WriteLine("Please implement me! " + element.GetType().Name);
+                            list.Add(WordParagraph.WrapContentControl(document, paragraph, element));
+                            break;
+                        case "proofErr":
+                        case "pPr":
+                            break;
+                        default:
+                            Debug.WriteLine("Please implement me! " + element.LocalName);
+                            break;
                     }
                 }
 
-                bool ProcessInlineContentControl(SdtRun sdtRun, Hyperlink? hyperlinkContext) {
-                    if (!ContainsPaginationMarker(sdtRun)) {
+                bool ProcessInlineContentControl(OfficeXmlNode control, OfficeXmlNode hyperlinkContext) {
+                    if (!ContainsPaginationMarker(control)) {
                         return false;
                     }
 
-                    SdtContentRun? contentRun = sdtRun.SdtContentRun;
-                    if (contentRun == null || contentRun.ChildElements.Count == 0) {
+                    OfficeXmlNode contentRun = control.ModelChild("sdtContent");
+                    if (contentRun.IsNone || contentRun.FirstChild.IsNone) {
                         return false;
                     }
 
-                    foreach (OpenXmlElement child in contentRun.ChildElements) {
+                    foreach (OfficeXmlNode child in contentRun.Children()) {
                         cancellationToken.ThrowIfCancellationRequested();
                         ProcessElement(child, hyperlinkContext);
                     }
@@ -207,12 +284,12 @@ namespace OfficeIMO.Word {
                     return true;
                 }
 
-                bool ProcessSimpleFieldWithHardBreaks(SimpleField simpleField, Hyperlink? hyperlinkContext) {
+                bool ProcessSimpleFieldWithHardBreaks(OfficeXmlNode simpleField, OfficeXmlNode hyperlinkContext) {
                     if (!ContainsPaginationMarker(simpleField)) {
                         return false;
                     }
 
-                    foreach (OpenXmlElement child in simpleField.ChildElements) {
+                    foreach (OfficeXmlNode child in simpleField.Children()) {
                         cancellationToken.ThrowIfCancellationRequested();
                         ProcessElement(child, hyperlinkContext);
                     }
@@ -220,13 +297,13 @@ namespace OfficeIMO.Word {
                     return true;
                 }
 
-                bool ProcessComplexFieldWithHardBreaks(IReadOnlyList<Run> fieldRuns, Hyperlink? hyperlinkContext) {
-                    List<Run> resultRuns = ExtractComplexFieldResultRuns(fieldRuns);
+                bool ProcessComplexFieldWithHardBreaks(IReadOnlyList<OfficeXmlNode> fieldRuns, OfficeXmlNode hyperlinkContext) {
+                    List<OfficeXmlNode> resultRuns = ExtractComplexFieldResultRuns(paragraph, fieldRuns);
                     if (!resultRuns.Any(ContainsPaginationMarker)) {
                         return false;
                     }
 
-                    foreach (Run resultRun in resultRuns) {
+                    foreach (OfficeXmlNode resultRun in resultRuns) {
                         cancellationToken.ThrowIfCancellationRequested();
                         AddRun(resultRun, hyperlinkContext);
                     }
@@ -234,93 +311,94 @@ namespace OfficeIMO.Word {
                     return true;
                 }
 
-                foreach (var element in paragraph.ChildElements) {
+                foreach (OfficeXmlNode element in paragraph.Children()) {
                     cancellationToken.ThrowIfCancellationRequested();
                     ProcessElement(element);
                 }
                 if (fieldDepth > 0 && !splitPaginationMarkers) {
-                    WordComplexFieldRunVisibility.InsertOpenFieldResultRuns(document, OfficeXmlNode.FromSdk(paragraph),
-                        runList.Select(OfficeXmlNode.FromSdk), fieldRunPositions, list);
+                    WordComplexFieldRunVisibility.InsertOpenFieldResultRuns(document, paragraph, runList, fieldRunPositions, list);
                 }
             } else {
                 // add empty word paragraph
-                list.Add(new WordParagraph(document, paragraph));
+                list.Add(WordParagraph.Wrap(document, paragraph));
             }
         }
 
-        private static List<Run> ExtractComplexFieldResultRuns(IReadOnlyList<Run> fieldRuns) =>
-            WordComplexFieldRunVisibility.EnumerateResultChildren(fieldRuns.Select(OfficeXmlNode.FromSdk))
+        private static List<OfficeXmlNode> ExtractComplexFieldResultRuns(OfficeXmlNode paragraph, IReadOnlyList<OfficeXmlNode> fieldRuns) =>
+            WordComplexFieldRunVisibility.EnumerateResultChildren(fieldRuns)
                 .Where(child => !child.Is(WordXml.W, "rPr"))
-                .GroupBy(child => child.Ancestor(WordXml.W, "r").SdkElement as Run)
-                .Where(children => children.Key != null)
-                .Select(children => CreateLogicalRun(children.Key!.RunProperties,
-                    children.Select(child => child.SdkElement).OfType<OpenXmlElement>().Select(child => child.CloneNode(true))))
+                .GroupBy(child => child.Ancestor(WordXml.W, "r"))
+                .Where(children => children.Key.IsModelElement())
+                .Select(children => CreateLogicalRun(paragraph, children.Key.ModelChild("rPr"),
+                    children.Select(child => child.Clone())))
                 .ToList();
 
-        private static IReadOnlyList<Run> SplitRunByPaginationMarkers(Run run) {
+        private static IReadOnlyList<OfficeXmlNode> SplitRunByPaginationMarkers(OfficeXmlNode paragraph, OfficeXmlNode run) {
+            const int W = SectionNamespace;
             if (!ContainsPaginationMarker(run)) {
                 return new[] { run };
             }
 
-            RunProperties? runProperties = run.GetFirstChild<RunProperties>();
-            var result = new List<Run>();
-            var currentChildren = new List<OpenXmlElement>();
+            OfficeXmlNode runProperties = run.ModelChild("rPr");
+            var result = new List<OfficeXmlNode>();
+            var currentChildren = new List<OfficeXmlNode>();
 
             void FlushCurrentChildren() {
                 if (currentChildren.Count == 0) {
                     return;
                 }
 
-                result.Add(CreateLogicalRun(runProperties, currentChildren));
+                result.Add(CreateLogicalRun(paragraph, runProperties, currentChildren));
                 currentChildren.Clear();
             }
 
-            foreach (OpenXmlElement child in run.ChildElements) {
-                if (child is RunProperties) {
+            foreach (OfficeXmlNode child in run.Children()) {
+                if (child.IsModel("rPr")) {
                     continue;
                 }
 
-                if (child is Break breakNode && IsHardPaginationBreak(breakNode)) {
+                if (child.IsModel("br") && IsHardPaginationBreak(child)) {
                     FlushCurrentChildren();
-                    result.Add(CreateLogicalRun(runProperties, new OpenXmlElement[] { (OpenXmlElement)breakNode.CloneNode(true) }));
+                    result.Add(CreateLogicalRun(paragraph, runProperties, new[] { child.Clone() }));
                     continue;
                 }
 
-                if (child is LastRenderedPageBreak) {
+                if (child.IsModel("lastRenderedPageBreak")) {
                     FlushCurrentChildren();
-                    Run cachedBreak = CreateLogicalRun(runProperties, new OpenXmlElement[] { new Break { Type = BreakValues.Page } });
-                    cachedBreak.AddAnnotation(new LastRenderedPageBreak());
+                    OfficeXmlNode cachedBreak = CreateLogicalRun(paragraph, runProperties, Array.Empty<OfficeXmlNode>());
+                    cachedBreak.Append(cachedBreak.CreateElement(W, "br")).SetAttribute(W, "type", "page");
+                    MarkCachedPageBreak(cachedBreak);
                     result.Add(cachedBreak);
                     continue;
                 }
 
-                currentChildren.Add((OpenXmlElement)child.CloneNode(true));
+                currentChildren.Add(child.Clone());
             }
 
             FlushCurrentChildren();
             return result.Count == 0 ? new[] { run } : result;
         }
 
-        private static Run CreateLogicalRun(RunProperties? runProperties, IEnumerable<OpenXmlElement> children) {
-            var logicalRun = new Run();
-            if (runProperties != null) {
-                logicalRun.Append((RunProperties)runProperties.CloneNode(true));
+        /// <summary>A detached run, created as a child of <paramref name="paragraph"/> expects it, holding the given children.</summary>
+        private static OfficeXmlNode CreateLogicalRun(OfficeXmlNode paragraph, OfficeXmlNode runProperties, IEnumerable<OfficeXmlNode> children) {
+            OfficeXmlNode logicalRun = paragraph.CreateElement(SectionNamespace, "r");
+            if (runProperties.Exists) {
+                logicalRun.Append(runProperties.Clone());
             }
 
-            foreach (OpenXmlElement child in children) {
+            foreach (OfficeXmlNode child in children) {
                 logicalRun.Append(child);
             }
 
             return logicalRun;
         }
 
-        private static bool IsHardPaginationBreak(Break breakNode) =>
-            breakNode.Type?.Value == BreakValues.Page ||
-            breakNode.Type?.Value == BreakValues.Column;
+        private static bool IsHardPaginationBreak(OfficeXmlNode breakNode) =>
+            breakNode.Attribute(SectionNamespace, "type") is "page" or "column";
 
-        private static bool ContainsPaginationMarker(OpenXmlElement element) =>
-            element.Descendants<LastRenderedPageBreak>().Any() ||
-            element.Descendants<Break>().Any(IsHardPaginationBreak);
+        private static bool ContainsPaginationMarker(OfficeXmlNode element) =>
+            element.Descendants(SectionNamespace, "lastRenderedPageBreak").Any(WordConverterNodes.IsModelElement) ||
+            element.Descendants(SectionNamespace, "br").Any(breakNode => breakNode.IsModelElement() && IsHardPaginationBreak(breakNode));
 
         private List<WordHyperLink> GetSectionHyperlinks() {
             var links = new List<WordHyperLink>();
@@ -383,31 +461,30 @@ namespace OfficeIMO.Word {
             return Math.Max(_document.Sections.Count, 1);
         }
 
-        private static bool IsSectionBoundaryParagraph(Paragraph paragraph) {
-            // A plain child scan; the schema-driven ParagraphProperties lookup costs more per body paragraph.
-            return WordElementWalk.FirstChild<ParagraphProperties>(paragraph)?.SectionProperties != null;
+        internal static bool IsSectionBoundaryParagraph(OfficeXmlNode paragraph) {
+            // A plain child scan; the schema-driven paragraph properties lookup costs more per body paragraph.
+            return paragraph.ModelChild("pPr").ModelChild("sectPr").Exists;
         }
 
-        internal static bool IsSectionBoundaryParagraph(OfficeXmlNode node) =>
-            node.Is(WordXml.W, "p") && node.IsModelElement() && node.WChild("pPr").WChild("sectPr").Exists;
-
-        private static bool IsPureSectionBreakParagraph(Paragraph paragraph) {
+        internal static bool IsPureSectionBreakParagraph(OfficeXmlNode paragraph) {
             if (!IsSectionBoundaryParagraph(paragraph)) {
                 return false;
             }
 
-            if (paragraph.ChildElements.Any(element => element is not ParagraphProperties)) {
-                return false;
+            OfficeXmlNode properties = default;
+            foreach (OfficeXmlNode child in paragraph.Children()) {
+                if (!child.IsModel("pPr")) {
+                    return false;
+                }
+                if (properties.IsNone) properties = child;
             }
 
-            return paragraph.ParagraphProperties?.ChildElements.All(element => element is SectionProperties) != false;
-        }
-
-        internal static bool IsPureSectionBreakParagraph(OfficeXmlNode paragraph) {
-            const int W = WordXml.W;
-            OfficeXmlNode properties = paragraph.Child(W, "pPr");
-            return properties.Child(W, "sectPr").Exists && paragraph.Elements().All(child => child.Is(W, "pPr")) &&
-                properties.Elements().All(child => child.Is(W, "sectPr"));
+            foreach (OfficeXmlNode child in properties.Children()) {
+                if (!child.IsModel("sectPr")) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /// <summary>
@@ -418,18 +495,18 @@ namespace OfficeIMO.Word {
             if (TryReadOwnedSectionParagraphs(out List<WordParagraph> owned)) return owned;
             EnsureSdkSection();
             int targetSection = GetSectionOrdinal();
-            var body = _document._document?.Body;
-            if (body == null) {
+            OfficeXmlNode body = SdkDocumentBody(_document);
+            if (body.IsNone) {
                 return new List<WordParagraph>();
             }
 
-            var paragraphs = new List<Paragraph>();
+            var paragraphs = new List<OfficeXmlNode>();
             foreach (var (element, section) in EnumerateBodyChildrenBySection(body, targetSection)) {
                 if (section > targetSection) {
                     break;
                 }
-                if (section == targetSection && element is Paragraph paragraph && !IsPureSectionBreakParagraph(paragraph)) {
-                    paragraphs.Add(paragraph);
+                if (section == targetSection && element.IsModel("p") && !IsPureSectionBreakParagraph(element)) {
+                    paragraphs.Add(element);
                 }
             }
 
@@ -437,11 +514,11 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Returns the body children that belong to this section, in document order.</summary>
-        private List<OpenXmlElement> GetSectionBodyChildren() {
+        private List<OfficeXmlNode> GetSectionBodyChildNodes() {
             int targetSection = GetSectionOrdinal();
-            var children = new List<OpenXmlElement>();
-            var body = _document._document?.Body;
-            if (body == null) return children;
+            var children = new List<OfficeXmlNode>();
+            OfficeXmlNode body = SdkDocumentBody(_document);
+            if (body.IsNone) return children;
             foreach (var (element, section) in EnumerateBodyChildrenBySection(body, targetSection)) {
                 if (section > targetSection) break;
                 if (section == targetSection) children.Add(element);
@@ -458,9 +535,9 @@ namespace OfficeIMO.Word {
                 .Select(_ => new List<OfficeXmlNode>())
                 .ToList();
             int currentSection = 0;
-            foreach (OfficeXmlNode element in body.Elements()) {
+            foreach (OfficeXmlNode element in body.Children()) {
                 childrenBySection[currentSection].Add(element);
-                if (currentSection < childrenBySection.Count - 1 && IsSectionBoundaryParagraph(element)) {
+                if (element.IsModel("p") && IsSectionBoundaryParagraph(element) && currentSection < childrenBySection.Count - 1) {
                     currentSection++;
                 }
             }
@@ -472,20 +549,20 @@ namespace OfficeIMO.Word {
         /// the target section's children are yielded; otherwise the whole body is walked, so callers that
         /// wrap every element keep doing so.
         /// </summary>
-        private IEnumerable<(OpenXmlElement Element, int Section)> EnumerateBodyChildrenBySection(Body body, int targetSection) {
-            List<List<OfficeXmlNode>>? snapshot = _document.GetBodySectionSnapshot(OfficeXmlNode.FromSdk(body));
+        private IEnumerable<(OfficeXmlNode Element, int Section)> EnumerateBodyChildrenBySection(OfficeXmlNode body, int targetSection) {
+            List<OfficeXmlNode>? snapshot = SdkBodySectionSnapshot(body, targetSection);
             if (snapshot != null) {
-                foreach (OfficeXmlNode element in snapshot[targetSection]) {
-                    yield return ((OpenXmlElement)element.SdkElement!, targetSection);
+                foreach (OfficeXmlNode element in snapshot) {
+                    yield return (element, targetSection);
                 }
                 yield break;
             }
 
             int sectionCount = GetSectionCount();
             int currentSection = 0;
-            foreach (var element in body.ChildElements) {
+            foreach (OfficeXmlNode element in body.Children()) {
                 yield return (element, currentSection);
-                if (element is Paragraph paragraph && IsSectionBoundaryParagraph(paragraph) && currentSection < sectionCount - 1) {
+                if (element.IsModel("p") && IsSectionBoundaryParagraph(element) && currentSection < sectionCount - 1) {
                     currentSection++;
                 }
             }
@@ -497,7 +574,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal static List<WordParagraph> GetParagraphsOfAllSections(WordDocument document) {
             var list = new List<WordParagraph>();
-            foreach (Paragraph paragraph in BodyParagraphsOfAllSections(document)) {
+            foreach (OfficeXmlNode paragraph in BodyParagraphsOfAllSections(document)) {
                 AppendParagraphToWordParagraphs(document, paragraph, list);
             }
             return list;
@@ -506,7 +583,7 @@ namespace OfficeIMO.Word {
         /// <summary>Body paragraphs of every section in document order, without the paragraphs that only carry a section break.</summary>
         internal static IEnumerable<WordParagraph> EnumerateParagraphsOfAllSections(WordDocument document) {
             var buffer = new List<WordParagraph>(1);
-            foreach (Paragraph paragraph in BodyParagraphsOfAllSections(document)) {
+            foreach (OfficeXmlNode paragraph in BodyParagraphsOfAllSections(document)) {
                 buffer.Clear();
                 AppendParagraphToWordParagraphs(document, paragraph, buffer);
                 foreach (WordParagraph wordParagraph in buffer) {
@@ -515,15 +592,15 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static IEnumerable<Paragraph> BodyParagraphsOfAllSections(WordDocument document) {
-            var body = document._document?.Body;
-            if (body == null || document.Sections.Count == 0) {
+        private static IEnumerable<OfficeXmlNode> BodyParagraphsOfAllSections(WordDocument document) {
+            OfficeXmlNode body = SdkDocumentBody(document);
+            if (body.IsNone || document.Sections.Count == 0) {
                 yield break;
             }
 
-            foreach (var element in body.ChildElements) {
-                if (element is Paragraph paragraph && !IsPureSectionBreakParagraph(paragraph)) {
-                    yield return paragraph;
+            foreach (OfficeXmlNode element in body.Children()) {
+                if (element.IsModel("p") && !IsPureSectionBreakParagraph(element)) {
+                    yield return element;
                 }
             }
         }
@@ -590,13 +667,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <returns></returns>
         private List<WordTable> GetTablesList() {
-            if (_document._ownedModel != null || _document.DisposedReadModel != null)
-                return WordInlineCollections.SectionBlocks(this, _document)
-                    .Where(block => block.Is(WordXml.W, "tbl")).Select(block => new WordTable(_document, block)).ToList();
-
             int targetSection = GetSectionOrdinal();
-            var body = _wordprocessingDocument?.MainDocumentPart?.Document?.Body;
-            if (body == null) {
+            OfficeXmlNode body = WordInlineCollections.Body(_document);
+            if (body.IsNone) {
                 return new List<WordTable>();
             }
 
@@ -604,8 +677,8 @@ namespace OfficeIMO.Word {
             // not only the ones returned for this section.
             List<WordTable> tables = new List<WordTable>();
             foreach (var (element, section) in EnumerateBodyChildrenBySection(body, targetSection)) {
-                if (element is Table table) {
-                    var wordTable = new WordTable(_document, table);
+                if (element.IsModel("tbl")) {
+                    var wordTable = new WordTable(_document, element);
                     if (section == targetSection) {
                         tables.Add(wordTable);
                     }
@@ -624,8 +697,11 @@ namespace OfficeIMO.Word {
             if (body.IsNone || document.Sections.Count == 0) {
                 return list;
             }
-            foreach (OfficeXmlNode table in body.ModelChildren("tbl")) {
-                list.Add(new WordTable(document, table));
+
+            foreach (OfficeXmlNode element in body.Children()) {
+                if (element.IsModel("tbl")) {
+                    list.Add(new WordTable(document, element));
+                }
             }
             return list;
         }
@@ -635,10 +711,20 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <returns></returns>
         private List<WordEmbeddedDocument> GetEmbeddedDocumentsList() {
+            int targetSection = GetSectionOrdinal();
+            OfficeXmlNode body = WordInlineCollections.Body(_document);
+            if (body.IsNone) {
+                return new List<WordEmbeddedDocument>();
+            }
+
             var embeddedDocuments = new List<WordEmbeddedDocument>();
-            foreach (OfficeXmlNode block in WordInlineCollections.SectionBlocks(this, _document)) {
-                if (block.Is(WordXml.W, "altChunk") && block.IsModelElement())
-                    embeddedDocuments.Add(new WordEmbeddedDocument(_document, block));
+            foreach (var (element, section) in EnumerateBodyChildrenBySection(body, targetSection)) {
+                if (element.IsModel("altChunk")) {
+                    var embeddedDocument = WrapSdkEmbeddedDocument(_document, element);
+                    if (section == targetSection) {
+                        embeddedDocuments.Add(embeddedDocument);
+                    }
+                }
             }
 
             return embeddedDocuments;
@@ -646,20 +732,20 @@ namespace OfficeIMO.Word {
 
         private List<WordEmbeddedObject> GetEmbeddedObjectsList() {
             int targetSection = GetSectionOrdinal();
-            var body = _wordprocessingDocument?.MainDocumentPart?.Document?.Body;
-            if (body == null) {
+            OfficeXmlNode body = WordInlineCollections.Body(_document);
+            if (body.IsNone) {
                 return new List<WordEmbeddedObject>();
             }
 
             var embeddedObjects = new List<WordEmbeddedObject>();
             foreach (var (element, section) in EnumerateBodyChildrenBySection(body, targetSection)) {
-                if (element is not Paragraph paragraph) {
+                if (!element.IsModel("p")) {
                     continue;
                 }
 
-                foreach (var run in paragraph.ChildElements.OfType<Run>()) {
-                    if (run.Descendants<Ovml.OleObject>().Any()) {
-                        var embeddedObject = new WordEmbeddedObject(_document, run);
+                foreach (OfficeXmlNode run in element.ModelChildren("r")) {
+                    if (run.Descendants(OfficeXmlNamespaces.VmlOffice, "OLEObject").Any(WordConverterNodes.IsModelElement)) {
+                        var embeddedObject = WrapSdkEmbeddedObject(_document, run);
                         if (section == targetSection) {
                             embeddedObjects.Add(embeddedObject);
                         }
@@ -674,8 +760,36 @@ namespace OfficeIMO.Word {
         /// Gets list of word elements in given section
         /// </summary>
         /// <returns></returns>
-        private List<WordElement> GetWordElements() =>
-            ProjectBlockElements(_document, WordInlineCollections.SectionBlocks(this, _document));
+        private List<WordElement> GetWordElements() {
+            int targetSection = GetSectionOrdinal();
+            OfficeXmlNode body = WordInlineCollections.Body(_document);
+            if (body.IsNone) {
+                return new List<WordElement>();
+            }
+
+            // Elements of other sections are still wrapped when the walk sees them, as before.
+            var elements = new List<WordElement>();
+            foreach (var (element, section) in EnumerateBodyChildrenBySection(body, targetSection)) {
+                List<WordElement>? target = section == targetSection ? elements : null;
+                if (element.IsModel("p")) {
+                    if (!IsPureSectionBreakParagraph(element)) {
+                        List<WordParagraph> paragraphs = _document.ConvertParagraphNodeToWordParagraphs(element);
+                        target?.AddRange(paragraphs);
+                    }
+                } else if (element.IsModel("altChunk")) {
+                    var embeddedDocument = WrapSdkEmbeddedDocument(_document, element);
+                    target?.Add(embeddedDocument);
+                } else if (WordConverterNodes.IsBlockContentControl(element)) {
+                    WordElement structuredElement = ConvertStdBlockToWordElements(_document, element);
+                    target?.Add(structuredElement);
+                } else if (element.IsModel("tbl")) {
+                    var wordTable = new WordTable(_document, element);
+                    target?.Add(wordTable);
+                }
+            }
+
+            return elements;
+        }
 
         /// <summary>
         /// Gets list of word elements by type in given section

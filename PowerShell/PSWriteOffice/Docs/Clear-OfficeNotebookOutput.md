@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Clear-OfficeNotebookOutput
 ## SYNOPSIS
-Clears saved results from a code cell, optionally including its execution count.
+Clears a code cell's saved outputs and optionally its execution count.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -15,21 +15,21 @@ Clear-OfficeNotebookOutput -Cell <NotebookCell> [-ExecutionCount] [-PassThru] [-
 ```
 
 ## DESCRIPTION
-Clears saved results from a code cell, optionally including its execution count.
+Notebook metadata, including saved widget state, is preserved. Review the notebook source and metadata before sharing.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
 $notebook | Get-OfficeNotebookCell -Kind Code | Clear-OfficeNotebookOutput -ExecutionCount
-$notebook | Save-OfficeNotebook -Path ./notebook-for-sharing.ipynb
+$notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb
 ```
 
 
 ## PARAMETERS
 
 ### -Cell
-Code cell containing the saved results.
+Code cell containing the saved outputs.
 
 ```yaml
 Type: NotebookCell

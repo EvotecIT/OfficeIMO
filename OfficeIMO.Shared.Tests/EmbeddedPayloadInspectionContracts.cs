@@ -112,6 +112,8 @@ public sealed class EmbeddedPayloadInspectionContracts {
     }
 
     private static Fixture Create(string format) {
+        if (format == "powerpoint") return CreatePresentation();
+
         IDisposable document;
         OpenXmlPartContainer owner;
         Func<OfficeEmbeddedPayloadInspectionOptions, CancellationToken, OfficeEmbeddedPayloadInspection> inspect;
@@ -120,18 +122,30 @@ public sealed class EmbeddedPayloadInspectionContracts {
             WordDocument word = WordDocument.Create(); document = word;
             owner = word._wordprocessingDocument.MainDocumentPart!;
             inspect = word.InspectEmbeddedPayloads; open = word.OpenEmbeddedPayload;
-        } else if (format == "excel") {
+        } else {
             ExcelDocument excel = ExcelDocument.Create(); excel.AddSheet("Payloads"); document = excel;
             owner = excel.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
             inspect = excel.InspectEmbeddedPayloads; open = excel.OpenEmbeddedPayload;
-        } else {
-            PowerPointDocument presentation = PowerPointDocument.Create(); presentation.AddSlide(); document = presentation;
-            owner = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single();
-            inspect = presentation.InspectEmbeddedPayloads; open = presentation.OpenEmbeddedPayload;
         }
         Add(owner, "rIdPayload1", new byte[] { 1, 2, 3, 4 });
         Add(owner, "rIdPayload2", new byte[] { 5, 6, 7 });
         return new Fixture(document, inspect, open);
+    }
+
+    private static Fixture CreatePresentation() {
+        using var seed = PowerPointDocument.Create();
+        seed.AddSlide();
+        using var bytes = new MemoryStream();
+        byte[] markup = seed.ToBytes();
+        bytes.Write(markup, 0, markup.Length);
+        bytes.Position = 0;
+        using (var package = PresentationDocument.Open(bytes, true)) {
+            var slide = package.PresentationPart!.SlideParts.Single();
+            Add(slide, "rIdPayload1", new byte[] { 1, 2, 3, 4 });
+            Add(slide, "rIdPayload2", new byte[] { 5, 6, 7 });
+        }
+        var presentation = PowerPointDocument.Load(new MemoryStream(bytes.ToArray()));
+        return new Fixture(presentation, presentation.InspectEmbeddedPayloads, presentation.OpenEmbeddedPayload);
     }
 
     private static void Add(OpenXmlPartContainer owner, string id, byte[] data) {

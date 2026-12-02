@@ -12,11 +12,11 @@
   "summary": {
     "packageCount": 172,
     "commandCount": 535,
-    "cliCount": 17,
+    "cliCount": 18,
     "toolCount": 21,
     "skillCount": 2,
     "studioFeatures": 55,
-    "routeCount": 338
+    "routeCount": 349
   },
   "surfaces": [
     {
@@ -251,6 +251,10 @@
               "url": "/docs/cli/extract-and-inspect/"
             },
             {
+              "label": "officeimo access",
+              "url": "/docs/cli/extract-and-inspect/#access-databases"
+            },
+            {
               "label": "officeimo query",
               "url": "/docs/cli/extract-and-inspect/#query-yaml-json-and-toml"
             },
@@ -352,7 +356,7 @@
       "cells": {
         "dotnet": {
           "guide": "/compatibility/",
-          "extra": "338 conversion routes",
+          "extra": "349 conversion routes",
           "items": [
             {
               "label": "OfficeIMO.Workflows",
@@ -392,7 +396,7 @@
         },
         "agents": {
           "guide": "/cli/",
-          "extra": "68 routes in the CLI",
+          "extra": "79 routes in the CLI",
           "items": [
             {
               "label": "officeimo convert",

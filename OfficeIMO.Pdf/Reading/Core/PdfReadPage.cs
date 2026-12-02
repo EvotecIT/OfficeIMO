@@ -140,6 +140,9 @@ public sealed partial class PdfReadPage {
             consumeWork: null,
             cancellationCheck: cancellationToken.ThrowIfCancellationRequested);
         cancellationToken.ThrowIfCancellationRequested();
+        // Text drawn at a quarter turn is read in its own frame; page-space Y would reverse or scramble the lines.
+        List<TextLayoutEngine.TextLine> rotated = TextLayoutEngine.OrderByDominantQuarterTurn(lines);
+        if (!ReferenceEquals(rotated, lines)) return TextLayoutEngine.EmitOrderedText(rotated);
         return TextLayoutEngine.EmitText(lines, TextLayoutEngine.DetectColumns(lines, GetTextPageSize().Width, opts), null);
     }
 
@@ -368,6 +371,7 @@ public sealed partial class PdfReadPage {
                 lock (RootInvokedResourceNamesSync) {
                     if (!_rootInvokedResourceNamesInitialized) {
                         _rootInvokedResourceNames = rootInvokedNames;
+                        _rootInvocationsFromStrictTextDecode = true;
                         _rootInvokedResourceNamesInitialized = true;
                     }
                 }
@@ -986,7 +990,7 @@ public sealed partial class PdfReadPage {
     // Differences give; ToUnicode does not select what is painted. Symbolic fonts use built-in encodings
     // except where an explicit Difference replaces a code's glyph.
     private static bool PaintsSubstitutedEncodingGlyphs(PdfFontResource font) {
-        if (!font.HasToUnicode || font.EmbeddedTrueTypeFont != null || font.HasDeferredDrawing ||
+        if (!font.HasToUnicode || font.HasDeferredDrawing || font.EmbeddedTrueTypeFont != null ||
             font.DrawingFontFamily != null || font.Type3 != null ||
             string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal)) return false;
         if (font.IsSymbolicSubstitute) return font.Differences is { Count: > 0 };
@@ -1118,8 +1122,9 @@ public sealed partial class PdfReadPage {
             TryGetFont(fontRes, out PdfFontResource? font) &&
             string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal) &&
             (font.Encoding is "Identity-H" or "Identity-V" || font.PredefinedCMap != null) ? font : null;
-        string? ResolveDrawingFontFamily(string fontRes) =>
-            TryGetFont(fontRes, out PdfFontResource? font) ? font.DrawingFontFamily : null;
+        // Spans read the drawing family from the font when a caller asks for it, so plain text never hashes programs.
+        PdfFontResource? ResolveDrawingFont(string fontRes) =>
+            TryGetFont(fontRes, out PdfFontResource? font) ? font : null;
         Dictionary<string, Func<byte, string>>? substitutedGlyphDecoders = null;
         string? DecodeSubstitutedGlyph(string fontRes, byte[] code) {
             if (code.Length != 1 || !TryGetFont(fontRes, out PdfFontResource? font) ||
@@ -1215,7 +1220,7 @@ public sealed partial class PdfReadPage {
             colorSpaces: colorSpaceResources,
             baseFontForResource: ResolveBaseFont,
             isType3FontResource: IsType3FontResource,
-            drawingFontFamilyForResource: ResolveDrawingFontFamily,
+            drawingFontForResource: ResolveDrawingFont,
             isEmptyPaintedGlyphForResource: IsEmptyPaintedGlyph,
             visualEncodingForResource: DecodeSubstitutedGlyph,
             fontWeightForResource: ResolveFontWeight,
@@ -2702,25 +2707,42 @@ public sealed partial class PdfReadPage {
     }
 
     private List<PageContentStreamEntry> GetContentStreamObjects() {
-        var result = new List<PageContentStreamEntry>();
+        var streams = new List<PageContentStreamEntry>();
+        CollectContentStreamObjects(streams, objectNumbers: null, consumeWork: null);
+        return streams;
+    }
+
+    /// <summary>Collects root content stream object numbers without reading their decoded bytes.</summary>
+    internal HashSet<int> GetPageContentStreamObjectNumbers(Action<long> consumeWork) {
+        var objectNumbers = new HashSet<int>();
+        CollectContentStreamObjects(streams: null, objectNumbers, consumeWork);
+        return objectNumbers;
+    }
+
+    private void CollectContentStreamObjects(
+        List<PageContentStreamEntry>? streams,
+        HashSet<int>? objectNumbers,
+        Action<long>? consumeWork) {
+        consumeWork?.Invoke(1);
         var contents = PageDictionary.Items.TryGetValue("Contents", out var obj) ? obj : null;
         if (TryResolvePageContentStream(contents, out PageContentStreamEntry stream)) {
-            result.Add(stream);
-            return result;
+            Add(stream);
+            return;
         }
 
-        var contentArray = ResolveArray(contents);
-        if (contentArray is null) {
-            return result;
+        PdfArray? contentArray = ResolveArray(contents);
+        if (contentArray is null) return;
+        foreach (PdfObject item in contentArray.Items) {
+            consumeWork?.Invoke(1);
+            if (TryResolvePageContentStream(item, out stream)) Add(stream);
         }
 
-        foreach (var item in contentArray.Items) {
-            if (TryResolvePageContentStream(item, out stream)) {
-                result.Add(stream);
+        void Add(PageContentStreamEntry entry) {
+            streams?.Add(entry);
+            if (objectNumbers is not null && entry.ObjectNumber is int objectNumber) {
+                objectNumbers.Add(objectNumber);
             }
         }
-
-        return result;
     }
 
     private bool TryResolvePageContentStream(PdfObject? item, out PageContentStreamEntry entry) {

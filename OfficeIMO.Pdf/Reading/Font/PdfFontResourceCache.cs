@@ -108,16 +108,17 @@ internal sealed class PdfFontResourceCache {
         internal long EstimatedBytes { get; set; }
     }
 
+    // Reads only what the font already holds: estimating never builds a drawing program that resolves on read.
     private static long EstimateRetainedBytes(PdfFontResource font) {
         if (font.RetainedDrawingResource is PdfFontResource resolved) return EstimateRetainedBytes(resolved);
-        long embeddedBytes = font.EmbeddedTrueTypeFont?.LongLength ?? 0;
+        long embeddedBytes = font.RawEmbeddedTrueTypeFont?.LongLength ?? 0;
         long drawingBytes = 0;
-        if (font.DrawingProgram is PdfDrawingFontProgram drawing) {
+        if (font.RawDrawingProgram is PdfDrawingFontProgram drawing) {
             // The rebuilt program normally is EmbeddedTrueTypeFont. Its glyph delegates also
             // retain the original sfnt bytes, and CID and Unicode maps have their own storage.
             drawingBytes = drawing.OriginalProgramByteCount + (drawing.CidToGlyphMap?.LongLength ?? 0) +
                 drawing.UnicodeGlyphs.Count * 64L;
-            if (!ReferenceEquals(drawing.Program, font.EmbeddedTrueTypeFont)) drawingBytes += drawing.Program.LongLength;
+            if (!ReferenceEquals(drawing.Program, font.RawEmbeddedTrueTypeFont)) drawingBytes += drawing.Program.LongLength;
         }
         long cmapBytes = font.CMap?.EstimatedRetainedBytes ?? 0;
         long differencesBytes = (font.Differences?.Count ?? 0) * 96L;
@@ -127,7 +128,7 @@ internal sealed class PdfFontResourceCache {
         long type3Bytes = font.Type3?.EstimatedRetainedBytes ?? 0;
         // A composite text fallback holds its own copy of a program that did not load as the embedded font.
         long fallbackBytes = font.CidTextFallback?.PendingProgramBytes is byte[] fallbackProgram &&
-            !ReferenceEquals(fallbackProgram, font.EmbeddedTrueTypeFont)
+            !ReferenceEquals(fallbackProgram, font.RawEmbeddedTrueTypeFont)
                 ? fallbackProgram.LongLength
                 : 0;
         return embeddedBytes + drawingBytes + cmapBytes + differencesBytes + type3Bytes + fallbackBytes + 1024L;

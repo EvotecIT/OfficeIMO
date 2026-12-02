@@ -172,6 +172,9 @@ internal static partial class HtmlPdfRenderedConverter {
             allowDataUrls: options.ResourcePolicy.AllowDataUris,
             allowFileUrls: options.ResourcePolicy.AllowLocalFileAccess);
         renderOptions.ResourceUrlPolicy = renderOptions.GetResourceUrlPolicy().Clone();
+        // Local file access covers the files next to a document loaded from disk, even when the document
+        // kept its default (web-only) resource policy. A policy the caller set on the document still wins.
+        renderOptions.HostAllowsLocalResourcesUnderBase = options.ResourcePolicy.AllowLocalFileAccess;
         ApplyResourceAccessPolicy(
             renderOptions.ResourceUrlPolicy,
             allowDataUrls: options.ResourcePolicy.AllowDataUris,

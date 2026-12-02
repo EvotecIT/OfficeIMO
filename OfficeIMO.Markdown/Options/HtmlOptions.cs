@@ -60,9 +60,9 @@ public sealed class MarkdownHtmlExportOptions {
         || SyntaxBlockRenderExtensionsIfAny != null
         || SyntaxInlineRenderExtensionsIfAny != null;
 
-    internal void RecordRawHtmlChange(string original, string rendered, string location) {
+    internal void RecordRawHtmlChange(string original, string rendered, string location, bool sourceTagFilter = false) {
         if (RawHtmlHandling == MarkdownRawHtmlHandling.Allow) {
-            if (!GitHubHtmlTagFilter || string.Equals(original, OfficeIMO.Markdown.GitHubHtmlTagFilter.Apply(original), StringComparison.Ordinal)) return;
+            if (!(GitHubHtmlTagFilter || sourceTagFilter) || string.Equals(original, OfficeIMO.Markdown.GitHubHtmlTagFilter.Apply(original), StringComparison.Ordinal)) return;
         } else if (string.Equals(original, rendered, StringComparison.Ordinal)) return;
         bool asText = RawHtmlHandling is MarkdownRawHtmlHandling.Escape or MarkdownRawHtmlHandling.Allow;
         DiagnosticSink?.Invoke(new OfficeDiagnostic(
@@ -74,7 +74,7 @@ public sealed class MarkdownHtmlExportOptions {
 
     /// <summary>
     /// Creates a fragment-oriented HTML rendering profile for GitHub Flavored Markdown comparison/output.
-    /// This enables cmark-gfm-style task-list HTML, footnote HTML, and the GFM raw HTML tag filter while
+    /// This enables cmark-gfm-style task-list HTML, footnote HTML, table alignment attributes, and the GFM raw HTML tag filter while
     /// leaving raw HTML otherwise allowed. Use a stricter <see cref="MarkdownRawHtmlHandling"/> value for untrusted hosts.
     /// </summary>
     public static MarkdownHtmlExportOptions CreateGitHubFlavoredMarkdownProfile() {
@@ -86,6 +86,7 @@ public sealed class MarkdownHtmlExportOptions {
             GitHubTaskListHtml = true,
             GitHubFootnoteHtml = true,
             GitHubHtmlTagFilter = true,
+            GitHubTableAlignmentHtml = true,
             HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.GitHub,
             RawHtmlHandling = MarkdownRawHtmlHandling.Allow,
             NormalizeUrlHostsToIdn = false,
@@ -187,6 +188,11 @@ public sealed class MarkdownHtmlExportOptions {
     /// Default: <c>false</c>.
     /// </summary>
     public bool GitHubHtmlTagFilter { get; set; } = false;
+    /// <summary>
+    /// When <c>true</c>, table column alignment renders as cmark-gfm's <c>align</c> attribute on <c>th</c> and
+    /// <c>td</c> instead of a <c>text-align</c> style declaration. Default: <c>false</c>.
+    /// </summary>
+    public bool GitHubTableAlignmentHtml { get; set; } = false;
     /// <summary>
     /// When <c>true</c>, non-ASCII authority host labels in rendered URL attributes are normalized to IDNA.
     /// Disable this for cmark-gfm-style output, which percent-encodes those host characters instead.
@@ -415,6 +421,7 @@ public sealed class MarkdownHtmlExportOptions {
             GitHubTaskListHtml = GitHubTaskListHtml,
             GitHubFootnoteHtml = GitHubFootnoteHtml,
             GitHubHtmlTagFilter = GitHubHtmlTagFilter,
+            GitHubTableAlignmentHtml = GitHubTableAlignmentHtml,
             NormalizeUrlHostsToIdn = NormalizeUrlHostsToIdn,
             PercentEncodeTildeInUrlAttributes = PercentEncodeTildeInUrlAttributes,
             EscapeNonAsciiText = EscapeNonAsciiText,

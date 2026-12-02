@@ -1,3 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -26,20 +29,9 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank);
                 PowerPointTextBox textBox = slide.AddTextBox(
                     "Picture bullet");
-                ImagePart imagePart = slide.SlidePart.AddImagePart(
-                    DocumentFormat.OpenXml.Packaging.ImagePartType.Png);
-                using (var stream = new MemoryStream(image,
-                           writable: false)) {
-                    imagePart.FeedData(stream);
-                }
-                string relationshipId = slide.SlidePart.GetIdOfPart(
-                    imagePart);
-                A.Paragraph paragraph = Assert.Single(
-                    Assert.IsType<P.Shape>(textBox.Element).TextBody!
-                        .Elements<A.Paragraph>());
-                paragraph.ParagraphProperties = new A.ParagraphProperties(
-                    new A.PictureBullet(
-                        new A.Blip { Embed = relationshipId }));
+                string relationshipId = PowerPointPackageFixture.AddFixtureImage(slide.PartRef, image);
+                Assert.Single(textBox.Paragraphs).SetFixtureParagraphProperties(new A.ParagraphProperties(
+                    new A.PictureBullet(new A.Blip { Embed = relationshipId })));
 
                 LegacyPptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
@@ -76,7 +68,7 @@ namespace OfficeIMO.Tests {
                 writable: false);
             using PowerPointDocument projected =
                 PowerPointDocument.Load(binaryStream);
-            Assert.Single(projected.Slides[0].SlidePart.Slide!
+            Assert.Single(PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[0])
                 .Descendants<A.PictureBullet>());
         }
 
@@ -104,23 +96,18 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument projected =
                 PowerPointDocument.LoadLegacyPpt(PictureBulletFixturePath);
             var projectedBullets = projected.Slides
-                .SelectMany(slide => slide.SlidePart.Slide!
+                .SelectMany(slide => PowerPointPackageFixture.ReadSlideMarkup(slide)
                     .Descendants<A.PictureBullet>()
-                    .Select(bullet => (slide.SlidePart, Bullet: bullet)))
+                    .Select(bullet => (slide.PartRef, Bullet: bullet)))
                 .ToArray();
             Assert.Equal(2, projectedBullets.Length);
             var projectedBullet = projectedBullets[0];
-            SlidePart slidePart = projectedBullet.SlidePart;
+            PowerPointPartRef slidePart = projectedBullet.PartRef;
             A.PictureBullet nativeBullet = projectedBullet.Bullet;
             A.Blip blip = Assert.Single(nativeBullet.Elements<A.Blip>());
-            ImagePart imagePart = Assert.IsType<ImagePart>(
-                slidePart.GetPartById(blip.Embed!.Value!));
-            Assert.Equal("image/png", imagePart.ContentType);
-            using Stream stream = imagePart.GetStream(FileMode.Open,
-                FileAccess.Read);
-            using var bytes = new MemoryStream();
-            stream.CopyTo(bytes);
-            Assert.Equal(pictureBullet.ImageBytes, bytes.ToArray());
+            Assert.True(slidePart.TryGetRelationship(blip.Embed!.Value!, out var image));
+            Assert.Equal("image/png", image.TargetPart.ContentType);
+            Assert.Equal(pictureBullet.ImageBytes, image.TargetPart.ReadBytes());
             Assert.Single(projectedBullets.Select(item => item.Bullet
                 .GetFirstChild<A.Blip>()!.Embed!.Value).Distinct());
         }
@@ -135,19 +122,12 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank);
                 PowerPointTextBox textBox = slide.AddTextBox(
                     "Metafile picture bullet");
-                ImagePart imagePart = slide.SlidePart.AddImagePart(
-                    DocumentFormat.OpenXml.Packaging.ImagePartType.Emf);
-                using (var stream = new MemoryStream(emf,
-                           writable: false)) {
-                    imagePart.FeedData(stream);
-                }
-                A.Paragraph paragraph = Assert.Single(
-                    Assert.IsType<P.Shape>(textBox.Element).TextBody!
-                        .Elements<A.Paragraph>());
-                paragraph.ParagraphProperties = new A.ParagraphProperties(
-                    new A.PictureBullet(new A.Blip {
-                        Embed = slide.SlidePart.GetIdOfPart(imagePart)
-                    }));
+                const string imageName = "/ppt/media/fixture-picture-bullet.emf";
+                source.EditablePackage!.CreateBinaryPart(imageName, "image/x-emf", emf);
+                string relationshipId = source.EditablePackage.AddRelationship(slide.PartRef.Name,
+                    OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image", imageName);
+                Assert.Single(textBox.Paragraphs).SetFixtureParagraphProperties(new A.ParagraphProperties(
+                    new A.PictureBullet(new A.Blip { Embed = relationshipId })));
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
@@ -196,7 +176,7 @@ namespace OfficeIMO.Tests {
                 writable: false);
             using PowerPointDocument projected =
                 PowerPointDocument.Load(input);
-            Assert.Empty(projected.Slides[0].SlidePart.Slide!
+            Assert.Empty(PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[0])
                 .Descendants<A.PictureBullet>());
         }
 
@@ -219,19 +199,11 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                SlidePart slidePart = imported.Slides[0].SlidePart;
-                ImagePart imagePart = slidePart.AddImagePart(
-                    DocumentFormat.OpenXml.Packaging.ImagePartType.Png);
-                using (var imageStream = new MemoryStream(addedImage,
-                           writable: false)) {
-                    imagePart.FeedData(imageStream);
-                }
-                A.Paragraph paragraph = Assert.Single(slidePart.Slide!
-                    .Descendants<A.Paragraph>());
-                paragraph.ParagraphProperties = new A.ParagraphProperties(
-                    new A.PictureBullet(new A.Blip {
-                        Embed = slidePart.GetIdOfPart(imagePart)
-                    }));
+                PowerPointSlide slide = imported.Slides[0];
+                string relationshipId = PowerPointPackageFixture.AddFixtureImage(slide.PartRef, addedImage);
+                var paragraph = Assert.Single(Assert.Single(slide.TextBoxes).Paragraphs);
+                paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(
+                    new A.PictureBullet(new A.Blip { Embed = relationshipId })));
 
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
@@ -259,15 +231,11 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                SlidePart slidePart = imported.Slides[0].SlidePart;
-                A.Blip blip = Assert.Single(slidePart.Slide!
-                    .Descendants<A.PictureBullet>()).GetFirstChild<A.Blip>()!;
-                ImagePart imagePart = Assert.IsType<ImagePart>(
-                    slidePart.GetPartById(blip.Embed!.Value!));
-                using (var imageStream = new MemoryStream(changedImage,
-                           writable: false)) {
-                    imagePart.FeedData(imageStream);
-                }
+                PowerPointSlide slide = imported.Slides[0];
+                A.Blip blip = Assert.Single(PowerPointPackageFixture.ReadSlideMarkup(slide).Descendants<A.PictureBullet>())
+                    .GetFirstChild<A.Blip>()!;
+                Assert.True(slide.PartRef.TryGetRelationship(blip.Embed!.Value!, out var image));
+                image.TargetPart.ReplaceBytes(changedImage);
 
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 changedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -287,12 +255,12 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                A.PictureBullet bullet = Assert.Single(imported.Slides[0]
-                    .SlidePart.Slide!.Descendants<A.PictureBullet>());
-                A.ParagraphProperties properties = Assert.IsType<
-                    A.ParagraphProperties>(bullet.Parent);
+                const int a = OfficeXmlNamespaces.DrawingML;
+                PowerPointPartRef slidePart = imported.Slides[0].PartRef;
+                OfficeXmlNode bullet = Assert.Single(slidePart.Root.ContentDescendants(a, "buBlip"));
+                bullet.Parent.InsertBefore(PowerPointPackageFixture.ReadNode(new A.NoBullet()), bullet);
                 bullet.Remove();
-                properties.Append(new A.NoBullet());
+                slidePart.MarkEdited();
 
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 removedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });

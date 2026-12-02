@@ -101,7 +101,7 @@ namespace OfficeIMO.Odbc {
                     DriverDiagnostic diagnostic = handle.Diagnostics[record - 1];
                     NativeText.Write(diagnostic.State, state, 6, null, wide);
                     if (native != null) *native = 0;
-                    return NativeText.Write(diagnostic.Message, text, capacity, length, wide);
+                    return NativeText.Write(diagnostic.Message, text, capacity, length, wide, allowAnsiReplacement: true);
                 } catch { return -1; }
             }
         }

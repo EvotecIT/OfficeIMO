@@ -20,21 +20,13 @@ public class PowerPointChartSecurityTests {
         PowerPointChart chart = presentation.AddSlide().AddChart(
             OfficeChartType.Bubble,
             CreateBubbleData(pointCount: 1));
-        ChartPart chartPart = presentation.Slides[0].SlidePart.ChartParts.Single();
-        C.Chart nativeChart = chartPart.ChartSpace!
-            .GetFirstChild<C.Chart>()!;
-        nativeChart.AddChild(new C.PlotVisibleOnly { Val = true }, true);
+        PowerPointPackageFixture.EditChartSpace(chart, space =>
+            space.GetFirstChild<C.Chart>()!.AddChild(new C.PlotVisibleOnly { Val = true }, true));
 
         Assert.True(chart.TryGetOfficeSnapshot(out _));
 
-        EmbeddedPackagePart embedded =
-            Assert.Single(chartPart.GetPartsOfType<EmbeddedPackagePart>());
-        byte[] oversizedWorkbook = CreateOversizedNestedWorkbook();
-        using (Stream target = embedded.GetStream(
-                   FileMode.Create,
-                   FileAccess.Write)) {
-            target.Write(oversizedWorkbook, 0, oversizedWorkbook.Length);
-        }
+        var embedded = chart.ChartPartRef.RelatedPart(PowerPointChartPart.PackageRelationshipType);
+        embedded.ReplaceBytes(CreateOversizedNestedWorkbook());
 
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
@@ -96,9 +88,8 @@ public class PowerPointChartSecurityTests {
     public void BubblePointColorMaterialization_PreservesEveryDeclaredColor() {
         const int pointCount = 4;
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.AddSlide().AddChart(OfficeChartType.Bubble, CreateBubbleData(pointCount));
-        C.BubbleChartSeries nativeSeries = presentation.Slides[0].SlidePart
-            .ChartParts.Single().ChartSpace!.Descendants<C.BubbleChartSeries>().Single();
+        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, CreateBubbleData(pointCount));
+        C.BubbleChartSeries nativeSeries = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.BubbleChartSeries>().Single();
         C.DataPoint[] points = nativeSeries.Elements<C.DataPoint>().ToArray();
         Assert.Equal(pointCount, points.Length);
         for (int index = 0; index < pointCount; index++) {
@@ -120,11 +111,10 @@ public class PowerPointChartSecurityTests {
 
         using PowerPointDocument presentation =
             PowerPointDocument.Create(new MemoryStream());
-        presentation.AddSlide().AddChart(OfficeChartType.Bubble, data);
+        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, data);
         stopwatch.Stop();
 
-        C.BubbleChartSeries nativeSeries = presentation.Slides[0].SlidePart
-            .ChartParts.Single().ChartSpace!
+        C.BubbleChartSeries nativeSeries = PowerPointPackageFixture.ReadChartSpace(chart)
             .Descendants<C.BubbleChartSeries>().Single();
         Assert.Equal(pointCount, nativeSeries.Elements<C.DataPoint>().Count());
         Assert.True(

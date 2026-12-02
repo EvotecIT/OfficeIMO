@@ -16,11 +16,11 @@ public sealed class IWorkNativeCrossTableIntegerTests {
             Assert.Equal(input.GetProperty("sha256").GetString(), Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
         }
         string path = Fixture(root.GetProperty(changed ? "changedSource" : "source").GetString()!);
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly }));
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
-        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_OMITTED");
+        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(
+            new() { Mode = IWorkConversionMode.EditableOnly });
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED");
         Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_FORMULA_PARTIAL");
-        Assert.Throws<InvalidOperationException>(() => result.Report.RequireCompleteEditableReconstruction());
+        result.Report.RequireCompleteEditableReconstruction();
         IWorkTable[] tables = result.Projection.Sheets.SelectMany(sheet => sheet.Tables).ToArray();
         Assert.Equal(3, tables.Length);
         Assert.Equal(root.GetProperty(changed ? "changedSourceTables" : "sourceTables").EnumerateArray().Select(t => t.GetString()),

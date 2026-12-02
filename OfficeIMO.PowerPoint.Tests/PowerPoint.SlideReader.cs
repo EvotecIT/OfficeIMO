@@ -363,7 +363,6 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox added = slide.AddTextBox("New text");
 
             Assert.Equal(22U, added.Id);
-            Assert.False(document.IsSdkLoaded);
         }
 
         private static byte[] CreateCraftedDeck(string? secondSlideXml = null) {

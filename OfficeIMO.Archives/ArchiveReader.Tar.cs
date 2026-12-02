@@ -3,12 +3,12 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveReader {
-    /// <summary>Reads the selected regular files of a TAR, plain or compressed with gzip, Zstandard, xz, lzip or LZ4 (.tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4), from bytes, with the same path
+    /// <summary>Reads the selected regular files of a TAR, plain or compressed with gzip, Zstandard, xz, lzip, LZ4 or bzip2, from bytes, with the same path
     /// safety, collision and limit checks as extraction. Links, devices and directories are not returned; use
     /// <see cref="ListTar(Stream, ArchiveReadOptions?, CancellationToken)"/> for their metadata.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip or LZ4 wrapper is corrupt or truncated.</exception>
+    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
     public static IReadOnlyList<ArchiveEntryData> ReadTar(byte[] bytes, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -25,7 +25,7 @@ public static partial class ArchiveReader {
     /// Supports nonseekable streams, leaves the caller's stream open and advances it by the bytes read.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip or LZ4 wrapper is corrupt or truncated.</exception>
+    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
     public static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) => ReadTar(source, options, rejectLinks: false, cancellationToken);
@@ -43,7 +43,7 @@ public static partial class ArchiveReader {
     /// Reads from the stream's current position to EOF and leaves the stream open.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt or truncated.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip or LZ4 wrapper is corrupt or truncated.</exception>
+    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
     public static IReadOnlyList<TarArchiveEntry> ListTar(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -68,27 +68,34 @@ public static partial class ArchiveReader {
     }
 
     /// <summary>Copies a readable stream from its current position to EOF into a seekable snapshot under the input limit.</summary>
-    internal static Stream Snapshot(Stream source, ArchiveLimits limits, CancellationToken token, long? remainingInput = null) {
-        if (!source.CanRead) throw new ArgumentException("A readable stream is required.", nameof(source));
-        var snapshot = new ArchiveSpillStream();
+    internal static Stream Snapshot(Stream source, ArchiveLimits limits, CancellationToken token, long? remainingInput = null,
+        int memoryLimit = ArchiveSpillStream.DefaultMemoryLimit) {
+        var snapshot = new ArchiveSpillStream(memoryLimit);
         try {
-            var buffer = new byte[81920];
-            limits.Operation.AdmitInput(0);
-            while (true) {
-                token.ThrowIfCancellationRequested();
-                long remaining = (remainingInput ?? limits.Input) - snapshot.Length;
-                long readBudget = Math.Min(remaining, limits.Operation.RemainingInputBytes);
-                int read = source.Read(buffer, 0, readBudget >= buffer.Length ? buffer.Length : (int)readBudget + 1);
-                // A read can request cancellation as it returns; nothing it delivered is charged or limited after that.
-                token.ThrowIfCancellationRequested();
-                if (read == 0) break;
-                if (read > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxInputBytes), limits.Input);
-                limits.Operation.AdmitInput(read);
-                snapshot.Write(buffer, 0, read);
-            }
+            AppendSnapshot(source, snapshot, limits, new byte[81920], token, remainingInput);
             snapshot.Position = 0;
             return snapshot;
         } catch { snapshot.Dispose(); throw; }
+    }
+
+    /// <summary>Appends one source to the same bounded snapshot without rewinding the source.</summary>
+    internal static void AppendSnapshot(Stream source, ArchiveSpillStream snapshot, ArchiveLimits limits, byte[] buffer,
+        CancellationToken token, long? maximumLength = null) {
+        if (!source.CanRead) throw new ArgumentException("A readable stream is required.", nameof(source));
+        snapshot.Position = snapshot.Length;
+        limits.Operation.AdmitInput(0);
+        while (true) {
+            token.ThrowIfCancellationRequested();
+            long remaining = (maximumLength ?? limits.Input) - snapshot.Length;
+            long readBudget = Math.Min(remaining, limits.Operation.RemainingInputBytes);
+            int read = source.Read(buffer, 0, readBudget >= buffer.Length ? buffer.Length : (int)readBudget + 1);
+            // A read can request cancellation as it returns; nothing it delivered is charged or limited after that.
+            token.ThrowIfCancellationRequested();
+            if (read == 0) break;
+            if (read > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxInputBytes), limits.Input);
+            limits.Operation.AdmitInput(read);
+            snapshot.Write(buffer, 0, read);
+        }
     }
 }
 

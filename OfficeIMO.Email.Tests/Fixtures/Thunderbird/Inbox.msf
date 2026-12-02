@@ -1,0 +1,42 @@
+// <!-- <mdb:mork:z v="1.4"/> -->
+< <(a=c)> // (f=iso-8859-1)
+  (80=ns:msg:db:row:scope:msgs:all)(81=subject)(82=sender)(83=message-id)
+  (84=references)(85=recipients)(86=date)(87=size)(88=flags)(89=priority)
+  (8A=label)(8B=statusOfset)(8C=numLines)(8D=ccList)(8E=msgThreadId)
+  (8F=threadId)(90=threadFlags)(91=threadNewestMsgDate)(92=children)
+  (93=unreadChildren)(94=threadSubject)(95=msgCharSet)
+  (96=ns:msg:db:table:kind:msgs)(97=ns:msg:db:table:kind:thread)
+  (98=ns:msg:db:table:kind:allthreads)(99=ns:msg:db:row:scope:threads:all)
+  (9A=threadParent)(9B=threadRoot)(9C=msgOffset)(9D=offlineMsgSize)
+  (9E=ns:msg:db:row:scope:dbfolderinfo:all)
+  (9F=ns:msg:db:table:kind:dbfolderinfo)(A0=numMsgs)(A1=numNewMsgs)
+  (A2=folderSize)(A3=expungedBytes)(A4=folderDate)(A5=highWaterKey)
+  (A6=mailboxName)(A7=UIDValidity)(A8=totPendingMsgs)(A9=unreadPendingMsgs)
+  (AA=charSet)(AB=version)(AC=keywords)(AD=dateReceived)(AE=storeToken)
+  (AF=folderName)>
+
+<(B0=Quarterly report)(B1=Alice Example <alice@example.com>)
+  (B2=report-1@example.com)(B3=team@example.com)
+  (B4=Za$C5$BC$C3$B3$C5$82$C4$87 g$C4$99$C5$9Bl$C4$85 ja$C5$BA$C5$84)
+  (B5==?UTF-8?B?Wm/Dqw==?= <zoe@example.com>)
+  (B6=Notes \(draft\) and a back\\slash)(B7=$24important todo)
+  (B8=carol@example.com, \
+dave@example.com)(B9=0)(BA=1)>
+
+{1:^9E {(k^9F:c)(s=9)}
+  [1:^9E(^A0=3)(^A1=1)(^A2=1F40)(^A3=200)(^A4=65A00100)(^A5=3)
+    (^AF=Inbox)(^AA=UTF-8)(^AB=1)]}
+
+{1:^80 {(k^96:c)(s=9)}
+  [1(^81^B0)(^82^B1)(^83^B2)(^85^B3)(^86=65A00000)(^87=4D2)(^88=1)
+    (^8C=C)(^AE^B9)(^AD=65A00010)(^8E=1)(^9A=FFFFFFFF)]
+  [2(^81^B4)(^82^B5)(^83=report-2@example.com)(^85^B3)(^8D^B8)
+    (^86=65A10000)(^87=800)(^88=10000017)(^AE=1234)(^8E=1)(^9A=1)(^AC^B7)]}
+
+{1:^99 {(k^97:c)(s=9)} 1 2 }
+
+@$${2{@[3(^81^B6)(^82^B1)(^83=report-3@example.com)(^86=65A20000)
+  (^88=0)(^87=100)(^AE=4660)(^8E=3)]
+{1:^80 3}@$$}2}@
+
+@$${3{@[1(^81=Never applied)(^88=0)]@$$}~~}@

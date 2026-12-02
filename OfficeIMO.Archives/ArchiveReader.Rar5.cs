@@ -1,16 +1,19 @@
 using OfficeIMO.Archives.Rar5;
+using OfficeIMO.Archives.RarLegacy;
 
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveReader {
-    /// <summary>Reads a ZIP or 7z by its leading magic, with RAR5 (including SFX) as the fallback.</summary>
-    internal static (ArchiveFormat Format, IReadOnlyList<ArchiveEntryData> Entries) ReadZipSevenZipOrRar5(
+    /// <summary>Reads ZIP, 7z or stored legacy RAR by its leading magic, with RAR5 (including SFX) as the fallback.</summary>
+    internal static (ArchiveFormat Format, IReadOnlyList<ArchiveEntryData> Entries) ReadZipSevenZipOrRar(
         Stream source, ArchiveReadOptions options, CancellationToken token) {
         ArchiveLimits limits = options.Limits();
         using Stream snapshot = Snapshot(source, limits, token);
         return ArchiveExtractor.DetectLeadingMagic(snapshot, token) switch {
             ArchiveFormat.Zip => (ArchiveFormat.Zip, Read(snapshot, limits, token, inputAdmitted: true)),
             ArchiveFormat.SevenZip => (ArchiveFormat.SevenZip, ReadSevenZip(snapshot, limits, token)),
+            ArchiveFormat.RarLegacy => (ArchiveFormat.RarLegacy,
+                ReadRarLegacy(RarLegacyArchive.Open(new[] { snapshot }, limits, token), limits, token)),
             _ => (ArchiveFormat.Rar5, ReadRar5(Rar5Archive.Open(snapshot, limits, token), token))
         };
     }
@@ -73,23 +76,8 @@ public static partial class ArchiveReader {
     private static T WithRar5Volumes<T>(IReadOnlyList<Stream> volumes, ArchiveReadOptions? options, CancellationToken token,
         Func<Rar5Archive, T> consume) {
         ArgumentNullException.ThrowIfNull(volumes);
-        token.ThrowIfCancellationRequested();
-        int count = volumes.Count;
-        if (count == 0) throw new ArgumentException("Supply at least one RAR5 volume.", nameof(volumes));
-        ArchiveLimits.Check(count, Rar5Archive.MaxVolumeCount, "MaxVolumeCount");
         ArchiveLimits limits = (options ?? new ArchiveReadOptions()).Limits();
-        var snapshots = new List<Stream>(count);
-        long total = 0;
-        try {
-            for (int i = 0; i < count; i++) {
-                Stream input = volumes[i] ?? throw new ArgumentException("A RAR5 volume stream cannot be null.", nameof(volumes));
-                Stream snapshot = Snapshot(input, limits, token, limits.Input - total);
-                snapshots.Add(snapshot);
-                total += snapshot.Length;
-            }
-            return consume(Rar5Archive.Open(snapshots, limits, token));
-        } finally {
-            foreach (Stream snapshot in snapshots) snapshot.Dispose();
-        }
+        using Rar5VolumeSnapshots snapshots = Rar5VolumeSnapshots.Create(volumes, limits, token, restoreSeekablePositions: false);
+        return consume(Rar5Archive.Open(snapshots.Volumes, limits, token));
     }
 }

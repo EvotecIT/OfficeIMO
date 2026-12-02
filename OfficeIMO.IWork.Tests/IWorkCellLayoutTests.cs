@@ -82,11 +82,14 @@ public sealed partial class IWorkBoundaryTests {
     }
 
     [Theory]
-    [InlineData(IWorkDocumentKind.Pages)]
-    [InlineData(IWorkDocumentKind.Numbers)]
-    [InlineData(IWorkDocumentKind.Keynote)]
-    public void Cell_layout_survives_supported_saved_destinations_and_reports_XLSX_padding_loss(IWorkDocumentKind kind) {
-        using var package = CellFillPackage(new[] { CellLayoutStyle(30, Message(VarintField(8, 1), BytesField(9, CellPadding(4)))) }, kind: kind);
+    [InlineData(IWorkDocumentKind.Pages, false)]
+    [InlineData(IWorkDocumentKind.Numbers, false)]
+    [InlineData(IWorkDocumentKind.Numbers, true)]
+    [InlineData(IWorkDocumentKind.Keynote, false)]
+    public void Cell_layout_survives_saved_destinations_with_a_reported_XLSX_padding_approximation(
+        IWorkDocumentKind kind, bool clearPadding) {
+        byte[] insets = clearPadding ? Message() : CellPadding(4);
+        using var package = CellFillPackage(new[] { CellLayoutStyle(30, Message(VarintField(8, 1), BytesField(9, insets))) }, kind: kind);
         var source = IWorkSourceDocument.Load(package);
         var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
         using var saved = new MemoryStream();
@@ -103,16 +106,15 @@ public sealed partial class IWorkBoundaryTests {
                 Assert.Equal(OfficeIMO.Word.WordTableVerticalAlignment.Center, cell.VerticalAlignment);
             });
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var result = source.ToExcelResult(policy);
+            using var result = source.ToExcelResult();
             Assert.False(result.IsVisualFallback);
+            Assert.Equal(clearPadding ? 0 : 4, result.Projection.Sheets[0].Tables[0].GetPadding(1, 1)!.LeftPoints);
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
             Assert.Equal("center", reopened.Sheets[0].Cell(1, 1).GetStyle().VerticalAlignment);
             Assert.Equal("center", reopened.Sheets[0].Cell(1, 2).GetStyle().VerticalAlignment);
-            Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_OMITTED"
-                && diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
-            Assert.True(result.Report.IsPartialEditableReconstruction);
-            Assert.Throws<InvalidOperationException>(() => result.Report.RequireCompleteEditableReconstruction());
+            IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
+            result.Report.RequireCompleteEditableReconstruction();
         } else {
             using var result = source.ToPowerPointResult(policy);
             Assert.False(result.IsVisualFallback);
@@ -140,7 +142,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkConversionMode.Auto)]
     [InlineData(IWorkConversionMode.EditableOnly)]
     public void Numbers_destination_padding_omission_requires_explicit_partial_policy(IWorkConversionMode mode) {
-        using var package = CellFillPackage(new[] { CellLayoutStyle(30, BytesField(9, CellPadding(4))) },
+        using var package = CellFillPackage(new[] { CellLayoutStyle(30, BytesField(9, CellPadding(6))) },
             kind: IWorkDocumentKind.Numbers);
         var source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers);
         Assert.True(source.ReadNumbers().HasEditableContent);

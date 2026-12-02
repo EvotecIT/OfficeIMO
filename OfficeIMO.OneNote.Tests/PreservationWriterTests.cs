@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 namespace OfficeIMO.OneNote.Tests;
 
 public sealed class PreservationWriterTests {
@@ -9,8 +11,10 @@ public sealed class PreservationWriterTests {
     [InlineData("testOneNoteFromOffice365-2.one")]
     public void PublicFixtureRetainsCurrentPageSemanticsAcrossReadEditWriteRead(string fixture) {
         OneNoteSection source = OneNoteSection.Load(FixturePath(fixture));
+        source.Pages[0].Title = "Edited fixture page";
         string[] titles = source.Pages.Select(page => page.Title).ToArray();
         string[] text = source.Pages.Select(ExtractText).ToArray();
+        string[] assetFingerprints = AssetFingerprints(source);
         string[][] versions = source.Pages
             .Select(page => page.VersionHistory.Select(version => version.Title + "\n" + ExtractText(version)).ToArray())
             .ToArray();
@@ -24,11 +28,24 @@ public sealed class PreservationWriterTests {
 
         Assert.Equal(titles, roundTrip.Pages.Select(page => page.Title).ToArray());
         Assert.Equal(text, roundTrip.Pages.Select(ExtractText).ToArray());
+        Assert.Equal(assetFingerprints, AssetFingerprints(roundTrip));
         for (int index = 0; index < roundTrip.Pages.Count; index++) {
             Assert.Equal(versions[index], roundTrip.Pages[index].VersionHistory.Select(version => version.Title + "\n" + ExtractText(version)).ToArray());
             Assert.Equal(conflicts[index], roundTrip.Pages[index].ConflictPages.Select(conflict => conflict.Title + "\n" + ExtractText(conflict)).ToArray());
         }
         Assert.True(roundTrip.UnknownObjects.Count + roundTrip.Pages.Sum(page => page.UnknownObjects.Count) >= opaqueCount);
+    }
+
+    private static string[] AssetFingerprints(OneNoteSection section) {
+        using SHA256 sha = SHA256.Create();
+        var assets = section.Pages.SelectMany(OneNoteElementTraversal.Enumerate)
+            .OfType<OneNoteBinaryElement>().Where(element => element.Payload != null);
+        var fingerprints = new List<string>();
+        foreach (OneNoteBinaryElement asset in assets) {
+            using Stream payload = asset.Payload!.OpenRead();
+            fingerprints.Add(asset.FileName + "/" + BitConverter.ToString(sha.ComputeHash(payload)));
+        }
+        return fingerprints.ToArray();
     }
 
     [Fact]

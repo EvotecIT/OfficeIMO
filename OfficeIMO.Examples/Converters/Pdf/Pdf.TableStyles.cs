@@ -1,6 +1,5 @@
 using OfficeIMO.Word.Pdf;
 using OfficeIMO.Word;
-using W = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Examples.Word {
     internal static partial class Pdf {

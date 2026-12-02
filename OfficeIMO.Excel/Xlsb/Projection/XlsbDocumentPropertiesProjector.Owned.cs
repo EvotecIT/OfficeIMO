@@ -35,6 +35,14 @@ internal static partial class XlsbDocumentPropertiesProjector {
                 Skip(workbook, "extended");
             }
         }
+        if (workbook.CustomPropertiesXml != null) {
+            if (TryLoadRoot(workbook.CustomPropertiesXml, CustomNamespace, "Properties", out _)) {
+                AddPropertyPart(package, "docProps/custom.xml", XlsbDocumentPropertyParts.CustomRelationshipType,
+                    XlsbDocumentPropertyParts.CustomContentType, workbook.CustomPropertiesXml);
+            } else {
+                Skip(workbook, "custom");
+            }
+        }
     }
 
     private static void InstallCore(OfficeOpcEditablePackage package, XElement source) {

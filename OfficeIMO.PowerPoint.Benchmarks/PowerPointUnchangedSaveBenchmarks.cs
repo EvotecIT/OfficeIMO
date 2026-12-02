@@ -4,12 +4,7 @@ using System.IO.Compression;
 
 namespace OfficeIMO.PowerPoint.Benchmarks;
 
-/// <summary>
-/// Loads a saved 200-slide deck with <see cref="PowerPointDocument.Load(Stream, PowerPointLoadOptions?)"/> and saves it
-/// unchanged with <see cref="PowerPointDocument.ToBytes"/>: once with the Open XML SDK package opened, as every load
-/// did before, and once without it. Setup checks that the second never opens the SDK and that both write the same
-/// parts with the same content.
-/// </summary>
+/// <summary>Loads a saved deck and writes it again without edits.</summary>
 [MemoryDiagnoser]
 [BenchmarkCategory("Performance")]
 public class PowerPointUnchangedSaveBenchmarks {
@@ -21,14 +16,7 @@ public class PowerPointUnchangedSaveBenchmarks {
     [GlobalSetup]
     public void Setup() {
         _deck = PowerPointUnchangedSaveWorkload.ReadDeck(Slides);
-        PowerPointUnchangedSaveWorkload.Check(_deck, OpenXmlSdk(), WithoutSdk());
-    }
-
-    [Benchmark(Baseline = true)]
-    public byte[] OpenXmlSdk() {
-        using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
-        _ = presentation.OpenXmlDocument;
-        return presentation.ToBytes();
+        PowerPointUnchangedSaveWorkload.Check(_deck, WithoutSdk());
     }
 
     [Benchmark]
@@ -39,8 +27,7 @@ public class PowerPointUnchangedSaveBenchmarks {
 }
 
 /// <summary>
-/// The first load and save in a fresh process, for each path. The deck comes from a file the steady-state run writes,
-/// so setup warms neither path.
+/// The first load and save in a fresh process. Setup reads the deck bytes without parsing a presentation.
 /// </summary>
 [SimpleJob(RunStrategy.ColdStart, launchCount: 15, warmupCount: 0, iterationCount: 1)]
 [BenchmarkCategory("Performance")]
@@ -53,20 +40,10 @@ public class PowerPointUnchangedSaveFirstCallBenchmarks {
     [GlobalSetup]
     public void Setup() => _deck = PowerPointUnchangedSaveWorkload.ReadDeck(Slides);
 
-    [Benchmark(Baseline = true)]
-    public byte[] OpenXmlSdk() {
-        using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
-        _ = presentation.OpenXmlDocument;
-        return presentation.ToBytes();
-    }
-
-    // Setup cannot check the path without warming it, so the run checks it afterwards.
     [Benchmark]
     public byte[] WithoutSdk() {
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
-        byte[] saved = presentation.ToBytes();
-        if (presentation.IsSdkLoaded) throw new InvalidOperationException("The unchanged save opened the Open XML SDK.");
-        return saved;
+        return presentation.ToBytes();
     }
 }
 
@@ -79,26 +56,21 @@ internal static class PowerPointUnchangedSaveWorkload {
         string path = DeckPath(slides);
         if (!File.Exists(path)) {
             using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(PowerPointModelWorkload.CreateWithSdk(slides), writable: false));
-            _ = presentation.OpenXmlDocument;
             File.WriteAllBytes(path, presentation.ToBytes());
         }
         return File.ReadAllBytes(path);
     }
 
-    internal static void Check(byte[] deck, byte[] throughSdk, byte[] withoutSdk) {
-        using (PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(deck, writable: false))) {
-            presentation.ToBytes();
-            if (presentation.IsSdkLoaded) throw new InvalidOperationException("The unchanged save opened the Open XML SDK.");
-        }
-        Dictionary<string, long> expected = Parts(throughSdk);
-        Dictionary<string, long> actual = Parts(withoutSdk);
+    internal static void Check(byte[] deck, byte[] saved) {
+        Dictionary<string, long> expected = Parts(deck);
+        Dictionary<string, long> actual = Parts(saved);
         if (!expected.Keys.OrderBy(name => name, StringComparer.Ordinal).SequenceEqual(actual.Keys.OrderBy(name => name, StringComparer.Ordinal))) {
-            throw new InvalidOperationException("The two saves wrote different parts.");
+            throw new InvalidOperationException("The save wrote a different set of parts.");
         }
-        using var reopened = PowerPointDocument.Load(new MemoryStream(withoutSdk, writable: false));
-        using var reference = PowerPointDocument.Load(new MemoryStream(throughSdk, writable: false));
-        if (reopened.Slides.Count != reference.Slides.Count) {
-            throw new InvalidOperationException("The two saves hold different slides.");
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+        using var original = PowerPointDocument.Load(new MemoryStream(deck, writable: false));
+        if (reopened.Slides.Count != original.Slides.Count) {
+            throw new InvalidOperationException("The saved deck has the wrong slide count.");
         }
     }
 

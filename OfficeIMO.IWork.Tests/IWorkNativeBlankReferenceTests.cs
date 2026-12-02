@@ -16,9 +16,12 @@ public sealed partial class IWorkBoundaryTests {
         JsonElement native = evidence.GetProperty("cases")[filled ? 1 : 0];
         JsonElement edited = evidence.GetProperty("cases")[1];
         using var result = IWorkSourceDocument.Load(CorpusFixture(
-            "native-exports/" + native.GetProperty("source").GetString()), IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+            "native-exports/" + native.GetProperty("source").GetString()), IWorkDocumentKind.Numbers).ToExcelResult(
+                new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = !filled });
         Assert.False(result.IsVisualFallback);
-        Assert.True(result.Report.IsPartialEditableReconstruction);
+        Assert.Equal(!filled, result.Report.IsPartialEditableReconstruction);
+        Assert.Equal(!filled, result.Report.Diagnostics.Any(diagnostic =>
+            diagnostic.Code == "IWORK_TABLE_FORMULA_PARTIAL" && diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission));
         IWorkTable operands = result.Projection.Sheets[0].Tables.Single();
         IWorkTable checks = result.Projection.Sheets[1].Tables.Single();
         Assert.Equal("Inputs - Operands", result.Projection.Sheets[0].Name);

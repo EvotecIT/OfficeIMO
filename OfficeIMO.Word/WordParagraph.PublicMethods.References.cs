@@ -1,6 +1,7 @@
-using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
+using System.Reflection;
+using System.Xml.Linq;
 
 namespace OfficeIMO.Word {
     // Contains public methods for editing paragraphs.
@@ -39,17 +40,15 @@ namespace OfficeIMO.Word {
         /// <param name="space">The space the line takes up.</param>
         /// <returns>The new Paragraph after the line.</returns>
         public WordParagraph AddHorizontalLine(WordBorderStyle? lineType = null, OfficeIMO.OfficeColor? color = null, uint size = 12, uint space = 1) {
-            OfficeXmlNode options = EditParagraphProperties();
-            OfficeXmlNode borders = options.GetOrAddChild(W, "pBdr", WPPrView.Order);
-            foreach (OfficeXmlNode edge in borders.Elements().Where(edge => edge.NamespaceId == W &&
-                         edge.LocalName is "top" or "left" or "bottom" or "right" or "between" or "bar").ToArray()) {
-                edge.RemoveKeepingLeadingMarkup();
-            }
-            OfficeXmlNode bottom = borders.InsertBefore(borders.CreateElement(W, "bottom"), borders.FirstChild);
-            bottom.SetAttribute(W, "val", (lineType ?? WordBorderStyle.Single).ToOpenXmlToken());
-            bottom.SetAttribute(W, "sz", OfficeXmlViewValues.Format(size));
-            bottom.SetAttribute(W, "space", OfficeXmlViewValues.Format(space));
-            bottom.SetAttribute(W, "color", color?.ToRgbHex() ?? "auto");
+            lineType ??= WordBorderStyle.Single;
+            OfficeXmlNode paragraphProperties = EditParagraphProperties();
+            paragraphProperties.RemoveChildren(W, "pBdr");
+            OfficeXmlNode borders = paragraphProperties.AddOrdered(W, "pBdr", WPPrView.Order);
+            OfficeXmlNode bottom = borders.Append(borders.CreateElement(W, "bottom"));
+            bottom.SetAttribute(W, "val", lineType.Value.ToOpenXmlToken());
+            bottom.SetAttribute(W, "color", color != null ? color.Value.ToRgbHex() : "auto");
+            bottom.SetAttribute(W, "sz", size.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            bottom.SetAttribute(W, "space", space.ToString(System.Globalization.CultureInfo.InvariantCulture));
             return this;
         }
 

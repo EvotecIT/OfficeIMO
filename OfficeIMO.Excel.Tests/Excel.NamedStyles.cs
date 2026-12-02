@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             ExcelNamedStyleInfo initial = sheet.DefineNamedStyle("Input", 1, 1);
             sheet.ApplyNamedStyle("Input", "B2:B2");
 
-            Stylesheet stylesheet = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             ExcelGridCell appliedBefore = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "B2");
             uint appliedStyleIndex = appliedBefore.StyleIndex!.Value;

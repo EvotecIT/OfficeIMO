@@ -26,6 +26,8 @@ internal sealed partial class ProjectNativeWriter {
         Property("/Settings/StartDate", 0x02400002, 4, Date); Property("/Settings/FinishDate", 0x02400003, 4, Date);
         Property("/Settings/StatusDate", 0x0240003e, 4, Date);
         Property("/Settings/ScheduleFromStart", 0x02400004, 2, value => BitConverter.GetBytes((short)((bool)value ? 1 : 0)));
+        // A newly created container uses the default zero threshold. Existing native properties remain opaque.
+        if (_new && _document.Settings.CriticalSlackLimitDays == 0) Handle("/Settings/CriticalSlackLimitDays");
         Property("/Settings/MinutesPerDay", 0x0240001d, 4, Integer); Property("/Settings/MinutesPerWeek", 0x0240001e, 4, Integer);
         Property("/Settings/DaysPerMonth", 0x0240138f, 2, Short); Property("/Settings/CurrencyDigits", 0x02400012, 2, Short);
         Property("/Settings/CurrencyCode", 0x024013bb, 0, String); Property("/Settings/CurrencySymbol", 0x02400010, 0, String);

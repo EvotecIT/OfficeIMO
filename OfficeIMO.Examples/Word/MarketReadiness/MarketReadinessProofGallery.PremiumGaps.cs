@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.Json;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Examples.Utils;
 using OfficeIMO.Word;
 
 namespace OfficeIMO.Examples.Word {
@@ -15,7 +15,6 @@ namespace OfficeIMO.Examples.Word {
             CreateFieldRefreshReportProof(scenarioPath);
             CreateTemplatePreflightProof(scenarioPath);
             CreateSignaturePreflightProof(scenarioPath);
-            WriteValidationReport(scenarioPath);
         }
 
         private static void CreateFeaturePreflightProof(string scenarioPath) {
@@ -312,18 +311,11 @@ namespace OfficeIMO.Examples.Word {
         }
 
         private static void AddFeaturePreflightPackageSignals(string filePath) {
-            using WordprocessingDocument package = WordprocessingDocument.Open(filePath, true);
-            MainDocumentPart mainPart = package.MainDocumentPart ?? throw new InvalidOperationException("MainDocumentPart is missing.");
-            AddExtendedPart(mainPart,
+            PackageParts.AddPart(filePath, "/word/document.xml",
                 "http://schemas.openxmlformats.org/officeDocument/2006/relationships/control",
+                "/word/activeX/activeX1.xml",
                 "application/vnd.ms-office.activeX+xml",
-                "<ax:ocx xmlns:ax=\"http://schemas.microsoft.com/office/2006/activeX\" />");
-        }
-
-        private static void AddExtendedPart(OpenXmlPartContainer container, string relationshipType, string contentType, string xml) {
-            ExtendedPart part = container.AddExtendedPart(relationshipType, contentType, "xml");
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-            part.FeedData(stream);
+                Encoding.UTF8.GetBytes("<ax:ocx xmlns:ax=\"http://schemas.microsoft.com/office/2006/activeX\" />"));
         }
 
     }

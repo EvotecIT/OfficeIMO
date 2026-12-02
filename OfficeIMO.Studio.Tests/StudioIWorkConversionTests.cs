@@ -38,15 +38,13 @@ public sealed partial class StudioIWorkConversionTests {
             Assert.False(job.AllowIncompleteVisualPreview);
             Assert.False(job.AllowPartialEditableReconstruction);
             await queue.RunQueueCommand.ExecuteAsync(null);
-            if (route is "keynote-pptx" or "numbers-xlsx") {
-                // These native fixtures contain formatting that requires explicit partial acceptance.
+            if (route == "keynote-pptx") {
                 Assert.Equal(ConversionJobState.Failed, job.State);
                 Assert.False(job.HasOutput);
                 job.AllowPartialEditableReconstruction = true;
                 await queue.RetryFailedCommand.ExecuteAsync(null);
                 Assert.Contains(job.ConversionEvidence!.Diagnostics,
-                    diagnostic => diagnostic.Code == (route == "keynote-pptx"
-                        ? "IWORK_KEYNOTE_PARAGRAPH_PAGINATION_OMITTED" : "IWORK_NUMBERS_CELL_PADDING_OMITTED"));
+                    diagnostic => diagnostic.Code == "IWORK_KEYNOTE_PARAGRAPH_PAGINATION_OMITTED");
             }
             Assert.Equal(ConversionJobState.Completed, job.State);
             Assert.True(job.HasOutput, job.Summary);
@@ -65,11 +63,14 @@ public sealed partial class StudioIWorkConversionTests {
                 Assert.Equal("a", sheet.Cell(1, 1).GetValue<string>());
                 Assert.Equal(2d, sheet.Cell(2, 2).GetValue<double>());
                 Assert.Equal("Z", sheet.Cell(3, 3).GetValue<string>());
+                Assert.Contains(job.ConversionEvidence!.Diagnostics,
+                    diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"
+                        && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
             }
             Assert.True(job.HasConversionEvidence);
             var facts = job.ConversionEvidence!.Facts;
             Assert.Equal("EditableReconstruction", facts["projectionKind"]);
-            Assert.Equal((route != "pages-docx").ToString(), facts["partialEditableReconstruction"]);
+            Assert.Equal((route == "keynote-pptx").ToString(), facts["partialEditableReconstruction"]);
             if (route == "pages-docx") {
                 Assert.False(job.AllowPartialEditableReconstruction);
                 Assert.Equal("0", facts["omittedSourceUnitCount"]);

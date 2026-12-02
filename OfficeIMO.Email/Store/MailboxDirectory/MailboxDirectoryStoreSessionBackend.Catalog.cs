@@ -94,7 +94,11 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                             throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDirectoryDepth),
                                 current.Depth + 1L, _options.MaxDirectoryDepth);
                         }
-                        if (!current.IsAttachmentStorage && directory.Name.EndsWith(".mbox", StringComparison.OrdinalIgnoreCase)) {
+                        // An empty Maildir folder is still a folder: cur next to new marks it even without messages.
+                        bool maildirFolder = string.Equals(directory.Name, "cur", StringComparison.OrdinalIgnoreCase) &&
+                            Directory.Exists(Path.Combine(current.Path, "new"));
+                        if (!current.IsAttachmentStorage &&
+                            (directory.Name.EndsWith(".mbox", StringComparison.OrdinalIgnoreCase) || maildirFolder)) {
                             folders.Add(GetLogicalFolderPath(ToRelativePath(directory.FullName)));
                             if (folders.Count > _options.MaxFolderCount) {
                                 throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxFolderCount),
@@ -126,8 +130,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             } catch (Exception exception) when (!(exception is EmailStoreLimitExceededException) &&
                 (exception is IOException || exception is UnauthorizedAccessException)) {
                 if (!recordDiagnostics) throw new InvalidDataException("The mailbox-directory catalog is no longer readable.", exception);
-                AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_DIRECTORY_ENUMERATION_FAILED", exception.Message,
-                    EmailStoreDiagnosticSeverity.Warning, ToRelativePath(current.Path)));
+                AddDiagnostic(EmailStoreDiagnostic.CatalogOmission(
+                    "EMAIL_STORE_DIRECTORY_ENUMERATION_FAILED", exception.Message, ToRelativePath(current.Path)));
             }
         }
         return candidates;

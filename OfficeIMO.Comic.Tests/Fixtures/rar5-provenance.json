@@ -37,6 +37,48 @@
         "page2.png"
       ],
       "sha256": "b82159832635cc1f10abb6e60cf43c68d5bac3e645f04047818ef3c90862c8c4"
+    },
+    {
+      "file": "harbour-solid.cbr",
+      "rarVersion": "7.23",
+      "producerPlatform": "Ubuntu x64 (WSL)",
+      "producerBinarySha256": "56c3c4fd46faa7a9f52264d30cb96813e19ec7c4587d9f18424d7e909cf78555",
+      "sourceZip": "harbour.cbz",
+      "sourceZipSha256": "d30fc4625372617ce2c04ed47a2859ab78807730f7db4932fd25c6e9bd1507b3",
+      "arguments": [
+        "a", "-cfg-", "-idq", "-ma5", "-m3", "-md128k", "-s", "-qo-", "-tsm-",
+        "harbour-solid.cbr", "ComicInfo.xml", "cover.png", "page10.png", "page2.png"
+      ],
+      "verification": "RAR 7.23 and libarchive 3.7.2 matched all four members byte for byte with the source CBZ.",
+      "sha256": "6c382fa72a01d2eb2e0d68883b4fe2d26750f7ee09516fa3a3ed0a0acca349ca"
+    }
+  ],
+  "volumeSets": [
+    {
+      "name": "harbour-split",
+      "producerPlatform": "Ubuntu x64 (WSL)",
+      "rarVersion": "7.23",
+      "producerBinarySha256": "56c3c4fd46faa7a9f52264d30cb96813e19ec7c4587d9f18424d7e909cf78555",
+      "sourceZip": "harbour.cbz",
+      "sourceZipSha256": "d30fc4625372617ce2c04ed47a2859ab78807730f7db4932fd25c6e9bd1507b3",
+      "sourceChange": "Before IEND in page2.png insert a PNG tEXt chunk with Comment, a NUL and concatenated lowercase SHA-256 hex of harbour-0 through harbour-71 encoded as UTF-8. Use the PNG CRC of tEXt followed by the chunk contents. Source files have mode 0644 and timestamp 2000-01-01T00:00:00Z.",
+      "arguments": [
+        "a", "-cfg-", "-idq", "-ma5", "-m3", "-md128k", "-s", "-qo-", "-tsm-", "-v1200b",
+        "harbour-split.rar", "ComicInfo.xml", "cover.png", "page10.png", "page2.png"
+      ],
+      "verification": "RAR 7.23 tested the set and returned all four exact members. 7-Zip 26.06 tested all four volumes successfully. The ordered libarchive 3.7.2 API matched all three PNG payloads and reported a header CRC error while reading the final ComicInfo.xml.",
+      "volumes": [
+        { "file": "harbour-split.part1.rar", "sha256": "84187169a920927999ed1e40e462dc94fec97d354e7035122ed41f3e612859fd" },
+        { "file": "harbour-split.part2.rar", "sha256": "8d812518a9dc1065ee2447108c231e8783157dd4142d62212955d24f34f4fed9" },
+        { "file": "harbour-split.part3.rar", "sha256": "bf2ffdb1ed4fa3058a1bbc1c8c34b3b940e2aba93bcdb103f0ee773dab13d7d6" },
+        { "file": "harbour-split.part4.rar", "sha256": "e72456bc6bee371d989b196a6830decca2f396742aad96ba1056b58d28fd1950" }
+      ],
+      "members": {
+        "ComicInfo.xml": "74a41635feca19811391d85ebc738a6d184658231c9b2606acfcbeaabbe76818",
+        "cover.png": "5513631d99693c75d81a1d9abfbe02f492e5545591952e8037fb739ea14e0c92",
+        "page10.png": "fb7e2ab960f52e81d4ff0563bdeaefc4c0defa1a2e0e048401f1b5d2a1652668",
+        "page2.png": "5b2c5f3fea6705d24e0c4a26111b4b8a8cd983f7d6143173f9de9420cc3298f3"
+      }
     }
   ]
 }

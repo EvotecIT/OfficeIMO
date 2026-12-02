@@ -316,14 +316,16 @@ public sealed class OpenDocumentConversionLossReportTests {
         Assert.Contains(wordConversion.Report.Mappings, mapping => mapping.Feature == "images" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
 
-        using PowerPointDocument presentation = PowerPointDocument.Create(
+        using PowerPointDocument seed = PowerPointDocument.Create(
             new MemoryStream(), new PowerPointCreateOptions());
         using (var image = new MemoryStream(png, writable: false)) {
-            presentation.AddSlide().AddImage(image, OfficeImageFormat.Png);
+            seed.AddSlide().AddImage(image, OfficeImageFormat.Png);
         }
+        using var fixture = new PowerPointPptxFixture(seed);
         using (var image = new MemoryStream(webp, writable: false)) {
-            presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single().ImageParts.Single().FeedData(image);
+            fixture.Package.PresentationPart!.SlideParts.Single().ImageParts.Single().FeedData(image);
         }
+        using var presentation = fixture.Load();
         OdfConversionResult<OdpPresentation> presentationConversion = presentation.ConvertToOpenDocumentWithEvidence();
         Assert.Empty(Assert.Single(presentationConversion.Value.Slides).Shapes.OfType<OdpImage>());
         Assert.Contains(presentationConversion.Report.Mappings, mapping => mapping.Feature == "images" &&
@@ -348,14 +350,16 @@ public sealed class OpenDocumentConversionLossReportTests {
         Assert.DoesNotContain(wordConversion.Report.Mappings, mapping => mapping.Feature == "images" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
 
-        using PowerPointDocument presentation = PowerPointDocument.Create(
+        using PowerPointDocument seed = PowerPointDocument.Create(
             new MemoryStream(), new PowerPointCreateOptions());
         using (var image = new MemoryStream(png, writable: false)) {
-            presentation.AddSlide().AddImage(image, OfficeImageFormat.Png);
+            seed.AddSlide().AddImage(image, OfficeImageFormat.Png);
         }
+        using var fixture = new PowerPointPptxFixture(seed);
         using (var image = new MemoryStream(webp, writable: false)) {
-            presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single().ImageParts.Single().FeedData(image);
+            fixture.Package.PresentationPart!.SlideParts.Single().ImageParts.Single().FeedData(image);
         }
+        using var presentation = fixture.Load();
         OdfConversionResult<OdpPresentation> presentationConversion = presentation.ConvertToOpenDocumentWithEvidence();
         Assert.Single(Assert.Single(presentationConversion.Value.Slides).Shapes.OfType<OdpImage>());
         Assert.DoesNotContain(presentationConversion.Report.Mappings, mapping => mapping.Feature == "images" &&

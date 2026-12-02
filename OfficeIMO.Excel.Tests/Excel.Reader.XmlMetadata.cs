@@ -28,17 +28,16 @@ public partial class Excel {
                 document.AddPartRootEventsFeature();
                 bool loaded = false;
                 document.Features.Get<IPartRootEventsFeature>()!.Change += change => {
-                    if (change.Type == EventType.Created && ReferenceEquals(change.Argument, part)) {
-                        loaded = true;
-                        cancellation.Cancel();
-                    }
+                    if (change.Type == EventType.Created && ReferenceEquals(change.Argument, part)) loaded = true;
                 };
+                Assert.Equal(1, new StylesCacheProvider(document).GetValue(cancellation.Token).CellFormatCount);
+                Assert.False(loaded);
+
+                cancellation.Cancel();
                 var provider = new StylesCacheProvider(document);
-                Exception? error = Record.Exception(() => { _ = provider.GetValue(cancellation.Token); });
-                Assert.True(loaded);
-                Assert.True(cancellation.IsCancellationRequested);
-                var cancelled = Assert.IsType<OperationCanceledException>(error);
+                var cancelled = Assert.Throws<OperationCanceledException>(() => provider.GetValue(cancellation.Token));
                 Assert.Equal(cancellation.Token, cancelled.CancellationToken);
+                Assert.False(loaded);
             } finally { File.Delete(path); }
             return;
         }

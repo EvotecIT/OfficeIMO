@@ -33,6 +33,7 @@ namespace OfficeIMO.Excel {
 
             var previousParts = CaptureActiveSheetPartsForReload(refreshSparklinePositions: true);
             var drawingHandles = CaptureDrawingHandlesForReload(previousParts);
+            CommitPendingStylesheet();
             // The SDK copies persisted main-part bytes, so save its DOM before replacing it.
             WorkbookPartRoot.Workbook?.Save();
             _spreadSheetDocument.ChangeDocumentType(target);

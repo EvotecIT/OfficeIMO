@@ -57,6 +57,7 @@ internal static partial class MarkdownReader {
             TocPlaceholders = source.TocPlaceholders,
             Footnotes = source.Footnotes,
             SingleTildeStrikethrough = source.SingleTildeStrikethrough,
+            GitHubHtmlTagFilter = source.GitHubHtmlTagFilter,
             Highlight = source.Highlight,
             Inserted = source.Inserted,
             Superscript = source.Superscript,

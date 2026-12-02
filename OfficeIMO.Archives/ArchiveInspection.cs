@@ -1,4 +1,5 @@
 using OfficeIMO.Archives.Rar5;
+using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.Cabinet;
@@ -11,12 +12,12 @@ public sealed partial class ArchiveInspection : IDisposable {
     private SevenZipArchive? _sevenZip;
     private Rar5Archive? _rar5;
     private PackageArchiveIndex? _package;
-    private bool HasIndependentMembers => _tar != null || _rar5 != null || _package != null;
+    private bool HasIndependentMembers => _tar != null || _package != null || _rarLegacy != null;
 
     private readonly object _gate = new();
     private readonly ArchiveLimits _limits;
     private readonly int _directoryRecords;
-    private readonly Dictionary<string, OfficeCabinetArchiveReader.Inspection> _cabinets = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, OfficeCabinetArchiveReader.ICabinetInspection> _cabinets = new(StringComparer.Ordinal);
     private MsiPackageReader? _database;
     private MemoryStream? _databaseSource;
     private long _readBytes;
@@ -31,18 +32,38 @@ public sealed partial class ArchiveInspection : IDisposable {
             var budget = new OfficeCabinetDirectoryBudget(directoryRecords);
             if (Format == ArchiveFormat.Cab) {
                 var cabinet = OfficeCabinetArchiveReader.Inspect(input, limits.Expanded, limits.Entry, limits.Entries, budget, token);
-                _limits.Operation.AdmitEntries(cabinet.Members.Count);
-                _cabinets.Add(string.Empty, cabinet);
-                var entries = new List<ArchiveInspectionEntry>(cabinet.Members.Count);
-                foreach (OfficeCabinetMemberInfo member in cabinet.Members) {
-                    token.ThrowIfCancellationRequested();
-                    entries.Add(Entry(member, member.Ordinal, null, null, null, null));
-                }
-                Entries = entries.AsReadOnly();
+                Entries = AddCabinetInventory(cabinet, token);
             } else Entries = ReadMsiInventory(input, budget, directoryRecords, token);
             token.ThrowIfCancellationRequested();
         } catch (OfficeCabinetException exception) { Dispose(); throw _limits.Translate(exception, directoryMaximum: _directoryRecords); }
         catch { Dispose(); throw; }
+    }
+
+    internal ArchiveInspection(IReadOnlyList<byte[]> volumes, long inputLength, ArchiveLimits limits,
+        int directoryRecords, CancellationToken token) {
+        _limits = limits; _directoryRecords = directoryRecords; InputLength = inputLength;
+        Format = ArchiveFormat.Cab;
+        VolumeCount = volumes.Count;
+        StorageStreams = Array.Empty<ArchiveStorageStream>();
+        var budget = new OfficeCabinetDirectoryBudget(directoryRecords);
+        try {
+            var cabinet = OfficeCabinetArchiveReader.InspectSet(volumes, limits.Expanded, limits.Entry, limits.Entries, budget, token);
+            Entries = AddCabinetInventory(cabinet, token);
+            token.ThrowIfCancellationRequested();
+        } catch (OfficeCabinetException exception) { Dispose(); throw _limits.Translate(exception, directoryMaximum: _directoryRecords); }
+        catch { Dispose(); throw; }
+    }
+
+    private IReadOnlyList<ArchiveInspectionEntry> AddCabinetInventory(OfficeCabinetArchiveReader.ICabinetInspection cabinet,
+        CancellationToken token) {
+        _limits.Operation.AdmitEntries(cabinet.Members.Count);
+        _cabinets.Add(string.Empty, cabinet);
+        var entries = new List<ArchiveInspectionEntry>(cabinet.Members.Count);
+        foreach (OfficeCabinetMemberInfo member in cabinet.Members) {
+            token.ThrowIfCancellationRequested();
+            entries.Add(Entry(member, member.Ordinal, null, null, null, null));
+        }
+        return entries.AsReadOnly();
     }
 
     internal static bool UsesStreamInventory(ArchiveFormat format) =>
@@ -62,6 +83,9 @@ public sealed partial class ArchiveInspection : IDisposable {
             } else if (format == ArchiveFormat.Rar5) {
                 _rar5 = Rar5Archive.Open(snapshot, limits, token);
                 Entries = ReadRar5Inventory(_rar5, token);
+            } else if (format == ArchiveFormat.RarLegacy) {
+                _rarLegacy = RarLegacyArchive.Open(new[] { snapshot }, limits, token, validatePaths: false);
+                Entries = ReadRarLegacyInventory(_rarLegacy, token);
             } else if (format is ArchiveFormat.Ar or ArchiveFormat.Cpio) {
                 _package = PackageArchiveIndex.Open(snapshot, limits, format, boundDeclaredTarMembers, token);
                 Entries = _package.Entries;
@@ -85,6 +109,8 @@ public sealed partial class ArchiveInspection : IDisposable {
     public ArchiveFormat Format { get; }
     /// <summary>Complete input snapshot size.</summary>
     public long InputLength { get; }
+    /// <summary>Number of input volumes in the logical archive. Single-input inspections report one.</summary>
+    public int VolumeCount { get; } = 1;
     /// <summary>Authored ZIP/CAB records or MSI File rows in source order, including aliases and unsupported source profiles.</summary>
     public IReadOnlyList<ArchiveInspectionEntry> Entries { get; }
     /// <summary>Inert raw MSI storage streams in compound directory traversal order; empty for ZIP/CAB.</summary>
@@ -94,7 +120,7 @@ public sealed partial class ArchiveInspection : IDisposable {
     /// <summary>Cumulative CAB frame or ZIP processing work charged across member reads, including failed attempts after charging.
     /// Units bound frame setup and processing rather than exact CPU time or expanded payload size.</summary>
     public long DecompressionWorkBytes { get { lock (_gate) return _limits.DecompressionWork.ConsumedBytes + _zipWorkBytes + _tarWorkBytes
-        + (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_package?.Work ?? 0) + _retiredContainerWork; } }
+        + (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_rarLegacy?.Work ?? 0) + (_package?.Work ?? 0) + _retiredContainerWork; } }
 
     /// <summary>Returns a read-only stream containing one complete length-validated member. Every nonzero CAB frame checksum
     /// in its containing folder is checked; absent checksums do not establish authenticity. The source ordinal selects duplicate names
@@ -109,12 +135,14 @@ public sealed partial class ArchiveInspection : IDisposable {
             ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
             ArchiveInspectionEntry entry = Entries[ordinal];
-            if (entry.Diagnostic != null && entry.Diagnostic.Code != ZipArchiveContent.PasswordRequired)
+            ThrowIfRar5StructureInvalid(entry);
+            if (entry.Diagnostic != null && entry.Diagnostic.Code is not (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired))
                 throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
             if (Format == ArchiveFormat.Zip) return OpenZipMember(ordinal, cancellationToken);
             if (_tar != null) return OpenTarMember(ordinal, cancellationToken);
             if (_package != null) return OpenPackageMember(ordinal, cancellationToken);
             if (_rar5 != null) return OpenRar5Member(ordinal, cancellationToken);
+            if (_rarLegacy != null) return OpenRarLegacyMember(ordinal, cancellationToken);
             if (_sevenZip != null) return OpenSevenZipMember(ordinal, cancellationToken);
             var cabinet = ReserveCabinetRead(entry, out long remaining);
             try {
@@ -125,7 +153,7 @@ public sealed partial class ArchiveInspection : IDisposable {
         }
     }
 
-    private OfficeCabinetArchiveReader.Inspection ReserveCabinetRead(ArchiveInspectionEntry entry, out long remaining,
+    private OfficeCabinetArchiveReader.ICabinetInspection ReserveCabinetRead(ArchiveInspectionEntry entry, out long remaining,
         long? selectedBytes = null) {
         string key = entry.CabinetName == null ? string.Empty : entry.CabinetName.Substring(1);
         var cabinet = _cabinets[key];
@@ -163,12 +191,18 @@ public sealed partial class ArchiveInspection : IDisposable {
     public void Dispose() {
         lock (_gate) {
             if (_disposed) return;
+            _limits.ForgetSevenZipPassword();
             _disposed = true; _database?.Dispose(); _databaseSource?.Dispose();
             _database = null; _databaseSource = null; _cabinets.Clear();
             _tar?.Dispose(); _tar = null; _tarOffsets = null;
-            _retiredContainerWork = (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_package?.Work ?? 0);
+            _retiredContainerWork = (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_rarLegacy?.Work ?? 0) + (_package?.Work ?? 0);
+            _rarLegacy = null;
+            _rarLegacySnapshots?.Dispose();
+            _rarLegacySnapshots = null;
             _package = null;
+            _sevenZip?.Dispose();
             _sevenZip = null; _rar5 = null;
+            _rar5VolumeSnapshots?.Dispose(); _rar5VolumeSnapshots = null;
             (_snapshot ?? _zipSource)?.Dispose(); _snapshot = null; _zipSource = null; _zipRecords = null;
         }
     }

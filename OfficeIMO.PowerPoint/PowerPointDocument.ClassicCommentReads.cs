@@ -10,9 +10,12 @@ namespace OfficeIMO.PowerPoint {
         private const string ClassicAuthorsRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "commentAuthors";
         private (OfficeXmlTree Relationships, int Version, OfficeXmlNode Root)? _classicCommentAuthors;
         private (OfficeOpcEditablePackage Package, bool Readable)? _classicCommentReadPackage;
+#if NET8_0
+        private HashSet<string>? _assembledRelationshipParts;
+#endif
 
         private IReadOnlyList<PowerPointClassicComment>? TryReadClassicComments(PowerPointSlide slide) {
-            if (ReadablePackage is not { } package || !CanReadClassicCommentsInPackage(package)) return null;
+            if (ReadablePackage is not { } package) return null;
             if (slide.OwnerDocument != this || slide.RemovedFromPackage) {
                 throw new ArgumentException("The slide does not belong to this presentation.", nameof(slide));
             }
@@ -20,29 +23,29 @@ namespace OfficeIMO.PowerPoint {
             if (!TryGetClassicCommentPart(package, slidePart, ClassicCommentsRelationship, "cmLst",
                 out string? partName, out OfficeXmlNode root)) return null;
             if (partName == null) return Array.Empty<PowerPointClassicComment>();
-            var comments = new List<OfficeXmlNode>();
-            foreach (OfficeXmlNode comment in root.Children(ClassicCommentNamespace, "cm")) {
-                if (!HasTransitionalClassicCommentName(comment)) return null;
-                foreach (OfficeXmlNode child in comment.Children()) {
-                    if ((child.Is(ClassicCommentNamespace, "pos") || child.Is(ClassicCommentNamespace, "text")) &&
-                        !HasTransitionalClassicCommentName(child)) return null;
+#if NET8_0
+            // The .NET 8 SDK package reader omits relationships stored as OPC pieces. Keep that view until the
+            // relationships or comments are edited. The assembled graph stays available for editing and saving.
+            if (_assembledRelationshipParts is { } assembled && !package.HasPartXmlEdits(partName)) {
+                string relationships = OfficeOpcPartNames.GetRelationshipsPartName(slidePart);
+                if (assembled.Contains(PartIdentity(relationships)) && !package.HasPartXmlEdits(relationships)) {
+                    return Array.Empty<PowerPointClassicComment>();
                 }
-                comments.Add(comment);
             }
-            if (comments.Count == 0) return Array.Empty<PowerPointClassicComment>();
-            var binding = new PowerPointClassicCommentListBinding(this, slide, partName, comments);
-            var result = new PowerPointClassicComment[comments.Count];
-            for (int index = 0; index < result.Length; index++) {
-                result[index] = new PowerPointClassicComment(this, slide, binding, index);
+#endif
+            var comments = new List<PowerPointClassicComment>();
+            foreach (OfficeXmlNode comment in root.Children(ClassicCommentNamespace, "cm")) {
+                if (IsClassicCommentMarkup(comment))
+                    comments.Add(new PowerPointClassicComment(this, slide, partName, comment));
             }
-            return result;
+            return comments;
         }
 
         private bool CanReadClassicCommentsInPackage(OfficeOpcEditablePackage package) {
             if (_classicCommentReadPackage is { } checkedPackage && checkedPackage.Package == package) return checkedPackage.Readable;
             // The editable ZIP catalog survives commits that release the original read-only package.
             bool readable = _loadedPackage is { } loaded
-                ? !loaded.HasDuplicateContentTypes && !loaded.HasInterleavedParts
+                ? !loaded.HasDuplicateContentTypes
                 : !package.PartNames.Any(OfficeOpcPieceAssembler.HasPieceSuffix) && HasUniqueContentTypeEntries(package.ContentTypes);
             _classicCommentReadPackage = (package, readable);
             return readable;
@@ -53,7 +56,7 @@ namespace OfficeIMO.PowerPoint {
             if (ReadablePackage is not { } package || !TryGetClassicAuthorRoot(package, out OfficeXmlNode authors)) return false;
             foreach (OfficeXmlNode entry in authors.Children(ClassicCommentNamespace, "cmAuthor")) {
                 string? id = entry.Attribute("id");
-                if (!HasTransitionalClassicCommentName(entry) || id == string.Empty) return false;
+                if (!IsClassicCommentMarkup(entry)) continue;
                 if (id != null ? XmlConvert.ToUInt32(id) != authorId : authorId.HasValue) continue;
                 author = PowerPointCommentAuthor.FromImportedClassic(entry.Attribute("name") ?? "Unknown", entry.Attribute("initials"));
                 return true;
@@ -62,8 +65,8 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        private static bool HasTransitionalClassicCommentName(OfficeXmlNode element) =>
-            element.Tree!.UriIdOf(element.Node) == OfficeXmlNamespaces.TransitionalUriId(ClassicCommentNamespace);
+        private static bool IsClassicCommentMarkup(OfficeXmlNode element) =>
+            element.Tree is { } tree && tree.UriIdOf(element.Node) == tree.UriIdOf(tree.Root);
 
         private bool TryGetClassicAuthorRoot(OfficeOpcEditablePackage package, out OfficeXmlNode root) {
             root = default;
@@ -87,26 +90,28 @@ namespace OfficeIMO.PowerPoint {
             partName = null;
             root = default;
             try {
-                IReadOnlyList<OfficeOpcRelationship>? edges = ReadEditablePackageRelationships(package, owner, strictXml: true, requireTransitionalTypes: true);
-                return edges != null && TryFindClassicCommentPart(package, edges, relationship, rootName, out partName, out root);
+                IReadOnlyList<OfficeOpcRelationship>? edges = ReadEditablePackageRelationships(package, owner, strictXml: true, requireTransitionalTypes: !_strictSource);
+                return edges != null && TryFindClassicCommentPart(package, edges, relationship, rootName, out partName, out root, ignoreNullTarget: true);
             } catch (Exception exception) when (exception is XmlException or InvalidDataException or FormatException) {
                 return false;
             }
         }
 
         private bool TryFindClassicCommentPart(OfficeOpcEditablePackage package, IReadOnlyList<OfficeOpcRelationship> edges,
-            string relationship, string rootName, out string? partName, out OfficeXmlNode root) {
+            string relationship, string rootName, out string? partName, out OfficeXmlNode root, bool ignoreNullTarget = false) {
             partName = null;
             root = default;
             foreach (OfficeOpcRelationship edge in edges) {
                 if (edge.Type != relationship || edge.IsExternal) continue;
-                if (partName != null || string.Equals(edge.Target, "NULL", StringComparison.OrdinalIgnoreCase) ||
+                bool nullTarget = string.Equals(edge.Target, "NULL", StringComparison.OrdinalIgnoreCase);
+                if (nullTarget && ignoreNullTarget) continue;
+                if (partName != null || nullTarget ||
                     edge.TargetPartName is not { } target || package.GetPartName(target) is not { } stored ||
                     stored.IndexOf('%') >= 0 || target.IndexOf('%') >= 0 ||
                     package.GetContentType(stored) is not { } contentType || !MatchesSubtypeSavePart(relationship, contentType) ||
                     GetPackageXml(stored) is not { } tree) return false;
                 root = new OfficeXmlNode(tree, tree.Root);
-                if (!root.Is(ClassicCommentNamespace, rootName) || !HasTransitionalClassicCommentName(root)) return false;
+                if (!root.Is(ClassicCommentNamespace, rootName)) return false;
                 partName = stored;
             }
             return true;

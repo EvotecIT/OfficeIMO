@@ -4,7 +4,8 @@ namespace OfficeIMO.Archives {
     public sealed class ArchiveOperationLimits {
         /// <summary>Aggregate compressed input admitted by all containers, including nested inputs.</summary>
         public long MaxInputBytes { get; set; } = 1024L * 1024 * 1024;
-        /// <summary>Aggregate physical entries, including MSI File rows and embedded cabinet members.</summary>
+        /// <summary>Aggregate entries, including MSI File rows and embedded cabinet members.
+        /// A logical member spanning RAR5, legacy RAR or CAB volumes counts once.</summary>
         public long MaxEntryCount { get; set; } = 200000;
         /// <summary>Aggregate attempted decoded expansion, including repeated reads and solid-folder siblings.</summary>
         public long MaxExpandedBytes { get; set; } = 2L * 1024 * 1024 * 1024;

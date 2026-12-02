@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCanopyExport, exportCanopy, writeCanopyTo } from "../dist/integrations/canopyx/index.js";
 import { readZip } from "./zip-reader.mjs";
+import { inspectPdf } from "./pdf-reader.mjs";
 
 const column = (id, kind = "number") => ({ id, title: id, kind, width: { unit: "css-px", preferred: 160, minimum: 40 }, wrap: false, alignment: kind === "number" ? "right" : "left" });
 const record = (id, values) => ({ id, cells: Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { value, text: value === null ? "" : String(value) }])) });
@@ -143,6 +144,23 @@ test("producer-wire aggregates are verified exactly while native caches retain t
   const textCount = groupedCapture([1, 2], "count", 2);
   textCount.request.columns[1].kind = "text";
   await assert.rejects(exportCanopy(textCount, "xlsx"), /raw numeric column/);
+});
+
+test("grouped Canopy PDF paints the verified producer totals and passes them to label callbacks", async () => {
+  for (const scenario of [{ values: [0.1, 0.2, 0.3], total: 0.6, text: "0.6" }, { values: [null, null], total: null }]) {
+    const observed = [];
+    const pdf = await inspectPdf(await exportCanopy(groupedCapture(scenario.values, "sum", scenario.total), "pdf", {
+      grouped: { subtotalLabel(group) { observed.push(group.totals[1]); return "Subtotal"; },
+        grandTotalLabel(summary) { observed.push(summary.totals[1]); return "Grand total"; } }
+    }));
+    assert.deepEqual(observed, [scenario.total, scenario.total]);
+    const lines = pdf.pages.flatMap(page => page.lines);
+    assert.ok(lines.includes("Subtotal") && lines.includes("Grand total"));
+    if (scenario.text) assert.equal(lines.filter(line => line === scenario.text).length, 2);
+    else assert.ok(!lines.includes("0"));
+  }
+  const mismatch = groupedCapture([0.1, 0.2, 0.3], "sum", 0.6000000000000001);
+  await assert.rejects(exportCanopy(mismatch, "pdf"), /captured aggregate differs/);
 });
 
 test("cell stop masks later columns and mixed native visuals reject without a partial faithful profile", async () => {

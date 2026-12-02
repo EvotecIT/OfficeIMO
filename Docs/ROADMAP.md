@@ -192,6 +192,10 @@ Printing lives in `OfficeIMO.Workflows/Printing`, outside the PDF engine. It ren
 - [ ] Complete generated-PDF text coverage: Symbol and ZapfDingbats standard-14 fonts with their built-in encodings, dictionary-based line breaking for Thai, Lao, Khmer, and Myanmar (UAX #14 class SA), explicit paragraph direction with right-to-left start alignment, CID-keyed CFF subsets for fonts that use `seac` accents, and independent mixed-script qualification of Latin ligatures beside Arabic joining using one font with coverage and GSUB features for both scripts, preserving glyph advances and complete logical text. Regenerate the bidi and line-break tables from the same Unicode version as the Latin script repertoire.
 - [ ] Complete color emoji in generated PDF text. COLR layers and CBDT/sbix PNG glyphs are painted over extractable text, but COLR v1 gradients and blend modes are flattened to solid layers, SVG glyphs are still refused by the encoding preflight, and variable emoji fonts that carry GPOS or GSUB feature variations still decline the managed typography route.
 - [ ] Improve right-to-left interoperability of generated and read PDFs: emit pure right-to-left lines in visual segment order so MuPDF keeps multi-word lines together, keep bracketed right-to-left clusters with `ActualText` reading correctly in Poppler, and replace the managed reader's mixed-direction line-ordering heuristics with UAX #9 ordering over recovered lines. Qualify with Poppler, MuPDF, pdf.js, and Acrobat extraction.
+- [ ] Resolve the base direction of generated paragraphs from their first strong character when the caller sets neither direction nor alignment, as HTML `dir="auto"` does, so an Arabic or Hebrew paragraph starts at the right edge without extra settings.
+- [ ] Complete the structure tree for generated flow documents (headings, paragraphs, lists, tables, figures with alternative text, links, and running headers and footers as artifacts) beyond the current `CatalogMarkers` mode.
+- [ ] Read text from `/ActualText` marked content that encloses painted paths, so `ExtractText()` and `Read()` recover text that a producer drew as glyph outlines.
+- [ ] Encode bilevel images as CCITT Group 4 and lossless JBIG2 (generic regions) when writing and optimizing PDFs, so scanned pages no longer fall back to Flate. Check the output with the managed decoders and an independent reader.
 - [ ] Apply resource-dictionary `/DefaultGray`, `/DefaultRGB`, and `/DefaultCMYK` substitutions consistently to content paint and image rendering, with diagnostics and producer fixtures for malformed or unsupported substitutes.
 - [ ] Qualify Excel PDF and page-aware image print geometry against native Excel: whole-percent fit scaling, default-font maximum digit widths, leading blank column treatment, and header/footer margin placement. Preserve automatic row/column pagination in PNG page output and prevent clipping when a fit dimension exceeds one. Cover mixed drawing-object stacking and rich text inside text boxes.
 - [ ] Expand native Word, Excel, and PowerPoint reference corpora around DrawingML, SmartArt, chart variants, floating and grouped objects, headers and footers, print layout, inherited run backgrounds, and theme inheritance. Keep each improvement in the shared Drawing or PDF owner when more than one adapter needs it.
@@ -251,15 +255,15 @@ The [iWork support matrix](officeimo.iwork-support-matrix.md) owns current readi
 
 | Priority | Bounded deliverable | Milestones and owners | Acceptance before expanding the claim |
 | --- | --- | --- | --- |
-| 1 | Public Reader and conversion consumers | I4; Reader.IWork, Workflows.IWork, three destination adapters, PowerForge | Fresh public-feed restore, compile and run; structured reading and all three saved/reopened editable routes with matching published dependencies |
-| 2 | Expand everyday editable coverage | I2 + I3; IWork and Word/Excel/PowerPoint adapters | Extend the [Apple 16.0 references](officeimo.iwork-support-matrix.md#qualified-everyday-subset) to complete default conversion and closer appearance for the remaining layout cases, with reproducible checks across producer versions and containers |
+| 1 | Installed consumer qualification | I4; Tool, Studio, PSWriteOffice and PowerForge | Exercise the packaged CLI/MCP, Studio and PowerShell commands on each claimed platform. Keep the public-feed smoke coverage across releases. |
+| 2 | Expand everyday editable coverage | I2 + I3; IWork and Word/Excel/PowerPoint adapters | Extend the [Apple 16.0 default conversion profile](officeimo.iwork-support-matrix.md#qualified-everyday-subset) to more layouts and producers, and compare the saved documents and rendered output |
 | 3 | PDF output and agent conversion workflows | I4; Workflows, destination PDF/Drawing owners, Tool/MCP and Studio | A composed route retains every stage's evidence and passes complete-document checks; hosts use the same acceptance and publication contract |
 | 4 | Large-document and Apple application acceptance | I5; format owners, benchmark lane, Studio and PowerForge | Measured native workloads, cancellation and resource evidence, exact package/platform proof and physical-device journeys for each claimed host |
 | 5 | Broader native creation, then edited-source save-back | I6; separate IWork creation/lifecycle codecs | Extend creation beyond the [qualified scalar and currency profiles](officeimo.iwork-support-matrix.md#native-numeric-table-formats). Require independent decoding and Apple open/edit/save/export. Source editing separately proves preservation. |
 
 I1 applies to every delivery. Pair each semantic addition with its I2 producer evidence rather than finishing an entire parser feature list first. Start I5 measurements and host feasibility alongside the relevant slice; package publication holds public consumers, physical-device access holds device acceptance, and neither prevents independent library work. Native creation can progress as a separate stream using its own acceptance gate.
 
-The next fidelity slices extend the [qualified everyday subset](officeimo.iwork-support-matrix.md#qualified-everyday-subset) with additional spacing/tab producers and containers, list levels and continuation semantics, formula-result formatting and locale-aware table display. Pair one feature family with source/export evidence and rendered checks before broadening it. Extend the composed PDF corpus alongside those slices and measure large independent-producer workloads through the existing runtime lane. Public-feed consumer qualification remains a separate I4 deliverable using the [package smoke consumer](../Build/PackageSmoke/OfficeIMO.IWork/OfficeIMO.IWork.PackageSmoke.csproj).
+The next fidelity slices extend the [qualified everyday subset](officeimo.iwork-support-matrix.md#qualified-everyday-subset) with additional spacing/tab producers and containers, list levels and continuation semantics, formula-result formatting and locale-aware table display. Pair one feature family with source/export evidence and rendered checks before broadening it. Extend the composed PDF corpus alongside those slices and measure large independent-producer workloads through the existing runtime lane. Keep the [package smoke consumer](../Build/PackageSmoke/OfficeIMO.IWork/OfficeIMO.IWork.PackageSmoke.csproj) running against matching published dependencies as the package family evolves.
 
 ### I1: conversion safety and fidelity
 
@@ -311,7 +315,7 @@ Completion evidence: deliver one supported feature family at a time through sour
 
 Owners: `OfficeIMO.Reader.IWork` and `OfficeIMO.Workflows.IWork` for reusable registration; Tool/MCP and Studio for host wiring; existing PDF/Drawing and destination owners for composed output; PowerForge for package/release tooling.
 
-- [ ] Publish and qualify public NuGet consumers for `OfficeIMO.Reader.IWork` and `OfficeIMO.Workflows.IWork` alongside the core reader and three destination adapters. Extend the existing [packed-package consumer](../Build/PackageSmoke/OfficeIMO.IWork/OfficeIMO.IWork.PackageSmoke.csproj), run through `Build/Test-ProjectPackages.ps1`, with fresh public-feed restore/compile/run on supported consumer targets and matching published dependencies. Exercise Reader registration, all three saved/reopened conversions and the `Reader.All` dependency closure. Local source and packed-package proof do not establish public availability or installed Tool/Studio behavior.
+- [ ] Automate the fresh public-feed restore and run the [package smoke consumer](../Build/PackageSmoke/OfficeIMO.IWork/OfficeIMO.IWork.PackageSmoke.csproj) for each published package family. Keep Reader registration, the three saved/reopened editable conversions and the `Reader.All` dependency closure covered across supported targets.
 - [ ] Extend the [qualified authorized MCP ZIP/directory routes](../OfficeIMO.Tool/README.md#compact-agent-workflow) to broader exact-artifact/client and native sandbox/provider evidence, retaining the shared workflow acceptance, identity, fidelity, cancellation and publication limits.
 - [ ] Extend the [complete editable iWork-to-PDF routes](../OfficeIMO.Workflows.IWork/README.md) beyond the [qualified native body/scalar-table and portable-font profile](officeimo.iwork-support-matrix.md#complete-editable-pdf-workflows). Qualify broader source semantics and producer versions, typography, localized display and pagination with per-stage evidence and all-page comparisons; retain explicit rejection of partial content and previews.
 - [ ] Extend the [bounded local macOS package-picker qualification](../OfficeIMO.Studio/README.md) to native drag-and-drop and permission-scoped directory-package intake through the [shared iWork workflow routes](../OfficeIMO.Workflows.IWork/README.md). Preserve source permission scopes, identity and publication-time package membership/content verification. Local directory conversion is covered by the current workflow contract; native sandbox bookmark acceptance follows I5.
@@ -500,6 +504,16 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 - [ ] Complete opt-in supported-platform static timing and resource evidence using comparable current/control workloads. Preserve failed measurements and keep host-dependent evidence separate from ordinary correctness CI. Broader accessibility, unfamiliar-page and runtime criteria remain outside the selected static publication contract; selecting that smaller boundary does not complete the wider goals.
 - [ ] Decide the scripted-runtime route before porting any runtime code to `master`. Upstream Jint's browser host would replace the worker and the AngleSharp, AngleSharp.Js and Jint forks once a Jint 5 release publishes it; until then the parked runtime stays on `feature/html-engine`. Static work develops on `master` through short-lived branches.
 
+### OfficeIMO.Html rendering gaps from selected reftests
+
+- [ ] Resolve [float clearance after adjoining margins](../Build/HtmlWptReftests/REPRODUCTIONS.md#float-clearance-after-adjoining-margins) before laying out the following block, including when a parent would otherwise collapse margins with it.
+- [ ] Resolve [root-box absolute positioning](../Build/HtmlWptReftests/REPRODUCTIONS.md#absolute-positioning-on-the-root-box) against the initial containing block and paint the root box border at the resolved bounds.
+- [ ] [Balance unconstrained columns before a spanner](../Build/HtmlWptReftests/REPRODUCTIONS.md#column-balancing-before-a-spanner), including with `column-fill:auto`.
+- [ ] Retain [collapsed table border geometry next to short empty rows](../Build/HtmlWptReftests/REPRODUCTIONS.md#collapsed-table-border-next-to-a-short-empty-row).
+- [ ] Preserve [bidirectional ordering across an empty inline element](../Build/HtmlWptReftests/REPRODUCTIONS.md#empty-inline-element-in-bidirectional-text).
+- [ ] Paint [backgrounds clipped to the border area](../Build/HtmlWptReftests/REPRODUCTIONS.md#background-clipped-to-the-border-area), including a gradient behind a transparent border.
+- [ ] Retain the [trailing blank page after body and child breaks](../Build/HtmlWptReftests/REPRODUCTIONS.md#trailing-page-after-body-and-child-breaks) when both levels request a page break.
+
 ### Planned PR boundaries
 
 “Extraction candidate” means the implementation has supporting evidence and a plausible standalone owner; it is not a claim that a current-master PR has passed CI or review. Rebuild and validate the extracted graph, since integration-branch test results cannot establish that omitted prerequisites are unnecessary.
@@ -627,25 +641,30 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 
 - [ ] Qualify native Windows Shell production of Polish-filename ZIPs on a suitable Windows target with the [opt-in qualification runner](../Build/Archives/README.md#verified-cabmsi-copy-evidence), retaining the fixture, producer/Windows version, input hash, raw encoding policy and complete expected member bytes. Qualify interactive Explorer UI behavior separately. Keep both distinct from required Windows runtime CI, the existing Windows-labelled ASCII corpus and CPython CP1250 fixtures.
 - [ ] Extend named native MSI/CAB producer profiles beyond the qualified makecab and 7-Zip MSI inputs, retaining exact package/fixture hashes and complete expected bytes. Keep installed .NET Framework 4.7.2 runtime evidence distinct from the net472 consumer qualified on .NET Framework 4.8.
-- [ ] Extend the [independent TAR corpus](../OfficeIMO.Archives.Tests/Fixtures/IndependentTar/manifest.json) with archives from GNU tar itself (ustar, pax and gnu formats, including base-256 sizes and `D` directories) and Windows `tar.exe`, and run the opt-in `unzip`/`tar`/`gzip`/`python3` output check on Linux and Windows hosts. The current corpus covers bsdtar, CPython's GNU-format writer and Apple gzip on macOS.
-- [ ] Qualify ZIP64 members of 4 GiB and more written by `ZipArchiveWriter` (staged and data-descriptor modes) against Info-ZIP, 7-Zip and the .NET runtime reader, and measure the managed Deflate encoder's throughput and ratio against the runtime's zlib on representative payloads.
+- [ ] Extend the [independent TAR corpus](../OfficeIMO.Archives.Tests/Fixtures/IndependentTar/manifest.json) with GNU base-256 member sizes.
+- [ ] Measure the managed Deflate encoder's throughput and ratio against the runtime's zlib on representative payloads.
 
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
 - [ ] Report corruption in the existing ZIP, 7z, CAB, MSI, TAR and gzip readers through `ArchiveCorruptionException` with offsets, and add one public checksum set (CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32, xxHash64) that replaces the private CRC-32 copies in Core, Email, OneNote and Png.
-- [ ] Read TAR wrapped in Brotli and bzip2 as those decoders land, and write `.tar.xz`, `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
+- [ ] Read Brotli-wrapped TAR and write `.tar.xz`, `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
+- [ ] Read additional 7z branch filters. Reuse verified simple filters in xz with its own start offsets and reset rules.
+- [ ] Add 7z PPMd data coders.
+- [ ] Read legacy RAR generations with version-specific codecs, solid state and both volume naming schemes. Qualify RAR4 and RAR5 encryption, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
 - [ ] Decode Brotli (RFC 7932) in managed code on every target, so WOFF2 fonts and Brotli CSV files no longer require .NET 8.
 - [ ] Add further deterministic encoder profiles for Zstandard levels, LZMA, LZMA2 and xz, lzip, Brotli qualities and Deflate levels. Check exact output across platforms and target frameworks.
 - [ ] Connect newly supported containers and codecs to detection, inventory, planning, verified reads and extraction. Select Brotli by explicit format or a `.br` name because it has no signature.
 - [ ] Read TAR sparse members (GNU 0.0, 0.1 and 1.0).
 - [ ] Read ISO 9660 images with Joliet and Rock Ridge names, links and permissions, then write deterministic images.
-- [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods through the supported codec implementations.
+- [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods through the shared codecs.
+- [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify producer-generated split and multi-disk ZIP sets and prepended self-extracting stubs.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
-- [ ] Add LZMA2, solid folders and encoded headers to the deterministic 7z writer.
+- [ ] Add LZMA, solid folders and encoded headers to the 7z writer. Qualify optional AES-256 separately from deterministic unencrypted output.
+- [ ] Read legacy LZMA-alone and Unix compress streams.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 - [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 
-bzip2, Deflate64, PPMd, BCJ branch filters, 7z AES key derivation and CAB Quantum wait for the specification decision recorded in the design. RAR encryption, RAR4, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB, compressed solid and multi-volume RAR5 reads, RAR writing, and installer execution remain deferred. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy member streams and file-backed CAB/MSI input or selected output need a separate lifetime and verification contract.
+PPMd, additional branch filters and CAB Quantum need independently verified clean-room wire briefs as described in the design. Legacy RAR compression and name decoding, RAR encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
 
 ## Email artifacts and archives
 
@@ -839,7 +858,7 @@ Acceptance: independently prepared schedule fixtures agree with Microsoft Projec
 
 ### P04 — Modern MPP read and preservation
 
-- [ ] Decode compact native timephased records, rate tables, enterprise/custom lookup and formula metadata, and remaining fields outside the documented scalar reader profile.
+- [ ] Extend the [MPP14 remaining-work profile](../OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates) to additional native timephased layouts, and decode rate tables, enterprise/custom lookup and formula metadata, and remaining fields outside the scalar reader profile.
 - [ ] Broaden producer/build and malformed-input fixtures beyond Project 2024, retaining explicit source-versus-export observations and whole-file preservation tests.
 - [ ] Extend the inert stream inventory to typed presentation, embedded-content, macro, and signature metadata. Qualify protection variants beyond the read-password/write-reservation rejection fixtures without executing content.
 - [ ] Add metadata-only/selective inspection where it measurably improves real workloads. Keep timephased series compact and bounded rather than eagerly expanding every interval into daily records.
@@ -933,7 +952,9 @@ The delivered A00–A05 baseline is maintained in the [public API examples](../O
 
 ### A06 — Native edits, structural safety and conversion
 
-- [ ] Implement qualified row insert/update/delete, schema/object rename/add/remove, property/index/relationship edits and edit-scope rollback. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
+The [offline row-edit copy contract](../OfficeIMO.Access/SUPPORT.md#offline-row-editing) covers the Jet 4 and ACE 12 single-index subset and update-only batches on qualified ACE 12, 14, 16, and 17 tables with retained secondary indexes.
+
+- [ ] Extend row edits beyond the qualified copy subset and implement schema/object rename/add/remove, property/index/relationship edits and edit-scope rollback. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
 - [ ] Preserve untouched objects and rebuild changed storage without dangling references. Native row edits never trigger data macros implicitly; block paths whose required validation/calculation/macro semantics cannot be preserved under the explicit edit policy.
 - [ ] Add strict default assess/save/copy, exclusive offline source checks, atomic staged path commits and fault/cancellation proof. Reject stale or concurrently changed sources and active database writers without overriding database locks.
 - [ ] Convert MDB/ACCDB profiles through the common model with operation-level reports for attachments, multivalued/lookup values, unsupported types, protection, signatures and application objects. An allowed omission/flattening remains explicit in the result.
@@ -970,9 +991,11 @@ Acceptance: protection and legacy operations have independent producer/consumer 
 
 ### A10 — Reader, conversion, host and optional database integration
 
+The [audit and extraction contract](../OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction) covers CLI inspection, semantic comparison, scalar table export, and attachment extraction.
+
 - [ ] Add `OfficeIMO.Reader.Access` over the native owner, with bounded selected-table/object extraction, provenance and diagnostics. Wire native capabilities into the existing format/operation/conversion catalogs and command discovery.
-- [ ] Implement thin table-to-CSV/Excel and supported schema/application/report-to-Word/HTML/PDF workflows using existing destination owners. Distinguish row export, object inventory, static preview and evaluated report output.
-- [ ] Integrate qualified inspect/extract/convert/edit operations into Workflows, CLI/MCP and Studio with appropriate file authorization, previews, diagnostics and confirmation for meaningful mutations. Validate runnable UI and error/empty/protected states; qualify browser operations separately from desktop/.NET registration.
+- [ ] Expose qualified table and attachment export in the shared Workflows surfaces and implement supported schema/application/report-to-Word/HTML/PDF workflows using existing destination owners. Distinguish row export, object inventory, static preview and evaluated report output.
+- [ ] Extend the CLI and integrate qualified inspect/extract/convert/edit operations into Workflows, MCP and Studio with appropriate file authorization, previews, diagnostics and confirmation for meaningful mutations. Validate runnable UI and error/empty/protected states; qualify browser operations separately from desktop/.NET registration.
 - [ ] Define the optional DbaClientX Access provider/bridge for a named query or data-movement consumer. Present driver/dependency/license/architecture/host constraints for approval before production integration; reuse provider-neutral reader/transaction contracts and avoid a second native parser. If no provider is approved, native scans and document conversion still ship, and provider execution remains explicitly unavailable.
 - [ ] Prove packed owner/adapter consumers and package ordering independently. Published-package lag holds only dependent consumer steps; no version probes or local compatibility bridges are added to hosts.
 

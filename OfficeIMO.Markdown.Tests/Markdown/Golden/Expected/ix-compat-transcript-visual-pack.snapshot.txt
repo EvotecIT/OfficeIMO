@@ -12,7 +12,7 @@
 7: Heading(level=2, text="Proactive checks")
 8: Table(headers=3, rows=2)
   headers: "Check" || "What to verify" || "Expected pass signal"
-  row[0]: "Fence integrity" || "Every code block opens/closes cleanly \(```` ``` ````\)" || "No bleeding formatting below blocks"
+  row[0]: "Fence integrity" || "Every code block opens/closes cleanly (```` ``` ````\)" || "No bleeding formatting below blocks"
   row[1]: "JSON strictness" || "`ix-chart` / `ix-network` payloads are valid JSON" || "Visual renders instead of raw text"
 9: Heading(level=2, text="Mixed list edge case")
 10: OrderedList(start=1, items=2)
@@ -43,25 +43,25 @@
 29: Semantic(kind=mermaid, language=mermaid, text="flowchart LR\n    A[Paste ix-chart block] --> B{Renders chart?}\n    B -- No --...")
 
 [roundtrip.markdown]
-## User \(20:29: 02\)
+## User (20:29: 02)
 
 hey man
 
-## Assistant \(20:29: 05\)
+## Assistant (20:29: 05)
 
 Hey Przemek Good to see you.
 
-## User \(20:30: 06\)
+## User (20:30: 06)
 
 Well lets try to show me 3 things - a table, a chart, a visnetwork and diagram so i can confirm our markdown works properly after all the changes.
 
-## Assistant \(20:30: 13\)
+## Assistant (20:30: 13)
 
 ## Proactive checks
 
 | Check | What to verify | Expected pass signal |
 | --- | --- | --- |
-| Fence integrity | Every code block opens/closes cleanly \(```` ``` ````\) | No bleeding formatting below blocks |
+| Fence integrity | Every code block opens/closes cleanly (```` ``` ````\) | No bleeding formatting below blocks |
 | JSON strictness | `ix-chart` / `ix-network` payloads are valid JSON | Visual renders instead of raw text |
 
 ## Mixed list edge case
@@ -101,11 +101,11 @@ flowchart LR
     E --> H
 ```
 
-## User \(20:36: 21\)
+## User (20:36: 21)
 
 show me proper visual tests
 
-## Assistant \(20:36: 24\)
+## Assistant (20:36: 24)
 
 ## Risk distribution
 
@@ -167,11 +167,11 @@ show me proper visual tests
 }
 ```
 
-## User \(20:37: 47\)
+## User (20:37: 47)
 
 you sure this is the chartjs that we support?
 
-## Assistant \(20:37: 49\)
+## Assistant (20:37: 49)
 
 ```mermaid
 flowchart LR

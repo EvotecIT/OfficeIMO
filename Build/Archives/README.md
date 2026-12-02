@@ -123,6 +123,37 @@ Reader snapshots and traversal release their files when restoring the source
 position fails after a successful copy. The last argument is the expected leaked
 file count per route; use `1` to reproduce an earlier candidate's cleanup defect.
 
+## ZIP64 writer and native producer evidence
+
+The package consumer accepts `--zip64-writer-evidence <task-owned output directory>`
+on .NET 8 and .NET 10. It writes one 4,294,967,419-byte synthetic member in each
+ZIP64 mode and checks the length and SHA-256 with the platform ZIP reader.
+Use fresh output paths. The expanded bytes are generated on demand and the
+probe retains only the compressed archives.
+
+With 7-Zip 26.06 and Info-ZIP UnZip 6.00 on Linux, `7zz t` and `unzip -t`
+accepted both archives. `7zz x -so` produced
+`7cbc2f852667c46e11794fd84b3f3e9e11d4c72620dcb2f11d487b7caa419834` for both
+members. This qualifies the writer's staged and descriptor size encodings.
+
+The [independent TAR corpus](../../OfficeIMO.Archives.Tests/Fixtures/IndependentTar/manifest.json)
+includes GNU tar 1.35 ustar, pax and incremental archives and Windows inbox
+`tar.exe` ustar. Run `new_tar_producer_fixtures.py` with `gnu` on Linux under
+`LC_ALL=C.UTF-8`, or with `windows` on Windows. The corpus checks exact names,
+payloads, fractional and base-256 timestamps and GNU incremental directories.
+The opt-in ZIP, TAR and gzip writer round trips also passed with GNU tar on
+Linux and Windows inbox tar.exe, using Info-ZIP, gzip and CPython in both runs.
+
+The 7-Zip interoperability test checks both the Copy and LZMA2 writers.
+It verifies every archive and compares the extracted bytes, UTF-16 member
+names, empty files and directories.
+
+Windows Installer's read-only database APIs matched all 36 authored properties
+and six selected summary fields in the 7-Zip 26.04 x64 MSI (SHA-256
+`0b01334a418654293513449f61d6bfc99e5196ca371e3c3dc961eda57cd535c6`).
+That package had zero CustomAction rows. The synthetic MSI fixture checks
+an authored row and its literal source and target.
+
 ## MSZIP CAB writer interoperability
 
 Windows `expand.exe` 5.00 (WinBuild.160101.0800) and bsdtar 3.8.9

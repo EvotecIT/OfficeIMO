@@ -40,10 +40,11 @@ namespace OfficeIMO.Tests {
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
                 var sourceErrors = source.ValidateDocument();
-                Assert.True(sourceErrors.Count == 0, string.Join(Environment.NewLine,
-                    sourceErrors.Select(error => error.Description + " | "
-                        + error.Path)) + Environment.NewLine
-                    + slide.SlidePart.Slide!.OuterXml);
+                PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                    Assert.True(sourceErrors.Count == 0, string.Join(Environment.NewLine,
+                        sourceErrors.Select(error => error.Description + " | "
+                            + error.Path)) + Environment.NewLine
+                        + savedPart.Slide!.OuterXml));
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
@@ -312,7 +313,7 @@ namespace OfficeIMO.Tests {
                     "Animation Chime", stopExistingSounds: true);
 
                 P.Timing timing = Assert.IsType<P.Timing>(
-                    slide.SlidePart.Slide!.Timing);
+                    PowerPointPackageFixture.ReadSlideMarkup(slide).Timing);
                 P.Audio sound = Assert.Single(timing.Descendants<P.Audio>());
                 P.SoundTarget soundTarget = Assert.IsType<P.SoundTarget>(
                     sound.CommonMediaNode!.GetFirstChild<P.TargetElement>()!
@@ -386,8 +387,9 @@ namespace OfficeIMO.Tests {
                 slide.AddClassicAnimation(second,
                     PowerPointClassicAnimationEffect.Cut, options);
 
-                Assert.Equal(2, slide.SlidePart.Slide!.Timing!
-                    .Descendants<P.Command>().Count());
+                PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                    Assert.Equal(2, savedPart.Slide!.Timing!
+                        .Descendants<P.Command>().Count()));
                 Assert.True(slide.HasOnlyClassicAnimationTiming());
                 LegacyPptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
@@ -412,8 +414,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
                 PowerPointTextBox shape = slide.AddTextBox("One\nTwo\nThree",                    global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(1800000),global::OfficeIMO.OfficeLength.Emus(900000));
                 uint shapeId = Assert.IsType<uint>(shape.Id);
-                slide.SlidePart.Slide!.Append(
-                    CreatePowerPointAuthoredClassicTiming(shapeId));
+                PowerPointPackageFixture.SetSlideChild(slide, "timing", CreatePowerPointAuthoredClassicTiming(shapeId));
 
                 PowerPointClassicAnimation animation = Assert.Single(
                     slide.ClassicAnimations);
@@ -423,10 +424,11 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(PowerPointClassicAnimationBuildType.ByLevel2Paragraph,
                     animation.BuildType);
                 Assert.False(animation.Automatic);
-                Assert.Empty(slide.SlidePart.Slide
-                    .GetFirstChild<P.SlideExtensionList>()?
-                    .Elements<P.SlideExtension>()
-                    ?? Enumerable.Empty<P.SlideExtension>());
+                PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                    Assert.Empty(savedPart.Slide
+                        .GetFirstChild<P.SlideExtensionList>()?
+                        .Elements<P.SlideExtension>()
+                        ?? Enumerable.Empty<P.SlideExtension>()));
 
                 LegacyPptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
@@ -461,8 +463,9 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1200000), OfficeIMO.OfficeLength.Emus(500000));
             slide.AddClassicAnimation(shape,
                 PowerPointClassicAnimationEffect.Fade);
-            slide.SlidePart.Slide!.Timing!.Descendants<P.ChildTimeNodeList>()
-                .Last().Append(new P.AnimateMotion());
+            P.Timing timing = PowerPointPackageFixture.ReadSlideMarkup(slide).Timing!;
+            timing.Descendants<P.ChildTimeNodeList>().Last().Append(new P.AnimateMotion());
+            PowerPointPackageFixture.SetSlideChild(slide, "timing", timing);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -489,7 +492,7 @@ namespace OfficeIMO.Tests {
                 effectOwner.NodeType = P.TimeNodeValues.AfterEffect;
                 effectOwner.GetFirstChild<P.StartConditionList>()!
                     .GetFirstChild<P.Condition>()!.Delay = "325";
-                slide.SlidePart.Slide!.Append(timing);
+                PowerPointPackageFixture.SetSlideChild(slide, "timing", timing);
 
                 PowerPointClassicAnimation inferred = Assert.Single(
                     slide.ClassicAnimations);
@@ -514,7 +517,7 @@ namespace OfficeIMO.Tests {
             concurrentTiming.Descendants<P.CommonTimeNode>().Single(node =>
                     node.Id?.Value == 5U).NodeType =
                 P.TimeNodeValues.WithEffect;
-            concurrentSlide.SlidePart.Slide!.Append(concurrentTiming);
+            PowerPointPackageFixture.SetSlideChild(concurrentSlide, "timing", concurrentTiming);
 
             Assert.Empty(concurrentSlide.ClassicAnimations);
             Assert.Contains(concurrent.AnalyzeLegacyPptWrite().Findings,

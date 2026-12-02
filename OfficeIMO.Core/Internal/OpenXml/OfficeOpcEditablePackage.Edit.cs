@@ -37,7 +37,7 @@ internal sealed partial class OfficeOpcEditablePackage {
                     Writer = part.Writer
                 };
 
-                if (part.Tree is { } tree && (tree.IsChanged || !part.FromSource && part.Content == null)) {
+                if (part.Tree != null && (part.HasXmlEdits || !part.FromSource && part.Content == null)) {
                     // A previously edited XML part no longer matches its source ZIP entry.
                     using var output = new MemoryStream();
                     _package!.WritePart(part, output, new OfficeXmlUtf8Writer());

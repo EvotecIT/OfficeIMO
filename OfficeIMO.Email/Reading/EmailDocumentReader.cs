@@ -439,6 +439,9 @@ public sealed partial class EmailDocumentReader {
     private static void PreserveRawSource(EmailDocument document, byte[] data, bool ownsData) {
         document.RawSource = ownsData ? data : (byte[])data.Clone();
         document.RawSourceModelFingerprint = EmailDocumentStateFingerprint.TryCompute(document);
+        if (document.Format == EmailFileFormat.Eml) {
+            document.MimeSubjectEditSource = MimeSubjectEditSource.TryCapture(document, document.RawSource);
+        }
     }
 
     private static bool StartsWith(byte[] data, byte[] signature) {

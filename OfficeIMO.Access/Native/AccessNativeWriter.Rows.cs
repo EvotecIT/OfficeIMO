@@ -16,6 +16,14 @@ namespace OfficeIMO.Access {
                 current.Add(row); occupied += row.Length + 2;
             }
             _pages[page] = DataPage(table.DefinitionPage, current);
+            foreach (Column column in table.Columns) FlushLongValues(column);
+        }
+        private void FlushLongValues(Column column) {
+            if (column.PendingLongPage < 0) return;
+            byte[] page = DataPage(0, column.PendingLongRows);
+            page[4] = (byte)'L'; page[5] = (byte)'V'; page[6] = (byte)'A'; page[7] = (byte)'L';
+            _pages[column.PendingLongPage] = page;
+            column.PendingLongPage = -1; column.PendingLongOccupied = 14; column.PendingLongRows.Clear();
         }
         private byte[] Row(Column[] columns, object?[] values) {
             using MemoryStream data = new MemoryStream(); using BinaryWriter writer = new BinaryWriter(data, Encoding.Unicode, true);
@@ -24,26 +32,7 @@ namespace OfficeIMO.Access {
                 Column column = columns[i]; object? value = values[i];
                 if (value != null && (column.Type != 1 || (bool)value)) mask[i / 8] |= (byte)(1 << (i % 8));
                 if (column.Variable) continue;
-                switch (column.Type) {
-                    case 1: break;
-                    case 2: writer.Write(value == null ? (byte)0 : (byte)value); break;
-                    case 3: writer.Write(value == null ? (short)0 : (short)value); break;
-                    case 4: writer.Write(value == null ? 0 : (int)value); break;
-                    case 5: writer.Write(value == null ? 0L : checked((long)((decimal)value * 10000m))); break;
-                    case 6: writer.Write(value == null ? 0f : (float)value); break;
-                    case 7: writer.Write(value == null ? 0d : (double)value); break;
-                    case 8:
-                        double native = value is DateTime date ? date.ToOADate() : value == null ? 0d : (double)value;
-                        if (value is DateTime expected && DateTime.FromOADate(native).Ticks != expected.Ticks) throw new NotSupportedException("DateTime cannot be represented exactly by this native OLE Automation date codec.");
-                        writer.Write(native); break;
-                    case 15: writer.Write(value == null ? new byte[16] : ((Guid)value).ToByteArray()); break;
-                    case 16: writer.Write(Numeric(column, value == null ? 0m : (decimal)value)); break;
-                    case 9: case 17:
-                        byte[] binary = value == null ? new byte[column.Size] : (byte[])value;
-                        if (binary.Length != column.Size) throw new InvalidDataException("A native fixed binary field must retain its declared width.");
-                        writer.Write(binary); break;
-                    default: throw new NotSupportedException("The native fixed field type is unqualified for creation.");
-                }
+                WriteFixedField(writer, column, value);
             }
             List<ushort> offsets = new List<ushort>();
             for (int i = 0; i < columns.Length; i++) {
@@ -77,6 +66,28 @@ namespace OfficeIMO.Access {
             if (offsets.Count != 0) { writer.Write(checked((ushort)data.Position)); for (int i = offsets.Count - 1; i >= 0; i--) writer.Write(offsets[i]); writer.Write((ushort)offsets.Count); }
             writer.Write(mask); writer.Flush(); return data.ToArray();
         }
+        private static void WriteFixedField(BinaryWriter writer, Column column, object? value) {
+            switch (column.Type) {
+                case 1: break;
+                case 2: writer.Write(value == null ? (byte)0 : (byte)value); break;
+                case 3: writer.Write(value == null ? (short)0 : (short)value); break;
+                case 4: writer.Write(value == null ? 0 : (int)value); break;
+                case 5: writer.Write(value == null ? 0L : checked((long)((decimal)value * 10000m))); break;
+                case 6: writer.Write(value == null ? 0f : (float)value); break;
+                case 7: writer.Write(value == null ? 0d : (double)value); break;
+                case 8:
+                    double native = value is DateTime date ? date.ToOADate() : value == null ? 0d : (double)value;
+                    if (value is DateTime expected && DateTime.FromOADate(native).Ticks != expected.Ticks) throw new NotSupportedException("DateTime cannot be represented exactly by this native OLE Automation date codec.");
+                    writer.Write(native); break;
+                case 15: writer.Write(value == null ? new byte[16] : ((Guid)value).ToByteArray()); break;
+                case 16: writer.Write(Numeric(column, value == null ? 0m : (decimal)value)); break;
+                case 9: case 17:
+                    byte[] binary = value == null ? new byte[column.Size] : (byte[])value;
+                    if (binary.Length != column.Size) throw new InvalidDataException("A native fixed binary field must retain its declared width.");
+                    writer.Write(binary); break;
+                default: throw new NotSupportedException("The native fixed field type is unqualified for creation.");
+            }
+        }
         private static byte[] Numeric(Column column, decimal value) {
             if (column.Precision < 1 || column.Precision > 28 || column.Scale > column.Precision) throw new NotSupportedException("Native Decimal requires precision 1–28 and scale no greater than precision.");
             decimal factor = 1m; for (int i = 0; i < column.Scale; i++) factor *= 10m;
@@ -94,9 +105,21 @@ namespace OfficeIMO.Access {
                 Buffer.BlockCopy(value, 0, inline, 12, value.Length); return inline;
             }
             if (value.Length <= 4076) {
-                int number = Allocate(); column.LongPages.Add(number); byte[] page = DataPage(0, new[] { value });
-                page[4] = (byte)'L'; page[5] = (byte)'V'; page[6] = (byte)'A'; page[7] = (byte)'L'; _pages[number] = page;
-                U32(descriptor, 0, (uint)value.Length | 0x40000000); U32(descriptor, 4, (uint)(number << 8)); return descriptor;
+                if (external) {
+                    int single = Allocate(); column.LongPages.Add(single); byte[] singlePage = DataPage(0, new[] { value });
+                    singlePage[4] = (byte)'L'; singlePage[5] = (byte)'V'; singlePage[6] = (byte)'A'; singlePage[7] = (byte)'L'; _pages[single] = singlePage;
+                    U32(descriptor, 0, (uint)value.Length | 0x40000000); U32(descriptor, 4, (uint)(single << 8)); return descriptor;
+                }
+                // Pack several long values into one LVAL page, the way Jet/ACE packs data rows. Allocating a
+                // full 4096-byte page per value is what makes a created database several times larger than the
+                // same rows after Compact & Repair.
+                if (column.PendingLongPage < 0 || column.PendingLongRows.Count == 255 || column.PendingLongOccupied + value.Length + 2 > PageSize) {
+                    FlushLongValues(column);
+                    column.PendingLongPage = Allocate(); column.LongPages.Add(column.PendingLongPage);
+                }
+                int longRow = column.PendingLongRows.Count;
+                column.PendingLongRows.Add(value); column.PendingLongOccupied += value.Length + 2;
+                U32(descriptor, 0, (uint)value.Length | 0x40000000); U32(descriptor, 4, (uint)((column.PendingLongPage << 8) | longRow)); return descriptor;
             }
             // Microsoft Jet/ACE requires full intermediate chunks of 4072 payload bytes, plus the four-byte next-row pointer.
             const int capacity = 4072;

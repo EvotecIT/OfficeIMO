@@ -21,6 +21,30 @@
       "sha256": "56da0ffc1041acaf2b1884be064e0f3f935705a0a3524b93a27a464b29a781be"
     },
     {
+      "file": "gnu-ustar.tar",
+      "producer": "GNU tar 1.35, Linux",
+      "command": "Build/Archives/new_tar_producer_fixtures.py gnu <output>",
+      "sha256": "e40948789416013052d036326f5ab04a8ea49a3d950846137af088014169456a"
+    },
+    {
+      "file": "gnu-pax.tar",
+      "producer": "GNU tar 1.35, Linux, C.UTF-8 locale",
+      "command": "Build/Archives/new_tar_producer_fixtures.py gnu <output>",
+      "sha256": "ac8b1793319569b94e3761e7be83744c033c7918b4abaf8800b563bbb3f4becf"
+    },
+    {
+      "file": "gnu-incremental.tar",
+      "producer": "GNU tar 1.35, Linux, C.UTF-8 locale",
+      "command": "Build/Archives/new_tar_producer_fixtures.py gnu <output>",
+      "sha256": "b177dc94ef91f1846cd8d8bee2803c638c1ad731b0777872171d4fe8c6b4b148"
+    },
+    {
+      "file": "windows-tar-ustar.tar",
+      "producer": "Inbox tar.exe (bsdtar 3.8.9, libarchive 3.8.9), Microsoft Windows NT 10.0.26300.0",
+      "command": "Build/Archives/new_tar_producer_fixtures.py windows <output>",
+      "sha256": "8ba503433003b2f83f551ed76b229ce4e9b752f7cac5621e4004b643973d1449"
+    },
+    {
       "file": "gzip-multimember.gz",
       "producer": "Apple gzip 487.40.2",
       "command": "printf 'first member\\n' | gzip -n -c > <output>; printf 'second member\\n' | gzip -n -c >> <output>",

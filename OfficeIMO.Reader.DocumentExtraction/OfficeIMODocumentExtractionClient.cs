@@ -43,8 +43,9 @@ public sealed class OfficeIMODocumentExtractionClient : DocumentExtractionClient
     /// <see cref="DocumentExtractionOptions.ExtractorName"/> is not supported and must be null. The only supported
     /// additional property is <see cref="OfficeIMOExtractionPropertyNames.ReaderOptionsOverride"/>, whose value must be a
     /// <see cref="ReaderOptions"/> instance. The resulting document's <c>RawRepresentation</c> is the
-    /// <see cref="OfficeDocumentReadResult"/>. An empty <paramref name="mediaType"/> leaves handler selection to the
-    /// identifier's extension and content detection.
+    /// <see cref="OfficeDocumentReadResult"/>. An unknown media type, such as <c>application/octet-stream</c>
+    /// (the convention for "detect it") or an empty string, leaves handler selection to the identifier's extension and
+    /// content detection.
     /// </remarks>
     public override async Task<ExtractionDocument> ExtractAsync(
         Stream document,

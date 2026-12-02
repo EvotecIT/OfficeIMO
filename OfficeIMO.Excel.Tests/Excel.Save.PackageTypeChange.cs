@@ -3,6 +3,25 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Fact]
+        public void SetVbaProjectInvalidatesThePreviousHandleAcrossAFileSave() {
+            string path = Path.Combine(_directoryWithFiles, "SetVbaProject.Replacement.xlsm");
+            using var document = ExcelDocument.Create();
+            document.AddSheet("Data");
+            var original = OfficeVbaProject.Create();
+            original.AddModule("Original", "' Original project\r\n");
+            ExcelMacroProject stale = document.AddMacro(original.Write().GetBytes());
+            var replacement = OfficeVbaProject.Create();
+            replacement.AddModule("Replacement", "' Replacement project\r\n");
+
+            document.SetVbaProject(replacement);
+            document.Save(path, new ExcelSaveOptions { DisableFastPackageWriter = true });
+
+            Assert.Throws<InvalidOperationException>(stale.Remove);
+            using var reopened = ExcelDocument.Load(path);
+            Assert.Equal("Replacement", Assert.Single(reopened.ReadVbaProject()!.Modules).Name);
+        }
+
         [Theory]
         [InlineData(".xltx", false, false)]
         [InlineData(".xlsm", false, false)]

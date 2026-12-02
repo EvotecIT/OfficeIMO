@@ -125,11 +125,14 @@ public sealed partial class AgentIWorkConversionTests {
     }
 
     private sealed class Files : IDisposable {
-        public string Root { get; } = Path.Combine(Path.GetTempPath(), "officeimo-agent-iwork-" + Guid.NewGuid().ToString("N"));
+        public string Root { get; }
         public string Input { get; }
         public string Output(string format) => Path.Combine(Root, "output." + format);
         public Files(bool directoryPackage = false, string kind = "pages", bool noteFreeKeynote = false, bool completeNumbers = false) {
-            Directory.CreateDirectory(Root);
+            // Snapshot registration receives an already authorized path. Normalize
+            // temporary directory aliases before constructing test inputs and outputs.
+            Root = OfficeImoToolPathSafety.ResolveExistingLinks(
+                Directory.CreateTempSubdirectory("officeimo-agent-iwork-").FullName);
             Input = Path.Combine(Root, "source." + kind);
             string fixture = completeNumbers
                 ? Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "synthetic", "numbers-unpadded-scalar.numbers")

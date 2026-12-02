@@ -332,7 +332,7 @@
       "textFormattingContract":"Preserves lettering as part of the raster pages in every output.",
       "supportLevel":"Targeted",
       "supportEvidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
-      "knownLimitations":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md.",
+      "knownLimitations":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md.",
       "resultContract":"OfficeConversionReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
@@ -374,7 +374,7 @@
       "textFormattingContract":"Preserves lettering as part of the raster pages in every output.",
       "supportLevel":"Targeted",
       "supportEvidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
-      "knownLimitations":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md.",
+      "knownLimitations":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md.",
       "resultContract":"OfficeConversionReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
@@ -416,7 +416,7 @@
       "textFormattingContract":"Preserves lettering as part of the raster pages in every output.",
       "supportLevel":"Targeted",
       "supportEvidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
-      "knownLimitations":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md.",
+      "knownLimitations":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md.",
       "resultContract":"OfficeConversionReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
@@ -458,7 +458,7 @@
       "textFormattingContract":"Preserves lettering as part of the raster pages in every output.",
       "supportLevel":"Targeted",
       "supportEvidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
-      "knownLimitations":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md.",
+      "knownLimitations":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md.",
       "resultContract":"OfficeConversionReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
@@ -4431,7 +4431,7 @@
       "resultContract":"EmailWriteResult",
       "browserAvailable":false,
       "agentDiscoverable":true,
-      "hostExecutable":false
+      "hostExecutable":true
     },
     {
       "id":"email-msg-oft",
@@ -4578,7 +4578,7 @@
       "resultContract":"EmailWriteResult",
       "browserAvailable":false,
       "agentDiscoverable":true,
-      "hostExecutable":false
+      "hostExecutable":true
     },
     {
       "id":"email-tnef-oft",

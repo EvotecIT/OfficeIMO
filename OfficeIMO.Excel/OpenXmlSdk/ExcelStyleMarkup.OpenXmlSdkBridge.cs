@@ -59,13 +59,9 @@ namespace OfficeIMO.Excel.Utilities {
 
         private static string? ReadPaletteColor(WorkbookPart? workbook, IReadOnlyList<RgbColor>? workbookIndexedPalette, uint indexed) {
             if (workbookIndexedPalette != null) return indexed < workbookIndexedPalette.Count ? workbookIndexedPalette[(int)indexed].Rgb?.Value : null;
-            var palette = workbook?.WorkbookStylesPart?.Stylesheet?.Colors?.IndexedColors;
-            if (palette == null) return null;
-            foreach (RgbColor entry in palette.Elements<RgbColor>()) {
-                if (indexed == 0) return entry.Rgb?.Value;
-                indexed--;
-            }
-            return null;
+            OfficeXmlNode styles = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.FromSdk(workbook));
+            OfficeXmlNode palette = ExcelStylesheet.StyleCollection(ExcelStylesheet.StyleCollection(styles, "colors"), "indexedColors");
+            return IndexedColor(palette, indexed);
         }
 
         private static OfficeXmlNode GetColorScheme(WorkbookPart? workbook) =>

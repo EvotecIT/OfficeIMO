@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel {
             || value == '%';
 
         private AutoFitTextContext CreateAutoFitTextContext(bool includeSharedStrings = true) {
-            var styles = AutoFitStyleCatalog.Read(ExcelPartRef.Workbook(_excelDocument).WorkbookStyles.Root);
+            var styles = AutoFitStyleCatalog.Read(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_excelDocument)));
             return new AutoFitTextContext(styles,
                 includeSharedStrings ? _excelDocument.SharedStringTablePart.SharedStringTable?.Elements<SharedStringItem>().ToList() : null);
         }

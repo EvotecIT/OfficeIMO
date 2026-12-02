@@ -1,8 +1,5 @@
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -10,28 +7,6 @@ namespace OfficeIMO.Word {
     /// exposes their content through various collections.
     /// </summary>
     public partial class WordHeaderFooter {
-        private protected HeaderFooterValues _type;
-        private protected HeaderPart? _headerPart;
-
-        /// <summary>
-        /// Underlying OpenXML header element associated with this header or footer.
-        /// </summary>
-        internal Header? _header {
-            get => _headerElement ??= (ResolveSdkStory() as Header);
-            set => _headerElement = value;
-        }
-        private Header? _headerElement;
-
-        /// <summary>
-        /// Underlying OpenXML footer element associated with this header or footer.
-        /// </summary>
-        internal Footer? _footer {
-            get => _footerElement ??= (ResolveSdkStory() as Footer);
-            set => _footerElement = value;
-        }
-        private Footer? _footerElement;
-
-        protected private FooterPart? _footerPart;
         private protected string? _id;
 
         /// <summary>
@@ -45,28 +20,12 @@ namespace OfficeIMO.Word {
         internal WordDocument Document => _document;
 
         /// <summary>
-        /// Gets direct native header/footer children without flattening paragraphs into run wrappers.
-        /// </summary>
-        internal OpenXmlElementList ChildElements {
-            get {
-                var container = (OpenXmlCompositeElement?)_header ?? _footer;
-                return container?.ChildElements ?? default;
-            }
-        }
-
-        /// <summary>
         /// Gets all paragraphs contained in the header or footer.
         /// </summary>
         public List<WordParagraph> Paragraphs {
             get {
                 if (ReadOwnedStoryParagraphs() is { } paragraphs) return paragraphs;
-                if (_header != null) {
-                    return WordSection.ConvertParagraphsToWordParagraphs(_document, _header.ChildElements.OfType<Paragraph>());
-                } else if (_footer != null) {
-                    return WordSection.ConvertParagraphsToWordParagraphs(_document, _footer.ChildElements.OfType<Paragraph>());
-                }
-
-                return new List<WordParagraph>();
+                return WordSection.ConvertParagraphsToWordParagraphs(_document, SdkStoryChildren("p"));
             }
         }
 
@@ -80,9 +39,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordTable> Tables {
             get {
-                OfficeXmlNode story = StoryRoot;
-                if (story.Tree is { } tree) TrackOwnedParagraphs(tree);
-                return story.ModelChildren("tbl").Select(table => new WordTable(_document, table)).ToList();
+                return WordSection.ConvertTableToWordTable(_document, SdkStoryChildren("tbl"));
             }
         }
 
@@ -215,9 +172,40 @@ namespace OfficeIMO.Word {
         }
 
         private List<WordElement> GetWordElements() {
+            const int W = RunningStoryNamespace;
+            var elements = new List<WordElement>();
+            OfficeXmlNode container = StoryRoot;
+            if (container.Tree is { } tree) TrackOwnedParagraphs(tree);
+            if (container.IsNone) {
+                return elements;
+            }
+
+            foreach (OfficeXmlNode element in container.Children()) {
+                // The typed walk this replaces never matched children the package holds untyped.
+                if (!element.IsModelElement()) continue;
+                if (element.Is(W, "p")) {
+                    elements.AddRange(_document.ConvertParagraphNodeToWordParagraphs(element));
+                } else if (element.Is(W, "altChunk")) {
+                    elements.Add(WordSection.WrapSdkEmbeddedDocument(_document, element));
+                } else if (WordConverterNodes.IsBlockContentControl(element)) {
+                    elements.Add(WordSection.ConvertStdBlockToWordElements(_document, element));
+                } else if (element.Is(W, "tbl")) {
+                    elements.Add(new WordTable(_document, element));
+                }
+            }
+
+            return elements;
+        }
+
+        /// <summary>The direct model children with this name of the SDK header or footer, which an owned story resolves first.</summary>
+        private List<OfficeXmlNode> SdkStoryChildren(string name) {
+            var children = new List<OfficeXmlNode>();
             OfficeXmlNode root = StoryRoot;
             if (root.Tree is { } tree) TrackOwnedParagraphs(tree);
-            return WordSection.ProjectBlockElements(_document, root.Elements(), omitSectionBoundaries: false);
+            foreach (OfficeXmlNode child in root.Children(RunningStoryNamespace, name)) {
+                if (child.IsModelElement()) children.Add(child);
+            }
+            return children;
         }
 
         /// <summary>
@@ -241,7 +229,19 @@ namespace OfficeIMO.Word {
         public List<WordBookmark> Bookmarks {
             get {
                 List<WordBookmark> list = new List<WordBookmark>();
-                WordBookmark.Collect(Paragraphs, list);
+                var visitedParagraphs = new HashSet<OfficeXmlNode>();
+                foreach (var paragraph in Paragraphs) {
+                    OfficeXmlNode paragraphNode = paragraph.ParagraphNode;
+                    if (!visitedParagraphs.Add(paragraphNode)) {
+                        continue;
+                    }
+
+                    foreach (OfficeXmlNode bookmarkStart in paragraphNode.Descendants(RunningStoryNamespace, "bookmarkStart")) {
+                        if (!bookmarkStart.IsModelElement()) continue;
+                        list.Add(new WordBookmark(paragraph._document, paragraphNode, bookmarkStart));
+                    }
+                }
+
                 return list;
             }
         }

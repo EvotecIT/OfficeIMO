@@ -47,6 +47,29 @@ public class JsonDataParseTests {
     }
 
     [Fact]
+    public void LeadingExponentZerosDoNotCountTowardTheValueLimit() {
+        JsonData values = JsonData.Parse("[123456789012345678901234567890.12e+00000000002, -625e-00000000003, 7.5E-00000000000]");
+
+        Assert.Equal("[12345678901234567890123456789012,-0.625,7.5]", values.ToString());
+        Assert.Equal(-0.625, values.Items[1].GetDouble());
+        Assert.Equal(7.5, values.Items[2].GetDouble());
+        Assert.Throws<FormatException>(() => JsonData.Parse("1e+00000000001000000000"));
+    }
+
+    [Fact]
+    public void JsonStringsRequireCompleteUnicodeSurrogatePairs() {
+        const string expected = "\U0001F642";
+        Assert.Equal(expected, JsonData.Parse("\"" + expected + "\"").GetString());
+        Assert.Equal(expected, JsonData.Parse("\"\\uD83D\\uDE42\"").GetString());
+
+        FormatException valueError = Assert.Throws<FormatException>(() => JsonData.Parse("\"\\uD83D\""));
+        Assert.Contains("unpaired surrogate", valueError.Message, StringComparison.Ordinal);
+
+        FormatException keyError = Assert.Throws<FormatException>(() => JsonData.Parse("{\"" + (char)0xDE42 + "\":1}"));
+        Assert.Contains("unpaired surrogate", keyError.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ValuesRecordTheirLineAndColumn() {
         JsonData data = JsonData.Parse("{\n  \"a\": [1,\n    true]\n}");
 

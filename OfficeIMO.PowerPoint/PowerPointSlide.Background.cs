@@ -56,7 +56,7 @@ namespace OfficeIMO.PowerPoint {
                 SetBackgroundImage(normalized, OfficeIMO.Drawing.OfficeImageFormat.Png);
                 return;
             }
-            string imageExtension = PowerPointPartFactory.GetImageExtension(imageType, imagePath);
+            string imageExtension = PowerPointImageContentTypes.GetExtension(imageType, imagePath);
             SetBackgroundImageCore(stream, imageType, imageExtension);
         }
 
@@ -76,25 +76,25 @@ namespace OfficeIMO.PowerPoint {
                 SetBackgroundImage(normalized, OfficeIMO.Drawing.OfficeImageFormat.Png);
                 return;
             }
-            SetBackgroundImageCore(image, imageType, PowerPointPartFactory.GetImageExtension(imageType));
+            SetBackgroundImageCore(image, imageType, PowerPointImageContentTypes.GetExtension(imageType));
+        }
+
+        internal static string AddImagePayload(PowerPointPartRef part, Stream image, OfficeImageFormat format, string extension, bool rootedTarget = false) {
+            if (part.Document is not { CanEditPackage: true } document) throw new InvalidOperationException("The slide part cannot be edited.");
+
+            if (image.CanSeek) image.Position = 0;
+            using var buffer = new MemoryStream();
+            image.CopyTo(buffer);
+            if (!document.TryAddPackageImagePart(part.Name, buffer.ToArray(), PowerPointImageContentTypes.For(format),
+                    extension, out string id, out _, out _, reuse: false, rootedTarget: rootedTarget)) {
+                throw new InvalidOperationException("The slide image part could not be added.");
+            }
+            return id;
         }
 
         private void SetBackgroundImageCore(Stream image, OfficeImageFormat imageType, string imageExtension) {
-            string relationshipId;
             PowerPointPartRef part = PartRef;
-            if (!part.IsSdk && OwnerDocument is { CanEditPackage: true } document) {
-                if (image.CanSeek) image.Position = 0;
-                using var buffer = new MemoryStream();
-                image.CopyTo(buffer);
-                if (!document.TryAddPackageImagePart(part.Name, buffer.ToArray(), PowerPointImageContentTypes.For(imageType),
-                        imageExtension, out relationshipId, out _, out _, reuse: false)) {
-                    throw new InvalidOperationException("The slide image part could not be added.");
-                }
-            } else {
-                relationshipId = AddSdkBackgroundImagePart(image, imageType, imageExtension);
-                part = PartRef;
-            }
-
+            string relationshipId = AddImagePayload(part, image, imageType, imageExtension);
             OfficeXmlNode data = EnsureCommonSlideData(part);
             string? previousRelationshipId = BackgroundImageRelationship(data);
             OfficeXmlNode fill = data.CreateElement(BackgroundDrawing, "blipFill");

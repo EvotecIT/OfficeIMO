@@ -292,23 +292,11 @@ namespace OfficeIMO.Excel {
         }
 
         private void ApplyHyperlinkStyle(ExcelGridCell cell) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            // Ensure primitives
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "hyperlink", null, () => {
-                CellFormat baseFormat = GetBaseCellFormat(stylesheet, cell.StyleIndex ?? 0U);
-                uint fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => {
-                    SetFontColor(font, "FF0563C1");
-                    SetUnderline(font, UnderlineValues.Single);
-                });
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    format.FontId = fontId;
-                    format.ApplyFont = true;
-                });
-            });
+            uint baseStyle = cell.StyleIndex ?? 0U;
+            cell.StyleIndex = _excelDocument.EditCellStyles(styles => styles.DeriveFont(baseStyle, font => {
+                ExcelStylesheet.SetFontColor(font, new ExcelStyleColor("rgb", "FF0563C1"));
+                ExcelStylesheet.SetFontProperty(font, "u", true, "single");
+            }));
         }
 
         private void ApplyHyperlinkStyle(string reference) {

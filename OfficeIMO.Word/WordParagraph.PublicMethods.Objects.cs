@@ -1,5 +1,7 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
+using System.Reflection;
+using System.Xml.Linq;
 
 namespace OfficeIMO.Word {
     // Contains public methods for editing paragraphs.
@@ -136,16 +138,30 @@ namespace OfficeIMO.Word {
         /// <param name="text">The text of the note.</param>
         /// <returns>The footnote.</returns>
         /// <exception cref="InvalidOperationException">The paragraph is in a header or footer.</exception>
-        public WordFootNote AddFootNote(string text) => WordFootNote.AddFootNote(_document, this,
-            new WordParagraph(_document, newParagraph: true, newRun: true) { Text = text });
+        public WordFootNote AddFootNote(string text) {
+            if (_document._ownedModel != null && WordOwnedParagraphs.IsRunningStory(_ownedTree))
+                throw new InvalidOperationException("Footnotes cannot be added to header or footer paragraphs.");
+            var footerWordParagraph = new WordParagraph(this._document, true, true) {
+                Text = text
+            };
+
+            var wordFootNote = WordFootNote.AddFootNote(this._document, this, footerWordParagraph);
+            return wordFootNote;
+        }
 
         /// <summary>
         /// Add an end note to the document for this paragraph.
         /// </summary>
         /// <param name="text">The text of the end note.</param>
         /// <returns>The end note.</returns>
-        public WordEndNote AddEndNote(string text) => WordEndNote.AddEndNote(_document, this,
-            new WordParagraph(_document, newParagraph: true, newRun: true) { Text = text });
+        public WordEndNote AddEndNote(string text) {
+            var endNoteWordParagraph = new WordParagraph(this._document, true, true);
+            endNoteWordParagraph.Text = text;
+
+            var wordEndNote = WordEndNote.AddEndNote(this._document, this, endNoteWordParagraph);
+            return wordEndNote;
+
+        }
 
         /// <summary>
         /// Add a text box to the document.

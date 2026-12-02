@@ -189,10 +189,10 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
             throw ConvertLimit(exception);
         } catch (InvalidDataException exception) when (
             exception.Message.StartsWith("EMAIL_MBOX_ENVELOPE_MISSING", StringComparison.Ordinal)) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
                 "EMAIL_MBOX_ENVELOPE_MISSING",
                 "The mailbox does not begin with an mbox From separator.",
-                EmailStoreDiagnosticSeverity.Error));
+                severity: EmailStoreDiagnosticSeverity.Error, disposition: EmailDiagnosticDisposition.Stopped));
             offset = stream.Length;
         }
         if (offset != stream.Length) {
@@ -240,6 +240,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
         if (entry.EnvelopeSender != null) document.Properties["Mbox:EnvelopeSender"] = entry.EnvelopeSender;
         if (entry.EnvelopeDate.HasValue) document.Properties["Mbox:EnvelopeDate"] = entry.EnvelopeDate.Value;
         if (entry.RawFromLine != null) document.Properties["Mbox:RawFromLine"] = entry.RawFromLine;
+        MboxStatusFlags.ApplyFromHeaders(document);
     }
 
     private static string? GetDisplayName(string? sourceName) {

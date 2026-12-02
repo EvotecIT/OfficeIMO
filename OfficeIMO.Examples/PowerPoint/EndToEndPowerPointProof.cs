@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.PowerPoint;

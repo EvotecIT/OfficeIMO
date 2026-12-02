@@ -8,6 +8,7 @@ public sealed class ComicPdfWorkflowTests {
     [InlineData("harbour.cb7", "cb7")]
     [InlineData("harbour.cbr", "cbr")]
     [InlineData("harbour-compressed.cbr", "cbr")]
+    [InlineData("harbour-solid.cbr", "cbr")]
     [InlineData("harbour.cbt", "cbt")]
     public async Task ComicConversionKeepsEachNativePageCanvasInPdf(string fixtureName, string format) {
         string source = Path.Combine(AppContext.BaseDirectory, "Fixtures", fixtureName);

@@ -87,6 +87,30 @@ public sealed class EmailTnefTests {
             diagnostic => diagnostic.Code == "EMAIL_TNEF_ATTRIBUTES_NOT_REPRESENTED_IN_MSG");
     }
 
+    [Theory]
+    [InlineData(14, 42, false)]
+    [InlineData(2, -1, true)]
+    public void ReadsTheAttachmentRenditionPositionOrReportsItsOmission(int length, int position, bool omitted) {
+        byte[] rendition = new byte[14];
+        MsgBinary.WriteUInt16(rendition, 0, 1);
+        MsgBinary.WriteUInt32(rendition, 2, 42);
+        using var stream = new MemoryStream();
+        using (var wire = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true)) {
+            wire.Write(TnefConstants.Signature);
+            wire.Write((ushort)1);
+            WriteAttribute(wire, TnefAttributeLevel.Attachment, TnefConstants.AttachRendData, rendition.Take(length).ToArray());
+            WriteAttribute(wire, TnefAttributeLevel.Attachment, TnefConstants.AttachData, new byte[] { 1, 2, 3 });
+        }
+
+        using EmailReadResult read = new EmailDocumentReader().ReadDocument(stream);
+
+        Assert.False(read.HasErrors);
+        Assert.Equal(position, Assert.Single(read.Document.Attachments).RenderingPosition);
+        Assert.Equal(omitted, read.Diagnostics.Any(diagnostic =>
+            diagnostic.Code == "EMAIL_TNEF_ATTACHMENT_RENDITION_INCOMPLETE" &&
+            diagnostic.LossKind == OfficeConversionLossKind.Omission));
+    }
+
     [Fact]
     public void RoundTripsMessageMapiRecipientsAndAttachmentKinds() {
         DateTimeOffset start = new DateTimeOffset(2026, 10, 3, 9, 0, 0, TimeSpan.Zero);

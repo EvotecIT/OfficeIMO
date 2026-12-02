@@ -1,0 +1,98 @@
+using OfficeIMO.Archives;
+using OfficeIMO.Core.Internal;
+
+namespace OfficeIMO.Comic;
+
+public static partial class ComicWriter {
+    /// <summary>Writes an explicitly ordered RAR5 comic set to verified CBZ without retaining all its page bytes in memory.
+    /// Source and destination streams stay open. The destination is replaced only after the staged result verifies.</summary>
+    public static OfficeConversionReport ExportRar5VolumesAsCbz(IReadOnlyList<Stream> volumes, Stream destination,
+        string sourceName = "comic.cbr", long maximumInputBytes = ComicReader.MaximumInputBytes,
+        long maximumOutputBytes = ComicReader.MaximumInputBytes, bool failOnLoss = false,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
+        if (!destination.CanWrite) throw new ArgumentException("A writable CBZ destination is required.", nameof(destination));
+        ArgumentOutOfRangeException.ThrowIfLessThan(maximumOutputBytes, 1);
+        var options = ComicReader.ComicInspectionOptions(maximumInputBytes, ExpandedLimit(maximumInputBytes, maximumOutputBytes));
+        using var inspection = ArchiveInspector.OpenRar5Volumes(volumes, options, cancellationToken);
+        using var staged = new OfficeBoundedTemporaryStream(maximumOutputBytes);
+        OfficeConversionReport report = WriteSelectedArchive(inspection, sourceName, "CBR", staged, options.MaxTemporaryBytes,
+            failOnLoss, cancellationToken);
+        PublishStagedComic(staged, destination, maximumOutputBytes, cancellationToken);
+        return report;
+    }
+
+    private static OfficeConversionReport ExportStagedComic(Stream source, string sourceName, Stream destination,
+        long maximumInputBytes, long maximumOutputBytes, bool failOnLoss, CancellationToken token) {
+        using var staged = new OfficeBoundedTemporaryStream(maximumOutputBytes);
+        OfficeConversionReport report = WriteComicToStage(source, sourceName, staged, maximumInputBytes, maximumOutputBytes,
+            failOnLoss, token, sourceIsPrivateSnapshot: false);
+        PublishStagedComic(staged, destination, maximumOutputBytes, token);
+        return report;
+    }
+
+    /// <summary>Writes a supported comic to private staging, leaving verification and publication to the caller.</summary>
+    internal static OfficeConversionReport WriteComicToStage(Stream source, string sourceName, Stream staged,
+        long maximumInputBytes, long maximumOutputBytes, bool failOnLoss, CancellationToken token, bool sourceIsPrivateSnapshot) {
+        if (ComicReader.IsCbt(sourceName))
+            return WriteCbtToStage(source, sourceName, staged, maximumInputBytes, maximumOutputBytes, failOnLoss, token, sourceIsPrivateSnapshot);
+        ArgumentNullException.ThrowIfNull(source);
+        var options = ComicReader.ComicInspectionOptions(maximumInputBytes, ExpandedLimit(maximumInputBytes, maximumOutputBytes));
+        using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveReader.Snapshot(source, ArchiveInspector.CreateLimits(options), token);
+        Stream input = snapshot ?? source;
+        input.Position = 0;
+        ArchiveFormat? leading = ArchiveExtractor.DetectLeadingMagic(input, token);
+        input.Position = 0;
+        if (ComicReader.IsCbr(sourceName) && leading == ArchiveFormat.Zip)
+            return ExportBufferedCbz(input, sourceName, staged, maximumInputBytes, maximumOutputBytes, failOnLoss, token);
+        ArchiveFormat format = ComicReader.IsSevenZip(sourceName) ? ArchiveFormat.SevenZip : leading switch {
+            ArchiveFormat.SevenZip => ArchiveFormat.SevenZip,
+            ArchiveFormat.RarLegacy => ArchiveFormat.RarLegacy,
+            _ => ArchiveFormat.Rar5
+        };
+        using ArchiveInspection inspection = ArchiveInspector.OpenArchiveSnapshot(input, format, options, token, sourceName);
+        return WriteSelectedArchive(inspection, sourceName, format == ArchiveFormat.SevenZip ? "CB7" : "CBR", staged,
+            options.MaxTemporaryBytes, failOnLoss, token);
+    }
+
+    private static OfficeConversionReport WriteSelectedArchive(ArchiveInspection inspection, string sourceName, string format,
+        Stream staged, long maximumSelection, bool failOnLoss, CancellationToken token) {
+        var diagnostics = new List<OfficeDiagnostic>();
+        var (pages, metadata) = ComicReader.SelectComicMembers(inspection, format, diagnostics, token, reportHiddenMembers: true);
+        int[] ordinals = pages.Concat(metadata).Select(item => item.Entry.Ordinal).ToArray();
+        using ArchiveReadBatch batch = inspection.ReadMembersToTemporaryStorage(ordinals, maximumSelection, token);
+        var entries = new List<ArchiveWriteEntry>(ordinals.Length);
+        for (int index = 0; index < pages.Length; index++) {
+            ArchiveReadMember member = batch.Members[index];
+            string path = pages[index].Path;
+            entries.Add(ArchiveWriteEntry.File(path, () => {
+                byte[] bytes = ComicReader.ReadComicMember(member, path, token).Data;
+                ValidatePage(bytes, path, token);
+                return new MemoryStream(bytes, writable: false);
+            }));
+        }
+        for (int index = 0; index < metadata.Length; index++) {
+            var entry = ComicReader.ReadComicMember(batch.Members[pages.Length + index], metadata[index].Path, token);
+            if (ComicReader.ReadMetadata(entry, format, diagnostics, token) != null)
+                entries.Add(ArchiveWriteEntry.File("ComicInfo.xml", entry.Data));
+        }
+        var report = new OfficeConversionReport(sourceName, Path.ChangeExtension(sourceName, ".cbz"),
+            itemsWritten: pages.Length, diagnostics: diagnostics);
+        if (failOnLoss) report.ThrowIfLoss();
+        ZipArchiveWriter.Create(staged, entries, new ZipArchiveWriterOptions {
+            Compression = ZipCompressionMethod.Stored, MaxPathDepth = ComicReader.ComicPathDepth
+        }, token);
+        return report;
+    }
+
+    private static long ExpandedLimit(long maximumInputBytes, long maximumOutputBytes) =>
+        Math.Max(ComicReader.StandardComicExpandedBytes, Math.Max(maximumInputBytes, maximumOutputBytes));
+
+    private static void PublishStagedComic(Stream staged, Stream destination, long maximumOutputBytes, CancellationToken token) {
+        VerifyStagedCbz(staged, maximumOutputBytes, allowLargeComic: true, token);
+        token.ThrowIfCancellationRequested();
+        staged.Position = 0;
+        OfficeStreamWriter.WriteAll(destination, staged);
+    }
+}

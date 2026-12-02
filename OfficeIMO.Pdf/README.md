@@ -65,7 +65,7 @@ Use `PdfLoadOptions.UntrustedDefaults` for files from outside your organization,
 - **Merge, split and organize** pages: extract, reorder, rotate, crop, duplicate, delete, stamp and watermark.
 - **Fill forms** and keep them editable, or flatten the values into the page.
 - **Protect** files with AES-256 passwords and permissions, or remove protection with the owner password.
-- **Sign** with certificate-based signatures (PAdES B-B and B-T) and validate existing signatures.
+- **Sign** with certificate-based signatures (PAdES B-B and B-T), add revocation data and a document time-stamp for B-LT and B-LTA, and validate existing signatures with the PAdES level they reach.
 - **Redact** text and areas permanently, with a verification report for every removed match.
 - **Remove hidden data** before sharing: metadata, comments, scripts and other active content, attachments, bookmarks and layers, with the same `InspectHiddenData` and `RemoveHiddenData` report as the Office formats.
 - **Produce standard output**: PDF/A, PDF/UA, PDF/X, Factur-X and ZUGFeRD, checked against the saved bytes.

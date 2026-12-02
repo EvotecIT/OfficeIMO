@@ -113,6 +113,10 @@ namespace OfficeIMO.Internal {
                 StringComparison.Ordinal);
         }
 
+        /// <summary>Checks an entry and its existing parents against a previously captured file or directory identity.</summary>
+        internal static bool IsAtOrWithinIdentity(string path, OfficePhysicalFileIdentity identity) =>
+            ExistingAncestryContainsIdentity(ResolvePhysicalPath(path), identity);
+
         internal static bool HasMultipleLinks(string path) {
             return TryGetPathMetadata(Path.GetFullPath(path), out OfficeFileMetadata metadata) &&
                 metadata.LinkCount > 1;
@@ -134,12 +138,15 @@ namespace OfficeIMO.Internal {
             return metadata;
         }
 
-        internal static OfficeFileMetadata GetMetadata(string path, SafeFileHandle handle) {
+        internal static OfficeFileMetadata GetMetadata(string path, SafeFileHandle handle) =>
+            GetMetadata(path, handle, allowOpenedNameFallback: false);
+
+        internal static OfficeFileMetadata GetMetadata(string path, SafeFileHandle handle, bool allowOpenedNameFallback) {
             if (handle == null || handle.IsInvalid || handle.IsClosed) {
                 throw new IOException("The filesystem handle is not available for identity inspection.");
             }
             string fullPath = Path.GetFullPath(path);
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return GetWindowsMetadata(fullPath, handle);
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return GetWindowsMetadata(fullPath, handle, allowOpenedNameFallback);
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || IsDarwinFileSystem) {
                 return GetUnixMetadata(handle);
             }

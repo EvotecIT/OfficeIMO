@@ -8,10 +8,11 @@ public static partial class PowerPointIWorkConverter {
     private static void AddRichTextBox(PowerPointSlide slide, IWorkTextBox source,
         double fallbackLeft, double fallbackTop, double fallbackWidth, double fallbackHeight,
         CancellationToken cancellationToken, Func<string?, string?> resolveHyperlink) {
-        double left = source.Geometry?.LeftPoints ?? fallbackLeft;
-        double top = source.Geometry?.TopPoints ?? fallbackTop;
-        double width = source.Geometry?.WidthPoints ?? fallbackWidth;
-        double height = source.Geometry?.HeightPoints ?? fallbackHeight;
+        IWorkTextBoxAutoHeightAnchor? anchor = source.AutoHeightAnchor;
+        double left = anchor?.LeftPoints ?? source.Geometry?.LeftPoints ?? fallbackLeft;
+        double top = anchor?.CenterYPoints ?? source.Geometry?.TopPoints ?? fallbackTop;
+        double width = anchor?.WidthPoints ?? source.Geometry?.WidthPoints ?? fallbackWidth;
+        double height = anchor == null ? source.Geometry?.HeightPoints ?? fallbackHeight : 1D;
         PowerPointTextBox textBox = slide.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(left),global::OfficeIMO.OfficeLength.Points(top),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(height));
         if (source.Layout is { } layout) {
             if (layout.LeftInsetPoints.HasValue) textBox.TextMarginLeft = global::OfficeIMO.OfficeLength.Points(layout.LeftInsetPoints.Value);
@@ -37,6 +38,7 @@ public static partial class PowerPointIWorkConverter {
         var listState = new IWorkPowerPointListState();
         foreach (IWorkTextParagraph sourceParagraph in source.Content.Paragraphs) {
             cancellationToken.ThrowIfCancellationRequested();
+            bool suppressLeadingSpace = first && anchor != null;
             PowerPointParagraph paragraph;
             if (first) {
                 paragraph = textBox.Paragraphs[0];
@@ -47,7 +49,20 @@ public static partial class PowerPointIWorkConverter {
             }
             ApplyParagraphStyle(paragraph, sourceParagraph,
                 listState.StartsAtSourceLabel(sourceParagraph));
+            // The first paragraph has no preceding paragraph in an auto-height frame.
+            if (suppressLeadingSpace) paragraph.SpaceBefore = null;
             WriteParagraphContent(paragraph, sourceParagraph, cancellationToken, resolveHyperlink);
+        }
+        if (anchor != null) {
+            double? measured = PowerPointSlideImageRenderer.MeasureTextBoxContentHeight(textBox, cancellationToken);
+            const double maximum = int.MaxValue / 12700D;
+            if (!measured.HasValue || !FitsPositiveMeasurement(measured.Value, maximum)
+                || !FitsTextCoordinateRange(anchor.CenterYPoints - measured.Value / 2D)) {
+                throw new InvalidDataException("The Keynote auto-height text box could not be measured within PPTX limits.");
+            }
+            textBox.Height = global::OfficeIMO.OfficeLength.Points(measured.Value);
+            textBox.CenterY = global::OfficeIMO.OfficeLength.Points(anchor.CenterYPoints);
+            textBox.TextAutoFit = PowerPointTextAutoFit.Shape;
         }
     }
 
@@ -64,7 +79,6 @@ public static partial class PowerPointIWorkConverter {
                 listState.StartsAtSourceLabel(sourceParagraph));
             WriteParagraphContent(paragraph, sourceParagraph, cancellationToken, resolveHyperlink);
         }
-        notes.Save();
     }
 
     private static void ApplyParagraphStyle(PowerPointParagraph paragraph,

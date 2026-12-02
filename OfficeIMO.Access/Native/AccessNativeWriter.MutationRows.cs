@@ -5,16 +5,28 @@ namespace OfficeIMO.Access {
         /// <summary>Appends native rows and marks removed root rows without moving any surviving row identity.</summary>
         internal void MutateApplicationRows(AccessNativeDatabase database, AccessNativeTable table,
             IReadOnlyList<object?[]> additions, ISet<uint> removals, IReadOnlyDictionary<uint, string>? renamedRows = null, long? rowLimit = null) {
-            if (additions.Count == 0 && removals.Count == 0 && (renamedRows == null || renamedRows.Count == 0)) return;
-            long limit = rowLimit ?? database.MaxCatalogObjects;
+            MutateRows(database, table, additions, removals, rowLimit ?? database.MaxCatalogObjects, renamedRows: renamedRows);
+        }
+
+        private void MutateRows(AccessNativeDatabase database, AccessNativeTable table, IReadOnlyList<object?[]> additions,
+            ISet<uint> removals, long limit, IReadOnlyDictionary<uint, string>? renamedRows = null,
+            IReadOnlyDictionary<uint, object?[]>? editedRows = null) {
+            if (additions.Count == 0 && removals.Count == 0 && (renamedRows == null || renamedRows.Count == 0)
+                && (editedRows == null || editedRows.Count == 0)) return;
             if (limit < 1 || table.RowCount + additions.Count - removals.Count > limit)
-                throw new InvalidDataException("Native application rows exceed their qualified row limit.");
+                throw new InvalidDataException("Native Access rows exceed their qualified row limit.");
             Column[] columns = MutationColumns(table);
             var live = new HashSet<uint>();
             var updated = new Dictionary<uint, object?[]>();
             using (var cursor = new AccessNativeRowCursor(table, _cancellation, rowLimit: limit))
                 while (cursor.Read(_cancellation)) {
-                    live.Add(cursor.CurrentPointer);
+                    uint pointer = cursor.CurrentPointer;
+                    live.Add(pointer);
+                    if (editedRows != null && editedRows.TryGetValue(pointer, out object?[]? edit)) {
+                        if (removals.Contains(pointer)) throw new InvalidDataException("A native row cannot be updated and removed together.");
+                        ReplaceUserRow(database, table, pointer, columns, edit);
+                        updated.Add(pointer, edit);
+                    }
                     if (renamedRows == null || !renamedRows.TryGetValue(cursor.CurrentPointer, out string? name)) continue;
                     AccessNativeColumn column = table.Columns.Single(x => x.Name.Equals("Name", StringComparison.OrdinalIgnoreCase));
                     object?[] values = new object?[columns.Length];
@@ -29,7 +41,9 @@ namespace OfficeIMO.Access {
                 }
             if (renamedRows != null && (updated.Count != renamedRows.Count || renamedRows.Keys.Any(removals.Contains)))
                 throw new InvalidDataException("Native renamed application rows are missing or conflict with deletion.");
-            if (removals.Any(x => !live.Contains(x))) throw new InvalidDataException("A removed native application row is not live in its table.");
+            if (editedRows != null && updated.Count != editedRows.Count)
+                throw new InvalidDataException("An edited native row is not live in its table.");
+            if (removals.Any(x => !live.Contains(x))) throw new InvalidDataException("A removed native row is not live in its table.");
             foreach (uint id in removals) {
                 int page = checked((int)(id >> 8)), offset = 14 + (int)(id & 255) * 2;
                 U16(_pages[page], offset, (ushort)(AccessNativeBinary.U16(_pages[page], offset) | 0x8000));
@@ -38,9 +52,9 @@ namespace OfficeIMO.Access {
             int current = -1, occupied = 14; var rows = new List<byte[]>();
             foreach (object?[] values in additions) {
                 _cancellation.ThrowIfCancellationRequested();
-                if (values.Length != columns.Length) throw new ArgumentException("Native application row values disagree with their schema.", nameof(additions));
+                if (values.Length != columns.Length) throw new ArgumentException("Native row values disagree with their schema.", nameof(additions));
                 byte[] row = Row(columns, values);
-                if (row.Length > 4060) throw new NotSupportedException("A new native application row exceeds its qualified page capacity.");
+                if (row.Length > 4060) throw new NotSupportedException("A new native row exceeds its qualified page capacity.");
                 if (current < 0 || rows.Count == 255 || occupied + row.Length + 2 > PageSize) {
                     if (current >= 0) _pages[current] = DataPage(table.DefinitionPage, rows);
                     current = Allocate(); pages.Add(current); rows.Clear(); occupied = 14;
@@ -48,9 +62,13 @@ namespace OfficeIMO.Access {
                 rowIds.Add(checked(((uint)current << 8) | (uint)rows.Count)); rows.Add(row); occupied += row.Length + 2;
             }
             if (current >= 0) _pages[current] = DataPage(table.DefinitionPage, rows);
-            UpdateMutationIndexes(database, table, additions, rowIds, removals, columns, updated, limit);
+            foreach (Column column in columns) FlushLongValues(column);
+            UpdateMutationIndexes(database, table, additions, rowIds, removals, columns, updated, limit,
+                verifyIntegerPrimaryKey: editedRows != null);
             if (!_mutationRowPages.TryGetValue(table, out List<int>? addedPages)) _mutationRowPages.Add(table, addedPages = new List<int>());
-            addedPages.AddRange(pages); UpdateMutationTableMaps(database, table);
+            addedPages.AddRange(pages);
+            if (editedRows != null) addedPages.AddRange(editedRows.Keys.Select(pointer => checked((int)(pointer >> 8))));
+            UpdateMutationTableMaps(database, table);
             ReplaceDefinitionPointer(database, table.DefinitionPage, 16, checked((uint)(table.RowCount + additions.Count - removals.Count)));
             for (int i = 0; i < columns.Length; i++) {
                 if (columns[i].LongPages.Count != 0) {
@@ -58,7 +76,7 @@ namespace OfficeIMO.Access {
                     values.AddRange(columns[i].LongPages); UpdateLongMap(database, table, table.Columns[i]);
                 }
                 if ((table.Columns[i].Flags & 4) != 0 && additions.Count != 0) {
-                    if (columns[i].Type != 4) throw new NotSupportedException("Native application creation does not qualify this AutoNumber field type.");
+                    if (columns[i].Type != 4) throw new NotSupportedException("Native row creation does not qualify this AutoNumber field type.");
                     int maximum = Math.Max(I32(database.Page(table.DefinitionPage, 2), 20), additions.Max(row => Convert.ToInt32(row[i])));
                     ReplaceDefinitionPointer(database, table.DefinitionPage, 20, unchecked((uint)maximum));
                 }
@@ -78,19 +96,25 @@ namespace OfficeIMO.Access {
         }
 
         private static Column[] MutationColumns(AccessNativeTable table) {
-            if (table.MaxColumns != table.Columns.Count || table.MaxVariableColumns != table.Columns.Count(c => c.Variable))
-                throw new NotSupportedException("Native application row creation does not qualify dropped or sparse field coordinates.");
-            int fixedOffset = 0, variable = 0;
-            var columns = new List<Column>();
+            ValidateDenseRowCoordinates(table);
+            return table.Columns.Select(source => new Column(source.Name, source.Type, source.Size, source.Variable) {
+                Precision = source.Precision, Scale = source.Scale
+            }).ToArray();
+        }
+
+        private static int ValidateDenseRowCoordinates(AccessNativeTable table) {
+            if (table.MaxColumns != table.Columns.Count || table.MaxVariableColumns != table.Columns.Count(column => column.Variable))
+                throw new NotSupportedException("Native row editing does not qualify dropped or sparse field coordinates.");
+            int fixedOffset = 0;
+            int variable = 0;
             for (int i = 0; i < table.Columns.Count; i++) {
-                AccessNativeColumn source = table.Columns[i];
-                if (source.Number != i || source.Calculated || source.Variable && source.VariableIndex != variable++
-                    || !source.Variable && source.Type != 1 && source.FixedOffset != fixedOffset)
-                    throw new NotSupportedException("The native application row schema has unqualified field coordinates.");
-                if (!source.Variable && source.Type != 1) fixedOffset += source.Size;
-                columns.Add(new Column(source.Name, source.Type, source.Size, source.Variable) { Precision = source.Precision, Scale = source.Scale });
+                AccessNativeColumn column = table.Columns[i];
+                if (column.Number != i || column.Calculated || (column.Variable && column.VariableIndex != variable++) ||
+                    (!column.Variable && column.Type != 1 && column.FixedOffset != fixedOffset))
+                    throw new NotSupportedException("The native row schema has unqualified field coordinates.");
+                if (!column.Variable && column.Type != 1) fixedOffset = checked(fixedOffset + column.Size);
             }
-            return columns.ToArray();
+            return fixedOffset;
         }
     }
 }

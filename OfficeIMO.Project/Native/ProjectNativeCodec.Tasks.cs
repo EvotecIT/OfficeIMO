@@ -8,6 +8,8 @@ internal static partial class ProjectNativeCodec {
             record.Uid = record.Integer(0x0b400056) ?? throw new InvalidDataException("A task has no native UID.");
             if (record.Uid < 0) continue;
             if (record.Uid == 0 && IsSyntheticProjectSummary(document, record)) continue;
+            if (document.NativeInfo!.Profile == ProjectNativeProfile.Mpp14)
+                document.NativeSource!.SchedulingProfileIssue ??= ProjectNativeSchedulingProfile.CheckTask(record);
             CheckEntityBudget(document, options);
             if (ordered.Count >= options.MaxTasks) throw new InvalidDataException("Native task budget exceeded.");
             var task = new ProjectTask(document, record.Uid) {

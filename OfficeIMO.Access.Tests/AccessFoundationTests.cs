@@ -75,6 +75,30 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void NativeSavePreflightReportsReadOnlyBlockerAndTargetLoss() {
+            string path = Fixture("Generations/extended-values.accdb");
+            using AccessDocument writable = AccessDocument.Load(path);
+            Assert.True(writable.Capabilities.Single(x => x.Operation == "native.preserve").IsSupported);
+            writable.AssessSave("copy.accdb").ThrowIfLoss();
+
+            using AccessDocument readOnly = AccessDocument.Load(path, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            Assert.False(readOnly.Capabilities.Single(x => x.Operation == "native.preserve").IsSupported);
+            AccessOperationReport sameProfile = readOnly.AssessSave("copy.accdb");
+            Assert.Contains(sameProfile.Diagnostics, diagnostic => diagnostic.Code == "access.save.read-only");
+            Assert.Throws<AccessOperationNotSupportedException>(sameProfile.ThrowIfLoss);
+
+            foreach (AccessOperationReport conversion in new[] {
+                readOnly.AssessSave("copy.mdb"),
+                readOnly.AssessSave("copy.accdb", new AccessSaveOptions { Profile = AccessFormatProfile.Ace12 })
+            }) {
+                Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "access.save.read-only");
+                Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "access.conversion.loss.extended-date");
+                Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "access.conversion.loss.large-number");
+                Assert.Throws<AccessOperationNotSupportedException>(conversion.ThrowIfLoss);
+            }
+        }
+
+        [Fact]
         public async Task UnsupportedWritesNeverTouchPathOrStreamEvenWhenLossIsAllowed() {
             using AccessDocument document = AccessDocument.Create(); AddTable(document).AppendRow(new AccessRowValues { ["Name"] = "Ada" });
             document.Queries.Add("Names", "SELECT Name FROM Contacts;");

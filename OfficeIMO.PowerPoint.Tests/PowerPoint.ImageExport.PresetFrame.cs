@@ -18,9 +18,10 @@ public partial class PowerPointImageExportTests {
         PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.RightTriangle, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(40));
         shape.FillColor = OfficeColor.Parse("000000");
         shape.HorizontalFlip = flipH;
-        Shape raw = Assert.IsType<Shape>(shape.Element);
+        Shape raw = PowerPointPackageFixture.ReadShapeMarkup(shape);
         raw.ShapeProperties!.RemoveAllChildren<A.Outline>();
         raw.ShapeProperties.Append(new A.Outline(new A.NoFill()));
+        PowerPointPackageFixture.WriteShapeMarkup(shape, raw);
         OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png,
             new PowerPointImageExportOptions { Scale = 1D });
         Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
@@ -51,7 +52,7 @@ public partial class PowerPointImageExportTests {
         shape.HorizontalFlip = flipH;
         shape.VerticalFlip = flipV;
         shape.Rotation = rotation;
-        Shape raw = Assert.IsType<Shape>(shape.Element);
+        Shape raw = PowerPointPackageFixture.ReadShapeMarkup(shape);
         raw.ShapeProperties!.RemoveAllChildren<A.SolidFill>();
         raw.ShapeProperties.RemoveAllChildren<A.Outline>();
         raw.ShapeProperties.Append(new A.GradientFill(
@@ -62,6 +63,7 @@ public partial class PowerPointImageExportTests {
                 RotateWithShape = rotateWithShape
             });
         raw.ShapeProperties.Append(new A.Outline(new A.NoFill()));
+        PowerPointPackageFixture.WriteShapeMarkup(shape, raw);
 
         OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png,
             new PowerPointImageExportOptions { Scale = 1D });

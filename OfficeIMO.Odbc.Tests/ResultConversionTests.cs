@@ -90,7 +90,7 @@ namespace OfficeIMO.Odbc.Tests {
             DataTable table = new();
             table.Columns.Add("Value", value.GetType());
             table.Rows.Add(new object[] { value });
-            StatementHandle statement = new(0) { Reader = table.CreateDataReader(), OnRow = true };
+            StatementHandle statement = new(0, new ConnectionHandle(0)) { Reader = table.CreateDataReader(), OnRow = true };
             Assert.True(statement.Reader.Read());
             return statement;
         }

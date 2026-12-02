@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <PackageReference Include="PdfPig" Version="0.1.14" />
+    <None Update="Fixtures/ArchiveBundles/verified-documents.rar" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/ArchiveBundles/legacy-*.pdf.rar" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.DjVu.Tests/Fixtures/Authored/reader-book.djvu" Link="Fixtures/DjVu/reader-book.djvu" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.DjVu.Tests/Fixtures/Authored/noise-small.djvu" Link="Fixtures/DjVu/noise-small.djvu" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Website\Apps\OfficeIMO.Web.Converter\wwwroot\samples\provenance-demo.png" Link="samples\provenance-demo.png" CopyToOutputDirectory="PreserveNewest" />
@@ -18,6 +20,7 @@
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cbt" Link="Fixtures/harbour.cbt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cbz" Link="Fixtures/harbour.cbz" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-compressed.cbr" Link="Fixtures/harbour-compressed.cbr" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-solid.cbr" Link="Fixtures/harbour-solid.cbr" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cbr" Link="Fixtures/harbour.cbr" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Fb2.Tests/Fixtures/harbour.fb2.zip" Link="Fixtures/harbour.fb2.zip" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../OfficeIMO.TestAssets/ManagedTextShapingTestAssets.cs" Link="ManagedTextShapingTestAssets.cs" />

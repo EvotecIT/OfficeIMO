@@ -84,6 +84,51 @@ test("hierarchical composed bands repeat the full captured path while counts and
   for (let index = 0; index < 5; index++) assert.ok(detail.some(page => page.lines.includes(`Value-${index}`)), "Detail tables retain every selected field");
 });
 
+test("grouped summaries preserve readable label bands and inferred widths", async () => {
+  const selected = [{ header: "Site", key: "site" }, { header: "Amount", key: "amount", type: "number" }];
+  for (const tagged of [undefined, { language: "en-US" }]) {
+    const report = createGroupedReport([{ site: "West", amount: 11 }, { site: "West", amount: 13 }], {
+      columns: selected, groupBy: [{ key: "region", value: () => "North" }, "site"], totals: { amount: "sum" }
+    });
+    const table = pdfGroupedTable(report, { labelColumn: { header: "Summary" },
+      subtotalLabel: group => group.label + " total", grandTotalLabel: () => "Grand total",
+      columnWidths: [120, 80, 120], wideTable: { mode: "bands" } });
+    const pdf = await inspectPdf(await writePdfDocument([table], {
+      pageSize: { width: 200, height: 300 }, margins: 0, pageNumbers: false, compression: false, tagged
+    }));
+    const lines = pdf.pages.flatMap(page => page.lines);
+    for (const value of ["West total", "North total", "Grand total", "11", "13"])
+      assert.equal(lines.filter(line => line === value).length, 1, value);
+    assert.equal(lines.filter(line => line === "24").length, 3, "Leaf, parent and grand totals retain their metric");
+    assert.ok(pdf.pages.slice(-2).some(page => page.lines.includes("Grand total")));
+    assert.ok(pdf.pages.at(-1).lines.includes("Amount") && pdf.pages.at(-1).lines.includes("24"));
+  }
+
+  const metrics = createGroupedReport([{ first: 11, second: 13 }], {
+    columns: [{ header: "First metric", key: "first", type: "number" }, { header: "Second metric", key: "second", type: "number" }],
+    groupBy: [{ key: "site", value: () => "West" }], totals: { first: "sum", second: "sum" }
+  });
+  const metricTable = pdfGroupedTable(metrics, { labelColumn: { header: "Summary" },
+    subtotalLabel: () => "Subtotal", grandTotalLabel: () => "Grand total",
+    columnWidths: [70, 120, 120], wideTable: { mode: "bands" } });
+  const repeated = await inspectPdf(await writePdfDocument([metricTable], {
+    pageSize: { width: 200, height: 300 }, margins: 0, pageNumbers: false, compression: false
+  }));
+  const repeatedSummary = repeated.pages.filter(page => page.lines.includes("Grand total"));
+  assert.deepEqual(repeatedSummary.map(page => page.lines.slice(page.lines.indexOf("Grand total") + 1)),
+    [["11"], ["13"]], "Each summary band carries its own metric and the repeated summary label");
+
+  const longLabel = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const inferred = createGroupedReport([{ site: "West", amount: 24 }], { columns: selected, groupBy: "site", totals: { amount: "sum" } });
+  const inferredTable = pdfGroupedTable(inferred, { labelColumn: { header: "Summary" },
+    subtotalLabel: () => "Subtotal", grandTotalLabel: () => longLabel, footerPresentation: { wrapText: false },
+    wideTable: { mode: "bands" } });
+  const natural = await inspectPdf(await writePdfDocument([inferredTable], {
+    pageSize: { width: 400, height: 500 }, margins: 0, pageNumbers: false, compression: false
+  }));
+  assert.ok(natural.pages.at(-1).lines.includes(longLabel), "The independent summary uses its wider inferred label column");
+});
+
 test("band limits count physical repeated cells, annotations and pages, and reject unsupported geometry before source consumption", async () => {
   for (const limits of [{ maxTableBands: 2 }, { maxTableWindowRows: 0 }, { maxPages: 2 }, { maxCells: 17 }, { maxHyperlinks: 2 }]) {
     let consumed = 0;

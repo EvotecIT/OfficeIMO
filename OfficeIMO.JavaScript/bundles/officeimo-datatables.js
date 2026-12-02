@@ -1580,7 +1580,7 @@ _modules.set("597d152d20a2a28ee5cd6d4243a79a71ce8b83769a77441bfc944aadc0a6efbd",
 return _exports;
 })();
 
-const _m26 = _modules.get("699a019e0c3f317a62bf3a6e59b76b6cf1645908b0f1b1f157c18f4d4f368dfb") ?? (() => {
+const _m26 = _modules.get("95ad9353bc249780b7f03aa7abd6151ef6747ff44dde4565d4300269385e3f27") ?? (() => {
 
 
 const { EntryWriter, zipSize } = _m27;
@@ -1641,14 +1641,17 @@ class ZipWriter {
         this.owned = sink ? undefined : new BlobByteSink();
         this.sink = sink ?? this.owned;
     }
+    checkAbort() {
+        checkAbort(this.lifetime.signal);
+        checkAbort(this.options.signal);
+    }
     /** Pending header/directory writes and source reads must also stop on explicit discard. */
     async acceptance(operation) {
         const signal = this.options.signal;
         const abort = () => this.lifetime.abort(signal?.reason);
         signal?.addEventListener("abort", abort, { once: true });
         try {
-            checkAbort(signal);
-            checkAbort(this.lifetime.signal);
+            this.checkAbort();
             return await withAbort(Promise.resolve(operation()), this.lifetime.signal);
         }
         finally {
@@ -1703,16 +1706,30 @@ class ZipWriter {
         try {
             entry = new EntryWriter(this.options.compression ?? "auto", { write: bytes => this.emit(bytes) }, this.options.signal);
             await this.emit(this.local(encoded, entry, true));
+            this.checkAbort();
             const writer = entry;
-            let busy = false, closed = false, completion;
-            const discard = async (error) => { closed = true; this.state = "failed"; this.lifetime.abort(error); await writer.discard(error); this.owned?.discard(); this.active = undefined; };
-            return this.active = {
+            let busy = false, closed = false, completion, disposal;
+            const discard = (error) => {
+                if (disposal)
+                    return disposal;
+                if (this.active !== opened)
+                    return Promise.resolve();
+                closed = true;
+                this.state = "failed";
+                this.lifetime.abort(error);
+                return disposal = writer.discard(error).finally(() => {
+                    this.owned?.discard();
+                    this.active = undefined;
+                });
+            };
+            const opened = {
                 write: async (bytes) => {
                     if (busy || closed || this.state !== "writing")
                         throw new OfficeIMOError("INVALID_STATE", "Await the current ZIP entry operation.");
                     busy = true;
                     try {
                         await writer.write(bytes);
+                        this.checkAbort();
                     }
                     catch (error) {
                         await discard(error);
@@ -1735,6 +1752,7 @@ class ZipWriter {
                             descriptor.data.setUint32(8, info.compressedSize, true);
                             descriptor.data.setUint32(12, info.size, true);
                             await this.emit(descriptor.bytes);
+                            this.checkAbort();
                             this.record(encoded, info, offset, true);
                             this.state = "open";
                             this.active = undefined;
@@ -1748,6 +1766,7 @@ class ZipWriter {
                     return completion;
                 }, discard
             };
+            return this.active = opened;
         }
         catch (error) {
             this.state = "failed";
@@ -1763,7 +1782,9 @@ class ZipWriter {
                 await this.acceptance(() => source(entry));
             else
                 await this.acceptance(() => writeBytes(source, entry, this.lifetime.signal));
+            this.checkAbort();
             await entry.close();
+            this.checkAbort();
         }
         catch (error) {
             await entry.discard(error);
@@ -1790,6 +1811,7 @@ class ZipWriter {
                 checkAbort(this.options.signal);
                 await this.emit(bytes);
             }
+            this.checkAbort();
             this.record(encoded, entry, offset, false);
             this.state = "open";
         }
@@ -1818,7 +1840,7 @@ class ZipWriter {
             end.data.setUint32(12, this.offset - offset, true);
             end.data.setUint32(16, offset, true);
             await this.emit(end.bytes);
-            checkAbort(this.options.signal);
+            this.checkAbort();
             this.state = "finished";
         }
         catch (error) {
@@ -1836,11 +1858,11 @@ class ZipWriter {
     }
 }
 const _exports = Object.freeze({ Crc32: _m27.Crc32, validateEntryName: validateEntryName, ZipWriter: ZipWriter });
-_modules.set("699a019e0c3f317a62bf3a6e59b76b6cf1645908b0f1b1f157c18f4d4f368dfb", _exports);
+_modules.set("95ad9353bc249780b7f03aa7abd6151ef6747ff44dde4565d4300269385e3f27", _exports);
 return _exports;
 })();
 
-const _m22 = _modules.get("945379594834125fea38bc00f02ef077409dd15f6ed67279e63e89afe0bb944b") ?? (() => {
+const _m22 = _modules.get("14e61a00251ebf08bfd97b502454db324f6cf94de8664df2c03acd7b7204cc59") ?? (() => {
 
 
 
@@ -1974,6 +1996,16 @@ class OpcPackage {
         }
     }
     addRelationship(source, relationship) {
+        this.prepareRelationship(source, relationship)();
+    }
+    /** @internal Register a related part without retaining it if the relationship is rejected. */
+    addRelatedPart(part, source, relationship) {
+        const { uri, contentType, data } = part;
+        const commit = this.prepareRelationship(source, { ...relationship, target: uri });
+        this.addPart({ uri, contentType, data });
+        commit();
+    }
+    prepareRelationship(source, relationship) {
         checkAbort(this.options.signal);
         this.open();
         source = source === "/" ? source : partUri(source);
@@ -1989,8 +2021,10 @@ class OpcPackage {
         const key = source.toLowerCase(), list = this.relationships.get(key) ?? new Map();
         if (list.has(id))
             throw new TypeError("Duplicate relationship id: " + id);
-        list.set(id, { id, type, target, ...(external === undefined ? {} : { external }) });
-        this.relationships.set(key, list);
+        return () => {
+            list.set(id, { id, type, target, ...(external === undefined ? {} : { external }) });
+            this.relationships.set(key, list);
+        };
     }
     setProperties(core = {}, app = {}) {
         // Build and validate both documents before reserving any parts.
@@ -2099,7 +2133,7 @@ class OpcPackage {
     }
 }
 const _exports = Object.freeze({ partUri: _m23.partUri, relationshipPartUri: _m23.relationshipPartUri, relativePartTarget: _m23.relativePartTarget, corePropertiesXml: _m24.corePropertiesXml, appPropertiesXml: _m24.appPropertiesXml, relationshipsNamespace: relationshipsNamespace, officeRelationshipsNamespace: officeRelationshipsNamespace, contentTypesNamespace: contentTypesNamespace, relationshipTypes: relationshipTypes, ContentTypes: ContentTypes, OpcPackage: OpcPackage });
-_modules.set("945379594834125fea38bc00f02ef077409dd15f6ed67279e63e89afe0bb944b", _exports);
+_modules.set("14e61a00251ebf08bfd97b502454db324f6cf94de8664df2c03acd7b7204cc59", _exports);
 return _exports;
 })();
 
@@ -2226,10 +2260,12 @@ _modules.set("6ae88f25e1c09d00fbb828917498569f883fae88ec25d37caebaf8a2b802b148",
 return _exports;
 })();
 
-const _m29 = _modules.get("8d96d0024443ac9aeaea70e9324b53aacef098c2385d4e6a89a76d184e28556a") ?? (() => {
+const _m29 = _modules.get("bac9e86e33dd48467fefc1427e1ea95e482cda23f874726b571fdd2f89e782bd") ?? (() => {
 const { escapeOoxmlAttribute, cleanXml, xmlDeclaration } = _m25;
 
 const { OfficeIMOError } = _m2;
+
+const { captureFields } = _m10;
 
 const { colorArgb } = _m30;
 
@@ -2273,6 +2309,10 @@ function deduplicate(items, indexes, item, maximum) {
     indexes.set(key, id);
     return id;
 }
+function truncateComponents(items, indexes, count) {
+    while (items.length > count)
+        indexes.delete(JSON.stringify(items.pop()));
+}
 /** @internal Observe unsupported promises immediately, even when cell precedence skips the patch. */
 function validateStylePatch(patch) {
     if (!patch || typeof patch !== "object" || Array.isArray(patch))
@@ -2285,10 +2325,12 @@ function validateStylePatch(patch) {
 /** @internal Capture reusable option patches without retaining caller-owned nested components. */
 function copyStylePatch(patch) {
     validateStylePatch(patch);
-    return Object.freeze({ ...patch,
-        ...(typeof patch.font === "object" ? { font: Object.freeze({ ...patch.font }) } : {}),
-        ...(typeof patch.fill === "object" ? { fill: Object.freeze({ ...patch.fill }) } : {}),
-        ...(typeof patch.border === "object" ? { border: Object.freeze(Object.fromEntries(Object.entries(patch.border).map(([side, edge]) => [side, Object.freeze({ ...edge })]))) } : {})
+    const captured = captureFields(patch, ["font", "fill", "border", "numberFormat", "wrapText", "alignment", "verticalAlignment"]);
+    const { font, fill, border } = captured;
+    return Object.freeze({ ...captured,
+        ...(font && typeof font === "object" ? { font: Object.freeze(captureFields(font, ["name", "size", "bold", "italic", "underline", "strike", "color"])) } : {}),
+        ...(fill && typeof fill === "object" ? { fill: Object.freeze(captureFields(fill, ["pattern", "color"])) } : {}),
+        ...(border && typeof border === "object" ? { border: Object.freeze(normalizeBorder(border)) } : {})
     });
 }
 /** Workbook-owned indexes. Definition inputs are normalized and copied, never retained by reference. */
@@ -2315,6 +2357,25 @@ class StyleRegistry {
         this.differential = new DifferentialStyles(policy, maximumDifferential, format => this.addNumberFormat(format));
         cleanXml("", policy);
         this.add();
+    }
+    /** @internal Register a worksheet's captured styles as one batch. */
+    registerWorksheetStyles(register) {
+        const fonts = this.fonts.length, fills = this.fills.length, borders = this.borders.length;
+        const formats = this.formats.size, styles = this.styles.length;
+        try {
+            return register();
+        }
+        catch (error) {
+            truncateComponents(this.fonts, this.fontIndexes, fonts);
+            truncateComponents(this.fills, this.fillIndexes, fills);
+            truncateComponents(this.borders, this.borderIndexes, borders);
+            truncateComponents(this.styles, this.indexes, styles);
+            if (this.formats.size > formats)
+                for (const [format, id] of this.formats)
+                    if (id >= formats + 164)
+                        this.formats.delete(format);
+            throw error;
+        }
     }
     /** @internal */
     checkDifferentials(styles) {
@@ -2446,7 +2507,7 @@ class StyleRegistry {
     }
 }
 const _exports = Object.freeze({ colorArgb: _m30.colorArgb, spreadsheetNamespace: spreadsheetNamespace, normalizeBorder: normalizeBorder, NumberFormats: NumberFormats, validateStylePatch: validateStylePatch, copyStylePatch: copyStylePatch, StyleRegistry: StyleRegistry });
-_modules.set("8d96d0024443ac9aeaea70e9324b53aacef098c2385d4e6a89a76d184e28556a", _exports);
+_modules.set("bac9e86e33dd48467fefc1427e1ea95e482cda23f874726b571fdd2f89e782bd", _exports);
 return _exports;
 })();
 
@@ -2714,7 +2775,7 @@ _modules.set("e92456dbf0c50db97c8b6cf9a09365489ca3a882b4d506ad4dd841805b1146d1",
 return _exports;
 })();
 
-const _m37 = _modules.get("aaf6808e1812a251687fd513480fe845b5677ffa493bccf519409807fe4d250c") ?? (() => {
+const _m37 = _modules.get("ebd31907db58e2f92d0699d26f0514c0e0e9eaa22c6dd6c2e6b109cb0c9a2955") ?? (() => {
 const { ChunkedTextSink } = _m3;
 
 const { escapeXml, xmlDeclaration } = _m25;
@@ -2823,11 +2884,11 @@ async function writeChartXml(chart, destination, policy, signal) {
     await text.close();
 }
 const _exports = Object.freeze({ chartNamespace: chartNamespace, chartContentType: chartContentType, chartAnchorXml: chartAnchorXml, writeChartXml: writeChartXml });
-_modules.set("aaf6808e1812a251687fd513480fe845b5677ffa493bccf519409807fe4d250c", _exports);
+_modules.set("ebd31907db58e2f92d0699d26f0514c0e0e9eaa22c6dd6c2e6b109cb0c9a2955", _exports);
 return _exports;
 })();
 
-const _m36 = _modules.get("d599dca57105b9cc787ba2498051ed0193cbdb1e5f23116e35bc77cd67a233f1") ?? (() => {
+const _m36 = _modules.get("0b20fd607dd758571a131224878c49e8c3371756abe0c80cde8fc59e099977e1") ?? (() => {
 const { cleanXml, escapeXml, escapeOoxmlAttribute, xmlDeclaration } = _m25;
 
 const { copyExportLink } = _m7;
@@ -2901,11 +2962,11 @@ function drawingXml(images, policy, charts = []) {
 }
 const drawingContentType = "application/vnd.openxmlformats-officedocument.drawing+xml";
 const _exports = Object.freeze({ copyDrawingAnchor: copyDrawingAnchor, cellPosition: cellPosition, copyHyperlink: copyHyperlink, copyImage: copyImage, hyperlinksXml: hyperlinksXml, drawingXml: drawingXml, drawingContentType: drawingContentType });
-_modules.set("d599dca57105b9cc787ba2498051ed0193cbdb1e5f23116e35bc77cd67a233f1", _exports);
+_modules.set("0b20fd607dd758571a131224878c49e8c3371756abe0c80cde8fc59e099977e1", _exports);
 return _exports;
 })();
 
-const _m39 = _modules.get("39155eb25a58694b2caf100529b6c13dbe91f583741807b46232a2a567e19ecb") ?? (() => {
+const _m39 = _modules.get("75bde28a8f02ad5406161b3b0cecfb5513af29a9cc4c9419436165645ae8e3c0") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { cellPosition } = _m36;
@@ -3006,7 +3067,7 @@ class MergeRegions {
         throw new RangeError("Merged ranges must stay within exported rows."); }
 }
 const _exports = Object.freeze({ MergeRegions: MergeRegions });
-_modules.set("39155eb25a58694b2caf100529b6c13dbe91f583741807b46232a2a567e19ecb", _exports);
+_modules.set("75bde28a8f02ad5406161b3b0cecfb5513af29a9cc4c9419436165645ae8e3c0", _exports);
 return _exports;
 })();
 
@@ -3047,7 +3108,7 @@ _modules.set("2a51a034ac74f5a0656731f46740bb80adee48101e7a4b51253d9399df11d238",
 return _exports;
 })();
 
-const _m38 = _modules.get("b732883d8635c0adf27cef2a3900f08374d02c9ce1b005d02af6853c8be627cc") ?? (() => {
+const _m38 = _modules.get("997d25ee2eda68f602460481a7a776d74f2d97f6f76584cd9141b0222408ba86") ?? (() => {
 const { ExportCell } = _m5;
 
 const { isDate } = _m6;
@@ -3244,7 +3305,7 @@ function printXml(options, policy) {
             (options.footer === undefined ? "" : '<oddFooter>' + escapeOoxmlAttribute("&C" + options.footer.replace(/&/g, "&&"), policy) + '</oddFooter>') + '</headerFooter>' : "");
 }
 const _exports = Object.freeze({ ComputedTotal: ComputedTotal, ReportLayout: ReportLayout, totalFormula: totalFormula, printXml: printXml });
-_modules.set("b732883d8635c0adf27cef2a3900f08374d02c9ce1b005d02af6853c8be627cc", _exports);
+_modules.set("997d25ee2eda68f602460481a7a776d74f2d97f6f76584cd9141b0222408ba86", _exports);
 return _exports;
 })();
 
@@ -3326,7 +3387,7 @@ _modules.set("55a9bd1fb59ea19bf98a03859769a119fdc71a44075e560937e7184720e53514",
 return _exports;
 })();
 
-const _m41 = _modules.get("a1b616256344317787b0b102f35d062009d6a2e9c873b9f106c99c095c92ace3") ?? (() => {
+const _m41 = _modules.get("03cd23b8e8d3f6442227e99887883712f5f27ff5105401c05ff32971f9eea9be") ?? (() => {
 const { cleanXml, escapeXml, escapeOoxmlAttribute } = _m25;
 
 const { cellPosition } = _m36;
@@ -3492,7 +3553,7 @@ class ConditionalFormats {
     }
 }
 const _exports = Object.freeze({ prepareConditionalFormats: prepareConditionalFormats, ConditionalFormats: ConditionalFormats });
-_modules.set("a1b616256344317787b0b102f35d062009d6a2e9c873b9f106c99c095c92ace3", _exports);
+_modules.set("03cd23b8e8d3f6442227e99887883712f5f27ff5105401c05ff32971f9eea9be", _exports);
 return _exports;
 })();
 
@@ -3600,7 +3661,7 @@ _modules.set("13fa96d976e4dec7343dd3a392829567f1fcb574324a98f5a5d3a61c9a0dc27d",
 return _exports;
 })();
 
-const _m35 = _modules.get("d5957683aa1945575924c89c63b427878e6e6e47ef5c229dc524b1879d146499") ?? (() => {
+const _m35 = _modules.get("8efe50314d904e1759775c96aed8962d7923d4c5fcaa84a767d90646b2d2e2b9") ?? (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m4;
 
 const { ChunkedTextSink, BlobByteSink } = _m3;
@@ -3644,6 +3705,7 @@ const { dataRowRanges, dataRowCount } = _m43;
 const { captureColumnOutlines, columnOutlineMap, validateOutlinePositions } = _m34;
 
 const maximumHyperlinks = 65530;
+const builtInColumnTypes = new Set(["string", "number", "boolean", "date"]);
 function checkHyperlinkCount(count) {
     if (count > maximumHyperlinks)
         throw new RangeError("Excel supports at most 65,530 hyperlinks per worksheet; split the sheet.");
@@ -3652,8 +3714,7 @@ function checkHyperlinkCount(count) {
 class Worksheet {
     book;
     table;
-    preserved;
-    chartData;
+    kind;
     validations;
     columns;
     project;
@@ -3692,11 +3753,10 @@ class Worksheet {
     conditional;
     completed = false;
     chartSources = [];
-    constructor(book, name, options, table, preserved = false, conditional = [], chartData = false, validations = { rules: [], count: 0, textCharacters: 0 }) {
+    constructor(book, name, options, table, kind = "report", conditional = [], validations = { rules: [], count: 0, textCharacters: 0 }) {
         this.book = book;
         this.table = table;
-        this.preserved = preserved;
-        this.chartData = chartData;
+        this.kind = kind;
         this.validations = validations;
         this.columns = copyColumns(options.columns ?? [], true).map(c => Object.freeze(c));
         const alternate = options.alternatingRowStyle;
@@ -3707,7 +3767,6 @@ class Worksheet {
             ...(options.footer ? { footer: { ...options.footer, ...(options.footer.values ? { values: options.footer.values.map(copyValue) } : {}), ...(options.footer.totals ? { totals: { ...options.footer.totals } } : {}), ...(options.footer.style ? { style: copyStylePatch(options.footer.style) } : {}) } } : {}),
             ...(alternate ? { alternatingRowStyle: copyStylePatch(alternate) } : {}) };
         this.layout = new ReportLayout(this.columns, this.options, book.settings.invalidCharacterPolicy, book.settings.limits?.maxMergedRanges ?? 10000, book.settings.limits?.maxBufferedCells ?? 100000);
-        this.titleStyle = options.title ? book.styles.compose(book.styles.compose(0, { font: { bold: true, size: 18 } }), this.options.title.style ?? {}) : 0;
         this.headerRows = this.layout.headerRows;
         for (const link of options.hyperlinks ?? []) {
             const copied = copyHyperlink(link, book.settings.invalidCharacterPolicy);
@@ -3715,28 +3774,41 @@ class Worksheet {
             this.linkedCells.add(copied.cell);
         }
         book.checkLinks(this.links.length);
-        this.declared = this.columns.map((column, i) => ({ column, letter: columnName(i + 1),
-            style: book.styles.forColumn(column), dateStyle: book.styles.forColumn(column, false, undefined, true),
-            headerStyle: this.headerRows ? options.headerStyle ?? book.styles.forColumn({ header: column.header,
-                ...((options.headerWrap ?? column.wrapText) === undefined ? {} : { wrapText: options.headerWrap ?? column.wrapText }),
-                ...(column.alignment === undefined ? {} : { alignment: column.alignment }) }, options.boldHeader !== false, options.headerFill, false, options.headerBorder) : 0
-        }));
-        // Register conditional styles only after worksheet construction can no longer reject its options.
-        this.conditional = new ConditionalFormats(conditional, book.styles);
-        book.retainLink(this.links.length);
         // Application getters may allocate an overflow sheet while metadata is captured.
         // Resolve the name only after those callbacks, before binding any row context.
         this.name = typeof name === "function" ? name() : name;
         this.project = createRowProjector(this.columns, { sheetName: this.name, firstDataRow: this.headerRows + 1 }, book.settings.signal, book.valueValidator);
+        const styles = book.styles, { title, footer, alternatingRowStyle, headerStyle, headerWrap, boldHeader, headerFill, headerBorder } = this.options;
+        const registered = styles.registerWorksheetStyles(() => {
+            const titleStyle = title ? styles.compose(styles.compose(0, { font: { bold: true, size: 18 } }), title.style ?? {}) : 0;
+            if (footer?.style)
+                styles.compose(0, footer.style);
+            if (alternatingRowStyle !== undefined)
+                styles.compose(0, alternatingRowStyle);
+            const declared = this.columns.map((column, i) => ({ column, letter: columnName(i + 1),
+                style: styles.forColumn(column), dateStyle: styles.forColumn(column, false, undefined, true),
+                headerStyle: this.headerRows ? headerStyle ?? styles.forColumn({ header: column.header,
+                    ...((headerWrap ?? column.wrapText) === undefined ? {} : { wrapText: headerWrap ?? column.wrapText }),
+                    ...(column.alignment === undefined ? {} : { alignment: column.alignment }) }, boldHeader !== false, headerFill, false, headerBorder) : 0
+            }));
+            // Differential registration preflights its entire batch and runs after all ordinary styles.
+            return { titleStyle, declared, conditional: new ConditionalFormats(conditional, styles) };
+        });
+        this.titleStyle = registered.titleStyle;
+        this.declared = registered.declared;
+        this.conditional = registered.conditional;
+        book.retainLink(this.links.length);
     }
     /** @internal */
-    static create(book, name, options, table, preserved = false, conditional, validations) { return new Worksheet(book, name, options, table, preserved, conditional, false, validations); }
+    static create(book, name, options, table, kind, conditional, validations) {
+        return new Worksheet(book, name, options, table, kind, conditional, validations);
+    }
     /** @internal Generated source cells use the normal worksheet serializer and budgets. */
     static createChartData(book, chart) {
-        return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, false, [], true);
+        return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, "chart-data");
     }
     /** @internal Validate before allocating native compressor resources or registering the sheet name. */
-    static validate(book, options) {
+    static validate(book, options, requireCustomWriters) {
         const columns = copyColumns(options.columns ?? [], true);
         const validations = prepareDataValidations(options.dataValidation, columns, book.availableDataValidations, book.availableValidationTextCharacters, book.settings.signal);
         book.checkConditionalFormats(options.conditionalFormats?.length ?? 0);
@@ -3744,12 +3816,6 @@ class Worksheet {
         book.styles.checkDifferentials(conditional.flatMap(rule => rule.style ? [rule.style] : []));
         const layout = new ReportLayout(columns, options, book.settings.invalidCharacterPolicy, book.settings.limits?.maxMergedRanges ?? 10000, book.settings.limits?.maxBufferedCells ?? 100000);
         book.checkMerges(layout.mergeCount);
-        if (options.title?.style)
-            validateStylePatch(options.title.style);
-        if (options.title)
-            book.styles.compose(book.styles.compose(0, { font: { bold: true, size: 18 } }), options.title.style ?? {});
-        if (options.footer?.style)
-            book.styles.compose(0, options.footer.style);
         if (options.hyperlinks !== undefined) {
             if (!Array.isArray(options.hyperlinks))
                 throw new TypeError("Hyperlinks must be an array.");
@@ -3775,8 +3841,6 @@ class Worksheet {
             throw new TypeError("headerWrap must be boolean.");
         if (options.headerStyle !== undefined)
             book.styles.validateStyle(options.headerStyle);
-        if (options.alternatingRowStyle !== undefined)
-            book.styles.compose(0, options.alternatingRowStyle);
         for (const callback of [options.rowStyle, options.cellStyle, options.rowOutline])
             if (callback !== undefined && typeof callback !== "function")
                 throw new TypeError("Row and style callbacks must be functions.");
@@ -3800,7 +3864,9 @@ class Worksheet {
         for (const c of columns) {
             if (c.width !== undefined && (!Number.isFinite(c.width) || c.width < 0 || c.width > 255))
                 throw new RangeError("Column width must be from 0 through 255 characters.");
-            if (c.type !== undefined && !["string", "number", "boolean", "date"].includes(c.type) && !book.writerFor(c.type))
+            if (c.type !== undefined && typeof c.type !== "string")
+                throw new TypeError("Column type must be a string.");
+            if (requireCustomWriters && c.type !== undefined && !builtInColumnTypes.has(c.type) && !book.writerFor(c.type))
                 throw new TypeError("Invalid column type: " + c.type);
             if (c.alignment !== undefined && !["left", "center", "right", "fill", "justify", "distributed"].includes(c.alignment))
                 throw new TypeError("Invalid horizontal alignment.");
@@ -3827,13 +3893,12 @@ class Worksheet {
         const suppliedStyle = formula?.style ?? (value instanceof Cell ? value.style : undefined);
         const covered = (this.completedRegions ?? this.layout.regions).covered(i + 1, row);
         const input = value instanceof Cell ? value.value : value, emptyCovered = covered && (input == null || input === "");
-        if (!header && !footer && col.column.type && !emptyCovered) {
-            const writer = this.book.writerFor(col.column.type);
-            if (writer) {
-                if (formula)
-                    throw new TypeError("An explicit FormulaCell cannot also pass through a custom cell value writer; return it from the writer instead.");
-                value = writer(value instanceof Cell ? value.value : value, { column: col.column, rowIndex: row - this.headerRows - 1, worksheetRow: row, columnIndex: i, sheetName: this.name });
-            }
+        const columnType = col.column.type;
+        const writer = !header && !footer && this.kind === "report" && columnType ? this.book.writerFor(columnType) : undefined;
+        if (writer && !emptyCovered) {
+            if (formula)
+                throw new TypeError("An explicit FormulaCell cannot also pass through a custom cell value writer; return it from the writer instead.");
+            value = writer(value instanceof Cell ? value.value : value, { column: col.column, rowIndex: row - this.headerRows - 1, worksheetRow: row, columnIndex: i, sheetName: this.name });
         }
         if (value instanceof FormulaCell) {
             formula = value;
@@ -3856,8 +3921,10 @@ class Worksheet {
             value = undefined; // An empty string in a covered typed column is an empty cell, not a type mismatch.
         }
         const type = isDate(value) ? "date" : typeof value;
-        if (!header && !footer && value != null && col.column.type && !this.book.writerFor(col.column.type) && col.column.type !== type)
-            throw new TypeError("Cell " + col.letter + row + " does not match column type " + col.column.type + ".");
+        // On resolved sheets, a custom type is metadata for an already projected scalar.
+        if (!header && !footer && value != null && columnType && !writer && columnType !== type &&
+            (this.kind !== "resolved-report" || builtInColumnTypes.has(columnType)))
+            throw new TypeError("Cell " + col.letter + row + " does not match column type " + columnType + ".");
         let style = explicitStyle === undefined ? header ? col.headerStyle : total?.operation === "count" ? 0 : type === "date" ? col.dateStyle : col.style : this.book.styles.validateStyle(explicitStyle);
         if (header && type === "date" && explicitStyle === undefined && this.options.headerStyle === undefined)
             style = this.book.styles.dateHeader(style, col.dateStyle);
@@ -3892,7 +3959,7 @@ class Worksheet {
                 ...(presentation.numberFormat === undefined ? {} : { numberFormat: presentation.numberFormat })
             });
         const originalCharacters = typeof value === "string" ? value.length : 0;
-        let reservedCharacters = this.preserved || header || footer ? originalCharacters : undefined;
+        let reservedCharacters = this.kind === "text-overflow" || header || footer ? originalCharacters : undefined;
         // Cleaning removes characters; ordinary strings cannot cross Excel's limit.
         if (type === "string" && originalCharacters > 32767 && cleanXml(value, this.book.settings.invalidCharacterPolicy).length > 32767) {
             const cell = col.letter + row;
@@ -4027,7 +4094,7 @@ class Worksheet {
     reserveLayout() {
         if (this.reservedLayout)
             return;
-        if (!this.preserved) {
+        if (this.kind !== "text-overflow") {
             let characters = 0;
             if (this.options.title)
                 characters += this.options.title.text.length;
@@ -4153,7 +4220,7 @@ class Worksheet {
             this.busy = false;
         }
     }
-    progress() { if (!this.preserved && !this.chartData)
+    progress() { if (this.kind !== "text-overflow" && !this.hidden)
         notifyProgress(this.book.settings.onProgress, { phase: "rows", rows: this.book.rowCount, sheetRows: this.reportRowCount, sheetName: this.name }); }
     get rowCount() { return this.count; }
     /** A finite formula reference to a completed data column, excluding report decorations.
@@ -4186,9 +4253,9 @@ class Worksheet {
     /** @internal Only the workbook may attach a preflighted, bounded source observer. */
     retainChartBinding(binding) { this.chartSources.push(binding); }
     /** @internal Preservation records are metadata, not report data rows. */
-    get reportRowCount() { return this.preserved || this.chartData ? 0 : dataRowCount(this, this.headerRows, this.count); }
+    get reportRowCount() { return this.kind === "text-overflow" || this.hidden ? 0 : dataRowCount(this, this.headerRows, this.count); }
     /** @internal Chart data is editable through Excel's Unhide worksheet command. */
-    get hidden() { return this.chartData; }
+    get hidden() { return this.kind === "chart-data"; }
     /** Capture a bounded native chart. Source cells and caches remain independent of later caller mutations. */
     addChart(chart) {
         this.book.assertOpen();
@@ -4386,11 +4453,11 @@ class Worksheet {
     async discard(error) { this.failed = true; this.error = error; this.pending = []; this.pendingCharacters = 0; this.prepared = undefined; this.buffer = undefined; this.nativeCharts.length = 0; this.chartSources.length = 0; this.output.discard(); await this.entry?.discard(error); }
 }
 const _exports = Object.freeze({ Worksheet: Worksheet });
-_modules.set("d5957683aa1945575924c89c63b427878e6e6e47ef5c229dc524b1879d146499", _exports);
+_modules.set("8efe50314d904e1759775c96aed8962d7923d4c5fcaa84a767d90646b2d2e2b9", _exports);
 return _exports;
 })();
 
-const _m45 = _modules.get("c84eae41cd3066f5463d88a1f467117b37dd9e9c9ccd8c0f8a106aa41631fea0") ?? (() => {
+const _m45 = _modules.get("a74e6adabd23d592bc1e756178230b4c781687afa7907cddcf228f8a571a8cf2") ?? (() => {
 const { escapeOoxmlAttribute, escapeXml, xmlDeclaration } = _m25;
 
 const { cellText, columnName } = _m32;
@@ -4433,7 +4500,7 @@ function tableXml(table, rowCount, policy, headerRow = 1, footer) {
         '" showColumnStripes="' + (options.bandedColumns ? 1 : 0) + '"/></table>';
 }
 const _exports = Object.freeze({ defineTable: defineTable, tableXml: tableXml });
-_modules.set("c84eae41cd3066f5463d88a1f467117b37dd9e9c9ccd8c0f8a106aa41631fea0", _exports);
+_modules.set("a74e6adabd23d592bc1e756178230b4c781687afa7907cddcf228f8a571a8cf2", _exports);
 return _exports;
 })();
 
@@ -4660,7 +4727,7 @@ _modules.set("35db01801a6b2e3e0c5acd7493e56f04b5b41b1d57afa8be28b8358378ad6494",
 return _exports;
 })();
 
-const _m48 = _modules.get("24f1417c3c320a8a41137c28f70b72091256c63010be0c88b684dce85f54950c") ?? (() => {
+const _m48 = _modules.get("1a1aa13274f085f67c5ec241a1405aeffd79e72b0c8d6d2c5866d24b7ce40d94") ?? (() => {
 const { checkAbort } = _m4;
 
 const { NotSupportedError, OfficeIMOError } = _m2;
@@ -4827,11 +4894,11 @@ function prepareChart(input, policy, availablePoints, availableText, signal, res
         points, textCharacters });
 }
 const _exports = Object.freeze({ prepareChart: prepareChart });
-_modules.set("24f1417c3c320a8a41137c28f70b72091256c63010be0c88b684dce85f54950c", _exports);
+_modules.set("1a1aa13274f085f67c5ec241a1405aeffd79e72b0c8d6d2c5866d24b7ce40d94", _exports);
 return _exports;
 })();
 
-const _m21 = _modules.get("a34a46ed9564c388d5f3ca087c70819f8aa897e469ca50f8547233c264a8e8af") ?? (() => {
+const _m21 = _modules.get("66edfd333bc286e945b8e85b26e62a910ec92442fea4367fe4f4f40cd312a0a4") ?? (() => {
 const { beginTask, checkAbort, pause, taskYieldDue } = _m4;
 
 const { OfficeIMOError } = _m2;
@@ -5148,11 +5215,17 @@ class Workbook {
     /** Total report data rows; excludes title/header/footer and preservation records. */
     get rowCount() { return this.sheets.reduce((sum, sheet) => sum + sheet.reportRowCount, 0); }
     addWorksheet(name, options = {}) {
+        return this.registerWorksheet(name, options, "report");
+    }
+    /** @internal Grouped details and summary cells already carry their final values. */
+    addResolvedWorksheet(name, options) {
+        return this.registerWorksheet(name, options, "resolved-report");
+    }
+    registerWorksheet(name, options, kind) {
         return this.registration(() => {
             this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
-            // Validation/serialization use erased column metadata; projection later receives T rows.
             const metadata = captureSheet(options, this.settings.invalidCharacterPolicy);
-            const prepared = Worksheet.validate(this, metadata);
+            const prepared = Worksheet.validate(this, metadata, kind === "report");
             let tableOptions = metadata.table;
             if (tableOptions && tableOptions.name === undefined) {
                 let suffix = this.tableCount + 1;
@@ -5164,9 +5237,11 @@ class Workbook {
             if (table && this.tableNames.has(table.name.toLowerCase()))
                 throw new TypeError("Duplicate Excel table name: " + table.name);
             sheetName(name, this.names, this.settings.invalidCharacterPolicy, false);
-            const sheet = Worksheet.create(this, () => sheetName(name, this.names, this.settings.invalidCharacterPolicy, false), metadata, table, false, prepared.conditional, prepared.validations);
-            this.assertOpen();
-            this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
+            const sheet = Worksheet.create(this, () => {
+                this.assertOpen();
+                this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
+                return sheetName(name, this.names, this.settings.invalidCharacterPolicy, false);
+            }, metadata, table, kind, prepared.conditional, prepared.validations);
             this.names.add(sheet.name.toLowerCase());
             this.mergedRanges += sheet.mergeCount;
             this.conditionalFormats += sheet.conditionalFormatCount;
@@ -5185,12 +5260,13 @@ class Workbook {
         const { uri, contentType, data, relationship } = part;
         const capturedRelationship = relationship && { id: relationship.id, type: relationship.type, source: relationship.source };
         this.assertOpen();
-        // Reserve now so collisions and invalid names fail at the call site.
-        this.package.addPart({ uri, contentType, data });
+        const definition = { uri, contentType, data };
         if (capturedRelationship) {
             const { source, id, type } = capturedRelationship;
-            this.package.addRelationship(source ?? "/xl/workbook.xml", { id, type, target: uri });
+            this.package.addRelatedPart(definition, source ?? "/xl/workbook.xml", { id, type });
         }
+        else
+            this.package.addPart(definition);
     }
     /** Complete the archive and return counts. Does not close or dispose a caller-owned sink. */
     finish() {
@@ -5256,7 +5332,7 @@ class Workbook {
                     }
                 }
                 if (this.overflow) {
-                    const sheet = Worksheet.create(this, this.overflow.sheetName, { columns: [{ header: "Sheet" }, { header: "Cell" }, { header: "Part" }, { header: "Text", width: 80, wrapText: true }, { header: "Parts" }], freezeHeader: true }, undefined, true);
+                    const sheet = Worksheet.create(this, this.overflow.sheetName, { columns: [{ header: "Sheet" }, { header: "Cell" }, { header: "Part" }, { header: "Text", width: 80, wrapText: true }, { header: "Parts" }], freezeHeader: true }, undefined, "text-overflow");
                     this.sheets.push(sheet);
                     await sheet.finish(this.overflow.values());
                     const prepared = sheet.takePrepared();
@@ -5320,7 +5396,7 @@ class Workbook {
     }
 }
 const _exports = Object.freeze({ Workbook: Workbook });
-_modules.set("a34a46ed9564c388d5f3ca087c70819f8aa897e469ca50f8547233c264a8e8af", _exports);
+_modules.set("66edfd333bc286e945b8e85b26e62a910ec92442fea4367fe4f4f40cd312a0a4", _exports);
 return _exports;
 })();
 
@@ -5377,7 +5453,7 @@ _modules.set("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2",
 return _exports;
 })();
 
-const _m50 = _modules.get("b9b1793c41e466048fe823422088a6fcc1fd8393c67293df3f0cd83a5d5ec7e1") ?? (() => {
+const _m50 = _modules.get("d8c28c08c715415eeb9435996d6830e5420bf0efb46aa7bad1d93ea732720c2a") ?? (() => {
 const { withDestination } = _m3;
 
 const { copyColumns } = _m11;
@@ -5432,11 +5508,11 @@ async function writeXlsxTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo });
-_modules.set("b9b1793c41e466048fe823422088a6fcc1fd8393c67293df3f0cd83a5d5ec7e1", _exports);
+_modules.set("d8c28c08c715415eeb9435996d6830e5420bf0efb46aa7bad1d93ea732720c2a", _exports);
 return _exports;
 })();
 
-const _m53 = _modules.get("ba0e1f29c8de5d46b966b7b097260529e42b80f662e92a7f9e8add22df747a50") ?? (() => {
+const _m53 = _modules.get("62098257593d030d260d1ed81147529e1b428e88812e5217f06d58fdc7ce17a4") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { captureFields } = _m10;
@@ -5525,11 +5601,11 @@ function prepareGroupedSheet(report, configuration, maxConditionalFormats = 1000
         ...(options.grandTotalStyle ? { grandTotalStyle: copyStylePatch(options.grandTotalStyle) } : {}) };
 }
 const _exports = Object.freeze({ groupedOptionFields: groupedOptionFields, prepareGroupedSheet: prepareGroupedSheet });
-_modules.set("ba0e1f29c8de5d46b966b7b097260529e42b80f662e92a7f9e8add22df747a50", _exports);
+_modules.set("62098257593d030d260d1ed81147529e1b428e88812e5217f06d58fdc7ce17a4", _exports);
 return _exports;
 })();
 
-const _m52 = _modules.get("d7cfa6a7b1be9758925a4ccb860a80a33eb0de2c88c80cc55e438213595f2b71") ?? (() => {
+const _m52 = _modules.get("ff5701aef9db4480e837c758ecc7738a260e65d108d9ffcbb421960be1bd4abc") ?? (() => {
 const { groupedReportOperation } = _m8;
 
 const { checkAbort, withAbort } = _m4;
@@ -5575,7 +5651,7 @@ async function append(book, report, options, operation, accepted) {
     const { name = "Data", ...sheetSettings } = sheetOptions ?? {};
     const columns = [{ ...labelColumn, type: "string" }, ...report.columns];
     const styles = { groupStart: groupStyle ?? { font: { bold: true } }, groupEnd: subtotalStyle ?? { font: { bold: true } }, complete: grandTotalStyle ?? { font: { bold: true } } };
-    const sheet = book.addWorksheet(name, { boldHeader: true, autoSize: { minWidth: 6, maxWidth: 54 }, ...sheetSettings, columns,
+    const sheet = book.addResolvedWorksheet(name, { boldHeader: true, autoSize: { minWidth: 6, maxWidth: 54 }, ...sheetSettings, columns,
         ...(conditionalFormats === undefined ? {} : { conditionalFormats }), ...(dataValidation === undefined ? {} : { dataValidation }),
         maxOutlineLevel: report.groupBy.length,
         rowStyle: () => current && current.kind !== "row" ? styles[current.kind] : undefined,
@@ -5702,14 +5778,14 @@ async function writeGroupedXlsxTo(report, destination, options) {
     return withDestination(destination, async (sink) => (await write(report, prepared, sink)).result);
 }
 const _exports = Object.freeze({ addGroupedXlsx: addGroupedXlsx, writeGroupedXlsx: writeGroupedXlsx, writeGroupedXlsxTo: writeGroupedXlsxTo });
-_modules.set("d7cfa6a7b1be9758925a4ccb860a80a33eb0de2c88c80cc55e438213595f2b71", _exports);
+_modules.set("ff5701aef9db4480e837c758ecc7738a260e65d108d9ffcbb421960be1bd4abc", _exports);
 return _exports;
 })();
 
-const _m20 = _modules.get("edf1bf5cb6d749de0e6823397df6610a6c1cc88768898c1b4d7083ee96ef6759") ?? (() => {
+const _m20 = _modules.get("965f16e24c76465f3f2193a56da065fc1e811fb91fe61bb467a21559c5fc2ef1") ?? (() => {
 
 const _exports = Object.freeze({ Workbook: _m21.Workbook, writeXlsx: _m50.writeXlsx, writeXlsxTo: _m50.writeXlsxTo, writeGroupedXlsx: _m52.writeGroupedXlsx, writeGroupedXlsxTo: _m52.writeGroupedXlsxTo, addGroupedXlsx: _m52.addGroupedXlsx, createGroupedReport: _m8.createGroupedReport, Worksheet: _m35.Worksheet, Cell: _m32.Cell, FormulaCell: _m33.FormulaCell, StyleRegistry: _m29.StyleRegistry, NumberFormats: _m29.NumberFormats, saveBlob: _m1.saveBlob, ExportCell: _m5.ExportCell });
-_modules.set("edf1bf5cb6d749de0e6823397df6610a6c1cc88768898c1b4d7083ee96ef6759", _exports);
+_modules.set("965f16e24c76465f3f2193a56da065fc1e811fb91fe61bb467a21559c5fc2ef1", _exports);
 return _exports;
 })();
 
@@ -8115,27 +8191,50 @@ _modules.set("abbfad7ffb3c318822659c9fbde9126630ce2c137dc2e2b88402148424255e2d",
 return _exports;
 })();
 
-const _m73 = _modules.get("04b189837f06067364240b6731efdf86d61d81fd0848fac3666f25c5f27817b8") ?? (() => {
+const _m73 = _modules.get("41719c63a3416bc6e006e49f6e81f6917a80fa4f3c275a6f271dc5b54030d82d") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { wrapPdfText } = _m71;
 
-/** Plan without opening a source. Exact column widths never shrink in band mode. */
-function planTableBands(widths, settings) {
-    const policy = settings.options.wideTable;
-    if (typeof policy !== "object")
+/** Plan before reading rows. Projected summaries prefer repeating their leading label and can fall back to detail widths. */
+function planTableBands(widths, settings, projectedDetailWidths) {
+    if (typeof settings.options.wideTable !== "object")
         return undefined;
-    const available = settings.page.width - settings.margins.left - settings.margins.right, repeats = settings.repeatedColumns;
+    const { page, margins, limits } = settings, available = page.width - margins.left - margins.right;
+    const requested = settings.repeatedColumns;
+    let repeatedColumns = projectedDetailWidths && requested[0] !== 0 ? [0, ...requested] : requested;
+    let groups = partitionBandColumns(widths, repeatedColumns, available, limits.maxTableBands);
+    if (!Array.isArray(groups) && repeatedColumns !== requested) {
+        repeatedColumns = requested;
+        groups = partitionBandColumns(widths, repeatedColumns, available, limits.maxTableBands);
+    }
+    if (!Array.isArray(groups) && projectedDetailWidths && settings.options.columnWidths === undefined) {
+        widths = projectedDetailWidths;
+        groups = partitionBandColumns(widths, repeatedColumns, available, limits.maxTableBands);
+    }
+    if (!Array.isArray(groups))
+        throw groups;
+    if (limits.maxTableWindowRows < 1)
+        throw new OfficeIMOError("RESOURCE_LIMIT", "maxTableWindowRows must allow at least one row fragment.");
+    const bands = Object.freeze(groups.map(columns => {
+        let x = margins.left;
+        const lefts = columns.map(index => { const left = x; x += widths[index]; return left; });
+        return Object.freeze({ columns: Object.freeze(columns), lefts: Object.freeze(lefts) });
+    }));
+    return { widths, repeatedColumns, bands };
+}
+/** The same width and band-count checks decide whether a preferred or required layout fits. */
+function partitionBandColumns(widths, repeats, available, maxBands) {
     const repeated = new Set(repeats), rest = widths.map((_, index) => index).filter(index => !repeated.has(index));
     const prefix = repeats.reduce((sum, index) => sum + widths[index], 0);
     if (prefix > available + .001)
-        throw new RangeError("Repeated PDF columns exceed the printable width.");
+        return new RangeError("Repeated PDF columns exceed the printable width.");
     const groups = [];
     let current = [...repeats], used = prefix;
     for (const index of rest) {
         const width = widths[index];
         if (prefix + width > available + .001)
-            throw new RangeError("A PDF column and its repeated identifiers cannot fit a band.");
+            return new RangeError("A PDF column and its repeated identifiers cannot fit a band.");
         if (used + width > available + .001) {
             groups.push(current);
             current = [...repeats];
@@ -8146,15 +8245,9 @@ function planTableBands(widths, settings) {
     }
     if (current.length)
         groups.push(current);
-    if (groups.length > settings.limits.maxTableBands)
-        throw new OfficeIMOError("RESOURCE_LIMIT", "maxTableBands exceeded.");
-    if (settings.limits.maxTableWindowRows < 1)
-        throw new OfficeIMOError("RESOURCE_LIMIT", "maxTableWindowRows must allow at least one row fragment.");
-    return Object.freeze(groups.map(columns => {
-        let x = settings.margins.left;
-        const lefts = columns.map(index => { const left = x; x += widths[index]; return left; });
-        return Object.freeze({ columns: Object.freeze(columns), lefts: Object.freeze(lefts) });
-    }));
+    if (groups.length > maxBands)
+        return new OfficeIMOError("RESOURCE_LIMIT", "maxTableBands exceeded.");
+    return groups;
 }
 /** A span crossing a band boundary repeats its captured text at each visible intersection.
  * Runs/formatters are never recaptured, and vertical spans retain their original row ownership. */
@@ -8210,11 +8303,11 @@ function alignBandBlocks(bands, settings) {
         cells: row.cells.map(cell => ({ ...cell, height: heights.slice(index, index + (cell.rowSpan ?? 1)).reduce((sum, value) => sum + value, 0) })) })));
 }
 const _exports = Object.freeze({ planTableBands: planTableBands, projectBandRows: projectBandRows, alignBandBlocks: alignBandBlocks });
-_modules.set("04b189837f06067364240b6731efdf86d61d81fd0848fac3666f25c5f27817b8", _exports);
+_modules.set("41719c63a3416bc6e006e49f6e81f6917a80fa4f3c275a6f271dc5b54030d82d", _exports);
 return _exports;
 })();
 
-const _m69 = _modules.get("6fd77694f46f8c87510a82e8a58a3c424099d6172bfb1942f92d048b39169945") ?? (() => {
+const _m69 = _modules.get("c910a4e503e89e5bdbd614f72a4202b94abbb4ec40e57d943a2864621df9cb88") ?? (() => {
 const { ExportCell } = _m5;
 
 const { copyExportLink } = _m7;
@@ -8244,11 +8337,10 @@ class PdfTableLayout {
     structuredBandRows = new WeakMap();
     /** Plain/alternate ordinary-data defaults, validated only when a column first needs them. */
     dataPresentations = [];
-    constructor(settings, fonts) {
+    constructor(settings, fonts, projectedDetailWidths) {
         this.settings = settings;
         this.fonts = fonts;
         const { options, padding, fontSize, page, margins } = settings, columns = options.columns, available = page.width - margins.left - margins.right;
-        this.repeatedColumns = new Set(settings.repeatedColumns);
         let digit;
         if (options.columnWidths && options.columnWidths.length !== columns.length)
             throw new RangeError("columnWidths must declare one point width per column.");
@@ -8258,8 +8350,10 @@ class PdfTableLayout {
         const sum = widths.reduce((n, w) => n + w, 0);
         if (sum > available + .001 && options.wideTable === "reject")
             throw new RangeError("Table widths exceed the printable page width.");
-        this.bands = planTableBands(widths, settings);
-        this.widths = !this.bands && sum > available ? widths.map(w => w * available / sum) : widths;
+        const bands = planTableBands(widths, settings, projectedDetailWidths);
+        this.bands = bands?.bands;
+        this.repeatedColumns = new Set(bands?.repeatedColumns ?? settings.repeatedColumns);
+        this.widths = bands?.widths ?? (sum > available ? widths.map(w => w * available / sum) : widths);
         let left = margins.left;
         this.lefts = this.widths.map(width => { const position = left; left += width; return position; });
         if (this.widths.some(w => w <= padding * 2))
@@ -8445,7 +8539,7 @@ class PdfTableLayout {
     }
 }
 const _exports = Object.freeze({ PdfTableLayout: PdfTableLayout });
-_modules.set("6fd77694f46f8c87510a82e8a58a3c424099d6172bfb1942f92d048b39169945", _exports);
+_modules.set("c910a4e503e89e5bdbd614f72a4202b94abbb4ec40e57d943a2864621df9cb88", _exports);
 return _exports;
 })();
 
@@ -8820,7 +8914,7 @@ _modules.set("8fc594bfca7312071f0f128ad25fb929d023d176323e66e389cddd27032a4d15",
 return _exports;
 })();
 
-const _m74 = _modules.get("c16c0303d9d4be12ab9e0bab7cfdac73b252ed233c9689e3e0141cc8115aa941") ?? (() => {
+const _m74 = _modules.get("3c41c4dac034761dd1dde00f89e65aa63e8de4527a999c11be179cc79d1e14d0") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
@@ -9106,7 +9200,7 @@ class PdfPages {
             await this.paragraphs([continuation], headerHeight + lineHeight + this.settings.padding * 2, true, { artifact: true, ...(this.tableCaptionOwner === undefined ? {} : { annotationParent: this.tableCaptionOwner }) });
         }
         this.continuationTop = page.height - margins.top - headerHeight - (continuation?.height ?? 0);
-        if (this.y - headerHeight - lineHeight - this.settings.padding * 2 < margins.bottom)
+        if ((headerHeight > 0 || continuation?.lines.length) && this.y - headerHeight - lineHeight - this.settings.padding * 2 < margins.bottom)
             throw new RangeError("PDF title and repeated headings leave no room for a data line.");
         if (tableHeadings && this.layout && this.structure && this.tableElement === undefined) {
             this.tableElement = this.structure.element("Table", this.groupParent);
@@ -9205,7 +9299,7 @@ class PdfPages {
         let first = 0;
         while (first < row.lines) {
             let lines = Math.min(row.lines - first, Math.floor((this.y - margins.bottom - padding * 2 + .001) / row.lineHeight));
-            if (lines <= 0) {
+            if (lines <= 0 && row.lineHeight + padding * 2 <= full + .001) {
                 await this.finishPage();
                 await this.start();
                 lines = Math.min(row.lines - first, Math.floor((this.y - margins.bottom - padding * 2 + .001) / row.lineHeight));
@@ -9573,7 +9667,7 @@ class PdfPages {
     }
 }
 const _exports = Object.freeze({ PdfPages: PdfPages });
-_modules.set("c16c0303d9d4be12ab9e0bab7cfdac73b252ed233c9689e3e0141cc8115aa941", _exports);
+_modules.set("3c41c4dac034761dd1dde00f89e65aa63e8de4527a999c11be179cc79d1e14d0", _exports);
 return _exports;
 })();
 
@@ -10016,7 +10110,7 @@ _modules.set("52c78ca6833cee7e5a96b657e2c00172d550176daf2c95e742692f8416977bea",
 return _exports;
 })();
 
-const _m59 = _modules.get("3de6cb5a744388b84e9e2295a2e580e70ab993d44bbb4c94da5f98daba11c350") ?? (() => {
+const _m59 = _modules.get("38d7f62710ee6bae13abfe3326ae79f0f24ad50b5373182f4130994b94ba7cb6") ?? (() => {
 const { PdfObjects, unicodeHex } = _m60;
 
 const { PdfFontResources } = _m62;
@@ -10080,11 +10174,11 @@ class PdfWriteSession {
     }
 }
 const _exports = Object.freeze({ PdfWriteSession: PdfWriteSession });
-_modules.set("3de6cb5a744388b84e9e2295a2e580e70ab993d44bbb4c94da5f98daba11c350", _exports);
+_modules.set("38d7f62710ee6bae13abfe3326ae79f0f24ad50b5373182f4130994b94ba7cb6", _exports);
 return _exports;
 })();
 
-const _m55 = _modules.get("01ffda1779a340d72e953fd6e02429f341c89fcab28eb0fce4dc8beb65a5fd43") ?? (() => {
+const _m55 = _modules.get("1b24260ae768383ea79c12d0961a80e3486c30a6f7774841db15da1d59191485") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { beginTask, checkAbort, consumeRows, pause, taskYieldDue } = _m4;
@@ -10149,7 +10243,7 @@ async function writePdfTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writePdf: writePdf, writePdfTo: writePdfTo });
-_modules.set("01ffda1779a340d72e953fd6e02429f341c89fcab28eb0fce4dc8beb65a5fd43", _exports);
+_modules.set("1b24260ae768383ea79c12d0961a80e3486c30a6f7774841db15da1d59191485", _exports);
 return _exports;
 })();
 
@@ -11167,7 +11261,7 @@ _modules.set("964206f2e7c45a34e414d4d690243bf90eb4cf99793e13d1cda834de3d386773",
 return _exports;
 })();
 
-const _m92 = _modules.get("f254a333f483757dc21be9d40dbd3ca51013d32a3c646b564270e3902226a590") ?? (() => {
+const _m92 = _modules.get("9d6f9b52dd11c6ac62cd23114e3bc01df6c14a53e298ce841111213a4915af54") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { captureFields } = _m10;
@@ -11176,6 +11270,8 @@ const { captureWideTable } = _m56;
 
 const { presentation } = _m58;
 
+/** @internal Only the internal static-PDF adapter route supplies a verified totals resolver. */
+const verifiedGroupedPdfTotals = Symbol("verifiedGroupedPdfTotals");
 /** @internal Capture schemas shared by the block factory and standalone convenience writers. */
 const groupedPdfLabelFields = ["labelColumn", "subtotalLabel", "grandTotalLabel", "includeGrandTotal", "continuationLabel", "groupHeadingLevel"];
 /** @internal A grouped table may override presentation but not its document's resource/lifetime policy. */
@@ -11212,19 +11308,19 @@ function captureGroupedPdfTableOptions(configuration) {
         ...(captured.headerPresentation === undefined ? {} : { headerPresentation: presentation(captured.headerPresentation) }),
         ...(captured.footerPresentation === undefined ? {} : { footerPresentation: presentation(captured.footerPresentation) }) });
 }
-const _exports = Object.freeze({ groupedPdfLabelFields: groupedPdfLabelFields, groupedPdfTableFields: groupedPdfTableFields, pdfGroupedTable: pdfGroupedTable, captureGroupedPdfTableOptions: captureGroupedPdfTableOptions });
-_modules.set("f254a333f483757dc21be9d40dbd3ca51013d32a3c646b564270e3902226a590", _exports);
+const _exports = Object.freeze({ verifiedGroupedPdfTotals: verifiedGroupedPdfTotals, groupedPdfLabelFields: groupedPdfLabelFields, groupedPdfTableFields: groupedPdfTableFields, pdfGroupedTable: pdfGroupedTable, captureGroupedPdfTableOptions: captureGroupedPdfTableOptions });
+_modules.set("9d6f9b52dd11c6ac62cd23114e3bc01df6c14a53e298ce841111213a4915af54", _exports);
 return _exports;
 })();
 
-const _m91 = _modules.get("a3ebee86ff33369e9ebc8b994d71bad32497a55433a313c426676277cb660d2f") ?? (() => {
+const _m91 = _modules.get("1254d1f479fa34d3ee406d020f41fbd6bf4237fa285d0ec57a72691734f50e8c") ?? (() => {
 const { assertGroupedReportSource, groupedReportOperation } = _m8;
 
 const { consumeRows } = _m4;
 
 const { ExportCell } = _m5;
 
-const { captureGroupedPdfTableOptions } = _m92;
+const { captureGroupedPdfTableOptions, verifiedGroupedPdfTotals } = _m92;
 
 const { settings } = _m56;
 
@@ -11237,8 +11333,14 @@ const { synchronousText } = _m70;
 /** @internal Render one analytical source in the existing document session. Retain one detail row and
  * at most four closing subtotals. All captions, rows, pages, bytes and fonts use the document owners. */
 async function renderGroupedPdfTable(block, context) {
-    const { report } = block, { pages, fonts, prepared, controller } = context;
+    const { report, [verifiedGroupedPdfTotals]: resolveTotals } = block, { pages, fonts, prepared, controller } = context;
     assertGroupedReportSource(report);
+    const resolveSummary = (event) => {
+        if (resolveTotals === undefined)
+            return event;
+        const summary = { ...event, totals: Object.freeze([...resolveTotals(event)]) };
+        return Object.freeze(summary);
+    };
     const semantic = prepared.options.tagged !== undefined;
     const captured = captureGroupedPdfTableOptions(block.options);
     const { labelColumn, subtotalLabel, grandTotalLabel, includeGrandTotal = true, continuationLabel, groupHeadingLevel = 2, ...input } = captured;
@@ -11286,16 +11388,18 @@ async function renderGroupedPdfTable(block, context) {
                 const columnIndex = positions[position.columnIndex];
                 return { ...position, columnIndex, column: columns[columnIndex] };
             };
-            const repeatColumns = positions.flatMap((position, index) => position === 0 || table.repeatedColumns.includes(position) ? [index] : []);
             const wideTable = table.options.wideTable;
+            const repeatColumns = positions.flatMap((position, index) => table.repeatedColumns.includes(position) ? [index] : []);
+            const sourceWidths = table.options.columnWidths;
             const projectedSettings = { ...sharedTable,
                 repeatedColumns: Object.freeze(repeatColumns), options: { ...table.options, columns: projected,
-                    ...(table.options.columnWidths === undefined ? {} : { columnWidths: positions.map(position => table.options.columnWidths[position]) }),
+                    ...(sourceWidths === undefined ? {} : { columnWidths: positions.map(position => sourceWidths[position]) }),
                     ...(typeof wideTable !== "object" ? {} : { wideTable: { ...wideTable, repeatColumns } }),
                     ...(table.options.formatValue === undefined ? {} : { formatValue: (value, position) => table.options.formatValue(value, originalPosition(position)) }),
                     ...(table.options.formatRuns === undefined ? {} : { formatRuns: (value, position) => table.options.formatRuns(value, originalPosition(position)) })
                 } };
-            const projectedLayout = new PdfTableLayout(projectedSettings, fonts);
+            const detailWidths = typeof wideTable === "object" ? positions.map(position => layout.widths[position]) : undefined;
+            const projectedLayout = new PdfTableLayout(projectedSettings, fonts, detailWidths);
             summaryLayouts.set(grand, projectedLayout);
             return projectedLayout;
         };
@@ -11450,8 +11554,8 @@ async function renderGroupedPdfTable(block, context) {
                 case "groupEnd": {
                     rowIndex = -1;
                     context.acceptRow(false);
-                    const separate = semantic && event.level !== report.groupBy.length - 1;
-                    const values = summaryValues(synchronousText(subtotalLabel(event), "subtotalLabel"), event.totals, separate ? aggregatePositions : undefined);
+                    const separate = semantic && event.level !== report.groupBy.length - 1, summary = resolveSummary(event);
+                    const values = summaryValues(synchronousText(subtotalLabel(summary), "subtotalLabel"), summary.totals, separate ? aggregatePositions : undefined);
                     const row = separate ? undefined : await layout.data(values, 0, true);
                     if (semantic)
                         await semanticSubtotal(row, event.level, values);
@@ -11460,7 +11564,7 @@ async function renderGroupedPdfTable(block, context) {
                     break;
                 }
                 case "complete":
-                    await complete(event);
+                    await complete(resolveSummary(event));
                     break;
             }
         });
@@ -11471,11 +11575,11 @@ async function renderGroupedPdfTable(block, context) {
     }
 }
 const _exports = Object.freeze({ renderGroupedPdfTable: renderGroupedPdfTable });
-_modules.set("a3ebee86ff33369e9ebc8b994d71bad32497a55433a313c426676277cb660d2f", _exports);
+_modules.set("1254d1f479fa34d3ee406d020f41fbd6bf4237fa285d0ec57a72691734f50e8c", _exports);
 return _exports;
 })();
 
-const _m84 = _modules.get("e7fe5a5c6b675c6217db5f5a72d8883609e8417ee3c6f3c2184d375463f93231") ?? (() => {
+const _m84 = _modules.get("c3eaf969b2b7d32c3a27bbba6d65ff82884667b59933b4c17ef370670c723c90") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { OfficeIMOError } = _m2;
@@ -11767,11 +11871,11 @@ function captureTableOptions(options) {
     return { ...captured, ...(captured.wideTable === undefined ? {} : { wideTable: captureWideTable(captured.wideTable) }) };
 }
 const _exports = Object.freeze({ pdfTable: pdfTable, writePdfDocument: writePdfDocument, writePdfDocumentTo: writePdfDocumentTo });
-_modules.set("e7fe5a5c6b675c6217db5f5a72d8883609e8417ee3c6f3c2184d375463f93231", _exports);
+_modules.set("c3eaf969b2b7d32c3a27bbba6d65ff82884667b59933b4c17ef370670c723c90", _exports);
 return _exports;
 })();
 
-const _m83 = _modules.get("37e4a768d57818c4335fd3d61b9b7aae633cde303e7634579655a6a3de4a86ce") ?? (() => {
+const _m83 = _modules.get("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { BlobByteSink } = _m3;
@@ -11782,7 +11886,7 @@ const { pdfOptionFields } = _m56;
 
 const { captureFields } = _m10;
 
-const { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields } = _m92;
+const { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields, verifiedGroupedPdfTotals } = _m92;
 
 
 
@@ -11803,6 +11907,10 @@ async function writeGroupedPdf(report, configuration) {
  * Tagged output uses nested group sections and separately headed summary tables. Untagged oversized
  * detail/subtotal bundles use ordinary row pagination. */
 async function writeGroupedPdfTo(report, destination, configuration) {
+    return writeGroupedPdfToWithVerifiedTotals(report, destination, configuration);
+}
+/** @internal Render a verified host capture's static aggregates through the same grouped writer. */
+async function writeGroupedPdfToWithVerifiedTotals(report, destination, configuration, resolveTotals) {
     assertGroupedReportSource(report);
     if (!configuration || typeof configuration !== "object")
         throw new TypeError("Grouped PDF options are required.");
@@ -11814,10 +11922,12 @@ async function writeGroupedPdfTo(report, destination, configuration) {
     delete documentOptions.columns;
     delete documentOptions.headerRows;
     delete documentOptions.footer;
-    return writePdfDocumentTo([pdfGroupedTable(report, tableOptions)], destination, documentOptions);
+    const table = pdfGroupedTable(report, tableOptions);
+    const block = resolveTotals === undefined ? table : Object.freeze({ ...table, [verifiedGroupedPdfTotals]: resolveTotals });
+    return writePdfDocumentTo([block], destination, documentOptions);
 }
-const _exports = Object.freeze({ pdfGroupedTable: _m92.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo });
-_modules.set("37e4a768d57818c4335fd3d61b9b7aae633cde303e7634579655a6a3de4a86ce", _exports);
+const _exports = Object.freeze({ pdfGroupedTable: _m92.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo, writeGroupedPdfToWithVerifiedTotals: writeGroupedPdfToWithVerifiedTotals });
+_modules.set("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422", _exports);
 return _exports;
 })();
 
@@ -11861,10 +11971,10 @@ _modules.set("3d777096288d1be55a05a80bc015d4674212e587703f25a7e7cf99a8065feb86",
 return _exports;
 })();
 
-const _m54 = _modules.get("344fd55ffe1a37b32a8eb6a2bdaa14dff90e0fee0f37282457f9e4c3b7bce1ca") ?? (() => {
+const _m54 = _modules.get("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038") ?? (() => {
 
 const _exports = Object.freeze({ writePdf: _m55.writePdf, writePdfTo: _m55.writePdfTo, writeGroupedPdf: _m83.writeGroupedPdf, writeGroupedPdfTo: _m83.writeGroupedPdfTo, pdfGroupedTable: _m83.pdfGroupedTable, createGroupedReport: _m8.createGroupedReport, writePdfDocument: _m84.writePdfDocument, writePdfDocumentTo: _m84.writePdfDocumentTo, pdfTable: _m84.pdfTable, PdfFont: _m63.PdfFont, preflightPdfText: _m93.preflightPdfText, ExportCell: _m5.ExportCell, saveBlob: _m1.saveBlob });
-_modules.set("344fd55ffe1a37b32a8eb6a2bdaa14dff90e0fee0f37282457f9e4c3b7bce1ca", _exports);
+_modules.set("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038", _exports);
 return _exports;
 })();
 
@@ -11975,7 +12085,7 @@ _modules.set("0e5ede7759618ed3ec827d34fbd62b205f3a5241650504807c24e5323a2496a5",
 return _exports;
 })();
 
-const _m96 = _modules.get("8edb7b3b19d6555ea24a92d771d532dc0448ad18101fdf663217b4c518b5a31b") ?? (() => {
+const _m96 = _modules.get("55dd9ece14ca492d568748c580617983e8314de8fc087c14e5ad2a5b42172ca9") ?? (() => {
 const { checkAbort, pause, rowsFromBatches, taskYieldDue } = _m4;
 
 const { ExportBudget } = _m9;
@@ -12020,12 +12130,204 @@ function customizedStructure(structure, before, after, kind) {
         return { ...cell, title: after[index] };
     }));
 }
-/** A customizeData reorder is visible as a permutation of distinct leaf labels; map each output column to its source. */
+/** Distinct leaf labels can move around duplicate columns that keep their original slots. */
 function reorderedSources(before, after) {
-    if (!before || before.length !== after.length || new Set(before).size !== before.length)
+    if (!before || before.length !== after.length)
         return undefined;
-    const sources = after.map(label => before.indexOf(label));
+    const indexes = new Map();
+    for (const [index, label] of before.entries())
+        indexes.set(label, indexes.has(label) ? -1 : index);
+    const sources = after.map((label, index) => {
+        const source = indexes.get(label);
+        return source === -1 && Object.is(before[index], label) ? index : source ?? -1;
+    });
     return sources.every(source => source >= 0) && new Set(sources).size === sources.length && sources.some((source, index) => source !== index) ? sources : undefined;
+}
+/** Match copied rows independently of output order before interpreting values under duplicate headings. */
+function duplicateRows(body, groups, distinct, signal) {
+    const originalCount = body.length;
+    const duplicates = groups.flat(), tokens = new Map();
+    const retained = new WeakMap(), originals = [];
+    const rowContents = new Map();
+    const token = (value) => {
+        const existing = tokens.get(value);
+        if (existing !== undefined)
+            return existing;
+        const next = tokens.size;
+        tokens.set(value, next);
+        return next;
+    };
+    const signatures = (row, positions) => {
+        const anchor = distinct.map(source => token(row[positions?.[source] ?? source])).join(",");
+        const values = [], ordered = [], unordered = [];
+        for (const group of groups) {
+            const members = group.map(column => { const value = row[column]; values.push(value); return token(value); });
+            ordered.push(members.join(","));
+            unordered.push(members.sort((a, b) => a - b).join(","));
+        }
+        return { values, order: ordered.join("|"), content: anchor + "|" + unordered.join("|") };
+    };
+    for (const [index, row] of body.entries()) {
+        checkAbort(signal);
+        if (!Array.isArray(row))
+            continue;
+        const source = signatures(row), entry = { index, values: source.values, order: source.order };
+        retained.set(row, entry);
+        originals[index] = entry;
+        const group = rowContents.get(source.content);
+        if (group) {
+            group.rows.push(entry);
+            if (group.order !== entry.order)
+                group.order = null;
+        }
+        else
+            rowContents.set(source.content, { rows: [entry], order: entry.order });
+    }
+    return (after, order, headingsChanged, isPermutation, ambiguous) => {
+        const positions = order && new Array(order.length);
+        if (positions)
+            order.forEach((source, output) => { positions[source] = output; });
+        const reserved = new Set(), counts = new Map();
+        let retainsOriginalPrefix = true;
+        const copied = after.map((row, index) => {
+            checkAbort(signal);
+            const original = Array.isArray(row) ? retained.get(row) : undefined;
+            if (index < originalCount && (!original || reserved.has(original.index)))
+                retainsOriginalPrefix = false;
+            if (!Array.isArray(row))
+                return undefined;
+            if (original) {
+                reserved.add(original.index);
+                return undefined;
+            }
+            const current = signatures(row, positions);
+            counts.set(current.content, (counts.get(current.content) ?? 0) + 1);
+            return current;
+        });
+        // Distinct fields are editable, so only a full content group can provide copied row evidence.
+        // Retained references reserve their sources before copies are considered. If several eligible
+        // rows share the content but disagree on duplicate order, an exact positional match proves nothing.
+        const matches = new Map();
+        for (const [content, count] of counts) {
+            checkAbort(signal);
+            const group = rowContents.get(content);
+            const eligible = group?.rows.filter(source => !reserved.has(source.index)) ?? [];
+            const source = eligible[0];
+            if (!source)
+                continue;
+            if (group?.order === null && eligible.some(candidate => candidate.order !== source.order))
+                ambiguous();
+            if (count <= eligible.length)
+                matches.set(content, { source, indexes: new Set(eligible.map(candidate => candidate.index)) });
+        }
+        const sameSize = after.length === originalCount;
+        const canAppend = !headingsChanged && after.length > originalCount && retainsOriginalPrefix;
+        const samePositions = !headingsChanged && sameSize && after.every((row, index) => {
+            if (!Array.isArray(row))
+                return true;
+            const original = retained.get(row), copy = copied[index];
+            return original ? original.index === index : !copy || (matches.get(copy.content)?.indexes.has(index) ?? true);
+        });
+        for (const [index, row] of after.entries()) {
+            checkAbort(signal);
+            if (!Array.isArray(row))
+                continue;
+            const copy = copied[index], original = retained.get(row) ?? (copy && matches.get(copy.content)?.source) ??
+                (samePositions && !reserved.has(index) ? originals[index] : undefined);
+            if (original) {
+                const values = copy?.values ?? duplicates.map(column => row[column]);
+                if (values.some((value, position) => !Object.is(value, original.values[position])) &&
+                    isPermutation(original.values, values))
+                    ambiguous();
+            }
+            else if (copy) {
+                // A surplus copy needs a known common order. New positional rows are safe only after
+                // every original row is present by reference under the unchanged headings.
+                const group = rowContents.get(copy.content);
+                const verified = group ? group.order === copy.order : canAppend && index >= originalCount;
+                if (!verified || (headingsChanged && order === undefined))
+                    ambiguous();
+            }
+        }
+    };
+}
+/** Equal headings cannot identify a permutation. Detect observable moves while allowing ordinary positional edits. */
+function customizeWithSourceColumns(input, header, customize, metadata, signal) {
+    const positions = new Map();
+    for (const [index, label] of header.entries()) {
+        const group = positions.get(label);
+        if (group)
+            group.push(index);
+        else
+            positions.set(label, [index]);
+    }
+    const groups = [...positions.values()].filter(group => group.length > 1), duplicates = groups.flat();
+    if (!duplicates.length) {
+        customize(input);
+        return;
+    }
+    const ambiguous = () => {
+        throw new TypeError("customizeData cannot verify the order of duplicate headings; use unique headings or reorder the table's columns.");
+    };
+    const values = (name) => {
+        const source = member(input, name);
+        if (!Array.isArray(source))
+            return [];
+        if (name === "footer")
+            return [duplicates.map(index => source[index])];
+        return source.map(row => duplicates.map(index => {
+            const cell = Array.isArray(row) ? row[index] : undefined;
+            return cell == null ? null : JSON.stringify([member(cell, "colspan"), member(cell, "rowspan"), text(member(cell, "title"))]);
+        }));
+    };
+    const reordered = (before, after) => {
+        if (!after)
+            return false;
+        if (isReordered(before, after))
+            return true;
+        if (groups.length === 1)
+            return false;
+        // Detect a permutation in one set of equal headings even if another set was edited.
+        let start = 0;
+        for (const group of groups) {
+            const end = start + group.length;
+            if (isReordered(before.slice(start, end), after.slice(start, end)))
+                return true;
+            start = end;
+        }
+        return false;
+    };
+    const previousMetadata = metadata.map(values);
+    const distinct = [...positions.values()].flatMap(group => group.length === 1 ? group : []);
+    const verifyBody = duplicateRows(array(member(input, "body")), groups, distinct, signal);
+    customize(input);
+    const afterHeader = array(member(input, "header"));
+    const headingsChanged = header.length !== afterHeader.length || header.some((label, index) => !Object.is(label, afterHeader[index]));
+    if (duplicates.some(index => !Object.is(header[index], afterHeader[index])) && isReordered(header, afterHeader))
+        ambiguous();
+    verifyBody(array(member(input, "body")), reorderedSources(header, afterHeader), headingsChanged, reordered, ambiguous);
+    for (const [index, name] of metadata.entries()) {
+        if (name === "footerStructure" && member(input, "footer") == null)
+            continue;
+        const after = values(name);
+        if (previousMetadata[index].some((row, level) => reordered(row, after[level])))
+            ambiguous();
+    }
+}
+/** A changed permutation is ambiguous even when it could have been authored as a set of value edits. */
+function isReordered(before, after) {
+    if (after.length !== before.length || after.every((value, index) => Object.is(value, before[index])))
+        return false;
+    const counts = new Map();
+    for (const value of before)
+        counts.set(value, (counts.get(value) ?? 0) + 1);
+    for (const value of after) {
+        const count = counts.get(value) ?? 0;
+        if (!count)
+            return false;
+        counts.set(value, count - 1);
+    }
+    return true;
 }
 /** Capture export scope and headings, then produce values in bounded batches using public DataTables APIs. */
 function createDataTablesExport(host, table, options = {}) {
@@ -12080,11 +12382,20 @@ function captureDataTablesExport(host, table, options = {}, omitted) {
         throw new TypeError("DataTables export indexes must be unique.");
     let before;
     const customize = config.customizeData;
+    const sourceColumnOptions = columnIndexes.some(index => options.columnOptions?.[index] !== undefined);
     const data = call(table.buttons, "exportData", { ...config, modifier, ...(mode === "batched" ? { rows: [] } : {}),
         ...(customize ? { customizeData: (input) => {
                 const footer = member(input, "footer");
                 before = { header: [...array(member(input, "header"))], footer: footer == null ? undefined : [...array(footer)] };
-                customize(input);
+                const metadata = [];
+                if (!omitted?.header && headingMode !== "leaf")
+                    metadata.push("headerStructure");
+                if (!omitted?.footer && options.includeFooter !== false) {
+                    metadata.push("footer");
+                    if (headingMode === "structured")
+                        metadata.push("footerStructure");
+                }
+                customizeWithSourceColumns(input, before.header, customize, metadata, signal);
             } } : {}) });
     const leaf = array(member(data, "header"));
     if (leaf.length !== columnIndexes.length)
@@ -12099,7 +12410,7 @@ function captureDataTablesExport(host, table, options = {}, omitted) {
     // Column options and keys follow each column to its new position after a customizeData reorder. Any other heading
     // change (a rename, or a reorder with a rename) leaves no reliable source mapping for column options.
     if (before && !reordered && before.header.some((label, index) => !Object.is(label, leaf[index])) &&
-        columnIndexes.some(index => options.columnOptions?.[index] !== undefined))
+        sourceColumnOptions)
         throw new TypeError("customizeData changed column headings, so columnOptions cannot be matched to columns; rename columns with columnOptions header instead.");
     const sourceColumns = reordered ? reordered.map(source => columnIndexes[source]) : columnIndexes;
     for (const index of columnIndexes)
@@ -12234,7 +12545,7 @@ function captureDataTablesExport(host, table, options = {}, omitted) {
         ...(footerHeading?.structure ? { footerStructure: footerHeading.structure } : {}), rowCount: count, rows });
 }
 const _exports = Object.freeze({ createDataTablesExport: createDataTablesExport, captureDataTablesExport: captureDataTablesExport });
-_modules.set("8edb7b3b19d6555ea24a92d771d532dc0448ad18101fdf663217b4c518b5a31b", _exports);
+_modules.set("55dd9ece14ca492d568748c580617983e8314de8fc087c14e5ad2a5b42172ca9", _exports);
 return _exports;
 })();
 
@@ -12283,7 +12594,7 @@ _modules.set("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9",
 return _exports;
 })();
 
-const _m0 = _modules.get("147109a7d787a3eec697dcd8a556224afda45a042eedd08346b113f10a56a59c") ?? (() => {
+const _m0 = _modules.get("8d48a2ad0abc7a9a327ffda581a1f54dc0d00aa2637ec35629b75b638a17f3e0") ?? (() => {
 const { BlobByteSink, checkAbort, saveBlob } = _m1;
 
 const { notifyProgress } = _m14;
@@ -12466,7 +12777,7 @@ function registerDataTablesButtons(host, options = {}) {
     }
 }
 const _exports = Object.freeze({ createDataTablesExport: _m96.createDataTablesExport, ExportCell: _m5.ExportCell, PdfFont: _m63.PdfFont, writeDataTableTo: writeDataTableTo, exportDataTable: exportDataTable, registerDataTablesButtons: registerDataTablesButtons });
-_modules.set("147109a7d787a3eec697dcd8a556224afda45a042eedd08346b113f10a56a59c", _exports);
+_modules.set("8d48a2ad0abc7a9a327ffda581a1f54dc0d00aa2637ec35629b75b638a17f3e0", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

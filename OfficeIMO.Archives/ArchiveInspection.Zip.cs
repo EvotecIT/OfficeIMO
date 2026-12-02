@@ -15,14 +15,18 @@ namespace OfficeIMO.Archives {
             foreach (var record in _zipRecords) {
                 token.ThrowIfCancellationRequested();
                 string name = ArchiveZipNames.Decode(record, _limits.ZipLegacyCodePage);
-                _limits.CheckEntry(record.UncompressedSize);
-                ArchiveLimits.Add(ref total, record.UncompressedSize, _limits.Expanded, "MaxExpandedBytes");
+                if (!_limits.DeferZipExpansionLimitsUntilRead) {
+                    _limits.CheckEntry(record.UncompressedSize);
+                    ArchiveLimits.Add(ref total, record.UncompressedSize, _limits.Expanded, "MaxExpandedBytes");
+                }
                 bool directory = name.EndsWith("/", StringComparison.Ordinal) || name.EndsWith("\\", StringComparison.Ordinal);
                 var diagnostic = ZipArchiveContent.Unsupported(record, _limits.ZipPassword, out ZipMemberScheme scheme);
                 ushort method = diagnostic == null || diagnostic.Code == ZipArchiveContent.PasswordRequired ? scheme.Method : record.CompressionMethod;
                 var compression = method switch {
                     0 => ArchiveCompression.Store,
                     8 => ArchiveCompression.Deflate,
+                    ZipEncryption.Deflate64 => ArchiveCompression.Deflate64,
+                    ZipEncryption.BZip2 => ArchiveCompression.BZip2,
                     ZipEncryption.Zstandard => ArchiveCompression.Zstandard,
                     _ => ArchiveCompression.Unknown
                 };
@@ -43,6 +47,7 @@ namespace OfficeIMO.Archives {
         }
 
         private void ReserveZipRead(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
+            _limits.CheckEntry(record.UncompressedSize);
             ArchiveLimits.Check(record.UncompressedSize, _limits.Expanded - _readBytes, "MaxExpandedBytes");
             ZipArchiveContent.Charge(record, _limits, ref _zipWorkBytes);
             ArchiveLimits.Add(ref _readBytes, record.UncompressedSize, _limits.Expanded, "MaxExpandedBytes");
@@ -69,6 +74,7 @@ namespace OfficeIMO.Archives {
                 if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                 var entry = Entries[ordinal];
                 if (entry.Diagnostic != null && entry.Diagnostic.Code != ZipArchiveContent.PasswordRequired) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
+                _limits.CheckEntry(entry.Length);
                 ArchiveLimits.Add(ref bytes, entry.Length, maximum, "maxSelectedBytes");
                 ArchiveLimits.Add(ref work, ZipArchiveContent.Work(_zipRecords![ordinal]), long.MaxValue, "Operation.MaxDecompressionWorkBytes");
                 selected[index] = ordinal;

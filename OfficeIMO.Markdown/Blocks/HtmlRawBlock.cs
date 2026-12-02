@@ -7,6 +7,8 @@ public sealed class HtmlRawBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdow
     /// <summary>Raw HTML content to emit.</summary>
     public string Html { get; }
     internal bool IsParsedBlock { get; set; }
+    // Set when the block was read under a profile that applies the GitHub tag filter.
+    internal bool AppliesGitHubHtmlTagFilter { get; set; }
     /// <summary>Source span for a recognized opening raw HTML tag when available.</summary>
     public MarkdownSourceSpan? OpeningTagSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
     /// <summary>Source span for the raw HTML body between recognized matching tags when available.</summary>
@@ -26,12 +28,12 @@ public sealed class HtmlRawBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdow
         var o = HtmlRenderContext.Options;
         var handling = o?.RawHtmlHandling ?? MarkdownRawHtmlHandling.Allow;
         string rendered = handling switch {
-            MarkdownRawHtmlHandling.Allow => TerminateParsedHtml(o?.GitHubHtmlTagFilter == true ? GitHubHtmlTagFilter.Apply(Html) : Html),
+            MarkdownRawHtmlHandling.Allow => TerminateParsedHtml(o?.GitHubHtmlTagFilter == true || AppliesGitHubHtmlTagFilter ? GitHubHtmlTagFilter.Apply(Html) : Html),
             MarkdownRawHtmlHandling.Escape => "<pre class=\"md-raw-html\"><code>" + HtmlTextEncoder.Encode(Html, o) + "</code></pre>",
             MarkdownRawHtmlHandling.Sanitize => RawHtmlSanitizer.Sanitize(Html, o),
             _ => string.Empty
         };
-        o?.RecordRawHtmlChange(Html, rendered, "RawHtmlBlock");
+        o?.RecordRawHtmlChange(Html, rendered, "RawHtmlBlock", AppliesGitHubHtmlTagFilter);
         return rendered;
     }
 

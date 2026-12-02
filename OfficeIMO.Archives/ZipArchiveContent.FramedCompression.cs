@@ -1,0 +1,64 @@
+using OfficeIMO.Archives.Compression;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO.Archives;
+
+internal static partial class ZipArchiveContent {
+    private const string DeclaredFramedMemberLength = "ZipFramedMemberDeclaredLength";
+
+    private static bool IsFramedMethod(ushort method) => method is ZipEncryption.BZip2 or ZipEncryption.Zstandard;
+
+    private static Stream OpenFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
+        ZipMemberScheme scheme, ArchiveLimits limits, ref long work, CancellationToken token) {
+        var decoded = new ArchiveSpillStream();
+        try {
+            DecodeFramedMember(source, record, scheme, limits, decoded, ref work, token);
+            decoded.Position = 0;
+            return decoded;
+        } catch {
+            decoded.Dispose();
+            throw;
+        }
+    }
+
+    private static void DecodeFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
+        ZipMemberScheme scheme, ArchiveLimits limits, Stream destination, ref long work, CancellationToken token) {
+        long offset = ZipEncryption.ValidatePayload(source, record, scheme, out _);
+        using var compressed = new SeekableReadWindowStream(source, offset, record.CompressedSize);
+        var budget = new ArchiveBlockBudget(limits, work, expansionReserved: true);
+        try {
+            long decoded = scheme.Method == ZipEncryption.BZip2
+                ? BZip2Decoder.Decode(compressed, destination.Write, record.UncompressedSize, DeclaredFramedMemberLength,
+                    budget, token, allowConcatenated: false)
+                : ZstandardDecoder.Decode(compressed, destination, new ZstandardDecoderSettings(
+                    record.UncompressedSize, DeclaredFramedMemberLength, limits.Window, budget, null, null, token)).Length;
+            if (decoded != record.UncompressedSize || compressed.Position != compressed.Length)
+                throw new InvalidDataException(MemberLengthMismatch);
+        } catch (OfficeInspectionResourceLimitException error) when (error.LimitName == DeclaredFramedMemberLength) {
+            throw new InvalidDataException(MemberLengthMismatch, error);
+        } finally {
+            work += budget.Work;
+        }
+    }
+
+    // Verification can decode straight to Stream.Null or the caller's single private verified-copy spool.
+    private sealed class ZipChecksumOutput(Stream destination) : Stream {
+        private uint _crc = OfficePngCrc32.Begin();
+        internal uint Crc32 => OfficePngCrc32.Complete(_crc);
+
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() => destination.Flush();
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) {
+            _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
+            destination.Write(buffer, offset, count);
+        }
+    }
+}

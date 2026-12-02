@@ -18,9 +18,9 @@ public sealed class IWorkFixedDurationCorpusTests {
         }
         using var decoded = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, manifest.RootElement.GetProperty("decode").GetString()!)));
         string sourcePath = Path.Combine(root, decoded.RootElement.GetProperty("source").GetString()!);
-        using var result = IWorkSourceDocument.Load(sourcePath, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
-        IWorkTestPolicy.AssertCellPaddingOmission(result.Report);
-        Assert.False(result.IsVisualFallback);
+        using var result = IWorkSourceDocument.Load(sourcePath, IWorkDocumentKind.Numbers).ToExcelResult();
+        IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
+        result.Report.RequireCompleteEditableReconstruction();
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_DURATION_DISPLAY_APPROXIMATED");
         Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code is "IWORK_TABLE_NUMBER_FORMAT_UNSUPPORTED" or "IWORK_TABLE_CELL_FEATURES_UNASSESSED");
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;

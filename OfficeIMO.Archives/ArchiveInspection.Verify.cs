@@ -1,8 +1,12 @@
+using OfficeIMO.Archives.Compression;
+using OfficeIMO.Archives.SevenZip;
+
 namespace OfficeIMO.Archives {
 
     public sealed partial class ArchiveInspection {
         /// <summary>Verifies selected members, or all members when ordinals is null, without extracting files.
-        /// CAB and 7z folders are decoded once per selection. Unsupported sources and corrupt groups receive structured outcomes.
+        /// CAB and 7z folders and required RAR5 solid prefixes are decoded once per selection.
+        /// Unsupported sources and corrupt groups receive structured outcomes.
         /// Cancellation and resource exhaustion are terminal. This operation does not establish authenticity.</summary>
         public ArchiveVerificationResult Verify(IReadOnlyList<int>? ordinals = null, CancellationToken cancellationToken = default) {
             lock (_gate) {
@@ -12,44 +16,80 @@ namespace OfficeIMO.Archives {
                 var selected = new ArchiveInspectionEntry[count];
                 var seen = new HashSet<int>();
                 var groups = new Dictionary<(string? Cabinet, int Folder), List<ArchiveInspectionEntry>>();
+                var outcomes = new Dictionary<int, ArchiveMemberVerification>();
                 for (int index = 0; index < count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     int ordinal = ordinals == null ? index : ordinals[index];
                     if (ordinal < 0 || ordinal >= Entries.Count) throw new ArgumentOutOfRangeException(nameof(ordinals));
                     if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                     var entry = selected[index] = Entries[ordinal];
-                    if (!entry.CanRead) continue;
-                    var key = (entry.CabinetName, Format == ArchiveFormat.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
+                    // Verify stored 7z pack integrity before requiring a password.
+                    if (entry.Diagnostic is { } issue && issue.Code != SevenZipAes.PasswordRequired) {
+                        var status = issue.Code switch {
+                            Rar5StructuralDiagnostic => ArchiveVerificationStatus.Invalid,
+                            ZipArchiveContent.PasswordRequired => ArchiveVerificationStatus.PasswordRequired,
+                            _ => ArchiveVerificationStatus.Unsupported
+                        };
+                        outcomes.Add(ordinal, new ArchiveMemberVerification(entry, status, issue.Code, issue.Message));
+                        continue;
+                    }
+                    if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
+                    int groupOrdinal = _rar5?.ReadGroup(ordinal)
+                        ?? (Format == ArchiveFormat.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
+                    var key = (entry.CabinetName, groupOrdinal);
                     if (!groups.TryGetValue(key, out var group)) groups.Add(key, group = new List<ArchiveInspectionEntry>());
                     group.Add(entry);
                 }
-                var outcomes = new Dictionary<int, ArchiveMemberVerification>();
-                foreach (var entry in selected) if (!entry.CanRead)
-                    outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, entry.Diagnostic!.Code, entry.Diagnostic.Message));
                 foreach (var group in groups.Values) {
                     cancellationToken.ThrowIfCancellationRequested();
                     long selectedBytes = 0;
                     foreach (var entry in group) selectedBytes = checked(selectedBytes + entry.Length);
                     try {
-                        CopyMemberToPrivateSink(group[0], selectedBytes, Stream.Null, cancellationToken);
-                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));
+                        if (_rar5 != null) {
+                            CopyRar5Selection(group.Select(entry => entry.Ordinal).ToArray(), Stream.Null, cancellationToken,
+                                ordinal => MarkVerified(Entries[ordinal]));
+                        } else {
+                            CopyMemberToPrivateSink(group[0], selectedBytes, Stream.Null, cancellationToken);
+                            foreach (var entry in group) MarkVerified(entry);
+                        }
                     } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
-                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, "ARCHIVE_INTEGRITY", error.Message));
+                        foreach (var entry in group) {
+                            if (!outcomes.ContainsKey(entry.Ordinal))
+                                outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid,
+                                    "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as ArchiveCorruptionException)?.Offset));
+                        }
+                    } catch (BZip2RandomizedBlockException error) {
+                        foreach (var entry in group)
+                            outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported,
+                                BZip2RandomizedBlockException.DiagnosticCode, error.Message));
                     } catch (ArchivePasswordException error) {
-                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, ZipArchiveContent.PasswordRequired, error.Message));
+                        bool sevenZip = Format == ArchiveFormat.SevenZip;
+                        var status = sevenZip
+                            ? (error.PasswordSupplied ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported)
+                            : (error.PasswordSupplied ? ArchiveVerificationStatus.PasswordRejected : ArchiveVerificationStatus.PasswordRequired);
+                        string code = sevenZip
+                            ? (error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired)
+                            : (error.PasswordSupplied ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired);
+                        foreach (var entry in group) {
+                            string message = sevenZip && !error.PasswordSupplied ? entry.Diagnostic?.Message ?? error.Message : error.Message;
+                            outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, code, message));
+                        }
                     }
                 }
                 var result = new ArchiveMemberVerification[count];
                 for (int index = 0; index < count; index++) result[index] = outcomes[selected[index].Ordinal];
                 cancellationToken.ThrowIfCancellationRequested();
                 return new ArchiveVerificationResult(Array.AsReadOnly(result), ResourceUsage);
+
+                void MarkVerified(ArchiveInspectionEntry entry) =>
+                    outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));
             }
         }
         private ArchiveIntegrityChecks VerifiedChecks(ArchiveInspectionEntry entry) {
             const ArchiveIntegrityChecks structure = ArchiveIntegrityChecks.Structure;
             const ArchiveIntegrityChecks checksum = ArchiveIntegrityChecks.Checksum;
             if (Format == ArchiveFormat.Zip) {
-                ZipMemberScheme scheme = ZipEncryption.Describe(_zipRecords![entry.Ordinal]);
+                ZipMemberScheme scheme = ZipEncryption.Describe(_zipRecords![entry.Ordinal], allowDeflate64: true);
                 return structure | (scheme.ChecksCrc ? checksum : ArchiveIntegrityChecks.None)
                     | (scheme.Cipher == ZipCipher.WinZipAes ? ArchiveIntegrityChecks.Authentication : ArchiveIntegrityChecks.None);
             }
@@ -61,6 +101,7 @@ namespace OfficeIMO.Archives {
                 return _sevenZip.HasMemberChecksum(entry.Ordinal) ? structure | checksum : structure;
             if (_rar5 != null)
                 return _rar5.HasMemberChecksum(entry.Ordinal) ? structure | checksum : structure;
+            if (_rarLegacy != null) return structure | checksum;
             return entry.FolderChecksumFrameCount > 0 ? structure | checksum : structure;
         }
     }

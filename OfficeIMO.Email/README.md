@@ -162,8 +162,14 @@ EmailDocument message = EmailDocument.Load("message.msg");
 Console.WriteLine(message.Subject);
 Console.WriteLine(message.Body.Text);
 
-message.Save("message.eml");
+var options = new EmailWriterOptions(EmailConversionLossPolicy.Warn);
+EmailWriteResult result = message.Save("message.eml", options);
+foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
+    Console.WriteLine(diagnostic.Message);
+}
 ```
+
+Choose `Warn` after reviewing the MSG metadata or other message features that EML cannot carry.
 
 `Save` infers EML, MSG, OFT, or TNEF from `.eml`, `.mime`, `.msg`, `.oft`, `.tnef`, or `winmail.dat`. The convenience methods throw `InvalidDataException` instead of silently returning a partial document or output when an error diagnostic is produced. Use the explicit overload only when the destination name has another extension:
 
@@ -175,7 +181,8 @@ The async API has the same shape:
 
 ```csharp
 EmailDocument message = await EmailDocument.LoadAsync("message.msg", cancellationToken: cancellationToken);
-await message.SaveAsync("message.eml", cancellationToken: cancellationToken);
+var options = new EmailWriterOptions(EmailConversionLossPolicy.Warn);
+await message.SaveAsync("message.eml", options, cancellationToken);
 ```
 
 Path-based saves replace an existing destination by default. Use `FailIfExists` when exporting into a shared or
@@ -253,12 +260,35 @@ if (report.CanWrite) {
 ```
 
 Use `EmailConversionLossPolicy.Warn` only when the application has made an explicit decision to accept a documented
-loss. Opaque MAPI/TNEF metadata that has no portable EML equivalent is reported as a warning while common message
-content remains writable. Every artifact writer returns the same `EmailWriteResult`: `SourceSelection` says whether
+loss. With that policy, opaque MAPI/TNEF metadata that has no portable EML equivalent is reported as a warning and
+the common message remains writable. Every artifact writer returns the same `EmailWriteResult`. `SourceSelection` says whether
 preserved bytes or regenerated model content was emitted, `AttachmentContentLifetime` records whether bounded content
 sources were opened for that operation, `DiagnosticCodes` retains stable evidence, and `LossDisposition` distinguishes
 no known loss, explicitly accepted loss, and a blocked write. Transport adapters can carry that result without defining
 another message or artifact model.
+
+### Edit an EML subject while preserving the original message
+
+```csharp
+EmailDocument message = EmailDocument.Load("archive.eml", new EmailReaderOptions(preserveRawSource: true));
+message.Subject = "Revised archive summary";
+EmailWriteResult edit = message.Save("archive-edited.eml", new EmailWriterOptions(usePreservedRawSource: true));
+```
+
+With both options enabled, an eligible subject-only edit of a CRLF EML reports `PreservedSourceWithSubjectEdit`.
+It copies every untouched header and the MIME body byte for byte, including address groups, multipart boundaries,
+and embedded messages. This path requires the buffered source and unchanged message content. Ordinary conversion
+rules apply when header removal is required or the source carries transport signatures or protected content.
+
+Regeneration reports known structure loss with `EMAIL_MIME_STRUCTURE_NOT_PRESERVED` or
+`EMAIL_MIME_ADDRESS_STRUCTURE_NOT_PRESERVED`. For example, a digest container, an alternative with a different
+representation order, separate inline-resource scopes, or a structured address list can exceed the editable model's
+capacity. Default writes block these losses. Use `AnalyzeConversion` to inspect them before choosing an explicit loss
+policy.
+
+For plain Outlook messages, `EMAIL_RECIPIENT_ROLE_NOT_REPRESENTED_IN_EML` reports Outlook-only roles such as Room
+and Resource. `EMAIL_NATIVE_ADDRESS_UNRESOLVED_FOR_EML` stops the write when an address needed for an EML header
+lacks a resolved SMTP mailbox. Use the resolved address or choose a native output format to retain it.
 
 Regenerating a message with DKIM, DomainKey, or ARC signatures is blocked by default because serialization can
 invalidate those signatures. Choose `new EmailWriterOptions(OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures)`
@@ -664,16 +694,62 @@ var options = new EmailStorePstConversionOptions(
     checkpointIntervalItems: 500,
     partialResultPolicy: EmailStorePartialResultPolicy.RetainResumableState,
     verifyAfterWrite: true,
-    failOnDataLoss: true);
+    failOnLoss: true);
 
 EmailStorePstConversionReport migration = EmailStoreConverter.ConvertToPst(
     "source-mail", "destination.pst", conversionOptions: options);
 Console.WriteLine($"{migration.Disposition}; resumed={migration.WasResumed}");
+Console.WriteLine($"Inspected {migration.InspectedItems}; converted {migration.ConvertedItems}");
 ```
 
 Attachment streams remain bounded and operation-scoped. A requested verification manifest records keyed fingerprints,
 ordinals, outcomes, and difference-path tokens without subjects, addresses, message content, filenames, or store IDs.
 Use `DiscardIncompleteState` when an interrupted migration must not retain its writer-owned staging files.
+
+### Converting whole mailboxes
+
+`EmailStoreConverter.ConvertMailbox` turns a PST, OST, mbox file or Maildir tree into an mbox tree or a Maildir
+tree. Messages stream one at a time through the same mbox and Maildir writers the export APIs use, so memory stays
+bounded for large stores. The output is built in a staging directory beside the destination and moved into place at
+the end; the destination must not exist yet or must be an empty directory.
+
+```csharp
+EmailStoreMailboxConversionReport converted = EmailStoreConverter.ConvertMailbox(
+    "archive.pst", "archive-mbox", EmailStoreMailboxFormat.Mbox,
+    options: new EmailStoreMailboxConversionOptions(EmailConversionLossPolicy.Warn));
+
+foreach (EmailStoreMailboxConversionFolder folder in converted.Folders) {
+    Console.WriteLine($"{folder.Name}: {folder.SucceededCount} written, {folder.FailedCount} failed");
+}
+Console.WriteLine($"Committed: {converted.Committed}; loss reported: {converted.HasLoss}");
+```
+
+Mbox output writes one `mbox` file per folder inside nested `Name.mbox` directories, which keeps the folder tree
+(empty folders included) and can be reopened with `EmailStoreSession.Open`. Read, answered, flagged and deleted
+state is written as `Status` and `X-Status` headers in mbox and as `:2,` suffixes in Maildir, and dates travel with
+the messages. With `EmailConversionLossPolicy.Block`, messages that would lose content are refused and any reported
+loss discards the staged output; `Warn` and `Allow` commit what the destination can hold and list every loss in the
+report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
+invalid.
+
+### Thunderbird summaries
+
+Thunderbird keeps a Mork summary (`.msf`) beside each mbox folder. `ThunderbirdSummaryReader` reads it without
+Thunderbird and returns the folder info and one typed row per message:
+
+```csharp
+ThunderbirdSummary summary = ThunderbirdSummaryReader.Read("Inbox.msf");
+Console.WriteLine($"{summary.FolderInfo?.Name}: {summary.FolderInfo?.MessageCount} messages");
+foreach (ThunderbirdSummaryMessage message in summary.Messages) {
+    Console.WriteLine($"{message.Key} {message.Date:u} {message.Sender} {message.Subject} read={message.IsRead}");
+}
+```
+
+Every table and row is also available through `summary.Tables` with raw cells. Parsing is bounded by
+`ThunderbirdSummaryReaderOptions`; malformed data raises `ThunderbirdSummaryFormatException` with the byte offset
+and line. A trailing transaction group without an end marker, left by an interrupted write, is ignored and reported
+as a `THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE` warning in `summary.Diagnostics`, so check the diagnostics when a
+complete summary matters. The summary is an index only: message bodies stay in the sibling mbox file.
 
 Use `EmailDataArtifact.Open` from the included `OfficeIMO.Email.Data` namespace when an application wants one discovery entry point across individual artifacts, stores, and OAB files. No additional package is required.
 

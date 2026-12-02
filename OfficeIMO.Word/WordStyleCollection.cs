@@ -30,8 +30,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     }
 
     /// <summary>Returns whether the document defines a style with this identifier.</summary>
-    public bool Contains(string styleId) =>
-        (_document._ownedModel ?? _document.DisposedReadModel)?.Styles.Contains(styleId) ?? WordStyleCatalog.For(_document).Contains(styleId);
+    public bool Contains(string styleId) => (_document._ownedModel ?? _document.DisposedReadModel)?.Styles.Contains(styleId) ?? WordStyleCatalog.For(_document).Contains(styleId);
 
     /// <summary>Adds a paragraph style, based on the document's default paragraph style.</summary>
     /// <param name="styleId">The identifier paragraphs store to use the style.</param>
@@ -127,32 +126,40 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
 
     private IEnumerable<OfficeXmlNode> Definitions => _document.GetStyleDefinitionsRoot().ModelChildren("style");
 
-    // An SDK-backed read-only input keeps its streamed styles unloaded. The owned path reads its own style tree.
+    /// <summary>
+    /// The streamed catalog of a read-only document, whose styles can never change, so finding one style does not
+    /// load the styles part. An editable document's styles stay bound to its loaded definitions.
+    /// </summary>
     private WordStyleCatalog? ReadOnlyCatalog =>
-        _document._ownedModel == null && !_document.IsDisposed && _document.FileOpenAccess == FileAccess.Read &&
-        WordStyleCatalog.For(_document) is { IsStreamed: true } catalog ? catalog : null;
+        _document._ownedModel == null && !_document.IsDisposed && _document.FileOpenAccess == FileAccess.Read && WordStyleCatalog.For(_document) is { IsStreamed: true } catalog ? catalog : null;
 
     internal WordStyle? FindById(string styleId) {
         OfficeXmlNode style = ReadOnlyCatalog is { } catalog
-            ? OfficeXmlNode.FromSdk(catalog.FindById(styleId))
-            : Definitions.FirstOrDefault(definition => definition.WAttr("styleId") == styleId);
+            ? catalog.FindNodeById(styleId)
+            : Definitions.FirstOrDefault(definition => string.Equals(definition.WAttr("styleId"), styleId, StringComparison.Ordinal));
         return style.IsNone ? null : new WordStyle(_document, style);
     }
 
     internal WordStyle? FindByName(string name) {
         string trimmed = name.Trim();
         OfficeXmlNode style = ReadOnlyCatalog is { } catalog
-            ? OfficeXmlNode.FromSdk(catalog.FindDefinitionByName(trimmed)?.Element)
+            ? catalog.FindNodeByName(trimmed)
             : Definitions.FirstOrDefault(definition =>
-                string.Equals(definition.WChild("name").WVal()?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
+                string.Equals(definition.ModelChild("name").WVal()?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
         return style.IsNone ? null : new WordStyle(_document, style);
+    }
+
+    private OfficeXmlNode EnsureStyles() {
+        if (_document.FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document's styles cannot be changed.");
+        OfficeXmlNode root = _document.GetStyleDefinitionsRoot(create: true);
+        if (root.IsNone) throw new InvalidDataException("The styles part has no WordprocessingML styles root.");
+        return root;
     }
 
     private WordStyle Add(string type, string styleId, string? name) {
         ArgumentException.ThrowIfNullOrWhiteSpace(styleId);
         string displayName = string.IsNullOrWhiteSpace(name) ? styleId : name!;
-        OfficeXmlNode styles = _document.GetStyleDefinitionsRoot(create: true);
-        if (styles.IsNone) throw new InvalidDataException("The styles part has no WordprocessingML styles root.");
+        OfficeXmlNode styles = EnsureStyles();
         if (Contains(styleId)) throw new ArgumentException($"The document already has a style with the identifier '{styleId}'.", nameof(styleId));
         if (FindByName(displayName) != null) throw new ArgumentException($"The document already has a style named '{displayName}'.", nameof(name));
 
@@ -161,25 +168,23 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
         style.SetAttribute(W, "type", type);
         style.SetAttribute(W, "styleId", styleId);
         style.SetAttribute(W, "customStyle", "true");
-        AddReference("name", displayName);
+        AppendValue(style, "name", displayName);
         // Word bases new styles on the default style of their type.
-        string? baseId = Definitions.FirstOrDefault(definition => definition.WAttr("type") == type &&
-            WordXml.ParseOnOff(definition.WAttr("default")) == true).WAttr("styleId");
-        if (baseId != null) AddReference("basedOn", baseId);
-        if (type == "paragraph") AddReference("next", styleId);
+        string? baseId = Definitions.FirstOrDefault(definition =>
+            definition.WAttr("type") == type && WordXml.ParseOnOff(definition.WAttr("default")) == true).WAttr("styleId");
+        if (baseId != null) AppendValue(style, "basedOn", baseId);
+        if (type == "paragraph") AppendValue(style, "next", styleId);
         if (type != "table") style.Append(style.CreateElement(W, "qFormat"));
-
-        WordStyle result = new(_document, styles.Append(style));
+        style = styles.Append(style);
         _document.InvalidateBuiltInStyleIndex();
         _document.MarkStyleDefinitionsEdited();
-        return result;
+        return new WordStyle(_document, style);
 
-        void AddReference(string child, string value) =>
-            style.Append(style.CreateElement(W, child)).SetAttribute(W, "val", value);
+        static void AppendValue(OfficeXmlNode parent, string localName, string value) =>
+            parent.Append(parent.CreateElement(W, localName)).SetAttribute(W, "val", value);
     }
-
     private WordStyle GetOrAddLibraryStyle(string styleId) {
-        _document.GetStyleDefinitionsRoot(create: true);
+        EnsureStyles();
         WordInlineStyles.Ensure(_document, styleId);
         return FindById(styleId) ?? throw new InvalidOperationException($"OfficeIMO has no definition of '{styleId}'.");
     }

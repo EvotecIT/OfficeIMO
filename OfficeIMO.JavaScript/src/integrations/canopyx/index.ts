@@ -5,7 +5,8 @@ import { captureFields } from "../../internal/capture.js";
 import { captureCommonLimits, captureXlsxOptions, captureCsvOptions, capturePdfOptions, mergeAdapterLimits } from "../options.js";
 import { writeXlsxTo } from "../../xlsx/index.js";
 import { writeCsvTo } from "../../csv/index.js";
-import { writePdfTo, writeGroupedPdfTo } from "../../pdf/index.js";
+import { writePdfTo } from "../../pdf/index.js";
+import { writeGroupedPdfToWithVerifiedTotals } from "../../pdf/grouped.js";
 import { canopyDiagnostics } from "./diagnostics.js";
 import { prepareCanopyExport } from "./source.js";
 import { canopyPins } from "./presentation.js";
@@ -77,7 +78,7 @@ export async function writeCanopyTo(capture: CanopyCapture, format: CanopyFormat
       onHyperlinkOverflow: (overflow: { readonly sheetName: string; readonly dropped: number }) => {
         notifySynchronously("onHyperlinkOverflow", onHyperlinkOverflow, overflow); linkFallback({ code: "LINKS_TRUNCATED:" + overflow.dropped });
       } };
-    if (grouped || about) return writeCanopyWorkbook(source, grouped, destination, settings, capturedLabels, about);
+    if (grouped || about) return writeCanopyWorkbook(source, grouped?.report, destination, settings, capturedLabels, about);
     return writeXlsxTo(source.rows(), destination, settings);
   }
   if (pivot) canopyDiagnostics(format, { ...selected, unsupportedPresentation: "text" })({ code: "PIVOT_OUTLINES_XLSX_ONLY" });
@@ -93,14 +94,14 @@ export async function writeCanopyTo(capture: CanopyCapture, format: CanopyFormat
     if (grouped) {
       if (pdf.headerRows !== undefined || pdf.footer !== undefined) throw new TypeError("Grouped Canopy PDF owns heading and summary rows.");
       const { headerRows: _headers, footer: _footer, ...groupedSettings } = settings;
-      return writeGroupedPdfTo(grouped, destination, { ...groupedSettings,
+      return writeGroupedPdfToWithVerifiedTotals(grouped.report, destination, { ...groupedSettings,
         ...(widths === undefined ? {} : { columnWidths: [72, ...widths] }),
         labelColumn: { header: capturedLabels?.labelColumn?.header ?? "Group", width: 12 },
         subtotalLabel: capturedLabels?.subtotalLabel ?? (group => group.label + " total"),
         grandTotalLabel: capturedLabels?.grandTotalLabel ?? (() => "Grand total"),
         ...(capturedLabels?.includeGrandTotal === undefined ? {} : { includeGrandTotal: capturedLabels.includeGrandTotal }),
         ...(capturedLabels?.continuationLabel === undefined ? {} : { continuationLabel: capturedLabels.continuationLabel }),
-        ...(capturedLabels?.groupHeadingLevel === undefined ? {} : { groupHeadingLevel: capturedLabels.groupHeadingLevel }) });
+        ...(capturedLabels?.groupHeadingLevel === undefined ? {} : { groupHeadingLevel: capturedLabels.groupHeadingLevel }) }, grouped.verifiedTotals);
     }
     return withCanopyPdfLayout(prepared.source, request.columns, settings, async (rows, layout, captured) => {
       const counted = async function* () { for await (const row of rows) { consumed++; yield row; } };

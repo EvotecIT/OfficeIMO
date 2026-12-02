@@ -49,15 +49,17 @@ foreach (var (name, hash) in fixtures) {
         Require(!reopened.ValidateDocument().Any(), "Saved PPTX failed validation.");
         Require(result.Report.PreservedRecords.Count > 0, "Keynote lost source evidence.");
     } else {
-        using var result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
-        Require(result.Report.IsPartialEditableReconstruction
-            && result.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_OMITTED"),
-            "Numbers inherited padding omission was not reported.");
+        using var result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers).ToExcelResult(new() {
+            Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = name != "simple.numbers"
+        });
+        Require(result.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"),
+            "Numbers standard padding approximation was not reported.");
         Require(!result.IsVisualFallback, "Numbers unexpectedly used visual fallback.");
         result.Value.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         ExcelSheet sheet = reopened.Sheets[0];
         if (name == "simple.numbers") {
+            result.Report.RequireCompleteEditableReconstruction();
             Require(sheet.Cell(1, 1).GetValue<string>() == "a" && sheet.Cell(2, 2).GetValue<double>() == 2
                 && sheet.Cell(3, 3).GetValue<string>() == "Z", "Saved XLSX lost typed native cells.");
         } else {
@@ -73,7 +75,7 @@ foreach (var (name, hash) in fixtures) {
     Require(input.CanRead, "Conversion closed the caller-owned stream.");
     Require(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))) == hash, "Conversion changed source bytes.");
     string coverage = name.EndsWith(".numbers", StringComparison.Ordinal)
-        ? "editable conversion with explicit padding omission" : "complete editable conversion";
+        ? "editable conversion with reported padding approximation" : "complete editable conversion";
     Console.WriteLine($"PASS | {name} | {hash} | {coverage}, save/reopen, source preservation");
 }
 Console.WriteLine("PASS | bounded iWork NativeAOT destination conversions | "

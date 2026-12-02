@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Validation;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Chooses the reports produced by the unified presentation inspection workflow.</summary>

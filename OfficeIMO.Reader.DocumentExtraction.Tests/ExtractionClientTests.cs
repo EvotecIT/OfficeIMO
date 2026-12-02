@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DocumentExtraction;
 using Microsoft.Extensions.Documents;
+using Microsoft.Extensions.Logging.Abstractions;
+using OfficeIMO.Word;
 using OfficeIMO.Reader.All;
 using Xunit;
 using static OfficeIMO.Reader.DocumentExtraction.Tests.ExtractionMappingTests;
@@ -49,6 +51,27 @@ public sealed class ExtractionClientTests {
         Assert.Equal(1, Assert.IsType<CountingClient>(client).Calls);
         Assert.IsType<OfficeIMODocumentExtractionClient>(client.GetService(typeof(OfficeIMODocumentExtractionClient)));
         Assert.Equal("Notes", Text(document.Sections.Single().Elements[0]));
+    }
+
+    [Fact]
+    public async Task OctetStreamFallsBackToContentDetectionThroughMiddleware() {
+        byte[] bytes;
+        using (WordDocument word = WordDocument.Create()) {
+            word.AddParagraph("Uploaded body");
+            bytes = word.ToBytes();
+        }
+        var services = new ServiceCollection();
+        services.AddOfficeIMODocumentExtraction(builder => builder.AddAllOfficeIMOHandlers())
+            .Use(inner => new LoggingDocumentExtractionClient(inner, NullLogger.Instance));
+        using ServiceProvider provider = services.BuildServiceProvider();
+        DocumentExtractionClient client = provider.GetRequiredService<DocumentExtractionClient>();
+        Assert.IsType<LoggingDocumentExtractionClient>(client);
+
+        using var stream = new MemoryStream(bytes);
+        ExtractionDocument document = await client.ExtractAsync(stream, "upload-42", "application/octet-stream");
+
+        Assert.Equal("Word", document.Metadata[OfficeIMOExtractionPropertyNames.InputKind]);
+        Assert.Contains(document.EnumerateContent(), element => Text(element) == "Uploaded body");
     }
 
     [Fact]

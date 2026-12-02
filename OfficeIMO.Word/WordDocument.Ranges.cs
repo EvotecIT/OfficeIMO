@@ -143,7 +143,7 @@ namespace OfficeIMO.Word {
                     previous = node;
                     if (!depths.TryGetValue(node, out int depth)) {
                         // One pass per story root records every paragraph; a paragraph outside a story keeps its own markers.
-                        OfficeXmlNode root = WordRange.FindStoryRoot(node);
+                        OfficeXmlNode root = WordRange.GetStoryRoot(node);
                         if (root.Exists && mappedRoots.Add(root)) WordTextMap.GetEnteringFieldDepths(root, depths);
                         depths.TryGetValue(node, out depth);
                     }

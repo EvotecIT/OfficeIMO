@@ -12,16 +12,15 @@ public sealed class IWorkEverydayCorpusTests {
     private static string Corpus(string path) => Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", path);
 
     [Fact]
-    public void Simple_native_numbers_reports_padding_omission_and_matches_Apple_export_values_and_alignment() {
+    public void Simple_native_numbers_reports_padding_approximation_and_matches_Apple_export_values_and_alignment() {
         using var evidence = JsonDocument.Parse(File.ReadAllText(Corpus("native-exports/numbers-simple-v14.5.json")));
         var manifest = evidence.RootElement;
         string path = Corpus(manifest.GetProperty("source").GetString()!);
         string applePath = Corpus(manifest.GetProperty("export").GetString()!);
         Assert.Equal(manifest.GetProperty("sourceSha256").GetString(), Hash(path));
         Assert.Equal(manifest.GetProperty("exportSha256").GetString(), Hash(applePath));
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly }));
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
-        IWorkTestPolicy.AssertCellPaddingOmission(result.Report);
+        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult();
+        IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
         Assert.Empty(result.Report.SourceDeclarationIssues);
         IWorkTable table = Assert.Single(Assert.Single(result.Projection.Sheets).Tables);
         Assert.Equal(1, table.TextStyles.Body!.LineSpacingMultiplier);
@@ -49,7 +48,7 @@ public sealed class IWorkEverydayCorpusTests {
             }
         }
         Assert.Empty(actual.ValidateOpenXml());
-        Assert.Throws<InvalidOperationException>(() => IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true }).RequireCompleteEditableReconstruction());
+        result.Report.RequireCompleteEditableReconstruction();
     }
 
     [Fact]

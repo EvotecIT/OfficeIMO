@@ -63,7 +63,7 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
 
         var timer = System.Diagnostics.Stopwatch.StartNew();
         OfficeOpenXmlChartSeriesReader.Result? result = OfficeOpenXmlChartSeriesReader.ReadCategories(
-            bars.Elements<C.BarChartSeries>().Select(series => OfficeXmlNode.FromSdk(series)),
+            bars.Elements<C.BarChartSeries>().Select(series => PowerPointPackageFixture.ReadNode(series)),
             OfficeChartType.ColumnClustered, scheme: OfficeXmlNode.None, OfficeChartAxisGroup.Primary,
             maximumPoints: count);
         timer.Stop();
@@ -94,9 +94,10 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
     [InlineData(false, false)]
     public void FlatRibbonUsesItsBodyPaintAndRetainsAnInvisibleNativeSeries(bool fill, bool outline) {
         using var presentation = PowerPointDocument.Load(RoadmapPath);
-        var slide = presentation.Slides.First(item => item.SlidePart.ChartParts.Any(part => part.ChartSpace!.Descendants<C.Line3DChart>().Any()));
-        var part = slide.SlidePart.ChartParts.First(item => item.ChartSpace!.Descendants<C.Line3DChart>().Any());
-        foreach (var native in part.ChartSpace!.Descendants<C.Line3DChart>().SelectMany(layer => layer.Elements<C.LineChartSeries>())) {
+        var chart = presentation.Slides.SelectMany(slide => slide.Charts)
+            .First(item => PowerPointPackageFixture.ReadChartSpace(item).Descendants<C.Line3DChart>().Any());
+        C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        foreach (var native in markup.Descendants<C.Line3DChart>().SelectMany(layer => layer.Elements<C.LineChartSeries>())) {
             native.RemoveAllChildren<C.Marker>();
             native.AddChild(new C.Marker(new C.Symbol { Val = C.MarkerStyleValues.Circle }), true);
             var properties = native.GetFirstChild<C.ChartShapeProperties>()!;
@@ -107,7 +108,7 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
             line.AddChild(outline ? (DocumentFormat.OpenXml.OpenXmlElement)new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }) : new A.NoFill(), true);
             if (line.Parent == null) properties.AddChild(line, true);
         }
-        var chart = slide.Charts.Single(item => item.InspectImportedContent().Family == "line3DChart");
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetSnapshot(out var nativeSnapshot, out var reason), reason);
         var snapshot = PowerPointChartSnapshotMapper.ToOfficeSnapshot(nativeSnapshot, 640, 360);
         Assert.All(snapshot.Data.Series, series => {
@@ -125,9 +126,10 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
     [Fact]
     public void FlatRibbonAutomaticBodyAcceptsCallerPaletteIndependentlyOfItsNativeBorder() {
         using var presentation = PowerPointDocument.Load(RoadmapPath);
-        var slide = presentation.Slides.First(item => item.SlidePart.ChartParts.Any(part => part.ChartSpace!.Descendants<C.Line3DChart>().Any()));
-        var part = slide.SlidePart.ChartParts.First(item => item.ChartSpace!.Descendants<C.Line3DChart>().Any());
-        foreach (var native in part.ChartSpace!.Descendants<C.Line3DChart>().SelectMany(layer => layer.Elements<C.LineChartSeries>())) {
+        var chart = presentation.Slides.SelectMany(slide => slide.Charts)
+            .First(item => PowerPointPackageFixture.ReadChartSpace(item).Descendants<C.Line3DChart>().Any());
+        C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        foreach (var native in markup.Descendants<C.Line3DChart>().SelectMany(layer => layer.Elements<C.LineChartSeries>())) {
             var properties = native.GetFirstChild<C.ChartShapeProperties>()!;
             properties.RemoveAllChildren<A.SolidFill>(); properties.RemoveAllChildren<A.NoFill>();
             var line = properties.GetFirstChild<A.Outline>() ?? new A.Outline();
@@ -135,7 +137,7 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
             line.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }), true);
             if (line.Parent == null) properties.AddChild(line, true);
         }
-        var chart = slide.Charts.Single(item => item.InspectImportedContent().Family == "line3DChart");
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetSnapshot(out var nativeSnapshot, out var reason), reason);
         Assert.All(nativeSnapshot.Data.Series, series => Assert.True(series.HasAutomaticSeriesColor));
         var snapshot = PowerPointChartSnapshotMapper.ToOfficeSnapshot(nativeSnapshot, 640, 360,
@@ -148,16 +150,17 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
     [Fact]
     public void SkippedChartWarningNamesTheUnsupportedAppearance() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" },
+        var chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" },
             new[] { new OfficeSeries("Values", new[] { 2d, 3d }) }));
-        ChartPart part = presentation.Slides.Single().SlidePart.ChartParts.Single();
-        C.ChartShapeProperties properties = part.ChartSpace!.Descendants<C.BarChartSeries>().Single()
+        C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.ChartShapeProperties properties = markup.Descendants<C.BarChartSeries>().Single()
             .GetFirstChild<C.ChartShapeProperties>()!;
         properties.RemoveAllChildren<A.SolidFill>();
         properties.InsertAt(new A.GradientFill(new A.GradientStopList(
             new A.GradientStop(new A.RgbColorModelHex { Val = "112233" }) { Position = 0 },
             new A.GradientStop(new A.RgbColorModelHex { Val = "445566" }) { Position = 100000 })), 0);
 
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();
 
         PdfConversionWarning warning = Assert.Single(result.Warnings, item => item.Code == "unsupported-chart");

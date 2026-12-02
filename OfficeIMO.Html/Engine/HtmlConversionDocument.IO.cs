@@ -103,7 +103,9 @@ public sealed partial class HtmlConversionDocument {
 
     private static HtmlConversionDocumentOptions WithPathBaseUri(string path, HtmlConversionDocumentOptions? options) {
         HtmlConversionDocumentOptions resolved = options?.Clone() ?? new HtmlConversionDocumentOptions();
-        resolved.BaseUri ??= new Uri(Path.GetFullPath(path));
+        var source = new Uri(Path.GetFullPath(path));
+        resolved.BaseUri ??= source;
+        resolved.SourceFileUri = source;
         return resolved;
     }
 }

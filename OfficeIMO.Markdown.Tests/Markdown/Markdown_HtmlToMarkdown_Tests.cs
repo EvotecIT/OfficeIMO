@@ -34,6 +34,23 @@ public sealed class MarkdownHtmlToMarkdownTests {
             source.SaveAsMarkdownAsync(new MemoryStream(), cancellationToken: cancellation.Token));
     }
 
+    [Theory]
+    [InlineData("<p>The command line (<a href=\"tool.md\">Tool</a>) needs .NET (10 or later).</p>",
+        "The command line ([Tool](tool.md)\\) needs .NET (10 or later).")]
+    [InlineData("<p>1) stays a paragraph</p>", "1\\) stays a paragraph")]
+    [InlineData("<p>(4) starts the paragraph</p>", "(4) starts the paragraph")]
+    [InlineData("<p>[label](target) stays text</p>", "\\[label\\](target) stays text")]
+    public void HtmlToMarkdown_EscapesParenthesesOnlyWhereMarkdownWouldReadThem(string html, string expected) {
+        using MarkdownDocument markdown = HtmlConversionDocument.Parse(html).ToMarkdown();
+
+        string text = markdown.ToMarkdown().Trim();
+
+        Assert.Equal(expected, text);
+        using MarkdownDocument reparsed = MarkdownDocument.Parse(text);
+        string reparsedHtml = reparsed.ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment, Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null });
+        Assert.Equal(HtmlConversionDocument.Parse(html).ToMarkdown().ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment, Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null }), reparsedHtml);
+    }
+
     [Fact]
     public void HtmlToMarkdown_Converter_UsesDefaultOptionsWhenNull() {
         HtmlConversionDocument source = HtmlConversionDocument.Parse("<p>Hello</p>");
@@ -2798,6 +2815,38 @@ _Residents navigate floodwater after the overnight storm._
 """;
 
         Assert.Equal(NormalizeMarkdown(expected), NormalizeMarkdown(document.ToMarkdown()));
+    }
+
+    [Fact]
+    public void HtmlToMarkdown_PictureInGitHubProfile_WritesPlainImageWithoutSizeAttributes() {
+        string html = LoadHtmlFixture("publisher-art-direction-picture-article.html");
+
+        MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown(new HtmlMarkdownExportOptions {
+            BaseUri = new Uri("https://example.com/world/live/storm-update.html")
+        });
+
+        const string expected = """
+# Storm Update
+
+![Flooded street at dawn](https://example.com/news/2026/media/storm-wide.webp "Open full photo")
+_Residents navigate floodwater after the overnight storm._
+""";
+
+        Assert.Equal(NormalizeMarkdown(expected), NormalizeMarkdown(document.ToMarkdown(MarkdownSaveOptions.CreateGitHubFlavoredMarkdownProfile())));
+    }
+
+    [Fact]
+    public void HtmlToMarkdown_HtmlWhenSizedImageMode_KeepsSizedImagesAsRawHtml() {
+        MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(
+            "<p><img src=\"sized.png\" alt=\"Sized\" width=\"320\" height=\"200\"></p><p><img src=\"plain.png\" alt=\"Plain\"></p>").ToMarkdown();
+
+        var options = MarkdownSaveOptions.CreateGitHubFlavoredMarkdownProfile();
+        options.ImageRenderingMode = MarkdownImageRenderingMode.HtmlWhenSized;
+        string markdown = document.ToMarkdown(options);
+
+        Assert.Contains("<img src=\"sized.png\" alt=\"Sized\" width=\"320\" height=\"200\" />", markdown, StringComparison.Ordinal);
+        Assert.Contains("![Plain](plain.png)", markdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("{width=", markdown, StringComparison.Ordinal);
     }
 
     [Fact]

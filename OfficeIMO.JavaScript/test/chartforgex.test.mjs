@@ -66,8 +66,65 @@ test("capture values are validated once before writing", async () => {
   // Times without an offset are UTC wall-clock values, not the reader's local time.
   const { cells } = await sheet(await exportChartForgeX(capture([{ id: "a", name: "A", points: [{ x: "2026-01-05T06:30", y: 1 }] }]), "xlsx"));
   assert.deepEqual([cells.get("A3").value, cells.get("A3").format], [46027.270833333336, "yyyy-mm-dd hh:mm"]);
-  const milliseconds = capture([{ id: "a", name: "A", points: [{ x: "2026-01-05T06:30:00.125Z", y: 1 }] }]);
+  const milliseconds = capture([{ id: "a", name: "A", points: [{ x: "2026-01-05T06:30:00.125000000Z", y: 1 }] }]);
   assert.equal((await sheet(await exportChartForgeX(milliseconds, "xlsx"))).cells.get("A3").format, "yyyy-mm-dd hh:mm:ss.000");
+  const precise = capture([
+    { id: "a", name: "A", points: [{ x: "2026-01-05T06:30:00.1251Z", y: 1 }] },
+    { id: "b", name: "B", points: [{ x: "2026-01-05T06:30:00.1259Z", y: 2 }] }
+  ], undefined, { svg: '<svg width="200" height="100"><text x="5" y="12">06:30:00.1251</text></svg>' });
+  await assert.rejects(exportChartForgeX(precise, "xlsx"), /sub-millisecond precision/);
+  assert.ok((await inspectPdf(await exportChartForgeX(precise, "pdf"))).pages.some(page => page.lines.includes("06:30:00.1251")));
+});
+
+test("strict SVG drawing distinguishes visible losses from ordinary text and resolved geometry", () => {
+  const wrap = body => '<svg width="100" height="100">' + body + '</svg>';
+  for (const [body, code] of [
+    ['<text x="2" y="20" fill="none" stroke="#333">Outlined</text>', "TEXT_STROKE_IGNORED"],
+    ['<text x="2" y="20" textLength="40"><tspan>Spaced</tspan></text>', "TEXT_METRICS_SIMPLIFIED"],
+    ['<text x="2" y="20" style="letter-spacing:2px">Tracked</text>', "TEXT_METRICS_SIMPLIFIED"],
+    ['<text x="2" y="20" style="font-family:Georgia">Serif</text>', "TEXT_FONT_FAMILY_UNMAPPED"],
+    ['<text x="2" y="20" style="text-decoration-line:underline">Decorated</text>', "TEXT_DECORATION_IGNORED"],
+    ['<text x="2" y="20" text-decoration="underline">Presentation attribute</text>', "TEXT_DECORATION_IGNORED"],
+    ['<text x="2" y="20" fill="color(display-p3 1 0 0)">P3 colour</text>', "COLOR_UNSUPPORTED"],
+    ['<rect width="20" height="20" style="width:calc(15% + 2px)"/>', "CSS_GEOMETRY_IGNORED"]
+  ]) {
+    const reported = [];
+    chartForgeXDrawing(wrap(body), { onDiagnostic: diagnostic => reported.push(diagnostic.code) });
+    assert.ok(reported.includes(code), code);
+    assert.throws(() => chartForgeXDrawing(wrap(body), { unsupported: "reject" }), new RegExp(code));
+  }
+  const drawing = chartForgeXDrawing(wrap('<rect y="10" width="50" height="40" style="x:20px; width:30px"/>' +
+    '<text x="2" y="20" stroke="#333" stroke-opacity="0" style="font-family:sans-serif;letter-spacing:normal;word-spacing:0px">Default</text>'), { unsupported: "reject" });
+  assert.deepEqual(drawing.elements[0].commands.slice(0, 2), [{ op: "move", x: 15, y: 7.5 }, { op: "line", x: 37.5, y: 7.5 }]);
+  assert.equal(drawing.elements[1].text, "Default");
+  for (const [style, decorated] of [
+    ["text-decoration-line:none; text-decoration:OVERLINE", true],
+    ["text-decoration:underline; text-decoration-line:none", false],
+    ["text-decoration-line:underline; text-decoration:solid red", false],
+    ["text-decoration-line:underline; text-decoration:none solid red", false],
+    ["text-decoration:underline !important; text-decoration-line:none", true],
+    ["text-decoration-line:none !important; text-decoration:underline", false],
+    ["text-decoration-line:none !important; text-decoration:underline !important", true]
+  ]) {
+    const markup = wrap(`<text x="2" y="20" text-decoration="underline" style="${style}">Label</text>`), reported = [];
+    chartForgeXDrawing(markup, { onDiagnostic: ({ code }) => reported.push(code) });
+    assert.deepEqual(reported, decorated ? ["TEXT_DECORATION_IGNORED"] : [], style);
+    if (decorated) assert.throws(() => chartForgeXDrawing(markup, { unsupported: "reject" }), /TEXT_DECORATION_IGNORED/);
+    else assert.equal(chartForgeXDrawing(markup, { unsupported: "reject" }).elements[0].text, "Label");
+  }
+  const negativeCss = chartForgeXDrawing('<svg width="100" height="100" style="width:-5%"><rect width="30" height="20" style="x:-4px; width:-5px; height:-6px"/>' +
+    '<circle cx="40" cy="40" r="10" style="r:-4px"/>' +
+    '<text x="2 4" y="20" fill="none" stroke="none" textLength="40" style="letter-spacing:2px">Unpainted</text></svg>', { unsupported: "reject" });
+  assert.equal(negativeCss.width, 75);
+  assert.ok(negativeCss.elements.every(element => element.kind === "path"), "Unpainted text has no output");
+  const commands = negativeCss.elements.flatMap(element => element.commands);
+  assert.deepEqual(commands.slice(0, 2), [{ op: "move", x: -3, y: 0 }, { op: "line", x: 19.5, y: 0 }]);
+  assert.ok(commands.some(command => command.op === "move" && command.x === 37.5 && command.y === 30), "Circle keeps its presentation radius");
+  const transparent = chartForgeXDrawing(wrap(
+    '<text x="2 4" y="20" fill="#0000" stroke="rgba(255,0,0,0)" textLength="40">Transparent</text>' +
+    '<text x="2 4" y="40" fill="currentColor" style="color:rgb(0 255 0 / 0); letter-spacing:2px">Also transparent</text>'
+  ), { unsupported: "reject" });
+  assert.deepEqual(transparent.elements, []);
 });
 
 test("long sheets preserve repeated missing categories, per-series units and conflicting x captions", async () => {
@@ -205,6 +262,31 @@ test("SVG percentages use the active viewBox for geometry, clips and labels", ()
   assert.ok(Math.abs(circle.commands[0].x - (37.5 + Math.hypot(100, 50) / Math.SQRT2 * .15)) < 1e-9);
   assert.deepEqual(nested.clip, { x: 75, y: 37.5, width: 75, height: 37.5 });
   assert.deepEqual([nested.elements[0].x, nested.elements[0].y], [112.5, 56.25]);
+});
+
+test("SVG viewports resolve em dimensions against their own font size", () => {
+  const drawing = chartForgeXDrawing(`<svg width="240" font-size="18" style="font-size:125%; width:10em; height:5em">
+    <rect width="100%" height="100%"/>
+    <svg x="1em" y="1em" width="4em" height="2em" font-size="150%"><rect width="100%" height="100%"/></svg>
+  </svg>`, { unsupported: "reject" });
+  assert.deepEqual([drawing.width, drawing.height], [150, 75]);
+  assert.deepEqual(drawing.elements[0].commands[2], { op: "line", x: 150, y: 75 });
+  assert.deepEqual(drawing.elements[1].clip, { x: 22.5, y: 22.5, width: 90, height: 45 });
+});
+
+test("SVG diagnoses text on a path only when the path has painted text", () => {
+  const drawing = (textPath, options) => chartForgeXDrawing(`<svg width="120" height="40">
+    <defs><path id="axis" d="M 10 20 L 110 20"/></defs><text>${textPath}</text>
+  </svg>`, options);
+  const visible = '<textPath href="#axis" visibility="hidden"><tspan visibility="visible">Visible</tspan></textPath>';
+  const reported = [];
+  drawing(visible, { onDiagnostic: ({ code }) => reported.push(code) });
+  assert.deepEqual(reported, ["TEXT_PATH_IGNORED"]);
+  assert.throws(() => drawing(visible, { unsupported: "reject" }), /TEXT_PATH_IGNORED/);
+  const hidden = '<textPath href="#axis"><tspan visibility="hidden">Hidden</tspan>' +
+    '<tspan display="none"><tspan visibility="visible">Not displayed</tspan></tspan>' +
+    '<tspan fill="rgba(0,0,0,0)" stroke="none">Transparent</tspan></textPath>';
+  assert.deepEqual(drawing(hidden, { unsupported: "reject" }).elements, []);
 });
 
 test("SVG text keeps visible segments and diagnoses advances and reflections it cannot paint", () => {

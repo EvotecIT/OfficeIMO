@@ -17,35 +17,25 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlTree presentation = slides.Presentation;
             int listNode = presentation.FindChild(presentation.Root, CustomShowNamespace, "custShowLst");
             if (listNode == OfficeXmlTree.NoNode) return true;
-            if (presentation.HasCommentsOrInstructions()) return false;
             var list = new OfficeXmlNode(presentation, listNode);
-
-            // Compatibility branches can contain surviving slide entries. Keep their wrapper untouched.
-            var showsWithAlternateSlides = new HashSet<OfficeXmlNode>();
-            foreach (OfficeXmlNode alternate in list.Descendants(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
-                if (IsInsideCustomShowExtension(alternate, list)) continue;
-                foreach (OfficeXmlNode entry in alternate.ContentDescendants(CustomShowNamespace, "sld")) {
-                    if (entry.Attribute(OfficeXmlNamespaces.Relationships, "id") is not { Length: > 0 } id) continue;
-                    if (removesSlide(id)) return false;
-                    OfficeXmlNode show = entry.AncestorOrSelf(CustomShowNamespace, "custShow");
-                    if (show.Exists) showsWithAlternateSlides.Add(show);
-                }
-            }
 
             var entries = new List<OfficeXmlNode>();
             var empty = new List<OfficeXmlNode>();
             var emptiedIds = new HashSet<uint>();
             foreach (OfficeXmlNode show in KnownCustomShowChildren(list, "custShow")) {
-                OfficeXmlNode slideList = KnownCustomShowChild(show, "sldLst");
-                // The SDK visits all typed descendants, including additional lists from malformed producers.
-                if (slideList.NextSiblingNamed(CustomShowNamespace, "sldLst").Exists) return false;
                 int before = entries.Count;
-                bool retainsSlide = showsWithAlternateSlides.Contains(show);
-                foreach (OfficeXmlNode entry in KnownCustomShowChildren(slideList, "sld")) {
-                    if (entry.Attribute(OfficeXmlNamespaces.Relationships, "id") is { } id && removesSlide(id)) entries.Add(entry);
-                    else retainsSlide = true;
+                bool retainsContent = false;
+                foreach (OfficeXmlNode slideList in KnownCustomShowChildren(show, "sldLst")) {
+                    foreach (OfficeXmlNode child in slideList.Children()) {
+                        if (!child.Is(CustomShowNamespace, "sld")) retainsContent = true;
+                    }
+                    foreach (OfficeXmlNode entry in DrawingContent(slideList)) {
+                        if (!entry.Is(CustomShowNamespace, "sld") || LogicalDrawingParent(entry) != slideList) continue;
+                        if (entry.Attribute(OfficeXmlNamespaces.Relationships, "id") is { } id && removesSlide(id)) entries.Add(entry);
+                        else retainsContent = true;
+                    }
                 }
-                if (before == entries.Count || retainsSlide) continue;
+                if (before == entries.Count || retainsContent) continue;
 
                 empty.Add(show);
                 try {
@@ -63,18 +53,13 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        private static bool IsInsideCustomShowExtension(OfficeXmlNode node, OfficeXmlNode list) {
-            for (OfficeXmlNode parent = node.Parent; parent.Exists && parent != list; parent = parent.Parent) {
-                if (parent.LocalName == "extLst") return true;
-            }
-            return false;
-        }
-
         private static void ApplyPackageSlideCustomShows(SlideCustomShowPruning plan) {
-            if (plan.EmptyShows.Count != 0) plan.List.Tree!.RetainSourceBytes();
-            foreach (OfficeXmlNode entry in plan.Entries) entry.Remove();
-            foreach (OfficeXmlNode show in plan.EmptyShows) show.Remove();
-            if (plan.List.FirstChild.IsNone) plan.List.Remove();
+            OfficeXmlTree tree = plan.List.Tree!;
+            if (plan.EmptyShows.Count != 0) tree.RetainSourceBytes();
+            foreach (OfficeXmlNode entry in plan.Entries) tree.RemoveKeepingAdjacentMarkup(entry.Node);
+            foreach (OfficeXmlNode show in plan.EmptyShows) tree.RemoveKeepingAdjacentMarkup(show.Node);
+            if (plan.List.FirstChild.IsNone && !tree.HasTrailingMarkup(plan.List.Node))
+                tree.RemoveKeepingAdjacentMarkup(plan.List.Node);
             ApplyOwnedCustomShowLinkEdits(plan.LinkEdits);
         }
     }

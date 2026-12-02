@@ -8,20 +8,21 @@ const _c3 = _core("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3
 const _c4 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208");
 const _c5 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c6 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
-const _c7 = _core("edf1bf5cb6d749de0e6823397df6610a6c1cc88768898c1b4d7083ee96ef6759");
+const _c7 = _core("965f16e24c76465f3f2193a56da065fc1e811fb91fe61bb467a21559c5fc2ef1");
 const _c8 = _core("406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580");
-const _c9 = _core("344fd55ffe1a37b32a8eb6a2bdaa14dff90e0fee0f37282457f9e4c3b7bce1ca");
-const _c10 = _core("0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc");
-const _c11 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
-const _c12 = _core("e88a83ca79cd099fc2de29689554c913c7d04b17018098f81c43044064fcdfb8");
-const _c13 = _core("046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0");
-const _c14 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
-const _c15 = _core("c9fde2c438e186da56f740105fcd41c265fdfdd855a4f1b811d556a02387479b");
-const _c16 = _core("227236fd7adc9472e188831b8f16fdc69338c4d779f2b69a8abbd8dbfa95b585");
-const _c17 = _core("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2");
-const _c18 = _core("5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b");
-const _c19 = _core("d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596");
-const _c20 = _core("59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070");
+const _c9 = _core("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038");
+const _c10 = _core("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422");
+const _c11 = _core("0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc");
+const _c12 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
+const _c13 = _core("e88a83ca79cd099fc2de29689554c913c7d04b17018098f81c43044064fcdfb8");
+const _c14 = _core("046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0");
+const _c15 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
+const _c16 = _core("c9fde2c438e186da56f740105fcd41c265fdfdd855a4f1b811d556a02387479b");
+const _c17 = _core("227236fd7adc9472e188831b8f16fdc69338c4d779f2b69a8abbd8dbfa95b585");
+const _c18 = _core("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2");
+const _c19 = _core("5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b");
+const _c20 = _core("d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596");
+const _c21 = _core("59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070");
 const _m4 = (() => {
 const { captureFields } = _c2;
 
@@ -66,7 +67,7 @@ const _exports = Object.freeze({ captureCommonLimits: captureCommonLimits, merge
 return _exports;
 })();
 
-const _m12 = (() => {
+const _m13 = (() => {
 /** One policy for capture diagnostics and unsupported adapter mappings; callbacks stay synchronous. */
 function canopyDiagnostics(format, options) {
     const policy = options.unsupportedPresentation ?? (format === "csv" ? "text" : "reject"), notify = options.onDiagnostic;
@@ -88,7 +89,7 @@ const _exports = Object.freeze({ canopyDiagnostics: canopyDiagnostics });
 return _exports;
 })();
 
-const _m14 = (() => {
+const _m15 = (() => {
 function presentation(input, axes) {
     const { axisKey, outlineLevel, summary, grandTotal, hidden, collapsed } = input;
     if (typeof axisKey !== "string" || !axes.has(axisKey) || !Number.isInteger(outlineLevel) || outlineLevel < 0 || outlineLevel > 7 ||
@@ -164,11 +165,40 @@ const _exports = Object.freeze({ canopyPivot: canopyPivot, pivotNumberFormat: pi
 return _exports;
 })();
 
-const _m15 = (() => {
+const _m16 = (() => {
 /** @internal Typed conversion follows declared datetime intent, never localized display text. */
 function datetime(value, mode, clock) {
     if (mode === "text")
         return value;
+    const { date, submillisecond } = parseTimestamp(value);
+    if (submillisecond) {
+        if (mode === "typed")
+            throw new TypeError("Typed Excel dates cannot preserve sub-millisecond precision; use datetime: preserve or text.");
+        return value;
+    }
+    const excelYear = clock === "utc" ? date.getUTCFullYear() : date.getFullYear();
+    if (excelYear < 1900 || excelYear > 9999) {
+        if (mode === "typed")
+            throw new TypeError("Typed Excel dates require years 1900 through 9999; use datetime: preserve or text.");
+        return value;
+    }
+    return date;
+}
+/** @internal Match grouping instants without erasing any fraction the typed writer cannot represent. */
+function canopyInstant(value) {
+    if (value instanceof Date)
+        return Number.isFinite(value.getTime()) ? value.getTime() : undefined;
+    try {
+        const { date, submillisecond } = parseTimestamp(value);
+        return submillisecond ? date.getTime() + ":" + submillisecond : date.getTime();
+    }
+    catch (error) {
+        if (!(error instanceof TypeError))
+            throw error;
+        return undefined;
+    }
+}
+function parseTimestamp(value) {
     const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})$/.exec(value);
     if (!match)
         throw new TypeError("Canopy datetime values require an ISO timestamp with an explicit time zone.");
@@ -186,24 +216,16 @@ function datetime(value, mode, clock) {
     wall.setUTCHours(hour, minute, second, Number((fraction + "000").slice(0, 3)));
     if (wall.getTime() !== date.getTime() + offset * 60000)
         throw new TypeError("Invalid Canopy datetime value.");
-    if (/[1-9]/.test(fraction.slice(3))) {
-        if (mode === "typed")
-            throw new TypeError("Typed Excel dates cannot preserve sub-millisecond precision; use datetime: preserve or text.");
-        return value;
-    }
-    const excelYear = clock === "utc" ? date.getUTCFullYear() : date.getFullYear();
-    if (excelYear < 1900 || excelYear > 9999) {
-        if (mode === "typed")
-            throw new TypeError("Typed Excel dates require years 1900 through 9999; use datetime: preserve or text.");
-        return value;
-    }
-    return date;
+    let end = fraction.length;
+    while (end > 3 && fraction.charCodeAt(end - 1) === 48)
+        end--;
+    return { date, submillisecond: fraction.slice(3, end) };
 }
-const _exports = Object.freeze({ datetime: datetime });
+const _exports = Object.freeze({ datetime: datetime, canopyInstant: canopyInstant });
 return _exports;
 })();
 
-const _m18 = (() => {
+const _m19 = (() => {
 /** Calibri 11, 96-DPI CSS pixels, seven-pixel maximum digit and five-pixel cell padding.
  * Quantize to native 1/256-character units; this is a reproducible profile, not pixel-identical rendering. */
 function canopyXlsxWidth(pixels) {
@@ -248,7 +270,7 @@ const _exports = Object.freeze({ canopyXlsxWidth: canopyXlsxWidth, canopyNumberF
 return _exports;
 })();
 
-const _m19 = (() => {
+const _m20 = (() => {
 /** Stable document palette for CanopyX's standard tones. Browser CSS variables and resolved cell.format are never interpreted.
  * Each foreground keeps at least a 4.5:1 contrast ratio on its background. */
 const canopyTonePalette = Object.freeze({
@@ -265,24 +287,24 @@ const _exports = Object.freeze({ canopyTonePalette: canopyTonePalette, canopyDef
 return _exports;
 })();
 
-const _m13 = (() => {
+const _m14 = (() => {
 const { ExportCell, checkAbort, inputRows } = _c0;
 
-const { canopyPivot, pivotNumberFormat } = _m14;
+const { canopyPivot, pivotNumberFormat } = _m15;
 
-const { datetime } = _m15;
+const { datetime } = _m16;
 
 const { captureFields } = _c2;
 
-const { copyColumns } = _c10;
+const { copyColumns } = _c11;
 
-const { copyCellPresentation } = _c11;
+const { copyCellPresentation } = _c12;
 
-const { canopyDiagnostics } = _m12;
+const { canopyDiagnostics } = _m13;
 
-const { canopyNumberFormat, canopyXlsxWidth } = _m18;
+const { canopyNumberFormat, canopyXlsxWidth } = _m19;
 
-const { canopyDefaultTones } = _m19;
+const { canopyDefaultTones } = _m20;
 
 const columnFields = ["width", "format", "wrapText", "alignment", "rowHeader", "groups"];
 // Captured presentations whose cell text already carries the readable content (badge labels are appended below).
@@ -304,10 +326,9 @@ function canopyIdentityValue(value) {
     const original = rawIdentities.get(value);
     return original === undefined ? value.value : original;
 }
-// Grids accept any number of badges. Exports keep the first labels that stay readable and fit an Excel text cell,
-// and report how many were left out instead of failing the whole document.
+// Keep the first readable badges; a workbook with overflow preservation can store the complete label.
 const maximumBadges = 64, maximumCellText = 32767;
-function badgeText(input, text) {
+function badgeText(input, text, textLimit) {
     if (!Array.isArray(input))
         throw new TypeError("Canopy cell badges must be an array of { text, tone?, title? }.");
     let labels = "", kept = 0, dropped = 0;
@@ -318,12 +339,12 @@ function badgeText(input, text) {
         const label = value.trim();
         if (!label)
             continue;
-        const next = labels ? labels + badgeSeparator + label : label;
-        if (kept >= maximumBadges || (text ? text.length + badgeSeparator.length : 0) + next.length > maximumCellText) {
+        const length = label.length + (labels ? labels.length + badgeSeparator.length : 0) + (text ? text.length + badgeSeparator.length : 0);
+        if (kept >= maximumBadges || length > textLimit) {
             dropped++;
             continue;
         }
-        labels = next;
+        labels = labels ? labels + badgeSeparator + label : label;
         kept++;
     }
     return { labels: labels || undefined, dropped };
@@ -350,6 +371,7 @@ function prepareCanopyExport(capture, format, options = {}) {
     // their visual loss without treating an ordinary report export as unsupported.
     const fallback = canopyDiagnostics(format, { ...options, unsupportedPresentation: "text" });
     const clock = options.xlsx?.dateMode ?? request.timeZone;
+    const badgeTextLimit = format === "xlsx" && options.xlsx?.oversizedText === "preserve" ? Infinity : maximumCellText;
     if (clock !== "utc" && clock !== "local")
         throw new TypeError("XLSX dateMode must be utc or local.");
     if (dateMode !== "preserve" && dateMode !== "typed" && dateMode !== "text")
@@ -443,7 +465,7 @@ function prepareCanopyExport(capture, format, options = {}) {
                     // History captures already carry their frozen latest scalar (or null).
                     // Columns read by an emitted native rule keep the raw scalar the rule compares, so the label goes to the text only.
                     const relativeLabel = spec.kind === "text" && cell.diagnostics?.includes("relative-link") && !ruleOperands.has(spec.id);
-                    const badged = cell.badges === undefined ? undefined : badgeText(cell.badges, cell.text), badges = badged?.labels;
+                    const badged = cell.badges === undefined ? undefined : badgeText(cell.badges, cell.text, badgeTextLimit), badges = badged?.labels;
                     if (badged?.dropped)
                         fallback({ code: "BADGES_TRUNCATED:" + badged.dropped, rowId: row.id, columnId: spec.id });
                     const text = badges ? cell.text ? cell.text + badgeSeparator + badges : badges : cell.text;
@@ -489,12 +511,12 @@ const _exports = Object.freeze({ canopyBadgeSplit: canopyBadgeSplit, canopyIdent
 return _exports;
 })();
 
-const _m21 = (() => {
-const { columnName, excelDate } = _c12;
+const _m22 = (() => {
+const { columnName, excelDate } = _c13;
 
 const { captureFields } = _c2;
 
-const { datetime } = _m15;
+const { datetime } = _m16;
 
 /** Compile only comparisons whose raw types and native encodings have a faithful bounded mapping. */
 function canopyPredicate(request, grouped, options, root, unsupported, cellTypes, operands) {
@@ -608,12 +630,12 @@ const _exports = Object.freeze({ canopyPredicate: canopyPredicate });
 return _exports;
 })();
 
-const _m20 = (() => {
+const _m21 = (() => {
 const { captureFields } = _c2;
 
-const { canopyPredicate } = _m21;
+const { canopyPredicate } = _m22;
 
-const { canopyDefaultTones, canopyTonePalette: palette } = _m19;
+const { canopyDefaultTones, canopyTonePalette: palette } = _m20;
 
 class UnsupportedRule extends Error {
 }
@@ -790,21 +812,22 @@ const _exports = Object.freeze({ canopyRules: canopyRules });
 return _exports;
 })();
 
-const _m23 = (() => {
-const { createGroupedReport } = _c13;
+const _m24 = (() => {
+const { createGroupedReport } = _c14;
 
-const { checkAbort } = _c14;
+const { checkAbort } = _c15;
 
-const { createTotals } = _c15;
+const { createTotals } = _c16;
 
 const { captureFields } = _c2;
 
-const { datetime } = _m15;
+const { canopyInstant, datetime } = _m16;
 
-const { canopyIdentityValue } = _m13;
+const { canopyIdentityValue } = _m14;
 
 const identity = (value) => value instanceof Date ? "date:" + value.getTime() : typeof value + ":" + String(value);
 const scalar = canopyIdentityValue;
+const instant = (value) => typeof value === "string" || value instanceof Date ? canopyInstant(value) : undefined;
 /** Validate captured ranges, then use the owned grouping factory and its existing writers.
  * Only ranges, labels and at most four active aggregate vectors are retained; no detail body is buffered. */
 function canopyGrouped(source, request, options, limits, report, format) {
@@ -820,10 +843,14 @@ function canopyGrouped(source, request, options, limits, report, format) {
     const grouping = captureFields(input, ["levels", "aggregates", "totals", "groups"]);
     if (!Array.isArray(grouping.levels) || grouping.levels.length < 1 || grouping.levels.length > 4 || !Array.isArray(grouping.aggregates) || !Array.isArray(grouping.groups))
         throw new TypeError("Canopy grouping needs one through four levels, aggregates and ordered groups.");
-    const levels = grouping.levels.map(level => Object.freeze(captureFields(level, ["column", "direction", "title"])));
+    const levels = grouping.levels.map(level => Object.freeze(captureFields(level, ["column", "direction", "title", "bucket"])));
     if (levels.some(level => typeof level.column !== "string" || !level.column || level.direction !== "asc" && level.direction !== "desc") ||
         new Set(levels.map(level => level.column)).size !== levels.length)
         throw new TypeError("Canopy grouping levels need unique stable columns and directions.");
+    if (levels.some(({ bucket }) => bucket !== undefined && (!bucket || typeof bucket !== "object" || Array.isArray(bucket))))
+        throw new TypeError("Canopy group bucket metadata must be an object.");
+    const levelColumns = levels.map(level => source.columns.findIndex(column => column.key === level.column));
+    const levelDates = levels.map(level => request.columns.some(column => column.id === level.column && column.kind === "datetime"));
     const declarations = grouping.aggregates.map(aggregate => Object.freeze(captureFields(aggregate, ["id", "column", "operation", "label"])));
     const ids = new Set(), totals = Object.create(null);
     const operations = { sum: "sum", count: "count", average: "average", minimum: "min", maximum: "max" };
@@ -871,8 +898,7 @@ function canopyGrouped(source, request, options, limits, report, format) {
             if (group.value !== null && !["string", "number", "boolean"].includes(typeof group.value) ||
                 typeof group.value === "number" && !Number.isFinite(group.value))
                 throw new TypeError("Canopy group values must be portable finite scalars.");
-            const dateColumn = request.columns.find(column => column.id === levels[depth].column)?.kind === "datetime";
-            const value = format === "xlsx" && dateColumn && typeof group.value === "string"
+            const value = format === "xlsx" && levelDates[depth] && levels[depth].bucket === undefined && typeof group.value === "string"
                 ? datetime(group.value, options.datetime ?? "preserve", options.xlsx?.dateMode ?? request.timeZone) : group.value;
             const key = identity(value), text = group.text ?? String(group.value ?? "");
             if (typeof text !== "string" || values.has(key))
@@ -886,7 +912,8 @@ function canopyGrouped(source, request, options, limits, report, format) {
             if (++groups > 1000 || (characters += group.key.length + key.length + text.length) > 1000000)
                 throw new RangeError("Canopy group metadata exceeds the existing bounded report profile.");
             const next = group.offset + group.count;
-            byDepth[depth].push(Object.freeze({ offset: group.offset, end: next, value, text, expected: expected(group.aggregates) }));
+            byDepth[depth].push(Object.freeze({ index: groups - 1, offset: group.offset, end: next, value, text,
+                instant: levelDates[depth] && levels[depth].bucket === undefined ? instant(value) : undefined, expected: expected(group.aggregates) }));
             if (depth + 1 < levels.length)
                 ranges(group.groups ?? [], group.offset, next, depth + 1);
             else if (group.groups !== undefined && group.groups.length)
@@ -934,48 +961,62 @@ function canopyGrouped(source, request, options, limits, report, format) {
             throw new TypeError("A detail row is outside its captured Canopy grouping.");
         return range;
     };
+    const positions = declarations.map(declaration => source.columns.findIndex(column => column.key === declaration.column));
     const verify = (actual, expected) => {
-        for (const declaration of declarations) {
-            const position = source.columns.findIndex(column => column.key === declaration.column), observed = actual.value(position), declared = expected[declaration.id];
+        const verified = format === "pdf" ? source.columns.map(() => null) : undefined;
+        for (const [index, declaration] of declarations.entries()) {
+            const position = positions[index], observed = actual.value(position), declared = expected[declaration.id];
             // Exact producer-wire comparison retains wrong-scope rejection without rounding native caches or applying an epsilon.
             if (observed !== declared)
                 throw new TypeError("Canopy captured aggregate differs from its consumed rows: " + declaration.id + ".");
+            if (verified)
+                verified[position] = declared;
         }
+        return verified && Object.freeze(verified);
     };
-    const same = (actual, expected) => actual instanceof Date && expected instanceof Date
-        ? actual.getTime() === expected.getTime() : actual === expected;
+    const verifiedGroups = new Map();
+    let verifiedGrand;
     async function* rows() {
         let index = 0;
         const grand = wireTotals();
         for await (const values of source.rows()) {
             checkAbort(options.signal);
             for (let depth = 0; depth < levels.length; depth++) {
-                const range = at(depth, index), column = source.columns.findIndex(column => column.key === levels[depth].column);
-                if (column >= 0 && !same(scalar(values[column]), range.value))
-                    throw new TypeError("Canopy detail value disagrees with its captured group range.");
+                const range = at(depth, index), column = levelColumns[depth];
+                // The producer has already applied its bucket policy. A raw detail is only comparable to a nonbucket key.
+                if (column >= 0 && levels[depth].bucket === undefined) {
+                    const value = scalar(values[column]);
+                    if (value !== range.value) {
+                        const time = levelDates[depth] ? instant(value) : undefined;
+                        if (time === undefined || time !== range.instant)
+                            throw new TypeError("Canopy detail value disagrees with its captured group range.");
+                    }
+                }
                 if (range.offset === index)
                     active[depth] = { range, aggregates: wireTotals() };
             }
             grand.accept(values);
             for (const group of active)
                 group.aggregates.accept(values);
-            yield values;
             index++;
             for (let depth = levels.length - 1; depth >= 0; depth--) {
                 const group = active[depth];
                 if (group.range.end === index) {
-                    verify(group.aggregates, group.range.expected);
+                    const verified = verify(group.aggregates, group.range.expected);
+                    if (verified)
+                        verifiedGroups.set(group.range.index, verified);
                     active[depth] = undefined;
                 }
             }
+            yield values;
         }
-        verify(grand, grandExpected);
+        verifiedGrand = verify(grand, grandExpected);
     }
     // The factory's hidden fields keep raw group identity separate from projected
     // detail labels. Never override a declared output column's value getter.
     const groupKeys = new Set([...source.columns.map(column => column.key), ...levels.map(level => level.column)]);
     const groupBy = levels.map((level, depth) => {
-        const column = source.columns.findIndex(column => column.key === level.column);
+        const column = levelColumns[depth];
         let key = level.column;
         if (column >= 0) {
             do {
@@ -984,7 +1025,7 @@ function canopyGrouped(source, request, options, limits, report, format) {
             groupKeys.add(key);
         }
         return { key,
-            value: (row, context) => column < 0 ? at(depth, context.rowIndex).value : scalar(row[column]),
+            value: (_row, context) => at(depth, context.rowIndex).value,
             label: (value) => labels[depth].get(identity(value)) ?? String(value ?? "") };
     });
     const sourceLimits = limits === undefined ? undefined : {
@@ -992,17 +1033,26 @@ function canopyGrouped(source, request, options, limits, report, format) {
         ...(limits.maxCells === undefined ? {} : { maxCells: limits.maxCells }),
         ...(limits.maxTextCharacters === undefined ? {} : { maxTextCharacters: limits.maxTextCharacters })
     };
-    return createGroupedReport(rows(), { columns: source.columns, groupBy, totals,
+    const groupedReport = createGroupedReport(rows(), { columns: source.columns, groupBy, totals,
         ...(options.signal === undefined ? {} : { signal: options.signal }), ...(sourceLimits === undefined ? {} : { limits: sourceLimits }) });
+    return { report: groupedReport, verifiedTotals(event) {
+            // The core opens groups in the capture's validated pre-order. Values are admitted only after the final detail.
+            const verified = event.kind === "complete" ? verifiedGrand : verifiedGroups.get(event.groupIndex);
+            if (!verified)
+                throw new TypeError("Missing verified Canopy aggregate data.");
+            if (event.kind === "groupEnd")
+                verifiedGroups.delete(event.groupIndex);
+            return verified;
+        } };
 }
 const _exports = Object.freeze({ canopyGrouped: canopyGrouped });
 return _exports;
 })();
 
-const _m27 = (() => {
-const { cellText } = _c12;
+const _m28 = (() => {
+const { cellText } = _c13;
 
-const { cleanXml } = _c16;
+const { cleanXml } = _c17;
 
 /** Snapshot optional About metadata before enumeration. The accepted query is serialized, never evaluated. */
 function canopyAbout(request, options) {
@@ -1057,12 +1107,12 @@ const _exports = Object.freeze({ canopyAbout: canopyAbout });
 return _exports;
 })();
 
-const _m29 = (() => {
+const _m30 = (() => {
 const { Workbook, addGroupedXlsx } = _c7;
 
-const { portableWorkbook } = _c17;
+const { portableWorkbook } = _c18;
 
-const { withDestination } = _c18;
+const { withDestination } = _c19;
 
 /** Compose only the adapter's data/grouped sheet and optional metadata sheet in the existing workbook owner. */
 async function writeCanopyWorkbook(source, grouped, destination, options, labels, about) {
@@ -1117,10 +1167,10 @@ const _exports = Object.freeze({ writeCanopyWorkbook: writeCanopyWorkbook });
 return _exports;
 })();
 
-const _m35 = (() => {
+const _m36 = (() => {
 const { ExportCell } = _c0;
 
-const { canopyBadgeSplit } = _m13;
+const { canopyBadgeSplit } = _m14;
 
 /** Fixed numeric formats affect PDF text, not the frozen numeric value used by other writers. */
 function numericProfile(format) {
@@ -1245,18 +1295,18 @@ const _exports = Object.freeze({ canopyPdfNumbers: canopyPdfNumbers });
 return _exports;
 })();
 
-const _m32 = (() => {
+const _m33 = (() => {
 const { ExportCell, NotSupportedError, OfficeIMOError } = _c0;
 
-const { inputRows, checkAbort, pause, taskYieldDue } = _c14;
+const { inputRows, checkAbort, pause, taskYieldDue } = _c15;
 
-const { fontProgram } = _c19;
+const { fontProgram } = _c20;
 
-const { resolveScalar, selectFont, validateFonts } = _c20;
+const { resolveScalar, selectFont, validateFonts } = _c21;
 
 const { settings } = _c5;
 
-const { canopyPdfNumbers } = _m35;
+const { canopyPdfNumbers } = _m36;
 
 /** A bounded lookahead is replayed once; no second capture, full-dataset copy or smaller font is needed. */
 async function withCanopyPdfLayout(source, captured, options, write) {
@@ -1366,23 +1416,25 @@ const { writeXlsxTo } = _c7;
 
 const { writeCsvTo } = _c8;
 
-const { writePdfTo, writeGroupedPdfTo } = _c9;
+const { writePdfTo } = _c9;
 
-const { canopyDiagnostics } = _m12;
+const { writeGroupedPdfToWithVerifiedTotals } = _c10;
 
-const { prepareCanopyExport } = _m13;
+const { canopyDiagnostics } = _m13;
 
-const { canopyPins } = _m18;
+const { prepareCanopyExport } = _m14;
 
-const { canopyRules } = _m20;
+const { canopyPins } = _m19;
 
-const { canopyGrouped } = _m23;
+const { canopyRules } = _m21;
 
-const { canopyAbout } = _m27;
+const { canopyGrouped } = _m24;
 
-const { writeCanopyWorkbook } = _m29;
+const { canopyAbout } = _m28;
 
-const { withCanopyPdfLayout } = _m32;
+const { writeCanopyWorkbook } = _m30;
+
+const { withCanopyPdfLayout } = _m33;
 
 
 
@@ -1450,7 +1502,7 @@ async function writeCanopyTo(capture, format, destination, options = {}) {
                 linkFallback({ code: "LINKS_TRUNCATED:" + overflow.dropped });
             } };
         if (grouped || about)
-            return writeCanopyWorkbook(source, grouped, destination, settings, capturedLabels, about);
+            return writeCanopyWorkbook(source, grouped?.report, destination, settings, capturedLabels, about);
         return writeXlsxTo(source.rows(), destination, settings);
     }
     if (pivot)
@@ -1468,14 +1520,14 @@ async function writeCanopyTo(capture, format, destination, options = {}) {
             if (pdf.headerRows !== undefined || pdf.footer !== undefined)
                 throw new TypeError("Grouped Canopy PDF owns heading and summary rows.");
             const { headerRows: _headers, footer: _footer, ...groupedSettings } = settings;
-            return writeGroupedPdfTo(grouped, destination, { ...groupedSettings,
+            return writeGroupedPdfToWithVerifiedTotals(grouped.report, destination, { ...groupedSettings,
                 ...(widths === undefined ? {} : { columnWidths: [72, ...widths] }),
                 labelColumn: { header: capturedLabels?.labelColumn?.header ?? "Group", width: 12 },
                 subtotalLabel: capturedLabels?.subtotalLabel ?? (group => group.label + " total"),
                 grandTotalLabel: capturedLabels?.grandTotalLabel ?? (() => "Grand total"),
                 ...(capturedLabels?.includeGrandTotal === undefined ? {} : { includeGrandTotal: capturedLabels.includeGrandTotal }),
                 ...(capturedLabels?.continuationLabel === undefined ? {} : { continuationLabel: capturedLabels.continuationLabel }),
-                ...(capturedLabels?.groupHeadingLevel === undefined ? {} : { groupHeadingLevel: capturedLabels.groupHeadingLevel }) });
+                ...(capturedLabels?.groupHeadingLevel === undefined ? {} : { groupHeadingLevel: capturedLabels.groupHeadingLevel }) }, grouped.verifiedTotals);
         }
         return withCanopyPdfLayout(prepared.source, request.columns, settings, async (rows, layout, captured) => {
             const counted = async function* () { for await (const row of rows) {
@@ -1500,7 +1552,7 @@ async function exportCanopy(capture, format, options = {}) {
         throw error;
     }
 }
-const _exports = Object.freeze({ createCanopyExport: _m13.createCanopyExport, ExportCell: _c11.ExportCell, PdfFont: _c19.PdfFont, writeCanopyTo: writeCanopyTo, exportCanopy: exportCanopy });
+const _exports = Object.freeze({ createCanopyExport: _m14.createCanopyExport, ExportCell: _c12.ExportCell, PdfFont: _c20.PdfFont, writeCanopyTo: writeCanopyTo, exportCanopy: exportCanopy });
 return _exports;
 })();
 const { createCanopyExport, ExportCell, PdfFont, writeCanopyTo, exportCanopy } = _m0;

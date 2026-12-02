@@ -17,5 +17,10 @@ public enum MarkdownImageRenderingMode {
     /// <summary>
     /// Emit raw HTML for images so width, height, and richer HTML metadata round-trip exactly.
     /// </summary>
-    Html = 2
+    Html = 2,
+
+    /// <summary>
+    /// Emit broadly compatible markdown, and raw HTML <c>&lt;img&gt;</c> only for image blocks that carry a width or height.
+    /// </summary>
+    HtmlWhenSized = 3
 }

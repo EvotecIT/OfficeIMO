@@ -26,11 +26,15 @@ internal static class OneNoteTocMapper {
         };
         foreach (OneNoteExtendedGuid entryId in OneNoteSemanticMapper.GetReferences(root, TocEntryIndexOidIndex)) {
             OneNoteRevisionStoreObject? item = space.GetObject(entryId);
-            if (item?.Jcid.Value != JcidPersistablePropertyContainerForToc) continue;
-            string? name = OneNoteSemanticMapper.ReadString(item, FolderChildFilename);
-            if (string.IsNullOrWhiteSpace(name)) continue;
+            string? name = item?.Jcid.Value == JcidPersistablePropertyContainerForToc
+                ? OneNoteSemanticMapper.ReadString(item, FolderChildFilename)
+                : null;
+            if (string.IsNullOrWhiteSpace(name)) {
+                result.OmittedEntryCount++;
+                continue;
+            }
             result.Entries.Add(new OneNoteTocEntry {
-                Id = ReadGuid(item, FileIdentityGuid),
+                Id = ReadGuid(item!, FileIdentityGuid),
                 Name = name!,
                 Order = OneNoteSemanticMapper.ReadUInt32(item, NotebookElementOrderingId) ?? uint.MaxValue,
                 ColorArgb = NormalizeColor(OneNoteSemanticMapper.ReadUInt32(item, NotebookColor))
@@ -55,6 +59,8 @@ internal sealed class OneNoteTocData {
     internal bool? HistoryEnabled { get; set; }
     internal OneNoteExtendedGuid? RootObjectId { get; set; }
     internal OneNoteStorageFormat StorageFormat { get; set; }
+    internal int OmittedEntryCount { get; set; }
+    internal int ReferencedEntryCount => Entries.Count + OmittedEntryCount;
     internal List<OneNoteTocEntry> Entries { get; } = new List<OneNoteTocEntry>();
     internal List<OneNoteOpaqueObject> PreservedObjects { get; } = new List<OneNoteOpaqueObject>();
 }
