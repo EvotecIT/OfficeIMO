@@ -128,13 +128,10 @@ internal sealed class PowerPointPackageValidator {
     }
 
     private const string PresentationContentType = "application/vnd.openxmlformats-officedocument.presentationml.";
-    private const string MacroContentType = "application/vnd.ms-powerpoint.";
 
-    private static readonly string[] MainContentTypes = {
-        PresentationContentType + "presentation.main+xml", PresentationContentType + "slideshow.main+xml",
-        PresentationContentType + "template.main+xml", MacroContentType + "presentation.macroEnabled.main+xml",
-        MacroContentType + "slideshow.macroEnabled.main+xml", MacroContentType + "template.macroEnabled.main+xml"
-    };
+    // Every presentation subtype the library loads and saves.
+    private static readonly string[] MainContentTypes =
+        PowerPointDocument.PresentationSubtypes.ContentTypes.Select(subtype => subtype.ContentType).ToArray();
 
     // The content types the presentation's own relationship types require. Other relationships stay unchecked.
     private static readonly (string Type, string[] ContentTypes)[] PresentationContentTypes = {
@@ -278,7 +275,9 @@ internal sealed class PowerPointPackageValidator {
                             "The element '" + uri + ":" + _tree.LocalNameOf(node) + "' is not understood by the target Office version and is not ignorable.",
                             _partName, PathOf(_tree, node));
                     // An ignored wrapper named in mc:ProcessContent is dropped, but its children stay in the document.
-                    else if (IgnorableScope.ProcessesContent(scope, uri, _tree.LocalNameOf(node)))
+                    // mc:PreserveElements wins: a preserved wrapper is kept as it is and its content is not processed.
+                    else if (IgnorableScope.ProcessesContent(scope, uri, _tree.LocalNameOf(node))
+                        && !IgnorableScope.Preserves(scope, uri, _tree.LocalNameOf(node)))
                         PushChildren(node, scope, opaque);
                     continue;
                 }
@@ -316,8 +315,9 @@ internal sealed class PowerPointPackageValidator {
                         continue;
                     }
                     if (attribute == "Ignorable") scope = new IgnorableScope(scope, uri);
-                    else if (attribute == "ProcessContent")
-                        scope = new IgnorableScope(scope, uri, colon < 0 ? "*" : item.Substring(colon + 1), processContent: true);
+                    else if (attribute is "ProcessContent" or "PreserveElements")
+                        scope = new IgnorableScope(scope, uri, colon < 0 ? "*" : item.Substring(colon + 1),
+                            attribute == "ProcessContent" ? IgnorableRule.ProcessContent : IgnorableRule.PreserveElements);
                     else if (attribute == "MustUnderstand" && !_owner.Understands(uri))
                         _owner.Add("mc-must-understand", OfficeOpenXmlValidationErrorType.MarkupCompatibility,
                             "The namespace '" + uri + "' must be understood but is not supported by the target Office version.", _partName, PathOf(_tree, node));
@@ -440,30 +440,38 @@ internal sealed class PowerPointPackageValidator {
         private readonly IgnorableScope? _parent;
         private readonly string _uri;
         private readonly string _localName;
-        private readonly bool _processContent;
+        private readonly IgnorableRule _rule;
 
-        internal IgnorableScope(IgnorableScope? parent, string uri, string localName = "*", bool processContent = false) {
+        internal IgnorableScope(IgnorableScope? parent, string uri, string localName = "*", IgnorableRule rule = IgnorableRule.Ignorable) {
             _parent = parent;
             _uri = uri;
             _localName = localName;
-            _processContent = processContent;
+            _rule = rule;
         }
 
         internal static bool Contains(IgnorableScope? scope, string uri) {
             for (; scope != null; scope = scope._parent) {
-                if (!scope._processContent && string.Equals(scope._uri, uri, StringComparison.Ordinal)) return true;
+                if (scope._rule == IgnorableRule.Ignorable && string.Equals(scope._uri, uri, StringComparison.Ordinal)) return true;
             }
             return false;
         }
 
-        internal static bool ProcessesContent(IgnorableScope? scope, string uri, string localName) {
+        internal static bool ProcessesContent(IgnorableScope? scope, string uri, string localName) =>
+            Names(scope, IgnorableRule.ProcessContent, uri, localName);
+
+        internal static bool Preserves(IgnorableScope? scope, string uri, string localName) =>
+            Names(scope, IgnorableRule.PreserveElements, uri, localName);
+
+        private static bool Names(IgnorableScope? scope, IgnorableRule rule, string uri, string localName) {
             for (; scope != null; scope = scope._parent) {
-                if (scope._processContent && string.Equals(scope._uri, uri, StringComparison.Ordinal)
+                if (scope._rule == rule && string.Equals(scope._uri, uri, StringComparison.Ordinal)
                     && (scope._localName == "*" || string.Equals(scope._localName, localName, StringComparison.Ordinal))) return true;
             }
             return false;
         }
     }
+
+    private enum IgnorableRule { Ignorable, ProcessContent, PreserveElements }
 
     private bool Understands(string uri) =>
         LegacyNamespaces.Contains(uri) || PowerPointMarkupCompatibility.UnderstandsNamespace(uri, _target);

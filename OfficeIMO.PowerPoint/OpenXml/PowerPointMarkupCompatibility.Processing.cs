@@ -25,6 +25,8 @@ internal static partial class PowerPointMarkupCompatibility {
         ["http://schemas.microsoft.com/office/drawing/2012/main"] = OfficeOpenXmlFileFormatVersion.Office2013,
         ["http://schemas.microsoft.com/office/drawing/2012/timeslicer"] = OfficeOpenXmlFileFormatVersion.Office2013,
         ["http://schemas.microsoft.com/office/powerpoint/2012/main"] = OfficeOpenXmlFileFormatVersion.Office2013,
+        ["http://schemas.microsoft.com/office/webextensions/taskpanes/2010/11"] = OfficeOpenXmlFileFormatVersion.Office2013,
+        ["http://schemas.microsoft.com/office/webextensions/webextension/2010/11"] = OfficeOpenXmlFileFormatVersion.Office2013,
         ["http://schemas.microsoft.com/office/thememl/2012/main"] = OfficeOpenXmlFileFormatVersion.Office2013,
         ["http://schemas.microsoft.com/office/drawing/2013/main/command"] = OfficeOpenXmlFileFormatVersion.Office2016,
         ["http://schemas.microsoft.com/office/drawing/2014/chart"] = OfficeOpenXmlFileFormatVersion.Office2016,

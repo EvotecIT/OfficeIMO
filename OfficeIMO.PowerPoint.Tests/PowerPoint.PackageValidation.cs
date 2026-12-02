@@ -103,6 +103,40 @@ public sealed class PowerPointPackageValidationTests {
     }
 
     [Fact]
+    public void ValidateDocumentLeavesPreservedWrappersUnprocessed() {
+        XNamespace wrapper = "urn:officeimo:wrapper";
+        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide => {
+            slide.Add(new XAttribute(XNamespace.Xmlns + "w9", wrapper.NamespaceName), new XAttribute(Mc + "Ignorable", "w9"),
+                new XAttribute(Mc + "ProcessContent", "w9:group"), new XAttribute(Mc + "PreserveElements", "w9:group"));
+            SpTree(slide).Add(new XElement(wrapper + "group", new XElement(wrapper + "payload", new XAttribute("val", "ZZZZZZ"))));
+        });
+        using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
+
+        Assert.DoesNotContain(presentation.ValidateDocument(), finding => finding.Id == "unknown-element");
+    }
+
+    [Fact]
+    public void ValidateDocumentAcceptsAddInPackages() {
+        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "[Content_Types].xml", types => {
+            // The main part's content type may come from a Default or an Override entry.
+            types.Elements().Single(item => ((string?)item.Attribute("ContentType"))?.EndsWith("presentation.main+xml", StringComparison.Ordinal) == true)
+                .SetAttributeValue("ContentType", "application/vnd.ms-powerpoint.addin.macroEnabled.main+xml");
+        });
+        using var input = new MemoryStream(bytes, writable: false);
+
+        Assert.DoesNotContain(PowerPointPackageValidator.Validate(input, OfficeOpenXmlFileFormatVersion.Microsoft365),
+            finding => finding.Id == "content-type");
+    }
+
+    [Fact]
+    public void ValidateDocumentUnderstandsWebExtensionsFromOffice2013() {
+        Assert.True(PowerPointMarkupCompatibility.UnderstandsNamespace(
+            "http://schemas.microsoft.com/office/webextensions/webextension/2010/11", OfficeOpenXmlFileFormatVersion.Office2013));
+        Assert.False(PowerPointMarkupCompatibility.UnderstandsNamespace(
+            "http://schemas.microsoft.com/office/webextensions/taskpanes/2010/11", OfficeOpenXmlFileFormatVersion.Office2010));
+    }
+
+    [Fact]
     public void ValidateDocumentHonorsTheConfiguredPartCharacterLimit() {
         byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide =>
             slide.AddFirst(new XComment(new string('x', 200_000))));
