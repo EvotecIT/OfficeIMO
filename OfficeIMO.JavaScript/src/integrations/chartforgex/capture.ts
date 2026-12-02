@@ -45,17 +45,20 @@ function isoInstant(value: string): string {
   const normalized = value.replace(" ", "T").replace(/([+-]\d{2})(\d{2})$/, "$1:$2").replace(/(\.\d{3})\d+/, "$1");
   return normalized.length === 10 || /(Z|[+-]\d{2}:\d{2})$/.test(normalized) ? normalized : normalized + "Z";
 }
-function parseDate(value: string): number {
+function parseDate(value: string, typed: boolean, where: string): number {
   const normalized = value.trim();
   if (!isoDate.test(normalized)) return NaN;
   const day = normalized.slice(0, 10);
   const midnight = new Date(day + "T00:00:00Z");
   if (!Number.isFinite(midnight.getTime()) || !midnight.toISOString().startsWith(day + "T")) return NaN;
-  return Date.parse(isoInstant(normalized));
+  const time = Date.parse(isoInstant(normalized));
+  if (typed && Number.isFinite(time) && /\.\d{3}\d*[1-9]/.test(normalized))
+    throw new TypeError(where + ".x has sub-millisecond precision that cannot be preserved in a typed chart date.");
+  return time;
 }
 
 /** Read the capture once into owned records, so later caller mutation cannot change an export in progress. */
-export function prepareChart(input: ChartForgeXCapture, maxPoints = 1048575): PreparedChart {
+export function prepareChart(input: ChartForgeXCapture, typedDates: boolean, maxPoints = 1048575): PreparedChart {
   const capture = record(input, "");
   if (capture.version !== 1) throw new NotSupportedError("Only ChartForgeX capture version 1 is supported.");
   const axis = record(capture.x, "x"), kind = axis.kind;
@@ -80,7 +83,7 @@ export function prepareChart(input: ChartForgeXCapture, maxPoints = 1048575): Pr
         if (source !== null && source !== undefined) {
           if (kind === "date") {
             let time = NaN;
-            if (typeof source === "string") time = parseDate(source);
+            if (typeof source === "string") time = parseDate(source, typedDates, where);
             if (typeof source === "object") {
               try { time = Date.prototype.getTime.call(source); } catch { /* Not a Date. */ }
             }

@@ -47,6 +47,19 @@ test("workbook extension parts capture structural getters and preserve lazy byte
   assert.deepEqual(counts, { uri: 1, contentType: 1, data: 1, relationship: 1, id: 1, type: 1, source: 1 });
 });
 
+test("rejected workbook extension relationships leave their part URI available for correction", async () => {
+  const book = new Workbook();
+  const part = { uri: "/customXml/item.xml", contentType: "application/xml", data: "<rejected/>" };
+  const relationship = { id: "invalid id", type: relationshipTypes.customXml, source: "/customXml/manifest.xml" };
+  assert.throws(() => book.addPart({ ...part, relationship }), /Relationship id/);
+  book.addPart({ ...part, data: "<corrected/>", relationship: { ...relationship, id: "custom" } });
+  book.addPart({ uri: relationship.source, contentType: "application/xml", data: "<manifest/>" });
+
+  const zip = await readZip(await book.toBlob());
+  assert.equal(zip.get("customXml/item.xml").content, "<corrected/>");
+  assert.match(zip.get("customXml/_rels/manifest.xml.rels").content, /Id="custom"[^>]*Target="item.xml"/);
+});
+
 test("XML reject policy reaches worksheet text and registered styles", async () => {
   const book = new Workbook({ invalidCharacterPolicy: "reject" });
   assert.throws(() => new Workbook({ invalidCharacterPolicy: "reject", creator: "bad\u0001" }), { code: "INVALID_XML" });

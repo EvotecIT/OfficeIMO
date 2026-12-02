@@ -3,6 +3,7 @@ import type { InvalidCharacterPolicy } from "../xml/index.js";
 import type { Alignment } from "../core/index.js";
 import type { XlsxColumn } from "./types.js";
 import { OfficeIMOError } from "../core/errors.js";
+import { captureFields } from "../internal/capture.js";
 import { colorArgb } from "./style-xml.js";
 import { DifferentialStyles } from "./differential-styles.js";
 import type { ConditionalStyle } from "./conditional-types.js";
@@ -51,6 +52,9 @@ function deduplicate<T>(items: T[], indexes: Map<string, number>, item: T, maxim
   if (items.length >= maximum) throw new OfficeIMOError("RESOURCE_LIMIT", "Style component limit exceeded.");
   const id = items.length; items.push(item); indexes.set(key, id); return id;
 }
+function truncateComponents<T>(items: T[], indexes: Map<string, number>, count: number): void {
+  while (items.length > count) indexes.delete(JSON.stringify(items.pop()));
+}
 interface RegisteredStyle { font: number; fill: number; border: number; numberFormat: number; wrapText: boolean; alignment: string; verticalAlignment: string; }
 
 /** @internal Observe unsupported promises immediately, even when cell precedence skips the patch. */
@@ -64,10 +68,12 @@ export function validateStylePatch(patch: CellStyle): void {
 /** @internal Capture reusable option patches without retaining caller-owned nested components. */
 export function copyStylePatch(patch: CellStyle): CellStyle {
   validateStylePatch(patch);
-  return Object.freeze({ ...patch,
-    ...(typeof patch.font === "object" ? { font: Object.freeze({ ...patch.font }) } : {}),
-    ...(typeof patch.fill === "object" ? { fill: Object.freeze({ ...patch.fill }) } : {}),
-    ...(typeof patch.border === "object" ? { border: Object.freeze(Object.fromEntries(Object.entries(patch.border).map(([side, edge]) => [side, Object.freeze({ ...edge })]))) } : {})
+  const captured = captureFields(patch, ["font", "fill", "border", "numberFormat", "wrapText", "alignment", "verticalAlignment"]);
+  const { font, fill, border } = captured;
+  return Object.freeze({ ...captured,
+    ...(font && typeof font === "object" ? { font: Object.freeze(captureFields(font, ["name", "size", "bold", "italic", "underline", "strike", "color"])) } : {}),
+    ...(fill && typeof fill === "object" ? { fill: Object.freeze(captureFields(fill, ["pattern", "color"])) } : {}),
+    ...(border && typeof border === "object" ? { border: Object.freeze(normalizeBorder(border)) } : {})
   });
 }
 
@@ -88,6 +94,21 @@ export class StyleRegistry {
     if (!Number.isSafeInteger(maximumDifferential) || maximumDifferential < 0) throw new RangeError("maxDifferentialStyles must be a nonnegative safe integer.");
     this.differential = new DifferentialStyles(policy, maximumDifferential, format => this.addNumberFormat(format));
     cleanXml("", policy); this.add();
+  }
+  /** @internal Register a worksheet's captured styles as one batch. */
+  registerWorksheetStyles<T>(register: () => T): T {
+    const fonts = this.fonts.length, fills = this.fills.length, borders = this.borders.length;
+    const formats = this.formats.size, styles = this.styles.length;
+    try { return register(); }
+    catch (error) {
+      truncateComponents(this.fonts, this.fontIndexes, fonts);
+      truncateComponents(this.fills, this.fillIndexes, fills);
+      truncateComponents(this.borders, this.borderIndexes, borders);
+      truncateComponents(this.styles, this.indexes, styles);
+      if (this.formats.size > formats)
+        for (const [format, id] of this.formats) if (id >= formats + 164) this.formats.delete(format);
+      throw error;
+    }
   }
   /** @internal */
   checkDifferentials(styles: readonly ConditionalStyle[]): void {
