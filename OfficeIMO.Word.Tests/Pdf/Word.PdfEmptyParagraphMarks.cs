@@ -55,18 +55,20 @@ public partial class Word {
         else if (cell == null) source.AddParagraph("A"); else cell.AddParagraph("A", removeExistingParagraphs: true);
         if (kind != "none") {
             WordParagraph blank = cell == null ? source.AddParagraph() : cell.AddParagraph();
-            blank._paragraph.RemoveAllChildren<W.Run>();
+            blank.Edit(p => p.RemoveAllChildren<W.Run>());
             if (kind != "empty") {
                 var run = new W.Run(new W.Text("SECRET"));
                 if (!kind.EndsWith("style", StringComparison.Ordinal)) run.RunProperties = new W.RunProperties(new W.Vanish());
                 if (kind == "hidden-large") run.RunProperties!.FontSize = new W.FontSize { Val = "96" };
-                blank._paragraph.Append(run);
+                blank.Edit(p => p.Append(run));
             }
             if (kind.EndsWith("style", StringComparison.Ordinal)) blank.SetStyleId("HiddenBlank");
             if (kind is "hidden-mark" or "visible-mark-style") {
-                blank._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-                blank._paragraph.ParagraphProperties.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(
-                    new W.Vanish { Val = kind == "hidden-mark" });
+                blank.Edit(p => {
+                    p.ParagraphProperties ??= new W.ParagraphProperties();
+                    p.ParagraphProperties.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(
+                        new W.Vanish { Val = kind == "hidden-mark" });
+                });
             }
             if (spacingAfter > 0D) blank.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingAfter);
         }

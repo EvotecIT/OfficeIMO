@@ -18,17 +18,21 @@ public sealed class WordConversionFieldVisibilityTests {
     public void NestedFieldStateAcrossParagraphsKeepsInstructionAndResultVisibility() {
         using WordDocument document = WordDocument.Create();
         WordParagraph start = document.AddParagraph();
-        for (int index = 0; index < 64; index++)
-            start._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
+        start.Edit(p => {
+            for (int index = 0; index < 64; index++)
+                p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
+        });
         WordParagraph hidden = document.AddParagraph();
-        hidden._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+        hidden.Edit(p => p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new SimpleField(new Run(new Text("Secret"))) { Instruction = " PAGE " },
-            new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.Separate })));
         WordParagraph visible = document.AddParagraph();
-        visible._paragraph.Append(new SimpleField(new Run(new Text("Visible"))) { Instruction = " PAGE " });
-        for (int index = 0; index < 65; index++)
-            visible._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+        visible.Edit(p => {
+            p.Append(new SimpleField(new Run(new Text("Visible"))) { Instruction = " PAGE " });
+            for (int index = 0; index < 65; index++)
+                p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+        });
 
         WordDocumentInfo snapshot = document.Inspect();
         WordParagraphInfo[] paragraphs = snapshot.Sections[0].Elements.OfType<WordParagraphInfo>().ToArray();
@@ -49,14 +53,13 @@ public sealed class WordConversionFieldVisibilityTests {
             .Select(paragraph => string.Concat(paragraph.GetRuns().Select(run => run.Text))));
         Assert.Equal("Start|Middle|End", Visible());
 
-        var begin = new Run(new FieldChar { FieldCharType = FieldCharValues.Begin });
-        start._paragraph.Append(begin);
+        start.Edit(p => p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin })));
         Assert.Equal("Start||", Visible());
 
-        end._paragraph.PrependChild(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+        end.Edit(p => p.PrependChild(new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
         Assert.Equal("Start||End", Visible());
 
-        begin.Remove();
+        start.Edit(p => p.Elements<Run>().Single(run => run.GetFirstChild<FieldChar>()?.FieldCharType?.Value == FieldCharValues.Begin).Remove());
         Assert.Equal("Start|Middle|End", Visible());
     }
 
@@ -64,14 +67,14 @@ public sealed class WordConversionFieldVisibilityTests {
     public void MixedFieldMarkersWithinOneRunKeepOnlyVisibleSegments() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Prefix ");
-        paragraph._paragraph.Append(new Run(
+        paragraph.Edit(p => p.Append(new Run(
             new Text("Before"),
             new FieldChar { FieldCharType = FieldCharValues.Begin },
             new Text("Hidden"),
             new FieldChar { FieldCharType = FieldCharValues.Separate },
             new Text("Shown"),
             new FieldChar { FieldCharType = FieldCharValues.End },
-            new Text("After")));
+            new Text("After"))));
 
         Assert.Equal("Prefix BeforeShownAfter", string.Concat(paragraph.GetRuns().Select(run => run.Text)));
         Assert.DoesNotContain("Hidden", document.ToHtml(), StringComparison.Ordinal);
@@ -82,17 +85,18 @@ public sealed class WordConversionFieldVisibilityTests {
     public void MixedMarkerRunRetainsSourcePositionAndMutationTarget() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Prefix ");
-        var mixed = new Run(
-            new FieldChar { FieldCharType = FieldCharValues.Begin },
-            new Text("Hidden"),
-            new FieldChar { FieldCharType = FieldCharValues.Separate },
-            new Text("Before"),
-            new FieldChar { FieldCharType = FieldCharValues.End });
-        paragraph._paragraph.Append(mixed,
+        paragraph.Edit(p => p.Append(new Run(
+                new FieldChar { FieldCharType = FieldCharValues.Begin },
+                new Text("Hidden"),
+                new FieldChar { FieldCharType = FieldCharValues.Separate },
+                new Text("Before"),
+                new FieldChar { FieldCharType = FieldCharValues.End }),
             new M.OfficeMath(new M.Run(new M.Text("Equation"))),
-            new Run(new Text("After")));
+            new Run(new Text("After"))));
+        static Run Mixed(WordParagraph owner) =>
+            owner.Xml().Elements<Run>().Single(run => run.Elements<FieldChar>().Any());
 
-        WordParagraph projected = Assert.Single(paragraph.GetRuns(), run => ReferenceEquals(run._run, mixed));
+        WordParagraph projected = Assert.Single(paragraph.GetRuns(), run => run.RunXml()?.Elements<FieldChar>().Any() == true);
         Assert.Equal("Before", projected.Text);
         string html = document.ToHtml();
         Assert.True(html.IndexOf("Before", StringComparison.Ordinal) < html.IndexOf("Equation", StringComparison.Ordinal));
@@ -100,7 +104,7 @@ public sealed class WordConversionFieldVisibilityTests {
 
         projected.Text = "Changed";
         Assert.Equal("Changed", projected.Text);
-        Assert.Contains("Changed", mixed.InnerText, StringComparison.Ordinal);
+        Assert.Contains("Changed", Mixed(paragraph).InnerText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -109,12 +113,12 @@ public sealed class WordConversionFieldVisibilityTests {
         var drawing = new WordDrawing(new DW.Inline(
             new A.Graphic(new A.GraphicData(new PIC.Picture()))));
         WordParagraph paragraph = document.AddParagraph();
-        paragraph._paragraph.Append(new Run(
+        paragraph.Edit(p => p.Append(new Run(
             new FieldChar { FieldCharType = FieldCharValues.Begin },
             drawing,
             new FieldChar { FieldCharType = FieldCharValues.Separate },
             new Text("Visible"),
-            new FieldChar { FieldCharType = FieldCharValues.End }));
+            new FieldChar { FieldCharType = FieldCharValues.End })));
 
         WordParagraph run = Assert.Single(paragraph.GetRuns());
         Assert.Equal("Visible", run.Text);
@@ -129,12 +133,12 @@ public sealed class WordConversionFieldVisibilityTests {
     public void HiddenDrawingInTableCellInstructionIsAbsentFromPdf() {
         using WordDocument document = WordDocument.Create();
         WordParagraph cell = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
-        cell._paragraph.Append(new Run(
+        cell.Edit(p => p.Append(new Run(
             new FieldChar { FieldCharType = FieldCharValues.Begin },
             new WordDrawing(new DW.Inline(new A.Graphic(new A.GraphicData(new PIC.Picture())))),
             new FieldChar { FieldCharType = FieldCharValues.Separate },
             new Text("Cell result"),
-            new FieldChar { FieldCharType = FieldCharValues.End }));
+            new FieldChar { FieldCharType = FieldCharValues.End })));
 
         Assert.DoesNotContain(document.ConvertToPdfWithEvidence().Warnings, warning =>
             warning.Code.Contains("image", StringComparison.OrdinalIgnoreCase));
@@ -162,19 +166,19 @@ public sealed class WordConversionFieldVisibilityTests {
     public void VisibleBreakInMixedFieldRemovesTheSourceBreak() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        var sourceBreak = new Break { Type = BreakValues.Page };
-        var sourceRun = new Run(
+        paragraph.Edit(p => p.Append(new Run(
             new FieldChar { FieldCharType = FieldCharValues.Begin },
             new Text("Instruction"),
             new FieldChar { FieldCharType = FieldCharValues.Separate },
-            sourceBreak,
-            new FieldChar { FieldCharType = FieldCharValues.End });
-        paragraph._paragraph.Append(sourceRun);
+            new Break { Type = BreakValues.Page },
+            new FieldChar { FieldCharType = FieldCharValues.End })));
+        Assert.Single(paragraph.Xml().Descendants<Break>());
 
         WordParagraph projected = Assert.Single(paragraph.GetRuns());
         projected.Break!.Remove();
 
-        Assert.Null(sourceBreak.Parent);
+        Run sourceRun = paragraph.Xml().Elements<Run>().Single(run => run.Elements<FieldChar>().Any());
+        Assert.Empty(paragraph.Xml().Descendants<Break>());
         Assert.Empty(sourceRun.Elements<Break>());
     }
 
@@ -186,16 +190,16 @@ public sealed class WordConversionFieldVisibilityTests {
         var shown = new V.Rectangle { FillColor = "#00FF00" };
         var hiddenLine = new V.Line { StrokeColor = "#FF0000" };
         var shownLine = new V.Line { StrokeColor = "#00FF00" };
-        paragraph._paragraph.Append(new Run(
+        paragraph.Edit(p => p.Append(new Run(
             new FieldChar { FieldCharType = FieldCharValues.Begin },
             new Picture(hidden, hiddenLine),
             new FieldChar { FieldCharType = FieldCharValues.Separate },
             new Picture(shown, shownLine),
-            new FieldChar { FieldCharType = FieldCharValues.End }));
+            new FieldChar { FieldCharType = FieldCharValues.End })));
 
         WordParagraph projected = Assert.Single(paragraph.GetRuns());
-        Assert.Same(shown, projected.Shape!.VmlShapeNode.SdkElement);
-        Assert.Same(shownLine, projected.Line!.LineNode.SdkElement);
+        Assert.Equal(shown.FillColor!.Value, projected.Shape!.VmlShapeNode.Attribute("fillcolor"));
+        Assert.Equal(shownLine.StrokeColor!.Value, projected.Line!.LineNode.Attribute("strokecolor"));
     }
 
     [Fact]
@@ -205,12 +209,12 @@ public sealed class WordConversionFieldVisibilityTests {
         WordDrawing visibleDrawing = (WordDrawing)document.AddTextBox("Visible box").SdkTextBoxDrawing().CloneNode(true);
         WordParagraph paragraph = document.AddParagraph();
         var hiddenVml = new V.TextBox(new TextBoxContent(new Paragraph(new Run(new Text("Hidden box")))));
-        paragraph._paragraph.Append(new Run(
+        paragraph.Edit(p => p.Append(new Run(
             new FieldChar { FieldCharType = FieldCharValues.Begin },
             new Picture(new V.Shape(hiddenVml)),
             new FieldChar { FieldCharType = FieldCharValues.Separate },
             visibleDrawing,
-            new FieldChar { FieldCharType = FieldCharValues.End }));
+            new FieldChar { FieldCharType = FieldCharValues.End })));
 
         WordParagraph projected = Assert.Single(paragraph.GetRuns());
         Assert.Same(visibleDrawing, projected.TextBox!.SdkTextBoxDrawing());
@@ -221,12 +225,12 @@ public sealed class WordConversionFieldVisibilityTests {
     public void ComplexFieldInstructionAcrossParagraphsStaysHidden() {
         using WordDocument document = WordDocument.Create();
         WordParagraph start = document.AddParagraph("Start ");
-        start._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }));
+        start.Edit(p => p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin })));
         WordParagraph instruction = document.AddParagraph("Hidden instruction");
         WordParagraph result = document.AddParagraph("Result ");
-        result._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+        result.Edit(p => p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new Run(new Text("Visible")),
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         Assert.Empty(instruction.GetRuns());
         Assert.DoesNotContain("Hidden instruction", document.ToHtml(), StringComparison.Ordinal);
@@ -274,12 +278,12 @@ public sealed class WordConversionFieldVisibilityTests {
     public void SimpleFieldInsideComplexInstructionIsHiddenAcrossRunConverters() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Prefix ");
-        paragraph._paragraph.Append(
+        paragraph.Edit(p => p.Append(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new SimpleField(new Run(new Text("Hidden"))) { Instruction = " PAGE " },
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new SimpleField(new Run(new Text("Visible"))) { Instruction = " PAGE " },
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         Assert.Equal("Prefix Visible", string.Concat(paragraph.GetRuns().Select(run => run.Text)));
         Assert.DoesNotContain("Hidden", document.ToHtml(), StringComparison.Ordinal);
@@ -293,12 +297,14 @@ public sealed class WordConversionFieldVisibilityTests {
         using WordDocument document = WordDocument.Create();
         _ = document._wordprocessingDocument;
         WordParagraph paragraph = document.AddParagraph("Prefix ");
-        WordParagraph linked = paragraph.AddHyperLink("Original", new Uri("https://example.com/")).Paragraph;
-        Hyperlink hyperlink = linked._hyperlink!;
-        hyperlink.RemoveAllChildren();
-        hyperlink.Append(
-            new SdtRun(new SdtContentRun(new Run(new Text("Linked")))),
-            new Run(new Text(" tail") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
+        paragraph.AddHyperLink("Original", new Uri("https://example.com/"));
+        paragraph.Edit(p => {
+            Hyperlink hyperlink = p.Elements<Hyperlink>().Single();
+            hyperlink.RemoveAllChildren();
+            hyperlink.Append(
+                new SdtRun(new SdtContentRun(new Run(new Text("Linked")))),
+                new Run(new Text(" tail") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
+        });
 
         WordParagraph[] runs = paragraph.GetRuns().ToArray();
         Assert.Equal(new[] { "Prefix ", "Linked", " tail" }, runs.Select(run => run.Text));

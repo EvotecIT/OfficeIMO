@@ -272,8 +272,8 @@ public sealed class WordPdfRunningPictureWrapTests {
         section.PageSetup.Margins.Left = section.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(72D);
         section.PageSetup.Margins.Top = section.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(96D);
         section.PageSetup.Margins.HeaderDistance = section.PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(24D);
-        section.PageSetup.Header._header!.RemoveAllChildren();
-        section.PageSetup.Footer._footer!.RemoveAllChildren();
+        section.PageSetup.Header.Edit(document, xml => xml.RemoveAllChildren());
+        section.PageSetup.Footer.Edit(document, xml => xml.RemoveAllChildren());
         WordHeaderFooter story = footer ? section.PageSetup.Footer : section.PageSetup.Header;
         WordParagraph paragraph = table
             ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0]

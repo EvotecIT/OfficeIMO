@@ -65,12 +65,14 @@ public partial class Word {
         document.CompatibilitySettings.SplitPageBreakAndParagraphMark = enabled;
         document.AddParagraph("FIRST");
         WordParagraph paragraph = document.AddParagraph();
-        paragraph._paragraph.ParagraphProperties = new ParagraphProperties(
-            new SpacingBetweenLines { Before = "0", After = "80", Line = "360", LineRule = LineSpacingRuleValues.Exact },
-            new ParagraphMarkRunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "24" }));
-        paragraph._paragraph.Append(new Run(new RunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "24" }),
-            new Text(precedingText ? "BEFORE" : ""), new Break { Type = BreakValues.Page }));
-        if (followingText) paragraph._paragraph.Append(new Run(new Text("AFTER")));
+        paragraph.Edit(xml => {
+            xml.ParagraphProperties = new ParagraphProperties(
+                new SpacingBetweenLines { Before = "0", After = "80", Line = "360", LineRule = LineSpacingRuleValues.Exact },
+                new ParagraphMarkRunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "24" }));
+            xml.Append(new Run(new RunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "24" }),
+                new Text(precedingText ? "BEFORE" : ""), new Break { Type = BreakValues.Page }));
+            if (followingText) xml.Append(new Run(new Text("AFTER")));
+        });
         document.AddParagraph("TARGET");
         return document;
     }

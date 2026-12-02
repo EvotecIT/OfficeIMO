@@ -34,12 +34,14 @@ public sealed class PdfShapeGroupTests {
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(24), OfficeLength.Points(12)) { FillColor = OfficeColor.Parse("FF0000") },
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(24), OfficeLength.Points(0), OfficeLength.Points(8), OfficeLength.Points(12)) { FillColor = OfficeColor.Parse("0000FF") }
         }, OfficeLength.Points(10), OfficeLength.Points(60));
-        var anchor = paragraph._run!.Descendants<DW.Anchor>().Single();
-        anchor.BehindDoc = true;
-        anchor.RemoveAllChildren<DW.WrapSquare>();
-        anchor.AddChild(new DW.WrapNone(), true);
-        anchor.HorizontalPosition!.RelativeFrom = marginRelative ? DW.HorizontalRelativePositionValues.Margin : DW.HorizontalRelativePositionValues.Page;
-        anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Page;
+        paragraph.EditRun(run => {
+            var anchor = run.Descendants<DW.Anchor>().Single();
+            anchor.BehindDoc = true;
+            anchor.RemoveAllChildren<DW.WrapSquare>();
+            anchor.AddChild(new DW.WrapNone(), true);
+            anchor.HorizontalPosition!.RelativeFrom = marginRelative ? DW.HorizontalRelativePositionValues.Margin : DW.HorizontalRelativePositionValues.Page;
+            anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Page;
+        });
 
         var result = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
@@ -58,9 +60,11 @@ public sealed class PdfShapeGroupTests {
     public void ReporterGroupedDrawingConvertsAsOnePageWithoutChangingSource(bool legacyOnly) {
         using WordDocument word = WordDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "Drawing", "WordGroupedWarning.docx"));
         if (legacyOnly) {
-            var alternate = word.Paragraphs[0]._paragraph!.Descendants<AlternateContent>().Single();
-            alternate.GetFirstChild<AlternateContentChoice>()!.Requires = "unknownDrawing";
-            alternate.AddNamespaceDeclaration("unknownDrawing", "urn:unsupported-drawing");
+            word.Paragraphs[0].Edit(p => {
+                var alternate = p.Descendants<AlternateContent>().Single();
+                alternate.GetFirstChild<AlternateContentChoice>()!.Requires = "unknownDrawing";
+                alternate.AddNamespaceDeclaration("unknownDrawing", "urn:unsupported-drawing");
+            });
         }
         var paragraph = Assert.Single(word.Paragraphs);
         Assert.False(paragraph.IsShape);
@@ -97,23 +101,25 @@ public sealed class PdfShapeGroupTests {
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(36), OfficeLength.Points(18)) { FillColor = OfficeColor.Parse("FF0000") },
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(54), OfficeLength.Points(18), OfficeLength.Points(36), OfficeLength.Points(18)) { FillColor = OfficeColor.Parse("0000FF") }
         });
-        var drawing = paragraph._run!.GetFirstChild<W.Drawing>()!;
-        var group = drawing.Descendants<Wpg.WordprocessingGroup>().Single();
-        var transform = group.GetFirstChild<Wpg.GroupShapeProperties>()!.GetFirstChild<A.TransformGroup>()!;
-        transform.ChildOffset = new A.ChildOffset { X = 100, Y = 200 };
-        foreach (var child in group.Elements<Wps.WordprocessingShape>()) {
-            var t = child.GetFirstChild<Wps.ShapeProperties>()!.GetFirstChild<A.Transform2D>()!;
-            t.Offset!.X = t.Offset.X!.Value + 100;
-            t.Offset.Y = t.Offset.Y!.Value + 200;
-        }
-        var nestedTransform = (A.TransformGroup)transform.CloneNode(true);
-        nestedTransform.Offset = new A.Offset { X = 100, Y = 200 };
-        var first = group.Elements<Wps.WordprocessingShape>().First();
-        first.Remove();
-        group.Append(new Wpg.GroupShape(new Wpg.GroupShapeProperties(nestedTransform), first));
-        drawing.Inline!.Extent!.Cx = 180 * 12700L;
-        drawing.Inline.Extent.Cy = 72 * 12700L;
-        if (alternateContent) WrapInAlternateContent(paragraph._run!, drawing, "wpg", "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup");
+        paragraph.EditRun(run => {
+            var drawing = run.GetFirstChild<W.Drawing>()!;
+            var group = drawing.Descendants<Wpg.WordprocessingGroup>().Single();
+            var transform = group.GetFirstChild<Wpg.GroupShapeProperties>()!.GetFirstChild<A.TransformGroup>()!;
+            transform.ChildOffset = new A.ChildOffset { X = 100, Y = 200 };
+            foreach (var child in group.Elements<Wps.WordprocessingShape>()) {
+                var t = child.GetFirstChild<Wps.ShapeProperties>()!.GetFirstChild<A.Transform2D>()!;
+                t.Offset!.X = t.Offset.X!.Value + 100;
+                t.Offset.Y = t.Offset.Y!.Value + 200;
+            }
+            var nestedTransform = (A.TransformGroup)transform.CloneNode(true);
+            nestedTransform.Offset = new A.Offset { X = 100, Y = 200 };
+            var first = group.Elements<Wps.WordprocessingShape>().First();
+            first.Remove();
+            group.Append(new Wpg.GroupShape(new Wpg.GroupShapeProperties(nestedTransform), first));
+            drawing.Inline!.Extent!.Cx = 180 * 12700L;
+            drawing.Inline.Extent.Cy = 72 * 12700L;
+            if (alternateContent) WrapInAlternateContent(run, drawing, "wpg", "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup");
+        });
         Assert.True(paragraph.IsShapeGroup);
         Assert.False(paragraph.IsShape);
         var result = word.ConvertToPdfWithEvidence();
@@ -142,15 +148,19 @@ public sealed class PdfShapeGroupTests {
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(24), OfficeLength.Points(12)) { FillColor = OfficeColor.Parse("FF0000") },
             new WordShapeGroupItem(WordShapeType.Ellipse, OfficeLength.Points(24), OfficeLength.Points(0), OfficeLength.Points(12), OfficeLength.Points(12)) { FillColor = OfficeColor.Parse("00FF00") }
         }, OfficeLength.Points(10), OfficeLength.Points(0));
-        var anchor = paragraph._run!.Descendants<DW.Anchor>().Single();
-        anchor.BehindDoc = true;
-        anchor.RemoveAllChildren<DW.WrapSquare>();
-        anchor.Append(new DW.WrapNone());
-        anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Paragraph;
+        paragraph.EditRun(run => {
+            var anchor = run.Descendants<DW.Anchor>().Single();
+            anchor.BehindDoc = true;
+            anchor.RemoveAllChildren<DW.WrapSquare>();
+            anchor.Append(new DW.WrapNone());
+            anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Paragraph;
+        });
         paragraph.AddText("ANCHOR");
         if (heading) paragraph.SetStyle(WordParagraphStyles.Heading1);
-        paragraph._paragraph!.ParagraphProperties ??= new W.ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.KeepLines = new W.KeepLines();
+        paragraph.Edit(p => {
+            p.ParagraphProperties ??= new W.ParagraphProperties();
+            p.ParagraphProperties.KeepLines = new W.KeepLines();
+        });
         using var imageStream = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.Blue), OfficeImageExportFormat.Png));
         var image = paragraph.AddText(string.Empty).AddImage(imageStream, "fixed.png", OfficeIMO.OfficeLength.Pixels(8), OfficeIMO.OfficeLength.Pixels(8), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
@@ -179,11 +189,13 @@ public sealed class PdfShapeGroupTests {
         using WordDocument word = WordDocument.Create();
         var paragraph = word.AddParagraph();
         paragraph.AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(18)).FillColor = OfficeColor.Parse("FF0000");
-        var drawing = paragraph._run!.GetFirstChild<W.Drawing>()!;
-        var alternate = WrapInAlternateContent(paragraph._run!, drawing, "wps", "http://schemas.microsoft.com/office/word/2010/wordprocessingShape");
-        alternate.GetFirstChild<AlternateContentFallback>()!.Append(new W.Picture(new V.Rectangle {
-            Style = "width:4320pt;height:900pt", FillColor = "blue"
-        }));
+        paragraph.EditRun(run => {
+            var drawing = run.GetFirstChild<W.Drawing>()!;
+            var alternate = WrapInAlternateContent(run, drawing, "wps", "http://schemas.microsoft.com/office/word/2010/wordprocessingShape");
+            alternate.GetFirstChild<AlternateContentFallback>()!.Append(new W.Picture(new V.Rectangle {
+                Style = "width:4320pt;height:900pt", FillColor = "blue"
+            }));
+        });
         Assert.Equal(OfficeColor.Parse("FF0000"), paragraph.Shape!.FillColor);
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(word.ToPdf().ToBytes()));
         AssertPixel(Render(pdf, 1), 80, 80, 255, 0, 0);
@@ -197,9 +209,11 @@ public sealed class PdfShapeGroupTests {
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(36), OfficeLength.Points(18)),
             new WordShapeGroupItem(WordShapeType.Ellipse, OfficeLength.Points(36), OfficeLength.Points(0), OfficeLength.Points(18), OfficeLength.Points(18))
         });
-        var properties = paragraph._run!.Descendants<Wps.ShapeProperties>().First();
-        properties.RemoveAllChildren<A.PresetGeometry>();
-        properties.Append(new A.CustomGeometry());
+        paragraph.EditRun(run => {
+            var properties = run.Descendants<Wps.ShapeProperties>().First();
+            properties.RemoveAllChildren<A.PresetGeometry>();
+            properties.Append(new A.CustomGeometry());
+        });
         var result = word.ConvertToPdfWithEvidence();
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
         Assert.Contains("Visible text", pdf.Reader.Text());
@@ -230,9 +244,11 @@ public sealed class PdfShapeGroupTests {
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(36), OfficeLength.Points(18)) { FillColor = OfficeColor.Parse("FF0000") },
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(36), OfficeLength.Points(18)) { StrokeColor = OfficeColor.Parse("0000FF") }
         });
-        var properties = paragraph._run!.Descendants<Wps.ShapeProperties>().Last();
-        properties.RemoveAllChildren<A.SolidFill>();
-        properties.InsertAt(new A.NoFill(), 2);
+        paragraph.EditRun(run => {
+            var properties = run.Descendants<Wps.ShapeProperties>().Last();
+            properties.RemoveAllChildren<A.SolidFill>();
+            properties.InsertAt(new A.NoFill(), 2);
+        });
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(word.ToPdf().ToBytes()));
         AssertPixel(Render(pdf, 1), 80, 80, 255, 0, 0);
     }
@@ -249,11 +265,13 @@ public sealed class PdfShapeGroupTests {
                 new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(140), OfficeLength.Points(36)) { FillColor = OfficeColor.Parse(item.Color) },
                 new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(140), OfficeLength.Points(0), OfficeLength.Points(10), OfficeLength.Points(36)) { FillColor = OfficeColor.Parse(item.Color) }
             }, OfficeLength.Points(60), OfficeLength.Points(60));
-            var anchor = paragraph._run!.Descendants<DW.Anchor>().Single();
-            anchor.BehindDoc = true;
-            anchor.RelativeHeight = item.Z;
-            anchor.RemoveAllChildren<DW.WrapSquare>();
-            anchor.Append(new DW.WrapNone());
+            paragraph.EditRun(run => {
+                var anchor = run.Descendants<DW.Anchor>().Single();
+                anchor.BehindDoc = true;
+                anchor.RelativeHeight = item.Z;
+                anchor.RemoveAllChildren<DW.WrapSquare>();
+                anchor.Append(new DW.WrapNone());
+            });
         }
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(word.ToPdf().ToBytes()));
         var bitmap = Render(pdf, 1);
@@ -277,17 +295,19 @@ public sealed class PdfShapeGroupTests {
             File.WriteAllBytes(imagePath, OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.Red), OfficeImageExportFormat.Png));
             using WordDocument word = WordDocument.Create();
             var paragraph = word.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), options: new OfficeIMO.Word.WordImageOptions { Vml = true }).Paragraph;
-            var shape = paragraph._run!.Descendants<V.Shape>().Single();
-            var picture = paragraph._run.GetFirstChild<W.Picture>()!;
-            shape.Remove();
-            shape.Style = "position:absolute;left:0;top:0;width:20;height:20";
-            var group = new V.Group {
-                Style = "position:absolute;margin-left:72pt;margin-top:0pt;width:40pt;height:20pt;z-index:-1;mso-position-horizontal-relative:page",
-                CoordinateSize = "40,20"
-            };
-            group.Append(shape, new V.Rectangle { Style = "position:absolute;left:20;top:0;width:20;height:20", FillColor = "blue", Stroked = false });
-            picture.Append(group);
-            if (bodyTextInSameRun) paragraph._run.Append(new W.Text("Body text"));
+            paragraph.EditRun(run => {
+                var shape = run.Descendants<V.Shape>().Single();
+                var picture = run.GetFirstChild<W.Picture>()!;
+                shape.Remove();
+                shape.Style = "position:absolute;left:0;top:0;width:20;height:20";
+                var group = new V.Group {
+                    Style = "position:absolute;margin-left:72pt;margin-top:0pt;width:40pt;height:20pt;z-index:-1;mso-position-horizontal-relative:page",
+                    CoordinateSize = "40,20"
+                };
+                group.Append(shape, new V.Rectangle { Style = "position:absolute;left:20;top:0;width:20;height:20", FillColor = "blue", Stroked = false });
+                picture.Append(group);
+                if (bodyTextInSameRun) run.Append(new W.Text("Body text"));
+            });
             Assert.False(paragraph.IsImage);
             var result = word.ConvertToPdfWithEvidence();
             var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
@@ -310,18 +330,20 @@ public sealed class PdfShapeGroupTests {
             File.WriteAllBytes(imagePath, OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.Red), OfficeImageExportFormat.Png));
             using WordDocument word = WordDocument.Create();
             var paragraph = word.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), options: new OfficeIMO.Word.WordImageOptions { Vml = true }).Paragraph;
-            var picture = paragraph._run!.GetFirstChild<W.Picture>()!;
-            var shape = picture.Descendants<V.Shape>().Single();
-            shape.Remove();
-            shape.Style = "position:absolute;left:0;top:0;width:20;height:20";
-            var second = (V.Shape)shape.CloneNode(true);
-            second.Style = "position:absolute;left:20;top:0;width:20;height:20";
-            var group = new V.Group {
-                Style = "position:absolute;margin-left:72pt;margin-top:0pt;width:40pt;height:20pt;z-index:-1;mso-position-horizontal-relative:page",
-                CoordinateSize = "40,20"
-            };
-            group.Append(shape, second);
-            picture.Append(group);
+            paragraph.EditRun(run => {
+                var picture = run.GetFirstChild<W.Picture>()!;
+                var shape = picture.Descendants<V.Shape>().Single();
+                shape.Remove();
+                shape.Style = "position:absolute;left:0;top:0;width:20;height:20";
+                var second = (V.Shape)shape.CloneNode(true);
+                second.Style = "position:absolute;left:20;top:0;width:20;height:20";
+                var group = new V.Group {
+                    Style = "position:absolute;margin-left:72pt;margin-top:0pt;width:40pt;height:20pt;z-index:-1;mso-position-horizontal-relative:page",
+                    CoordinateSize = "40,20"
+                };
+                group.Append(shape, second);
+                picture.Append(group);
+            });
 
             Assert.Throws<InvalidDataException>(() => word.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
             var allowed = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 2 });
@@ -343,7 +365,7 @@ public sealed class PdfShapeGroupTests {
         };
         rectangle.Append(new V.TextBox(new W.TextBoxContent(new W.Paragraph(new W.Run(new W.Text("GROUP LABEL"))))));
         group.Append(rectangle);
-        paragraph._run!.Append(new W.Picture(group));
+        paragraph.EditRun(run => run.Append(new W.Picture(group)));
         Assert.Null(paragraph.TextBox);
         Assert.Equal("Body text", paragraph.Text);
         var result = word.ConvertToPdfWithEvidence();
@@ -377,7 +399,7 @@ public sealed class PdfShapeGroupTests {
                 CoordinateSize = "40,20"
             };
             group.Append(new V.Rectangle { Style = "position:absolute;left:0;top:0;width:40;height:20", FillColor = item.Color, Stroked = false });
-            word.AddParagraph(whitespaceOnly ? " " : "X")._run!.Append(new W.Picture(group));
+            word.AddParagraph(whitespaceOnly ? " " : "X").EditRun(run => run.Append(new W.Picture(group)));
         }
         var result = word.ConvertToPdfWithEvidence();
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
@@ -396,20 +418,22 @@ public sealed class PdfShapeGroupTests {
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(6400) * 635)));
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(45D);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Floating";
-        table._table.TableProperties!.TablePositionProperties = new W.TablePositionProperties {
+        table.Edit(t => t.TableProperties!.TablePositionProperties = new W.TablePositionProperties {
             HorizontalAnchor = W.HorizontalAnchorValues.Margin, VerticalAnchor = W.VerticalAnchorValues.Text,
             TablePositionY = tableOffset, BottomFromText = 180
-        };
+        });
         var paragraph = word.AddParagraph();
         paragraph.AddShapeGroup(new[] {
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(24), OfficeLength.Points(12)) { FillColor = OfficeColor.Parse("FF0000") },
             new WordShapeGroupItem(WordShapeType.Ellipse, OfficeLength.Points(24), OfficeLength.Points(0), OfficeLength.Points(12), OfficeLength.Points(12)) { FillColor = OfficeColor.Parse("00FF00") }
         }, OfficeLength.Points(10), OfficeLength.Points(0));
-        var anchor = paragraph._run!.Descendants<DW.Anchor>().Single();
-        anchor.BehindDoc = true;
-        anchor.RemoveAllChildren<DW.WrapSquare>();
-        anchor.Append(new DW.WrapNone());
-        anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Paragraph;
+        paragraph.EditRun(run => {
+            var anchor = run.Descendants<DW.Anchor>().Single();
+            anchor.BehindDoc = true;
+            anchor.RemoveAllChildren<DW.WrapSquare>();
+            anchor.Append(new DW.WrapNone());
+            anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Paragraph;
+        });
         paragraph.AddText("ANCHOR " + string.Join(" ", Enumerable.Range(0, 40).Select(index => "word" + index)));
         var result = word.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(pageHeight)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
@@ -435,11 +459,13 @@ public sealed class PdfShapeGroupTests {
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(24), OfficeLength.Points(12)) { FillColor = OfficeColor.Parse("FF0000") },
             new WordShapeGroupItem(WordShapeType.Ellipse, OfficeLength.Points(24), OfficeLength.Points(0), OfficeLength.Points(12), OfficeLength.Points(12)) { FillColor = OfficeColor.Parse("00FF00") }
         }, OfficeLength.Points(10), OfficeLength.Points(0));
-        var anchor = paragraph._run!.Descendants<DW.Anchor>().Single();
-        anchor.BehindDoc = true;
-        anchor.RemoveAllChildren<DW.WrapSquare>();
-        anchor.Append(new DW.WrapNone());
-        anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Paragraph;
+        paragraph.EditRun(run => {
+            var anchor = run.Descendants<DW.Anchor>().Single();
+            anchor.BehindDoc = true;
+            anchor.RemoveAllChildren<DW.WrapSquare>();
+            anchor.Append(new DW.WrapNone());
+            anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Paragraph;
+        });
         var result = word.ConvertToPdfWithEvidence();
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
         AssertPixel(Render(pdf, 1), 15, 75, 255, 0, 0);

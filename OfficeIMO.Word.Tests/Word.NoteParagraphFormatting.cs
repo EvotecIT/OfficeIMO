@@ -117,16 +117,16 @@ public partial class Word {
         body.AddBookmark("LocalAnchor");
         var noteParagraph = new WordParagraph(document, newRun: false);
         if (shape == "field-only") {
-            noteParagraph._paragraph.Append(new SimpleField(new Run(new Text("Inline content"))) { Instruction = " PAGE " });
+            noteParagraph.Edit(p => p.Append(new SimpleField(new Run(new Text("Inline content"))) { Instruction = " PAGE " }));
         } else {
-            noteParagraph._paragraph.Append(new Hyperlink(new Run(new Text("Inline content"))) { Anchor = "LocalAnchor" });
-            if (shape == "hyperlink-before-text") noteParagraph._paragraph.Append(new Run(new Text(" tail") { Space = SpaceProcessingModeValues.Preserve }));
+            noteParagraph.Edit(p => p.Append(new Hyperlink(new Run(new Text("Inline content"))) { Anchor = "LocalAnchor" }));
+            if (shape == "hyperlink-before-text") noteParagraph.Edit(p => p.Append(new Run(new Text(" tail") { Space = SpaceProcessingModeValues.Preserve })));
         }
-        string[] originalContent = noteParagraph._paragraph.ChildElements.Skip(1).Select(child => child.OuterXml).ToArray();
+        string[] originalContent = noteParagraph.Xml().ChildElements.Skip(1).Select(child => child.OuterXml).ToArray();
         if (endnote) WordEndNote.AddEndNote(document, body, noteParagraph);
         else WordFootNote.AddFootNote(document, body, noteParagraph);
 
-        AssertReferenceOrder(noteParagraph._paragraph, endnote, originalContent);
+        AssertReferenceOrder(noteParagraph.Xml(), endnote, originalContent);
         Assert.Empty(document.ValidateDocument());
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         OpenXmlElement root = endnote ? WordPartXml.Endnotes(reopened)! : WordPartXml.Footnotes(reopened)!;
@@ -158,8 +158,7 @@ public partial class Word {
     }
 
     private static Paragraph GetAuthoredNoteParagraph(WordDocument document, bool endnote) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlElement root = endnote ? main.EndnotesPart!.Endnotes! : main.FootnotesPart!.Footnotes!;
+        OpenXmlElement root = endnote ? WordPartXml.Endnotes(document)! : WordPartXml.Footnotes(document)!;
         return Assert.Single(root.Descendants<Paragraph>(), paragraph => paragraph.InnerText == "Note content");
     }
 

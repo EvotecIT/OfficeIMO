@@ -180,14 +180,14 @@ public partial class Word {
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.AddTableCellProperties();
         string w = $"xmlns:w=\"{TableExtensionWordNamespace}\"";
-        OpenXmlUnknownElement cellExtension = AddTableExtension(cell.SdkCell().TableCellProperties!,
-            $"<w:tcBorders {w}><w:left w:val=\"double\" w:sz=\"24\" w:color=\"FF0000\"/></w:tcBorders>");
-        OpenXmlUnknownElement tableExtension = AddTableExtension(table._table.TableProperties!,
+        cell.Edit(markup => AddTableExtension(markup.TableCellProperties!,
+            $"<w:tcBorders {w}><w:left w:val=\"double\" w:sz=\"24\" w:color=\"FF0000\"/></w:tcBorders>"));
+        table.Edit(markup => AddTableExtension(markup.TableProperties!,
             $"<w:tblBorders {w}><w:top w:val=\"double\" w:sz=\"24\"/></w:tblBorders>" +
             $"<w:tblCellMar {w}><w:top w:w=\"500\" w:type=\"dxa\"/></w:tblCellMar>" +
-            $"<w:shd {w} w:val=\"pct10\" w:fill=\"00FF00\"/>");
-        string cellExtensionMarkup = cellExtension.OuterXml;
-        string tableExtensionMarkup = tableExtension.OuterXml;
+            $"<w:shd {w} w:val=\"pct10\" w:fill=\"00FF00\"/>"));
+        string cellExtensionMarkup = TableExtensionIn(cell.Xml().TableCellProperties!).OuterXml;
+        string tableExtensionMarkup = TableExtensionIn(table.Xml().TableProperties!).OuterXml;
 
         // Settings that only exist inside the extensions read as unset.
         Assert.Null(cell.Borders.LeftStyle);
@@ -202,17 +202,22 @@ public partial class Word {
         details.SetCustomBorders(topStyle: WordBorderStyle.Dotted);
         details.MarginDefaultTop = OfficeIMO.OfficeLength.Points(5);
         details.ShadingFillColor = OfficeIMO.OfficeColor.Parse("#0000FF");
-        Assert.Equal(BorderValues.Single, cell.SdkCell().TableCellProperties!.TableCellBorders!.LeftBorder!.Val!.Value);
-        Assert.Equal(BorderValues.Dotted, table._table.TableProperties!.TableBorders!.TopBorder!.Val!.Value);
-        Assert.Equal("100", table._table.TableProperties.TableCellMarginDefault!.TopMargin!.Width!.Value);
-        Assert.Equal("0000FF", table._table.TableProperties.GetFirstChild<Shading>()!.Fill!.Value);
-        Assert.Equal(cellExtensionMarkup, cellExtension.OuterXml);
-        Assert.Equal(tableExtensionMarkup, tableExtension.OuterXml);
+        TableCellProperties cellProperties = cell.Xml().TableCellProperties!;
+        TableProperties tableProperties = table.Xml().TableProperties!;
+        Assert.Equal(BorderValues.Single, cellProperties.TableCellBorders!.LeftBorder!.Val!.Value);
+        Assert.Equal(BorderValues.Dotted, tableProperties.TableBorders!.TopBorder!.Val!.Value);
+        Assert.Equal("100", tableProperties.TableCellMarginDefault!.TopMargin!.Width!.Value);
+        Assert.Equal("0000FF", tableProperties.GetFirstChild<Shading>()!.Fill!.Value);
+        Assert.Equal(cellExtensionMarkup, TableExtensionIn(cellProperties).OuterXml);
+        Assert.Equal(tableExtensionMarkup, TableExtensionIn(tableProperties).OuterXml);
 
         // Applying the table's borders copies only its own top border to the cell.
         details.ApplyBordersToAllCells();
         Assert.Equal(WordBorderStyle.Dotted, cell.Borders.TopStyle);
-        Assert.Null(cell.SdkCell().TableCellProperties.TableCellBorders.BottomBorder);
+        Assert.Null(cell.Xml().TableCellProperties!.TableCellBorders!.BottomBorder);
+
+        static OpenXmlUnknownElement TableExtensionIn(OpenXmlElement parent) =>
+            Assert.Single(parent.Elements<OpenXmlUnknownElement>(), element => element.LocalName == "tableExtension");
     }
 
     [Fact]
@@ -226,9 +231,9 @@ public partial class Word {
         table.FirstRow.RowNode.InsertBefore(OfficeXmlNode.FromSdk(extension), first.CellNode.NextSibling);
         var paragraphExtension = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:test");
         paragraphExtension.InnerXml = $"<w:r xmlns:w=\"{TableExtensionWordNamespace}\"><w:t>opaque</w:t></w:r>";
-        first.Paragraphs[0]._paragraph.Append(paragraphExtension);
+        first.Paragraphs[0].Edit(markup => markup.Append(paragraphExtension));
         string originalExtension = extension.OuterXml;
-        string originalParagraphExtension = paragraphExtension.OuterXml;
+        string originalParagraphExtension = first.Paragraphs[0].Xml().LastChild!.OuterXml;
 
         table.SetCellText(0, 0, "first");
         table.SetCellText(0, 1, "second");
@@ -237,8 +242,9 @@ public partial class Word {
         Assert.Equal(WordCellMerge.Continue, second.HorizontalMerge);
         Assert.Equal(new[] { "first", "second" }, first.Paragraphs.Select(paragraph => paragraph.Text));
         Assert.Equal(originalExtension, extension.OuterXml);
-        Assert.Equal(originalParagraphExtension, paragraphExtension.OuterXml);
-        Assert.Same(paragraphExtension, first.Paragraphs[0]._paragraph.LastChild);
+        OpenXmlElement lastParagraphChild = first.Paragraphs[0].Xml().LastChild!;
+        Assert.Equal("extLst", lastParagraphChild.LocalName);
+        Assert.Equal(originalParagraphExtension, lastParagraphChild.OuterXml);
     }
 
     [Theory]
@@ -250,7 +256,7 @@ public partial class Word {
         document.AddTable(0, 1);
         var extension = new OpenXmlUnknownElement("x", localName, "urn:officeimo:test");
         extension.InnerXml = $"<w:tbl xmlns:w=\"{TableExtensionWordNamespace}\"><w:tr/></w:tbl>";
-        table._table.Append(extension);
+        table.Edit(markup => markup.Append(extension));
 
         XNamespace w = TableExtensionWordNamespace;
         XNamespace x = "urn:officeimo:test";
@@ -282,7 +288,7 @@ public partial class Word {
     public void SavingRepairsAnEmptyTableInAVmlLineTextBox() {
         using WordDocument document = WordDocument.Create();
         var textBox = new TextBoxContent(new Table(new TableRow()), new Paragraph(new Run(new Text("Kept text"))));
-        document.AddParagraph()._paragraph.Append(new Run(new Picture(new V.Line(new V.TextBox(textBox)))));
+        document.AddParagraph().Edit(markup => markup.Append(new Run(new Picture(new V.Line(new V.TextBox(textBox))))));
 
         XNamespace w = TableExtensionWordNamespace;
         XElement saved = Assert.Single(ReopenTableTestBody(document).Descendants(w + "txbxContent"));
@@ -297,11 +303,11 @@ public partial class Word {
 
         Assert.ThrowsAny<ArgumentException>(() => cell.Borders.LeftStyle = (WordBorderStyle)(-1));
         Assert.ThrowsAny<ArgumentException>(() => cell.Borders.LeftSize = OfficeIMO.OfficeLength.Points(-1));
-        Assert.Null(cell.SdkCell().TableCellProperties?.TableCellBorders);
+        Assert.Null(cell.Xml().TableCellProperties?.TableCellBorders);
 
         // Both a w:left and a w:start can be set; w:left comes first, as Word writes it.
         cell.Borders.StartStyle = WordBorderStyle.Single;
         cell.Borders.LeftStyle = WordBorderStyle.Dotted;
-        Assert.Equal(new[] { "left", "start" }, cell.SdkCell().TableCellProperties!.TableCellBorders!.ChildElements.Select(edge => edge.LocalName));
+        Assert.Equal(new[] { "left", "start" }, cell.Xml().TableCellProperties!.TableCellBorders!.ChildElements.Select(edge => edge.LocalName));
     }
 }

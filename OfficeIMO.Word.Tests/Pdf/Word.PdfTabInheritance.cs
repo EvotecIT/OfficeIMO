@@ -125,8 +125,10 @@ public sealed class WordPdfTabInheritanceTests {
         AddDocumentDefaultTabs(document, Tab(720,
             defaultAlignment == "clear" ? W.TabStopValues.Clear : W.TabStopValues.Bar));
         WordParagraph paragraph = NumberedParagraph(document);
-        paragraph._paragraph.Remove();
-        AddToContainer(document, paragraph._paragraph, container);
+        W.Paragraph detached = (W.Paragraph)paragraph.Xml().CloneNode(true);
+        WordPartXml.EditBody(document, body => body.Elements<W.Paragraph>()
+            .Single(item => item.InnerText == detached.InnerText).Remove());
+        AddToContainer(document, detached, container);
 
         using var pdf = PdfPigDocument.Open(ConvertDocument(document));
         PdfPage page = Assert.Single(pdf.GetPages());
@@ -205,9 +207,11 @@ public sealed class WordPdfTabInheritanceTests {
         WordParagraph paragraph = list.AddItem("LISTBODY\nLISTNEXT");
         paragraph.FontFamily = "Courier New";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        W.ParagraphProperties properties = paragraph._paragraph.ParagraphProperties!;
-        if (styleId != null) properties.ParagraphStyleId = new W.ParagraphStyleId { Val = styleId };
-        if (tabs != null) properties.Tabs = tabs;
+        paragraph.Edit(xml => {
+            W.ParagraphProperties properties = xml.ParagraphProperties!;
+            if (styleId != null) properties.ParagraphStyleId = new W.ParagraphStyleId { Val = styleId };
+            if (tabs != null) properties.Tabs = tabs;
+        });
         return paragraph;
     }
 
@@ -295,10 +299,12 @@ public sealed class WordPdfTabInheritanceTests {
         } else {
             document.AddParagraph("BODY");
             document.PageSetup.Header.AddParagraph("SEED");
-            W.Paragraph seed = document.PageSetup.Header._header!.Elements<W.Paragraph>()
-                .Single(paragraph => paragraph.InnerText == "SEED");
-            seed.InsertAfterSelf(source);
-            seed.Remove();
+            document.PageSetup.Header.Edit(document, story => {
+                W.Paragraph seed = story.Elements<W.Paragraph>()
+                    .Single(paragraph => paragraph.InnerText == "SEED");
+                seed.InsertAfterSelf(source);
+                seed.Remove();
+            });
         }
     }
 

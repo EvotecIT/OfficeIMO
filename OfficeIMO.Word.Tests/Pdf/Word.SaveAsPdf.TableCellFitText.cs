@@ -84,9 +84,11 @@ public partial class Word {
     public void SaveAsPdf_FitTextCellKeepsTheParagraphMarkLineHeightAfterATrailingBreak() {
         static void TallTrailingBreak(WordParagraph paragraph) {
             paragraph.AddBreak();
-            paragraph._paragraph.ParagraphProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.ParagraphMarkRunProperties =
-                new DocumentFormat.OpenXml.Wordprocessing.ParagraphMarkRunProperties(new DocumentFormat.OpenXml.Wordprocessing.FontSize { Val = "72" });
+            paragraph.Edit(p => {
+                p.ParagraphProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties();
+                p.ParagraphProperties.ParagraphMarkRunProperties =
+                    new DocumentFormat.OpenXml.Wordprocessing.ParagraphMarkRunProperties(new DocumentFormat.OpenXml.Wordprocessing.FontSize { Val = "72" });
+            });
         }
 
         using var control = PdfPigDocument.Open(RenderFitTextCell(WordFileFormat.Docx, "Alpha", fitText: false, TallTrailingBreak));
@@ -119,9 +121,11 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_FitTextCellJoinsParagraphsAcrossAHiddenParagraphMark() {
         using var pdf = PdfPigDocument.Open(RenderFitTextCell(WordFileFormat.Docx, "Alpha", fitText: true, paragraph => {
-            paragraph._paragraph.ParagraphProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.ParagraphMarkRunProperties =
-                new DocumentFormat.OpenXml.Wordprocessing.ParagraphMarkRunProperties(new DocumentFormat.OpenXml.Wordprocessing.Vanish());
+            paragraph.Edit(p => {
+                p.ParagraphProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties();
+                p.ParagraphProperties.ParagraphMarkRunProperties =
+                    new DocumentFormat.OpenXml.Wordprocessing.ParagraphMarkRunProperties(new DocumentFormat.OpenXml.Wordprocessing.Vanish());
+            });
             paragraph.AddParagraph("Beta");
         }));
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();

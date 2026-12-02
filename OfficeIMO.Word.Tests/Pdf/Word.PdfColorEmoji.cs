@@ -30,10 +30,12 @@ public sealed class WordPdfColorEmojiTests {
             "footer" => document.PageSetup.Footer.AddParagraph(),
             _ => document.AddParagraph()
         };
-        paragraph._paragraph.RemoveAllChildren<Run>();
-        paragraph._paragraph.Append(new Run(new RunProperties(
-            new RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
-            new FontSize { Val = "80" }), new Text(Text)));
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.Append(new Run(new RunProperties(
+                new RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
+                new FontSize { Val = "80" }), new Text(Text)));
+        });
         // Courier body text has no red ink, so any red comes from the emoji.
         if (route is "header" or "footer") document.AddParagraph("Body").FontFamily = "Courier";
         var options = new PdfCreateOptions { IncludeStandardFontToUnicodeMaps = true };

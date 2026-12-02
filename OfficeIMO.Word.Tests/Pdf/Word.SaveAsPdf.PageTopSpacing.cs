@@ -231,8 +231,10 @@ public partial class Word {
         document.Sections[0].ColumnCount = 2;
         WordParagraph split = document.AddParagraph("First");
         if (automatic) {
-            W.ParagraphProperties properties = split._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-            properties.SpacingBetweenLines = new W.SpacingBetweenLines { Before = "100", BeforeAutoSpacing = true };
+            split.Edit(xml => {
+                W.ParagraphProperties properties = xml.ParagraphProperties ??= new W.ParagraphProperties();
+                properties.SpacingBetweenLines = new W.SpacingBetweenLines { Before = "100", BeforeAutoSpacing = true };
+            });
         }
         split.AddBreak(WordBreakType.Column);
         WordParagraph target = document.AddParagraph("Target");
@@ -342,10 +344,12 @@ public partial class Word {
     }
 
     private static void SetPageTopAutomaticSpacing(WordParagraph paragraph, bool before, bool after) {
-        W.ParagraphProperties properties = paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-        W.SpacingBetweenLines spacing = properties.SpacingBetweenLines ??= new W.SpacingBetweenLines();
-        if (before) { spacing.Before = "100"; spacing.BeforeAutoSpacing = true; }
-        if (after) { spacing.After = "100"; spacing.AfterAutoSpacing = true; }
+        paragraph.Edit(xml => {
+            W.ParagraphProperties properties = xml.ParagraphProperties ??= new W.ParagraphProperties();
+            W.SpacingBetweenLines spacing = properties.SpacingBetweenLines ??= new W.SpacingBetweenLines();
+            if (before) { spacing.Before = "100"; spacing.BeforeAutoSpacing = true; }
+            if (after) { spacing.After = "100"; spacing.AfterAutoSpacing = true; }
+        });
     }
 
     private static double MeasureColumnBreakTarget(int breakAfter, int targetBefore, bool breakInsideTarget = false) {

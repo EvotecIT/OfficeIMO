@@ -48,10 +48,12 @@ public sealed class PdfRunningStoryDrawingLayersTests {
                 new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
             }, OfficeLength.Points(60), OfficeLength.Points(top));
         }
-        DW.Anchor drawingAnchor = anchor._paragraph.Descendants<DW.Anchor>().Single();
-        drawingAnchor.BehindDoc = !inFront;
-        drawingAnchor.RemoveAllChildren<DW.WrapSquare>();
-        if (drawingAnchor.GetFirstChild<DW.WrapNone>() == null) drawingAnchor.AddChild(new DW.WrapNone(), true);
+        anchor.Edit(xml => {
+            DW.Anchor drawingAnchor = xml.Descendants<DW.Anchor>().Single();
+            drawingAnchor.BehindDoc = !inFront;
+            drawingAnchor.RemoveAllChildren<DW.WrapSquare>();
+            if (drawingAnchor.GetFirstChild<DW.WrapNone>() == null) drawingAnchor.AddChild(new DW.WrapNone(), true);
+        });
         if (kind == "groupbox") {
             WordTextBox box = anchor.AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
             box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
@@ -113,9 +115,11 @@ public sealed class PdfRunningStoryDrawingLayersTests {
                 new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
                 new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
             }, OfficeLength.Points(60), OfficeLength.Points(30));
-            DW.Anchor drawingAnchor = anchor._paragraph.Descendants<DW.Anchor>().Single();
-            drawingAnchor.RemoveAllChildren<DW.WrapSquare>();
-            if (drawingAnchor.GetFirstChild<DW.WrapNone>() == null) drawingAnchor.AddChild(new DW.WrapNone(), true);
+            anchor.Edit(xml => {
+                DW.Anchor drawingAnchor = xml.Descendants<DW.Anchor>().Single();
+                drawingAnchor.RemoveAllChildren<DW.WrapSquare>();
+                if (drawingAnchor.GetFirstChild<DW.WrapNone>() == null) drawingAnchor.AddChild(new DW.WrapNone(), true);
+            });
         }
         if (kind is "vml" or "vml-fallback" or "mixed") {
             var group = new V.Group {
@@ -123,21 +127,23 @@ public sealed class PdfRunningStoryDrawingLayersTests {
                 CoordinateSize = "200,70"
             };
             group.Append(new V.Rectangle { Style = "position:absolute;left:0;top:0;width:200;height:70", FillColor = "red", Stroked = false });
-            if (kind == "vml") anchor._paragraph.Append(new W.Run(new W.Picture(group)));
+            if (kind == "vml") anchor.Edit(xml => xml.Append(new W.Run(new W.Picture(group))));
             else {
                 var choice = new DocumentFormat.OpenXml.AlternateContentChoice { Requires = "x9" };
                 choice.AddNamespaceDeclaration("x9", "urn:officeimo:unsupported-choice");
-                // As Word stores it: the DrawingML copy in the choice, which this reader does not select.
-                if (kind == "mixed") choice.Append(anchor._paragraph.Descendants<W.Drawing>().Single().CloneNode(true));
-                anchor._paragraph.Append(new W.Run(new DocumentFormat.OpenXml.AlternateContent(choice,
-                    new DocumentFormat.OpenXml.AlternateContentFallback(new W.Picture(group)))));
+                anchor.Edit(xml => {
+                    // As Word stores it: the DrawingML copy in the choice, which this reader does not select.
+                    if (kind == "mixed") choice.Append(xml.Descendants<W.Drawing>().Single().CloneNode(true));
+                    xml.Append(new W.Run(new DocumentFormat.OpenXml.AlternateContent(choice,
+                        new DocumentFormat.OpenXml.AlternateContentFallback(new W.Picture(group)))));
+                });
             }
         } else {
             anchor.AddShapeGroup(new[] {
                 new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
                 new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
             }, OfficeLength.Points(60), OfficeLength.Points(30));
-            anchor._paragraph.Descendants<DW.Anchor>().Single().HorizontalPosition!.RelativeFrom = DW.HorizontalRelativePositionValues.Margin;
+            anchor.Edit(xml => xml.Descendants<DW.Anchor>().Single().HorizontalPosition!.RelativeFrom = DW.HorizontalRelativePositionValues.Margin);
         }
         HideGroup(anchor, hiddenBy);
 
@@ -165,10 +171,12 @@ public sealed class PdfRunningStoryDrawingLayersTests {
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
         }, OfficeLength.Points(60), OfficeLength.Points(30));
-        DW.Anchor drawingAnchor = anchor._paragraph.Descendants<DW.Anchor>().Single();
-        drawingAnchor.BehindDoc = false;
-        drawingAnchor.RemoveAllChildren<DW.WrapSquare>();
-        if (drawingAnchor.GetFirstChild<DW.WrapNone>() == null) drawingAnchor.AddChild(new DW.WrapNone(), true);
+        anchor.Edit(xml => {
+            DW.Anchor drawingAnchor = xml.Descendants<DW.Anchor>().Single();
+            drawingAnchor.BehindDoc = false;
+            drawingAnchor.RemoveAllChildren<DW.WrapSquare>();
+            if (drawingAnchor.GetFirstChild<DW.WrapNone>() == null) drawingAnchor.AddChild(new DW.WrapNone(), true);
+        });
         HideGroup(anchor, hiddenBy);
 
         var evidence = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
@@ -204,24 +212,27 @@ public sealed class PdfRunningStoryDrawingLayersTests {
     }
 
     private static void HideGroup(WordParagraph anchor, string hiddenBy) {
-        switch (hiddenBy) {
-            case "vanish":
-                anchor._paragraph.Elements<W.Run>().Last().PrependChild(new W.RunProperties(new W.Vanish()));
-                break;
-            case "visibility":
-                V.Group group = anchor._paragraph.Descendants<V.Group>().Single();
-                group.Style = group.Style!.Value + ";visibility:hidden";
-                break;
-            case "docPr":
-                anchor._paragraph.Descendants<DW.DocProperties>().Single().Hidden = true;
-                break;
-            case "groupProperties":
-                var shapeGroup = anchor._paragraph.Descendants<DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.WordprocessingGroup>().Single();
-                shapeGroup.PrependChild(new DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.NonVisualDrawingProperties {
-                    Id = 900U, Name = "Hidden group", Hidden = true
-                });
-                break;
-        }
+        if (hiddenBy is not ("vanish" or "visibility" or "docPr" or "groupProperties")) return;
+        anchor.Edit(xml => {
+            switch (hiddenBy) {
+                case "vanish":
+                    xml.Elements<W.Run>().Last().PrependChild(new W.RunProperties(new W.Vanish()));
+                    break;
+                case "visibility":
+                    V.Group group = xml.Descendants<V.Group>().Single();
+                    group.Style = group.Style!.Value + ";visibility:hidden";
+                    break;
+                case "docPr":
+                    xml.Descendants<DW.DocProperties>().Single().Hidden = true;
+                    break;
+                case "groupProperties":
+                    var shapeGroup = xml.Descendants<DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.WordprocessingGroup>().Single();
+                    shapeGroup.PrependChild(new DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.NonVisualDrawingProperties {
+                        Id = 900U, Name = "Hidden group", Hidden = true
+                    });
+                    break;
+            }
+        });
     }
 
     private static void AddPagePicture(WordParagraph paragraph, OfficeColor color, WordImageTextWrapping wrapping,

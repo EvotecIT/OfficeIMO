@@ -143,30 +143,33 @@ namespace OfficeIMO.Tests {
         public void SharedMathReplacementKeepsLegacyEqFieldAtItsInlinePosition(bool complexField) {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
-            paragraph._paragraph.Append(new Run(new Text("before ") { Space = SpaceProcessingModeValues.Preserve }));
-            if (complexField) {
-                paragraph._paragraph.Append(
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                    new Run(new FieldCode(" EQ x ") { Space = SpaceProcessingModeValues.Preserve }),
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                    new Run(new Text("old")),
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-            } else {
-                var field = new SimpleField { Instruction = " EQ x " };
-                field.Append(new Run(new Text("old")));
-                paragraph._paragraph.Append(field);
-            }
-            paragraph._paragraph.Append(new Run(new Text(" after") { Space = SpaceProcessingModeValues.Preserve }));
+            paragraph.Edit(p => {
+                p.Append(new Run(new Text("before ") { Space = SpaceProcessingModeValues.Preserve }));
+                if (complexField) {
+                    p.Append(
+                        new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                        new Run(new FieldCode(" EQ x ") { Space = SpaceProcessingModeValues.Preserve }),
+                        new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                        new Run(new Text("old")),
+                        new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                } else {
+                    var field = new SimpleField { Instruction = " EQ x " };
+                    field.Append(new Run(new Text("old")));
+                    p.Append(field);
+                }
+                p.Append(new Run(new Text(" after") { Space = SpaceProcessingModeValues.Preserve }));
+            });
 
             WordEquation equation = Assert.Single(document.Equations);
             WordEquation returned = equation.SetExpression(SharedMath.Identifier("x"));
 
-            OpenXmlElement[] children = paragraph._paragraph.ChildElements.ToArray();
+            Paragraph updated = paragraph.Xml();
+            OpenXmlElement[] children = updated.ChildElements.ToArray();
             int before = Array.FindIndex(children, child => child.Descendants<Text>().Any(text => text.Text == "before "));
             int math = Array.FindIndex(children, child => child is M.OfficeMath);
             int after = Array.FindIndex(children, child => child.Descendants<Text>().Any(text => text.Text == " after"));
             Assert.True(before < math && math < after);
-            Assert.Equal("before x after", string.Concat(paragraph._paragraph.Descendants()
+            Assert.Equal("before x after", string.Concat(updated.Descendants()
                 .Where(descendant => descendant.LocalName == "t")
                 .Select(descendant => descendant.InnerText)));
             Assert.Same(equation, returned);
@@ -249,7 +252,7 @@ namespace OfficeIMO.Tests {
             const string omml = "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:oMathParaPr><m:jc m:val=\"center\"/></m:oMathParaPr><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath></m:oMathPara>";
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddEquation(omml).Paragraph;
-            OpenXmlElement mathParagraph = Assert.Single(paragraph._paragraph.Descendants(),
+            OpenXmlElement mathParagraph = Assert.Single(paragraph.Xml().Descendants(),
                 element => element.LocalName == "oMathPara");
             OpenXmlElement properties = Assert.Single(mathParagraph.ChildElements,
                 element => element.LocalName == "oMathParaPr");
@@ -258,6 +261,8 @@ namespace OfficeIMO.Tests {
             Assert.Single(document.Equations).SetExpression(SharedMath.Fraction(
                 SharedMath.Identifier("a"), SharedMath.Identifier("b")));
 
+            mathParagraph = Assert.Single(paragraph.Xml().Descendants(),
+                element => element.LocalName == "oMathPara");
             Assert.Equal(originalProperties, Assert.Single(mathParagraph.ChildElements,
                 element => element.LocalName == "oMathParaPr").OuterXml);
             Assert.Single(mathParagraph.ChildElements, element => element.LocalName == "oMath");
@@ -477,15 +482,15 @@ namespace OfficeIMO.Tests {
                 Id = "2",
                 Author = "Reviewer"
             };
-            paragraph._paragraph.Append(insertedRun, moveToRun);
+            paragraph.Edit(p => p.Append(insertedRun, moveToRun));
             paragraph.AddText(" after");
 
             IReadOnlyList<WordEquationOccurrence> occurrences = WordEquation.GetOccurrences(document, paragraph.ParagraphNode);
-            List<OpenXmlElement> paragraphChildren = paragraph._paragraph.ChildElements.ToList();
+            List<OpenXmlElement> paragraphChildren = paragraph.Xml().ChildElements.ToList();
 
             Assert.Equal(new[] { "inserted", "moved" }, occurrences.Select(occurrence => occurrence.Equation.Text));
             Assert.Equal(
-                new[] { paragraphChildren.IndexOf(insertedRun), paragraphChildren.IndexOf(moveToRun) },
+                new[] { paragraphChildren.FindIndex(child => child is InsertedRun), paragraphChildren.FindIndex(child => child is MoveToRun) },
                 occurrences.Select(occurrence => occurrence.StartChildIndex));
             Assert.Empty(document.ValidateDocument());
         }
@@ -505,11 +510,11 @@ namespace OfficeIMO.Tests {
             var contentControl = new SdtRun(
                 new SdtProperties(new SdtId { Val = 2076 }),
                 content);
-            paragraph._paragraph.Append(contentControl);
+            paragraph.Edit(p => p.Append(contentControl));
             paragraph.AddText(" after");
 
             IReadOnlyList<WordEquationOccurrence> occurrences = WordEquation.GetOccurrences(document, paragraph.ParagraphNode);
-            int contentControlIndex = paragraph._paragraph.ChildElements.ToList().IndexOf(contentControl);
+            int contentControlIndex = paragraph.Xml().ChildElements.ToList().FindIndex(child => child is SdtRun);
 
             Assert.Equal(new[] { "omml", "simple", "complex" }, occurrences.Select(occurrence => occurrence.Equation.Text));
             Assert.All(occurrences, occurrence => Assert.Equal(contentControlIndex, occurrence.StartChildIndex));
