@@ -38,6 +38,15 @@ UNRAR 7.23 and 7-Zip 26.06 independently extracted all four members byte for
 byte against `harbour.cbz`. Both refused missing and incorrect credentials.
 A new producer run uses fresh salts and IVs.
 
+7-Zip 26.06 on Linux wrote `harbour-aes.cbz` with
+`7zz a -tzip -mem=AES256 -pofficeimo-fixture-comic` and `harbour-aes.cb7`
+with `7zz a -t7z -m0=lzma2 -mhe=on -mhc=off -pofficeimo-fixture-comic`.
+Both used the original four Harbour files, in the order `ComicInfo.xml`,
+`cover.png`, `page2.png` and `page10.png`. Native extraction of every
+member matched the original CBZ byte for byte. The frozen SHA-256 values are
+`0628c4f52a28c5c84797f7dbef03cf09440e41ea5075473fddfe0a183ced7179` for CBZ
+and `88f56ca4582042b7ab444e3e4c9b89d43a324fda39ad3e4ea380d6fccc39ba04` for CB7.
+
 [RARLAB's fixture manifest](rar5-provenance.json) records the stored and
 compressed CBR commands, producer version and SHA-256 checksums. To regenerate
 the RAR samples, run `Build/Generate-Rar5Fixtures.py` with paths to the official

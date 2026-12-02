@@ -66,9 +66,11 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
                 ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe,
                 classifyReadError: ClassifyComicReadError))
             .AddHandler(EpubReaderAdapter.CreatePasswordAwareImportHandler("cb7", new[] { ".cb7" },
-                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe))
+                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe,
+                classifyReadError: ClassifyComicReadError))
             .AddHandler(EpubReaderAdapter.CreatePasswordAwareImportHandler("cbz", new[] { ".cbz" },
-                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe))
+                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe,
+                classifyReadError: ClassifyComicReadError))
             .AddHandler(EpubReaderAdapter.CreateImportHandler("cbt", new[] { ".cbt" },
                 ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe))
             .AddChmHandler(configured.Chm)

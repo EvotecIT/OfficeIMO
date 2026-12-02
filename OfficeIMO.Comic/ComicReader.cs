@@ -125,7 +125,8 @@ public static partial class ComicReader {
                 MaxInputBytes = maximumInputBytes, MaxEntryCount = 2_000, MaxEntryBytes = 16L * 1024 * 1024
             }, token);
             return archive.Format == expected && archive.Entries.Any(entry =>
-                !entry.IsDirectory && entry.CanRead && OfficeImageReader.IsKnownImageExtension(entry.RawName));
+                !entry.IsDirectory && OfficeImageReader.IsKnownImageExtension(entry.RawName) &&
+                (entry.CanRead || expected == ArchiveFormat.Zip && entry.Diagnostic?.Code == ZipArchiveContent.PasswordRequired));
         } catch (Exception error) when (error is InvalidDataException or NotSupportedException or IOException) {
             return false;
         }
