@@ -3,6 +3,9 @@ using System.Text;
 
 namespace OfficeIMO.Word.Html {
     internal partial class HtmlToWordConverter {
+        private const string LegacyNoteSectionSelector = "section.footnotes, section.endnotes";
+        private const string DpubNoteRoleSelector = "[role~='doc-footnote'], [role~='doc-endnote']";
+
         private bool TryProcessNoteAnchor(
             string anchor,
             WordSection section,
@@ -48,8 +51,28 @@ namespace OfficeIMO.Word.Html {
                 }
                 note.Remove();
             }
-            CaptureNoteSection(document.QuerySelector("section.footnotes"), _footnoteMap, cancellationToken);
-            CaptureNoteSection(document.QuerySelector("section.endnotes"), _endnoteMap, cancellationToken);
+            HashSet<string>? legacyTargets = null;
+            var noteSections = document.QuerySelectorAll(LegacyNoteSectionSelector);
+            IElement? firstFootnoteSection = noteSections.FirstOrDefault(section => section.ClassList.Contains("footnotes"));
+            IElement? firstEndnoteSection = noteSections.FirstOrDefault(section => section.ClassList.Contains("endnotes"));
+            foreach (IElement noteSection in noteSections) {
+                cancellationToken.ThrowIfCancellationRequested();
+                bool isFootnoteSection = noteSection.ClassList.Contains("footnotes");
+                IElement? firstSection = isFootnoteSection ? firstFootnoteSection : firstEndnoteSection;
+                bool preserveUncaptured = noteSection != firstSection ||
+                    noteSection.QuerySelector(DpubNoteRoleSelector + ", " + LegacyNoteSectionSelector) != null;
+                if (preserveUncaptured) {
+                    // Links inside notes can disappear when their source is projected as note text.
+                    // Only references from the reading order should trigger removal in a retained section.
+                    legacyTargets ??= new HashSet<string>(document.QuerySelectorAll("a[href]")
+                        .Where(link => link.Closest(LegacyNoteSectionSelector + ", " + DpubNoteRoleSelector) == null)
+                        .Select(link => NormalizeHref(link.GetAttribute("href")!))
+                        .Where(href => href.StartsWith("#", StringComparison.Ordinal) && !IsInvalidHref(href, _options))
+                        .Select(href => href.TrimStart('#')), StringComparer.Ordinal);
+                }
+                var noteMap = isFootnoteSection ? _footnoteMap : _endnoteMap;
+                CaptureNoteSection(noteSection, noteMap, preserveUncaptured ? legacyTargets : null, cancellationToken);
+            }
         }
 
         private static string[] ReadDpubNoteText(IElement note, CancellationToken token) {
@@ -87,20 +110,24 @@ namespace OfficeIMO.Word.Html {
             return paragraphs.Length == 0 ? new[] { note.TextContent?.Trim() ?? string.Empty } : paragraphs;
         }
 
-        private static void CaptureNoteSection(IElement? noteSection, Dictionary<string, string[]> noteMap, CancellationToken cancellationToken) {
-            if (noteSection == null || noteSection.QuerySelector("[role~='doc-footnote'], [role~='doc-endnote']") != null) {
-                return;
-            }
-
-            foreach (var li in noteSection.QuerySelectorAll("li")) {
+        private static void CaptureNoteSection(IElement noteSection, Dictionary<string, string[]> noteMap,
+            HashSet<string>? referencedTargets, CancellationToken cancellationToken) {
+            foreach (var li in noteSection.QuerySelectorAll("li[id]")) {
                 cancellationToken.ThrowIfCancellationRequested();
-                var id = li.GetAttribute("id");
-                if (!string.IsNullOrEmpty(id)) {
-                    noteMap[id!] = ReadNoteParagraphs(li);
-                }
+                string id = li.GetAttribute("id")!;
+                if (id.Length == 0 || li.Closest(LegacyNoteSectionSelector) != noteSection) continue;
+                if (referencedTargets != null && (!referencedTargets.Contains(id) ||
+                    li.Closest(DpubNoteRoleSelector) != null || li.QuerySelector(DpubNoteRoleSelector) != null))
+                    continue;
+
+                noteMap[id] = ReadNoteParagraphs(li);
+                if (referencedTargets != null) li.Remove();
             }
 
-            noteSection.Remove();
+            if (referencedTargets == null ||
+                (noteSection.QuerySelector(":not(ol, ul)") == null && string.IsNullOrWhiteSpace(noteSection.TextContent))) {
+                noteSection.Remove();
+            }
         }
     }
 }

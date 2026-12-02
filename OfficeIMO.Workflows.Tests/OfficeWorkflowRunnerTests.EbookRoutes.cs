@@ -97,6 +97,64 @@ public sealed partial class OfficeWorkflowRunnerTests {
         Assert.Contains(strict.Diagnostics, diagnostic => diagnostic.Code == "EPUB_EXPORT_STYLES_OMITTED");
     }
 
+    [Fact]
+    public async Task EpubToDocxPreservesLegacyNotesAndOrdinaryListLinks() {
+        using var root = new TestDirectory();
+        string input = Path.Combine(root.Path, "legacy-notes.epub");
+        string output = Path.Combine(root.Path, "legacy-notes.docx");
+        var book = EpubPublication.Create("Legacy notes", "en", "urn:fixture:legacy-notes");
+        book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter",
+            """
+            <p>Text<sup><a href="#fn1">1</a></sup><sup><a href="#en1">2</a></sup>
+            <a href="#item">See item</a></p>
+            <ul><li id="item">Ordinary list item.</li></ul>
+            <section class="footnotes"><ol><li id="fn1"><p>Legacy footnote text.</p></li></ol></section>
+            <section class="endnotes"><ol><li id="en1"><p>Legacy endnote text.</p></li></ol></section>
+            """);
+        book.AddChapter("second", "EPUB/second.xhtml", "Second chapter",
+            """
+            <p>Later text<sup><a href="#fn1">1</a></sup></p>
+            <section class="footnotes"><ol>
+              <li id="fn1"><p>Second chapter footnote.</p></li>
+              <li id="supplement"><p>Unreferenced supplemental note.</p></li>
+            </ol></section>
+            """);
+        book.Save(input);
+
+        OfficeWorkflowResult result = await ConvertAsync(input, output, "epub-docx");
+        Assert.True(result.Succeeded, result.Summary);
+        using WordDocument word = WordDocument.Load(output);
+        Assert.Equal(2, word.FootNotes.Count);
+        Assert.Contains(word.FootNotes, note => note.Paragraphs!.Any(paragraph => paragraph.Text == "Legacy footnote text."));
+        Assert.Contains(word.FootNotes, note => note.Paragraphs!.Any(paragraph => paragraph.Text == "Second chapter footnote."));
+        Assert.Contains(Assert.Single(word.EndNotes).Paragraphs!, paragraph => paragraph.Text == "Legacy endnote text.");
+
+        using var archive = ZipFile.OpenRead(output);
+        using Stream body = archive.GetEntry("word/document.xml")!.Open();
+        XElement document = XElement.Load(body);
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        Assert.Contains(document.Descendants(w + "t"), text => text.Value == "Unreferenced supplemental note.");
+        XElement link = Assert.Single(document.Descendants(w + "hyperlink"), element => element.Value == "See item");
+        string? anchor = (string?)link.Attribute(w + "anchor");
+        Assert.NotNull(anchor);
+        XElement item = Assert.Single(document.Descendants(w + "p"), paragraph => paragraph.Value == "Ordinary list item.");
+        Assert.Contains(item.Descendants(w + "bookmarkStart"), bookmark => (string?)bookmark.Attribute(w + "name") == anchor);
+    }
+
+    [Fact]
+    public async Task TxtToEpubKeepsChapterLikeProseInItsParagraph() {
+        using var root = new TestDirectory();
+        string input = Path.Combine(root.Path, "wrapped.txt");
+        string output = Path.Combine(root.Path, "wrapped.epub");
+        File.WriteAllText(input, "Chapter I: Arrival\n\nSee the discussion in\nChapter IV of the manual for details.\nThen continue.\n\nChapter II: Return\n\nHome.");
+
+        OfficeWorkflowResult result = await ConvertAsync(input, output, "txt-epub");
+        Assert.True(result.Succeeded, result.Summary);
+        EpubDocument book = EpubDocument.Load(output, new EpubLoadOptions { IncludeRawHtml = true });
+        Assert.Equal(new[] { "Chapter I: Arrival", "Chapter II: Return" }, book.TableOfContents.Select(item => item.Label));
+        Assert.Contains("<p>See the discussion in Chapter IV of the manual for details. Then continue.</p>", book.Chapters[0].Html);
+    }
+
     private static void AssertHtml(string path) {
         var document = HtmlConversionDocument.Parse(File.ReadAllText(path)).Document;
         Assert.Equal("A publication title", document.QuerySelector("title")!.TextContent);

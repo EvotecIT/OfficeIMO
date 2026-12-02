@@ -81,7 +81,7 @@ public static partial class BookManuscriptImporter {
                     inParagraph = false;
                 }
                 string text = segments[index].Trim();
-                if (text.Length == 0 || (text.Length <= 120 && TextChapterHeading.IsMatch(text))) {
+                if (text.Length == 0 || (!inParagraph && text.Length <= 120 && TextChapterHeading.IsMatch(text))) {
                     if (inParagraph) html.Append("</p>");
                     inParagraph = false;
                     if (text.Length > 0) html.Append("<h1>").Append(WebUtility.HtmlEncode(text)).Append("</h1>");

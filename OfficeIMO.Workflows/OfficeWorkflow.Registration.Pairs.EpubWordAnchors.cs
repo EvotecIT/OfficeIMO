@@ -28,6 +28,9 @@ public static partial class OfficeWorkflow {
                             "The note was retained in the reading order because it has both regular links and note references.",
                             id, "OfficeIMO.Workflows", OfficeConversionLossKind.Approximation));
                     }
+                } else if (element.LocalName == "li" && element.Closest("section.footnotes, section.endnotes") != null) {
+                    // The Word importer looks up legacy notes by the list item's ID.
+                    continue;
                 }
 
                 IElement anchor = dom.CreateElement("a");
