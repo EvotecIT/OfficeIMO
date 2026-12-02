@@ -416,7 +416,7 @@
     },
     "katex": "0.18.2",
     "@vscode/vsce": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.10"
     }
   },
   "devDependencies": {
