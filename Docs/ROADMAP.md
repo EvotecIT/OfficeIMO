@@ -652,7 +652,7 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Connect newly supported containers and codecs to detection, inventory, planning, verified reads and extraction. Select Brotli by explicit format or a `.br` name because it has no signature.
 - [ ] Read ISO 9660 images with Joliet and Rock Ridge names, links and permissions, then write deterministic images.
 - [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges.
-- [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify prefixed ZIP64, additional split ZIP64 tail layouts and other descriptor forms that cross a ZIP disk seam.
+- [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify relative ZIP64 prefixes, additional split ZIP64 tail layouts and remaining descriptor variants that cross a ZIP disk seam.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
 - [ ] Add LZMA and encoded headers to the 7z writer. Qualify optional AES-256 separately from deterministic unencrypted output.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.

@@ -68,6 +68,102 @@ public sealed class ZipVolumePrefixTests {
             ArchiveInspector.OpenZipVolumes(CentralParts("central-record-cross-control")));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReadsAbsolutePrefixedZip64WithClassicOrMaskedEndFields(bool masked) {
+        byte[] source = File.ReadAllBytes(Fixture("zip64-prefix", "adjusted.zip"));
+        if (masked) source.AsSpan(source.Length - 22 + 4, 16).Fill(byte.MaxValue);
+
+        using var input = new MemoryStream(source, writable: false);
+        using var inspection = ArchiveInspector.Open(input, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes });
+        Assert.Equal(1, inspection.VolumeCount);
+        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+        AssertVerified(Assert.Single(inspection.Verify().Members));
+        using var decoded = inspection.OpenRead(member.Ordinal);
+        AssertPayload(decoded, 327680, LargeSha256);
+
+        input.Position = 0;
+        Assert.Throws<InvalidDataException>(() =>
+            ArchiveInspector.Open(input, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
+    }
+
+    [Fact]
+    public void ResolvesZip64EntryCountBeforeApplyingTheInventoryLimit() {
+        using var stored = File.OpenRead(Fixture("zip64-prefix", "count-mirrors.zip.gz"));
+        using var gzip = new System.IO.Compression.GZipStream(stored, System.IO.Compression.CompressionMode.Decompress);
+        using var input = new MemoryStream();
+        gzip.CopyTo(input);
+        input.Position = 0;
+
+        using var inspection = ArchiveInspector.Open(input, new ArchiveInspectionOptions {
+            MaxZipPrefixBytes = PrefixBytes, MaxEntryCount = 48, MaxMetadataBytes = 4 * 1024 * 1024
+        });
+        Assert.Equal(48, inspection.Entries.Count);
+        Assert.Equal("first-of-forty-eight-files.bin", inspection.Entries[0].RawName);
+        AssertVerified(Assert.Single(inspection.Verify(new[] { 0 }).Members));
+    }
+
+    [Fact]
+    public void RejectsPrefixedZip64WithARelativeLocatorAndAbsoluteDirectory() {
+        byte[] source = File.ReadAllBytes(Fixture("zip64-prefix", "adjusted.zip"));
+        Span<byte> locatorOffset = source.AsSpan(source.Length - 22 - 20 + 8, 8);
+        ulong absoluteOffset = BinaryPrimitives.ReadUInt64LittleEndian(locatorOffset);
+        BinaryPrimitives.WriteUInt64LittleEndian(locatorOffset, absoluteOffset - PrefixBytes);
+
+        using var input = new MemoryStream(source, writable: false);
+        Assert.Throws<InvalidDataException>(() =>
+            ArchiveInspector.Open(input, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes }));
+    }
+
+    [Theory]
+    [InlineData("tail-masked.zip")]
+    [InlineData("member-offset.zip")]
+    [InlineData("member-disk.zip")]
+    [InlineData("member-offset-and-disk.zip")]
+    public void ResolvesQualifiedZip64OverridesInTrueSplitArchives(string finalDisk) {
+        string[] paths = FiveTrueParts("native-stream", "stream");
+        paths[paths.Length - 1] = Fixture("zip64-split", finalDisk);
+        using var inspection = ArchiveInspector.OpenZipVolumes(paths);
+
+        Assert.Equal(5, inspection.VolumeCount);
+        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+        AssertVerified(Assert.Single(inspection.Verify().Members));
+        using var decoded = inspection.OpenRead(member.Ordinal);
+        AssertPayload(decoded, 327680, LargeSha256);
+    }
+
+    [Fact]
+    public void ResolvesTheZip64MemberOffsetRelativeToItsReplacementDisk() {
+        string[] paths = FiveTrueParts("native-classic", "classic");
+        paths[paths.Length - 1] = Fixture("zip64-split", "later-member.zip");
+        using var inspection = ArchiveInspector.OpenZipVolumes(paths);
+        ArchiveInspectionEntry later = Assert.Single(inspection.Entries, entry => entry.RawName == "late.bin");
+        using var decoded = inspection.OpenRead(later.Ordinal);
+        AssertPayload(decoded, 6642, LateSha256);
+
+        paths[paths.Length - 1] = Fixture("zip64-split", "later-wrong-disk.zip");
+        Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenZipVolumes(paths));
+    }
+
+    [Theory]
+    [InlineData("descriptor-32", "descriptor-32")]
+    [InlineData("descriptor-64", "descriptor-64-signed")]
+    [InlineData("descriptor-64", "descriptor-64-unsigned")]
+    public void ReadsQualifiedDescriptorWidthsThroughATrueDiskSeam(string disks, string finalDiskStem) {
+        string[] paths = disks == "descriptor-32"
+            ? FiveTrueParts("descriptor-cross", "paused")
+            : FiveTrueParts("zip64-split", disks);
+        paths[3] = Fixture("zip64-split", finalDiskStem + ".z04");
+        paths[4] = Fixture("zip64-split", finalDiskStem + ".zip");
+
+        using var inspection = ArchiveInspector.OpenZipVolumes(paths);
+        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+        AssertVerified(Assert.Single(inspection.Verify().Members));
+        using var decoded = inspection.OpenRead(member.Ordinal);
+        AssertPayload(decoded, 327680, LargeSha256);
+    }
+
     [Fact]
     public void AOneDiskArchiveCanStartWithTheSplitMarker() {
         using var inspection = ArchiveInspector.OpenZipVolumes(new[] { Fixture("native-classic", "small.zip") });

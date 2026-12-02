@@ -16,7 +16,7 @@ internal static class ArchiveCommand {
 
           --volume <path>                 Add a later volume in archive order. Multi-path input defaults to RAR5.
           --volume-format <format>        Select zip, 7z, cab, rar-legacy or rar5 for the supplied paths.
-          --max-zip-prefix-bytes <bytes>  Allow up to this many prepended bytes on a single classic ZIP. Default is zero.
+          --max-zip-prefix-bytes <bytes>  Allow up to this many prepended bytes on a supported single-disk ZIP. Default is zero.
         """;
 
     internal static async Task<int> RunAsync(string[] args, Stream output, TextWriter error, CancellationToken token) {

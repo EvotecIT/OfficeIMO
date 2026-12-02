@@ -38,13 +38,16 @@ internal static partial class OfficeArchiveSafety {
     private static ZipCentralDirectoryRecord CreateZipCentralRecord(byte[] header, ZipEntryCoordinates coordinates,
         byte[] name, byte[] extra, long localOffset, long memberBound, long centralOffset, int centralLength) {
         ushort method = ReadZipUInt16(header, 10);
+        bool zip64Compressed = ReadZipUInt32(header, 20) == uint.MaxValue;
+        bool zip64Uncompressed = ReadZipUInt32(header, 24) == uint.MaxValue;
         // Only WinZip AES members need their extra field after the directory scan.
         return new ZipCentralDirectoryRecord(ReadZipUInt16(header, 8), method, ReadZipUInt32(header, 16),
             (long)coordinates.Compressed, (long)coordinates.Expanded, name, localOffset, memberBound, coordinates.Zip64,
             ReadZipUInt16(header, 12), ReadZipUInt16(header, 14), method == 99 ? extra : null,
             ReadZipUInt16(header, 4), ReadZipUInt32(header, 38), centralOffset, centralLength,
-            usesZip64Sizes: ReadZipUInt32(header, 20) == uint.MaxValue || ReadZipUInt32(header, 24) == uint.MaxValue,
-            usesZip64Offset: ReadZipUInt32(header, 42) == uint.MaxValue);
+            usesZip64Sizes: zip64Compressed || zip64Uncompressed,
+            usesZip64Offset: ReadZipUInt32(header, 42) == uint.MaxValue,
+            usesPairedZip64Sizes: zip64Compressed && zip64Uncompressed);
     }
 
     private static bool TryResolveZip64Coordinates(ulong compressed, ulong expanded, ulong offset, uint disk,

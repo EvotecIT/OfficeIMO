@@ -145,7 +145,12 @@ internal static partial class OfficeArchiveSafety {
             ZipVolumeEnd zip64 = ReadZip64VolumeEnd(source, layout, fields, locator, locatorDisk, diskCount, zip64Offset, buffer);
             // A valid empty ZIP64 tail also fits an empty classic record after an apparent prefix.
             // Keep the ZIP64 interpretation when the supposed prefix is the tail just validated.
-            if (classic is { Bias: > 0 } && fields.Size == 0) classic = null;
+            // Once the locator resolves, a saturated count denotes the matching ZIP64 count.
+            // A plain classic archive can still legitimately contain exactly 65,535 entries.
+            if (classic is { Bias: > 0 } && fields.Size == 0 ||
+                fields.EntriesHere == ushort.MaxValue && zip64.EntriesOnFinalDisk != ushort.MaxValue ||
+                fields.TotalEntries == ushort.MaxValue && zip64.TotalEntries != ushort.MaxValue)
+                classic = null;
             return (classic, zip64);
         } catch (InvalidDataException) when (classic.HasValue) {
             return (classic, null);
@@ -207,7 +212,7 @@ internal static partial class OfficeArchiveSafety {
             ReadExactlyAt(source, cursor + 46 + nameLength, extra, extra.Length);
             if (!TryReadZipEntryCoordinates(header, 0, extra, 0, extra.Length, out var coordinates) ||
                 !end.Layout.TryTranslate(coordinates.Disk, coordinates.Offset, out long declaredLocal) ||
-                end.Layout.TrueSplit && (ReadZipUInt32(header, 42) == uint.MaxValue || ReadZipUInt16(header, 34) == ushort.MaxValue) ||
+                end.Layout.TrueSplit && !HasExactSplitZip64MemberCoordinates(header, extra) ||
                 declaredLocal >= end.DirectoryStart - end.Bias)
                 throw new InvalidDataException("The ZIP member has invalid or unsupported local coordinates.");
 
@@ -226,6 +231,17 @@ internal static partial class OfficeArchiveSafety {
         ValidateZipVolumeMembers(source, records, end, maximumPrefixBytes, splitMarker, token,
             ref remainingMetadata, maximumMetadataBytes);
         return records;
+    }
+
+    private static bool HasExactSplitZip64MemberCoordinates(byte[] header, byte[] extra) {
+        bool replacesOffset = ReadZipUInt32(header, 42) == uint.MaxValue;
+        bool replacesDisk = ReadZipUInt16(header, 34) == ushort.MaxValue;
+        if (!replacesOffset && !replacesDisk) return true;
+        int expectedBytes = (replacesOffset ? 8 : 0) + (replacesDisk ? 4 : 0);
+        if (ReadZipUInt32(header, 20) == uint.MaxValue) expectedBytes += 8;
+        if (ReadZipUInt32(header, 24) == uint.MaxValue) expectedBytes += 8;
+        return TryFindZip64Extra(extra, 0, extra.Length, out int offset, out int length) &&
+            offset >= 0 && length == expectedBytes;
     }
 
     private static (int NameLength, int ExtraLength, int RecordLength) ReadZipVolumeCentralHeader(Stream source,
@@ -254,7 +270,7 @@ internal static partial class OfficeArchiveSafety {
         bool marked = splitMarker && first == 4 && end.Bias == 0 && end.Layout.EndOfDisk(0) >= 4;
         long prefixLength = marked ? 0 : first;
         bool prefixed = prefixLength != 0;
-        if (prefixed && (prefixLength > maximumPrefixBytes || !end.Layout.AllowsPrefix || end.Zip64))
+        if (prefixed && (prefixLength > maximumPrefixBytes || !end.Layout.AllowsPrefix || end.Zip64 && order.Length == 0))
             throw new InvalidDataException("The ZIP prefix exceeds the enabled bounds or uses an unsupported profile.");
         if (end.Bias != 0 && end.Bias != prefixLength)
             throw new InvalidDataException("ZIP offsets must include the complete prefix or be relative to the embedded archive.");
@@ -280,14 +296,37 @@ internal static partial class OfficeArchiveSafety {
                 record.UncompressedSize, record.UsesZip64Sizes, out long localEnd, encrypted,
                 strictDescriptorSizes: !encrypted && RequiresExactZipDescriptor(record.CompressionMethod), volumeProfile: true,
                 allowWideDescriptorForZip64Offset: !encrypted && record.CompressionMethod == 14 && record.UsesZip64Offset);
-            if (prefixed && (record.UsesZip64 || TryFindZip64Extra(extra, 0, extra.Length, out int localZip64, out _) && localZip64 >= 0))
-                throw new InvalidDataException("A prefixed ZIP cannot use ZIP64 member metadata.");
-            long descriptorStart = payload + record.CompressedSize;
-            if (hasDescriptor && localEnd > end.Layout.EndOfDisk(descriptorStart) && localEnd - descriptorStart != 16)
-                throw new InvalidDataException("Only a signed classic ZIP descriptor may cross a ZIP disk seam.");
+            if (prefixed)
+                ValidatePrefixedZipMember(end.Zip64, record, header, extra, encrypted, hasDescriptor, localEnd == bound);
+            if (hasDescriptor)
+                ValidateSplitZipDescriptor(end.Layout, record, header, payload + record.CompressedSize, localEnd, bound, encrypted);
             // Keep the owning member reader within the framing already verified for this directory interpretation.
             records[ordinal] = record with { PayloadUpperBound = localEnd };
         }
+    }
+
+    private static void ValidatePrefixedZipMember(bool zip64, ZipCentralDirectoryRecord record, byte[] header, byte[] extra,
+        bool encrypted, bool hasDescriptor, bool endsAtBoundary) {
+        // The volume integrity check already verifies that both local sentinels occur together and their values agree.
+        bool localZip64 = TryFindZip64Extra(extra, 0, extra.Length, out int localZip64Offset, out _) && localZip64Offset >= 0;
+        if (record.UsesZip64 || localZip64 && (!zip64 || ReadZipUInt32(header, 18) != uint.MaxValue))
+            throw new InvalidDataException("The prefixed ZIP has unsupported ZIP64 member metadata.");
+        if (zip64 && (encrypted || hasDescriptor || record.CompressionMethod != 8 || !endsAtBoundary))
+            throw new InvalidDataException("A prefixed ZIP64 member must be unencrypted Deflate with a complete local size record.");
+    }
+
+    private static void ValidateSplitZipDescriptor(ZipVolumeLayout layout, ZipCentralDirectoryRecord record, byte[] header,
+        long start, long end, long memberBound, bool encrypted) {
+        long seam = layout.EndOfDisk(start);
+        long length = end - start;
+        if (end <= seam || length == 16) return; // Keep the existing signed classic descriptor profile.
+
+        bool localZip64Sizes = ReadZipUInt32(header, 18) == uint.MaxValue;
+        bool classic = length == 12 && !localZip64Sizes && !record.UsesZip64Sizes;
+        bool zip64 = length is 20 or 24 && localZip64Sizes && record.UsesPairedZip64Sizes;
+        if (encrypted || record.CompressionMethod != 8 || end != memberBound || end > layout.EndOfDisk(seam) ||
+            !(classic || zip64))
+            throw new InvalidDataException("The ZIP data descriptor is outside the supported cross-disk width or layout.");
     }
 
     private static void ChargeZipVolumeMetadata(long amount, ref long remaining, long maximum) {

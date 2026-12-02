@@ -89,9 +89,10 @@ APPNOTE gives the locator its own record-start disk and explicitly pairs the
 locator with the classic EOCD on one disk. Both resegmented candidates with a
 ZIP64 EOCD beginning on an earlier disk passed the structure observer, one
 wholly on that disk and one crossing its seam. All three native readers
-declined both shapes. Prior-disk and cross-disk ZIP64 EOCDs, a split locator
-or classic EOCD, ZIP64 extension data, and true-split ZIP64 extras supplying
-oversized local offsets or start disks await independent fixtures.
+declined both shapes. The [split ZIP64 supplement](ZIP64-SPLIT-SUPPLEMENT.md)
+qualifies all-masked small archive tails, central ZIP64 member offsets and
+start-disk replacements. Prior-disk and cross-disk ZIP64 EOCDs, a split locator
+or classic EOCD, and extension semantics still require qualification.
 
 ## Members and data descriptors
 
@@ -112,8 +113,9 @@ candidate consistent with expected values and permitted following range.
 Archive-level ZIP64 does not select descriptor width. Matching four CRC
 bytes alone does not establish a signature. Native paused split ZIP
 qualifies a signed 32-bit descriptor. A resegmented fixture splits it
-after eight bytes and 7-Zip returns exact bytes. Unsigned and 64-bit
-descriptors at true-split seams lack independent fixtures here.
+after eight bytes and 7-Zip returns exact bytes. The [split ZIP64 supplement](ZIP64-SPLIT-SUPPLEMENT.md)
+also qualifies unsigned classic and both ZIP64 descriptor forms for the
+independently verified Deflate layouts.
 
 Keep enclosure and offset selection passive. A member operation verifies
 codec completion, sizes, CRC and limits before reporting verified output.
@@ -142,8 +144,10 @@ Accept exactly one fully admissible interpretation. An invalid decoy is a
 failed candidate. Reject distinct admissible interpretations, including a
 valid-looking empty EOCD inside the true archive's comment. Exhausted bounds
 cannot establish uniqueness. The corpus covers both offset forms, a maximum
-comment, malformed and ambiguous EOCD decoys, and mixed offsets. Prefixed
-ZIP64, true-split SFX, signed or encrypted central directories, extra records
+comment, malformed and ambiguous EOCD decoys, and mixed offsets. The
+[ZIP64 prefix supplement](ZIP64-PASSIVE-PREFIX.md) qualifies prefix-inclusive
+coordinates with fixed ZIP64 end records. Relative ZIP64 prefixes,
+true-split SFX, signed or encrypted central directories, extra records
 between regions, vendor trailing records, and automatic discovery await
 separate qualification.
 
