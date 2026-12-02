@@ -1,6 +1,6 @@
 # Writing unencrypted solid 7z folders
 
-The packet qualifies an unencrypted 7z archive with a plain Next Header, one packed stream and one 1→1 Copy, LZMA1 or LZMA2 coder. The compressed methods share a folder across adjacent nonempty files. The archive may contain empty files and directories, including between nonempty files. The evidence covers native 7-Zip 26.06, Python 3.12 and liblzma 5.4.5. The fixture scripts only use public library APIs. They contain no compressor implementation.
+The packet qualifies an unencrypted 7z archive with a plain Next Header, one packed stream and one 1→1 Copy, LZMA1 or LZMA2 coder. The compressed methods share a folder across adjacent nonempty files. The archive may contain empty files and directories, including between nonempty files. The evidence covers native 7-Zip 26.06, Python 3.12.3 and liblzma 5.4.5. The fixture scripts only use public library APIs. They contain no compressor implementation.
 
 ## Sources
 
@@ -55,21 +55,25 @@ The packet does not qualify encrypted data, AES writing, encoded headers, extern
 
 ## Reproduction
 
-Run with the public liblzma 5.4.5 development headers and 7-Zip 26.06. From the repository root, copy the packet to a fresh scratch directory and provide an absolute path to the native 7-Zip executable in `SEVEN_ZIP`.
+Run with Python 3.12.3, the public liblzma 5.4.5 development headers and 7-Zip 26.06. The byte-for-byte comparison includes the Python patch version. From the repository root, copy the packet to a fresh scratch directory and provide an absolute path to the native 7-Zip executable in `SEVEN_ZIP`.
 
 ```sh
-packet=Build/Archives/SevenZipSolidWriter
-replay=$(mktemp -d)
-cp "$packet/lzma1ext.c" "$packet/verify_writer.py" "$packet/SHA256SUMS" "$packet/observations.json" "$replay/"
-cd "$replay"
-cp SHA256SUMS expected.SHA256SUMS
-cp observations.json expected.observations.json
-mkdir tools
-cc -std=c17 -O2 -Wall -Wextra -Werror lzma1ext.c -llzma -o tools/lzma1ext
-python3 -E -B verify_writer.py "$SEVEN_ZIP"
-sha256sum --check --quiet expected.SHA256SUMS
-cmp expected.SHA256SUMS SHA256SUMS
-cmp expected.observations.json observations.json
+(
+    set -eu
+    : "${SEVEN_ZIP:?Set SEVEN_ZIP to the absolute path of 7zz}"
+    packet=Build/Archives/SevenZipSolidWriter
+    replay=$(mktemp -d)
+    cp "$packet/lzma1ext.c" "$packet/verify_writer.py" "$packet/SHA256SUMS" "$packet/observations.json" "$replay/"
+    cd "$replay"
+    cp SHA256SUMS expected.SHA256SUMS
+    cp observations.json expected.observations.json
+    mkdir tools
+    cc -std=c17 -O2 -Wall -Wextra -Werror lzma1ext.c -llzma -o tools/lzma1ext
+    python3 -E -B verify_writer.py "$SEVEN_ZIP"
+    sha256sum --check --quiet expected.SHA256SUMS
+    cmp expected.SHA256SUMS SHA256SUMS
+    cmp expected.observations.json observations.json
+)
 ```
 
 The original run used extracted Ubuntu development headers and linked the version-matched `liblzma.so.5`. The generator fixes the synthetic input modes to the values used in the original native archives, because 7-Zip records those modes. It emits exact fixture bytes, native observations, and a SHA-256 manifest. The negative files deliberately contain inconsistent headers, checksums, or extents for exactness verification. All payloads are synthetic. [Observations](observations.json) · [Fixture hashes](SHA256SUMS) · [Generator](verify_writer.py) · [liblzma helper](lzma1ext.c)

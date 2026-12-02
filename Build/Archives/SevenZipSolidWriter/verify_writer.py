@@ -403,9 +403,14 @@ def store_negative(name: str, method: str, props: bytes, packed: bytes, reason: 
         failure = str(error)
     assert failure is not None and reason in failure, (name, failure, reason)
     run = seven("t", "-bsp0", path)
-    text = (run.stdout + run.stderr).decode(errors="replace").splitlines()
+    text = (run.stdout + run.stderr).decode(errors="replace")
+    diagnostics = [line.strip() for line in text.splitlines() if "ERROR" in line or "WARNING" in line]
+    rejection = run.returncode == 2 and any(line.startswith((
+        "ERROR: Data Error :", "ERROR: Unsupported Method :", "ERROR: CRC Failed :")) for line in diagnostics)
+    if run.returncode != 0 and not rejection:
+        raise RuntimeError(f"7-Zip fixture oracle failed for {path.name} (exit {run.returncode}): {text.strip()}")
     CONTROLS.append({"archive": path.name, "independent_error": failure, "seven_exit": run.returncode,
-                     "seven_diagnostics": [line.strip() for line in text if "ERROR" in line or "WARNING" in line]})
+                     "seven_diagnostics": diagnostics})
 
 
 def native(name: str, method: str, expected: list[tuple[str, bytes | None]]) -> dict:

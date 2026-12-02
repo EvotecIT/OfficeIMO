@@ -1,4 +1,5 @@
 /* A fixture-only CLI over liblzma's public raw LZMA1EXT API. */
+#include <errno.h>
 #include <lzma.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,22 +21,33 @@ static int load(const char *path, uint8_t **data, size_t *size) {
     return ok;
 }
 
+static int parse_unsigned(const char *text, uint64_t maximum, uint64_t *value) {
+    if (*text < '0' || *text > '9') return 0;
+    char *end;
+    errno = 0;
+    unsigned long long parsed = strtoull(text, &end, 10);
+    if (errno != 0 || *end != '\0' || parsed > maximum) return 0;
+    *value = (uint64_t)parsed;
+    return 1;
+}
+
 int main(int argc, char **argv) {
     if (argc != 10) return 2;
     int encode = strcmp(argv[1], "encode") == 0;
     if (!encode && strcmp(argv[1], "decode") != 0) return 2;
     lzma_options_lzma options;
     if (lzma_lzma_preset(&options, 6)) return 2;
-    uint32_t dictionary = (uint32_t)strtoul(argv[3], NULL, 10);
-    options.dict_size = dictionary < 4096 ? 4096 : dictionary;
-    options.lc = (uint32_t)strtoul(argv[4], NULL, 10);
-    options.lp = (uint32_t)strtoul(argv[5], NULL, 10);
-    options.pb = (uint32_t)strtoul(argv[6], NULL, 10);
+    uint64_t dictionary, lc, lp, pb, expected;
+    if (!parse_unsigned(argv[3], 64 * 1024 * 1024, &dictionary) ||
+            !parse_unsigned(argv[4], 4, &lc) || !parse_unsigned(argv[5], 4, &lp) ||
+            !parse_unsigned(argv[6], 4, &pb) || !parse_unsigned(argv[9], 1024 * 1024, &expected)) return 2;
+    options.dict_size = dictionary < 4096 ? 4096 : (uint32_t)dictionary;
+    options.lc = (uint32_t)lc;
+    options.lp = (uint32_t)lp;
+    options.pb = (uint32_t)pb;
     options.ext_flags = strcmp(argv[2], "absent") == 0 ? 0 : LZMA_LZMA1EXT_ALLOW_EOPM;
-    uint64_t expected = strtoull(argv[9], NULL, 10);
     options.ext_size_low = (uint32_t)expected;
     options.ext_size_high = (uint32_t)(expected >> 32);
-    if (expected > 1024 * 1024 || dictionary > 64 * 1024 * 1024) return 2;
     lzma_filter filters[] = {{LZMA_FILTER_LZMA1EXT, &options}, {LZMA_VLI_UNKNOWN, NULL}};
 
     uint8_t *input = NULL;
