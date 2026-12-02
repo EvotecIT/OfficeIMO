@@ -262,6 +262,9 @@ internal static partial class PdfWriter {
                             var sliceLines = new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>();
                             var sliceHeights = new System.Collections.Generic.List<double>();
                             for (int k = 0; k < take; k++) { sliceLines.Add(lines[start + k]); sliceHeights.Add(heights[start + k]); }
+                            // Resolved once per paragraph; every page fragment slices the same levels.
+                            par.BidiLevels ??= ResolveRichParagraphBidiLevels(lines);
+                            var sliceBidiLevels = new System.ArraySegment<int?>(par.BidiLevels, start, take);
                             if (start == 0 && paragraphStyle?.AnchoredCanvas is { } paragraphCanvas) RenderParagraphCanvas(paragraphCanvas, yCol);
                             RecordFlowPlacement(yCol);
                             pageDirty = true;
@@ -271,11 +274,12 @@ internal static partial class PdfWriter {
                                 FirstTextBaselineFromTop(paragraphFont, size, yCol), size, leading, xCol + par.XOffset, par.TextWidth,
                                 new TableCellContentFrame(xCol + par.XOffset, currentOpts.PageHeight.ToPoints(), par.TextWidth, currentOpts.PageHeight.ToPoints()), clipsToFrame: false,
                                 firstLineX: start == 0 ? xCol + par.FirstLineXOffset : null, firstLineWidth: start == 0 ? par.FirstLineTextWidth : null,
-                                hasFollowingParagraphLines: start + take < lines.Count);
+                                hasFollowingParagraphLines: start + take < lines.Count, bidiLevels: sliceBidiLevels);
                             WriteRichParagraph(sb, pblock, sliceLines, sliceHeights, currentOpts, FirstTextBaselineFromTop(paragraphFont, size, yCol), size, leading, currentPage!.Annotations, xCol + par.XOffset, par.TextWidth, start == 0 ? xCol + par.FirstLineXOffset : null, start == 0 ? par.FirstLineTextWidth : null, pblock.StructureType, markedContentId, currentPage,
                                 hasFollowingParagraphLines: start + take < lines.Count,
                                 paragraphSpacingAfter: start + take == lines.Count && spacingAfter <= remain - hsum ? spacingAfter : 0D,
-                                paragraphSpacingBefore: spacingBefore, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+                                paragraphSpacingBefore: spacingBefore, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
+                                paragraphBidiLevels: sliceBidiLevels);
                             MarkRichFonts(pblock.Runs);
                             yCol -= hsum; remain -= hsum; consumed += hsum; line += take;
                             if (line >= lines.Count) { double space = spacingAfter; if (space <= remain) { yCol -= space; remain -= space; consumed += space; } idx++; line = 0; }

@@ -3267,6 +3267,29 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
+    public void HtmlPdf_NestedListIsTaggedInsideTheParentItemBody() {
+        const string html = "<ol><li><strong>Scope.</strong> Deliver tooling.<ol><li>Provide diagnostics.</li><li>Maintain baselines.</li></ol></li><li>Term.</li></ol>";
+
+        byte[] pdf = HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions()).ToBytes();
+        PdfCore.PdfTaggedContentInfo tagged = Assert.IsType<PdfCore.PdfTaggedContentInfo>(PdfCore.PdfInspector.Inspect(pdf).TaggedContent);
+        Dictionary<int, PdfCore.PdfStructureElementInfo> byObject = tagged.StructureElements.ToDictionary(element => element.ObjectNumber);
+        IEnumerable<PdfCore.PdfStructureElementInfo> Children(PdfCore.PdfStructureElementInfo element) =>
+            element.ChildElementObjectNumbers.Where(byObject.ContainsKey).Select(number => byObject[number]);
+
+        // ISO 32005 Lbl-L-1: a label never contains a list.
+        Assert.All(tagged.StructureElements.Where(element => element.StructureType == "Lbl"),
+            label => Assert.DoesNotContain(Children(label), child => child.StructureType == "L"));
+        PdfCore.PdfStructureElementInfo nested = Assert.Single(tagged.StructureElements,
+            element => element.StructureType == "L" && Children(element).Count() == 2 &&
+                tagged.StructureElements.Any(parent => parent.StructureType == "LBody" && Children(parent).Contains(element)));
+        Assert.All(Children(nested), item => {
+            Assert.Equal("LI", item.StructureType);
+            Assert.Equal(new[] { "Lbl", "LBody" }, Children(item).Select(child => child.StructureType));
+        });
+        Assert.Equal(2, tagged.StructureElements.Count(element => element.StructureType == "L"));
+    }
+
+    [Fact]
     public void HtmlPdf_DirectRenderer_PreservesListItemLabelAndBodySemantics() {
         const string html = "<ol><li>First item</li><li>Second item</li></ol>";
 

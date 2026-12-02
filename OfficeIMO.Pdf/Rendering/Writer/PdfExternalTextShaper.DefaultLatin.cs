@@ -14,14 +14,16 @@ internal static partial class PdfExternalTextShaper {
             return false;
         }
         return TryShapeDefaultLatinText(text, font.FontName, font.FontDataForInspection, false, font.UnitsPerEm, font.GlyphCount,
-            font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null, options, out glyphRun);
+            font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null, options, out glyphRun,
+            options.RecordGlyphUsage ? font.RecordClusterGlyphText : null);
     }
 
     // Default Latin shaping has nominal advances plus default pair kerning. Project the shared
     // substituted tokens directly, retaining each source index and continuation cluster.
     private static bool TryShapeDefaultLatinText(string text, string fontName, byte[] fontData,
         bool isCff, int unitsPerEm, int glyphCount, Func<int, int> getGlyphWidth1000,
-        Action<int, string>? recordGlyphUsage, PdfTextShapingOptions options, out PdfGlyphRun glyphRun) {
+        Action<int, string>? recordGlyphUsage, PdfTextShapingOptions options, out PdfGlyphRun glyphRun,
+        Action<int, string>? recordClusterText = null) {
         var request = new OfficeTextShapingRequest(text, fontName, fontData, isCff, unitsPerEm,
             options.Direction, options.Language, default, fontCollectionIndex: null, variationCoordinates: null,
             cloneFontData: false, applyDefaultLatinLigatures: true);
@@ -45,6 +47,7 @@ internal static partial class PdfExternalTextShaper {
             glyphs.Add(new PdfGlyphInfo(token.GlyphId, token.UnicodeText, token.TextIndex,
                 width, advance, 0, offsetX, 0, token.ClusterStart));
         }
+        if (recordClusterText != null) PdfGlyphClusters.ReportClusterText(glyphs, recordClusterText);
 
         // Neutral-only text (such as a word space) resolves to Auto and is laid out left to right.
         bool includeActualText = direction is not (OfficeTextDirection.LeftToRight or OfficeTextDirection.Auto) || OfficeManagedTextShaper.RequiresComplexLayout(text);
