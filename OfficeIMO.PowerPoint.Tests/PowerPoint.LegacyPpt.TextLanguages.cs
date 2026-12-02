@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
             Assert.True(paragraphs[1]
                 .GetFirstChild<A.EndParagraphRunProperties>()!
                 .NoProof!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
             Assert.Equal(bytes,
                 reopened.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("pl-PL", paragraphs[1]
                 .GetFirstChild<A.EndParagraphRunProperties>()!
                 .Language!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
             Assert.Equal(bytes,
                 reopened.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }

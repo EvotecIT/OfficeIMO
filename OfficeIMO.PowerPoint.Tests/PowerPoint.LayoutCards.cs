@@ -22,7 +22,7 @@ public sealed class PowerPointLayoutCardTests {
         Assert.InRange(bodies.Max() - bodies.Min(), 0D, 0.01D);
         Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow" &&
             diagnostic.Source?.IndexOf("Card Text", StringComparison.Ordinal) >= 0);
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class PowerPointLayoutCardTests {
             }
         }
         Assert.Equal(6, found);
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class PowerPointLayoutCardTests {
             Assert.True(frame.Top.ToPoints() + frame.Height.ToPoints() <= panel.Top.ToPoints() + panel.Height.ToPoints() + 0.1D);
             Assert.DoesNotContain(slide.CreateVisualSnapshot().Diagnostics, d => d.Code == "powerpoint-text-overflow" && d.Source?.Contains("Card Text", StringComparison.Ordinal) == true);
         }
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class PowerPointLayoutCardTests {
             var span = Assert.Single(saved.Slides.SelectMany(slide => slide.CreateVisualSnapshot().TextSpans), item => item.Text == title);
             Assert.True(span.FontSize >= 16D, title + " fell below the heading minimum: " + span.FontSize);
         }
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 
     [Theory]
@@ -116,7 +116,7 @@ public sealed class PowerPointLayoutCardTests {
             Assert.True(frame.Top.ToPoints() + frame.Height.ToPoints() <= panel.Top.ToPoints() + panel.Height.ToPoints() + 0.1D);
             Assert.DoesNotContain(slide.CreateVisualSnapshot().Diagnostics, d => d.Code == "powerpoint-text-overflow" && d.Source?.Contains("Card Text", StringComparison.Ordinal) == true);
         }
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 
     [Fact]

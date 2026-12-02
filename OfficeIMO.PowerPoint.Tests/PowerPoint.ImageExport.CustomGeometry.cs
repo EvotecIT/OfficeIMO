@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
             geometry.FillRule = OfficeFillRule.NonZero;
             Assert.NotNull(slide.AddCustomGeometry(geometry,
                 OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(100)));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -212,7 +212,7 @@ namespace OfficeIMO.Tests {
                    PowerPointDocument.Create(stream)) {
                 presentation.AddSlide().AddCustomGeometry(path,
                     OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
-                var validation = presentation.ValidateDocument();
+                var validation = presentation.ValidateWithSchema();
                 Assert.True(validation.Count == 0, string.Join(
                     Environment.NewLine, validation.Select(error =>
                         error.Description + Environment.NewLine
@@ -597,7 +597,7 @@ namespace OfficeIMO.Tests {
                 local.GetFirstChild<A.PresetDash>()!.Val!.Value);
             Assert.Null(openXmlShape.ShapeStyle!.LineReference!.GetFirstChild<A.SchemeColor>()!.GetFirstChild<A.Alpha>());
             Assert.Equal(40, shape.OutlineTransparency);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -703,7 +703,7 @@ namespace OfficeIMO.Tests {
             Assert.All(localOutlineFill.Descendants<A.GradientStop>(), stop =>
                 Assert.Equal(60000, stop.Descendants<A.Alpha>()
                     .Single().Val!.Value));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -768,7 +768,7 @@ namespace OfficeIMO.Tests {
                 slide.AddCustomGeometry(outOfRangeNormalized,
                     OfficeIMO.OfficeLength.Points(0D), OfficeIMO.OfficeLength.Points(0D), OfficeIMO.OfficeLength.Points(100D), OfficeIMO.OfficeLength.Points(100D)));
             Assert.Equal(originalShapeCount, slide.Shapes.Count);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
     }

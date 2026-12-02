@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
                         .SetLegend(OfficeChartLegendPosition.Bottom);
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using PowerPointDocument reopened = PowerPointDocument.Load(filePath);

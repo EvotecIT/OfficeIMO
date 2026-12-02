@@ -188,7 +188,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(slidePart.Slide!.Descendants<A.HyperlinkOnClick>());
             Assert.Empty(slidePart.DataPartReferenceRelationships);
             Assert.Empty(package.DataParts);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -237,7 +237,7 @@ namespace OfficeIMO.Tests {
             Assert.Same(secondPart, duplicatePart.GetPartById(duplicateLink.Id!.Value!));
             A.HyperlinkOnClick secondLink = secondPart.Slide.Descendants<A.HyperlinkOnClick>().Single();
             Assert.Same(firstPart, secondPart.GetPartById(secondLink.Id!.Value!));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Theory]
@@ -277,9 +277,9 @@ namespace OfficeIMO.Tests {
             A.HyperlinkOnClick secondLink = secondPart.Slide.Descendants<A.HyperlinkOnClick>().Single();
             Assert.Same(secondPart, firstPart.GetPartById(firstLink.Id!.Value!));
             Assert.Same(firstPart, secondPart.GetPartById(secondLink.Id!.Value!));
-            Assert.Empty(destination.ValidateDocument());
+            Assert.Empty(destination.ValidateWithSchema());
             using var reopened = PowerPointDocument.Load(new MemoryStream(destination.ToBytes()));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
             Assert.Equal(offset + 2, reopened.Slides.Count);
         }
 
@@ -300,7 +300,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("Media notes", imported.Notes.Text);
             Assert.Single(imported.Media);
-            Assert.Empty(target.ValidateDocument());
+            Assert.Empty(target.ValidateWithSchema());
 
             using var exportedStream = new MemoryStream();
             source.ExportSlide(0, exportedStream);
@@ -310,7 +310,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide exportedSlide = Assert.Single(exported.Slides);
             Assert.Equal("Media notes", exportedSlide.Notes.Text);
             Assert.Single(exportedSlide.Media);
-            Assert.Empty(exported.ValidateDocument());
+            Assert.Empty(exported.ValidateWithSchema());
         }
 
         [Theory]
@@ -368,7 +368,7 @@ namespace OfficeIMO.Tests {
             OfficeXmlTree relationships = package.GetRelationships(layoutName);
             Assert.DoesNotContain(new OfficeXmlNode(relationships, relationships.Root).Children(
                 OfficeXmlNamespaces.PackageRelationships, "Relationship").ToList(), edge => edge.Attribute("Id") == LayoutRelationshipId);
-            if (!opaqueActions) Assert.Empty(edited.ValidateDocument());
+            if (!opaqueActions) Assert.Empty(edited.ValidateWithSchema());
 
             static byte[] AddOpaqueInboundActions(byte[] bytes, string name) {
                 using var input = OfficeOpcEditablePackage.Open(new MemoryStream(bytes, writable: false));
@@ -504,7 +504,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(slidePart.Slide.Timing);
             Assert.Empty(slidePart.DataPartReferenceRelationships.OfType<AudioReferenceRelationship>());
             Assert.Empty(package.DataParts);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -524,7 +524,7 @@ namespace OfficeIMO.Tests {
             using var saved = PowerPointPackageFixture.Open(presentation);
             Assert.Empty(saved.PresentationPart!.SlideParts.Single().DataPartReferenceRelationships);
             Assert.Empty(saved.DataParts);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -546,7 +546,7 @@ namespace OfficeIMO.Tests {
             SlidePart savedPart = saved.PresentationPart!.SlideParts.Single();
             Assert.Equal(layoutUri, savedPart.SlideLayoutPart!.Uri);
             Assert.Same(savedPart.SlideLayoutPart, savedPart.GetPartById(layoutRelationshipId));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -577,7 +577,7 @@ namespace OfficeIMO.Tests {
                 second.MediaReferenceId);
             Assert.Equal(originalName, first.Name);
             Assert.Equal(2, PowerPointPackageFixture.DataPartCount(presentation));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -682,7 +682,7 @@ namespace OfficeIMO.Tests {
             using var copied = new MemoryStream();
             importedData.CopyTo(copied);
             Assert.Equal(wave, copied.ToArray());
-            Assert.Empty(target.ValidateDocument());
+            Assert.Empty(target.ValidateWithSchema());
         }
 
         [Fact]
@@ -708,7 +708,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(target.Slides);
             PowerPointUnchangedSaveTests.AssertSamePackage(original, original, target.ToBytes(), keptAsLoaded: false);
-            Assert.Empty(target.ValidateDocument());
+            Assert.Empty(target.ValidateWithSchema());
         }
 
         [Fact]
@@ -746,7 +746,7 @@ namespace OfficeIMO.Tests {
             Timing remaining = ReadTiming(slide);
             Assert.Equal(originalTiming, remaining.OuterXml);
             Assert.Single(remaining.Descendants<Audio>());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Theory]
@@ -830,7 +830,7 @@ namespace OfficeIMO.Tests {
             Timing timing = ReadTiming(slide);
             Assert.Empty(timing.Descendants<AnimateEffect>());
             Assert.Single(timing.Descendants<Audio>());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -930,7 +930,7 @@ namespace OfficeIMO.Tests {
             Timing timing = ReadTiming(slide);
             Assert.Single(timing.Descendants<AnimateEffect>());
             Assert.Equal(mediaTiming, Assert.Single(timing.Descendants<Audio>()).OuterXml);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -981,7 +981,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("777", remaining.CommonBehavior!
                 .CommonTimeNode!.Duration!.Value);
             Assert.Empty(savedTiming.Descendants<SetBehavior>());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -1028,7 +1028,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(clearedPart.DataPartReferenceRelationships);
             Assert.Empty(cleared.DataParts);
             Assert.Equal(2, presentation.Slides.Count);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -1048,7 +1048,7 @@ namespace OfficeIMO.Tests {
 
             using var cleared = PowerPointPackageFixture.Open(presentation);
             Assert.Empty(cleared.PresentationPart!.SlideParts.Single().HyperlinkRelationships);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -1072,7 +1072,7 @@ namespace OfficeIMO.Tests {
             using var saved = PowerPointPackageFixture.Open(presentation);
             Assert.Empty(saved.PresentationPart!.SlideParts.Single().DataPartReferenceRelationships);
             Assert.Empty(saved.DataParts);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -1141,7 +1141,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(original, media.GetData());
             Assert.Equal(1, PowerPointPackageFixture.DataPartCount(presentation));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         private static Timing ReadTiming(PowerPointSlide slide) =>

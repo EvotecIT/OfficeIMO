@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             run.FontSize = null;
             Assert.Null(run.FontSize);
             Assert.Null(run.ReadFixtureRunProperties()!.FontSize);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests {
                 box.Clear();
                 presentation.Save();
 
-                Assert.Empty(presentation.ValidateDocument());
+                Assert.Empty(presentation.ValidateWithSchema());
                 Assert.Equal(string.Empty, box.Text);
             }
 
@@ -291,7 +291,7 @@ namespace OfficeIMO.Tests {
 
                 presentation.Save();
 
-                Assert.Empty(presentation.ValidateDocument());
+                Assert.Empty(presentation.ValidateWithSchema());
             }
 
             using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {

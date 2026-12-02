@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                 paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.PrependChild(new A.BulletColorText()));
 
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
-            Assert.Empty(saved.ValidateDocument());
+            Assert.Empty(saved.ValidateWithSchema());
             var snapshot = saved.Slides[0].CreateVisualSnapshot();
             AssertNoUnexpectedDiagnostics(snapshot.Diagnostics);
             OfficeColor textColor = OfficeColor.FromRgb(17, 17, 17);

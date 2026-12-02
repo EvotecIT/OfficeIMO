@@ -29,7 +29,7 @@ public sealed class PowerPointLayoutTableTests {
             for (int row = includeHeaders ? 1 : 0; row < native.RowCount; row++) values.Add(native.GetCell(row, 0).Text);
         }
         Assert.Equal(Enumerable.Range(1, 7).Select(index => "Service " + index), values);
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
         Assert.DoesNotContain(saved.InspectAccessibility().Findings,
             finding => finding.Code == "accessibility-missing-alternative-text");
     }
@@ -44,7 +44,7 @@ public sealed class PowerPointLayoutTableTests {
         options.ApplyTheme = false;
         document.Compose(new PowerPointDeckPlan().AddContent("Services", new[] { table }), options);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
         var native = saved.Slides.SelectMany(slide => slide.Tables).Single();
         Assert.Equal(new[] { "Service", "Owner" }, native.GetCell(0, 0).Paragraphs[0].InlineNodes
             .Where(node => node.Kind == PowerPointParagraphInlineKind.Run).Select(node => node.Text));
@@ -117,7 +117,7 @@ public sealed class PowerPointLayoutTableTests {
         document.Compose(new PowerPointDeckPlan().AddContent("Services", new[] { table }), options);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(caption, Assert.Single(Assert.Single(saved.Slides).Tables).AltText);
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
         Assert.DoesNotContain(saved.InspectAccessibility().Findings,
             finding => finding.Code == "accessibility-missing-alternative-text");
     }

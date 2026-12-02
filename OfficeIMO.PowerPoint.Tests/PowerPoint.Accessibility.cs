@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("en-GB", text.Language);
                     Assert.Equal("Open the documentation", run.HyperlinkTooltip);
                     Assert.True(run.HasMeaningfulHyperlinkLabel);
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                     presentation.Save();
                 }
 

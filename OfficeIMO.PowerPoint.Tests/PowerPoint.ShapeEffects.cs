@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests {
                     shape.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1.2);
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {

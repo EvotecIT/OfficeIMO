@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0.2D, projectedPictures[0].CropTopRatio, 4);
             Assert.Equal(0.05D, projectedPictures[0].CropRightRatio, 4);
             Assert.Equal(0.15D, projectedPictures[0].CropBottomRatio, 4);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.True(projected.AnalyzeLegacyPptWrite().CanWrite);
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
             PowerPointImage projectedPicture = Assert.Single(
                 projectedSlide.GetGroupImages(projectedGroup));
             Assert.Equal(image, projectedPicture.GetImageBytes());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes,
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -267,7 +267,7 @@ namespace OfficeIMO.Tests {
             Assert.True(projectedPictureModels[4].HorizontalFlip);
             Assert.Equal(OfficeColor.Orange,
                 projectedPictureModels[5].RecolorColor);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
             projectedPictureModels[4].TransparentColor = OfficeColor.White;
@@ -336,7 +336,7 @@ namespace OfficeIMO.Tests {
                 input);
             Assert.Equal(emf,
                 Assert.Single(projected.Slides[0].Images).GetImageBytes());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 

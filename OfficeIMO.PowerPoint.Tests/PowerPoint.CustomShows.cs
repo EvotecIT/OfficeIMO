@@ -401,7 +401,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.InspectSlide(slide, savedPart =>
                 Assert.Empty(savedPart.Slide!
                     .Descendants<A.HyperlinkOnClick>()));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -420,7 +420,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1U, allocated.Id);
             Assert.Equal(new[] { uint.MaxValue, 1U },
                 presentation.CustomShows.Select(show => show.Id));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -453,7 +453,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(savedPart.Parts,
                     pair => pair.RelationshipId == InternalRelationshipId));
             Assert.Equal(2, presentation.Slides.Count);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]

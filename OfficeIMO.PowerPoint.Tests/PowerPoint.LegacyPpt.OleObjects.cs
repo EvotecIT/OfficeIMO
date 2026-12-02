@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
                     ole.ShapeContentType);
                 Assert.Equal("Package", ole.ProgId);
                 Assert.Equal(storageBytes, ole.GetData());
-                Assert.Empty(created.ValidateDocument());
+                Assert.Empty(created.ValidateWithSchema());
 
                 LegacyPptWritePreflightReport preflight = created
                     .AnalyzeLegacyPptWrite();
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PowerPointOleFollowColorScheme.TextAndBackground,
                 projectedOle.FollowColorScheme);
             Assert.Equal(storageBytes, projectedOle.GetData());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             LegacyPptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
             Assert.False(projectedPreflight.CanWrite);
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
                     new A.SourceRectangle { Left = 10000, Top = 20000 },
                     new A.Stretch(new A.FillRectangle())));
 
-                Assert.Empty(created.ValidateDocument());
+                Assert.Empty(created.ValidateWithSchema());
                 LegacyPptWritePreflightReport preflight = created
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -203,7 +203,7 @@ namespace OfficeIMO.Tests {
             Assert.True(projected.Slides[0].PartRef.TryGetRelationship(projectedBlip.Embed!.Value!, out var projectedImage));
             Assert.Equal("image/png", projectedImage.TargetPart.ContentType);
             Assert.Equal(imageBytes, projectedImage.TargetPart.ReadBytes());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             LegacyPptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
             Assert.False(projectedPreflight.CanWrite);
@@ -239,7 +239,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.InspectSlide(slide, savedPart =>
                 Assert.Empty(savedPart.EmbeddedObjectParts));
             Assert.Empty(slide.Shapes);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -277,7 +277,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(slidePart.ImageParts);
             Assert.Empty(slidePart.DataPartReferenceRelationships);
             Assert.Empty(package.DataParts);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -294,7 +294,7 @@ namespace OfficeIMO.Tests {
                     writable: false);
                 slide.AddOleObject(storage, "Package");
                 created.SetVbaProject(vbaProject);
-                Assert.Empty(created.ValidateDocument());
+                Assert.Empty(created.ValidateWithSchema());
                 binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
@@ -312,7 +312,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(oleStorage, Assert.IsType<PowerPointOleObject>(
                 Assert.Single(projected.Slides[0].Shapes)).GetData());
             Assert.Equal(vbaProject, projected.GetVbaProjectBytes());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]
@@ -386,7 +386,7 @@ namespace OfficeIMO.Tests {
             Assert.True(projectedOle.ShowAsIcon);
             Assert.Equal(PowerPointOleFollowColorScheme.Full,
                 projectedOle.FollowColorScheme);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]
@@ -522,7 +522,7 @@ namespace OfficeIMO.Tests {
             Assert.Same(duplicate, Assert.Single(slide.OleObjects));
             using (var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false))
                 Assert.Single(saved.PresentationPart!.SlideParts.Single().EmbeddedObjectParts);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]

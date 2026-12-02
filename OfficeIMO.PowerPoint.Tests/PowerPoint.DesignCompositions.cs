@@ -69,13 +69,13 @@ namespace OfficeIMO.Tests {
                         },
                         options: caseOptions);
 
-                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateWithSchema();
                     Assert.True(errors.Count == 0, FormatValidationErrors(errors));
                     presentation.Save();
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
-                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateWithSchema();
                     Assert.True(errors.Count == 0, FormatValidationErrors(errors));
                     Assert.Equal(4, presentation.Slides.Count);
                     Assert.Contains(presentation.Slides.SelectMany(slide => slide.TextBoxes),
@@ -899,7 +899,7 @@ namespace OfficeIMO.Tests {
                 deck.AddSlides(plan);
 
                 Assert.Equal(selected.Design.DirectionName, deck.Design.Direction.Name);
-                List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+                List<OfficeOpenXmlValidationError> errors = presentation.ValidateWithSchema();
                 Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             } finally {
                 if (File.Exists(filePath)) {
@@ -983,7 +983,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(slides[2].GetShape("Step Marker 1"));
                 Assert.Contains(slides[3].TextBoxes, textBox => textBox.Text == "PLAN");
 
-                List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+                List<OfficeOpenXmlValidationError> errors = presentation.ValidateWithSchema();
                 Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             } finally {
                 if (File.Exists(filePath)) {
@@ -1085,7 +1085,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(slides[1].GetShape("Card 1"));
                 Assert.NotNull(slides[1].GetShape("Metric Value 1"));
 
-                List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+                List<OfficeOpenXmlValidationError> errors = presentation.ValidateWithSchema();
                 Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             } finally {
                 if (File.Exists(filePath)) {
@@ -1316,13 +1316,13 @@ namespace OfficeIMO.Tests {
                         FooterRight = "Custom"
                     });
 
-                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateWithSchema();
                     Assert.True(errors.Count == 0, FormatValidationErrors(errors));
                     presentation.Save();
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
-                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateWithSchema();
                     Assert.True(errors.Count == 0, FormatValidationErrors(errors));
                     Assert.Contains(presentation.Slides.SelectMany(slide => slide.TextBoxes),
                         textBox => textBox.Text == "Custom story");

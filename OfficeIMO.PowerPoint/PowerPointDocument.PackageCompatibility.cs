@@ -21,14 +21,39 @@ public sealed partial class PowerPointDocument {
             }
             return;
         }
+        // Parts added later (duplicated or imported slides and their related parts) are matched by content type.
+        var definitionsByContentType = new Dictionary<string, LegacyPptPackageParts.Definition>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in view.PackageParts) {
+            if (part.Definition.Markup && part.View.ContentType is { Length: > 0 } contentType && !definitionsByContentType.ContainsKey(contentType))
+                definitionsByContentType.Add(contentType, part.Definition);
+        }
+        foreach (var known in PresentationMarkupDefinitions) {
+            if (!definitionsByContentType.ContainsKey(known.Key)) definitionsByContentType.Add(known.Key, known.Value);
+        }
         package.SetXmlPartProcessor((name, tree) => {
-            if (!definitions.TryGetValue(name, out var definition)) return;
+            if (!definitions.TryGetValue(name, out var definition) &&
+                (package.GetContentType(name) is not { } contentType || !definitionsByContentType.TryGetValue(contentType, out definition))) return;
             ProcessKnownMarkup(tree, definition, target, keepSlideTransitions: true);
         });
         if (settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts) {
             foreach (string name in definitions.Keys) _ = package.GetXml(name);
         }
     }
+
+    private const string PresentationContentTypePrefix = "application/vnd.openxmlformats-officedocument.presentationml.";
+
+    private static readonly KeyValuePair<string, LegacyPptPackageParts.Definition>[] PresentationMarkupDefinitions = {
+        PresentationMarkup("slide+xml", "sld"),
+        PresentationMarkup("slideLayout+xml", "sldLayout"),
+        PresentationMarkup("slideMaster+xml", "sldMaster"),
+        PresentationMarkup("notesSlide+xml", "notes"),
+        PresentationMarkup("notesMaster+xml", "notesMaster"),
+        PresentationMarkup("handoutMaster+xml", "handoutMaster")
+    };
+
+    private static KeyValuePair<string, LegacyPptPackageParts.Definition> PresentationMarkup(string contentType, string root) =>
+        new(PresentationContentTypePrefix + contentType,
+            new LegacyPptPackageParts.Definition(true, root, OfficeXmlNamespaces.PresentationML));
 
     private static void ProcessKnownMarkup(OfficeXmlTree tree, LegacyPptPackageParts.Definition definition,
         OfficeOpenXmlFileFormatVersion target, bool keepSlideTransitions = false) {

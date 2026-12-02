@@ -68,7 +68,7 @@ public sealed class PowerPointChartRadialOutsideLabelsTests {
             drawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Line));
         foreach (string category in new[] { "A", "B", "C" })
             Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text.Contains(category));
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 
     [Fact]

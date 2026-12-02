@@ -19,6 +19,6 @@ public sealed class PowerPointLayoutTypographyTests {
         double fontSize = spans.Max(span => span.FontSize);
         // Display leading is one em; writing and reading the file must not compress it to five sixths of an em.
         Assert.InRange(lines[1] - lines[0], fontSize - 0.1D, fontSize + 0.1D);
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 }

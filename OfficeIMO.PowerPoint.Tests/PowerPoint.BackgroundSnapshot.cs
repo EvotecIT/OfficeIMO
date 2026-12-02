@@ -48,7 +48,7 @@ public class PowerPointBackgroundSnapshotTests {
         slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"));
         slide.SetBackgroundNoFill();
         Assert.Equal(PowerPointSlideBackgroundKind.None, slide.GetBackground().Kind);
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         Assert.Equal(PowerPointSlideBackgroundKind.None, reopened.Slides[0].GetBackground().Kind);

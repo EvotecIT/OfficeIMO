@@ -108,8 +108,8 @@ public sealed class PowerPointCreationThemeTests {
         Assert.Empty(fresh.Slides);
         Assert.Equal(originalAccent, fresh.GetThemeColor(PowerPointThemeColor.Accent1));
         Assert.True(string.IsNullOrEmpty(fresh.Properties.Title));
-        Assert.Empty(firstSaved.ValidateDocument());
-        Assert.Empty(secondSaved.ValidateDocument());
+        Assert.Empty(firstSaved.ValidateWithSchema());
+        Assert.Empty(secondSaved.ValidateWithSchema());
     }
 
     [Theory]
@@ -222,7 +222,7 @@ public sealed class PowerPointCreationThemeTests {
         Assert.Equal("113355", document.GetTheme().Surfaces.Surface.ToRgbHex(), ignoreCase: true);
         // A palette/font edit must not reset an authored deck's unrelated chart tokens.
         if (!reopen) Assert.Equal(17, document.GetTheme().ChartStyle.AxisFontSize.ToPoints());
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 
     [Theory]
@@ -247,7 +247,7 @@ public sealed class PowerPointCreationThemeTests {
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         var native = PowerPointPackageFixture.ReadChartSpace(Assert.Single(saved.Slides.Single().Charts));
         Assert.Contains(native.Descendants<A.RgbColorModelHex>(), color => color.Val?.Value == "123456");
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 
     [Fact]
@@ -267,7 +267,7 @@ public sealed class PowerPointCreationThemeTests {
         Assert.True(saved.Slides.Single().Charts.Single().TryGetOfficeSnapshot(out var updated));
         Assert.Equal("123456", updated.Data.Series[0].Color!.Value.ToRgbHex(), ignoreCase: true);
         Assert.Equal("Second master", saved.GetTheme(1).Name);
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 
     [Fact]
@@ -313,7 +313,7 @@ public sealed class PowerPointCreationThemeTests {
             .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
         Assert.Equal("Second pass", saved.GetTheme().Name);
         Assert.Contains("lnSpc", savedMaster.SlideMaster.TextStyles!.TitleStyle!.OuterXml);
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 
     private static DocumentFormat.OpenXml.Presentation.Shape BrandShape(uint id, string name) => new(

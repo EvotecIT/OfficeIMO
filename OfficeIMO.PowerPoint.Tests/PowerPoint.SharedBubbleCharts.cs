@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
                         .GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()!
                         .RgbColorModelHex!.Val!.Value);
 
-                    List<OfficeOpenXmlValidationError> validation = presentation.ValidateDocument();
+                    List<OfficeOpenXmlValidationError> validation = presentation.ValidateWithSchema();
                     Assert.True(validation.Count == 0, string.Join(Environment.NewLine,
                         validation.Select(error =>
                             (error.Path ?? string.Empty) + ": " + error.Description)));

@@ -7,23 +7,66 @@ namespace OfficeIMO.PowerPoint.OpenXml;
 internal static partial class PowerPointMarkupCompatibility {
     private const int Mc = OfficeXmlNamespaces.MarkupCompatibility;
 
+    // The first Office version that understands each extension namespace, as markup-compatibility processing selects
+    // branches for it. Morph (2015/09) is PowerPoint 2016 markup.
     private static readonly Dictionary<string, OfficeOpenXmlFileFormatVersion> ExtensionVersions = new(StringComparer.Ordinal) {
-        ["http://schemas.microsoft.com/office/powerpoint/2010/main"] = OfficeOpenXmlFileFormatVersion.Office2010,
-        ["http://schemas.microsoft.com/office/powerpoint/2012/main"] = OfficeOpenXmlFileFormatVersion.Office2013,
-        ["http://schemas.microsoft.com/office/powerpoint/2015/09/main"] = OfficeOpenXmlFileFormatVersion.Office2016,
-        ["http://schemas.microsoft.com/office/powerpoint/2018/8/main"] = OfficeOpenXmlFileFormatVersion.Office2021,
+        ["http://schemas.microsoft.com/office/2007/6/19/audiovideo"] = OfficeOpenXmlFileFormatVersion.Office2010,
         ["http://schemas.microsoft.com/office/drawing/2007/8/2/chart"] = OfficeOpenXmlFileFormatVersion.Office2010,
         ["http://schemas.microsoft.com/office/drawing/2008/diagram"] = OfficeOpenXmlFileFormatVersion.Office2010,
+        ["http://schemas.microsoft.com/office/drawing/2010/chartDrawing"] = OfficeOpenXmlFileFormatVersion.Office2010,
+        ["http://schemas.microsoft.com/office/drawing/2010/compatibility"] = OfficeOpenXmlFileFormatVersion.Office2010,
+        ["http://schemas.microsoft.com/office/drawing/2010/diagram"] = OfficeOpenXmlFileFormatVersion.Office2010,
         ["http://schemas.microsoft.com/office/drawing/2010/main"] = OfficeOpenXmlFileFormatVersion.Office2010,
+        ["http://schemas.microsoft.com/office/drawing/2010/picture"] = OfficeOpenXmlFileFormatVersion.Office2010,
+        ["http://schemas.microsoft.com/office/drawing/2010/slicer"] = OfficeOpenXmlFileFormatVersion.Office2010,
+        ["http://schemas.microsoft.com/office/powerpoint/2010/main"] = OfficeOpenXmlFileFormatVersion.Office2010,
         ["http://schemas.microsoft.com/office/drawing/2012/chart"] = OfficeOpenXmlFileFormatVersion.Office2013,
         ["http://schemas.microsoft.com/office/drawing/2012/chartStyle"] = OfficeOpenXmlFileFormatVersion.Office2013,
+        ["http://schemas.microsoft.com/office/drawing/2012/main"] = OfficeOpenXmlFileFormatVersion.Office2013,
+        ["http://schemas.microsoft.com/office/drawing/2012/timeslicer"] = OfficeOpenXmlFileFormatVersion.Office2013,
+        ["http://schemas.microsoft.com/office/powerpoint/2012/main"] = OfficeOpenXmlFileFormatVersion.Office2013,
+        ["http://schemas.microsoft.com/office/thememl/2012/main"] = OfficeOpenXmlFileFormatVersion.Office2013,
+        ["http://schemas.microsoft.com/office/drawing/2013/main/command"] = OfficeOpenXmlFileFormatVersion.Office2016,
         ["http://schemas.microsoft.com/office/drawing/2014/chart"] = OfficeOpenXmlFileFormatVersion.Office2016,
-        ["http://schemas.microsoft.com/office/drawing/2014/main"] = OfficeOpenXmlFileFormatVersion.Office2016,
+        ["http://schemas.microsoft.com/office/drawing/2014/chart/ac"] = OfficeOpenXmlFileFormatVersion.Office2016,
         ["http://schemas.microsoft.com/office/drawing/2014/chartex"] = OfficeOpenXmlFileFormatVersion.Office2016,
+        ["http://schemas.microsoft.com/office/drawing/2014/main"] = OfficeOpenXmlFileFormatVersion.Office2016,
+        ["http://schemas.microsoft.com/office/powerpoint/2013/main/command"] = OfficeOpenXmlFileFormatVersion.Office2016,
+        ["http://schemas.microsoft.com/office/powerpoint/2015/09/main"] = OfficeOpenXmlFileFormatVersion.Office2016,
+        ["http://schemas.microsoft.com/office/powerpoint/2015/main"] = OfficeOpenXmlFileFormatVersion.Office2016,
+        ["http://schemas.microsoft.com/office/drawing/2016/11/diagram"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/drawing/2016/11/main"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/drawing/2016/12/diagram"] = OfficeOpenXmlFileFormatVersion.Office2019,
         ["http://schemas.microsoft.com/office/drawing/2016/SVG/main"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/drawing/2016/ink"] = OfficeOpenXmlFileFormatVersion.Office2019,
         ["http://schemas.microsoft.com/office/drawing/2017/03/chart"] = OfficeOpenXmlFileFormatVersion.Office2019,
         ["http://schemas.microsoft.com/office/drawing/2017/decorative"] = OfficeOpenXmlFileFormatVersion.Office2019,
-        ["http://schemas.microsoft.com/office/drawing/2018/hyperlinkcolor"] = OfficeOpenXmlFileFormatVersion.Office2019
+        ["http://schemas.microsoft.com/office/drawing/2017/model3d"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/drawing/2018/animation"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/drawing/2018/animation/model3d"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/drawing/2018/hyperlinkcolor"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/powerpoint/2017/10/main"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/powerpoint/2017/3/main"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/powerpoint/2018/4/main"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/2019/extlst"] = OfficeOpenXmlFileFormatVersion.Office2021,
+        ["http://schemas.microsoft.com/office/2020/mipLabelMetadata"] = OfficeOpenXmlFileFormatVersion.Office2021,
+        ["http://schemas.microsoft.com/office/drawing/2018/sketchyshapes"] = OfficeOpenXmlFileFormatVersion.Office2021,
+        ["http://schemas.microsoft.com/office/drawing/2020/classificationShape"] = OfficeOpenXmlFileFormatVersion.Office2021,
+        ["http://schemas.microsoft.com/office/drawing/2021/livefeed"] = OfficeOpenXmlFileFormatVersion.Office2021,
+        ["http://schemas.microsoft.com/office/powerpoint/2018/8/main"] = OfficeOpenXmlFileFormatVersion.Office2021,
+        ["http://schemas.microsoft.com/office/powerpoint/2019/12/main"] = OfficeOpenXmlFileFormatVersion.Office2021,
+        ["http://schemas.microsoft.com/office/powerpoint/2020/02/main"] = OfficeOpenXmlFileFormatVersion.Office2021,
+        ["http://schemas.microsoft.com/office/tasks/2019/documenttasks"] = OfficeOpenXmlFileFormatVersion.Office2021,
+        ["http://schemas.microsoft.com/office/comments/2020/reactions"] = OfficeOpenXmlFileFormatVersion.Microsoft365,
+        ["http://schemas.microsoft.com/office/drawing/2021/oembed"] = OfficeOpenXmlFileFormatVersion.Microsoft365,
+        ["http://schemas.microsoft.com/office/drawing/2021/scriptlink"] = OfficeOpenXmlFileFormatVersion.Microsoft365,
+        ["http://schemas.microsoft.com/office/drawing/2022/imageformula"] = OfficeOpenXmlFileFormatVersion.Microsoft365,
+        ["http://schemas.microsoft.com/office/powerpoint/2019/9/main/command"] = OfficeOpenXmlFileFormatVersion.Microsoft365,
+        ["http://schemas.microsoft.com/office/powerpoint/2021/06/main"] = OfficeOpenXmlFileFormatVersion.Microsoft365,
+        ["http://schemas.microsoft.com/office/powerpoint/2022/03/main"] = OfficeOpenXmlFileFormatVersion.Microsoft365,
+        ["http://schemas.microsoft.com/office/powerpoint/2022/06/main/command"] = OfficeOpenXmlFileFormatVersion.Microsoft365,
+        ["http://schemas.microsoft.com/office/powerpoint/2022/08/main"] = OfficeOpenXmlFileFormatVersion.Microsoft365,
+        ["http://schemas.microsoft.com/office/powerpoint/2023/02/main"] = OfficeOpenXmlFileFormatVersion.Microsoft365
     };
 
     internal static bool SupportsChoice(OfficeXmlNode choice, OfficeOpenXmlFileFormatVersion target) =>
@@ -163,6 +206,8 @@ internal static partial class PowerPointMarkupCompatibility {
         }
         return false;
     }
+
+    internal static bool UnderstandsNamespace(string? uri, OfficeOpenXmlFileFormatVersion target) => Understands(uri, target);
 
     private static bool Understands(string? uri, OfficeOpenXmlFileFormatVersion target) =>
         uri != null && (uri.Length == 0 ||
