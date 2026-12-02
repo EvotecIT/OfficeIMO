@@ -67,18 +67,27 @@ public sealed partial class IWorkBoundaryTests {
         }
     }
 
-    [Fact]
-    public void Adapter_path_save_recognizes_the_original_file_after_it_is_renamed() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Adapter_path_save_recognizes_the_original_file_after_it_is_renamed(bool openThroughFileStream) {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-iwork-source-" + Guid.NewGuid().ToString("N") + ".pages");
         string moved = path + ".moved";
         byte[] expected = File.ReadAllBytes(Fixture("nim-iwork/simple.pages"));
         try {
             File.WriteAllBytes(path, expected);
-            using var source = IWorkSourceDocument.Load(path);
-            File.Move(path, moved);
-
-            Assert.Throws<ArgumentException>(() => source.SaveAsWord(moved));
-            Assert.Equal(expected, File.ReadAllBytes(moved));
+            IWorkSourceDocument source;
+            if (openThroughFileStream) {
+                using FileStream stream = File.OpenRead(path);
+                source = IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages);
+            } else {
+                source = IWorkSourceDocument.Load(path);
+            }
+            using (source) {
+                File.Move(path, moved);
+                Assert.Throws<ArgumentException>(() => source.SaveAsWord(moved));
+                Assert.Equal(expected, File.ReadAllBytes(moved));
+            }
         } finally {
             File.Delete(path);
             File.Delete(moved);

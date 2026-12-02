@@ -71,7 +71,11 @@ internal static class IWorkContainerReader {
             throw new InvalidDataException($"The package exceeds the configured limit of {options.MaxPackageBytes} bytes.", exception);
         }
         using var copy = new MemoryStream(package, writable: false);
-        return ReadZip(copy, options, cancellationToken);
+        IWorkPackageData captured = ReadZip(copy, options, cancellationToken);
+        if (stream is FileStream file && Path.IsPathRooted(file.Name) && OfficePathIdentity.SupportsPhysicalIdentity) {
+            captured.SourceIdentity = OfficePathIdentity.GetMetadata(file.Name, file.SafeFileHandle).Identity;
+        }
+        return captured;
     }
 
     internal static IWorkPackageData ReadDirectorySnapshot(string path, IWorkLoadOptions options, CancellationToken cancellationToken) =>

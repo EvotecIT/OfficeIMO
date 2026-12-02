@@ -55,7 +55,7 @@ public sealed partial class IWorkSourceDocument {
     private void CommitConversionOutput(string staged, string destination, CancellationToken token) {
         GetConversionDestination(destination, token);
         if (!File.Exists(destination)) {
-            OfficeFileCommit.CommitTemporaryFileAtomically(staged, destination, OfficeFileCommit.ConflictPolicy.FailIfExists);
+            OfficeFileCommit.PublishGuardedFileIfAbsent(staged, destination);
             return;
         }
         // Check the actual displaced file before discarding it. A rename can change the
