@@ -47,7 +47,7 @@ public partial class Word {
         textBox.Height = OfficeLength.Emus(571500L); // Authored 45pt frame, not 20% of the margin height.
         anchor.Descendants<A.Transform2D>().Single().Extents!.Cy = 571500L;
         WordParagraph inner = textBox.Paragraphs.Single();
-        foreach (W.Break lineBreak in inner._paragraph.Descendants<W.Break>().ToArray()) lineBreak.Remove();
+        inner.Edit(p => { foreach (W.Break lineBreak in p.Descendants<W.Break>().ToArray()) lineBreak.Remove(); });
         inner.Text = "small";
         inner.FontFamily = "Arial";
         inner.FontSize = global::OfficeIMO.OfficeLength.Points(6);

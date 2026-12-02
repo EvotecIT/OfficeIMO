@@ -96,11 +96,12 @@ public partial class Word {
             });
         }
         WordParagraph paragraph = document.AddParagraph().SetStyleId(style);
-        W.ParagraphStyleId styleId = (W.ParagraphStyleId)paragraph._paragraph.ParagraphProperties!.ParagraphStyleId!.CloneNode(true);
-        paragraph._paragraph.ParagraphProperties = new W.ParagraphProperties(styleId,
+        _ = document._wordprocessingDocument; // The picture and control fixtures below use SDK elements.
+        W.ParagraphStyleId styleId = (W.ParagraphStyleId)paragraph.Xml().ParagraphProperties!.ParagraphStyleId!.CloneNode(true);
+        paragraph.Edit(p => p.ParagraphProperties = new W.ParagraphProperties(styleId,
             new W.SpacingBetweenLines { Before = atDocumentStart ? "400" : "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto },
             new W.ParagraphMarkRunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
-                new W.Bold { Val = false }, new W.FontSize { Val = "24" }));
+                new W.Bold { Val = false }, new W.FontSize { Val = "24" })));
         if (content is "text" or "date-control") paragraph.AddText("LEAD ");
         if (content == "whitespace") paragraph.AddText(" \t ");
         byte[] picture = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(64, 32, OfficeColor.Green), OfficeImageExportFormat.Png);
@@ -111,9 +112,9 @@ public partial class Word {
                 // valid inline image, without a temporary filesystem asset.
                 W.Run imageRun = (W.Run)inserted.SdkDrawing().Parent!;
                 imageRun.Remove();
-                paragraph._paragraph.Append(new W.SdtRun(
+                paragraph.Edit(p => p.Append(new W.SdtRun(
                     new W.SdtProperties(new W.SdtId { Val = 731 }, new W.SdtContentPicture()),
-                    new W.SdtContentRun(imageRun)));
+                    new W.SdtContentRun(imageRun))));
             }
         }
         if (content == "anchor") {
@@ -130,9 +131,11 @@ public partial class Word {
             ((W.SdtRun)date.Node.SdkElement!).SdtContentRun = new W.SdtContentRun(new W.Run(new W.Text("CACHED")));
         }
         if (content is "text" or "date-control") paragraph.AddText(" TAIL");
-        foreach (W.Run run in paragraph._paragraph.Descendants<W.Run>())
-            run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
-                new W.Bold { Val = false }, new W.Color { Val = "000000" }, new W.FontSize { Val = "24" });
+        paragraph.Edit(p => {
+            foreach (W.Run run in p.Descendants<W.Run>())
+                run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
+                    new W.Bold { Val = false }, new W.Color { Val = "000000" }, new W.FontSize { Val = "24" });
+        });
         document.AddParagraph("FOLLOW");
         return document;
     }

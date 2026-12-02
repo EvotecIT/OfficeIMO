@@ -43,8 +43,8 @@ public partial class Word {
             item.Cell.Paragraphs[0].LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineHeight));
         }
 
-        W.Paragraph terminal = Assert.Single(parent.SdkCell().Elements<W.Paragraph>());
-        var terminalView = new WordParagraph(document, terminal);
+        Assert.Single(parent.Xml().Elements<W.Paragraph>());
+        WordParagraph terminalView = parent.Paragraphs.Last();
         ConfigureNestedLayoutParagraph(terminalView, kind == NestedTableTerminalKind.Visible ? "VISIBLETAIL" : string.Empty);
         terminalView.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineHeight));
         if (kind == NestedTableTerminalKind.FormattedStructural) {
@@ -54,10 +54,12 @@ public partial class Word {
         // The structural paragraph has paragraph properties but no empty run
         // carriers. Content children represent an independently preserved boundary.
         if (kind != NestedTableTerminalKind.Visible)
-            foreach (OpenXmlElement child in terminal.ChildElements.Where(child => child is not W.ParagraphProperties).ToArray())
-                child.Remove();
+            terminalView.Edit(terminal => {
+                foreach (OpenXmlElement child in terminal.ChildElements.Where(child => child is not W.ParagraphProperties).ToArray())
+                    child.Remove();
+            });
         if (kind == NestedTableTerminalKind.TwoEmptyParagraphs)
-            parent.SdkCell().Append(terminal.CloneNode(true));
+            parent.Edit(c => c.Append(c.Elements<W.Paragraph>().Single().CloneNode(true)));
 
         WordParagraph after = document.AddParagraph();
         ConfigureNestedLayoutParagraph(after, "TERMINALAFTER");
@@ -65,10 +67,13 @@ public partial class Word {
         if (noteKind != 0) {
             OpenXmlCompositeElement note = AddRichNoteFixture(document, endnote: noteKind == 2);
             note.RemoveAllChildren();
-            outer._table.Remove();
-            after._paragraph.Remove();
+            // The note fixture holds the document on the SDK, so these are the live elements.
+            W.Table outerTable = outer.Xml();
+            W.Paragraph afterParagraph = after.Xml();
+            outerTable.Remove();
+            afterParagraph.Remove();
             note.Append(new W.Paragraph(NoteBodyMarker(noteKind == 2), RichNoteRun("TERMINALNOTEBEFORE")),
-                outer._table, after._paragraph);
+                outerTable, afterParagraph);
         }
         Assert.Empty(document.ValidateDocument());
         string OriginalXml() => WordPartXml.Document(document).OuterXml + WordPartXml.StylesOrNull(document)?.OuterXml +

@@ -114,7 +114,7 @@ public partial class Word {
         for (int depth = 1; depth < tableDepth; depth++) cell = cell!.AddTable(1, 1).Rows[0].Cells[0];
         WordParagraph alpha = cell == null ? story.AddParagraph("ALPHA") : cell.AddParagraph("ALPHA", removeExistingParagraphs: true);
         HideJoinMark(alpha, true);
-        alpha._paragraph.ParagraphProperties!.Append(new W.Shading { Fill = "eeeeee", Val = W.ShadingPatternValues.Clear });
+        alpha.Edit(p => p.ParagraphProperties!.Append(new W.Shading { Fill = "eeeeee", Val = W.ShadingPatternValues.Clear }));
         if (cell == null) story.AddParagraph("BETA");
         else cell.AddParagraph("BETA");
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false,

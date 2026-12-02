@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             WordParagraph paragraph = source.AddParagraph().AddHyperLink("Guide", new Uri("https://example.test/guide")).Paragraph;
             if (targetFrame) {
-                paragraph._paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Hyperlink>().Single().TargetFrame = "Window" + boundary + "Name";
+                paragraph.Edit(p => p.Descendants<DocumentFormat.OpenXml.Wordprocessing.Hyperlink>().Single().TargetFrame = "Window" + boundary + "Name");
             } else {
                 paragraph.Hyperlink!.Tooltip = "Line1" + boundary + "Line2";
             }

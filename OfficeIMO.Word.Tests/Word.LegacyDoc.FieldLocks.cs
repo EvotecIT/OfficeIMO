@@ -189,7 +189,7 @@ public partial class Word {
 
     private static byte[] CreateLockedNativeDoc() {
         using WordDocument source = WordDocument.Create();
-        AppendLockedDateCache(source.AddParagraph()._paragraph, false, true, "FIRST", "SECOND");
+        source.AddParagraph().Edit(p => AppendLockedDateCache(p, false, true, "FIRST", "SECOND"));
         return source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
     }
 

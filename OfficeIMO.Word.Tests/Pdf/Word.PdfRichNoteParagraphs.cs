@@ -159,14 +159,16 @@ public partial class Word {
         WordParagraph body = source.AddParagraph("BEFORE");
         if (endnote) body.AddEndNote("NOTEBODY"); else body.AddFootNote("NOTEBODY");
         body.AddText("AFTER");
-        W.Run marker = body._paragraph.Elements<W.Run>().Single(run => run.Elements().Any(child =>
-            child is W.FootnoteReference or W.EndnoteReference));
-        marker.RunProperties = profile == "bare" ? null : new W.RunProperties(
-            new W.RunStyle { Val = endnote ? "EndnoteReference" : "FootnoteReference" });
-        if (profile is "normal" or "subscript") marker.RunProperties!.Append(new W.VerticalTextAlignment {
-            Val = profile == "normal" ? W.VerticalPositionValues.Baseline : W.VerticalPositionValues.Subscript });
+        body.Edit(p => {
+            W.Run marker = p.Elements<W.Run>().Single(run => run.Elements().Any(child =>
+                child is W.FootnoteReference or W.EndnoteReference));
+            marker.RunProperties = profile == "bare" ? null : new W.RunProperties(
+                new W.RunStyle { Val = endnote ? "EndnoteReference" : "FootnoteReference" });
+            if (profile is "normal" or "subscript") marker.RunProperties!.Append(new W.VerticalTextAlignment {
+                Val = profile == "normal" ? W.VerticalPositionValues.Baseline : W.VerticalPositionValues.Subscript });
+        });
         Assert.Empty(source.ValidateDocument());
-        string original = body._paragraph.OuterXml;
+        string original = body.Xml().OuterXml;
         using var pdf = PdfPigDocument.Open(source.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Letter[] letters = pdf.GetPage(1).Letters.ToArray();
         Letter[] before = FindRichNoteToken(letters, "BEFORE");
@@ -181,7 +183,7 @@ public partial class Word {
             if (profile == "style") Assert.True(reference.StartBaseLine.Y > before[0].StartBaseLine.Y);
             else Assert.True(reference.StartBaseLine.Y < before[0].StartBaseLine.Y);
         }
-        Assert.Equal(original, body._paragraph.OuterXml);
+        Assert.Equal(original, body.Xml().OuterXml);
     }
 
     private static OpenXmlCompositeElement AddRichNoteFixture(WordDocument source, bool endnote) {

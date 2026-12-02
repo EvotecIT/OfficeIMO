@@ -7,16 +7,17 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_KeepComplexFieldCreatesSeparatorBeforeMissingResult() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(
+            WordParagraph merged = document.AddParagraph();
+            merged.Edit(p => p.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" MERGEFIELD Name ")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
+            Paragraph paragraph = merged.Xml();
 
             Assert.True(report.IsComplete);
             Assert.Equal(WordMailMergeFieldStatus.Merged, Assert.Single(report.Fields).Status);
@@ -34,17 +35,18 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_KeepComplexFieldReusesEmptySeparator() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(
+            WordParagraph merged = document.AddParagraph();
+            merged.Edit(p => p.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" MERGEFIELD Name ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
             WordMailMerge.ExecuteWithReport(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
+            Paragraph paragraph = merged.Xml();
 
             List<Run> runs = paragraph.Elements<Run>().ToList();
             Assert.Single(runs, run =>
@@ -55,8 +57,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_KeepComplexFieldReplacesTextSharingMarkerRuns() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(
+            WordParagraph merged = document.AddParagraph();
+            merged.Edit(p => p.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" MERGEFIELD Name ")),
                 new Run(
@@ -64,12 +66,13 @@ namespace OfficeIMO.Tests {
                     new Text("old prefix")),
                 new Run(
                     new Text("old suffix"),
-                    new FieldChar { FieldCharType = FieldCharValues.End }));
+                    new FieldChar { FieldCharType = FieldCharValues.End })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
+            Paragraph paragraph = merged.Xml();
 
             Assert.True(report.IsComplete);
             Assert.Equal(WordMailMergeFieldStatus.Merged, Assert.Single(report.Fields).Status);
@@ -81,19 +84,20 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ProcessesMultipleFieldMarkersWithinOneRun() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(
+            WordParagraph merged = document.AddParagraph();
+            merged.Edit(p => p.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" MERGEFIELD Name ")),
                 new Run(
                     new FieldChar { FieldCharType = FieldCharValues.Separate },
                     new Text("old result"),
-                    new FieldChar { FieldCharType = FieldCharValues.End }));
+                    new FieldChar { FieldCharType = FieldCharValues.End })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
+            Paragraph paragraph = merged.Xml();
 
             Assert.True(report.IsComplete);
             Assert.Equal(WordMailMergeFieldStatus.Merged, Assert.Single(report.Fields).Status);
@@ -103,18 +107,19 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_InsertsMissingResultBetweenMarkersWithinOneRun() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(
+            WordParagraph merged = document.AddParagraph();
+            merged.Edit(p => p.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" MERGEFIELD Name ")),
                 new Run(
                     new FieldChar { FieldCharType = FieldCharValues.Separate },
-                    new FieldChar { FieldCharType = FieldCharValues.End }));
+                    new FieldChar { FieldCharType = FieldCharValues.End })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
+            Paragraph paragraph = merged.Xml();
 
             Assert.True(report.IsComplete);
             Assert.Equal(WordMailMergeFieldStatus.Merged, Assert.Single(report.Fields).Status);
@@ -129,20 +134,21 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_InsertsResultAroundVisibleNonTextChildWithoutChangingSurroundingText() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(new Run(
+            WordParagraph merged = document.AddParagraph();
+            merged.Edit(p => p.Append(new Run(
                 new Text("Before "),
                 new FieldChar { FieldCharType = FieldCharValues.Begin },
                 new FieldCode(" MERGEFIELD Name "),
                 new FieldChar { FieldCharType = FieldCharValues.Separate },
                 new Break(),
                 new FieldChar { FieldCharType = FieldCharValues.End },
-                new Text(" after")));
+                new Text(" after"))));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
+            Paragraph paragraph = merged.Xml();
 
             Assert.True(report.IsComplete);
             Assert.Equal(new[] { "Before ", "Ada", " after" }, paragraph.Descendants<Text>().Select(text => text.Text).ToArray());
@@ -152,16 +158,17 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_CompletesEntireComplexFieldWithinOneRun() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(new Run(
+            WordParagraph merged = document.AddParagraph();
+            merged.Edit(p => p.Append(new Run(
                 new FieldChar { FieldCharType = FieldCharValues.Begin },
                 new FieldCode(" MERGEFIELD Name "),
-                new FieldChar { FieldCharType = FieldCharValues.End }));
+                new FieldChar { FieldCharType = FieldCharValues.End })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
+            Paragraph paragraph = merged.Xml();
 
             Assert.True(report.IsComplete);
             Assert.Equal(WordMailMergeFieldStatus.Merged, Assert.Single(report.Fields).Status);
@@ -178,20 +185,21 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_RemovingSameRunFieldPreservesSurroundingText() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(new Run(
+            WordParagraph merged = document.AddParagraph();
+            merged.Edit(p => p.Append(new Run(
                 new Text("Before "),
                 new FieldChar { FieldCharType = FieldCharValues.Begin },
                 new FieldCode(" MERGEFIELD Name "),
                 new FieldChar { FieldCharType = FieldCharValues.Separate },
                 new Text("old"),
                 new FieldChar { FieldCharType = FieldCharValues.End },
-                new Text(" after")));
+                new Text(" after"))));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: true);
+            Paragraph paragraph = merged.Xml();
 
             Assert.True(report.IsComplete);
             Assert.Equal("Before Ada after", paragraph.InnerText);
@@ -202,18 +210,19 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_RemovingSplitBoundaryFieldPreservesSurroundingText() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(
+            WordParagraph merged = document.AddParagraph();
+            merged.Edit(p => p.Append(
                 new Run(new Text("Before "), new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" MERGEFIELD Name ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("old")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }, new Text(" after")));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End }, new Text(" after"))));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: true);
+            Paragraph paragraph = merged.Xml();
 
             Assert.True(report.IsComplete);
             Assert.Equal("Before Ada after", paragraph.InnerText);
@@ -224,8 +233,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ProcessesAdjacentComplexFieldsWithinOneRun() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(new Run(
+            WordParagraph merged = document.AddParagraph();
+            merged.Edit(p => p.Append(new Run(
                 new FieldChar { FieldCharType = FieldCharValues.Begin },
                 new FieldCode(" MERGEFIELD First "),
                 new FieldChar { FieldCharType = FieldCharValues.Separate },
@@ -235,7 +244,7 @@ namespace OfficeIMO.Tests {
                 new FieldCode(" MERGEFIELD Last "),
                 new FieldChar { FieldCharType = FieldCharValues.Separate },
                 new Text("old last"),
-                new FieldChar { FieldCharType = FieldCharValues.End }));
+                new FieldChar { FieldCharType = FieldCharValues.End })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -244,6 +253,7 @@ namespace OfficeIMO.Tests {
                     ["Last"] = "Lovelace"
                 },
                 removeFields: false);
+            Paragraph paragraph = merged.Xml();
 
             Assert.True(report.IsComplete);
             Assert.Collection(
@@ -262,8 +272,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_RemovesAdjacentComplexFieldsWithinOneRun() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(new Run(
+            WordParagraph merged = document.AddParagraph();
+            merged.Edit(p => p.Append(new Run(
                 new Text("Before "),
                 new FieldChar { FieldCharType = FieldCharValues.Begin },
                 new FieldCode(" MERGEFIELD First "),
@@ -276,7 +286,7 @@ namespace OfficeIMO.Tests {
                 new FieldChar { FieldCharType = FieldCharValues.Separate },
                 new Text("old last"),
                 new FieldChar { FieldCharType = FieldCharValues.End },
-                new Text(" after")));
+                new Text(" after"))));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -285,6 +295,7 @@ namespace OfficeIMO.Tests {
                     ["Last"] = "Lovelace"
                 },
                 removeFields: true);
+            Paragraph paragraph = merged.Xml();
 
             Assert.True(report.IsComplete);
             Assert.Equal("Before Ada Lovelace after", paragraph.InnerText);

@@ -102,7 +102,7 @@ public sealed class WordFieldLayoutPaginationFontsTests {
 
     private static Dictionary<string, int> ReadTocPagesByBookmark(WordDocument document) {
         var pages = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (Hyperlink hyperlink in document.TableOfContent!.SdtBlock.Descendants<Hyperlink>().Where(_ => !string.IsNullOrEmpty(_.Anchor?.Value))) {
+        foreach (Hyperlink hyperlink in document.TableOfContent!.Xml().Descendants<Hyperlink>().Where(_ => !string.IsNullOrEmpty(_.Anchor?.Value))) {
             pages[hyperlink.Anchor!.Value!] = int.Parse(hyperlink.Descendants<Text>().Last().Text, System.Globalization.CultureInfo.InvariantCulture);
         }
         return pages;

@@ -22,7 +22,7 @@ public partial class Word {
             }
         });
         if (derived) {
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "CellShadingChild" };
+            table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "CellShadingChild" });
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell fill";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -56,9 +56,9 @@ public partial class Word {
             }
         });
         if (mode == 2) {
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "DisabledBands" };
+            table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "DisabledBands" });
         }
-        table._table.TableProperties!.TableLook = new TableLook { FirstRow = false, FirstColumn = false, LastRow = false, LastColumn = false, NoHorizontalBand = false, NoVerticalBand = false };
+        table.Edit(t => t.TableProperties!.TableLook = new TableLook { FirstRow = false, FirstColumn = false, LastRow = false, LastColumn = false, NoHorizontalBand = false, NoVerticalBand = false });
         for (int row = 0; row < 2; row++) for (int col = 0; col < 2; col++) table.Rows[row].Cells[col].Paragraphs[0].Text = "Disabled band";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         foreach (WordTableRow row in restored.Tables[0].Rows) foreach (WordTableCell cell in row.Cells) Assert.Null(cell.Paragraphs[0].Color);

@@ -78,7 +78,7 @@ public sealed partial class WordPdfInlineContentControlTests {
             W.Run symbol = ((W.SdtRun)checkBox.Node.SdkElement!).SdtContentRun!.Elements<W.Run>().Single();
             symbol.RunProperties ??= new W.RunProperties();
             symbol.RunProperties.FontSize = new W.FontSize { Val = "20" };
-            referenceParagraph._paragraph.Append(symbol.CloneNode(true));
+            referenceParagraph.Edit(p => p.Append(symbol.CloneNode(true)));
             AddText(paragraph, " " + labels[index] + " ", 10);
             AddText(referenceParagraph, " " + labels[index] + " ", 10);
         }
@@ -144,7 +144,7 @@ public sealed partial class WordPdfInlineContentControlTests {
 
         using WordDocument reference = CreateDocument(inTable, out WordParagraph referenceParagraph);
         AddText(referenceParagraph, "LEAD ", 10);
-        referenceParagraph._paragraph.Append(cache.CloneNode(true));
+        referenceParagraph.Edit(p => p.Append(cache.CloneNode(true)));
         AddText(referenceParagraph, " TAIL", 10);
         AddText(reference.AddParagraph(), "FOLLOW", 10);
 
@@ -290,7 +290,7 @@ public sealed partial class WordPdfInlineContentControlTests {
 
         using WordDocument reference = CreateDocument(inTable, out WordParagraph referenceParagraph, tableWidth: 2800);
         AddText(referenceParagraph, "LEAD ", 10);
-        referenceParagraph._paragraph.Append(firstRun.CloneNode(true), secondRun.CloneNode(true));
+        referenceParagraph.Edit(p => p.Append(firstRun.CloneNode(true), secondRun.CloneNode(true)));
         AddText(referenceParagraph, " TAIL", 10);
         AddText(reference.AddParagraph(), "FOLLOW", 10);
         var options = new WordPdfExportOptions {
@@ -343,7 +343,8 @@ public sealed partial class WordPdfInlineContentControlTests {
             table.ColumnWidth = new List<int> { tableWidth }.Select(value => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635)))).ToList();
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         } else paragraph = document.AddParagraph();
-        paragraph._paragraph.RemoveAllChildren();
+        paragraph.Edit(p => p.RemoveAllChildren());
+        _ = document._wordprocessingDocument; // The tests read the controls through their SDK elements.
         return document;
     }
 
@@ -351,7 +352,7 @@ public sealed partial class WordPdfInlineContentControlTests {
         var properties = new W.RunProperties();
         if (size.HasValue) properties.FontSize = new W.FontSize { Val = (size.Value * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) };
         if (color != null) properties.Color = new W.Color { Val = color };
-        paragraph._paragraph.Append(new W.Run(properties, new W.Text(text) { Space = SpaceProcessingModeValues.Preserve }));
+        paragraph.Edit(p => p.Append(new W.Run(properties, new W.Text(text) { Space = SpaceProcessingModeValues.Preserve })));
     }
 
     private static byte[] ConvertSavedDocument(WordDocument source, WordPdfExportOptions? options = null) {

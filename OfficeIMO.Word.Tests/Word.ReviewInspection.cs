@@ -78,13 +78,15 @@ namespace OfficeIMO.Tests {
                 paragraph.AddDeletedText("Removed", "Bob", revisionDate);
 
                 WordParagraph formatted = document.AddParagraph("Formatted paragraph");
-                formatted._paragraph.ParagraphProperties ??= new ParagraphProperties();
-                formatted._paragraph.ParagraphProperties.ParagraphPropertiesChange = new ParagraphPropertiesChange(
-                    new ParagraphProperties(new Justification { Val = JustificationValues.Center })) {
-                    Id = "77",
-                    Author = "Carol",
-                    Date = revisionDate
-                };
+                formatted.Edit(p => {
+                    p.ParagraphProperties ??= new ParagraphProperties();
+                    p.ParagraphProperties.ParagraphPropertiesChange = new ParagraphPropertiesChange(
+                        new ParagraphProperties(new Justification { Val = JustificationValues.Center })) {
+                        Id = "77",
+                        Author = "Carol",
+                        Date = revisionDate
+                    };
+                });
 
                 document.Save();
             }
@@ -905,7 +907,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create(path);
 
             WordParagraph moveParagraph = document.AddParagraph("Move revisions ");
-            moveParagraph._paragraph.Append(
+            moveParagraph.Edit(p => p.Append(
                 new MoveFromRun(new Run(new Text(label + " moved from") { Space = SpaceProcessingModeValues.Preserve })) {
                     Id = "8101",
                     Author = author,
@@ -915,36 +917,38 @@ namespace OfficeIMO.Tests {
                     Id = "8102",
                     Author = author,
                     Date = revisionDate
-                });
+                }));
 
             WordParagraph runFormattingParagraph = document.AddParagraph("Run formatting target");
-            Run run = runFormattingParagraph._paragraph.Elements<Run>().First();
-            run.RunProperties = new RunProperties(new Bold());
-            run.RunProperties.RunPropertiesChange = new RunPropertiesChange(
-                new PreviousRunProperties(new Italic())) {
-                Id = "8103",
-                Author = author,
-                Date = revisionDate
-            };
+            runFormattingParagraph.Edit(p => {
+                Run run = p.Elements<Run>().First();
+                run.RunProperties = new RunProperties(new Bold());
+                run.RunProperties.RunPropertiesChange = new RunPropertiesChange(
+                    new PreviousRunProperties(new Italic())) {
+                    Id = "8103",
+                    Author = author,
+                    Date = revisionDate
+                };
+            });
 
             WordTable table = document.AddTable(1, 1);
             table.Rows[0].Cells[0].Paragraphs[0].SetText(label + " cell formatting target");
             table.CheckTableProperties();
-            table._table.TableProperties!.TablePropertiesChange = new TablePropertiesChange(
+            table.Edit(t => t.TableProperties!.TablePropertiesChange = new TablePropertiesChange(
                 new PreviousTableProperties(new TableWidth { Width = "2500", Type = TableWidthUnitValues.Pct })) {
                 Id = "8104",
                 Author = author,
                 Date = revisionDate
-            };
+            });
 
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.AddTableCellProperties();
-            cell.SdkCell().TableCellProperties!.Append(new TableCellPropertiesChange(
+            cell.Edit(c => c.TableCellProperties!.Append(new TableCellPropertiesChange(
                 new PreviousTableCellProperties(new TableCellWidth { Width = "1200", Type = TableWidthUnitValues.Dxa })) {
                 Id = "8105",
                 Author = author,
                 Date = revisionDate
-            });
+            }));
 
             document.Save();
         }

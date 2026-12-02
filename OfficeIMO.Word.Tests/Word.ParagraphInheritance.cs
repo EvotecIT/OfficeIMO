@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true
                 }));
             WordParagraph paragraph = document.AddParagraph("Inherited alignment");
-            paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = styleId });
+            paragraph.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = styleId }));
             paragraph.ParagraphAlignment = WordParagraphAlignment.Right;
             paragraph.VerticalCharacterAlignmentOnLine = WordVerticalCharacterAlignment.Bottom;
 

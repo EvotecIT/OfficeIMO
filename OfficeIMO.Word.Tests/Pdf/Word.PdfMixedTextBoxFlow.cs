@@ -34,11 +34,11 @@ public partial class Word {
         if (story != null) {
             // SECTIONPAGES deliberately selects full running-story flow even
             // when the mixed story cannot use plain numbered-story admission.
-            story.AddParagraph()._paragraph.Append(new W.SimpleField(new W.Run(new W.Text("888"))) { Instruction = " SECTIONPAGES " });
-            paragraph._paragraph.Append(new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " });
+            story.AddParagraph().Edit(p => p.Append(new W.SimpleField(new W.Run(new W.Text("888"))) { Instruction = " SECTIONPAGES " }));
+            paragraph.Edit(p => p.Append(new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " }));
             document.AddParagraph("BODY");
         }
-        string before = paragraph._paragraph.OuterXml;
+        string before = paragraph.Xml().OuterXml;
         Assert.Empty(document.ValidateDocument());
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         // Header and footer boxes without nesting keep their own frames; the rest keep the bounded source-order flow.
@@ -60,7 +60,7 @@ public partial class Word {
             Assert.DoesNotContain("888", visible); Assert.DoesNotContain("999", visible);
             Assert.Equal(2, visible.Count(character => character == '1'));
         }
-        Assert.Equal(before, paragraph._paragraph.OuterXml);
+        Assert.Equal(before, paragraph.Xml().OuterXml);
     }
 
     [Theory]
@@ -94,7 +94,7 @@ public partial class Word {
     public void NativeCellTextBoxesReportFlattenedLayoutBeforeDeferredPaint(string scope) {
         using WordDocument document = CreateCellTextBoxDiagnosticControl(scope, includeBox: true, hidden: false,
             out WordParagraph cell);
-        string sourceXml = cell._paragraph.OuterXml;
+        string sourceXml = cell.Xml().OuterXml;
         var result = document.ConvertToPdfWithEvidence(CellTextBoxDiagnosticOptions());
         var warning = Assert.Single(result.Report.Warnings,
             item => item.Code == "native-mixed-text-box-layout-approximated");
@@ -117,7 +117,7 @@ public partial class Word {
         }
         Assert.DoesNotContain("FALLBACK", visible, StringComparison.Ordinal);
         Assert.Single(result.Report.Warnings, item => item.Code == warning.Code);
-        Assert.Equal(sourceXml, cell._paragraph.OuterXml);
+        Assert.Equal(sourceXml, cell.Xml().OuterXml);
     }
 
     [Theory]
@@ -127,7 +127,7 @@ public partial class Word {
     public void NativeCellTextBoxWarningsIgnorePlainCellsAndHiddenHostingRuns(string scope, bool hiddenBox) {
         using WordDocument document = CreateCellTextBoxDiagnosticControl(scope,
             includeBox: hiddenBox, hidden: hiddenBox, out WordParagraph cell);
-        string sourceXml = cell._paragraph.OuterXml;
+        string sourceXml = cell.Xml().OuterXml;
         var result = document.ConvertToPdfWithEvidence(CellTextBoxDiagnosticOptions());
         Assert.DoesNotContain(result.Report.Warnings, item => item.Code == "native-mixed-text-box-layout-approximated");
         Assert.False(result.HasLoss);
@@ -137,7 +137,7 @@ public partial class Word {
         Assert.Contains("PREFIXSUFFIX", visible, StringComparison.Ordinal);
         Assert.DoesNotContain("BOX", visible, StringComparison.Ordinal);
         Assert.DoesNotContain("FALLBACK", visible, StringComparison.Ordinal);
-        Assert.Equal(sourceXml, cell._paragraph.OuterXml);
+        Assert.Equal(sourceXml, cell.Xml().OuterXml);
     }
 
     private static WordDocument CreateCellTextBoxDiagnosticControl(string scope, bool includeBox, bool hidden,
@@ -168,7 +168,7 @@ public partial class Word {
             alternate.Remove();
             var host = new W.Run(alternate);
             if (hidden) host.RunProperties = new W.RunProperties(new W.Vanish());
-            cell._paragraph.Append(host);
+            cell.Edit(p => p.Append(host));
         }
         cell.AddText("SUFFIX").FontFamily = ManagedTextShapingTestAssets.FamilyName;
         return document;

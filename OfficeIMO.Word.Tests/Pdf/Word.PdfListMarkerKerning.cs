@@ -85,12 +85,14 @@ public sealed class WordPdfListMarkerKerningTests {
         paragraph.Text = "B";
         paragraph.FontFamily = "Courier";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.NumberingProperties = new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId });
+        paragraph.Edit(p => {
+            p.ParagraphProperties ??= new ParagraphProperties();
+            p.ParagraphProperties.NumberingProperties = new NumberingProperties(
+                new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId });
+        });
         if (paragraphMarkThreshold.HasValue)
-            paragraph._paragraph.ParagraphProperties.ParagraphMarkRunProperties =
-                new ParagraphMarkRunProperties(new Kern { Val = paragraphMarkThreshold.Value });
+            paragraph.Edit(p => p.ParagraphProperties.ParagraphMarkRunProperties =
+                new ParagraphMarkRunProperties(new Kern { Val = paragraphMarkThreshold.Value }));
         if (route is "header" or "footer") document.AddParagraph("B").FontFamily = "Courier";
         var options = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10D) };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName,

@@ -105,11 +105,12 @@ public partial class Word {
             });
         });
         WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._table.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = tableStyleId };
-        Paragraph paragraph = table.Rows[0].Cells[0].Paragraphs[0]._paragraph;
-        AppendSplitFormattingField(paragraph, complex, true, "FIRST", "SECOND");
-        paragraph.Descendants<Run>().Single(run => run.InnerText == "SECOND").RunProperties!
-            .AddChild(new CharacterScale { Val = 125L }, true);
+        table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = tableStyleId });
+        table.Rows[0].Cells[0].Paragraphs[0].Edit(paragraph => {
+            AppendSplitFormattingField(paragraph, complex, true, "FIRST", "SECOND");
+            paragraph.Descendants<Run>().Single(run => run.InnerText == "SECOND").RunProperties!
+                .AddChild(new CharacterScale { Val = 125L }, true);
+        });
         Assert.Empty(source.ValidateDocument());
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         SimpleField field = Assert.Single(WordPartXml.Document(loaded).Descendants<SimpleField>());

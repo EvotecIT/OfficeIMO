@@ -46,7 +46,7 @@ public partial class Word {
             target = list.AddItem("Inherited");
         } else if (route.StartsWith("table", StringComparison.Ordinal)) {
             var table = source.AddTable(1, 1, WordTableStyle.TableGrid);
-            table._table.TableProperties!.TableStyle = null;
+            table.Edit(t => t.TableProperties!.TableStyle = null);
             target = table.Rows[0].Cells[0].Paragraphs[0];
             target.Text = "Inherited";
             if (route != "table") {
@@ -72,7 +72,7 @@ public partial class Word {
                     });
                 }
                 styles.Append(tableStyle);
-                table._table.TableProperties.TableStyle = new TableStyle { Val = "InheritedTableSpacing" };
+                table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "InheritedTableSpacing" });
                 table.ConditionalFormattingFirstRow = true;
             }
         } else target = source.AddParagraph("Inherited");
@@ -95,7 +95,7 @@ public partial class Word {
                 target.NativeLineSpacingValue = 360; target.NativeLineSpacingValue = null;
                 Assert.Null(target.NativeLineSpacingValue);
                 Assert.Equal(WordLineSpacingRule.AtLeast, target.NativeLineSpacingRule);
-                Assert.Null(target._paragraph.ParagraphProperties!.SpacingBetweenLines!.Line?.Value);
+                Assert.Null(target.Xml().ParagraphProperties!.SpacingBetweenLines!.Line?.Value);
             }
         }
         target.FontSize = global::OfficeIMO.OfficeLength.Points(32);

@@ -83,8 +83,8 @@ public partial class Word {
         using WordDocument half = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid: false, wrapped: true);
         half.Paragraphs[0].LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(0.5);
         if (!numbered) {
-            full.Paragraphs[0]._paragraph.ParagraphProperties!.RemoveAllChildren<NumberingProperties>();
-            half.Paragraphs[0]._paragraph.ParagraphProperties!.RemoveAllChildren<NumberingProperties>();
+            full.Paragraphs[0].Edit(p => p.ParagraphProperties!.RemoveAllChildren<NumberingProperties>());
+            half.Paragraphs[0].Edit(p => p.ParagraphProperties!.RemoveAllChildren<NumberingProperties>());
         }
         var fullLetters = ReadNumberingMetricLetters(full);
         var halfLetters = ReadNumberingMetricLetters(half);
@@ -274,9 +274,14 @@ public partial class Word {
         }
         if (table) {
             WordParagraph[] paragraphs = source.Paragraphs.ToArray();
-            TableCell cell = source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].SdkCell();
+            // The document is on the SDK (see above), so these are the live elements and moving them keeps the wrappers.
+            TableCell cell = source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Xml();
             cell.RemoveAllChildren<Paragraph>();
-            foreach (WordParagraph paragraph in paragraphs) { paragraph._paragraph.Remove(); cell.Append(paragraph._paragraph); }
+            foreach (WordParagraph paragraph in paragraphs) {
+                Paragraph moved = paragraph.Xml();
+                moved.Remove();
+                cell.Append(moved);
+            }
         }
         return source;
     }
