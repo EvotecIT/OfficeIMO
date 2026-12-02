@@ -116,7 +116,7 @@ namespace OfficeIMO.Excel {
                     var styles = PrepareCopiedWorksheetStyles(sourceDocument, mergeStyles: true);
                     styleMap = styles.Map;
                     BindCopiedWorksheetColors(copiedPart.Worksheet, styles.SourceColors, styles.TargetColors);
-                    RemapCopiedWorksheetStyles(copiedPart.Worksheet, copiedGrid, styleMap);
+                    RemapCopiedWorksheetStyles(OfficeXmlNode.FromSdk(copiedPart.Worksheet), copiedGrid, styleMap);
                     RemapCopiedWorksheetDifferentialFormats(copiedPart.Worksheet, styleMap.DifferentialFormats);
                     ConvertCopiedWorksheetDateSerials(copiedPart.Worksheet, copiedGrid, sourceDocument.DateSystem, DateSystem);
                 }
@@ -328,7 +328,7 @@ namespace OfficeIMO.Excel {
                 ? -(long)ExcelDateSystemConverter.Date1904OffsetDays
                 : (long)ExcelDateSystemConverter.Date1904OffsetDays;
             Dictionary<int, uint> rowStyleIndexes = BuildRowStyleIndexMap(grid);
-            (int Min, int Max, uint StyleIndex)[] columnStyleIndexes = ReadColumnStyleIndexRanges(worksheet).ToArray();
+            (int Min, int Max, uint StyleIndex)[] columnStyleIndexes = ReadColumnStyleIndexRanges(OfficeXmlNode.FromSdk(worksheet)).ToArray();
 
             foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
                 if (cell.CellFormula != null || !IsDateSystemShiftCell(cell, styles, GetEffectiveStyleIndex(cell, rowStyleIndexes, columnStyleIndexes))) {

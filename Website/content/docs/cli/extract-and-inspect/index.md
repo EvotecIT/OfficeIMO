@@ -43,7 +43,22 @@ officeimo archive verify documents.7z --ordinal 0
 officeimo archive extract documents.zip --output ./unpacked --entry reports/summary.pdf
 ```
 
-For a supported split RAR5 archive, supply the first volume as the input path and each later volume in order with `--volume`.
+For an ordered set, give the first volume as the input path and add each later volume with `--volume`. Use `--volume-format zip`, `7z`, `cab`, `rar-legacy` or `rar5` to select the volume format. If the format is omitted, multiple paths use RAR5 and a single path is detected from its contents.
+
+```shell
+officeimo archive verify backup.z01 --volume backup.z02 --volume backup.zip --volume-format zip --ordinal 0
+officeimo archive extract bundle.7z.001 --volume bundle.7z.002 --volume-format 7z --output ./unpacked
+officeimo archive list wrapped.zip --max-zip-prefix-bytes 262144
+```
+
+`--max-zip-prefix-bytes` opts into supported single-disk ZIP and ZIP64 layouts after up to that many prepended bytes. The archive engine treats the prefix as opaque data.
+
+For supported encrypted ZIP, 7z and RAR5 archives, set the password in an environment variable and pass its name with `--password-env` to `list`, `verify` or `extract`. This also works with ordered volumes. A variable set to an empty value supplies an empty password where the format supports it.
+
+```shell
+officeimo archive verify private.7z --password-env OFFICEIMO_ARCHIVE_PASSWORD
+officeimo archive extract backup.part1.rar --volume backup.part2.rar --password-env OFFICEIMO_ARCHIVE_PASSWORD --output ./unpacked
+```
 
 ## See which formats are supported
 

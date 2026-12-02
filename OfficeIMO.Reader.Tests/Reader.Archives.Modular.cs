@@ -385,6 +385,36 @@ public sealed class ReaderArchivesModularTests {
     }
 
     [Fact]
+    public void LegacySolidRarReaderDecodesSharedPrefixOnce() {
+        const long decodedBytes = 5_266;
+        const string archiveName = "reader-solid-markdown.rar";
+        var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = decodedBytes });
+        var reader = CreateMarkdownZipReader(new ArchiveTraversalOptions {
+            DeterministicOrder = true,
+            MaxTotalUncompressedBytes = decodedBytes,
+            OperationBudget = budget
+        });
+        using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyRarSolid", archiveName));
+
+        ReaderChunk[] chunks = reader.Enumerate(source, archiveName, new ReaderOptions {
+            MaxChars = 8_000,
+            ResourceLimits = new ReaderResourceLimits { MaxNestedInputBytes = decodedBytes, MaxNestedDocuments = 3 }
+        }).ToArray();
+
+        Assert.Collection(chunks,
+            chunk => AssertDocument(chunk, "A-FIRST.md", "First solid text document."),
+            chunk => AssertDocument(chunk, "B-NEXT.md", "Second solid text document."),
+            chunk => AssertDocument(chunk, "C-LAST.md", "Third solid text document."));
+        Assert.Equal(decodedBytes, budget.Usage.ExpandedBytes);
+
+        static void AssertDocument(ReaderChunk chunk, string name, string expectedText) {
+            Assert.Equal(ReaderInputKind.Markdown, chunk.Kind);
+            Assert.Equal(archiveName + "::" + name, chunk.Location.Path);
+            Assert.Contains(expectedText, chunk.Text ?? string.Empty, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void DocumentReaderZip_WarningChunks_UseVirtualPathForSourceIdentity() {
         var zipBytes = BuildZipWithLargeEntryBytes();
 

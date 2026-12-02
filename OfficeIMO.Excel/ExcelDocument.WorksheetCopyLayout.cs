@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel {
                             break;
                         case Columns columns:
                             foreach (Column column in columns.Elements<Column>()) {
-                                if (ReadCopiedStyleIndex(column.Style) is uint index && styleMap.CellFormats.TryGetValue(index, out uint mapped)) {
+                                if (ReadCopiedStyleIndex(column.Style?.InnerText) is uint index && styleMap.CellFormats.TryGetValue(index, out uint mapped)) {
                                     column.Style = mapped;
                                 }
                             }

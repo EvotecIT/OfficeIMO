@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using OfficeIMO.Archives;
+using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Html;
 using OfficeIMO.Internal;
@@ -431,7 +432,9 @@ public sealed partial class OfficeWorkflowRunner {
             var archiveDependencyOnlyEntries = new List<(string Path, string DisplayName)>();
             var selection = new List<(int Ordinal, string Path, string DisplayName, AssemblySourceKind? Kind, OfficeWorkflowRoute? Route)>();
             bool zip = archive.Format == ArchiveFormat.Zip;
-            bool rar = archive.Format == ArchiveFormat.Rar5;
+            bool groupedRar = archive.HasRarGroupedReads;
+            bool ignoreUnsupportedLegacy = archive.Format == ArchiveFormat.RarLegacy && discovered && request.Options.IgnoreDiscoveredUnsupportedFiles;
+            long archiveBytesBeforeSelection = archiveBytes;
             foreach (ArchiveInspectionEntry entry in archive.Entries
                          .OrderBy(item => zip ? item.RawName : portablePaths[item.Ordinal], StringComparer.OrdinalIgnoreCase)
                          .ThenBy(item => zip ? item.RawName : portablePaths[item.Ordinal], StringComparer.Ordinal)) {
@@ -449,27 +452,34 @@ public sealed partial class OfficeWorkflowRunner {
                 if (!isAssemblySource && !isPotentialHtmlDependency) continue;
                 if (entry.Kind != ArchiveEntryKind.File)
                     throw new InvalidDataException("An assembly archive entry is a link or other special member: " + path);
-                if (archive.Format == ArchiveFormat.RarLegacy && discovered && request.Options.IgnoreDiscoveredUnsupportedFiles &&
-                    entry.Diagnostic?.Code is "RAR_LEGACY_COMPRESSION" or "RAR_LEGACY_STORED_VERSION")
+                if (ignoreUnsupportedLegacy && entry.Diagnostic?.Code is RarLegacyArchive.CompressionDiagnostic or "RAR_LEGACY_STORED_VERSION")
                     continue;
                 if (entry.Length > request.Options.MaximumArchiveEntryBytes)
                     throw new InvalidDataException("An archive entry exceeds the configured uncompressed-size limit.");
                 if (entry.FolderCompressedBytes is long packedFolder) CheckRatio(entry.FolderExpandedBytes!.Value, packedFolder);
-                else if (!rar && entry.CompressedLength is long packedMember) CheckRatio(entry.Length, packedMember);
+                else if (!groupedRar && entry.CompressedLength is long packedMember) CheckRatio(entry.Length, packedMember);
                 archiveBytes = checked(archiveBytes + entry.Length);
                 if (archiveBytes > archiveLimit) {
                     throw new InvalidDataException("Expanded archive content exceeds the configured aggregate input limit.");
                 }
                 selection.Add((entry.Ordinal, path, zip ? entry.RawName : path, isAssemblySource ? kind : null, route));
             }
-            if (rar) {
-                foreach (var group in selection.GroupBy(item => archive.Entries[item.Ordinal].Rar5SolidGroupOrdinal ?? item.Ordinal)) {
+            if (groupedRar) {
+                foreach (var group in selection.GroupBy(item => archive.RarReadGroup(item.Ordinal))) {
                     ArchiveReadPlan plan = archive.PlanRead(group.Select(item => item.Ordinal).ToArray(), cancellationToken);
                     CheckRatio(plan.DecodedBytes, plan.CompressedPayloadBytes);
                 }
             }
-            using ArchiveReadBatch verified = archive.ReadMembersToTemporaryStorage(selection.Select(item => item.Ordinal).ToArray(),
-                archiveLimit, cancellationToken);
+            int[] selectedOrdinals = selection.Select(item => item.Ordinal).ToArray();
+            using ArchiveReadBatch verified = ignoreUnsupportedLegacy
+                ? archive.ReadDiscoveredLegacyRarMembersToTemporaryStorage(selectedOrdinals, archiveLimit, cancellationToken)
+                : archive.ReadMembersToTemporaryStorage(selectedOrdinals, archiveLimit, cancellationToken);
+            if (verified.Members.Count != selection.Count) {
+                archiveBytes = checked(archiveBytesBeforeSelection + verified.SelectedBytes);
+                if (verified.Members.Count == 0) return;
+                var verifiedOrdinals = new HashSet<int>(verified.Members.Select(member => member.Entry.Ordinal));
+                selection.RemoveAll(item => !verifiedOrdinals.Contains(item.Ordinal));
+            }
             for (int selectedIndex = 0; selectedIndex < selection.Count; selectedIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 var (_, path, displayName, kind, route) = selection[selectedIndex];

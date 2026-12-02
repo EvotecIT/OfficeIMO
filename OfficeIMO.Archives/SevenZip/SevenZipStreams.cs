@@ -16,9 +16,9 @@ internal sealed class SevenZipFolder {
     internal const int Deflate = 0x040108;
     internal const int Deflate64 = 0x040109;
     private const int Bcj2 = 0x0303011b;
-    private readonly SevenZipBcj2Folder? _bcj2;
-    private const long MaximumFolderBytes = 256L * 1024 * 1024;
+    internal const long MaximumFolderBytes = 256L * 1024 * 1024;
     private const string DeclaredFolderLength = "SevenZipBZip2DeclaredLength";
+    private readonly SevenZipBcj2Folder? _bcj2;
 
     internal SevenZipFolder(int method, byte[] properties, int? deltaDistance, SevenZipBranchFilter? branchFilter,
         long offset, long packedSize, uint? packedCrc, SevenZipAes? aes, long? aesLength) {

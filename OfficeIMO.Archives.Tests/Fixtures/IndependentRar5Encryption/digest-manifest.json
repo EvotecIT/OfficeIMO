@@ -1,0 +1,21 @@
+{
+  "archives": {
+    "clear-compressed": "cd68b57fbb7efd3d294aedf3698bac8f73dcbe91f1b6427eb47721f5c00700bb",
+    "clear-store": "886fdd1f2131d1c334bb307472116900483c915413c11670cb856c1104189ccb",
+    "data-blake-store": "41511175ee5d159de8b1943764f45c0657cc4d2fa796353cc43b8740a6643250",
+    "data-crc-compressed": "90d46cadbc935a63713561ca41eca514f7478e8437ecadfde92b8d8ca66196bb",
+    "data-crc-store": "37b423e5a1c80170d06e0771f271d1d150fd60472c2fd329d1cb41f5f225ceaa",
+    "data-utf8-password": "9bec59f55ad1db2bd1c0302cde09a13f5f57ec562e9621703fe81ef00bd5230a",
+    "headers-blake-compressed": "1b7253928da343d98348aa676eb7be3d0b7cdedd17a5f17c554ff7944d9f3d20",
+    "headers-blake-store": "aa41a1e1853a716c90c683eab3891153168731b47721c828978837a088d86d9e",
+    "headers-crc-store": "38a8583896da3447c7f38ece50360ad707bd8ae1d16e8965a8ee37201079927c",
+    "headers-utf8-password": "ab6737edd4b4cc38f75a6e96371942ad0653958f5bd10c9ef486f4bbe3e96c85"
+  },
+  "plain": {
+    "aligned.bin": "02fed2de4ae7fb8429cf38ee1ca13423f1eec8d184cca7a7797bf30d33a1ca62",
+    "block-edge.bin": "632e8b73ecd1df7e5369bac7d29183bb3c6f22451a8cd47c2f9ceb831cfd8ca9",
+    "compressed.bin": "c9a94c7499723b5f6972f3922bf88f015bb4eb1df98a30a39c0c2d7325c528d5",
+    "empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stored.bin": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4"
+  }
+}

@@ -51,4 +51,35 @@ public sealed partial class IWorkBoundaryTests {
         Assert.False(result.IsVisualFallback);
         Assert.DoesNotContain(result.Report.SourceReferenceIssues, issue => issue.FieldPath == "17");
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Keynote_reports_an_unsupported_layout_drawable_only_when_its_layout_is_selected(bool selected) {
+        const ulong unsupportedDrawableId = 14;
+        using var package = KeynoteWithBuildDeclarations(Message(ReferenceField(1, 10),
+                ReferenceField(17, selected ? 12ul : 13ul)),
+            SlideBackgroundStyle(10, FillColor(1, 0, 0)),
+            ArchiveRecord(12, 5, Message(ReferenceField(7, unsupportedDrawableId), ReferenceField(42, unsupportedDrawableId))),
+            ArchiveRecord(13, 5, Message()),
+            ArchiveRecord(unsupportedDrawableId, 7777, Message()));
+        using var strict = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult(
+            new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        Assert.Equal(selected, strict.IsVisualFallback);
+        if (!selected) {
+            strict.Report.RequireCompleteEditableReconstruction();
+            Assert.DoesNotContain(strict.Report.SourceUnits, unit => unit.Identity.RecordIdentifier == unsupportedDrawableId);
+            return;
+        }
+
+        package.Position = 0;
+        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult(
+            new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        Assert.True(partial.Report.IsPartialEditableReconstruction);
+        IWorkSourceUnit omitted = Assert.Single(partial.Report.SourceUnits,
+            unit => unit.Identity.RecordIdentifier == unsupportedDrawableId);
+        Assert.Equal(IWorkSourceUnitDisposition.Omitted, omitted.Disposition);
+        Assert.Contains(partial.Report.NativeDiagnostics, diagnostic =>
+            diagnostic.Code == "IWORK_KEYNOTE_LAYOUT_DRAWABLE_UNSUPPORTED" && diagnostic.RecordIdentifier == unsupportedDrawableId);
+    }
 }

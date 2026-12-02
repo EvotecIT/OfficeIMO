@@ -95,7 +95,8 @@ foreach (string warning in chunks.SelectMany(chunk => chunk.Warnings ?? Array.Em
 | RAR5 | `.rar` | Single-volume stored and [supported version-0 compressed members](../OfficeIMO.Archives/SUPPORT.md#rar5-reading), including solid groups. Required predecessors are verified even when only later documents are selected. Unsupported members produce diagnostics. |
 | Legacy RAR | `.rar` | Single-volume [stored members](../OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading). Unsupported members produce diagnostics. |
 | Microsoft Cabinet | `.cab` | Stored, MSZIP and LZX folders |
-| TAR | `.tar`, `.tgz`, `.tzst`, `.txz`, `.tlz` | Plain or compressed with gzip, Zstandard, xz or lzip, detected from content |
+| TAR | `.tar`, `.tgz`, `.tzst`, `.txz`, `.tlz`, `.tar.Z`, `.taz` | Plain or compressed with gzip, Zstandard, xz, lzip or Unix compress, detected from content |
+| Unix compress | `.Z` | One file or a TAR archive, classified from decoded content |
 | Single compressed file | `.gz`, `.zst`, `.xz`, `.lz` | gzip uses its stored name; the others are named after the input without the suffix |
 | Windows Installer | `.msi` | Only with `ReaderArchiveOptions.ReadInstallerPackages`; members are named by their installed path |
 

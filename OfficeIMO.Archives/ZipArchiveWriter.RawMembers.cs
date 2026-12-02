@@ -19,7 +19,7 @@ public sealed partial class ZipArchiveWriter {
     internal void CopyRawMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord entry, string oldName, string? newName,
         long upperBound, int? legacyCodePage, CancellationToken token) {
         ThrowIfUnavailable();
-        ZipMemberScheme scheme = ZipEncryption.Describe(entry, allowDeflate64: false);
+        ZipMemberScheme scheme = ZipEncryption.Describe(entry, allowReadOnlyMethods: false);
         long dataStart = ZipEncryption.ValidatePayload(source, entry, scheme, out long localEnd, upperBound);
         bool isDirectory = oldName.EndsWith("/", StringComparison.Ordinal) || oldName.EndsWith("\\", StringComparison.Ordinal);
         string path = newName ?? oldName;

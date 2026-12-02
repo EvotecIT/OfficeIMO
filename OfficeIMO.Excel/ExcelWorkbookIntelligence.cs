@@ -1,8 +1,6 @@
 using System.Data;
 using System.Globalization;
 using System.Text.RegularExpressions;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -70,7 +68,7 @@ namespace OfficeIMO.Excel {
     /// </summary>
     public sealed class ExcelWorkbookDoctorOptions {
         /// <summary>Gets or sets whether to check workbook package and worksheet structure.</summary>
-        /// <remarks>Use <see cref="ExcelDocument.ValidateDocument"/> for version-specific Open XML schema validation.</remarks>
+        /// <remarks>Use <see cref="ExcelDocument.ValidateDocument"/> for structural validation with version-aware markup compatibility.</remarks>
         public bool ValidateOpenXml { get; set; } = true;
         /// <summary>Gets or sets whether to check duplicate and broken defined names.</summary>
         public bool CheckDefinedNames { get; set; } = true;
@@ -300,9 +298,11 @@ namespace OfficeIMO.Excel {
             options ??= new ExcelWorkbookDoctorOptions();
             int repaired = 0;
             if (options.RepairDefinedNames) {
-                int before = WorkbookRoot.DefinedNames?.Elements<DefinedName>().Count() ?? 0;
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
+                int CountDefinedNames() => ExcelPartRef.Workbook(this).Root.Child(ns, "definedNames").Children(ns, "definedName").Count;
+                int before = CountDefinedNames();
                 RepairDefinedNames(save: true);
-                int after = WorkbookRoot.DefinedNames?.Elements<DefinedName>().Count() ?? 0;
+                int after = CountDefinedNames();
                 repaired += Math.Max(0, before - after);
             }
 
@@ -550,8 +550,9 @@ namespace OfficeIMO.Excel {
         private void AddTableDiagnostics(ICollection<ExcelWorkbookDiagnosticIssue> issues) {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var item in EnumerateWorksheetParts()) {
-                foreach (TableDefinitionPart tablePart in item.WorksheetPart.TableDefinitionParts) {
-                    string name = tablePart.Table?.Name?.Value ?? tablePart.Table?.DisplayName?.Value ?? string.Empty;
+                foreach (ExcelPartRef tablePart in item.WorksheetPart.PartsOfKind(ExcelPartKind.Table)) {
+                    OfficeXmlNode table = tablePart.Root;
+                    string name = table.Attribute("name") ?? table.Attribute("displayName") ?? string.Empty;
                     if (!string.IsNullOrWhiteSpace(name) && !names.Add(name)) {
                         issues.Add(new ExcelWorkbookDiagnosticIssue("Table", ExcelFindingSeverity.Error, $"Duplicate table name '{name}'.", item.SheetName, repairAction: "Rename one table before saving."));
                     }
@@ -576,21 +577,21 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private IEnumerable<(string SheetName, WorksheetPart WorksheetPart)> EnumerateWorksheetParts() {
-            WorkbookPart workbookPart = WorkbookPartRoot;
-            foreach (Sheet sheet in workbookPart.Workbook?.Sheets?.Elements<Sheet>() ?? Enumerable.Empty<Sheet>()) {
-                if (sheet.Id?.Value == null) continue;
-                if (workbookPart.GetPartById(sheet.Id.Value) is WorksheetPart worksheetPart) {
-                    yield return (sheet.Name?.Value ?? string.Empty, worksheetPart);
-                }
+        private IEnumerable<(string SheetName, ExcelPartRef WorksheetPart)> EnumerateWorksheetParts() {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            foreach (OfficeXmlNode sheet in workbook.Root.Child(ns, "sheets").Children(ns, "sheet")) {
+                string? id = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                if (id == null) continue;
+                ExcelPartRef part = workbook.GetRequiredPartById(id);
+                if (part.Kind == ExcelPartKind.Worksheet) yield return (sheet.Attribute("name") ?? string.Empty, part);
             }
         }
 
         private static void CompareSheetValues(ExcelSheet left, ExcelSheet right, ICollection<ExcelWorkbookDifference> differences, int maxDifferences) {
-            Worksheet? leftWorksheet = left.WorksheetPart.Worksheet;
-            Worksheet? rightWorksheet = right.WorksheetPart.Worksheet;
-            string leftRange = leftWorksheet?.SheetDimension?.Reference?.Value ?? string.Empty;
-            string rightRange = rightWorksheet?.SheetDimension?.Reference?.Value ?? string.Empty;
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            string leftRange = ExcelPartRef.Worksheet(left).Root.Child(ns, "dimension").Attribute("ref") ?? string.Empty;
+            string rightRange = ExcelPartRef.Worksheet(right).Root.Child(ns, "dimension").Attribute("ref") ?? string.Empty;
             if (!string.Equals(leftRange, rightRange, StringComparison.OrdinalIgnoreCase)) {
                 AddDifference(differences, maxDifferences, new ExcelWorkbookDifference("UsedRange", "Used ranges differ.", left.Name, leftValue: leftRange, rightValue: rightRange));
             }

@@ -103,5 +103,7 @@ public enum IWorkNumbersDrawableKind {
     /// <summary>A table.</summary>
     Table,
     /// <summary>A text shape.</summary>
-    TextBox
+    TextBox,
+    /// <summary>A linked column chart.</summary>
+    Chart
 }

@@ -1785,17 +1785,8 @@
       "synopsis": "Converts files through OfficeIMO's native routes and portable batch engine.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs",
-      "sourceLine": 35,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs#L35"
-    },
-    {
-      "name": "Convert-OfficeEmailStore",
-      "kind": "Cmdlet",
-      "synopsis": "Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable checkpoint.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Email/ConvertOfficeEmailStoreCommand.cs",
-      "sourceLine": 17,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/ConvertOfficeEmailStoreCommand.cs#L17"
+      "sourceLine": 31,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs#L31"
     },
     {
       "name": "ConvertFrom-OfficeCsv",
@@ -1938,8 +1929,8 @@
       "synopsis": "Extracts verified archive members to a new or empty directory.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs",
-      "sourceLine": 16,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs#L16"
+      "sourceLine": 18,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs#L18"
     },
     {
       "name": "Export-OfficeCsv",
@@ -2127,8 +2118,8 @@
       "synopsis": "Lists archive members or runs the available integrity checks on their payloads.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs",
-      "sourceLine": 19,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs#L19"
+      "sourceLine": 21,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs#L21"
     },
     {
       "name": "Get-OfficeConfluenceAttachment",
@@ -2174,15 +2165,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Security/GetOfficeDocumentProvenanceCommand.cs",
       "sourceLine": 27,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Security/GetOfficeDocumentProvenanceCommand.cs#L27"
-    },
-    {
-      "name": "Get-OfficeEmailMigrationPlan",
-      "kind": "Cmdlet",
-      "synopsis": "Plans an offline PST migration to a Thunderbird mailbox bundle without writing files.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Email/GetOfficeEmailMigrationPlanCommand.cs",
-      "sourceLine": 13,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/GetOfficeEmailMigrationPlanCommand.cs#L13"
     },
     {
       "name": "Get-OfficeEpubChapter",
@@ -5053,15 +5035,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Conversion/TestOfficeDocumentCommand.cs",
       "sourceLine": 23,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/TestOfficeDocumentCommand.cs#L23"
-    },
-    {
-      "name": "Test-OfficeEmailMigration",
-      "kind": "Cmdlet",
-      "synopsis": "Reopens a published mailbox bundle and verifies its contents against the migration manifest.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Email/TestOfficeEmailMigrationCommand.cs",
-      "sourceLine": 14,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/TestOfficeEmailMigrationCommand.cs#L14"
     },
     {
       "name": "Test-OfficeExcelTemplate",

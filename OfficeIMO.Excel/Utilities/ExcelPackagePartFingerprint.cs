@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using System.Security.Cryptography;
@@ -9,11 +8,6 @@ namespace OfficeIMO.Excel.Utilities;
 
 /// <summary>Fingerprints part content and relationship identities without materializing another XML string.</summary>
 internal static class ExcelPackagePartFingerprint {
-    internal static string Compute(OpenXmlPart part, bool includeContent = true, Action<XmlWriter>? writeContent = null,
-        Func<OpenXmlPart, bool>? includeChildPart = null) =>
-        Compute(ExcelPartRef.FromSdk(part), includeContent, writeContent,
-            includeChildPart == null ? null : child => includeChildPart((OpenXmlPart)child.SdkPart!));
-
     internal static string Compute(ExcelPartRef part, bool includeContent = true, Action<XmlWriter>? writeContent = null,
         Func<ExcelPartRef, bool>? includeChildPart = null) {
         const string sharedStrings = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings";

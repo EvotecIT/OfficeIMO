@@ -37,13 +37,9 @@ internal sealed class PdfWorkflowSettings {
     internal OfficePublicationPolicy ConflictPolicy => Overwrite ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail;
 
     internal string? Password() {
-        if (PasswordEnvironmentVariable is null) return null;
-        if (!IsPasswordEnvironmentVariableName(PasswordEnvironmentVariable))
-            throw new AgentUsageException("passwordEnvironmentVariable must be a simple environment-variable name.");
-        return Environment.GetEnvironmentVariable(PasswordEnvironmentVariable) is { Length: > 0 } secret
-            ? secret : throw new AgentUsageException("The selected password environment variable is missing or empty.");
+        try { return EnvironmentVariablePassword.Read(PasswordEnvironmentVariable, "passwordEnvironmentVariable"); }
+        catch (ArgumentException error) { throw new AgentUsageException(error.Message, error); }
     }
 
-    internal static bool IsPasswordEnvironmentVariableName(string name) => name.Length is >= 1 and <= 128 &&
-        name.All(character => char.IsAsciiLetterOrDigit(character) || character == '_');
+    internal static bool IsPasswordEnvironmentVariableName(string name) => EnvironmentVariablePassword.IsValidName(name);
 }

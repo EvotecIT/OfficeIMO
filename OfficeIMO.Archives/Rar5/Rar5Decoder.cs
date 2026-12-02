@@ -9,15 +9,18 @@ internal sealed class Rar5Decoder {
     private readonly Rar5DecodedOutput _output;
     private readonly ArchiveBlockBudget _budget;
     private readonly CancellationToken _token;
+    private readonly int _packedPaddingLimit;
     private int _cursor;
     private int _lastLength;
 
     internal Rar5Decoder(Func<byte[], int, int> readPacked, long packedLength, long size, int dictionarySize,
-        ArchiveBlockBudget budget, Action<byte[], int> write, CancellationToken token, SolidState? solidState = null) {
+        ArchiveBlockBudget budget, Action<byte[], int> write, CancellationToken token, SolidState? solidState = null,
+        bool blockAlignedCiphertext = false) {
         _reader = new Rar5PackedReader(readPacked, packedLength, token);
         _output = new Rar5DecodedOutput(size, budget, write, token);
         _budget = budget;
         _token = token;
+        _packedPaddingLimit = blockAlignedCiphertext ? Rar5CbcReadStream.BlockSize - 1 : 0;
         _state = solidState ?? new SolidState((int)Math.Min(dictionarySize, size));
         _cursor = _state.Cursor;
         _lastLength = _state.LastLength;
@@ -39,7 +42,7 @@ internal sealed class Rar5Decoder {
             DecodeBlock();
         } while (!_reader.IsFinal);
 
-        if (_reader.HasPackedBytes)
+        if (_reader.PackedBytesRemaining > _packedPaddingLimit)
             throw new InvalidDataException("The RAR5 compressed member has trailing bytes after its final block.");
         _output.Finish();
         _state.HasTables = hasTables;

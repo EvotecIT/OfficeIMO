@@ -32,7 +32,8 @@ internal sealed partial class Rar5Archive {
     }
 
     private sealed class FileExtras {
-        internal FileExtras(Rar5HeaderReader extras, FileFields fields, long blockOffset, int nameLimit, CancellationToken token) {
+        internal FileExtras(Rar5HeaderReader extras, FileFields fields, long blockOffset, int nameLimit, CancellationToken token,
+            bool allowEncryption = false, bool keyedChecksum = false) {
             bool sawTime = false;
             bool sawHash = false;
             Times = new Rar5FileTimes(fields.Time, null, null);
@@ -41,7 +42,11 @@ internal sealed partial class Rar5Archive {
                 var item = extras.Slice(extras.Size());
                 switch (item.Number()) {
                     case 1:
-                        throw new Rar5EncryptionNotSupportedException(blockOffset, fields.Name);
+                        EnsureUnique(Encryption != null);
+                        if (!allowEncryption)
+                            throw new Rar5EncryptionNotSupportedException(blockOffset, fields.Name, "The containing archive or record is outside the supported profile.");
+                        Encryption = Rar5EncryptionRecord.Read(item, archiveHeader: false, keyedChecksum, blockOffset, fields.Name);
+                        break;
                     case 2:
                         EnsureUnique(sawHash);
                         sawHash = true;
@@ -67,6 +72,7 @@ internal sealed partial class Rar5Archive {
             }
         }
 
+        internal Rar5EncryptionRecord? Encryption { get; }
         internal byte[]? Hash { get; }
         internal bool UnknownHash { get; }
         internal Rar5UnixOwner? Owner { get; }

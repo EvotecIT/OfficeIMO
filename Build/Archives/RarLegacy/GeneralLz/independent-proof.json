@@ -1,0 +1,235 @@
+{
+  "briefSha256": "e4be25443da436edaaec8019d6e7ce9d977c9c6dfa051129b6251742983d2161",
+  "cases": {
+    "retained-duplicate-terminal-00": {
+      "archive": "retained-duplicate-terminal-00.rar",
+      "archiveSha256": "43f1ffd7373edb03608902edb97289d953138d463377234ee24739ebed5d3d03",
+      "plaintext": "retained-duplicate-terminal-00.bin",
+      "plaintextSha256": "d8d4d7978aad964de69f9c65b7505e09bbf9758c0b05ea99f2187f2e1cc2a8cc",
+      "native": {
+        "rar723": {
+          "testExit": 0,
+          "readExit": 0,
+          "bytes": 24,
+          "sha256": "d8d4d7978aad964de69f9c65b7505e09bbf9758c0b05ea99f2187f2e1cc2a8cc"
+        },
+        "7-Zip": {
+          "testExit": 0,
+          "readExit": 0,
+          "bytes": 24,
+          "sha256": "d8d4d7978aad964de69f9c65b7505e09bbf9758c0b05ea99f2187f2e1cc2a8cc"
+        },
+        "libarchive": {
+          "statuses": {
+            "enable_rar": 0,
+            "open_memory": 0,
+            "first_header": 0,
+            "read_end": 0,
+            "archive_end": 1,
+            "close": 0,
+            "free": 0
+          },
+          "error": "",
+          "member": "PAYLOAD.BIN",
+          "output": {
+            "bytes": 24,
+            "sha256": "d8d4d7978aad964de69f9c65b7505e09bbf9758c0b05ea99f2187f2e1cc2a8cc",
+            "crc32": "2220a5cb"
+          },
+          "exact_source": true
+        }
+      },
+      "terminalSelector": "00",
+      "tableAlignmentPad": "11111",
+      "firstDistances": [
+        5,
+        3,
+        6,
+        3
+      ],
+      "priorDistanceIndex": 2,
+      "previousSlots": [
+        3,
+        6,
+        3,
+        5
+      ],
+      "competingDeduplicatedSlots": [
+        3,
+        6,
+        5
+      ],
+      "competingPlaintextSha256": "e415758f8a758fac19573ec773bf6df478666a53746c41fc4bd60db6684f1370",
+      "emptyAlphabets": [
+        "Distance",
+        "Low distance"
+      ],
+      "packedBytes": 336,
+      "terminalPaddingBits": 3
+    },
+    "retained-duplicate-terminal-01": {
+      "archive": "retained-duplicate-terminal-01.rar",
+      "archiveSha256": "7b604119a93d4b5ff0db40bb5ba307c593c1f4c9d2084f9654ac37654630f319",
+      "plaintext": "retained-duplicate-terminal-01.bin",
+      "plaintextSha256": "d8d4d7978aad964de69f9c65b7505e09bbf9758c0b05ea99f2187f2e1cc2a8cc",
+      "native": {
+        "rar723": {
+          "testExit": 0,
+          "readExit": 0,
+          "bytes": 24,
+          "sha256": "d8d4d7978aad964de69f9c65b7505e09bbf9758c0b05ea99f2187f2e1cc2a8cc"
+        },
+        "7-Zip": {
+          "testExit": 0,
+          "readExit": 0,
+          "bytes": 24,
+          "sha256": "d8d4d7978aad964de69f9c65b7505e09bbf9758c0b05ea99f2187f2e1cc2a8cc"
+        },
+        "libarchive": {
+          "statuses": {
+            "enable_rar": 0,
+            "open_memory": 0,
+            "first_header": 0,
+            "read_end": 0,
+            "archive_end": 1,
+            "close": 0,
+            "free": 0
+          },
+          "error": "",
+          "member": "PAYLOAD.BIN",
+          "output": {
+            "bytes": 24,
+            "sha256": "d8d4d7978aad964de69f9c65b7505e09bbf9758c0b05ea99f2187f2e1cc2a8cc",
+            "crc32": "2220a5cb"
+          },
+          "exact_source": true
+        }
+      },
+      "terminalSelector": "01",
+      "tableAlignmentPad": "11111",
+      "firstDistances": [
+        5,
+        3,
+        6,
+        3
+      ],
+      "priorDistanceIndex": 2,
+      "previousSlots": [
+        3,
+        6,
+        3,
+        5
+      ],
+      "competingDeduplicatedSlots": [
+        3,
+        6,
+        5
+      ],
+      "competingPlaintextSha256": "e415758f8a758fac19573ec773bf6df478666a53746c41fc4bd60db6684f1370",
+      "emptyAlphabets": [
+        "Distance",
+        "Low distance"
+      ],
+      "packedBytes": 336,
+      "terminalPaddingBits": 3
+    },
+    "all-secondary-empty": {
+      "archive": "all-secondary-empty.rar",
+      "archiveSha256": "2688955e0fe2613638474cf7d35ee8c7fee95576876a90820514146dc47852dc",
+      "plaintext": "all-secondary-empty.bin",
+      "plaintextSha256": "39d7088f20a386ef23f639ace8a87d40fad88c33875de33ef11b1d380f49c626",
+      "native": {
+        "rar723": {
+          "testExit": 0,
+          "readExit": 0,
+          "bytes": 17,
+          "sha256": "39d7088f20a386ef23f639ace8a87d40fad88c33875de33ef11b1d380f49c626"
+        },
+        "7-Zip": {
+          "testExit": 0,
+          "readExit": 0,
+          "bytes": 17,
+          "sha256": "39d7088f20a386ef23f639ace8a87d40fad88c33875de33ef11b1d380f49c626"
+        },
+        "libarchive": {
+          "statuses": {
+            "enable_rar": 0,
+            "open_memory": 0,
+            "first_header": 0,
+            "read_end": 0,
+            "archive_end": 1,
+            "close": 0,
+            "free": 0
+          },
+          "error": "",
+          "member": "PAYLOAD.BIN",
+          "output": {
+            "bytes": 17,
+            "sha256": "39d7088f20a386ef23f639ace8a87d40fad88c33875de33ef11b1d380f49c626",
+            "crc32": "92705f44"
+          },
+          "exact_source": true
+        }
+      },
+      "emptyAlphabets": [
+        "Distance",
+        "Low distance",
+        "Recent length"
+      ],
+      "checkedCommands": [
+        "literal",
+        "short match",
+        "previous match",
+        "end"
+      ],
+      "packedBytes": 171,
+      "terminalPaddingBits": 6
+    },
+    "empty-low-and-recent": {
+      "archive": "empty-low-and-recent.rar",
+      "archiveSha256": "6c00048d3d25a1d36fe365033dd296a3489c6f8fabc9df2d5a2a099dc2d1b69d",
+      "plaintext": "empty-low-and-recent.bin",
+      "plaintextSha256": "181b3b1b391207a54578f1c783876949242119ea637fbd015dcabc9f9e1c9d88",
+      "native": {
+        "rar723": {
+          "testExit": 0,
+          "readExit": 0,
+          "bytes": 16,
+          "sha256": "181b3b1b391207a54578f1c783876949242119ea637fbd015dcabc9f9e1c9d88"
+        },
+        "7-Zip": {
+          "testExit": 0,
+          "readExit": 0,
+          "bytes": 16,
+          "sha256": "181b3b1b391207a54578f1c783876949242119ea637fbd015dcabc9f9e1c9d88"
+        },
+        "libarchive": {
+          "statuses": {
+            "enable_rar": 0,
+            "open_memory": 0,
+            "first_header": 0,
+            "read_end": 0,
+            "archive_end": 1,
+            "close": 0,
+            "free": 0
+          },
+          "error": "",
+          "member": "PAYLOAD.BIN",
+          "output": {
+            "bytes": 16,
+            "sha256": "181b3b1b391207a54578f1c783876949242119ea637fbd015dcabc9f9e1c9d88",
+            "crc32": "18ee598d"
+          },
+          "exact_source": true
+        }
+      },
+      "emptyAlphabets": [
+        "Low distance",
+        "Recent length"
+      ],
+      "normalDistance": 4,
+      "packedBytes": 170,
+      "terminalPaddingBits": 3
+    }
+  }
+}
