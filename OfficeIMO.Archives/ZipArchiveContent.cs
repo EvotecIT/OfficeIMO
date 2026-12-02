@@ -8,9 +8,9 @@ internal static partial class ZipArchiveContent {
 
     internal static void Read(Stream source, ArchiveLimits limits,
         Action<string, Stream, OfficeArchiveSafety.ZipCentralDirectoryRecord> consume, CancellationToken token,
-        Action<string, OfficeArchiveSafety.ZipCentralDirectoryRecord>? directory = null) {
+        Action<string, OfficeArchiveSafety.ZipCentralDirectoryRecord>? directory = null, IReadOnlyList<long>? volumeStarts = null) {
         long work = 0;
-        foreach (var (record, path) in SelectFiles(source, limits, ref work, token, directory)) {
+        foreach (var (record, path) in SelectFiles(source, limits, ref work, token, directory, volumeStarts)) {
             token.ThrowIfCancellationRequested();
             Charge(record, limits, ref work);
             using var payload = OpenMember(source, record, limits, path, ref work, token);
@@ -27,9 +27,10 @@ internal static partial class ZipArchiveContent {
         }
     }
 
-    internal static void ReadInMemory(Stream source, ArchiveLimits limits, Action<string, byte[]> consume, CancellationToken token) {
+    internal static void ReadInMemory(Stream source, ArchiveLimits limits, Action<string, byte[]> consume, CancellationToken token,
+        IReadOnlyList<long>? volumeStarts = null) {
         long work = 0;
-        foreach (var (record, path) in SelectFiles(source, limits, ref work, token)) {
+        foreach (var (record, path) in SelectFiles(source, limits, ref work, token, volumeStarts: volumeStarts)) {
             token.ThrowIfCancellationRequested();
             ArchiveLimits.Check(record.UncompressedSize, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveReadOptions.MaxEntryBytes));
             Charge(record, limits, ref work);
@@ -39,10 +40,10 @@ internal static partial class ZipArchiveContent {
 
     private static List<(OfficeArchiveSafety.ZipCentralDirectoryRecord Record, string Path)> SelectFiles(Stream source,
         ArchiveLimits limits, ref long work, CancellationToken token,
-        Action<string, OfficeArchiveSafety.ZipCentralDirectoryRecord>? directory = null) {
+        Action<string, OfficeArchiveSafety.ZipCentralDirectoryRecord>? directory = null, IReadOnlyList<long>? volumeStarts = null) {
         // Scan metadata before opening payloads. Raw compressed windows avoid runtime-specific decoded-size clamps;
         // WriteStream proves decoded EOF and the declared length, and CRC binds the emitted bytes to the record.
-        var records = ReadDirectory(source, limits, token);
+        var records = ReadDirectory(source, limits, token, volumeStarts);
         foreach (OfficeArchiveSafety.ZipCentralDirectoryRecord record in records) {
             ZipMemberScheme scheme = ZipEncryption.Describe(record, allowDeflate64: true);
             token.ThrowIfCancellationRequested();
@@ -76,15 +77,21 @@ internal static partial class ZipArchiveContent {
         return selected;
     }
 
-    internal static List<OfficeArchiveSafety.ZipCentralDirectoryRecord> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token) {
-        return ReadDirectory(source, limits, token, out _);
+    internal static List<OfficeArchiveSafety.ZipCentralDirectoryRecord> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token,
+        IReadOnlyList<long>? volumeStarts = null) {
+        return ReadDirectory(source, limits, token, out _, volumeStarts: volumeStarts);
     }
 
     internal static List<OfficeArchiveSafety.ZipCentralDirectoryRecord> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token,
-        out OfficeArchiveSafety.ZipCentralDirectoryScanResult scan, long maximumMetadataBytes = long.MaxValue) {
+        out OfficeArchiveSafety.ZipCentralDirectoryScanResult scan, long maximumMetadataBytes = long.MaxValue,
+        IReadOnlyList<long>? volumeStarts = null) {
         var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
         source.Position = 0;
-        scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(source, source.Length, limits.Entries, records, token, maximumMetadataBytes);
+        if (volumeStarts == null && limits.ZipPrefix > 0) volumeStarts = ZipVolumeSnapshots.SingleVolume;
+        scan = volumeStarts == null
+            ? OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(source, source.Length, limits.Entries, records, token, maximumMetadataBytes)
+            : OfficeArchiveSafety.ScanZipVolumeDirectory(source, volumeStarts, limits.ZipPrefix, limits.Entries, records, token,
+                Math.Min(maximumMetadataBytes, limits.Metadata));
         if (scan.LimitExceeded) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
         if (!scan.IsValid) throw new InvalidDataException(scan.Error ?? "The ZIP central directory is malformed.");
         limits.Operation.AdmitEntries(records.Count);

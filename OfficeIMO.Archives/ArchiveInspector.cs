@@ -92,7 +92,7 @@ public static partial class ArchiveInspector {
             ArchiveLimits.Check(length, limits.Input, nameof(requested.MaxInputBytes));
             limits.Operation.AdmitInput(length);
             source.Position = 0;
-            ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix);
+            ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix);
             source.Position = 0;
             if (ArchiveInspection.UsesStreamInventory(format)) {
                 Stream snapshot = length > MaximumInMemorySnapshotBytes
@@ -148,7 +148,7 @@ public static partial class ArchiveInspector {
         var limits = new ArchiveLimits(new ArchiveExtractionOptions {
             OperationBudget = requested.OperationBudget, ZipLegacyCodePage = requested.ZipLegacyCodePage, ZipPassword = requested.ZipPassword,
             SevenZipPassword = requested.SevenZipPassword,
-            MaxSevenZipPrefixBytes = requested.MaxSevenZipPrefixBytes,
+            MaxSevenZipPrefixBytes = requested.MaxSevenZipPrefixBytes, MaxZipPrefixBytes = requested.MaxZipPrefixBytes,
             MaxInputBytes = requested.MaxInputBytes, MaxEntryCount = requested.MaxEntryCount, MaxWindowBytes = requested.MaxWindowBytes,
             MaxCabinetCount = requested.MaxCabinetCount, MaxEntryBytes = requested.MaxEntryBytes,
             MaxExpandedBytes = requested.MaxExpandedBytes, MaxDecompressionWorkBytes = requested.MaxDecompressionWorkBytes,
@@ -197,7 +197,7 @@ public static partial class ArchiveInspector {
             }
             token.ThrowIfCancellationRequested();
             snapshot.Position = 0;
-            ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.SevenZipPrefix);
+            ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.SevenZipPrefix, limits.ZipPrefix);
             if (ArchiveInspection.UsesStreamInventory(format)) {
                 var inspection = new ArchiveInspection(snapshot, limits, directoryRecords, token, format);
                 snapshot = null;

@@ -653,7 +653,7 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Read TAR sparse members (GNU 0.0, 0.1 and 1.0).
 - [ ] Read ISO 9660 images with Joliet and Rock Ridge names, links and permissions, then write deterministic images.
 - [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods through the shared codecs.
-- [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify producer-generated split and multi-disk ZIP sets and prepended self-extracting stubs.
+- [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify prefixed ZIP64, additional split ZIP64 tail layouts and other descriptor forms that cross a ZIP disk seam.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
 - [ ] Add LZMA, solid folders and encoded headers to the 7z writer. Qualify optional AES-256 separately from deterministic unencrypted output.
 - [ ] Read legacy LZMA-alone and Unix compress streams and multi-cabinet CAB sets.

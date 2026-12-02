@@ -1,0 +1,271 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+
+namespace OfficeIMO.Archives.Tests;
+
+public sealed class ZipVolumePrefixTests {
+    private const string LargeSha256 = "4d4e56fe734681b891946a26bdee85d738ba2c2ac8c48d9ec4c6d7e149329aa1";
+    private const string LateSha256 = "25534ec8163182716fd13aa5d729ec9caa21f6a9aff3e79b7adbde89f6d52a51";
+    private const int PrefixBytes = 193;
+
+    [Fact]
+    public void ReadsAClassicSplitPayloadAcrossFiveDisksAndExtractsTheLaterDiskMember() {
+        string[] paths = FiveTrueParts("native-classic", "classic");
+        long length = paths.Sum(path => new FileInfo(path).Length);
+
+        using var inspection = ArchiveInspector.OpenZipVolumes(paths, new ArchiveInspectionOptions { MaxInputBytes = length });
+        Assert.Equal(ArchiveFormat.Zip, inspection.Format);
+        Assert.Equal(paths.Length, inspection.VolumeCount);
+        Assert.Equal(length, inspection.InputLength);
+        Assert.Equal(new[] { "large.bin", "late.bin" }, inspection.Entries.Select(member => member.RawName));
+        Assert.Equal(new[] { 327680L, 6642L }, inspection.Entries.Select(member => member.Length));
+        int[] selected = { 1, 0 };
+        ArchiveReadPlan plan = inspection.PlanRead(selected);
+        Assert.Equal(334322L, plan.SelectedBytes);
+        Assert.Equal(selected, plan.Entries.Select(member => member.Ordinal));
+        using (ArchiveReadBatch staged = inspection.ReadMembersToTemporaryStorage(selected, plan.SelectedBytes)) {
+            Assert.Equal(selected, staged.Members.Select(member => member.Entry.Ordinal));
+            AssertPayload(staged.Members[0].Content, 6642, LateSha256);
+            AssertPayload(staged.Members[1].Content, 327680, LargeSha256);
+        }
+        Assert.All(inspection.Verify(selected).Members, AssertVerified);
+
+        using var output = new ArchiveFixtures();
+        var options = new ArchiveExtractionOptions { MaxInputBytes = length, IncludeFile = path => path == "late.bin" };
+        ArchiveExtractionResult extraction = ArchiveExtractor.ExtractZipVolumes(paths, output.Destination, options);
+        Assert.Equal(length, extraction.ResourceUsage.InputBytes);
+        Assert.Equal("late.bin", Assert.Single(extraction.Files).RelativePath);
+        Assert.False(File.Exists(Path.Combine(output.Destination, "large.bin")));
+        using var extracted = File.OpenRead(Path.Combine(output.Destination, "late.bin"));
+        AssertPayload(extracted, 6642, LateSha256);
+    }
+
+    [Theory]
+    [InlineData("native-stream", "stream", "-")]
+    [InlineData("descriptor-cross", "paused", "large.bin")]
+    public void ResolvesStreamedZip64AndSignedDescriptorSeams(string profile, string file, string memberName) {
+        using var inspection = ArchiveInspector.OpenZipVolumes(FiveTrueParts(profile, file));
+        Assert.Equal(5, inspection.VolumeCount);
+        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+        Assert.Equal(memberName, member.RawName);
+        Assert.Equal(327680, member.Length);
+        AssertVerified(Assert.Single(inspection.Verify().Members));
+        using var decoded = inspection.OpenRead(member.Ordinal);
+        AssertPayload(decoded, 327680, LargeSha256);
+    }
+
+    [Fact]
+    public void CountsCompleteCentralRecordsOnBothDisksAndRejectsAnInteriorRecordSeam() {
+        using var inspection = ArchiveInspector.OpenZipVolumes(CentralParts("native-central"));
+        Assert.Equal(3, inspection.VolumeCount);
+        Assert.Equal(400, inspection.Entries.Count);
+        Assert.Equal(Enumerable.Range(0, 400).Select(index => FormattableString.Invariant($"entry-{index:0000}-") + new string('L', 165)),
+            inspection.Entries.Select(member => member.RawName));
+        int[] selected = { 399, 0 };
+        Assert.All(inspection.Verify(selected).Members, AssertVerified);
+
+        Assert.Throws<InvalidDataException>(() =>
+            ArchiveInspector.OpenZipVolumes(CentralParts("central-record-cross-control")));
+    }
+
+    [Fact]
+    public void AOneDiskArchiveCanStartWithTheSplitMarker() {
+        using var inspection = ArchiveInspector.OpenZipVolumes(new[] { Fixture("native-classic", "small.zip") });
+        Assert.Equal(1, inspection.VolumeCount);
+        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+        Assert.Equal("late.bin", member.RawName);
+        using var decoded = inspection.OpenRead(member.Ordinal);
+        AssertPayload(decoded, 6642, LateSha256);
+    }
+
+    [Fact]
+    public void ByteSlicesUseLogicalOffsetsWithDistinctInspectAndReadPositionContracts() {
+        string[] paths = ByteParts();
+        var streams = paths.Select(path => new MemoryStream(new byte[] { 0xff }.Concat(File.ReadAllBytes(path)).ToArray())).ToArray();
+        try {
+            foreach (MemoryStream stream in streams) stream.Position = 1;
+            var readOptions = new ArchiveReadOptions { IncludeFile = path => path == "large.bin" };
+            ArchiveEntryData member = Assert.Single(ArchiveReader.ReadZipVolumes(streams, readOptions));
+            Assert.Equal("large.bin", member.RelativePath);
+            using var decoded = new MemoryStream(member.Data, writable: false);
+            AssertPayload(decoded, 327680, LargeSha256);
+            Assert.All(streams, stream => {
+                Assert.True(stream.CanRead);
+                Assert.Equal(stream.Length, stream.Position);
+            });
+        } finally {
+            foreach (MemoryStream stream in streams) stream.Dispose();
+        }
+
+        var parts = paths.Select(path => new MemoryStream(File.ReadAllBytes(path)) { Position = 3 }).ToArray();
+        try {
+            using var inspection = ArchiveInspector.OpenZipVolumes(parts);
+            Assert.Equal(5, inspection.VolumeCount);
+            Assert.Equal(new[] { "large.bin", "late.bin" }, inspection.Entries.Select(member => member.RawName));
+            using var copied = new MemoryStream();
+            inspection.CopyTo(inspection.Entries[0].Ordinal, copied);
+            copied.Position = 0;
+            AssertPayload(copied, 327680, LargeSha256);
+            Assert.All(parts, part => Assert.Equal(3, part.Position));
+        } finally {
+            foreach (MemoryStream part in parts) part.Dispose();
+        }
+    }
+
+    [Fact]
+    public void ReorderedByteSlicesWithValidInventoryDoNotPublishPartialOutput() {
+        string[] paths = ByteParts();
+        (paths[1], paths[2]) = (paths[2], paths[1]);
+        using var inspection = ArchiveInspector.OpenZipVolumes(paths);
+        int first = Assert.Single(inspection.Entries, x => x.RawName == "large.bin").Ordinal;
+        int last = Assert.Single(inspection.Entries, x => x.RawName == "late.bin").Ordinal;
+        ArchiveVerificationResult proof = inspection.Verify(new[] { last, first });
+        AssertVerified(proof.Members[0]);
+        Assert.Equal(ArchiveVerificationStatus.Invalid, proof.Members[1].Status);
+
+        using var output = new ArchiveFixtures();
+        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.ExtractZipVolumes(paths, output.Destination));
+        Assert.False(Directory.Exists(output.Destination));
+        Assert.Empty(Directory.GetDirectories(output.Root, ".officeimo-archive-*"));
+    }
+
+    [Fact]
+    public void RejectsAMissingTrueSplitDiskAndEnforcesTheAggregateInputLimit() {
+        string[] paths = FiveTrueParts("native-classic", "classic");
+        string[] missing = { paths[0], paths[2], paths[3], paths[4] };
+        Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenZipVolumes(missing));
+
+        using var output = new ArchiveFixtures();
+        long length = paths.Sum(path => new FileInfo(path).Length);
+        var options = new ArchiveExtractionOptions { MaxInputBytes = length - 1 };
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(
+            () => ArchiveExtractor.ExtractZipVolumes(paths, output.Destination, options));
+        Assert.Equal(nameof(ArchiveExtractionOptions.MaxInputBytes), error.LimitName);
+        Assert.False(Directory.Exists(output.Destination));
+    }
+
+    [Theory]
+    [InlineData("decoy-prefix.zip")]
+    [InlineData("decoy-prefix-adjusted.zip")]
+    public void ReadsAnInertPrefixAtTheExactOptInBoundWithEitherOffsetConvention(string file) {
+        string path = Fixture("prefix", file);
+        Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(path));
+        Assert.Throws<InvalidDataException>(() =>
+            ArchiveInspector.Open(path, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
+        using var inspection = ArchiveInspector.Open(path, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes });
+        Assert.Equal(ArchiveFormat.Zip, inspection.Format);
+        Assert.Equal(1, inspection.VolumeCount);
+        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+        Assert.Equal("late.bin", member.RawName);
+        using var copied = inspection.OpenRead(member.Ordinal);
+        AssertPayload(copied, 6642, LateSha256);
+
+        using var output = new ArchiveFixtures();
+        var options = new ArchiveExtractionOptions { MaxZipPrefixBytes = PrefixBytes };
+        ArchiveExtractionResult extraction = ArchiveExtractor.Extract(path, output.Destination, options);
+        Assert.Equal("late.bin", Assert.Single(extraction.Files).RelativePath);
+        using var extracted = File.OpenRead(Path.Combine(output.Destination, "late.bin"));
+        AssertPayload(extracted, 6642, LateSha256);
+    }
+
+    [Theory]
+    [InlineData("decoy-prefix.zip")]
+    [InlineData("decoy-prefix-adjusted.zip")]
+    public void TreatsALocatorShapedCentralCommentAsClassicDirectoryMetadata(string file) {
+        byte[] original = File.ReadAllBytes(Fixture("prefix", file));
+        const int commentLength = 20;
+        const int endRecordLength = 22;
+        int originalEnd = original.Length - endRecordLength;
+        int directorySize = (int)BinaryPrimitives.ReadUInt32LittleEndian(original.AsSpan(originalEnd + 12));
+        int central = originalEnd - directorySize;
+        int end = originalEnd + commentLength;
+        byte[] withComment = new byte[original.Length + commentLength];
+        original.AsSpan(0, originalEnd).CopyTo(withComment);
+        original.AsSpan(originalEnd).CopyTo(withComment.AsSpan(end));
+        BinaryPrimitives.WriteUInt16LittleEndian(withComment.AsSpan(central + 32), commentLength);
+        BinaryPrimitives.WriteUInt32LittleEndian(withComment.AsSpan(originalEnd), 0x07064b50U);
+        BinaryPrimitives.WriteUInt32LittleEndian(withComment.AsSpan(end + 12), (uint)(directorySize + commentLength));
+
+        using var source = new MemoryStream(withComment, writable: false);
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes });
+        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+        Assert.Equal("late.bin", member.RawName);
+        using var decoded = inspection.OpenRead(member.Ordinal);
+        AssertPayload(decoded, 6642, LateSha256);
+    }
+
+    [Fact]
+    public void AZipPrefixCanContainAnInertRarMarker() {
+        byte[] bytes = File.ReadAllBytes(Fixture("prefix", "decoy-prefix.zip"));
+        byte[] marker = { (byte)'R', (byte)'a', (byte)'r', (byte)'!', 0x1a, 0x07, 0 };
+        marker.CopyTo(bytes, 80);
+
+        using var source = new MemoryStream(bytes, writable: false);
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes });
+        Assert.Equal(ArchiveFormat.Zip, inspection.Format);
+        AssertVerified(Assert.Single(inspection.Verify().Members));
+
+        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadZip(bytes, new ArchiveReadOptions { MaxZipPrefixBytes = PrefixBytes }));
+        Assert.Equal("late.bin", member.RelativePath);
+        using var decoded = new MemoryStream(member.Data, writable: false);
+        AssertPayload(decoded, 6642, LateSha256);
+    }
+
+    [Fact]
+    public void ReadsAnEmptyClassicZipAfterAnInertPrefixEndingInAMalformedLocator() {
+        byte[] sourcePrefix = File.ReadAllBytes(Fixture("prefix", "decoy-prefix.zip"));
+        const int end = PrefixBytes + 20;
+        var empty = new byte[end + 22];
+        sourcePrefix.AsSpan(0, PrefixBytes).CopyTo(empty);
+        BinaryPrimitives.WriteUInt32LittleEndian(empty.AsSpan(PrefixBytes), 0x07064b50U);
+        BinaryPrimitives.WriteUInt32LittleEndian(empty.AsSpan(end), 0x06054b50U);
+
+        using var source = new MemoryStream(empty, writable: false);
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxZipPrefixBytes = end });
+        Assert.Equal(ArchiveFormat.Zip, inspection.Format);
+        Assert.Empty(inspection.Entries);
+    }
+
+    [Theory]
+    [InlineData("invalid-decoy-in-comment.zip")]
+    [InlineData("maximum-comment.zip")]
+    public void FindsTheUniqueValidEndingWithAFalseCandidateOrMaximumComment(string file) {
+        using var inspection = ArchiveInspector.Open(Fixture("prefix", file), new ArchiveInspectionOptions { MaxZipPrefixBytes = 4096 });
+        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+        Assert.Equal("late.bin", member.RawName);
+        using var decoded = inspection.OpenRead(member.Ordinal);
+        AssertPayload(decoded, 6642, LateSha256);
+    }
+
+    [Theory]
+    [InlineData("ambiguous-decoy-in-comment.zip")]
+    [InlineData("decoy-prefix-mixed.zip")]
+    public void RejectsAmbiguousEndingsAndMixedPrefixOffsets(string file) {
+        string path = Fixture("prefix", file);
+        var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = 4096 };
+        Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(path, options));
+    }
+
+    private static string[] FiveTrueParts(string profile, string name) =>
+        new[] { ".z01", ".z02", ".z03", ".z04", ".zip" }.Select(suffix => Fixture(profile, name + suffix)).ToArray();
+
+    private static string[] CentralParts(string profile) =>
+        new[] { "central.z01", "central.z02", "central.zip" }.Select(name => Fixture(profile, name)).ToArray();
+
+    private static string[] ByteParts() =>
+        new[] { ".001", ".002", ".003", ".004", ".005" }.Select(suffix => Fixture("native-byte", "bytes.zip" + suffix)).ToArray();
+
+    private static string Fixture(string profile, string name) =>
+        Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentZipVolumePrefix", profile, name);
+
+    private static void AssertVerified(ArchiveMemberVerification member) {
+        Assert.Equal(ArchiveVerificationStatus.Verified, member.Status);
+        Assert.Equal(ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum, member.IntegrityChecks);
+    }
+
+    private static void AssertPayload(Stream content, long size, string expectedHash) {
+        Assert.Equal(size, content.Length);
+        using SHA256 sha = SHA256.Create();
+        Assert.Equal(expectedHash, BitConverter.ToString(sha.ComputeHash(content)).Replace("-", string.Empty).ToLowerInvariant());
+    }
+}

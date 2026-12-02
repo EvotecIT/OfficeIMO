@@ -14,7 +14,7 @@ internal static partial class OfficeArchiveSafety {
     // The strict profile uses declared ZIP64 sizing and leaves no gap after the descriptor.
     // Existing compatibility readers can accept a wider descriptor that agrees with the central values.
     private static int ValidateZipDataDescriptor(Stream source, long offset, long bound, uint checksum, long compressed, long expanded,
-        bool zip64, bool exactWidth, bool strictLayout) {
+        bool zip64, bool exactWidth, bool strictLayout, bool volumeDescriptor = false) {
         if (offset > bound - 12) throw new InvalidDataException("ZIP data descriptor is missing or truncated.");
         var bytes = new byte[(int)Math.Min(24, bound - offset)];
         ReadExactlyAt(source, offset, bytes, bytes.Length);
@@ -28,6 +28,13 @@ internal static partial class OfficeArchiveSafety {
             return !zip64 && Matches(start, wide: true) ? start + 20 : 0;
         }
         bool signature = ReadZipUInt32(bytes, 0) == 0x08074b50U;
+        if (volumeDescriptor) {
+            bool unsigned = Matches(0, zip64);
+            bool signed = signature && Matches(4, zip64);
+            if (unsigned == signed)
+                throw new InvalidDataException("ZIP data descriptor is ambiguous or disagrees with its central record.");
+            return (zip64 ? 20 : 12) + (signed ? 4 : 0);
+        }
         if (strictLayout) {
             int width = zip64 ? 20 : 12;
             long extent = bound - offset;

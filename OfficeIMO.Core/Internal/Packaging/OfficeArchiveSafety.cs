@@ -348,14 +348,9 @@ internal static partial class OfficeArchiveSafety {
                     if (records != null) {
                         var name = new byte[ReadZipUInt16(header, 28)];
                         ReadExactlyAt(source, originalPosition + cursor + 46, name, name.Length);
-                        records.Add(new ZipCentralDirectoryRecord(ReadZipUInt16(header, 8),
-                            ReadZipUInt16(header, 10), ReadZipUInt32(header, 16),
-                            (long)coordinates.Compressed, (long)coordinates.Expanded, name,
-                            checked(originalPosition + (long)coordinates.Offset), checked(originalPosition + (long)centralDirectoryOffset), coordinates.Zip64, ReadZipUInt16(header, 12), ReadZipUInt16(header, 14),
-                            // Only WinZip AES members (method 99) need their extra field after this scan; others release it.
-                            ReadZipUInt16(header, 10) == 99 ? extra : null,
-                            ReadZipUInt16(header, 4), ReadZipUInt32(header, 38), originalPosition + cursor, (int)recordLength,
-                            ReadZipUInt32(header, 20) == uint.MaxValue || ReadZipUInt32(header, 24) == uint.MaxValue));
+                        records.Add(CreateZipCentralRecord(header, coordinates, name, extra,
+                            checked(originalPosition + (long)coordinates.Offset), checked(originalPosition + (long)centralDirectoryOffset),
+                            originalPosition + cursor, (int)recordLength));
                     }
                     cursor += recordLength;
                 } else if (signature == CentralDirectoryDigitalSignature) {

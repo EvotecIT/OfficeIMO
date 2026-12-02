@@ -9,6 +9,7 @@
   <ItemGroup>
     <None Update="Fixtures/IndependentZip/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentZipDeflate64/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/IndependentZipVolumePrefix/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentSevenZip/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentSevenZipAes/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentSevenZipBranchFilters/*" CopyToOutputDirectory="PreserveNewest" />

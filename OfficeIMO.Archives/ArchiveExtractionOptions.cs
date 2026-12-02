@@ -14,6 +14,8 @@ public sealed class ArchiveExtractionOptions {
     public string? SevenZipPassword { get; set; }
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
     public int MaxSevenZipPrefixBytes { get; set; }
+    /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>
+    public int MaxZipPrefixBytes { get; set; }
 
     /// <summary>Allowed formats detected from package bytes. Null permits every supported format.
     /// A compression wrapper is refused before decoding when neither its single-file nor its TAR format is allowed.

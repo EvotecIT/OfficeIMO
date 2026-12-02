@@ -16,6 +16,8 @@ public sealed class ArchiveReadOptions {
     public string? SevenZipPassword { get; set; }
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
     public int MaxSevenZipPrefixBytes { get; set; }
+    /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>
+    public int MaxZipPrefixBytes { get; set; }
 
     /// <summary>Maximum compressed input bytes, including unselected members. Defaults to 64 MiB. Nonseekable input is snapshotted first, within this limit; depending on the reader the snapshot stays in memory, bounded by Int32.MaxValue, or moves to a temporary file beyond 8 MiB.</summary>
     public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
@@ -59,7 +61,8 @@ public sealed class ArchiveReadOptions {
 
     internal ArchiveLimits Limits() => new(new ArchiveExtractionOptions {
         OperationBudget = OperationBudget, ZipLegacyCodePage = ZipLegacyCodePage, ZipPassword = ZipPassword, SevenZipPassword = SevenZipPassword,
-        MaxSevenZipPrefixBytes = MaxSevenZipPrefixBytes, MaxWindowBytes = MaxWindowBytes, MaxInputBytes = MaxInputBytes, MaxEntryCount = MaxEntryCount, MaxEntryBytes = MaxEntryBytes,
+        MaxSevenZipPrefixBytes = MaxSevenZipPrefixBytes, MaxZipPrefixBytes = MaxZipPrefixBytes, MaxWindowBytes = MaxWindowBytes,
+        MaxInputBytes = MaxInputBytes, MaxEntryCount = MaxEntryCount, MaxEntryBytes = MaxEntryBytes,
         MaxExpandedBytes = MaxExpandedBytes, MaxDecompressionWorkBytes = MaxDecompressionWorkBytes, MaxPathDepth = MaxPathDepth, MaxPathLength = MaxPathLength,
         IncludeFile = IncludeFile
     });

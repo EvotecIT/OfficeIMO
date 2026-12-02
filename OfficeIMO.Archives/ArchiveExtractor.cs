@@ -1,6 +1,7 @@
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.Cabinet;
 
 namespace OfficeIMO.Archives;
@@ -44,10 +45,10 @@ public static partial class ArchiveExtractor {
 
     private static ArchiveExtractionResult Extract(Stream source, (string Destination, string Parent) output,
         ArchiveLimits limits, string? sourceName, CancellationToken cancellationToken, bool inputAdmitted = false,
-        ArchiveFormat? formatHint = null) {
+        ArchiveFormat? formatHint = null, IReadOnlyList<long>? zipVolumeStarts = null) {
         ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
         var work = new ArchiveBlockBudget(limits);
-        ArchiveFormat format = formatHint ?? Detect(source, cancellationToken, work, limits.SevenZipPrefix);
+        ArchiveFormat format = formatHint ?? Detect(source, cancellationToken, work, limits.SevenZipPrefix, limits.ZipPrefix);
         StreamCodec codec = StreamCodecs.Of(format);
         if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)
             && (codec == StreamCodec.None || !limits.AllowedFormats.Contains(StreamCodecs.TarFormat(codec))))
@@ -69,7 +70,7 @@ public static partial class ArchiveExtractor {
                 case ArchiveFormat.Rar5: total = StageRar5(Rar5Archive.Open(source, limits, cancellationToken), staging, limits, files, cancellationToken); break;
                 case ArchiveFormat.RarLegacy: total = StageRarLegacy(RarLegacyArchive.Open(new[] { source }, limits, cancellationToken),
                     staging, limits, files, cancellationToken); break;
-                case ArchiveFormat.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken, zipVolumeStarts); break;
                 case ArchiveFormat.Ar:
                 case ArchiveFormat.Cpio: ExtractPackage(source, format, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.Tar: ExtractTar(source, staging, limits, files, ref total, cancellationToken); break;
@@ -136,7 +137,8 @@ public static partial class ArchiveExtractor {
     internal static ArchiveFormat Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work = null) =>
         Detect(source, token, work, sevenZipPrefix: 0);
 
-    internal static ArchiveFormat Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work, int sevenZipPrefix) {
+    internal static ArchiveFormat Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work, int sevenZipPrefix,
+        int zipPrefix = 0) {
         long originalPosition = source.Position;
         try {
             source.Position = 0;
@@ -161,6 +163,7 @@ public static partial class ArchiveExtractor {
                 if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
             }
             if (sevenZipPrefix > 0 && SevenZipEnvelope.TryFind(source, sevenZipPrefix, token, out _)) return ArchiveFormat.SevenZip;
+            if (zipPrefix > 0 && OfficeArchiveSafety.HasTerminalZipEndRecord(source, token)) return ArchiveFormat.Zip;
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormat.Rar5;
             if (cpio) return ArchiveFormat.Cpio;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormat.Tar;

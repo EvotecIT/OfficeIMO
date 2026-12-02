@@ -51,12 +51,14 @@ public sealed partial class ArchiveInspection : IDisposable {
 
     /// <summary>Takes ownership of an immutable, seekable snapshot without rematerializing its bytes.</summary>
     internal ArchiveInspection(Stream snapshot, ArchiveLimits limits, int directoryRecords, CancellationToken token,
-        ArchiveFormat format = ArchiveFormat.Zip, string? sourceName = null, bool boundDeclaredTarMembers = true) {
+        ArchiveFormat format = ArchiveFormat.Zip, string? sourceName = null, bool boundDeclaredTarMembers = true,
+        IReadOnlyList<long>? zipVolumeStarts = null) {
         _limits = limits; _directoryRecords = directoryRecords; InputLength = snapshot.Length;
         Format = format; StorageStreams = Array.Empty<ArchiveStorageStream>();
         _snapshot = snapshot;
+        VolumeCount = zipVolumeStarts?.Count ?? 1;
         try {
-            if (format == ArchiveFormat.Zip) Entries = ReadZipInventory(snapshot, token);
+            if (format == ArchiveFormat.Zip) Entries = ReadZipInventory(snapshot, token, zipVolumeStarts);
             else if (format == ArchiveFormat.SevenZip) {
                 _sevenZip = SevenZipArchive.Open(snapshot, limits, token, validatePaths: false);
                 Entries = ReadSevenZipInventory(_sevenZip, token);

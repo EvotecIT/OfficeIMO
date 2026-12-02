@@ -1,15 +1,39 @@
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveExtractor {
+    /// <summary>Extracts ZIP parts in the given stream order. Each part is consumed from its current position and left open.</summary>
+    public static ArchiveExtractionResult ExtractZipVolumes(IReadOnlyList<Stream> orderedVolumes, string destinationDirectory,
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+        var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
+        var output = ResolveDestination(destinationDirectory);
+        var (source, starts) = ZipVolumeSnapshots.Create(orderedVolumes, limits, cancellationToken);
+        using (source)
+            return Extract(source, output, limits, null, cancellationToken, inputAdmitted: true,
+                formatHint: ArchiveFormat.Zip, zipVolumeStarts: starts);
+    }
+
+    /// <summary>Extracts ZIP volumes from the given paths in order into a fresh destination.</summary>
+    public static ArchiveExtractionResult ExtractZipVolumes(IReadOnlyList<string> orderedPaths, string destinationDirectory,
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+        var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
+        var output = ResolveDestination(destinationDirectory);
+        var (source, starts) = ZipVolumeSnapshots.Create(orderedPaths, limits, cancellationToken);
+        using (source)
+            return Extract(source, output, limits, null, cancellationToken, inputAdmitted: true,
+                formatHint: ArchiveFormat.Zip, zipVolumeStarts: starts);
+    }
+
     private static void ExtractZip(Stream source, string staging, ArchiveLimits limits, List<ExtractedArchiveFile> files,
-        ref long total, CancellationToken token) {
+        ref long total, CancellationToken token, IReadOnlyList<long>? volumeStarts) {
         long written = total;
         var directories = new List<(string Path, DateTimeOffset? LastWriteTime)>();
         ZipArchiveContent.Read(source, limits, (path, payload, record) => {
             WriteStream(staging, path, payload, record.UncompressedSize, limits, files, ref written, token);
             ApplyFileMetadata(staging, path, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime),
                 ZipArchiveContent.UnixMode(record), limits);
-        }, token, (path, record) => directories.Add((path, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime))));
+        }, token, (path, record) => directories.Add((path, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime))), volumeStarts);
         PublishDirectories(staging, directories, token);
         total = written;
     }

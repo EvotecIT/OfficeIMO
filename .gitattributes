@@ -254,6 +254,10 @@ OfficeIMO.Archives.Tests/Fixtures/IndependentTarWrappers/manifest.json text eol=
 # Encrypted ZIP producer fixtures and their inputs are compared byte for byte.
 OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/** -text -whitespace -diff
 OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/manifest.json text eol=lf diff
+# ZIP volume fixtures preserve the exact producer bytes across disk boundaries.
+OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/** -text -whitespace -diff
+OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/PROVENANCE.md text eol=lf diff
+OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/SHA256SUMS text eol=lf diff
 # Package container fixtures retain the exact bytes written by the producer.
 OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/** -text -whitespace -diff
 OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/manifest.json text eol=lf diff

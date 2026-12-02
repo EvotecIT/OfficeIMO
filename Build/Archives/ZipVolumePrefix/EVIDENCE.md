@@ -7,7 +7,14 @@ The original uncompressed report had SHA-256
 The original report's 50 retained archive-part sizes and hashes matched
 the raw test corpus. The archived [observations](evidence/observations.json.gz)
 also include three later entrypoint observations from the independent replay.
-All executable prefix bytes and generated archives stay in replay scratch.
+Executable prefix bytes stay in replay scratch. The managed tests retain
+selected replay parts and inert synthetic prefixes in their
+[fixture corpus](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix).
+
+Additional managed tests insert an inert locator-shaped central comment.
+Windows bsdtar 3.8.9 extracted exact bytes in both classic offset conventions.
+7-Zip 26.06 and Python `zipfile` declined those cases. A separate little-endian
+structure check and raw Deflate decode matched both member hashes.
 
 ## Producers and consumers
 

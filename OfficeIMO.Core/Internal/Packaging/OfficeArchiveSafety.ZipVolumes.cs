@@ -1,0 +1,320 @@
+namespace OfficeIMO.Core.Internal;
+
+internal static partial class OfficeArchiveSafety {
+    /// <summary>Looks for a terminal-length classic ZIP end record as a format hint. The directory
+    /// scan still validates the complete interpretation. The seekable source position is restored.</summary>
+    internal static bool HasTerminalZipEndRecord(Stream source, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        long length = source.Length;
+        if (length < 22) return false;
+        long originalPosition = source.Position;
+        try {
+            byte[] tail = ReadZipTerminalTail(source, length);
+            for (int index = 0; index <= tail.Length - 22; index++) {
+                token.ThrowIfCancellationRequested();
+                if (IsTerminalZipEndRecord(tail, index)) return true;
+            }
+            return false;
+        } finally {
+            source.Position = originalPosition;
+        }
+    }
+
+    /// <summary>Resolves an explicitly ordered ZIP source whose physical parts occupy one seekable address
+    /// space. Disk-local and passive-prefix adjustments apply only to this reader profile. A successful scan
+    /// appends one unambiguous directory in authored order and restores the source position.</summary>
+    internal static ZipCentralDirectoryScanResult ScanZipVolumeDirectory(Stream source, IReadOnlyList<long> volumeStarts,
+        int maximumPrefixBytes, int entryLimit, ICollection<ZipCentralDirectoryRecord> records, CancellationToken token,
+        long maximumMetadataBytes) {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(volumeStarts);
+        ArgumentNullException.ThrowIfNull(records);
+        ArgumentOutOfRangeException.ThrowIfNegative(maximumPrefixBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(entryLimit);
+        ArgumentOutOfRangeException.ThrowIfNegative(maximumMetadataBytes);
+        if (!source.CanRead || !source.CanSeek)
+            throw new ArgumentException("ZIP volume inspection requires a readable seekable stream.", nameof(source));
+        long length = source.Length;
+        if (volumeStarts.Count == 0 || volumeStarts[0] != 0)
+            throw new ArgumentException("ZIP volume starts must begin at zero.", nameof(volumeStarts));
+        for (int i = 1; i < volumeStarts.Count; i++) {
+            if (volumeStarts[i] <= volumeStarts[i - 1] || volumeStarts[i] >= length)
+                throw new ArgumentException("ZIP volume starts must describe nonempty ordered parts.", nameof(volumeStarts));
+        }
+
+        long originalPosition = source.Position;
+        try {
+            token.ThrowIfCancellationRequested();
+            if (length < 22) return ZipCentralDirectoryScanResult.Invalid("The ZIP end-of-central-directory record was not found.");
+            byte[] tail = ReadZipTerminalTail(source, length);
+            long tailStart = length - tail.Length;
+            var buffer = new byte[56];
+            ReadExactlyAt(source, 0, buffer, 4);
+            bool splitMarker = ReadZipUInt32(buffer, 0) == 0x08074b50U;
+            long remainingMetadata = maximumMetadataBytes;
+            List<ZipCentralDirectoryRecord>? accepted = null;
+            ZipCentralDirectoryScanResult result = ZipCentralDirectoryScanResult.Invalid("The ZIP end-of-central-directory record was not found.");
+            for (int index = 0; index <= tail.Length - 22; index++) {
+                token.ThrowIfCancellationRequested();
+                if (!IsTerminalZipEndRecord(tail, index)) continue;
+
+                long eocd = tailStart + index;
+                (ZipVolumeEnd? Classic, ZipVolumeEnd? Zip64) candidates;
+                try {
+                    candidates = ReadZipVolumeEnds(source, volumeStarts, tail, index, eocd, buffer);
+                } catch (InvalidDataException error) {
+                    if (accepted == null) result = ZipCentralDirectoryScanResult.Invalid(error.Message);
+                    continue;
+                }
+                for (int interpretation = 0; interpretation < 2; interpretation++) {
+                    if ((interpretation == 0 ? candidates.Classic : candidates.Zip64) is not { } end) continue;
+                    try {
+                        // Relative offsets already establish a lower bound before any member metadata is read.
+                        if (end.Bias > maximumPrefixBytes)
+                            throw new InvalidDataException("The ZIP prefix exceeds the enabled bounds.");
+                        if (end.TotalEntries > (ulong)entryLimit)
+                            return ZipCentralDirectoryScanResult.Exceeded((long)Math.Min(end.TotalEntries, (ulong)long.MaxValue));
+                        var entries = ReadZipVolumeEntries(source, end, maximumPrefixBytes, splitMarker, buffer, token,
+                            ref remainingMetadata, maximumMetadataBytes);
+                        if (accepted != null)
+                            return ZipCentralDirectoryScanResult.Invalid("The ZIP source has more than one admissible directory interpretation.");
+                        accepted = entries;
+                        result = ZipCentralDirectoryScanResult.Valid(entries.Count,
+                            entries.Any(entry => (entry.Flags & ZipEncryptionFlags) != 0), eocd + 22,
+                            ReadZipUInt16(tail, index + 20), hasDirectorySignature: false);
+                    } catch (InvalidDataException error) {
+                        if (accepted == null) result = ZipCentralDirectoryScanResult.Invalid(error.Message);
+                    }
+                }
+            }
+            if (accepted != null) {
+                foreach (var entry in accepted) records.Add(entry);
+            }
+            return result;
+        } finally {
+            source.Position = originalPosition;
+        }
+    }
+
+    private static byte[] ReadZipTerminalTail(Stream source, long length) {
+        var tail = new byte[(int)Math.Min(length, 22L + ushort.MaxValue)];
+        ReadExactlyAt(source, length - tail.Length, tail, tail.Length);
+        return tail;
+    }
+
+    private static bool IsTerminalZipEndRecord(byte[] tail, int index) =>
+        ReadZipUInt32(tail, index) == EndOfCentralDirectorySignature &&
+        index + 22 + ReadZipUInt16(tail, index + 20) == tail.Length;
+
+    private static (ZipVolumeEnd? Classic, ZipVolumeEnd? Zip64) ReadZipVolumeEnds(Stream source, IReadOnlyList<long> starts,
+        byte[] tail, int index, long eocd, byte[] buffer) {
+        var fields = new ZipVolumeEndFields(ReadZipUInt16(tail, index + 4), ReadZipUInt16(tail, index + 6),
+            ReadZipUInt16(tail, index + 8), ReadZipUInt16(tail, index + 10),
+            ReadZipUInt32(tail, index + 12), ReadZipUInt32(tail, index + 16));
+        long locator = eocd - 20;
+        uint locatorDisk = 0;
+        uint diskCount = 0;
+        ulong zip64Offset = 0;
+        bool hasLocator = false;
+        if (locator >= 0) {
+            ReadExactlyAt(source, locator, buffer, 20);
+            hasLocator = ReadZipUInt32(buffer, 0) == Zip64EndOfCentralDirectoryLocatorSignature;
+            if (hasLocator) {
+                locatorDisk = ReadZipUInt32(buffer, 4);
+                zip64Offset = ReadZipUInt64(buffer, 8);
+                diskCount = ReadZipUInt32(buffer, 16);
+            }
+        }
+
+        bool trueSplit = starts.Count > 1 && (fields.Disk == ushort.MaxValue ? diskCount > 1 : fields.Disk != 0);
+        var layout = new ZipVolumeLayout(starts, source.Length, trueSplit);
+        if (eocd < layout.FinalStart)
+            throw new InvalidDataException("A split ZIP end record and comment must lie on its final disk.");
+        bool requiresZip64 = fields.Size == uint.MaxValue || fields.Offset == uint.MaxValue ||
+            fields.Disk == ushort.MaxValue || fields.DirectoryDisk == ushort.MaxValue;
+        ZipVolumeEnd? classic = requiresZip64 ? null : ResolveZipVolumeEnd(layout, fields, eocd, zip64: false);
+        if (!hasLocator) {
+            if (requiresZip64) throw new InvalidDataException("A masked ZIP end record requires a ZIP64 locator.");
+            return (classic ?? throw new InvalidDataException("The ZIP end record disagrees with the volume sequence or directory bounds."), null);
+        }
+
+        try {
+            ZipVolumeEnd zip64 = ReadZip64VolumeEnd(source, layout, fields, locator, locatorDisk, diskCount, zip64Offset, buffer);
+            // A valid empty ZIP64 tail also fits an empty classic record after an apparent prefix.
+            // Keep the ZIP64 interpretation when the supposed prefix is the tail just validated.
+            if (classic is { Bias: > 0 } && fields.Size == 0) classic = null;
+            return (classic, zip64);
+        } catch (InvalidDataException) when (classic.HasValue) {
+            return (classic, null);
+        }
+    }
+
+    private static ZipVolumeEnd ReadZip64VolumeEnd(Stream source, ZipVolumeLayout layout, ZipVolumeEndFields fields,
+        long locator, uint locatorDisk, uint diskCount, ulong zip64Offset, byte[] buffer) {
+        if (locatorDisk != layout.FinalDisk || diskCount != layout.FinalDisk + 1U ||
+            !layout.TryTranslate(locatorDisk, zip64Offset, out long zip64Position) ||
+            zip64Position < layout.FinalStart || zip64Position != locator - 56)
+            throw new InvalidDataException("The ZIP64 tail must be complete and consecutive on the final ZIP disk.");
+        ReadExactlyAt(source, zip64Position, buffer, 56);
+        if (ReadZipUInt32(buffer, 0) != Zip64EndOfCentralDirectorySignature || ReadZipUInt64(buffer, 4) != 44)
+            throw new InvalidDataException("The ZIP64 end record is malformed or has an unsupported extension.");
+        var extended = new ZipVolumeEndFields(
+            ReadZip64Mirror(fields.Disk, ushort.MaxValue, ReadZipUInt32(buffer, 16)),
+            ReadZip64Mirror(fields.DirectoryDisk, ushort.MaxValue, ReadZipUInt32(buffer, 20)),
+            ReadZip64Mirror(fields.EntriesHere, ushort.MaxValue, ReadZipUInt64(buffer, 24)),
+            ReadZip64Mirror(fields.TotalEntries, ushort.MaxValue, ReadZipUInt64(buffer, 32)),
+            ReadZip64Mirror(fields.Size, uint.MaxValue, ReadZipUInt64(buffer, 40)),
+            ReadZip64Mirror(fields.Offset, uint.MaxValue, ReadZipUInt64(buffer, 48)));
+        return ResolveZipVolumeEnd(layout, extended, zip64Position, zip64: true)
+            ?? throw new InvalidDataException("The ZIP64 directory does not match the declared disk and offset.");
+    }
+
+    private static ZipVolumeEnd? ResolveZipVolumeEnd(ZipVolumeLayout layout, ZipVolumeEndFields fields, long directoryEnd, bool zip64) {
+        if (fields.Disk != layout.FinalDisk || fields.EntriesHere > fields.TotalEntries || fields.TotalEntries > fields.Size / 46 ||
+            !layout.TryTranslate(fields.DirectoryDisk, fields.Offset, out long declaredStart) || fields.Size > (ulong)directoryEnd)
+            return null;
+        long physicalStart = directoryEnd - (long)fields.Size;
+        long bias = physicalStart - declaredStart;
+        if (bias < 0 || (zip64 || !layout.AllowsPrefix) && bias != 0) return null;
+        return new ZipVolumeEnd(layout, fields.DirectoryDisk, physicalStart, directoryEnd, bias, fields.EntriesHere, fields.TotalEntries, zip64);
+    }
+
+    private static uint ReadZip64Mirror(uint legacy, uint sentinel, uint extended) =>
+        (uint)ReadZip64Mirror((ulong)legacy, sentinel, extended);
+
+    private static ulong ReadZip64Mirror(ulong legacy, ulong sentinel, ulong extended) {
+        if (legacy != sentinel && legacy != extended)
+            throw new InvalidDataException("The ZIP64 directory disagrees with the classic end record.");
+        return extended;
+    }
+
+    private static List<ZipCentralDirectoryRecord> ReadZipVolumeEntries(Stream source, ZipVolumeEnd end, int maximumPrefixBytes,
+        bool splitMarker, byte[] header, CancellationToken token, ref long remainingMetadata, long maximumMetadataBytes) {
+        long directorySize = end.DirectoryEnd - end.DirectoryStart;
+        ChargeZipVolumeMetadata(directorySize, ref remainingMetadata, maximumMetadataBytes);
+        var records = new List<ZipCentralDirectoryRecord>();
+        long cursor = end.DirectoryStart;
+        ulong entriesOnFinalDisk = 0;
+        for (ulong index = 0; index < end.TotalEntries; index++) {
+            token.ThrowIfCancellationRequested();
+            long recordBound = Math.Min(end.DirectoryEnd, end.Layout.EndOfDisk(cursor));
+            if (cursor > recordBound - 46)
+                throw new InvalidDataException("A ZIP central header is truncated or crosses a ZIP disk seam.");
+            ReadExactlyAt(source, cursor, header, 46);
+            if (ReadZipUInt32(header, 0) != CentralDirectoryFileHeaderSignature)
+                throw new InvalidDataException("The ZIP central directory does not contain the declared file headers.");
+
+            int nameLength = ReadZipUInt16(header, 28);
+            int extraLength = ReadZipUInt16(header, 30);
+            int recordLength = 46 + nameLength + extraLength + ReadZipUInt16(header, 32);
+            if (recordLength > recordBound - cursor)
+                throw new InvalidDataException("A ZIP central header exceeds the directory or crosses a ZIP disk seam.");
+            var rawName = new byte[nameLength];
+            var extra = new byte[extraLength];
+            ReadExactlyAt(source, cursor + 46, rawName, rawName.Length);
+            ReadExactlyAt(source, cursor + 46 + nameLength, extra, extra.Length);
+            if (!TryReadZipEntryCoordinates(header, 0, extra, 0, extra.Length, out var coordinates) ||
+                !end.Layout.TryTranslate(coordinates.Disk, coordinates.Offset, out long declaredLocal) ||
+                end.Layout.TrueSplit && (ReadZipUInt32(header, 42) == uint.MaxValue || ReadZipUInt16(header, 34) == ushort.MaxValue) ||
+                declaredLocal >= end.DirectoryStart - end.Bias)
+                throw new InvalidDataException("The ZIP member has invalid or unsupported local coordinates.");
+
+            records.Add(CreateZipCentralRecord(header, coordinates, rawName, extra, declaredLocal + end.Bias,
+                end.DirectoryStart, cursor, recordLength));
+            if (cursor >= end.Layout.FinalStart) entriesOnFinalDisk++;
+            cursor += recordLength;
+        }
+
+        // Info-ZIP undercounts the final disk by one when complete central records span several disks.
+        bool infoZipCount = end.Layout.TrueSplit && !end.Zip64 && end.DirectoryDisk < end.Layout.FinalDisk &&
+            end.EntriesOnFinalDisk + 1 == entriesOnFinalDisk;
+        if (cursor != end.DirectoryEnd || end.EntriesOnFinalDisk != entriesOnFinalDisk && !infoZipCount)
+            throw new InvalidDataException("The ZIP directory's byte span or disk count differs from the end record.");
+
+        ValidateZipVolumeMembers(source, records, end, maximumPrefixBytes, splitMarker, token,
+            ref remainingMetadata, maximumMetadataBytes);
+        return records;
+    }
+
+    private static void ValidateZipVolumeMembers(Stream source, List<ZipCentralDirectoryRecord> records, ZipVolumeEnd end,
+        int maximumPrefixBytes, bool splitMarker, CancellationToken token, ref long remainingMetadata, long maximumMetadataBytes) {
+        var order = new int[records.Count];
+        for (int index = 0; index < order.Length; index++) order[index] = index;
+        Array.Sort(order, (left, right) => records[left].LocalHeaderOffset.CompareTo(records[right].LocalHeaderOffset));
+        long first = order.Length == 0 ? end.DirectoryStart : records[order[0]].LocalHeaderOffset;
+        bool marked = splitMarker && first == 4 && end.Bias == 0 && end.Layout.EndOfDisk(0) >= 4;
+        long prefixLength = marked ? 0 : first;
+        bool prefixed = prefixLength != 0;
+        if (prefixed && (prefixLength > maximumPrefixBytes || !end.Layout.AllowsPrefix || end.Zip64))
+            throw new InvalidDataException("The ZIP prefix exceeds the enabled bounds or uses an unsupported profile.");
+
+        var header = new byte[30];
+        for (int index = 0; index < order.Length; index++) {
+            token.ThrowIfCancellationRequested();
+            int ordinal = order[index];
+            var record = records[ordinal];
+            long offset = record.LocalHeaderOffset;
+            long bound = index + 1 == order.Length ? end.DirectoryStart : records[order[index + 1]].LocalHeaderOffset;
+            long headerBound = Math.Min(bound, end.Layout.EndOfDisk(offset));
+            ChargeZipVolumeMetadata(header.Length, ref remainingMetadata, maximumMetadataBytes);
+            ReadZipLocalHeader(source, offset, headerBound, header);
+            int variableLength = ReadZipUInt16(header, 26) + ReadZipUInt16(header, 28);
+            if (variableLength > headerBound - offset - header.Length)
+                throw new InvalidDataException("A ZIP local header exceeds member bounds or crosses a ZIP disk seam.");
+            bool hasDescriptor = (record.Flags & 8) != 0;
+            ChargeZipVolumeMetadata(variableLength + (hasDescriptor ? 24 : 0), ref remainingMetadata, maximumMetadataBytes);
+            long payload = ValidateZipLocalHeader(source, record, header, bound, requireZeroLocalCrc: false);
+            bool encrypted = (record.Flags & ZipEncryptionFlags) != 0;
+            byte[] extra = ValidateLocalIntegrity(source, header, offset, payload, bound, record.Crc32, record.CompressedSize,
+                record.UncompressedSize, record.UsesZip64Sizes, out long localEnd, encrypted, volumeProfile: true);
+            if (prefixed && (record.UsesZip64 || TryFindZip64Extra(extra, 0, extra.Length, out int localZip64, out _) && localZip64 >= 0))
+                throw new InvalidDataException("A prefixed ZIP cannot use ZIP64 member metadata.");
+            long descriptorStart = payload + record.CompressedSize;
+            if (hasDescriptor && localEnd > end.Layout.EndOfDisk(descriptorStart) && localEnd - descriptorStart != 16)
+                throw new InvalidDataException("Only a signed classic ZIP descriptor may cross a ZIP disk seam.");
+            // Keep the owning member reader within the framing already verified for this directory interpretation.
+            records[ordinal] = record with { PayloadUpperBound = localEnd };
+        }
+    }
+
+    private static void ChargeZipVolumeMetadata(long amount, ref long remaining, long maximum) {
+        if (amount > remaining)
+            throw new OfficeInspectionResourceLimitException("archives", "MaxMetadataBytes", maximum);
+        remaining -= amount;
+    }
+
+    private readonly record struct ZipVolumeEndFields(uint Disk, uint DirectoryDisk, ulong EntriesHere, ulong TotalEntries,
+        ulong Size, ulong Offset);
+
+    private readonly record struct ZipVolumeEnd(ZipVolumeLayout Layout, uint DirectoryDisk, long DirectoryStart,
+        long DirectoryEnd, long Bias, ulong EntriesOnFinalDisk, ulong TotalEntries, bool Zip64);
+
+    private readonly struct ZipVolumeLayout(IReadOnlyList<long> starts, long length, bool trueSplit) {
+        internal bool TrueSplit { get; } = trueSplit;
+        internal bool AllowsPrefix => starts.Count == 1;
+        internal uint FinalDisk => TrueSplit ? (uint)(starts.Count - 1) : 0;
+        internal long FinalStart => starts[(int)FinalDisk];
+
+        internal bool TryTranslate(uint disk, ulong relative, out long position) {
+            position = 0;
+            if (disk > FinalDisk) return false;
+            long start = starts[(int)disk];
+            long end = disk == FinalDisk ? length : starts[(int)disk + 1];
+            if (relative >= (ulong)(end - start)) return false;
+            position = start + (long)relative;
+            return true;
+        }
+
+        internal long EndOfDisk(long position) {
+            if (!TrueSplit) return length;
+            int first = 1;
+            int last = starts.Count;
+            while (first < last) {
+                int middle = first + (last - first) / 2;
+                if (starts[middle] <= position) first = middle + 1;
+                else last = middle;
+            }
+            return first == starts.Count ? length : starts[first];
+        }
+    }
+}

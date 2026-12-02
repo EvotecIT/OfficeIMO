@@ -40,12 +40,14 @@ public static partial class ArchiveReader {
         return Read(snapshot, limits, cancellationToken, inputAdmitted: true);
     }
 
-    private static IReadOnlyList<ArchiveEntryData> Read(Stream source, ArchiveLimits limits, CancellationToken token, bool inputAdmitted = false) {
+    private static IReadOnlyList<ArchiveEntryData> Read(Stream source, ArchiveLimits limits, CancellationToken token,
+        bool inputAdmitted = false, IReadOnlyList<long>? volumeStarts = null) {
         token.ThrowIfCancellationRequested();
-        if (ArchiveExtractor.Detect(source, token) != ArchiveFormat.Zip) throw new NotSupportedException("A ZIP archive is required.");
+        if (volumeStarts == null && limits.ZipPrefix == 0 && ArchiveExtractor.Detect(source, token) != ArchiveFormat.Zip)
+            throw new NotSupportedException("A ZIP archive is required.");
         if (!inputAdmitted) limits.Operation.AdmitInput(source.Length);
         var files = new List<ArchiveEntryData>();
-        ZipArchiveContent.ReadInMemory(source, limits, (path, content) => files.Add(new ArchiveEntryData(path, content)), token);
+        ZipArchiveContent.ReadInMemory(source, limits, (path, content) => files.Add(new ArchiveEntryData(path, content)), token, volumeStarts);
         token.ThrowIfCancellationRequested();
         return Array.AsReadOnly(files.OrderBy(file => file.RelativePath, StringComparer.Ordinal).ToArray());
     }
