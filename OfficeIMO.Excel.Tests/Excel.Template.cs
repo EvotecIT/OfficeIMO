@@ -987,7 +987,9 @@ namespace OfficeIMO.Tests {
                 template.Cell("A5").SetValue("Sample");
                 template.AddTable("A4:A5", hasHeader: true, name: "TemplateTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
 
-                document.ApplyTemplateSheets("Template", new[] { new { Region = "North" } }, (model, _) => model.Region);
+                int replacements = document.ApplyTemplateSheets(
+                    "Template", new[] { new { Region = "Template" }, new { Region = "North" } }, (model, _) => model.Region);
+                Assert.Equal(2, replacements);
                 document.Save(output);
             }
 
