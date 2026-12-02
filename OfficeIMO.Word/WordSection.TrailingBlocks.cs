@@ -115,7 +115,7 @@ namespace OfficeIMO.Word {
         /// added before that paragraph and every other paragraph of the section precedes it.
         /// </summary>
         private bool TryGetBodyRegion(out OfficeXmlNode body, out OfficeXmlNode regionStart, out OfficeXmlNode regionEnd) {
-            body = SdkDocumentBody(_document);
+            body = _document._ownedModel != null ? _document.BodyNode() : SdkDocumentBody(_document);
             regionStart = default;
             regionEnd = default;
             List<WordSection> sections = _document.Sections;
@@ -125,7 +125,7 @@ namespace OfficeIMO.Word {
             }
 
             if (index < sections.Count - 1) {
-                regionEnd = GetBodyBoundaryParagraph(body, SdkSectionNode);
+                regionEnd = GetBodyBoundaryParagraph(body, SectionNode);
                 if (regionEnd.IsNone || !IsPureSectionBreakParagraph(regionEnd)) {
                     return false;
                 }
@@ -134,7 +134,7 @@ namespace OfficeIMO.Word {
             if (index == 0) {
                 regionStart = body.FirstChild;
             } else {
-                OfficeXmlNode previousBoundary = GetBodyBoundaryParagraph(body, sections[index - 1].SdkSectionNode);
+                OfficeXmlNode previousBoundary = GetBodyBoundaryParagraph(body, sections[index - 1].SectionNode);
                 if (previousBoundary.IsNone) {
                     return false;
                 }

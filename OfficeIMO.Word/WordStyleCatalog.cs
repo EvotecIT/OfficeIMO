@@ -2,6 +2,8 @@ using System.Runtime.CompilerServices;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using StyleDefinition = OfficeIMO.Word.WordStyleDefinitionsReader.StyleDefinition;
 
 namespace OfficeIMO.Word;
@@ -39,25 +41,68 @@ internal sealed class WordStyleCatalog {
         internal OfficeXmlNode Node { get; }
     }
 
+    private readonly OfficeXmlNode _ownedRoot;
+    private readonly List<StyleDefinition>? _owned;
+    private static readonly ConditionalWeakTable<OfficeXmlTree, OwnedState> OwnedCatalogs = new();
+
+    /// <summary>The catalog last read from one owned styles tree, with the tree version it was read at.</summary>
+    private sealed class OwnedState {
+        internal int Version;
+        internal int Root;
+        internal WordStyleCatalog? Catalog;
+    }
+
     private WordStyleCatalog(Styles? loaded, WordStyleDefinitionsReader.StyleDefinitionSet? streamed) {
         _loaded = loaded;
         _streamed = streamed;
         if (streamed == null) return;
-        _firstById = new Dictionary<string, StyleDefinition>(StringComparer.Ordinal);
-        foreach (StyleDefinition definition in streamed.Styles) {
-            if (definition.StyleId != null && !_firstById.ContainsKey(definition.StyleId)) _firstById.Add(definition.StyleId, definition);
+        (_firstById, _firstByName) = Index(streamed.Styles);
+    }
+
+    private WordStyleCatalog(OfficeXmlNode ownedRoot) {
+        _ownedRoot = ownedRoot;
+        _owned = new List<StyleDefinition>();
+        foreach (OfficeXmlNode style in ownedRoot.ModelChildren("style")) _owned.Add(new StyleDefinition(style));
+        (_firstById, _firstByName) = Index(_owned);
+    }
+
+    private static (Dictionary<string, StyleDefinition>, Dictionary<string, StyleDefinition>?) Index(IEnumerable<StyleDefinition> definitions) {
+        var firstById = new Dictionary<string, StyleDefinition>(StringComparer.Ordinal);
+        Dictionary<string, StyleDefinition>? firstByName = null;
+        foreach (StyleDefinition definition in definitions) {
+            if (definition.StyleId != null && !firstById.ContainsKey(definition.StyleId)) firstById.Add(definition.StyleId, definition);
             string? name = definition.Name?.Trim();
             if (name != null) {
-                _firstByName ??= new Dictionary<string, StyleDefinition>(StringComparer.OrdinalIgnoreCase);
-                if (!_firstByName.ContainsKey(name)) _firstByName.Add(name, definition);
+                firstByName ??= new Dictionary<string, StyleDefinition>(StringComparer.OrdinalIgnoreCase);
+                if (!firstByName.ContainsKey(name)) firstByName.Add(name, definition);
             }
         }
+        return (firstById, firstByName);
     }
+
+    /// <summary>The definitions read up front, from the styles part's stream or the owned package, or null over the loaded DOM.</summary>
+    private IReadOnlyList<StyleDefinition>? Indexed => (IReadOnlyList<StyleDefinition>?)_streamed?.Styles ?? _owned;
 
     /// <summary>Returns the catalog of <paramref name="document"/>'s styles part, reusing the one already read.</summary>
     internal static WordStyleCatalog For(WordDocument document) {
+        // A document the owned layer holds is read from its own styles tree, without opening the SDK package.
+        if (document._ownedModel is { } model) return ForOwned(model.StylesRoot(create: false));
         // Once the raw package has been handed out, its styles parts, including ones added later, are read from their DOM.
         return For(document._wordprocessingDocument?.MainDocumentPart?.StyleDefinitionsPart);
+    }
+
+    /// <summary>The catalog of an owned styles root, reused until the tree changes.</summary>
+    private static WordStyleCatalog ForOwned(OfficeXmlNode root) {
+        if (root.Tree is not { } tree) return Empty;
+        OwnedState state = OwnedCatalogs.GetValue(tree, _ => new OwnedState());
+        lock (state) {
+            if (state.Catalog != null && state.Version == tree.Version && state.Root == root.Node) return state.Catalog;
+            var created = new WordStyleCatalog(root);
+            state.Catalog = created;
+            state.Version = tree.Version;
+            state.Root = root.Node;
+            return created;
+        }
     }
 
     /// <summary>Returns the catalog of the styles part of the package that owns <paramref name="mainPart"/>.</summary>
@@ -124,7 +169,7 @@ internal sealed class WordStyleCatalog {
     /// <summary>Every top-level style in document order. Over the DOM, each call reads the current elements.</summary>
     internal IReadOnlyList<StyleDefinition> Definitions {
         get {
-            if (_streamed != null) return _streamed.Styles;
+            if (Indexed is { } indexed) return indexed;
             if (_loaded == null) return Array.Empty<StyleDefinition>();
             var definitions = new List<StyleDefinition>();
             foreach (Style style in _loaded.Elements<Style>()) definitions.Add(new StyleDefinition(style));
@@ -133,7 +178,7 @@ internal sealed class WordStyleCatalog {
     }
 
     /// <summary>The number of top-level styles.</summary>
-    internal int Count => _streamed != null ? _streamed.Styles.Count : _loaded?.Elements<Style>().Count() ?? 0;
+    internal int Count => Indexed is { } indexed ? indexed.Count : _loaded?.Elements<Style>().Count() ?? 0;
 
     /// <summary>Whether any style has <paramref name="styleId"/>, whatever its type.</summary>
     internal bool Contains(string styleId) => _firstById != null
@@ -143,11 +188,15 @@ internal sealed class WordStyleCatalog {
     /// <summary>The document defaults (<c>w:docDefaults</c>), or null when the styles part declares none.</summary>
     internal DocDefaults? DocumentDefaults => _streamed != null ? _streamed.DocumentDefaults : _loaded?.DocDefaults;
 
+    /// <summary>The document defaults (<c>w:docDefaults</c>) as a node, or <see cref="OfficeXmlNode.None"/>.</summary>
+    internal OfficeXmlNode DocumentDefaultsNode => _owned != null
+        ? _ownedRoot.WChild("docDefaults") : OfficeXmlNode.FromSdk(DocumentDefaults);
+
     /// <summary>The identifier of the first style of <paramref name="type"/> marked as the default.</summary>
     internal string? DefaultStyleId(StyleValues type) {
-        if (_streamed != null) {
+        if (Indexed is { } indexed) {
             string name = TypeName(type);
-            foreach (StyleDefinition definition in _streamed.Styles) {
+            foreach (StyleDefinition definition in indexed) {
                 if (definition.IsDefault && string.Equals(definition.Type, name, StringComparison.Ordinal)) return definition.StyleId;
             }
             return null;
@@ -166,10 +215,13 @@ internal sealed class WordStyleCatalog {
     }
 
     /// <summary>The first style with <paramref name="styleId"/>, whatever its type, as a node.</summary>
-    internal OfficeXmlNode FindNodeById(string? styleId) => OfficeXmlNode.FromSdk(FindById(styleId));
+    internal OfficeXmlNode FindNodeById(string? styleId) {
+        if (_firstById == null) return OfficeXmlNode.FromSdk(FindById(styleId));
+        return styleId != null && _firstById.TryGetValue(styleId, out StyleDefinition? definition) ? definition.Node : default;
+    }
 
     /// <summary>The first style whose trimmed <c>w:name</c> matches <paramref name="name"/>, ignoring case, as a node.</summary>
-    internal OfficeXmlNode FindNodeByName(string name) => OfficeXmlNode.FromSdk(FindDefinitionByName(name)?.Element);
+    internal OfficeXmlNode FindNodeByName(string name) => FindDefinitionByName(name)?.Node ?? default;
 
     /// <summary>The facts of the first style with <paramref name="styleId"/>, whatever its type.</summary>
     internal StyleDefinition? FindDefinitionById(string? styleId) {
@@ -185,7 +237,7 @@ internal sealed class WordStyleCatalog {
     /// </summary>
     internal StyleDefinition? FindDefinitionByName(string name) {
         string trimmed = name.Trim();
-        if (_streamed != null) return _firstByName != null && _firstByName.TryGetValue(trimmed, out StyleDefinition? definition) ? definition : null;
+        if (Indexed != null) return _firstByName != null && _firstByName.TryGetValue(trimmed, out StyleDefinition? definition) ? definition : null;
         Style? style = _loaded?.Elements<Style>().FirstOrDefault(candidate =>
             string.Equals(candidate.StyleName?.Val?.Value?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
         return style == null ? null : new StyleDefinition(style);
@@ -216,12 +268,12 @@ internal sealed class WordStyleCatalog {
     /// </summary>
     internal IEnumerable<StyleDefinition> FindDefinitionsByName(string name) {
         string trimmed = name.Trim();
-        if (_streamed != null) {
+        if (Indexed is { } indexed) {
             if (_firstByName == null || !_firstByName.TryGetValue(trimmed, out StyleDefinition? first)) yield break;
             yield return first;
             // Later styles with the same name are rare, so only a caller that skips the first one pays for the scan.
             bool afterFirst = false;
-            foreach (StyleDefinition definition in _streamed.Styles) {
+            foreach (StyleDefinition definition in indexed) {
                 if (ReferenceEquals(definition, first)) { afterFirst = true; continue; }
                 if (afterFirst && string.Equals(definition.Name?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase)) yield return definition;
             }
@@ -236,12 +288,12 @@ internal sealed class WordStyleCatalog {
     /// <summary>The facts of the first style with <paramref name="styleId"/> that has no type or <paramref name="type"/>.</summary>
     internal StyleDefinition? FindDefinition(string? styleId, StyleValues type) {
         if (string.IsNullOrEmpty(styleId)) return null;
-        if (_streamed != null) {
+        if (Indexed is { } indexed) {
             string name = TypeName(type);
             if (!_firstById!.TryGetValue(styleId!, out StyleDefinition? first)) return null;
             if (first.Matches(name)) return first;
             // A later definition with the same identifier can still match the requested type.
-            foreach (StyleDefinition definition in _streamed.Styles) {
+            foreach (StyleDefinition definition in indexed) {
                 if (string.Equals(definition.StyleId, styleId, StringComparison.Ordinal) && definition.Matches(name)) return definition;
             }
             return null;
@@ -257,23 +309,32 @@ internal sealed class WordStyleCatalog {
     /// identifier is supplied. Missing styles, mismatched types and inheritance cycles end the chain.
     /// </summary>
     internal IEnumerable<Style> EnumerateChain(string? styleId, StyleValues type) {
-        if (_streamed == null && _loaded == null) yield break;
+        if (_owned != null) throw new InvalidOperationException("An owned style catalog is read through EnumerateChainNodes.");
+        foreach (OfficeXmlNode style in EnumerateChainNodes(styleId, type)) yield return (Style)style.SdkElement!;
+    }
+
+    /// <summary>
+    /// Enumerates a style and its ancestors in override order as nodes, using the default style of the type only when
+    /// no identifier is supplied. Missing styles, mismatched types and inheritance cycles end the chain.
+    /// </summary>
+    internal IEnumerable<OfficeXmlNode> EnumerateChainNodes(string? styleId, StyleValues type) {
+        if (Indexed == null && _loaded == null) yield break;
         if (string.IsNullOrWhiteSpace(styleId)) styleId = DefaultStyleId(type);
         if (string.IsNullOrWhiteSpace(styleId)) yield break;
 
         var visited = new HashSet<string>(StringComparer.Ordinal);
         while (!string.IsNullOrWhiteSpace(styleId) && visited.Add(styleId!)) {
-            if (_streamed != null) {
+            if (Indexed != null) {
                 StyleDefinition? definition = FindDefinition(styleId, type);
                 if (definition == null) yield break;
-                yield return definition.Element;
+                yield return definition.Node;
                 styleId = definition.BasedOn;
             } else {
                 Style? style = _loaded!.Elements<Style>().FirstOrDefault(candidate =>
                     string.Equals(candidate.StyleId?.Value, styleId, StringComparison.Ordinal) &&
                     (candidate.Type == null || !candidate.Type.HasValue || candidate.Type.Value == type));
                 if (style == null) yield break;
-                yield return style;
+                yield return OfficeXmlNode.FromSdk(style);
                 styleId = style.BasedOn?.Val?.Value;
             }
         }
