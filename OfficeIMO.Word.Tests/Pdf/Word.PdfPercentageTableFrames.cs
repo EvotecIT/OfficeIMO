@@ -87,10 +87,9 @@ public partial class Word {
         }).Select(path => path.GetBoundingRectangle()!.Value).OrderByDescending(rectangle => rectangle.Top).ToArray();
 
     private static string PercentageTableFrameSourceXml(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        return main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml +
-            main.DocumentSettingsPart!.Settings!.OuterXml +
-            string.Concat(main.HeaderParts.Select(part => part.Header.OuterXml)) +
-            string.Concat(main.FooterParts.Select(part => part.Footer.OuterXml));
+        return WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml +
+            WordPartXml.Settings(document)!.OuterXml +
+            string.Concat(WordPartXml.Headers(document).Select(part => part.OuterXml)) +
+            string.Concat(WordPartXml.Footers(document).Select(part => part.OuterXml));
     }
 }

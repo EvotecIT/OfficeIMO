@@ -256,14 +256,13 @@ public partial class Word {
         WordList list = document.AddList(WordListStyle.Numbered);
         list.AddItem("Item");
         document.Styles.AddParagraphStyle("ListHeading");
-        Level level = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Descendants<Level>().First();
         // Word links a list level to a paragraph style with w:pStyle.
-        level.ParagraphStyleIdInLevel = new ParagraphStyleIdInLevel { Val = "ListHeading" };
+        WordPartXml.EditNumbering(document, numbering => numbering.Descendants<Level>().First()
+            .ParagraphStyleIdInLevel = new ParagraphStyleIdInLevel { Val = "ListHeading" });
 
         Assert.True(document.Styles.Remove("ListHeading"));
 
-        Assert.DoesNotContain(document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
+        Assert.DoesNotContain(WordPartXml.Numbering(document)!
             .Descendants<ParagraphStyleIdInLevel>(), link => link.Val?.Value == "ListHeading");
     }
 
@@ -369,7 +368,7 @@ public partial class Word {
         targetStream.Position = 0;
         using WordDocument reopened = WordDocument.Load(targetStream);
         Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
-        Numbering numbering = reopened._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+        Numbering numbering = WordPartXml.Numbering(reopened)!;
         Assert.Equal(numbering.Elements<NumberingInstance>().Count(), numbering.Elements<NumberingInstance>().Select(item => item.NumberID!.Value).Distinct().Count());
         Assert.Equal(numbering.Elements<AbstractNum>().Count(), numbering.Elements<AbstractNum>().Select(item => item.AbstractNumberId!.Value).Distinct().Count());
         string? importedBrand = mode switch {

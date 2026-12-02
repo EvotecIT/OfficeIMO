@@ -12,14 +12,13 @@ public partial class Word {
     [InlineData(720, true)]
     public void LegacyDoc_TableIndentation_ExplicitZeroOverridesDirectOrBaseStyle(int baseIndent, bool derivedStyle) {
         using WordDocument document = WordDocument.Create();
-        Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         var baseStyle = new Style { Type = StyleValues.Table, StyleId = "IndentedTable", CustomStyle = true };
         baseStyle.Append(new StyleName { Val = "Indented Table" });
         baseStyle.Append(new BasedOn { Val = "TableNormal" });
         baseStyle.Append(new StyleTableProperties(new TableIndentation {
             Width = baseIndent, Type = TableWidthUnitValues.Dxa
         }));
-        styles.Append(baseStyle);
+        WordPartXml.EditStyles(document, styles => styles.Append(baseStyle));
 
         if (derivedStyle) {
             var childStyle = new Style { Type = StyleValues.Table, StyleId = "ZeroTable", CustomStyle = true };
@@ -28,7 +27,7 @@ public partial class Word {
             childStyle.Append(new StyleTableProperties(new TableIndentation {
                 Width = 0, Type = TableWidthUnitValues.Dxa
             }));
-            styles.Append(childStyle);
+            WordPartXml.EditStyles(document, styles => styles.Append(childStyle));
         }
 
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);

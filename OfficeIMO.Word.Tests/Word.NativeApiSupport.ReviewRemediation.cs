@@ -19,14 +19,18 @@ public sealed class NativeWordReviewRemediationTests {
         var inherited = source.AddSection();
         inherited.AddParagraph("needle selected body");
         inherited.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "needle selected table";
-        inherited._sectionProperties.RemoveAllChildren<HeaderReference>();
-        inherited._sectionProperties.RemoveAllChildren<FooterReference>();
+        WordPartXml.EditSectionProperties(inherited, properties => {
+            properties.RemoveAllChildren<HeaderReference>();
+            properties.RemoveAllChildren<FooterReference>();
+        });
         var empty = source.AddSection();
         _ = empty.PageSetup.Header; _ = empty.PageSetup.FirstPageHeader; _ = empty.PageSetup.EvenPageHeader;
         _ = empty.PageSetup.Footer; _ = empty.PageSetup.FirstPageFooter; _ = empty.PageSetup.EvenPageFooter;
         var afterEmpty = source.AddSection();
-        afterEmpty._sectionProperties.RemoveAllChildren<HeaderReference>();
-        afterEmpty._sectionProperties.RemoveAllChildren<FooterReference>();
+        WordPartXml.EditSectionProperties(afterEmpty, properties => {
+            properties.RemoveAllChildren<HeaderReference>();
+            properties.RemoveAllChildren<FooterReference>();
+        });
         using var stream = new MemoryStream();
         source.Save(stream);
         stream.Position = 0;
@@ -36,7 +40,7 @@ public sealed class NativeWordReviewRemediationTests {
             Assert.Null(section.PageSetup.GetHeader(role));
             Assert.Null(section.PageSetup.GetFooter(role));
         }
-        string xml = document._wordprocessingDocument.MainDocumentPart!.Document!.OuterXml;
+        string xml = WordPartXml.Document(document).OuterXml;
         var literal = section.Find("needle", new OfficeTextSearchOptions { WholeWords = true });
         var regex = section.Find(new Regex(@"\bneedle\b"));
         foreach (var result in new[] { literal, regex }) {
@@ -54,7 +58,7 @@ public sealed class NativeWordReviewRemediationTests {
             Assert.Equal(0, sectionWithEmptyStories.Find(new Regex("needle")).MatchCount);
         }
         Assert.Equal(15, document.Find("needle", new OfficeTextSearchOptions { WholeWords = true }).MatchCount);
-        Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart!.Document!.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]
@@ -81,7 +85,7 @@ public sealed class NativeWordReviewRemediationTests {
             source.Save(stream);
             stream.Position = 0;
             using var document = WordDocument.Load(stream, new WordLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
-            string xml = document._wordprocessingDocument.MainDocumentPart!.Document!.OuterXml;
+            string xml = WordPartXml.Document(document).OuterXml;
             Assert.Equal("Text", Assert.Single(document.TextContentControls).Tag);
             Assert.Equal("Check", Assert.Single(document.CheckBoxes).Tag);
             Assert.Equal("Date", Assert.Single(document.DatePickers).Tag);
@@ -101,7 +105,7 @@ public sealed class NativeWordReviewRemediationTests {
                 .Concat(document.PictureControls.Select(c => c.Node)).Concat(document.RepeatingSections.Select(c => c.Node)).ToArray();
             Assert.Equal(6, specialized.Distinct().Count());
             Assert.DoesNotContain(document.TextContentControls, c => specialized.Contains(c.Node));
-            Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart!.Document!.OuterXml);
+            Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
         } finally { Directory.Delete(root, true); }
     }
 }

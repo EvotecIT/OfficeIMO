@@ -13,7 +13,7 @@ public partial class Word {
     public void SaveAsPdf_WordAuthoredCachedTocKeepsTextWhenATextBoxTargetIsUnprojected() {
         string path = GetFixtureDoc(Path.Combine("Word", "PremiumGaps", "FieldEvaluation", "word-generated-toc-table-text-box.docx"));
         using WordDocument document = WordDocument.Load(path, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        string original = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml;
         var options = FootnoteDiagnosticOptions();
         var callerPdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.TimesRoman };
         options.PdfOptions = callerPdfOptions;
@@ -34,7 +34,7 @@ public partial class Word {
         Assert.DoesNotContain(navigation.LinkAnnotations, link => link.DestinationName == "_Toc233703444");
         Assert.DoesNotContain(navigation.NamedDestinations, target => target.Name == "_Toc233703444");
         Assert.Equal(bytes, result.ToBytes());
-        Assert.Equal(original, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(document).OuterXml);
         Assert.Same(callerPdfOptions, options.PdfOptions);
         Assert.Equal(PdfStandardFont.TimesRoman, callerPdfOptions.DefaultFont);
     }
@@ -57,8 +57,8 @@ public partial class Word {
         source.AddParagraph(string.Empty).AddHyperLink("EXTERNAL", new Uri("https://example.test/bookmark-fallback"));
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string original = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml +
-            string.Concat(document._wordprocessingDocument.MainDocumentPart.HeaderParts.Select(part => part.Header.OuterXml));
+        string original = WordPartXml.Document(document).OuterXml +
+            string.Concat(WordPartXml.Headers(document).Select(part => part.OuterXml));
         var options = FootnoteDiagnosticOptions();
         options.FontFamily = "Courier";
         var callerPdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier };
@@ -88,8 +88,8 @@ public partial class Word {
         Assert.Single(navigation.LinkAnnotations, link => link.DestinationName == "ValidTarget");
         Assert.Single(navigation.LinkAnnotations, link => link.Uri == "https://example.test/bookmark-fallback");
         Assert.Equal(2, navigation.LinkAnnotations.Count);
-        Assert.Equal(original, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml +
-            string.Concat(document._wordprocessingDocument.MainDocumentPart.HeaderParts.Select(part => part.Header.OuterXml)));
+        Assert.Equal(original, WordPartXml.Document(document).OuterXml +
+            string.Concat(WordPartXml.Headers(document).Select(part => part.OuterXml)));
         Assert.Equal("Courier", options.FontFamily);
         Assert.Same(callerPdfOptions, options.PdfOptions);
         Assert.Equal(PdfStandardFont.Courier, callerPdfOptions.DefaultFont);
@@ -112,7 +112,7 @@ public partial class Word {
         source.AddParagraph(string.Empty).AddHyperLink("EXTRALINK", "ExtraTarget");
         source.AddParagraph(string.Empty).AddHyperLink("MISSINGLINK", "AbsentTarget");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string original = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         Assert.DoesNotContain(result.Warnings, item => item.Code == "native-bookmark-target-unprojected");
         Assert.Equal(OfficeConversionLossKind.Omission,
@@ -126,7 +126,7 @@ public partial class Word {
         Assert.Single(navigation.NamedDestinations, item => item.Name == "ExtraTarget");
         Assert.Contains(navigation.LinkAnnotations, link => link.DestinationName == "FirstTarget");
         Assert.Contains(navigation.LinkAnnotations, link => link.DestinationName == "ExtraTarget");
-        Assert.Equal(original, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(document).OuterXml);
     }
 
     [Fact]
@@ -145,8 +145,7 @@ public partial class Word {
         foreach (string name in new[] { "BeforeBreak", "AfterBreak", "SupportedNote", "SupportedNoteAlias" })
             source.AddParagraph(string.Empty).AddHyperLink("OPEN" + name.ToUpperInvariant(), name);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml + main.FootnotesPart!.Footnotes!.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml + WordPartXml.Footnotes(document)!.OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         Assert.DoesNotContain(result.Warnings, item => item.Code.StartsWith("native-bookmark-target", StringComparison.Ordinal));
         byte[] bytes = result.ToBytes();
@@ -159,7 +158,7 @@ public partial class Word {
             var page = pdf.GetPages().Single(item => item.Text.Contains(token, StringComparison.Ordinal));
             Assert.Equal(page.Number, destination.PageNumber);
         }
-        Assert.Equal(original, main.Document.OuterXml + main.FootnotesPart.Footnotes.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(document).OuterXml + WordPartXml.Footnotes(document)!.OuterXml);
     }
 
     private static W.Hyperlink BookmarkFallbackLink(string first, string second, string name) => new(new W.Run(

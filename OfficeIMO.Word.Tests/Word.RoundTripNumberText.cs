@@ -12,6 +12,6 @@ public sealed class WordRoundTripNumberTextTests {
             document.AddParagraph().InsertImageVml(image, "EvotecLogo.png", widthPoints: 0.4694715627858908D, heightPoints: 10D);
         }
 
-        Assert.Contains("width:0.4694715627858908pt", document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml);
+        Assert.Contains("width:0.4694715627858908pt", WordPartXml.Document(document).OuterXml);
     }
 }

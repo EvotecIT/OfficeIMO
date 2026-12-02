@@ -97,15 +97,16 @@ public sealed class WordChartImageExportTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" },
             new[] { new OfficeSeries("Value", new[] { 1D }) }));
-        var settings = document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
-        settings.GetFirstChild<W.ColorSchemeMapping>()?.Remove();
-        settings.Append(new W.ColorSchemeMapping {
-            Background1 = W.ColorSchemeIndexValues.Dark1, Text1 = W.ColorSchemeIndexValues.Light1,
-            Background2 = W.ColorSchemeIndexValues.Light2, Text2 = W.ColorSchemeIndexValues.Dark2,
-            Accent1 = W.ColorSchemeIndexValues.Accent1, Accent2 = W.ColorSchemeIndexValues.Accent2,
-            Accent3 = W.ColorSchemeIndexValues.Accent3, Accent4 = W.ColorSchemeIndexValues.Accent4,
-            Accent5 = W.ColorSchemeIndexValues.Accent5, Accent6 = W.ColorSchemeIndexValues.Accent6,
-            Hyperlink = W.ColorSchemeIndexValues.Hyperlink, FollowedHyperlink = W.ColorSchemeIndexValues.FollowedHyperlink
+        WordPartXml.EditSettings(document, settings => {
+            settings.GetFirstChild<W.ColorSchemeMapping>()?.Remove();
+            settings.Append(new W.ColorSchemeMapping {
+                Background1 = W.ColorSchemeIndexValues.Dark1, Text1 = W.ColorSchemeIndexValues.Light1,
+                Background2 = W.ColorSchemeIndexValues.Light2, Text2 = W.ColorSchemeIndexValues.Dark2,
+                Accent1 = W.ColorSchemeIndexValues.Accent1, Accent2 = W.ColorSchemeIndexValues.Accent2,
+                Accent3 = W.ColorSchemeIndexValues.Accent3, Accent4 = W.ColorSchemeIndexValues.Accent4,
+                Accent5 = W.ColorSchemeIndexValues.Accent5, Accent6 = W.ColorSchemeIndexValues.Accent6,
+                Hyperlink = W.ColorSchemeIndexValues.Hyperlink, FollowedHyperlink = W.ColorSchemeIndexValues.FollowedHyperlink
+            });
         });
 
         var error = Assert.Throws<NotSupportedException>(() => chart.ToImage());

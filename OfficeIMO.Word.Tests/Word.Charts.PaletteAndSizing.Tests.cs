@@ -24,8 +24,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var doc = WordDocument.Load(filePath)) {
-                var part = doc._wordprocessingDocument!.MainDocumentPart!.ChartParts.First();
-                var chart = part.ChartSpace.GetFirstChild<Chart>()!;
+                var chart = WordChartXml.Read(Assert.Single(doc.Charts)).GetFirstChild<Chart>()!;
                 var pie = chart.PlotArea!.GetFirstChild<PieChart>()!;
                 var series = pie.GetFirstChild<PieChartSeries>()!;
                 var dpts = series.Elements<DataPoint>().OrderBy(d => d.Index!.Val!.Value).ToList();
@@ -70,8 +69,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var doc = WordDocument.Load(filePath)) {
-                var part = doc._wordprocessingDocument!.MainDocumentPart!.ChartParts.First();
-                var chart = part.ChartSpace.GetFirstChild<Chart>()!;
+                var chart = WordChartXml.Read(Assert.Single(doc.Charts)).GetFirstChild<Chart>()!;
                 var bar = chart.PlotArea!.GetFirstChild<BarChart>()!;
                 var series = bar.Elements<BarChartSeries>().OrderBy(s => s.Index!.Val!.Value).ToList();
 
@@ -116,8 +114,8 @@ namespace OfficeIMO.Tests {
                 long expectedCx = (long)System.Math.Round(contentInches * 914400); // EMUs
                 long expectedCy = (long)System.Math.Round((240.0 / 96.0) * 914400); // 240px -> inches -> EMUs
 
-                var inline = doc._wordprocessingDocument!.MainDocumentPart!.Document!
-                    .Body!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Inline>().First();
+                var inline = WordPartXml.Body(doc)
+                    .Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Inline>().First();
                 var extent = inline.Extent;
                 Assert.NotNull(extent);
                 var cx = extent!.Cx!.Value!;
@@ -144,8 +142,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var doc = WordDocument.Load(filePath)) {
-                var part = doc._wordprocessingDocument!.MainDocumentPart!.ChartParts.First();
-                var c = part.ChartSpace.GetFirstChild<Chart>()!;
+                var c = WordChartXml.Read(Assert.Single(doc.Charts)).GetFirstChild<Chart>()!;
                 var line = c.PlotArea!.GetFirstChild<LineChart>()!;
                 var series = line.Elements<LineChartSeries>().OrderBy(s => s.Index!.Val!.Value).ToList();
                 var s1 = series[1];
