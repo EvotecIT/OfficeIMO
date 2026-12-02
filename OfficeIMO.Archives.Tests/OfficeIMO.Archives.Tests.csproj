@@ -19,6 +19,7 @@
     <None Update="Fixtures/IndependentSevenZipBcj2/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentSevenZipEnvelope/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentRar5/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/IndependentRar5Encryption/*.rar;Fixtures/IndependentRar5Encryption/*.bin" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentRarLegacy/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentTar/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentTarSparse/**" CopyToOutputDirectory="PreserveNewest" />

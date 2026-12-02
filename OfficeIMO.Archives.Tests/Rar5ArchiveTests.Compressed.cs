@@ -86,6 +86,22 @@ public sealed partial class Rar5ArchiveTests {
     }
 
     [Fact]
+    public void ReportsUnsupportedEncryptedDictionariesBeforeRequiringCredentials() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRar5Encryption", "data-crc-compressed.rar");
+        byte[] source = File.ReadAllBytes(path);
+        Assert.Equal(0x03, source[39]);
+        source[39] = 0x53; // Preserve method 3 and declare a 128 MiB dictionary.
+        RefreshCrc(source, 16, 105);
+        using var input = new MemoryStream(source, writable: false);
+        using var inspection = ArchiveInspector.Open(input);
+        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+
+        Assert.Equal("RAR5_MEMBER", member.Diagnostic?.Code);
+        Assert.Equal(ArchiveVerificationStatus.Unsupported, Assert.Single(inspection.Verify().Members).Status);
+        Assert.Throws<NotSupportedException>(() => inspection.PlanRead(new[] { member.Ordinal }));
+    }
+
+    [Fact]
     public void ReadsAnUnsplitCompressedMemberInACompleteVolume() {
         byte[] data = Fixture("method-1.rar");
         data[15] = 0x01;

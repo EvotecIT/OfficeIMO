@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.Cabinet;
+using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
@@ -21,7 +22,8 @@ namespace OfficeIMO.Archives {
                 ThrowIfRarLegacyStructureInvalid(entry);
                 ThrowIfRar5StructureInvalid(entry);
                 // The verified read classifies the missing credential after checking the stored pack where applicable.
-                if (entry.Diagnostic != null && entry.Diagnostic.Code is not (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired))
+                if (entry.Diagnostic != null && entry.Diagnostic.Code is not
+                    (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired))
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                 if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
                 long temporaryBytes = entry.Length;

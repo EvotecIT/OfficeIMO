@@ -12,6 +12,8 @@ public sealed class ArchiveInspectionOptions {
     public string? ZipPassword { get; set; }
     /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
     public string? SevenZipPassword { get; set; }
+    /// <summary>Password for qualified RAR5 AES-256 archives and ordered volume sets. Null means no password was supplied.</summary>
+    public string? Rar5Password { get; set; }
     /// <summary>Apply ZIP expansion limits to selected reads. By default the inventory also checks all declared
     /// member sizes against <see cref="MaxEntryBytes"/> and their sum against <see cref="MaxExpandedBytes"/>.
     /// Input size and entry count limits apply at inventory time in either mode.</summary>

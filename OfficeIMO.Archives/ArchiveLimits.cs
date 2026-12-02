@@ -15,6 +15,7 @@ internal sealed partial class ArchiveLimits {
         Window = Positive(options.MaxWindowBytes, nameof(options.MaxWindowBytes));
         ZipPassword = options.ZipPassword;
         SevenZipPassword = options.SevenZipPassword;
+        Rar5Password = options.Rar5Password;
         if (options.MaxSevenZipPrefixBytes < 0 || options.MaxSevenZipPrefixBytes > SevenZip.SevenZipEnvelope.MaximumPrefix)
             throw new ArgumentOutOfRangeException(nameof(options.MaxSevenZipPrefixBytes));
         SevenZipPrefix = options.MaxSevenZipPrefixBytes;
@@ -45,6 +46,7 @@ internal sealed partial class ArchiveLimits {
     internal long Window { get; }
     internal string? ZipPassword { get; }
     internal string? SevenZipPassword { get; private set; }
+    internal string? Rar5Password { get; private set; }
     internal bool DeferZipExpansionLimitsUntilRead { get; set; }
     internal bool DeferSevenZipEntrySizeLimitUntilRead { get; set; }
     internal bool DeferTarEntrySizeLimitUntilRead { get; set; }
@@ -67,7 +69,10 @@ internal sealed partial class ArchiveLimits {
     internal int PathLength { get; }
     internal Func<string, bool>? Include { get; }
     internal bool RestoreUnixExecutePermissions { get; }
-    internal void ForgetSevenZipPassword() => SevenZipPassword = null;
+    internal void ForgetPasswords() {
+        SevenZipPassword = null;
+        Rar5Password = null;
+    }
     internal bool Select(string path) => Include?.Invoke(path) ?? true;
     internal void CheckEntry(long bytes) {
         Check(bytes, Entry, nameof(ArchiveExtractionOptions.MaxEntryBytes));

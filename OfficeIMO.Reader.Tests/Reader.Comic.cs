@@ -44,12 +44,47 @@ public sealed class ReaderComicTests {
         Assert.Equal(3, result.Pages.Count);
     }
 
+    [Theory]
+    [InlineData("harbour-aes.cbz", ".cb7")]
+    [InlineData("harbour-aes.cb7", ".cbz")]
+    public void PreferContentPreservesComicCredentialsWithOtherComicHandlersReplaced(string fixture, string replaced) {
+        string path = Path.Combine(AppContext.BaseDirectory, "EbookFixtures", fixture);
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+            .AddAllOfficeIMOHandlers()
+            .AddHandler(new ReaderHandlerRegistration {
+                Id = "custom.comic", Kind = ReaderInputKind.Comic, Extensions = new[] { ".cbr", replaced },
+                ReadPath = static (_, _, _) => Array.Empty<ReaderChunk>()
+            }, replaceExisting: true)
+            .Build();
+        var options = new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent };
+
+        var missing = Assert.Throws<ArchivePasswordException>(() => reader.ReadDocument(path, options));
+        Assert.Equal(ReaderErrorCodes.PasswordRequired, reader.ClassifyReadError(missing, path));
+        options.OpenPassword = "incorrect-fixture-password";
+        var invalid = Assert.Throws<ArchivePasswordException>(() => reader.ReadDocument(path, options));
+        Assert.Equal(ReaderErrorCodes.InvalidPassword, reader.ClassifyReadError(invalid, path));
+
+        options.OpenPassword = "officeimo-fixture-comic";
+        var result = reader.ReadDocument(path, options);
+        Assert.Equal(ReaderInputKind.Comic, result.Kind);
+        Assert.Equal(3, result.Pages.Count);
+    }
+
     [Fact]
-    public void EncryptedRarComicRetainsTheReaderEncryptionErrorCode() {
-        string path = Path.Combine(AppContext.BaseDirectory, "EbookFixtures", "encrypted-headers.cbr");
+    public void EncryptedRarComicUsesReaderPasswordAndDistinguishesCredentialFailures() {
+        string path = Path.Combine(AppContext.BaseDirectory, "EbookFixtures", "harbour-rar5-encrypted.cbr");
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
-        var error = Assert.Throws<Rar5EncryptionNotSupportedException>(() => reader.ReadDocument(path));
-        Assert.Equal(ReaderErrorCodes.UnsupportedEncryption, reader.ClassifyReadError(error, path));
+
+        var missing = Assert.Throws<ArchivePasswordException>(() => reader.ReadDocument(path));
+        Assert.Equal(ReaderErrorCodes.PasswordRequired, reader.ClassifyReadError(missing, path));
+        var invalid = Assert.Throws<ArchivePasswordException>(() =>
+            reader.ReadDocument(path, new ReaderOptions { OpenPassword = "incorrect-fixture-password" }));
+        Assert.Equal(ReaderErrorCodes.InvalidPassword, reader.ClassifyReadError(invalid, path));
+
+        var result = reader.ReadDocument(path, new ReaderOptions { OpenPassword = "officeimo-fixture-comic" });
+        Assert.Equal(ReaderInputKind.Comic, result.Kind);
+        Assert.Contains("officeimo.reader.cbr", result.CapabilitiesUsed);
+        Assert.Equal(3, result.Pages.Count);
     }
 
 }

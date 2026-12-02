@@ -17,7 +17,9 @@ public static partial class OfficeWorkflow {
 
     private static IEnumerable<IOfficeConversionRoute> CreateImportedEbookRoutes() {
         var routes = new List<IOfficeConversionRoute>();
-        AddImportedEbookRoutes(routes, "cbr", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
+        AddImportedEbookRoutes(routes, "cbr", static (source, options, token) =>
+            ComicReader.Import(source, options.SourceName!, options.MaximumInputBytes, options.SourcePassword, token),
+            maximumWorkingHtmlBytes: 192 * 1024 * 1024);
         AddImportedEbookRoutes(routes, "cb7", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
         AddImportedEbookRoutes(routes, "cbz", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
         AddImportedEbookRoutes(routes, "cbt", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
@@ -32,20 +34,27 @@ public static partial class OfficeWorkflow {
 
     private static void AddImportedEbookRoutes(List<IOfficeConversionRoute> routes, string format,
         Func<Stream, string, long, CancellationToken, OfficeConversionResult<EpubPublication>> import,
+        int maximumWorkingHtmlBytes, int? maximumHtmlNodes = null) =>
+        AddImportedEbookRoutes(routes, format,
+            (source, options, token) => import(source, options.SourceName!, options.MaximumInputBytes, token),
+            maximumWorkingHtmlBytes, maximumHtmlNodes);
+
+    private static void AddImportedEbookRoutes(List<IOfficeConversionRoute> routes, string format,
+        Func<Stream, OfficeConversionOptions, CancellationToken, OfficeConversionResult<EpubPublication>> import,
         int maximumWorkingHtmlBytes, int? maximumHtmlNodes = null) {
         foreach (string target in new[] { "epub", "pdf", "html", "markdown" })
             routes.Add(new ImportedEbookRoute("ebook-" + format + "-" + target, target, import, maximumWorkingHtmlBytes, maximumHtmlNodes));
     }
 
     private sealed class ImportedEbookRoute(string id, string target,
-        Func<Stream, string, long, CancellationToken, OfficeConversionResult<EpubPublication>> import,
+        Func<Stream, OfficeConversionOptions, CancellationToken, OfficeConversionResult<EpubPublication>> import,
         int maximumWorkingHtmlBytes, int? maximumHtmlNodes)
         : IOfficeConversionRoute, IOfficeConversionArtifactValidation, IOfficeConversionOutputValidation {
         public string Id => id;
 
         public Task<OfficeConversionReport> ConvertAsync(Stream source, Stream destination,
             OfficeConversionOptions options, CancellationToken cancellationToken = default) {
-            var imported = import(source, options.SourceName!, options.MaximumInputBytes, cancellationToken);
+            var imported = import(source, options, cancellationToken);
             if (options.FailOnLoss) imported.Report.ThrowIfLoss();
             var diagnostics = new List<OfficeDiagnostic>(imported.Report.Diagnostics);
             long itemsWritten = 1;

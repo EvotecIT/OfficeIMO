@@ -63,12 +63,15 @@ public sealed class ArchiveReadOptions {
     /// <summary>Optional selector receiving each normalized relative file path once.
     /// All members still undergo metadata, path and collision validation.</summary>
     public Func<string, bool>? IncludeFile { get; set; }
+    /// <summary>Password for qualified RAR5 AES-256 archives and ordered volume sets. Null means no password was supplied.</summary>
+    public string? Rar5Password { get; set; }
 
     internal ArchiveLimits Limits() => new(new ArchiveExtractionOptions {
         OperationBudget = OperationBudget, ZipLegacyCodePage = ZipLegacyCodePage, ZipPassword = ZipPassword, SevenZipPassword = SevenZipPassword,
         MaxSevenZipPrefixBytes = MaxSevenZipPrefixBytes, MaxZipPrefixBytes = MaxZipPrefixBytes, MaxWindowBytes = MaxWindowBytes,
         MaxInputBytes = MaxInputBytes, MaxEntryCount = MaxEntryCount, MaxEntryBytes = MaxEntryBytes,
         MaxExpandedBytes = MaxExpandedBytes, MaxDecompressionWorkBytes = MaxDecompressionWorkBytes, MaxPathDepth = MaxPathDepth, MaxPathLength = MaxPathLength,
-        IncludeFile = IncludeFile
+        IncludeFile = IncludeFile,
+        Rar5Password = Rar5Password
     });
 }

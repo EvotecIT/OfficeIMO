@@ -287,8 +287,39 @@ read as data. Recovery of damaged or zero-placeholder headers is unsupported.
   never creates junctions or follows redirection targets on disk.
 - Inspection verifies stored UTF-8 comments. Compressed comments and
   compression profiles outside the supported member contract raise
-  `Rar5CompressionNotSupportedException` when accessed. Encrypted archives and
-  members raise `Rar5EncryptionNotSupportedException`. RAR5 access is read-only.
+  `Rar5CompressionNotSupportedException` when accessed.
+- `Rar5Password` enables AES-256 for known-size regular files. Standalone
+  non-solid archives can store files or use version-0 method 3. Standalone
+  solid archives and explicitly ordered split archives use the qualified
+  version-0 method-3 profile. Public and encrypted headers are supported for
+  the standalone and split cases, including solid volume sets with
+  CRC-32 or BLAKE2sp and no service records. Each encrypted member requires
+  a password verifier and exactly one supported CRC-32 or
+  BLAKE2sp field. The reader accounts for key derivation in the cumulative work
+  limit and caps the KDF exponent at 16.
+- Public headers expose member metadata without a password. Encrypted headers
+  require a password before opening the inventory. Verification distinguishes a
+  missing password, a rejected password, and corruption detected after the
+  password check. Verified output still requires exact decoded size,
+  ciphertext alignment, and the declared integrity check.
+- A split encrypted member uses one AES stream across all of its ordered
+  physical parts. Later parts can begin within a cipher block. Intermediate
+  checks verify the owning part's ciphertext. The terminal check verifies the
+  complete decoded member. The member's integrity mode is taken from its
+  terminal record. A selected solid continuation also reads and verifies the
+  required predecessors.
+- Encrypted-header solid split sets with version-0 method-3 BLAKE2sp members
+  support the verified stored UTF-8 archive comment and an optional Quick Open
+  record. `ArchiveReader.InspectRar5Volumes(...).Comment` returns the verified
+  comment. The reader checks the Quick Open locator against the sequentially
+  found record, skips the cache body and reads members from primary headers.
+  A nonfinal volume with a verified Quick Open end may have the exact observed
+  18-byte zero trailer. See the [service and end-marker evidence](../Build/Archives/Rar5Encryption/RAR5-AES-SERVICE-END-WIRE.md).
+- Encrypted SFX, other encrypted service layouts, encrypted stored splits and
+  additional trailing-byte and codec profiles remain unqualified. See the [standalone
+  AES brief](../Build/Archives/Rar5Encryption/RAR5-AES-WIRE.md), [solid
+  brief](../Build/Archives/Rar5Encryption/RAR5-AES-SOLID-WIRE.md) and [split
+  brief](../Build/Archives/Rar5Encryption/RAR5-AES-SPLIT-WIRE.md).
 
 See the [compressed wire specification](../Docs/officeimo.rar5-wire-specification.md)
 for block framing, history, filters and completion rules, and the

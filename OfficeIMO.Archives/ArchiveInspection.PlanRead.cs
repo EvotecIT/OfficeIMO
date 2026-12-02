@@ -12,7 +12,7 @@ namespace OfficeIMO.Archives {
         /// <exception cref="ArgumentException">The selection repeats an ordinal or exceeds the inventory count.</exception>
         /// <exception cref="ArgumentOutOfRangeException">An ordinal is outside the inventory.</exception>
         /// <exception cref="NotSupportedException">A selected source or compression is unsupported.</exception>
-        /// <exception cref="ArchivePasswordException">A selected encrypted ZIP or 7z member has no password.</exception>
+        /// <exception cref="ArchivePasswordException">A selected encrypted ZIP, 7z or RAR5 member has no password.</exception>
         public ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken = default) =>
             PlanRead(ordinals, cancellationToken, out _);
 
@@ -36,6 +36,8 @@ namespace OfficeIMO.Archives {
                     ThrowIfRarLegacyStructureInvalid(entry);
                     ThrowIfRar5StructureInvalid(entry);
                     if (entry.Diagnostic?.Code == SevenZipAes.PasswordRequired) throw SevenZipAes.MissingPassword(entry.RawName);
+                    if (entry.Diagnostic?.Code == Rar5EncryptionRecord.PasswordRequired)
+                        throw Rar5EncryptionRecord.MissingPassword(entry.RawName);
                     if (entry.Diagnostic is { Code: ZipArchiveContent.PasswordRequired } password)
                         throw new ArchivePasswordException(entry.RawName, false, password.Message);
                     if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);

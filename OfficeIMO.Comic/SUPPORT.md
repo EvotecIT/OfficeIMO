@@ -2,15 +2,21 @@
 
 | Source or output | Supported profile |
 | --- | --- |
-| CBZ | Verified ZIP with JPEG, PNG, GIF or WebP pages, ordered by filename with numeric runs sorted as numbers. |
+| CBZ | Verified ZIP with JPEG, PNG, GIF or WebP pages, ordered by filename with numeric runs sorted as numbers. A source password opens qualified WinZip AES pages. |
 | CBT | Regular page images and root ComicInfo from TAR, plain or wrapped in gzip, Zstandard, xz or lzip. The same numeric page order and raster profile apply. A selected page or ComicInfo member that is a TAR link or special file fails the conversion. |
-| CB7 | Unencrypted 7z with Copy, LZMA or LZMA2, including solid folders. Uses the same page order and raster profile as CBZ. See the [7z profile](../OfficeIMO.Archives/SUPPORT.md#7z-reading). |
+| CB7 | 7z with Copy, LZMA or LZMA2, including solid folders. A source password opens qualified 7z AES pages. Uses the same page order and raster profile as CBZ. See the [7z profile](../OfficeIMO.Archives/SUPPORT.md#7z-reading). |
 | ComicInfo | Root `ComicInfo.xml` with title, contributors, publication fields, series, language, Web source, cover and page bookmarks. Page indices refer to the numeric filename order. The first readable page becomes the cover when none is declared. |
 | EPUB | EPUB 3 fixed-layout spine with one image per viewport, page bookmarks and cover metadata. |
 | PDF | The EPUB renderer uses each viewport as a page. Image decoding and output fidelity follow the PDF renderer's supported profile. |
 | HTML and Markdown | Standalone image and bookmark projection. Markdown carries the pictures and publication fields in YAML front matter. |
-| CBR | Unencrypted RAR5 with stored or version-0 compressed pages and ComicInfo, including supported solid groups. [Legacy RAR](../OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading) supports stored pages and ComicInfo in a single volume. `ComicReader.ImportRar5Volumes` and `ComicWriter.ExportRar5VolumesAsCbz` accept explicitly ordered streams for split archives. A ZIP or 7z named `.cbr` uses its actual container. See [RAR5 reading](../OfficeIMO.Archives/SUPPORT.md#rar5-reading). |
+| CBR | RAR5 with stored or version-0 compressed pages and ComicInfo, including unencrypted solid groups. A source password admits the qualified standalone RAR5 AES-256 profile. [Legacy RAR](../OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading) supports stored pages and ComicInfo in a single volume. `ComicReader.ImportRar5Volumes` and `ComicWriter.ExportRar5VolumesAsCbz` accept explicitly ordered streams for split archives. A ZIP or 7z named `.cbr` uses its actual container. See [RAR5 reading](../OfficeIMO.Archives/SUPPORT.md#rar5-reading). |
 | CBZ export | Writes supported comic pages in numeric filename order, keeping their paths and exact encoded image bytes. Valid root ComicInfo is copied byte for byte. An invalid page fails the export. The report records invalid ComicInfo and omitted files, including dot-prefixed filenames and files under `__MACOSX/`. `failOnLoss` rejects reported omissions before writing. |
+
+Pass the source password to the `ComicReader.Import` or `ComicWriter.ExportCbz`
+overload, set `ReaderOptions.OpenPassword` for Reader, or set
+`OfficeConversionOptions.SourcePassword` for comic conversion. Reader classifies
+missing credentials as `password-required` and rejected credentials as
+`invalid-password`. A successful CBZ export contains the verified page bytes.
 
 The reader admits at most 128 MiB of compressed input, 2,000 archive entries,
 16 MiB per entry, 120 MiB of expanded data (including solid-folder siblings for CB7), 1,000 page images and
