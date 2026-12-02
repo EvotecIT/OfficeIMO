@@ -4,7 +4,9 @@ namespace OfficeIMO.Email.Store;
 
 internal sealed partial class ThunderbirdMailboxMigration {
     private static readonly EmailStoreItemReadOptions _itemReadOptions = new EmailStoreItemReadOptions(
-        preferStreamingAttachmentContent: true);
+        preferStreamingAttachmentContent: true) {
+        UsePerItemAttachmentBudget = true
+    };
     private bool _sourceCatalogLossRecorded;
 
     private void WriteMailboxes(EmailStoreSession session, IReadOnlyList<ThunderbirdMailboxFolder> folders,
@@ -66,7 +68,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             }
         }
         if (ordinal < committed) throw new InvalidDataException("A resumed folder contains fewer items than its checkpoint.");
-        if (folder.Info.ItemCount.HasValue && folder.Info.ItemCount != ordinal) {
+        if (folder.DeclaredItemCount is int declaredItemCount && declaredItemCount != ordinal) {
             state.HasLoss = true;
             journal.Append("note", ThunderbirdMigrationJournal.Number(folderIndex), "EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_COUNT", "1");
             Add("EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_COUNT",
@@ -80,12 +82,13 @@ internal sealed partial class ThunderbirdMailboxMigration {
         ThunderbirdMigrationCheckpoint state, EmailMailboxWriter writer, FileStream output,
         ThunderbirdMigrationJournal journal, CancellationToken cancellationToken) {
         int previousDiagnostics = session.Diagnostics.Count;
-        EmailStoreItem item;
+        EmailStoreItem? item = null;
         ThunderbirdMigrationContentEvidence evidence;
         try {
             item = session.ReadItem(reference, _itemReadOptions, cancellationToken);
             evidence = ThunderbirdMigrationContentEvidence.Read(item.Document, cancellationToken);
-        } catch (Exception exception) when (exception is InvalidDataException or IOException or
+        } catch (Exception exception) when ((item == null && exception is KeyNotFoundException) ||
+            exception is InvalidDataException or IOException or
             UnauthorizedAccessException or NotSupportedException or EmailStoreLimitExceededException or EmailLimitExceededException) {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_READ_FAILED",
                 exception.Message);
@@ -114,7 +117,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         try {
             write = writer.WriteThunderbirdEntry(EmailStoreSession.CreateMboxEntry(document), output, flags,
                 cancellationToken, out rawFingerprint);
-        } catch (EmailLimitExceededException exception) {
+        } catch (Exception exception) when (exception is EmailLimitExceededException or EmailStoreLimitExceededException) {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_LIMIT",
                 exception.Message);
         }

@@ -189,7 +189,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                     string? parent = separator < 0 ? null : folderByPath[folder.RelativePath.Substring(0, separator - 4)];
                     journal.Append("folder", ThunderbirdMigrationJournal.Encode(folder.Info.Id),
                         ThunderbirdMigrationJournal.Encode(parent), ThunderbirdMigrationJournal.Encode(folder.RelativePath),
-                        folder.Info.ItemCount.HasValue ? ThunderbirdMigrationJournal.Number(folder.Info.ItemCount.Value) : "-",
+                        folder.DeclaredItemCount is int declaredItemCount ? ThunderbirdMigrationJournal.Number(declaredItemCount) : "-",
                         ThunderbirdMigrationJournal.Encode(folder.Info.Name));
                 }
                 for (int index = 0; index < folders.Count; index++) {
@@ -229,13 +229,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             WrittenItems = published.ItemCount,
             HasLoss = published.HasLoss
         };
-        if (ThunderbirdMigrationPaths.Exists(_workspace) && !ThunderbirdMigrationPaths.Exists(StagedBundle) &&
-            File.Exists(Path.Combine(_workspace, ThunderbirdMigrationCheckpoint.FileName))) {
-            ThunderbirdMigrationPaths.RequireDirectory(_workspace);
-            ThunderbirdMigrationCheckpoint previous = ThunderbirdMigrationCheckpoint.Read(_workspace);
-            if (previous.FolderIndex == published.FolderCount && previous.InspectedItems == state.InspectedItems &&
-                previous.WrittenItems == state.WrittenItems && previous.HasLoss == state.HasLoss) RemoveSpentWorkspace();
-        }
+        if (ThunderbirdMigrationPaths.Exists(_workspace)) RemoveSpentWorkspace(published);
         return Result(state, true, true, verification);
     }
 
@@ -246,15 +240,27 @@ internal sealed partial class ThunderbirdMailboxMigration {
         bundle.MatchPlan(folders);
     }
 
-    private void RemoveSpentWorkspace() {
+    private void RemoveSpentWorkspace(ThunderbirdMigrationBundle? published = null) {
         try {
+            ThunderbirdMigrationPaths.RequireDirectory(_workspace);
+            if (published != null && ThunderbirdMigrationPaths.Exists(StagedBundle)) return;
             string stateFile = Path.Combine(_workspace, ThunderbirdMigrationCheckpoint.FileName);
-            ThunderbirdMigrationPaths.RequireFile(stateFile);
-            if (Directory.EnumerateFileSystemEntries(_workspace).Any(entry => entry != stateFile))
+            bool hasCheckpoint = ThunderbirdMigrationPaths.Exists(stateFile);
+            if (hasCheckpoint) {
+                ThunderbirdMigrationPaths.RequireFile(stateFile);
+                if (published != null) {
+                    ThunderbirdMigrationCheckpoint previous = ThunderbirdMigrationCheckpoint.Read(_workspace);
+                    if (previous.FolderIndex != published.FolderCount || previous.InspectedItems != published.InspectedItems ||
+                        previous.WrittenItems != published.ItemCount || previous.HasLoss != published.HasLoss) return;
+                }
+            }
+            string stagingFile = Path.Combine(_workspace, ThunderbirdMigrationCheckpoint.StagingFileName);
+            if (Directory.EnumerateFileSystemEntries(_workspace).Any(entry => entry != stateFile && entry != stagingFile))
                 throw new IOException("The checkpoint workspace contains additional entries.");
-            File.Delete(stateFile);
+            ThunderbirdMigrationCheckpoint.RemovePendingFile(_workspace);
+            if (hasCheckpoint) File.Delete(stateFile);
             Directory.Delete(_workspace);
-        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+        } catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_RETAINED",
                 "The mailbox was published, but its remaining checkpoint workspace could not be removed.",
                 EmailStoreDiagnosticSeverity.Warning);

@@ -130,7 +130,8 @@ internal static partial class MimeWriter {
     private static void WritePortableRecipientHeader(Stream output, EmailDocument document, EmailRecipientKind kind, string name) {
         EmailAddress[] projected = document.Recipients.Where(recipient => recipient.Kind == kind && IsPortableAddress(recipient.Address))
             .Select(recipient => recipient.Address).ToArray();
-        var addresses = new HashSet<string>(projected.Select(address => address.Address!.Trim()), StringComparer.OrdinalIgnoreCase);
+        var addresses = new HashSet<string>(document.Recipients.Where(recipient => IsPortableAddress(recipient.Address))
+            .Select(recipient => recipient.Address.Address!.Trim()), StringComparer.OrdinalIgnoreCase);
         IEnumerable<EmailAddress> retained = MimeHeaderParser.GetRawValues(document.Headers, name)
             .SelectMany(value => MimeAddressParser.ParseMany(value))
             .Where(address => IsPortableAddress(address) && addresses.Add(address.Address!.Trim()));

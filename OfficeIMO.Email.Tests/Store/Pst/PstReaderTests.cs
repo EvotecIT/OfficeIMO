@@ -327,6 +327,56 @@ public sealed class PstReaderTests {
     }
 
     [Fact]
+    public void MigrationAttachmentBudgetLimitsEachMessageIndependently() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-pst-budget-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string path = Path.Combine(directory, "mailbox.pst");
+            byte[] content = { 1, 2, 3, 4 };
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                string folder = writer.AddFolder("Inbox");
+                writer.AddItem(folder, Message("First", 1, content));
+                writer.AddItem(folder, Message("Over limit", 2, content));
+                writer.AddItem(folder, Message("Last", 1, content));
+                writer.Complete();
+            }
+
+            var limits = new EmailStoreReaderOptions(maxTotalAttachmentBytes: 6);
+            var readOptions = new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true) {
+                UsePerItemAttachmentBudget = true
+            };
+            using EmailStoreSession session = EmailStoreSession.Open(path, limits);
+            EmailStoreItem[] messages = session.EnumerateItems()
+                .Select(reference => session.ReadItem(reference, readOptions)).ToArray();
+            Assert.Equal(new[] { "First", "Over limit", "Last" }, messages.Select(item => item.Document.Subject));
+
+            Assert.Equal(content, ReadPayload(Assert.Single(messages[0].Document.Attachments)));
+            Assert.Equal(content, ReadPayload(messages[1].Document.Attachments[0]));
+            EmailStoreLimitExceededException limit = Assert.Throws<EmailStoreLimitExceededException>(
+                () => ReadPayload(messages[1].Document.Attachments[1]));
+            Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), limit.LimitName);
+            Assert.Equal(content, ReadPayload(Assert.Single(messages[2].Document.Attachments)));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+
+        static EmailDocument Message(string subject, int attachmentCount, byte[] content) {
+            var message = new EmailDocument { Subject = subject };
+            for (int index = 0; index < attachmentCount; index++) {
+                message.Attachments.Add(new EmailAttachment { FileName = $"attachment-{index}.bin", Content = content });
+            }
+            return message;
+        }
+
+        static byte[] ReadPayload(EmailAttachment attachment) {
+            using Stream payload = attachment.OpenContentStream();
+            using var copy = new MemoryStream();
+            payload.CopyTo(copy);
+            return copy.ToArray();
+        }
+    }
+
+    [Fact]
     public void RetainedAttachmentEnforcesActualAggregateBytesWhenDeclaredSizeUnderreports() {
         byte[] content = Enumerable.Range(0, 60_000).Select(index => (byte)(index % 251)).ToArray();
         var options = new EmailStoreReaderOptions(

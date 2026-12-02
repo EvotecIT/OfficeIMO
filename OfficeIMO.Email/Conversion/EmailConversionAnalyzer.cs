@@ -127,8 +127,10 @@ internal static class EmailConversionAnalyzer {
             }
         }
         if (requirePortableAddress) {
-            CheckRetainedHeaders("From", singleAddress: true);
-            CheckRetainedHeaders("Sender", singleAddress: true);
+            if (EmailSmtpAddress.NormalizeValue(document.From?.Address) == null)
+                CheckRetainedHeaders("From", singleAddress: true);
+            if (EmailSmtpAddress.NormalizeValue(document.Sender?.Address) == null)
+                CheckRetainedHeaders("Sender", singleAddress: true);
             CheckRetainedHeaders("To");
             CheckRetainedHeaders("Cc");
             if (options.IncludeBccHeader) CheckRetainedHeaders("Bcc");

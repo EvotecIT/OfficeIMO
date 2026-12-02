@@ -52,4 +52,44 @@ public sealed class EmailMimeNativeEnvelopeTests {
                 item.Severity == EmailDiagnosticSeverity.Error && item.Location == "recipients/0");
         }
     }
+
+    [Fact]
+    public void PortableEmlUsesProjectedScalarAddressesWhenRetainedHeadersAreUnresolved() {
+        var message = new EmailDocument {
+            Subject = "Resolved envelope",
+            From = new EmailAddress("author@example.test") { AddressType = "EX" },
+            Sender = new EmailAddress("sender@example.test")
+        };
+        message.Headers.Add(new EmailHeader("From", "/o=Example/ou=Recipients/cn=Author"));
+        message.Headers.Add(new EmailHeader("Sender", "Broken <"));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { RequirePortableMailboxAddresses = true });
+
+        byte[] data = writer.ToBytes(message, EmailFileFormat.Eml, out EmailWriteResult result);
+
+        Assert.False(result.HasErrors);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic =>
+            diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml);
+        using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(data);
+        Assert.Equal("author@example.test", reopened.Document.From?.Address);
+        Assert.Equal("sender@example.test", reopened.Document.Sender?.Address);
+    }
+
+    [Fact]
+    public void PortableEmlKeepsRawOnlyRecipientsInTheirRoleAndUsesProjectedRolesForDuplicates() {
+        var message = new EmailDocument { Subject = "Recipient roles" };
+        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("author@example.test")));
+        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("copy@example.test")));
+        message.Headers.Add(new EmailHeader("To", "AUTHOR@example.test, COPY@example.test, retained@example.test, RETAINED@example.test"));
+        message.Headers.Add(new EmailHeader("Cc", "Author@example.test"));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { RequirePortableMailboxAddresses = true });
+
+        byte[] data = writer.ToBytes(message, EmailFileFormat.Eml, out EmailWriteResult result);
+
+        Assert.False(result.HasErrors);
+        using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(data);
+        Assert.Equal(new[] { "author@example.test", "retained@example.test" }, reopened.Document.Recipients
+            .Where(recipient => recipient.Kind == EmailRecipientKind.To).Select(recipient => recipient.Address.Address));
+        Assert.Equal("copy@example.test", Assert.Single(reopened.Document.Recipients,
+            recipient => recipient.Kind == EmailRecipientKind.Cc).Address.Address);
+    }
 }

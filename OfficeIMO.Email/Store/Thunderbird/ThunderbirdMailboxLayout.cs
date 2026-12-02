@@ -9,6 +9,7 @@ internal sealed class ThunderbirdMailboxFolder {
 
     internal EmailStoreFolderInfo Info { get; }
     internal string RelativePath { get; }
+    internal int? DeclaredItemCount => Info.ItemCount is int count && count >= 0 ? count : null;
     internal bool IsRenamed => Path.GetFileName(RelativePath) != Info.Name;
 }
 

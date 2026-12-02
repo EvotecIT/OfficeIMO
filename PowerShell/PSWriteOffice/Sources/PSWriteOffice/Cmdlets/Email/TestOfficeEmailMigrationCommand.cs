@@ -7,7 +7,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Reopens a published mailbox bundle and verifies its contents against the migration manifest.</summary>
 /// <example>
 /// <summary>Check the published bundle and return its reconciliation counts.</summary>
-/// <code>Test-OfficeEmailMigration -LiteralPath .Migrated</code>
+/// <code>Test-OfficeEmailMigration -LiteralPath ./Migrated</code>
 /// </example>
 [Cmdlet(VerbsDiagnostic.Test, "OfficeEmailMigration", DefaultParameterSetName = "Path")]
 [OutputType(typeof(EmailStoreMailboxMigrationVerification), typeof(bool))]
@@ -26,7 +26,7 @@ public sealed class TestOfficeEmailMigrationCommand : OfficeCmdlet, IDisposable 
     [ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
 
-    /// <summary>Return a Boolean indicating whether verification succeeded.</summary>
+    /// <summary>Returns one Boolean per resolved bundle. Check each result when a wildcard selects several bundles.</summary>
     [Parameter]
     public SwitchParameter Quiet { get; set; }
 

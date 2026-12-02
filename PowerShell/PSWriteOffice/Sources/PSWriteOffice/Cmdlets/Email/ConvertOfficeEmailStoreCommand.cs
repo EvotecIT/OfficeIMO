@@ -6,11 +6,11 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable checkpoint.</summary>
 /// <example>
 /// <summary>Migrate a local Outlook archive and return the report.</summary>
-/// <code>$report = Convert-OfficeEmailStore -Path .Archive.pst -OutputDirectory .Migrated</code>
+/// <code>$report = Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrated</code>
 /// </example>
 /// <example>
-/// <summary>Resume with the same source, destination and options after stopping an earlier run.</summary>
-/// <code>Convert-OfficeEmailStore -Path .Archive.pst -OutputDirectory .Migrated -Resume</code>
+/// <summary>Resume an interrupted migration with its original source, destination, loss policy and item limit.</summary>
+/// <code>Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrated -Resume</code>
 /// </example>
 [Cmdlet(VerbsData.Convert, "OfficeEmailStore", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 [OutputType(typeof(EmailStoreMailboxMigrationReport))]

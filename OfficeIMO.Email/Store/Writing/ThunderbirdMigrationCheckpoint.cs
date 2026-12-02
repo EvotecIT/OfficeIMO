@@ -5,6 +5,7 @@ namespace OfficeIMO.Email.Store;
 internal sealed class ThunderbirdMigrationCheckpoint {
     private const int Version = 1;
     internal const string FileName = "checkpoint.bin";
+    internal const string StagingFileName = "checkpoint.pending";
 
     internal int FolderIndex { get; set; }
     internal int FolderItems { get; set; }
@@ -42,10 +43,15 @@ internal sealed class ThunderbirdMigrationCheckpoint {
 
     internal void Save(string workspace) {
         string path = Path.Combine(workspace, FileName);
-        string temporary = string.Empty;
+        string temporary = Path.Combine(workspace, StagingFileName);
+        // The destination claim serializes checkpoint writes. A stopped process can
+        // leave this reserved sibling behind while the last installed checkpoint is intact.
+        RemovePendingFile(workspace);
+        bool created = false;
         try {
-            using (FileStream stream = OfficeFileCommit.CreateTemporaryFile(path, FileOptions.None, out temporary))
-            using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true)) {
+            using (FileStream stream = OfficeTemporaryFile.CreateAtPath(temporary, 81920, FileOptions.None)) {
+                created = true;
+                using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
                 writer.Write(Version);
                 writer.Write(FolderIndex);
                 writer.Write(FolderItems);
@@ -58,10 +64,17 @@ internal sealed class ThunderbirdMigrationCheckpoint {
                 stream.Flush(flushToDisk: true);
             }
             OfficeFileCommit.CommitTemporaryFileAtomically(temporary, path);
-            temporary = string.Empty;
+            created = false;
         } finally {
-            OfficeFileCommit.DeleteIfExists(temporary);
+            if (created) OfficeFileCommit.DeleteIfExists(temporary);
         }
+    }
+
+    internal static void RemovePendingFile(string workspace) {
+        string path = Path.Combine(workspace, StagingFileName);
+        if (!ThunderbirdMigrationPaths.Exists(path)) return;
+        ThunderbirdMigrationPaths.RequireFile(path);
+        File.Delete(path);
     }
 
     private static InvalidDataException InvalidCheckpoint() =>

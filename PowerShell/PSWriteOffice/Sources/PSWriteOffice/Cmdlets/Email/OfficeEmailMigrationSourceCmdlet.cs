@@ -30,12 +30,20 @@ public abstract class OfficeEmailMigrationSourceCmdlet : OfficeCmdlet, IDisposab
     [Parameter]
     public EmailConversionLossPolicy LossPolicy { get; set; } = EmailConversionLossPolicy.Block;
 
-    /// <summary>Maximum number of source items to inspect.</summary>
+    /// <summary>
+    /// Maximum number of source items to inspect during migration. The default is 1,000,000.
+    /// If additional items remain, migration reports loss. <c>Block</c> prevents publication.
+    /// <c>Warn</c> and <c>Allow</c> can publish a verified bundle of messages written within the limit.
+    /// </summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
     public int MaxItems { get; set; } = 1_000_000;
 
-    /// <summary>Use the checkpoint bound to the same source, destination and options.</summary>
+    /// <summary>
+    /// During planning, checks for a checkpoint or an existing destination directory.
+    /// Conversion verifies the retained data and checks that the source, destination, loss policy
+    /// and item limit match the original migration.
+    /// </summary>
     [Parameter]
     public SwitchParameter Resume { get; set; }
 

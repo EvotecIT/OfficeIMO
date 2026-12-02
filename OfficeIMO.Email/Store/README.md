@@ -464,6 +464,7 @@ EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.Verify
 ```
 
 Resume checks the entire persisted PST fingerprint and the committed output before trimming any uncommitted tail.
+Attachment limits are applied to each message, including embedded messages, so a resumed read uses the same limits.
 Reopening the staged result reconciles the folder hierarchy, every written mbox frame, subject, Message-ID, message
 date, native Thunderbird flags, and top-level by-value attachment hashes. The manifest records folder and source
 item identifiers, counts, flags, hashes, and coverage and loss codes. It provides integrity and migration evidence

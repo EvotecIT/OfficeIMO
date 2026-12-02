@@ -24,14 +24,19 @@ internal sealed partial class PstStoreReader {
         EmailStoreItemSummary? summary = null) {
         string id = FormatId(node.Nid);
         string location = string.Concat("item/", id);
+        PstAttachmentAggregateBudget attachmentBudget = options.UsePerItemAttachmentBudget
+            ? new PstAttachmentAggregateBudget(_options.MaxTotalAttachmentBytes)
+            : _attachmentBudget;
         EmailDocument document = ReadItemDocument(
-            node.DataBid, node.SubnodeBid, id, folderId, format, location, nestedDepth: 0, options);
+            node.DataBid, node.SubnodeBid, id, folderId, format, location, nestedDepth: 0, options,
+            attachmentBudget);
         return new EmailStoreItem(id, folderId, document, isAssociated, isOrphaned,
             options.Parts, format, summary);
     }
 
     private EmailDocument ReadItemDocument(ulong dataBid, ulong subnodeBid, string id, string? folderId,
         EmailStoreFormat format, string location, int nestedDepth, EmailStoreItemReadOptions options,
+        PstAttachmentAggregateBudget attachmentBudget,
         PstDecodedObjectBudget? decodedObjectBudget = null) {
         IReadOnlyDictionary<uint, PstSubnodeReference> subnodes =
             Ndb.ReadSubnodes(subnodeBid, _cancellationToken);
@@ -52,7 +57,7 @@ internal sealed partial class PstStoreReader {
         }
         if (options.Includes(EmailStoreItemReadParts.AttachmentMetadata)) {
             ReadItemAttachments(document, subnodes, format, location, nestedDepth, options,
-                decodedObjectBudget);
+                attachmentBudget, decodedObjectBudget);
         }
         if (options.Parts != EmailStoreItemReadParts.None) {
             ProjectItem(document, properties, location,
@@ -118,6 +123,7 @@ internal sealed partial class PstStoreReader {
     private void ReadItemAttachments(EmailDocument document,
         IReadOnlyDictionary<uint, PstSubnodeReference> subnodes, EmailStoreFormat format,
         string location, int nestedDepth, EmailStoreItemReadOptions readOptions,
+        PstAttachmentAggregateBudget attachmentBudget,
         PstDecodedObjectBudget? decodedObjectBudget) {
         int attachmentCount = 0;
         foreach (PstSubnodeReference attachmentNode in subnodes.Values
@@ -165,7 +171,7 @@ internal sealed partial class PstStoreReader {
 
             if (attachment.MapiAttachMethod == 5 &&
                 readOptions.Includes(EmailStoreItemReadParts.EmbeddedItems)) {
-                ReserveEmbeddedAttachment(contentLength);
+                ReserveEmbeddedAttachment(contentLength, attachmentBudget);
             }
 
             if (readOptions.Includes(EmailStoreItemReadParts.AttachmentContent) &&
@@ -174,12 +180,12 @@ internal sealed partial class PstStoreReader {
                     out uint contentHnid)) {
                 ReadAttachmentContent(attachment, attachmentProperties, heap, contentHnid,
                     contentLength, readOptions.PreferStreamingAttachmentContent,
-                    decodedObjectBudget);
+                    attachmentBudget, decodedObjectBudget);
             }
             if (readOptions.Includes(EmailStoreItemReadParts.EmbeddedItems)) {
                 TryReadEmbeddedMessage(attachment, attachmentSubnodes, sourceHnids,
                     format, attachmentLocation, nestedDepth, readOptions,
-                    decodedObjectBudget);
+                    attachmentBudget, decodedObjectBudget);
             }
             document.Attachments.Add(attachment);
         }
@@ -188,13 +194,14 @@ internal sealed partial class PstStoreReader {
     private void ReadAttachmentContent(EmailAttachment attachment,
         IReadOnlyList<MapiProperty> properties, PstHeap heap, uint contentHnid,
         long declaredLength, bool preferStreaming,
+        PstAttachmentAggregateBudget attachmentBudget,
         PstDecodedObjectBudget? decodedObjectBudget) {
         if (declaredLength > _options.MaxAttachmentBytes) {
             throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
                 declaredLength, _options.MaxAttachmentBytes);
         }
         if (_options.RetainAttachmentContent && !preferStreaming) {
-            if (declaredLength > 0) CountAttachmentBytes(declaredLength);
+            if (declaredLength > 0) attachmentBudget.Add(declaredLength);
             long maximumContentBytes = decodedObjectBudget == null
                 ? _options.MaxAttachmentBytes
                 : Math.Min(_options.MaxAttachmentBytes, decodedObjectBudget.RemainingBytes);
@@ -205,7 +212,7 @@ internal sealed partial class PstStoreReader {
                     content.LongLength, _options.MaxAttachmentBytes);
             }
             if (content.LongLength > declaredLength) {
-                CountAttachmentBytes(content.LongLength - declaredLength);
+                attachmentBudget.Add(content.LongLength - declaredLength);
             }
             attachment.Content = content;
             decodedObjectBudget?.Add(content.LongLength);
@@ -220,30 +227,27 @@ internal sealed partial class PstStoreReader {
 
         attachment.ContentSource = new PstAttachmentContentSource(
             heap, contentHnid, declaredLength > 0 ? (long?)declaredLength : null, reservedBytes: 0,
-            _options.MaxAttachmentBytes, _attachmentBudget, _lifetime);
-    }
-
-    private void CountAttachmentBytes(long length) {
-        _attachmentBudget.Add(length);
+            _options.MaxAttachmentBytes, attachmentBudget, _lifetime);
     }
 
     private void ResetAttachmentBudget() {
         _attachmentBudget = new PstAttachmentAggregateBudget(_options.MaxTotalAttachmentBytes);
     }
 
-    private void ReserveEmbeddedAttachment(long declaredLength) {
+    private void ReserveEmbeddedAttachment(long declaredLength, PstAttachmentAggregateBudget attachmentBudget) {
         if (declaredLength > _options.MaxAttachmentBytes) {
             throw new EmailStoreLimitExceededException(
                 nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
                 declaredLength, _options.MaxAttachmentBytes);
         }
-        if (declaredLength > 0) CountAttachmentBytes(declaredLength);
+        if (declaredLength > 0) attachmentBudget.Add(declaredLength);
     }
 
     private void TryReadEmbeddedMessage(EmailAttachment attachment,
         IReadOnlyDictionary<uint, PstSubnodeReference> attachmentSubnodes,
         IReadOnlyDictionary<ushort, uint> sourceHnids, EmailStoreFormat format,
         string location, int nestedDepth, EmailStoreItemReadOptions readOptions,
+        PstAttachmentAggregateBudget attachmentBudget,
         PstDecodedObjectBudget? parentDecodedObjectBudget) {
         if (attachment.MapiAttachMethod != 5 ||
             !sourceHnids.TryGetValue(MapiKnownProperties.PidTag.AttachData.GetStandardPropertyId(), out uint embeddedNid) ||
@@ -273,10 +277,10 @@ internal sealed partial class PstStoreReader {
         EmailDocument embeddedDocument = ReadItemDocument(
             embeddedNode.DataBid, embeddedNode.SubnodeBid, embeddedId, folderId: null,
             format, string.Concat(location, "/embedded/", embeddedId), nestedDepth + 1,
-            embeddedReadOptions, decodedObjectBudget);
+            embeddedReadOptions, attachmentBudget, decodedObjectBudget);
         long observedBytes = decodedObjectBudget.ConsumedBytes - bytesBefore;
         if (observedBytes > attachment.Length) {
-            CountAttachmentBytes(observedBytes - attachment.Length);
+            attachmentBudget.Add(observedBytes - attachment.Length);
             attachment.Length = observedBytes;
         }
         attachment.EmbeddedDocument = embeddedDocument;
