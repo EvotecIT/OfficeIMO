@@ -1,3 +1,4 @@
+using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Core.Internal.Cabinet;
 
@@ -12,9 +13,20 @@ public sealed partial class ArchiveInspection {
     /// <param name="maxSelectedBytes">Maximum aggregate selected output. The inspection's MaxTemporaryBytes also applies.</param>
     /// <param name="cancellationToken">Cancellation for planning, decoding and verification.</param>
     public ArchiveReadBatch ReadMembersToTemporaryStorage(IReadOnlyList<int> ordinals, long maxSelectedBytes,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) =>
+        ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes, cancellationToken, skipUnsupportedLegacyProfiles: false);
+
+    /// <summary>Stages discovered legacy RAR members once, omitting only deferred unsupported codec profiles.</summary>
+    internal ArchiveReadBatch ReadDiscoveredLegacyRarMembersToTemporaryStorage(IReadOnlyList<int> ordinals, long maxSelectedBytes,
+        CancellationToken cancellationToken) =>
+        ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes, cancellationToken, skipUnsupportedLegacyProfiles: true);
+
+    private ArchiveReadBatch ReadMembersToTemporaryStorage(IReadOnlyList<int> ordinals, long maxSelectedBytes,
+        CancellationToken cancellationToken, bool skipUnsupportedLegacyProfiles) {
         ArgumentOutOfRangeException.ThrowIfNegative(maxSelectedBytes);
         lock (_gate) {
+            if (skipUnsupportedLegacyProfiles && Format != ArchiveFormat.RarLegacy)
+                throw new InvalidOperationException("The discovered legacy RAR selection requires a legacy RAR archive.");
             ArchiveReadPlan plan = PlanRead(ordinals, cancellationToken, out Rar5Archive.ReadSelection? rar5Plan);
             ArchiveLimits.Check(plan.SelectedBytes, maxSelectedBytes, nameof(maxSelectedBytes));
             ArchiveLimits.Check(plan.SelectedBytes, _limits.TemporaryBytes, nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
@@ -33,20 +45,41 @@ public sealed partial class ArchiveInspection {
             long decodedBefore = _readBytes, workBefore = DecompressionWorkBytes;
             var spool = new ArchiveBatchSpool(plan.Entries, cancellationToken);
             try {
+                IReadOnlyList<ArchiveInspectionEntry> verifiedEntries = plan.Entries;
+                long selectedBytes = plan.SelectedBytes;
                 if (rar5Plan != null) StageRar5Members(rar5Plan, spool, cancellationToken);
                 else if (sevenZipFolders != null) StageSevenZipMembers(plan, sevenZipFolders, spool, cancellationToken);
                 else if (Format is ArchiveFormat.Cab or ArchiveFormat.Msi) StageCabinetMembers(plan, spool, cancellationToken);
+                else if (skipUnsupportedLegacyProfiles)
+                    verifiedEntries = StageDiscoveredLegacyMembers(plan.Entries, spool, cancellationToken, out selectedBytes);
                 else foreach (ArchiveInspectionEntry entry in plan.Entries) {
                     cancellationToken.ThrowIfCancellationRequested();
                     CopyMemberToPrivateSink(entry, entry.Length, spool.Destination(entry.Ordinal), cancellationToken);
                 }
 
-                List<ArchiveReadMember> members = spool.Complete(plan.Entries, cancellationToken);
+                List<ArchiveReadMember> members = spool.Complete(verifiedEntries, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
                 long decoded = _tar != null ? plan.DecodedBytes : _readBytes - decodedBefore;
-                return new ArchiveReadBatch(members, plan.SelectedBytes, decoded, DecompressionWorkBytes - workBefore, spool);
+                return new ArchiveReadBatch(members, selectedBytes, decoded, DecompressionWorkBytes - workBefore, spool);
             } catch { spool.Dispose(); throw; }
         }
+    }
+
+    private List<ArchiveInspectionEntry> StageDiscoveredLegacyMembers(IReadOnlyList<ArchiveInspectionEntry> entries,
+        ArchiveBatchSpool spool, CancellationToken token, out long selectedBytes) {
+        var verified = new List<ArchiveInspectionEntry>(entries.Count);
+        selectedBytes = 0;
+        foreach (ArchiveInspectionEntry entry in entries) {
+            token.ThrowIfCancellationRequested();
+            try {
+                CopyRarLegacyMember(entry.Ordinal, spool.Destination(entry.Ordinal), token);
+            } catch (Rar29Decoder.UnsupportedProfileException) {
+                continue;
+            }
+            verified.Add(entry);
+            selectedBytes = checked(selectedBytes + entry.Length);
+        }
+        return verified;
     }
 
     private void StageRar5Members(Rar5Archive.ReadSelection plan, ArchiveBatchSpool spool, CancellationToken token) {

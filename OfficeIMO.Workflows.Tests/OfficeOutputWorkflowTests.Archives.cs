@@ -114,14 +114,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         string report = CreatePdf(folder, "report.pdf", "Folder report");
         string archivePath = Path.Combine(folder, "backup.rar");
         byte[] archive = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ArchiveBundles", fixture));
-        int file = 7 + BinaryPrimitives.ReadUInt16LittleEndian(archive.AsSpan(12));
-        int headerSize = BinaryPrimitives.ReadUInt16LittleEndian(archive.AsSpan(file + 5));
-        Span<byte> header = archive.AsSpan(file, headerSize);
-        int name = header.IndexOf("PAYLOAD.BIN"u8);
-        Assert.True(name >= 0);
-        "PAYLOAD.PDF"u8.CopyTo(header[name..]);
-        BinaryPrimitives.WriteUInt16LittleEndian(header, (ushort)StoredRar5Fixture.Crc(header[2..]));
-        File.WriteAllBytes(archivePath, archive);
+        File.WriteAllBytes(archivePath, RenameLegacyArchiveFile(archive, "PAYLOAD.BIN"u8, "PAYLOAD.PDF"u8));
 
         string output = Path.Combine(scope.Path, "assembled.pdf");
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
@@ -137,6 +130,48 @@ public sealed partial class OfficeOutputWorkflowTests {
             Assert.Contains(expectedError, result.Summary, StringComparison.OrdinalIgnoreCase);
             Assert.False(File.Exists(output));
         }
+    }
+
+    [Fact]
+    public async Task DiscoveryKeepsVerifiedLegacyRarDocumentNeighborsOfADeferredUnsupportedMember() {
+        using var scope = new TestDirectory();
+        string folder = Directory.CreateDirectory(Path.Combine(scope.Path, "input")).FullName;
+        string output = Path.Combine(scope.Path, "assembled.pdf");
+        string fixtureRoot = Path.Combine(AppContext.BaseDirectory, "Fixtures", "ArchiveBundles");
+        byte[] before = RenameLegacyArchiveFile(File.ReadAllBytes(LegacyFixture("stored")), "report.pdf"u8, "a-good.pdf"u8);
+        byte[] after = RenameLegacyArchiveFile(File.ReadAllBytes(LegacyFixture("stored")), "report.pdf"u8, "z-good.pdf"u8);
+        byte[] unsupported = RenameLegacyArchiveFile(File.ReadAllBytes(Path.Combine(fixtureRoot, "control-vm-marker.rar")),
+            "PAYLOAD.BIN"u8, "PAYLOAD.PDF"u8);
+        const int mainHeaderEnd = 20, endHeaderBytes = 7;
+        File.WriteAllBytes(Path.Combine(folder, "backup.rar"), [
+            .. unsupported[..mainHeaderEnd], .. before[mainHeaderEnd..^endHeaderBytes],
+            .. unsupported[mainHeaderEnd..^endHeaderBytes], .. after[mainHeaderEnd..^endHeaderBytes],
+            .. unsupported[^endHeaderBytes..]
+        ]);
+
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
+            Sources = [folder], OutputPath = output,
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true }
+        });
+
+        Assert.True(result.Succeeded, result.Summary);
+        var pages = PdfReadDocument.Open(File.ReadAllBytes(output)).Pages;
+        Assert.Equal(2, pages.Count);
+        Assert.All(pages, page => Assert.Equal("A verified RAR5 document", page.ExtractText().Trim()));
+        var expanded = Assert.Single(result.Diagnostics, item => item.Code == "ArchiveExpanded");
+        Assert.Equal("3", expanded.Details["entryCount"]);
+    }
+
+    private static byte[] RenameLegacyArchiveFile(byte[] archive, ReadOnlySpan<byte> oldName, ReadOnlySpan<byte> newName) {
+        Assert.Equal(oldName.Length, newName.Length);
+        int file = 7 + BinaryPrimitives.ReadUInt16LittleEndian(archive.AsSpan(12));
+        int headerSize = BinaryPrimitives.ReadUInt16LittleEndian(archive.AsSpan(file + 5));
+        Span<byte> header = archive.AsSpan(file, headerSize);
+        int name = header.IndexOf(oldName);
+        Assert.True(name >= 0);
+        newName.CopyTo(header[name..]);
+        BinaryPrimitives.WriteUInt16LittleEndian(header, (ushort)StoredRar5Fixture.Crc(header[2..]));
+        return archive;
     }
 
     private static string LegacyFixture(string mode) =>

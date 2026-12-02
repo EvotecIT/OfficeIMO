@@ -245,14 +245,17 @@ read as data. Recovery of damaged or zero-placeholder headers is unsupported.
   The header check validates the extent of optional extended-time fields.
   On supported Unix runtimes, `RestoreUnixExecutePermissions` applies only the three execute
   bits from regular files authored by a Unix host.
-- The version-29 method-`0x33` profile reads one known-size, unencrypted,
-  non-solid regular member with a 64 KiB dictionary in a standalone archive.
-  It reads literals, overlapping matches and recent-distance commands, with
-  fresh or retained Huffman tables within the member. Inventory probes the
-  bounded first table. Selected reads verify terminal framing, final padding,
-  packed EOF, decoded length and CRC-32. Table and payload work count toward
-  the operation budget. PPMd and VM-filter commands remain unsupported. See the
-  [general LZ wire evidence](../Build/Archives/RarLegacy/GeneralLz/V29-GENERAL-LZ-WIRE.md).
+- The version-29 method-`0x33` profile reads independent, known-size regular
+  members with 64 KiB dictionaries in a standalone, unencrypted, non-solid
+  archive. Stored members, directories and ordinarily framed unsupported
+  members can share the archive. Every compressed member starts with fresh
+  state. The decoder reads overlapping matches, recent distances and fresh
+  or retained Huffman tables within a member. Inventory probes each bounded
+  first table. Selected reads verify terminal framing, final padding, packed
+  EOF, decoded length and CRC-32. Table and payload work count toward the
+  operation budget. PPMd and VM-filter commands remain unsupported. See the
+  [general LZ evidence](../Build/Archives/RarLegacy/GeneralLz/V29-GENERAL-LZ-WIRE.md)
+  and the [multi-member evidence](../Build/Archives/RarLegacy/MultiNonsolid/V29-MULTI-NONSOLID-WIRE.md).
 - Unsupported compressed profiles return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
   The [independent fixture provenance](../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)
   records producer files and separately checked checksum cases.

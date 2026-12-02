@@ -6,16 +6,26 @@ internal sealed partial class RarLegacyArchive {
     internal const string CompressionDiagnostic = "RAR_LEGACY_COMPRESSION";
     internal const string StructuralDiagnostic = "RAR_LEGACY_LITERAL_TABLE";
 
-    private void ProbeVersion29Member(int mainFlags, CancellationToken token) {
-        if (mainFlags != 0 || _volumes.Length != 1 || _members.Count != 1 || _volumes[0].Trailer is not { Flags: 0x4000 }) return;
-        Member member = _members[0];
-        if (member.Identity is not { Flags: LongBlock, Version: 29, Method: 0x33, IsDirectory: false, Unpacked: > 0 }) return;
+    private void ProbeVersion29Members(int mainFlags, CancellationToken token) {
+        if (mainFlags != 0 || _volumes.Length != 1 || _volumes[0].Trailer is not { Flags: 0x4000 }) return;
+        foreach (Member member in _members) {
+            token.ThrowIfCancellationRequested();
+            if (member.Identity.HasDependency) return;
+        }
 
+        foreach (Member member in _members) {
+            token.ThrowIfCancellationRequested();
+            if (member.Identity is { Version29Header: true, Version: 29, Method: 0x33, IsDirectory: false, Unpacked: > 0 })
+                ProbeVersion29Member(member, token);
+        }
+    }
+
+    private void ProbeVersion29Member(Member member, CancellationToken token) {
         // The archive index has already checked the member range and end header CRC. Read only
         // the bounded table prefix here. Payload and its checksum remain deferred until selected.
         Part part = member.Parts[0];
         long prefixBytes = Math.Min(part.Length, Rar29Decoder.MaximumPrefixBytes);
-        ArchiveLimits.Add(ref _metadata, prefixBytes + Rar29Decoder.TableWork, _limits.Metadata,
+        ArchiveLimits.Add(ref _metadata, prefixBytes + Rar29Decoder.CachedTableMetadataBytes, _limits.Metadata,
             nameof(ArchiveExtractionOptions.MaxMetadataBytes));
         _budget.Charge(0, prefixBytes + Rar29Decoder.TableWork);
         using var prefix = new SeekableReadWindowStream(_volumes[0].Source, part.Offset, prefixBytes,

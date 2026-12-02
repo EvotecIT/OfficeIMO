@@ -69,7 +69,7 @@ internal sealed partial class RarLegacyArchive {
                 throw Invalid(needsSuccessor ? "A required legacy RAR successor volume is missing." :
                     "An unexpected volume follows the end of the legacy RAR set.");
         }
-        ProbeVersion29Member(firstFlags, token);
+        ProbeVersion29Members(firstFlags, token);
         _paths = null;
         token.ThrowIfCancellationRequested();
     }

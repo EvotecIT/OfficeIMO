@@ -10,6 +10,8 @@ internal sealed partial class Rar29Decoder {
     internal const int MaximumPrefixBytes = (9050 + 7) / 8;
     // Account for building the fixed size precode and expanded alphabets for each accepted table.
     internal const int TableWork = PrecodeLengthCount + LengthCount;
+    // Reserve workspace for the retained lengths, four symbol arrays and canonical indexes, and their owner objects.
+    internal const int CachedTableMetadataBytes = 3072;
 
     private static Tables ReadTables(PackedBits bits, Tables? previous, CancellationToken token) {
         int flags = bits.Read(2);

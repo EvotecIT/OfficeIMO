@@ -470,14 +470,16 @@ public sealed partial class OfficeWorkflowRunner {
                     CheckRatio(plan.DecodedBytes, plan.CompressedPayloadBytes);
                 }
             }
-            ArchiveReadBatch batch;
-            try {
-                batch = archive.ReadMembersToTemporaryStorage(selection.Select(item => item.Ordinal).ToArray(), archiveLimit, cancellationToken);
-            } catch (Rar29Decoder.UnsupportedProfileException) when (ignoreUnsupportedLegacy && selection.Count == 1) {
-                archiveBytes = archiveBytesBeforeSelection;
-                return;
+            int[] selectedOrdinals = selection.Select(item => item.Ordinal).ToArray();
+            using ArchiveReadBatch verified = ignoreUnsupportedLegacy
+                ? archive.ReadDiscoveredLegacyRarMembersToTemporaryStorage(selectedOrdinals, archiveLimit, cancellationToken)
+                : archive.ReadMembersToTemporaryStorage(selectedOrdinals, archiveLimit, cancellationToken);
+            if (verified.Members.Count != selection.Count) {
+                archiveBytes = checked(archiveBytesBeforeSelection + verified.SelectedBytes);
+                if (verified.Members.Count == 0) return;
+                var verifiedOrdinals = new HashSet<int>(verified.Members.Select(member => member.Entry.Ordinal));
+                selection.RemoveAll(item => !verifiedOrdinals.Contains(item.Ordinal));
             }
-            using ArchiveReadBatch verified = batch;
             for (int selectedIndex = 0; selectedIndex < selection.Count; selectedIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 var (_, path, displayName, kind, route) = selection[selectedIndex];
