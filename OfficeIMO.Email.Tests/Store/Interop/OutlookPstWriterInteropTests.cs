@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
@@ -103,6 +104,7 @@ public sealed partial class OutlookPstWriterInteropTests {
         string path = Path.Combine(directory, "generated.pst");
         string scanPath = Path.Combine(directory, "scan-copy.pst");
         string logPath = Path.ChangeExtension(scanPath, ".log");
+        bool scanSucceeded = false;
         try {
             writeStore(path);
             File.Copy(path, scanPath);
@@ -117,12 +119,21 @@ public sealed partial class OutlookPstWriterInteropTests {
             using (Process? process = Process.Start(start)) {
                 Assert.NotNull(process);
                 if (!process!.WaitForExit(scanTimeoutMilliseconds)) {
+                    string timeout = $"SCANPST did not finish within {scanTimeoutMilliseconds / 1000} seconds. {scanPath}";
+                    string? terminationFailure = null;
                     try {
                         process.Kill();
-                        process.WaitForExit(5_000);
+                        if (!process.WaitForExit(5_000)) {
+                            terminationFailure = "SCANPST did not exit within five seconds after Kill.";
+                        }
                     }
-                    catch (InvalidOperationException) { }
-                    Assert.Fail($"SCANPST did not finish within {scanTimeoutMilliseconds / 1000} seconds.");
+                    catch (InvalidOperationException) {
+                        // SCANPST can exit between the timed wait and Kill.
+                    }
+                    catch (Win32Exception exception) {
+                        terminationFailure = $"SCANPST termination failed: {exception.Message}";
+                    }
+                    Assert.Fail(terminationFailure == null ? timeout : $"{timeout}\n{terminationFailure}");
                 }
             }
 
@@ -148,12 +159,19 @@ public sealed partial class OutlookPstWriterInteropTests {
             Assert.True(findings.Length == 0,
                 $"SCANPST {version} reported {findings.Length} findings. {logPath}\n" +
                 string.Join("\n", findings.Take(12)));
+            scanSucceeded = true;
         } finally {
             TryDelete(scanPath);
             TryDelete(path);
             if (string.IsNullOrWhiteSpace(retainedRoot)) {
                 TryDelete(logPath);
-                Directory.Delete(directory);
+                try {
+                    Directory.Delete(directory);
+                }
+                catch (Exception exception) when (!scanSucceeded &&
+                    (exception is IOException or UnauthorizedAccessException)) {
+                    // Preserve the scan failure if SCANPST still holds the disposable copy open.
+                }
             }
         }
     }
