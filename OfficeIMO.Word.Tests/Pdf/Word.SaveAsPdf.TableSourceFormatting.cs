@@ -142,24 +142,37 @@ public sealed class WordPdfTableSourceFormattingTests {
                     Type = lastRow ? W.TableStyleOverrideValues.LastRow : W.TableStyleOverrideValues.FirstRow
                 }));
         }
-        W.Table table = document._wordprocessingDocument.MainDocumentPart!.Document.Descendants<W.Table>().Single();
-        table.GetFirstChild<W.TableProperties>()!.TableLook!.LastRow = lastRow;
-        if (separated) table.GetFirstChild<W.TableProperties>()!.TableCellSpacing = new W.TableCellSpacing {
-            Type = W.TableWidthUnitValues.Dxa, Width = "100"
-        };
-        table.GetFirstChild<W.TableGrid>()!.GetFirstChild<W.GridColumn>()!.Width = "1800";
-        table.GetFirstChild<W.TableGrid>()!.Append(new W.GridColumn { Width = "1800" });
-        W.TableRow row = table.GetFirstChild<W.TableRow>()!;
-        W.TableCell first = row.GetFirstChild<W.TableCell>()!;
-        first.TableCellProperties!.TableCellWidth!.Width = "1800";
-        first.Descendants<W.Text>().Single().Text = "CLEAR";
-        W.TableCell inherited = (W.TableCell)first.CloneNode(true);
-        inherited.Descendants<W.Text>().Single().Text = "KEPT";
-        row.Append(inherited);
-        first.TableCellProperties.Shading = new W.Shading {
-            Val = clear ? W.ShadingPatternValues.Clear : W.ShadingPatternValues.Nil,
-            Fill = clear ? "auto" : "FF0000"
-        };
+        document.Tables.Single().Edit(table => {
+            // The owned package writes the look as a w:val bit mask; spell it out so the explicit lastRow isn't contradicted by it.
+            W.TableLook look = table.GetFirstChild<W.TableProperties>()!.TableLook!;
+            if (look.Val?.Value is { } mask) {
+                int bits = Convert.ToInt32(mask, 16);
+                look.FirstRow = (bits & 0x20) != 0;
+                look.LastRow = (bits & 0x40) != 0;
+                look.FirstColumn = (bits & 0x80) != 0;
+                look.LastColumn = (bits & 0x100) != 0;
+                look.NoHorizontalBand = (bits & 0x200) != 0;
+                look.NoVerticalBand = (bits & 0x400) != 0;
+                look.Val = null;
+            }
+            look.LastRow = lastRow;
+            if (separated) table.GetFirstChild<W.TableProperties>()!.TableCellSpacing = new W.TableCellSpacing {
+                Type = W.TableWidthUnitValues.Dxa, Width = "100"
+            };
+            table.GetFirstChild<W.TableGrid>()!.GetFirstChild<W.GridColumn>()!.Width = "1800";
+            table.GetFirstChild<W.TableGrid>()!.Append(new W.GridColumn { Width = "1800" });
+            W.TableRow row = table.GetFirstChild<W.TableRow>()!;
+            W.TableCell first = row.GetFirstChild<W.TableCell>()!;
+            first.TableCellProperties!.TableCellWidth!.Width = "1800";
+            first.Descendants<W.Text>().Single().Text = "CLEAR";
+            W.TableCell inherited = (W.TableCell)first.CloneNode(true);
+            inherited.Descendants<W.Text>().Single().Text = "KEPT";
+            row.Append(inherited);
+            first.TableCellProperties.Shading = new W.Shading {
+                Val = clear ? W.ShadingPatternValues.Clear : W.ShadingPatternValues.Nil,
+                Fill = clear ? "auto" : "FF0000"
+            };
+        });
         Assert.Empty(document.ValidateDocument());
         string before = SourceXml(document);
         PdfTableStyle? configuredStyle = configuredHeader ? new PdfTableStyle {

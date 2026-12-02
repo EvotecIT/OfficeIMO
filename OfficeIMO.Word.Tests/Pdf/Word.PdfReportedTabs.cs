@@ -19,20 +19,21 @@ public sealed class WordPdfReportedTabTests {
         using WordDocument document = WordDocument.Create();
         document.CompatibilitySettings.CompatibilityMode = (WordCompatibilityMode)compatibilityMode;
         if (noTabHangInd) document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = true;
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Settings settings = main.DocumentSettingsPart!.Settings!;
-        settings.GetFirstChild<W.DefaultTabStop>()?.Remove();
-        settings.AddChild(new W.DefaultTabStop { Val = 720 }, true);
+        WordPartXml.EditSettings(document, settings => {
+            settings.GetFirstChild<W.DefaultTabStop>()?.Remove();
+            settings.AddChild(new W.DefaultTabStop { Val = 720 }, true);
+        });
         document.AddParagraph("BODY");
-        main.Document.Body!.InsertBefore(CreateImplicitParagraph("BODYTARGET"),
-            main.Document.Body.GetFirstChild<W.SectionProperties>());
+        WordPartXml.EditBody(document, body => body.InsertBefore(CreateImplicitParagraph("BODYTARGET"),
+            body.GetFirstChild<W.SectionProperties>()));
         document.AddParagraph("REFERENCE").AddFootNote("FIRSTNOTE");
-        main.FootnotesPart!.Footnotes!.Elements<W.Footnote>()
-            .Single(note => note.Type == null && note.Id?.Value > 0).Append(CreateImplicitParagraph("NOTETARGET"));
-        document.AddTable(1, 1);
-        W.TableCell cell = main.Document.Body!.Descendants<W.TableCell>().Single();
-        cell.RemoveAllChildren<W.Paragraph>();
-        cell.Append(new W.Paragraph(TabRun("CELLORIGIN")), CreateImplicitParagraph("CELLTARGET"));
+        WordPartXml.EditFootnotes(document, footnotes => footnotes.Elements<W.Footnote>()
+            .Single(note => note.Type == null && note.Id?.Value > 0).Append(CreateImplicitParagraph("NOTETARGET")));
+        WordTable table = document.AddTable(1, 1);
+        table.Rows[0].Cells[0].Edit(cell => {
+            cell.RemoveAllChildren<W.Paragraph>();
+            cell.Append(new W.Paragraph(TabRun("CELLORIGIN")), CreateImplicitParagraph("CELLTARGET"));
+        });
 
         byte[] bytes = ConvertReportedTabDocument(document);
         using var pdf = PdfPigDocument.Open(bytes);

@@ -34,12 +34,13 @@ public partial class Word {
     private static WordDocument CreateTrackedChangeDocument() {
         WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Clause: ");
-        Paragraph source = paragraph._paragraph;
-        source.Append(new InsertedRun(new Run(new Text("added words") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
-            Id = "1", Author = "Reviewer", Date = new DateTime(2026, 10, 1)
-        });
-        source.Append(new DeletedRun(new Run(new DeletedText(" removed words") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
-            Id = "2", Author = "Reviewer", Date = new DateTime(2026, 10, 1)
+        paragraph.Edit(source => {
+            source.Append(new InsertedRun(new Run(new Text("added words") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
+                Id = "1", Author = "Reviewer", Date = new DateTime(2026, 10, 1)
+            });
+            source.Append(new DeletedRun(new Run(new DeletedText(" removed words") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
+                Id = "2", Author = "Reviewer", Date = new DateTime(2026, 10, 1)
+            });
         });
         return document;
     }
@@ -56,9 +57,11 @@ public partial class Word {
         document.AddPageBreak();
         document.AddParagraph("Second page");
         document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.Roman);
-        foreach (FieldCode field in document.PageSetup.Footer._footer!.Descendants<FieldCode>()) {
-            field.Text = " PAGE \\* " + switches;
-        }
+        document.PageSetup.Footer.Edit(document, footer => {
+            foreach (FieldCode field in footer.Descendants<FieldCode>()) {
+                field.Text = " PAGE \\* " + switches;
+            }
+        });
 
         using PdfPigDocument pdf = OpenAuditPdf(document);
         Assert.Equal(2, pdf.NumberOfPages);

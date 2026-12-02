@@ -183,7 +183,7 @@ public partial class Word {
         WordParagraph paragraph = reopened.Paragraphs.First(item => item.Text == "Check the totals");
         Assert.Equal("ReportStep", paragraph.StyleId);
         Assert.Equal("ReportTerm", reopened.Paragraphs.First(item => item.Text == " carefully").CharacterStyleId);
-        Assert.Equal("ReportGrid", reopened.Tables[0]._table.TableProperties!.TableStyle!.Val!.Value);
+        Assert.Equal("ReportGrid", reopened.Tables[0].Xml().TableProperties!.TableStyle!.Val!.Value);
         Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
     }
 

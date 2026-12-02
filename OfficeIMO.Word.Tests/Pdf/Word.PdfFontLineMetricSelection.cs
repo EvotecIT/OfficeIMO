@@ -48,8 +48,10 @@ public partial class Word {
         WordParagraph paragraph = frame == "table"
             ? source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0] : source.AddParagraph();
         if (frame == "columns") source.Sections[0].ColumnCount = 2;
-        paragraph._paragraph.RemoveAllChildren<Run>();
-        paragraph._paragraph.Append(TextLine("A", 12, true), TextLine("B", 12, true), TextLine("C", 12, false));
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.Append(TextLine("A", 12, true), TextLine("B", 12, true), TextLine("C", 12, false));
+        });
         paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((276) / 240D);
         paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
         paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;

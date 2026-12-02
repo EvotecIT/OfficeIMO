@@ -29,7 +29,7 @@ public partial class Word {
         else derived.Append(rowCondition, columnCondition);
         WordPartXml.EditStyles(source, styles => styles.Append(derived));
         WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._table.TableProperties!.TableStyle = new TableStyle { Val = "DerivedRowSpacing" };
+        table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "DerivedRowSpacing" });
         table.ConditionalFormattingFirstRow = true;
         table.ConditionalFormattingFirstColumn = true;
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Inherited";
@@ -46,6 +46,6 @@ public partial class Word {
         Assert.Equal(420, paragraph.NativeLineSpacingValue);
         Assert.Equal(WordLineSpacingRule.Auto, paragraph.NativeLineSpacingRule);
         Assert.Equal(4, paragraph.LineSpacingAfter?.ToPoints());
-        Assert.Equal(JustificationValues.Center, paragraph._paragraph.ParagraphProperties!.Justification!.Val!.Value);
+        Assert.Equal(JustificationValues.Center, paragraph.Xml().ParagraphProperties!.Justification!.Val!.Value);
     }
 }
