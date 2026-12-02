@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Markdown;
 using OfficeIMO.Word.Html;
 using OfficeIMO.Word.Pdf;
@@ -184,10 +185,9 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfTextBoxMarkersUseLevelFormatting() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"));
-        list.Numbering.Levels[0].OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()!
-            .Append(new Bold(), new FontSize { Val = "36" });
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node, level => level.GetFirstChild<NumberingSymbolRunProperties>()!
+            .Append(new Bold(), new FontSize { Val = "36" }));
         WordTextBox box = document.AddTextBox("Styled box");
         AttachToList(box.Paragraphs[0], list.NumberId);
 
@@ -201,14 +201,13 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void TextBoxListParagraphsKeepTheirOwnNumberingAndRenderOnce() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordTextBox box = document.AddTextBox("First box line ");
-        Paragraph firstElement = box.SdkTextBoxContent().Elements<Paragraph>().First();
-        firstElement.Append(new Run(new Text("continued")));
-        Paragraph secondElement = new Paragraph(new Run(new Text("Second box line")));
-        box.SdkTextBoxContent().Append(secondElement);
+        WordNodeXml.Edit<TextBoxContent>(document, box.BoxContentNode, content => {
+            content.Elements<Paragraph>().First().Append(new Run(new Text("continued")));
+            content.Append(new Paragraph(new Run(new Text("Second box line"))));
+        });
         WordParagraph first = box.Paragraphs.First();
         WordParagraph second = box.Paragraphs.Last();
         AttachToList(first, list.NumberId);
@@ -228,23 +227,22 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void EmptyTextBoxListParagraphsStillAdvanceAndRenderNumbering() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordTextBox box = document.AddTextBox("First line");
         WordParagraph first = box.Paragraphs[0];
         AttachToList(first, list.NumberId);
-        Paragraph emptyElement = new Paragraph(new ParagraphProperties(new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
-        box.SdkTextBoxContent().Append(emptyElement);
-        Paragraph thirdElement = new Paragraph(new Run(new Text("Third line")));
-        box.SdkTextBoxContent().Append(thirdElement);
+        WordNodeXml.Edit<TextBoxContent>(document, box.BoxContentNode, content => content.Append(
+            new Paragraph(new ParagraphProperties(new NumberingProperties(
+                new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }))),
+            new Paragraph(new Run(new Text("Third line")))));
+        WordParagraph empty = WordParagraph.Wrap(document, box.BoxContentNode.Child(WordXml.W, "p").NextSiblingNamed(WordXml.W, "p"));
         WordParagraph third = box.Paragraphs.Last();
         AttachToList(third, list.NumberId);
 
         var markers = WordDocumentTraversal.BuildListMarkers(document);
         Assert.Equal("1.", markers[first].Marker);
-        Assert.Equal("2.", markers[new WordParagraph(document, emptyElement)].Marker);
+        Assert.Equal("2.", markers[empty].Marker);
         Assert.Equal("3.", markers[third].Marker);
         string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
         Assert.Contains("1.", pdfText, StringComparison.Ordinal);
@@ -287,10 +285,9 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfTableMarkersUseLevelFormatting() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"));
         WordListLevel level = list.Numbering.Levels[0];
-        level.OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()!.Append(new Bold(), new FontSize { Val = "36" });
+        WordNodeXml.Edit<Level>(document, level.Node, xml => xml.GetFirstChild<NumberingSymbolRunProperties>()!.Append(new Bold(), new FontSize { Val = "36" }));
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(108D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
@@ -353,11 +350,13 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void FullLevelOverrideDoesNotInheritOmittedAbstractProperties() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('\uf0b7', "Symbol", OfficeColor.Parse("FF0000"));
         WordParagraph item = list.AddItem("Override replacement");
-        Level abstractLevel = list.Numbering.Levels[0].OpenXmlLevel();
-        abstractLevel.GetFirstChild<PreviousParagraphProperties>()!.GetFirstChild<Indentation>()!.Left = "1800";
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node, abstractLevel => {
+            Indentation indentation = abstractLevel.GetFirstChild<PreviousParagraphProperties>()!.GetFirstChild<Indentation>()!;
+            if (indentation.Start != null) indentation.Start = "1800";
+            else indentation.Left = "1800";
+        });
         WordPartXml.EditNumbering(document, numbering => {
             NumberingInstance instance = numbering.Elements<NumberingInstance>()
                 .Single(candidate => candidate.NumberID?.Value == list.NumberId);
@@ -453,10 +452,9 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void NumberingLevelLinkedStyleNeedsNoStyleNumberingProperties() {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510OnlyLevelLinked" }));
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510OnlyLevelLinked" });
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510OnlyLevelLinked" }));
         WordParagraph linked = document.AddParagraph("Level linked");
         linked.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510OnlyLevelLinked" }));
         WordParagraph cancelled = document.AddParagraph("Cancelled");
@@ -522,13 +520,11 @@ public sealed partial class WordListMarkerSemanticsTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.BulletSquareSymbol));
-        // The style goes in while the package is still owned; OpenXmlLevel below needs the SDK package.
         WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
             new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }))) {
             Type = StyleValues.Paragraph, StyleId = "Issue2510LinkedLevel"
         }));
-        _ = document._wordprocessingDocument;
-        list.Numbering.Levels[2].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510LinkedLevel" });
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[2].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510LinkedLevel" }));
         WordParagraph item = document.AddParagraph("Linked square");
         item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510LinkedLevel" }));
 
