@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.All" />
+    <InternalsVisibleTo Include="OfficeIMO.Mobi.Tests" />
     <ProjectReference Include="..\OfficeIMO.Epub\OfficeIMO.Epub.csproj" />
     <None Include="README.md" Pack="True" PackagePath="README.md" />
     <None Include="SUPPORT.md" Pack="True" PackagePath="SUPPORT.md" />

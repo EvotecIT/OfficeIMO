@@ -294,6 +294,73 @@ public sealed class MobiWriterTests {
         Assert.DoesNotContain("Hidden fallback text", imported.Chapters[0].Html);
     }
 
+    [Fact]
+    public void ReopensReversedAndOrdinaryOrderedListsWithTheirOriginalNumbering() {
+        var book = EpubPublication.Create("List numbering", "en");
+        book.AddChapter("main", "EPUB/main.xhtml", "Main", """
+            <ol reversed="reversed" start="5"><li>Fifth</li><li value="2">Second</li></ol>
+            <ol><li>First</li><li>Second</li></ol>
+            """);
+        using var source = new MemoryStream();
+        book.Save(source);
+        source.Position = 0;
+        using var azw3 = new MemoryStream();
+        Assert.False(MobiWriter.WriteAzw3(source, azw3, failOnLoss: true).HasLoss);
+
+        azw3.Position = 0;
+        var reopened = MobiReader.Import(azw3, "lists.azw3");
+        using var result = new MemoryStream();
+        reopened.Value.Save(result);
+        result.Position = 0;
+        var imported = EpubDocument.Load(result, new EpubLoadOptions { IncludeRawHtml = true });
+        XNamespace html = "http://www.w3.org/1999/xhtml";
+        var lists = XDocument.Parse(Assert.Single(imported.Chapters).Html!).Descendants(html + "ol").ToArray();
+        Assert.Equal(2, lists.Length);
+        Assert.NotNull(lists[0].Attribute("reversed"));
+        Assert.Equal("5", (string?)lists[0].Attribute("start"));
+        Assert.Equal("2", (string?)lists[0].Elements(html + "li").Last().Attribute("value"));
+        Assert.Null(lists[1].Attribute("reversed"));
+    }
+
+    [Fact]
+    public void WritesMissingImageFallbacksWithTheSanitizedStyleAndClass() {
+        var book = EpubPublication.Create("Image fallbacks", "en");
+        book.AddChapter("main", "EPUB/main.xhtml", "Main", "<p>Placeholder</p>");
+        using var source = new MemoryStream();
+        book.Save(source);
+        using (var zip = new ZipArchive(source, ZipArchiveMode.Update, leaveOpen: true)) {
+            ReplaceEntry(zip, "EPUB/main.xhtml", """
+                <html xmlns="http://www.w3.org/1999/xhtml">
+                <head><title>Main</title><style>.suppressed{display:none;}</style></head>
+                <body>
+                  <img id="inline" src="missing.png" style="display:none;position:fixed" alt="Inline fallback" />
+                  <img id="classified" src="missing.png" class="suppressed" alt="Class fallback" />
+                  <img id="explicit" src="missing.png" hidden="hidden" style="color:red" alt="Explicit fallback" />
+                </body></html>
+                """);
+        }
+        source.Position = 0;
+        using var azw3 = new MemoryStream();
+        var report = MobiWriter.WriteAzw3(source, azw3);
+        Assert.Contains(report.Diagnostics, item => item.Code == "AZW3_IMAGE_OMITTED");
+
+        // Inspect the written KF8 artifact before the reader projects it to EPUB and drops CSS.
+        var database = new PalmDatabase(azw3.ToArray(), CancellationToken.None);
+        var header = new MobiHeader(database, 0, CancellationToken.None);
+        byte[] text = PalmDocText.Read(database, header, CancellationToken.None);
+        var content = new Kf8Content(database, header, text, CancellationToken.None);
+        XNamespace html = "http://www.w3.org/1999/xhtml";
+        var spans = XDocument.Parse(Encoding.UTF8.GetString(Assert.Single(content.Parts)))
+            .Descendants(html + "span").ToDictionary(element => element.Attribute("id")!.Value);
+        Assert.Equal("Inline fallback", spans["inline"].Value);
+        Assert.Equal("display:none;", (string?)spans["inline"].Attribute("style"));
+        Assert.Equal("Class fallback", spans["classified"].Value);
+        Assert.Equal("suppressed", (string?)spans["classified"].Attribute("class"));
+        Assert.Contains(".suppressed{display:none;}", Encoding.UTF8.GetString(text));
+        Assert.NotNull(spans["explicit"].Attribute("hidden"));
+        Assert.Equal("color:red;display:none!important;", (string?)spans["explicit"].Attribute("style"));
+    }
+
     private static void ReplaceEntry(ZipArchive archive, string path, string content) {
         archive.GetEntry(path)!.Delete();
         using var writer = new StreamWriter(archive.CreateEntry(path).Open(), new UTF8Encoding(false));

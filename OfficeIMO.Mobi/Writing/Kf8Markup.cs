@@ -16,7 +16,7 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
     private static readonly IMarkupFormatter Formatter = XhtmlMarkupFormatter.Instance;
     private static readonly HashSet<string> RetainedAttributes = new(StringComparer.OrdinalIgnoreCase) {
         "id", "class", "style", "title", "lang", "xml:lang", "dir", "alt", "width", "height", "colspan", "rowspan",
-        "scope", "headers", "start", "value", "type", "role", "aria-label", "aria-labelledby", "aria-describedby"
+        "scope", "headers", "start", "reversed", "value", "type", "role", "aria-label", "aria-labelledby", "aria-describedby"
     };
     private readonly Dictionary<string, string?> _stylesheets = new(StringComparer.Ordinal);
     private int _elements;
@@ -194,10 +194,9 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
                     var alt = element.Owner!.CreateElement("span");
                     alt.TextContent = element.GetAttribute("alt") ?? "";
                     if (element.GetAttribute("id") is { } imageId) alt.Id = imageId;
-                    if (element.HasAttribute("hidden")) {
-                        alt.SetAttribute("hidden", "hidden");
-                        alt.SetAttribute("style", "display:none!important;");
-                    }
+                    if (element.GetAttribute("style") is { } style) alt.SetAttribute("style", style);
+                    if (element.GetAttribute("class") is { } className) alt.SetAttribute("class", className);
+                    if (element.HasAttribute("hidden")) alt.SetAttribute("hidden", "hidden");
                     element.Replace(alt);
                     element = alt;
                 } else if (svgWrapper) {
