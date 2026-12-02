@@ -153,6 +153,49 @@ public sealed class ReaderBatchDetailedTests {
     }
 
     [Fact]
+    public void FolderDiscoveryContinuesAfterFailedDirectoryBundleMeasurements() {
+        const string extension = ".readerbundle";
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-reader-bundle-paths-" + Guid.NewGuid().ToString("N"));
+        string denied = Path.Combine(root, "01-denied" + extension);
+        string failed = Path.Combine(root, "02-failed" + extension);
+        string unmeasured = Path.Combine(root, "03-unmeasured" + extension);
+        string ready = Path.Combine(root, "04-ready" + extension);
+        string[] bundlePaths = { denied, failed, unmeasured, ready };
+
+        try {
+            foreach (string path in bundlePaths) Directory.CreateDirectory(path);
+            OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+                .AddHandler(new ReaderHandlerRegistration {
+                    Id = "officeimo.tests.path.bundle-measurement",
+                    Kind = ReaderInputKind.Text,
+                    Extensions = new[] { extension },
+                    ReadDirectoryBundle = (path, _, _) => {
+                        if (path == denied) throw new UnauthorizedAccessException("Cannot read a bundle member.");
+                        if (path == failed) throw new InvalidOperationException("The registered reader could not measure a bundle.");
+                        OfficeDocumentReadResult result = CreateResult(path);
+                        if (path == ready) result.Source.LengthBytes = 5;
+                        return result;
+                    }
+                })
+                .Build();
+            var limits = new ReaderFolderOptions { MaxTotalBytes = 5, MaxFiles = 1 };
+
+            ReaderDocumentPathOutcome[] outcomes = reader.EnumerateDocumentPathOutcomes(root, limits).ToArray();
+
+            Assert.Equal(bundlePaths, outcomes.Select(item => item.Path).ToArray());
+            Assert.All(outcomes.Take(3), item => {
+                Assert.Equal(ReaderDocumentPathOutcome.Unmeasured, item.Status);
+                Assert.Null(item.Length);
+            });
+            Assert.Equal(ReaderDocumentPathOutcome.Ready, outcomes[3].Status);
+            Assert.Equal(5L, outcomes[3].Length);
+            Assert.Equal(ready, Assert.Single(reader.EnumerateDocumentPaths(new[] { root }, limits)));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task AsCompletedBatchReportsOutcomesWithoutReturningAMaterializedCollection() {
         const string extension = ".readerbatchstream";
         const int requiredConcurrentReads = 5;

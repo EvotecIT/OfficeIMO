@@ -89,8 +89,8 @@ internal static class ReaderComparisonScorer {
         int nextOffset = 0;
         foreach (string marker in markers) {
             string expected = NormalizeWhitespace(marker);
-            int offset = normalized.IndexOf(expected, StringComparison.Ordinal);
-            if (offset < nextOffset) return false;
+            int offset = normalized.IndexOf(expected, nextOffset, StringComparison.Ordinal);
+            if (offset < 0) return false;
             nextOffset = offset + expected.Length;
         }
         return true;
@@ -133,12 +133,20 @@ internal static class ReaderComparisonScorer {
 
     private static bool MatchesLocation(ReaderLocation? actual, ReaderLocation? expected) =>
         expected == null || actual != null
-            && (expected.Path == null || actual.Path?.EndsWith(expected.Path, StringComparison.Ordinal) == true)
+            && (expected.Path == null || HasPathSuffix(actual.Path, expected.Path))
             && (expected.HeadingPath == null || string.Equals(actual.HeadingPath, expected.HeadingPath, StringComparison.Ordinal))
             && (expected.Sheet == null || string.Equals(actual.Sheet, expected.Sheet, StringComparison.Ordinal))
             && (expected.A1Range == null || string.Equals(actual.A1Range, expected.A1Range, StringComparison.Ordinal))
             && (!expected.Slide.HasValue || actual.Slide == expected.Slide)
             && (!expected.Page.HasValue || actual.Page == expected.Page);
+
+    private static bool HasPathSuffix(string? actual, string expected) {
+        if (actual == null || !actual.EndsWith(expected, StringComparison.Ordinal)) return false;
+        int offset = actual.Length - expected.Length;
+        int firstMemberSeparator = actual.IndexOf("::", StringComparison.Ordinal);
+        return offset == 0 || (firstMemberSeparator < 0 || offset < firstMemberSeparator)
+            && actual[offset - 1] is '/' or '\\';
+    }
 
     private static string NormalizeWhitespace(string value) =>
         string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

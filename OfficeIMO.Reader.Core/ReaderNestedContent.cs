@@ -69,4 +69,13 @@ public static class ReaderNestedContent {
     /// <summary>Reserves decoded input bytes before an archive adapter allocates an entry payload.</summary>
     internal static void ReserveDecodedInput(long bytes) => ReaderReadScope.Current?.Budget?.ReserveNestedInput(bytes);
     internal static void MarkReservedPayload(byte[] bytes) => ReaderReadScope.Current?.Budget?.MarkReservedPayload(bytes);
+
+    internal static bool IsDescendantPath(string? path, string? containerPath) {
+        if (string.IsNullOrEmpty(containerPath) || path is null || !path.StartsWith(containerPath, StringComparison.Ordinal))
+            return false;
+        int suffix = containerPath!.Length;
+        return path.Length - suffix >= 2 &&
+            ((path[suffix] == '!' && path[suffix + 1] == '/') ||
+             (path[suffix] == ':' && path[suffix + 1] == ':'));
+    }
 }

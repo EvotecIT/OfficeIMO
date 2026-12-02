@@ -281,11 +281,17 @@ public sealed class ReaderArchivesModularTests {
         using (var archive = new ZipArchive(source, ZipArchiveMode.Create, leaveOpen: true)) {
             WriteTextEntry(archive, "notes", "# Archived handover\n\nCheck the isolation relay.");
             WriteTextEntry(archive, "readme.md", "# Known member");
+            WriteTextEntry(archive, "report", "{\"count\":3}");
         }
 
         OfficeDocumentReader reader = CreateMarkdownZipReader();
         source.Position = 0;
+        ReaderChunk enumerated = Assert.Single(reader.Enumerate(source, "handover.zip"));
+        Assert.Equal("handover.zip::readme.md", enumerated.Location.Path);
+
+        source.Position = 0;
         OfficeDocumentReadResult byName = reader.ReadDocument(source, "handover.zip");
+        Assert.Equal(enumerated.Location.Path, Assert.Single(byName.Chunks).Location.Path);
         Assert.Contains(byName.Diagnostics, diagnostic => diagnostic.Code == "unsupported-content" &&
             diagnostic.Location?.Path == "handover.zip::notes");
         Assert.DoesNotContain("Check the isolation relay.", byName.Markdown ?? string.Empty, StringComparison.Ordinal);
@@ -301,6 +307,35 @@ public sealed class ReaderArchivesModularTests {
         Assert.Contains("Known member", byContent.Markdown ?? string.Empty, StringComparison.Ordinal);
         Assert.DoesNotContain(byContent.Diagnostics, diagnostic => diagnostic.Code == "unsupported-content" &&
             diagnostic.Location?.Path == "handover.zip::notes");
+        Assert.Single(byContent.Diagnostics, diagnostic => diagnostic.Code == "unsupported-content" &&
+            diagnostic.Location?.Path == "handover.zip::report");
+        Assert.DoesNotContain(byContent.Chunks, chunk => chunk.Location.Path == "handover.zip::report");
+    }
+
+    [Fact]
+    public void SkippedArchiveMemberDiagnosticsPreserveNestedPathsAndWarningLimit() {
+        using var inner = new MemoryStream();
+        using (var archive = new ZipArchive(inner, ZipArchiveMode.Create, leaveOpen: true)) {
+            WriteTextEntry(archive, "a.bin", "unselected metadata A");
+            WriteTextEntry(archive, "b.bin", "unselected metadata B");
+            WriteTextEntry(archive, "c.bin", "unselected metadata C");
+            WriteTextEntry(archive, "note.md", "# Nested document");
+        }
+
+        using var outer = new MemoryStream();
+        using (var archive = new ZipArchive(outer, ZipArchiveMode.Create, leaveOpen: true)) {
+            WriteBytesEntry(archive, "inner.zip", inner.ToArray());
+        }
+        outer.Position = 0;
+        OfficeDocumentReader reader = CreateMarkdownZipReader(new ArchiveTraversalOptions { MaxWarnings = 2 });
+
+        OfficeDocumentReadResult document = reader.ReadDocument(outer, "outer.zip");
+
+        Assert.Equal("outer.zip::inner.zip::note.md", Assert.Single(document.Chunks).Location.Path);
+        OfficeDocumentDiagnostic skipped = Assert.Single(document.Diagnostics, item => item.Code == "unsupported-content");
+        Assert.Equal("outer.zip::inner.zip::a.bin", skipped.Location?.Path);
+        OfficeDocumentDiagnostic overflow = Assert.Single(document.Diagnostics, item => item.Code == "archive-content-omitted");
+        Assert.Contains("MaxWarnings (2)", overflow.Message, StringComparison.Ordinal);
     }
 
     [Fact]

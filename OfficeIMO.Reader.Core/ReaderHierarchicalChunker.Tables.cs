@@ -17,6 +17,7 @@ public static partial class ReaderHierarchicalChunker {
         var segments = new List<(int FirstRow, int EndRow, string Prefix)>();
         string header = content.Substring(tableStart, rowBoundaries[0] - tableStart);
         string continuationPrefix = prefix + header;
+        bool omittedContext = false;
         int first = 0;
         while (first < table.Rows.Count && segments.Count < remainingChunks) {
             token.ThrowIfCancellationRequested();
@@ -26,6 +27,7 @@ public static partial class ReaderHierarchicalChunker {
             if (end == first && prefix.Length > 0) {
                 currentPrefix = first == 0 ? string.Empty : header;
                 end = FindTableSegmentEnd(content, segmentStart, first, rowBoundaries, currentPrefix, state);
+                omittedContext |= end > first;
             }
             if (end == first) {
                 state.AddDiagnostic("hierarchical-table-row-too-large",
@@ -36,6 +38,10 @@ public static partial class ReaderHierarchicalChunker {
             first = end;
         }
 
+        if (omittedContext) {
+            state.AddDiagnostic("hierarchical-context-omitted",
+                "Hierarchy context left no room for a complete table row and was retained only as segment metadata.");
+        }
         for (int index = 0; index < segments.Count; index++) {
             token.ThrowIfCancellationRequested();
             var segment = segments[index];
@@ -114,13 +120,29 @@ public static partial class ReaderHierarchicalChunker {
 
     private static int FindTableSegmentEnd(
         string content, int start, int firstRow, int[] boundaries, string prefix, ChunkingState state) {
-        int end = firstRow;
-        while (end + 1 < boundaries.Length) {
-            state.CancellationToken.ThrowIfCancellationRequested();
-            if (CountOutputTokens(state.Options.TokenCounter, prefix, content, start, boundaries[end + 1]) > state.Options.MaxTokens) break;
-            end++;
+        int lastRow = boundaries.Length - 1;
+        int best = firstRow;
+        int probe = firstRow + 1;
+        // Bound the fit near this segment so string tokenizers avoid scanning every row prefix.
+        while (Fits(probe)) {
+            best = probe;
+            if (best == lastRow) return best;
+            probe = firstRow + (int)Math.Min(lastRow - firstRow, (long)(probe - firstRow) * 2);
         }
-        return end;
+        int high = probe - 1;
+        while (best < high) {
+            int middle = best + 1 + (high - best - 1) / 2;
+            if (Fits(middle)) best = middle;
+            else high = middle - 1;
+        }
+        return best;
+
+        bool Fits(int row) {
+            state.CancellationToken.ThrowIfCancellationRequested();
+            int tokens = CountOutputTokens(state.Options.TokenCounter, prefix, content, start, boundaries[row]);
+            state.CancellationToken.ThrowIfCancellationRequested();
+            return tokens <= state.Options.MaxTokens;
+        }
     }
 
     private static ReaderTable SliceTableRows(ReaderTable source, int start, int end) {
@@ -134,6 +156,10 @@ public static partial class ReaderHierarchicalChunker {
             Summary = source.Summary,
             Location = source.Location == null ? null : CloneLocation(source.Location),
             Columns = source.Columns,
+            ColumnProfiles = source.ColumnProfiles.Count == 0
+                ? Array.Empty<ReaderTableColumnProfile>()
+                : ReaderTableProfiler.CreateProfiles(source.Columns, rows),
+            Diagnostics = source.Diagnostics,
             Rows = rows,
             TotalRowCount = count
         };

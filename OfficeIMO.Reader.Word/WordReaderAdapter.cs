@@ -150,14 +150,13 @@ internal static class WordReaderAdapter {
         // instead of reading the table twice, or out of order after a section with headers.
         int richBlockIndex = 0;
         int richTableIndex = 0;
+        var headings = new WordHeadingHierarchy();
         foreach (WordSectionInfo section in snapshot.Sections) {
-            var headings = new List<(int Level, string Text)>();
-            string? headingPath = null;
             foreach (WordBlockInfo block in section.Elements) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (block is WordParagraphInfo paragraph) {
                     if (paragraph.AuthoredHeadingLevel is int level)
-                        headingPath = WordRichMapping.UpdateHeadingPath(headings, level, paragraph.Text);
+                        headings.Enter(level, paragraph.Text);
                     IReadOnlyList<string>? projectionWarnings = null;
                     IReadOnlyList<ParagraphRepresentation> representations = lean ? BuildPlainParagraphRepresentations(paragraph, readerOptions.MaxChars) : BuildParagraphRepresentations(
                         paragraph,
@@ -175,7 +174,7 @@ internal static class WordReaderAdapter {
                                 BlockIndex = blockIndex,
                                 SourceBlockIndex = block.Order,
                                 SourceBlockKind = paragraph.AuthoredHeadingLevel.HasValue ? "heading" : "paragraph",
-                                HeadingPath = headingPath,
+                                HeadingPath = headings.Path,
                                 BlockAnchor = paragraph.BookmarkName
                             },
                             Text = representation.Text,
@@ -195,7 +194,7 @@ internal static class WordReaderAdapter {
                         richBlockIndex,
                         tableIndex++,
                         richTableIndex++,
-                        headingPath,
+                        headings.Path,
                         readerOptions.MaxTableRows);
                     string? markdown = lean ? null : RenderTable(readerTable);
                     chunks.Add(new ReaderChunk {

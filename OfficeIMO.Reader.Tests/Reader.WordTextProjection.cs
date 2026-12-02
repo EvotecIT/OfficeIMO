@@ -196,6 +196,47 @@ public sealed class ReaderWordTextProjectionTests {
     }
 
     [Theory]
+    [InlineData(ReaderProjection.Full)]
+    [InlineData(ReaderProjection.TextAndMetadata)]
+    public void WordBodyHeadingHierarchyCrossesPhysicalSectionsAndKeepsRunningStoriesSeparate(ReaderProjection projection) {
+        using var stream = new MemoryStream();
+        using (WordDocument document = WordDocument.Create(stream)) {
+            document.AddParagraph("Maintenance").SetStyle(WordParagraphStyles.Heading1);
+            document.PageSetup.Header.AddParagraph("Status legend").SetStyle(WordParagraphStyles.Heading2);
+            document.PageSetup.Footer.AddParagraph("Reporting period").SetStyle(WordParagraphStyles.Heading2);
+            WordSection landscape = document.AddSection();
+            landscape.PageSetup.Orientation = OfficePageOrientation.Landscape;
+            document.AddParagraph("Checks continue here");
+            document.AddParagraph("Filter checks").SetStyle(WordParagraphStyles.Heading2);
+            WordTable table = document.AddTable(1, 1);
+            table.Rows[0].Cells[0].Paragraphs[0].Text = "Check differential pressure";
+            document.Save();
+        }
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(stream.ToArray(), "maintenance.docx",
+            new ReaderOptions { Projection = projection });
+
+        OfficeDocumentBlock continued = Assert.Single(result.Blocks, block => block.Text == "Checks continue here");
+        Assert.StartsWith("word-section-0002-", continued.Location.BlockAnchor);
+        Assert.Equal("Maintenance", continued.Location.HeadingPath);
+        Assert.Equal("Maintenance", Assert.Single(result.Chunks, chunk => chunk.Text == continued.Text).Location.HeadingPath);
+
+        const string expectedChildPath = "Maintenance > Filter checks";
+        OfficeDocumentBlock childHeading = Assert.Single(result.Blocks, block => block.Text == "Filter checks");
+        Assert.Equal(expectedChildPath, childHeading.Location.HeadingPath);
+        Assert.Equal(expectedChildPath, Assert.Single(result.Chunks, chunk => chunk.Text == childHeading.Text).Location.HeadingPath);
+        Assert.Equal(expectedChildPath, Assert.Single(result.Tables).Location!.HeadingPath);
+        Assert.Equal(expectedChildPath, Assert.Single(result.Chunks, chunk => chunk.Tables?.Count > 0).Location.HeadingPath);
+
+        foreach (string title in new[] { "Status legend", "Reporting period" }) {
+            OfficeDocumentBlock[] storyHeadings = result.Blocks.Where(block => block.Text == title).ToArray();
+            Assert.NotEmpty(storyHeadings);
+            Assert.All(storyHeadings, block => Assert.Equal(title, block.Location.HeadingPath));
+        }
+    }
+
+    [Theory]
     [InlineData("<w:p><w:r><w:t>before<!-- note -->after</w:t></w:r></w:p>")]
     [InlineData("<w:p><w:r><w:t xml:space=\"preserve\">before <?pi x?>after</w:t></w:r></w:p>")]
     [InlineData("<w:p><w:r><w:t xml:space=\"preserve\">Outer </w:t></w:r><w:sdt><w:sdtContent><w:r><w:t>kept</w:t></w:r>"

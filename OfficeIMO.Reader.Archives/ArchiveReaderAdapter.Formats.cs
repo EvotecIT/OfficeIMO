@@ -31,7 +31,8 @@ internal static partial class ArchiveReaderAdapter {
 
         using (inspection) {
             try {
-                members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory), entry => MemberName(entry, inspection.Format), warnings, context);
+                members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory),
+                    entry => MemberName(entry, inspection.Format), archivePath, warnings, context);
                 inspection.ReserveTarSelection(members.Where(entry =>
                     CanReadMember(MemberName(entry, inspection.Format), entry.Length, nestedDepth, context)), context.Token);
                 // Read one shared group at a time so damage remains local to that group.

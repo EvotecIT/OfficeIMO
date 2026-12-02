@@ -46,18 +46,36 @@ public sealed class ReaderHierarchicalChunkingTests {
         Assert.Equal(first.OverlapTokenCount, first.Segments.Sum(segment => segment.OverlapTokenCount));
     }
 
-    [Fact]
-    public void Chunk_PreservesTableHeadersAndExactSourceRowsInLaterSegments() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Chunk_PreservesTableHeadersAndExactSourceRowsInLaterSegments(bool includeContext) {
         var table = new ReaderTable {
             Title = "Regional sales",
-            Location = new ReaderLocation { Path = "sales.xlsx", Sheet = "Summary", TableIndex = 0 },
+            Location = new ReaderLocation {
+                Path = "sales.xlsx",
+                Sheet = "Summary",
+                TableIndex = 0,
+                HeadingPath = "Quarterly performance by geography"
+            },
             Columns = new[] { "Region", "Revenue" },
             Rows = new IReadOnlyList<string>[] {
                 new[] { "North", "900" },
                 new[] { "South", "750" },
                 new[] { "West", "620" }
             },
-            TotalRowCount = 3
+            TotalRowCount = 3,
+            Diagnostics = new ReaderTableDiagnostics {
+                Confidence = 0.875,
+                XStart = 20,
+                XEnd = 120,
+                SourceRowCount = 3,
+                HasGeometry = true
+            }
+        };
+        table.ColumnProfiles = new[] {
+            new ReaderTableColumnProfile { Name = "Region", Kind = ReaderTableColumnKind.Text, Index = 0, NonEmptyCellCount = 3 },
+            new ReaderTableColumnProfile { Name = "Revenue", Kind = ReaderTableColumnKind.Numeric, Index = 1, NonEmptyCellCount = 3, NumericCellCount = 3 }
         };
         var source = new ReaderChunk {
             Id = "summary-table",
@@ -73,10 +91,12 @@ public sealed class ReaderHierarchicalChunkingTests {
             TokenCounter = new ReaderDelegateTokenCounter("characters", value => value.Length),
             MaxTokens = 76,
             OverlapTokens = 0,
-            IncludeContextInText = false
+            IncludeContextInText = includeContext
         });
 
         Assert.Equal(2, hierarchy.Segments.Count);
+        Assert.All(hierarchy.Segments, segment => Assert.Equal("Sheet: Summary > Quarterly performance by geography", segment.Context));
+        Assert.Equal(includeContext, hierarchy.Diagnostics.Any(diagnostic => diagnostic.Code == "hierarchical-context-omitted"));
         Assert.Equal((0, 1), (hierarchy.Segments[0].TableRowOffset!.Value, hierarchy.Segments[0].TableRowCount!.Value));
         ReaderChunkSegment continuation = hierarchy.Segments[1];
         Assert.Equal((1, 2), (continuation.TableRowOffset!.Value, continuation.TableRowCount!.Value));
@@ -89,6 +109,10 @@ public sealed class ReaderHierarchicalChunkingTests {
         Assert.Equal(new[] { "Region", "Revenue" }, slice.Columns);
         Assert.Equal(new[] { "750", "620" }, slice.Rows.Select(row => row[1]).ToArray());
         Assert.Equal(("sales.xlsx", "Summary", 0), (slice.Location!.Path, slice.Location.Sheet, slice.Location.TableIndex!.Value));
+        Assert.Equal((0.875, 20.0, 120.0, 3, true),
+            (slice.Diagnostics!.Confidence, slice.Diagnostics.XStart, slice.Diagnostics.XEnd, slice.Diagnostics.SourceRowCount, slice.Diagnostics.HasGeometry));
+        ReaderTableColumnProfile revenue = Assert.Single(slice.ColumnProfiles, profile => profile.Name == "Revenue");
+        Assert.Equal((ReaderTableColumnKind.Numeric, 2, 2), (revenue.Kind, revenue.NonEmptyCellCount, revenue.NumericCellCount));
     }
 
     [Fact]

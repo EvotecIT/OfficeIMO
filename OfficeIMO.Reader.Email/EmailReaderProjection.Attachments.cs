@@ -103,10 +103,10 @@ internal static partial class EmailReaderProjection {
             }
 
             for (int index = 0; index < nested.Count; index++) {
-                ReaderChunk child = nested[index].CopyForContainer(attachmentPath);
+                ReaderChunk child = nested[index].CopyForContainer(attachmentPath, sourceName);
                 int blockIndex = cursor.NextBlockIndex++;
                 child.Id = $"email:attachment-content:{blockIndex.ToString("D6", CultureInfo.InvariantCulture)}:{index.ToString("D4", CultureInfo.InvariantCulture)}";
-                child.Location = CloneNestedLocation(child.Location, attachmentPath,
+                child.Location = CloneNestedLocation(child.Location, child.Location.Path!,
                     subject + " > Attachment: " + fileName, blockIndex, child.Location.SourceBlockKind);
                 ClearNestedSource(child);
                 projection.Chunks.Add(child);

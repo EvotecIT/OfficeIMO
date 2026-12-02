@@ -19,6 +19,7 @@ internal static class WordRichMapping {
         var tables = new List<ReaderTable>();
         var links = new List<OfficeDocumentLink>();
         var diagnostics = new List<OfficeDocumentDiagnostic>();
+        var bodyHeadings = new WordHeadingHierarchy();
         int sourceBlockIndex = 0;
         int tableIndex = 0;
         int linkIndex = 0;
@@ -29,6 +30,7 @@ internal static class WordRichMapping {
                 result.Source.Path,
                 "section-" + (sectionIndex + 1).ToString("D4", CultureInfo.InvariantCulture),
                 readerOptions,
+                bodyHeadings,
                 blocks,
                 tables,
                 links,
@@ -44,7 +46,7 @@ internal static class WordRichMapping {
                 if (headerFooter == null) continue;
                 string owner = "section-" + (sectionIndex + 1).ToString("D4", CultureInfo.InvariantCulture)
                     + "-" + headerFooter.Kind + "-" + headerFooter.Variant;
-                ProjectWordElements(headerFooter.Elements, result.Source.Path, owner, readerOptions,
+                ProjectWordElements(headerFooter.Elements, result.Source.Path, owner, readerOptions, new WordHeadingHierarchy(),
                     blocks, tables, links, diagnostics, ref sourceBlockIndex, ref tableIndex, ref linkIndex);
             }
         }
@@ -239,6 +241,7 @@ internal static class WordRichMapping {
         string? sourcePath,
         string owner,
         ReaderOptions options,
+        WordHeadingHierarchy headings,
         List<OfficeDocumentBlock> blocks,
         List<ReaderTable> tables,
         List<OfficeDocumentLink> links,
@@ -246,9 +249,6 @@ internal static class WordRichMapping {
         ref int sourceBlockIndex,
         ref int tableIndex,
         ref int linkIndex) {
-        var headingStack = new List<(int Level, string Text)>();
-        // The path changes only at headings, so most blocks share the previous value.
-        string? headingPath = null;
         for (int elementIndex = 0; elementIndex < elements.Count; elementIndex++) {
             WordBlockInfo element = elements[elementIndex];
             string anchor = "word-" + owner + "-block-" + elementIndex.ToString("D4", CultureInfo.InvariantCulture);
@@ -261,8 +261,8 @@ internal static class WordRichMapping {
 
             if (element is WordParagraphInfo paragraph) {
                 int? headingLevel = paragraph.AuthoredHeadingLevel;
-                if (headingLevel is int level) headingPath = UpdateHeadingPath(headingStack, level, paragraph.Text);
-                location.HeadingPath = headingPath;
+                if (headingLevel is int level) headings.Enter(level, paragraph.Text);
+                location.HeadingPath = headings.Path;
                 string kind = headingLevel.HasValue ? "heading" : paragraph.IsListItem ? "list-item" : "paragraph";
                 location.SourceBlockKind = kind;
                 blocks.Add(new OfficeDocumentBlock {
@@ -276,7 +276,7 @@ internal static class WordRichMapping {
                 });
                 AddWordParagraphLinks(paragraph, location, links, ref linkIndex);
             } else if (element is WordTableInfo table) {
-                location.HeadingPath = headingPath;
+                location.HeadingPath = headings.Path;
                 ReaderLocation tableLocation = CloneWordLocation(location, "table", anchor);
                 tableLocation.TableIndex = tableIndex;
                 ReaderTable mapped = WordTableProjection.Map(table, tableLocation, tableIndex++, options.MaxTableRows);
@@ -318,13 +318,6 @@ internal static class WordRichMapping {
             });
             linkIndex++;
         }
-    }
-
-    internal static string? UpdateHeadingPath(List<(int Level, string Text)> headings, int level, string text) {
-        while (headings.Count > 0 && headings[headings.Count - 1].Level >= level)
-            headings.RemoveAt(headings.Count - 1);
-        headings.Add((level, string.IsNullOrWhiteSpace(text) ? "Heading " + level.ToString(CultureInfo.InvariantCulture) : text));
-        return ReaderHeadingPath.Combine(headings.Select(static heading => heading.Text));
     }
 
     private static ReaderLocation CloneWordLocation(ReaderLocation source, string kind, string? anchor) {

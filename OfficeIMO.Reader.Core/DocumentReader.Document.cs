@@ -16,7 +16,7 @@ internal static partial class DocumentReaderEngine {
         if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' doesn't exist.", path);
 
         ReaderOptions opt = NormalizeOptions(options);
-        using var readScope = ReaderReadScope.Enter(opt);
+        using var readScope = ReaderReadScope.Enter(opt, captureDiagnostics: true);
         EnforceFileSize(path, ResolveInitialMaxInputBytes(path, opt));
         if (!TryResolvePathHandler(path, opt, cancellationToken,
                 out ReaderHandlerDescriptor handler, out ReaderDetectionResult detection)) {
@@ -46,7 +46,7 @@ internal static partial class DocumentReaderEngine {
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
         ReaderOptions opt = NormalizeOptions(options);
-        using var readScope = ReaderReadScope.Enter(opt);
+        using var readScope = ReaderReadScope.Enter(opt, captureDiagnostics: true);
         string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory");
         Stream readStream = ReaderInputLimits.EnsureSeekableReadStream(
             stream,

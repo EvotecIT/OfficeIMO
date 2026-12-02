@@ -40,7 +40,7 @@ internal sealed partial class ExtractionDocumentMapper {
         _hasPdfGeometry = result.Kind == ReaderInputKind.Pdf;
         _memberPath = memberPath;
         _framePrefix = framePrefix;
-        _nestedPaths = CollectNestedPaths(result, cancellationToken);
+        _nestedPaths = CollectNestedPaths(result, memberPath, cancellationToken);
         _document = new ExtractionDocument(identifier, null) { RawRepresentation = result };
     }
 

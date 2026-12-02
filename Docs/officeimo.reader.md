@@ -337,6 +337,12 @@ password for one keeps the general code. A custom handler maps its own exception
 `ReaderHandlerRegistration.ClassifyReadError`. Caller errors such as invalid arguments or options
 still throw, and resource and admission limits still end the whole operation.
 
+For CLI exports, `officeimo reader folder --continue-on-error` publishes readable files
+individually and reports per-file outcomes as JSON on stdout. An unsafe output or asset
+root or a collision between planned destinations stops the batch before per-file export
+with exit code 6 and an error on stderr only.
+See the [folder export command](../OfficeIMO.Tool/README.md#export-folders-with-a-report).
+
 ## Detect encryption without opening
 
 

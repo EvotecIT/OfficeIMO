@@ -203,6 +203,42 @@ public sealed class ExtractionFixtureTests {
     }
 
     [Fact]
+    public async Task ZipAttachedToEmailMapsEachMemberTableOnceAtItsFullSourcePath() {
+        using var buffer = new MemoryStream();
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true)) {
+            Write(archive, "a/metrics.csv", "Region,Revenue\r\nNorth,900\r\n");
+            Write(archive, "b/metrics.csv", "Region,Revenue\r\nSouth,750\r\n");
+        }
+        string message = string.Join("\r\n", new[] {
+            "MIME-Version: 1.0", "Subject: Report", "Content-Type: multipart/mixed; boundary=example",
+            "", "--example", "Content-Type: text/plain", "", "Two regional reports.", "--example",
+            "Content-Type: application/zip", "Content-Disposition: attachment; filename=bundle.zip",
+            "Content-Transfer-Encoding: base64", "",
+            Convert.ToBase64String(buffer.ToArray(), Base64FormattingOptions.InsertLineBreaks),
+            "--example--", ""
+        });
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(message), "report.eml");
+
+        ExtractionDocumentTableElement[] tables = extracted.EnumerateContent().OfType<ExtractionDocumentTableElement>().ToArray();
+        Assert.Equal(2, tables.Length);
+        ExtractionDocumentTableElement north = Assert.Single(tables, table => Text(table.Cells[1, 0]!.Content!) == "North");
+        ExtractionDocumentTableElement south = Assert.Single(tables, table => Text(table.Cells[1, 0]!.Content!) == "South");
+        Assert.Equal("900", Text(north.Cells[1, 1]!.Content!));
+        Assert.Equal("750", Text(south.Cells[1, 1]!.Content!));
+        Assert.Equal("report.eml!/bundle.zip::a/metrics.csv",
+            north.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+        Assert.Equal("report.eml!/bundle.zip::b/metrics.csv",
+            south.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+
+        OfficeDocumentNestedResult zip = Assert.Single(
+            Assert.IsType<OfficeDocumentReadResult>(extracted.RawRepresentation).NestedDocuments,
+            member => member.Path == "report.eml!/bundle.zip");
+        Assert.Equal(new[] { "bundle.zip::a/metrics.csv", "bundle.zip::b/metrics.csv" },
+            zip.Document.NestedDocuments.Select(member => member.Path));
+    }
+
+    [Fact]
     public async Task HtmlKeepsHeadingHierarchyListsAndTableHeaders() {
         const string html = "<html><head><title>Guide</title></head><body>" +
             "<h1>Guide</h1><p>Intro text.</p><h2>Steps</h2><ul><li>Open</li><li>Close</li></ul>" +

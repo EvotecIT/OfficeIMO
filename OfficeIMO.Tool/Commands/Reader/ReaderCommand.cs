@@ -18,7 +18,9 @@ Usage:
 
 'officeimo read' and 'officeimo extract' are shortcuts for 'officeimo reader read'.
 Existing output files and assets are refused unless --force is given.
-Folder --continue-on-error writes a JSON report to stdout and publishes readable files individually.
+Folder --continue-on-error publishes readable files individually and reports per-file outcomes as JSON on stdout.
+Unsafe output roots or collisions between planned destinations stop the batch before per-file export.
+These batch-wide refusals return exit code 6 and report the error on stderr only.
 The dependency-bounded tool does not configure OCR or hosted providers.
 """;
 

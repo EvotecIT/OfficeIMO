@@ -76,8 +76,11 @@ public sealed class ReaderComparisonEvidenceTests {
         Assert.False(results[2].Applied);
     }
 
-    [Fact]
-    public void Scorer_RequiresMatchingTextInTheExpectedNestedMember() {
+    [Theory]
+    [InlineData("")]
+    [InlineData("/fixtures/")]
+    [InlineData("C:\\fixtures\\")]
+    public void Scorer_RequiresMatchingTextInTheExpectedNestedMember(string directory) {
         const string expectedPath = "evidence-archive.zip::docs/evidence.md";
         const string marker = "Retained text";
         var probe = new ReaderComparisonProbe("nested-source", ReaderComparisonProbeKind.SourceContent, marker,
@@ -90,9 +93,21 @@ public sealed class ReaderComparisonEvidenceTests {
         var expectedMember = new ReaderChunk {
             Id = "expected-member",
             Text = "Unrelated text",
-            Location = new ReaderLocation { Path = expectedPath }
+            Location = new ReaderLocation { Path = directory + expectedPath }
         };
-        var document = new OfficeDocumentReadResult { Chunks = new[] { otherMember, expectedMember } };
+        var otherArchive = new ReaderChunk {
+            Id = "other-archive",
+            Text = marker,
+            Location = new ReaderLocation { Path = directory + "other-" + expectedPath }
+        };
+        var nestedArchive = new ReaderChunk {
+            Id = "nested-archive",
+            Text = marker,
+            Location = new ReaderLocation { Path = directory + "outer.zip::subdir/" + expectedPath }
+        };
+        var document = new OfficeDocumentReadResult {
+            Chunks = new[] { otherMember, otherArchive, nestedArchive, expectedMember }
+        };
 
         Assert.False(Assert.Single(ReaderComparisonScorer.ScoreOfficeDocument(
             string.Empty, document, new[] { probe }, rejected: false)).Passed);
@@ -227,6 +242,17 @@ public sealed class ReaderComparisonEvidenceTests {
             "First paragraph\n\nThird paragraph\n\nSecond paragraph", new[] { probe }, rejected: false)).Passed);
         Assert.True(Assert.Single(ReaderComparisonScorer.ScoreMarkdown(
             "First paragraph\n\nSecond\nparagraph\n\nThird paragraph", new[] { probe }, rejected: false)).Passed);
+    }
+
+    [Fact]
+    public void Scorer_CountsRepeatedMarkersAsSeparateOrderedOccurrences() {
+        var probe = new ReaderComparisonProbe("repeated-markers", ReaderComparisonProbeKind.MarkdownOrder,
+            orderedMarkers: new[] { "Policy note", "Body text", "Policy note" });
+
+        Assert.False(Assert.Single(ReaderComparisonScorer.ScoreMarkdown(
+            "Policy note\n\nBody text", new[] { probe }, rejected: false)).Passed);
+        Assert.True(Assert.Single(ReaderComparisonScorer.ScoreMarkdown(
+            "Policy note\n\nBody text\n\nPolicy note", new[] { probe }, rejected: false)).Passed);
     }
 
     [Fact]

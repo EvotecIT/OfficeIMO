@@ -422,6 +422,22 @@ Apple-to-OOXML and Apple-to-PDF conversion accept ZIP files and local directory 
 
 All `convert`, `read`, `extract`, `reader` and `agent convert` destinations are protected from accidental replacement. Pass `--force` explicitly when an existing output file should be replaced.
 
+## Export folders with a report
+
+```sh
+officeimo reader folder ./documents --output ./extracted --format json --continue-on-error
+```
+
+`--format` selects the files written to the output directory. With
+`--continue-on-error`, the command publishes readable files individually and
+writes an `officeimo.reader.folder-report.v1` JSON report to stdout. The report
+lists skipped inputs, incomplete extraction, and per-file read or output errors.
+
+Output and asset roots must be outside the input tree, and planned destinations
+must be distinct. An unsafe root or a collision between planned destinations
+stops the batch before per-file export. The command returns exit code 6 and
+writes the error on stderr only.
+
 ## Command areas
 
 - `officeimo invoice` inspects, validates, converts and renders CII/UBL invoices through the shared invoice workflows, individually or in bounded batches.

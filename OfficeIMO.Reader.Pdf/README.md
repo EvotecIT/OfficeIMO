@@ -59,7 +59,10 @@ geometry for the diagnostics and skips the image payloads and OCR candidates.
 
 Use `AllowPartialPageResults` to opt into page recovery separately. For mixed-page
 review alone, set `IncludeMixedPageOcrCandidates` on a full read with image extraction.
-Lean reads need the ingestion profile or native inspection to collect placement evidence.
+For OCR review in lean reads, use `ReaderPdfOptions.CreateIngestionProfile()`. With custom
+settings, enable `IncludeMixedPageOcrCandidates`, keep `IncludeImages = true` in the
+configured PDF load options, and set `ReaderOptions.Inspection` or enable
+`AllowPartialPageResults` to collect placement evidence.
 The default PDF handler keeps its fail-fast read policy and produces OCR candidates for
 image pages without native text.
 

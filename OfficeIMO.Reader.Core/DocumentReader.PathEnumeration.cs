@@ -97,15 +97,11 @@ internal static partial class DocumentReaderEngine {
             try {
                 OfficeDocumentReadResult result = ReadDirectoryBundle(path,
                     ApplyFolderInputBudget(new ReaderOptions { ComputeHashes = false }, maximumBytes), cancellationToken);
-                length = result.Source.LengthBytes!.Value;
+                if (result.Source.LengthBytes is not long measuredLength) return false;
+                length = measuredLength;
                 return true;
-            } catch (OperationCanceledException) {
-                throw;
-            } catch (InvalidDataException) {
-                return false;
-            } catch (IOException) {
-                return false;
-            } catch (NotSupportedException) {
+            } catch (Exception exception) when (exception is not OperationCanceledException
+                and not ReaderResourceLimitException and not ReaderAdmissionLimitException and not OutOfMemoryException) {
                 return false;
             }
         }
