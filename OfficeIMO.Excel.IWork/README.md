@@ -82,7 +82,7 @@ IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
 using NumbersToExcelResult cancellable = cancellableSource.ToExcelResult(options, cancellation.Token);
 ```
 
-The token supplied when opening a package applies to later projections and conversions by default. Pass a cancellable token to an adapter to replace it for that operation, or use `WithCancellation` to obtain a reusable source view that shares the captured package. The direct path save APIs reject destinations that identify the source file or lie inside its directory bundle.
+The token supplied when opening a package applies to later projections and conversions by default. Pass a cancellable token to an adapter to replace it for that operation, or use `WithCancellation` for a reusable source view. Direct path saves protect packages opened by path or through an identifiable file stream. Give a byte-array or memory-stream source a separate destination.
 
 The adapter directly depends on `OfficeIMO.Core`, `OfficeIMO.IWork`, and `OfficeIMO.Excel`. It does not add iWork support to the default Excel package graph.
 
