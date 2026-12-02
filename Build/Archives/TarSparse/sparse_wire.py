@@ -101,8 +101,9 @@ def headers(raw, *, use_pax_size=True):
 
 
 def normalize_producer(raw):
-    """Replace the positive producer PID in each native GNU sparse fallback name with zero."""
+    """Replace a single producer's PID in its native GNU sparse fallback names with zero."""
     result = bytearray(raw)
+    producer_pid = None
     for entry in headers(raw):
         if ('GNU.sparse.name' not in dict(entry['pax'])) or entry['type'] != b'0':
             continue
@@ -112,6 +113,11 @@ def normalize_producer(raw):
         markers = list(re.finditer(rb'(?:^|/)GNUSparseFile\.([0-9]+)(?=/)', old))
         if len(markers) != 1 or markers[0][1].startswith(b'0'):
             raise ValueError('Expected one GNU sparse fallback name with a positive producer PID')
+        pid = markers[0][1]
+        if producer_pid is None:
+            producer_pid = pid
+        elif producer_pid != pid:
+            raise ValueError('Expected the same producer PID in all GNU sparse fallback names')
         start, end = markers[0].span(1)
         name = old[:start] + b'0' + old[end:]
         block[:100] = name.ljust(100, b'\x00')

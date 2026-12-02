@@ -110,6 +110,7 @@ public sealed class TarSparseTests {
 
     [Theory]
     [InlineData("hand-0.0-count-mismatch.tar")]
+    [InlineData("hand-0.0-nonregular-type.tar")]
     [InlineData("hand-0.0-reversed-key-order.tar")]
     [InlineData("hand-0.1-odd-map-fields.tar")]
     [InlineData("hand-0.1-repeated-inconsistent-map.tar")]

@@ -1,6 +1,7 @@
 45fdbe646d4184c7311e198807b14c0f2feeb133179f1586fd7a195349c0e0ed  hand-0.0-baseline-unaligned-offset.tar
 35d3a065c599c820475cc7c84d8e1c4bda683a0a583445eeecab440a4251d4aa  hand-0.0-count-mismatch.tar
 c28fe7b1fd4ee721ace29ea113cd3e91cbc157207ed55433e7768f50bc380882  hand-0.0-logical-size-limit.tar
+87909d9b9968264fdab525156a6fefcf35cc6ea1ecc194d68549e10a3bb8b63a  hand-0.0-nonregular-type.tar
 1d4c0d9e12bd7cab3a928fa8781e0f757ec3c32f93343ef7c2e222581fc138e5  hand-0.0-reversed-key-order.tar
 32dffbd4423a0280574afbc16939defb2a43d79937f0c6ae3ba47d30d42cb623  hand-0.1-fully-sparse-empty-map.tar
 3e464d9eea568adf8a46d1a55cdcf604c13d66f3503c26c9504c17d877af572a  hand-0.1-odd-map-fields.tar
