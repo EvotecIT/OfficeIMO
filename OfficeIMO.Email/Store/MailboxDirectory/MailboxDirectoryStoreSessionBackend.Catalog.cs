@@ -94,7 +94,11 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                             throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDirectoryDepth),
                                 current.Depth + 1L, _options.MaxDirectoryDepth);
                         }
-                        if (!current.IsAttachmentStorage && directory.Name.EndsWith(".mbox", StringComparison.OrdinalIgnoreCase)) {
+                        // An empty Maildir folder is still a folder: cur next to new marks it even without messages.
+                        bool maildirFolder = string.Equals(directory.Name, "cur", StringComparison.OrdinalIgnoreCase) &&
+                            Directory.Exists(Path.Combine(current.Path, "new"));
+                        if (!current.IsAttachmentStorage &&
+                            (directory.Name.EndsWith(".mbox", StringComparison.OrdinalIgnoreCase) || maildirFolder)) {
                             folders.Add(GetLogicalFolderPath(ToRelativePath(directory.FullName)));
                             if (folders.Count > _options.MaxFolderCount) {
                                 throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxFolderCount),
