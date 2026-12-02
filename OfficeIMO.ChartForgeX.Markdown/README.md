@@ -34,6 +34,35 @@ Use a fence with language `drawio`. Add `page=review` to select the page ID or `
 
 SVG is the default. Pass `DrawioMarkdownImageFormat.Png` when the destination requires a raster image. Call `DrawioMarkdownAdapter.ConfigureHtml(options)` for static HTML through `OfficeIMO.MarkdownRenderer`. The draw.io and Mermaid registrations can share the same options.
 
+Use the same transform for Office Markup presentations. Pass `DrawioRenderOptions` to `CreateTransform`, `Materialize`, or `ConfigureHtml` when a diagram needs caller-supplied named stencil definitions. Register local libraries in the order they should be searched.
+
+~~~csharp
+using ChartForgeX.Drawio;
+using OfficeIMO.ChartForgeX.Markdown;
+using OfficeIMO.Markdown;
+using OfficeIMO.Markup;
+using OfficeIMO.Markup.PowerPoint;
+
+var renderOptions = new DrawioRenderOptions();
+renderOptions.StencilLibraries.Add(DrawioStencilLibrary.Parse(
+    File.ReadAllText("network-stencils.xml"), "mxgraph.network"));
+
+var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
+reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform(
+    diagnostic: item => Console.WriteLine($"{item.Code} at line {item.Line}. {item.Message}"),
+    renderOptions: renderOptions));
+var parsed = OfficeMarkupParser.Parse(markdown, new OfficeMarkupParserOptions {
+    Profile = OfficeMarkupProfile.Presentation,
+    MarkdownOptions = reader
+});
+using var presentation = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions {
+    RenderMermaidDiagrams = false
+});
+presentation.Save("review.pptx");
+~~~
+
+A transform or HTML registration takes a snapshot of the render settings and stencil library order. Set `RequireLossless` to keep the authored fence and report an error if the renderer encounters a fidelity loss.
+
 For a standalone diagram, reference `ChartForgeX.Drawio` to load and render the source and `OfficeIMO.ChartForgeX` to place the rendered page in an Office document. `DrawioDocument.Load` reads native draw.io XML (`.drawio` or `.xml`) and SVG or PNG exports saved with **Include a copy of my diagram** enabled.
 
 ~~~csharp

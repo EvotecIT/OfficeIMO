@@ -17,25 +17,40 @@ public enum DrawioMarkdownImageFormat {
 
 /// <summary>Connects ChartForgeX static draw.io rendering to OfficeIMO Markdown pipelines.</summary>
 public static class DrawioMarkdownAdapter {
-    private static readonly StaticDiagramMarkdownAdapter Adapter = new("drawio", Render);
+    private static readonly StaticDiagramMarkdownAdapter DefaultAdapter = new("drawio",
+        (info, source, span, contentSpan, diagnostic) => Render(info, source, span, contentSpan, diagnostic, null));
 
     /// <summary>Replaces supported draw.io fences in place with embedded images.</summary>
     /// <remarks>A multi-page source requires a page attribute naming an ID or a unique page name. Invalid fences retain their source.</remarks>
     public static MarkdownDocument Materialize(MarkdownDocument document,
-        DrawioMarkdownImageFormat format = DrawioMarkdownImageFormat.Svg, Action<MarkupDiagnostic>? diagnostic = null) =>
-        Adapter.Materialize(document, format == DrawioMarkdownImageFormat.Png, diagnostic);
+        DrawioMarkdownImageFormat format = DrawioMarkdownImageFormat.Svg, Action<MarkupDiagnostic>? diagnostic = null,
+        DrawioRenderOptions? renderOptions = null) =>
+        WithRenderOptions(renderOptions).Materialize(document, format == DrawioMarkdownImageFormat.Png, diagnostic);
 
     /// <summary>Creates an opt-in reader transform that replaces draw.io fences with images.</summary>
+    /// <remarks>Draw.io render settings and the ordered stencil library list are captured at registration.</remarks>
     public static IMarkdownDocumentTransform CreateTransform(
-        DrawioMarkdownImageFormat format = DrawioMarkdownImageFormat.Svg, Action<MarkupDiagnostic>? diagnostic = null) =>
-        Adapter.CreateTransform(format == DrawioMarkdownImageFormat.Png, diagnostic);
+        DrawioMarkdownImageFormat format = DrawioMarkdownImageFormat.Svg, Action<MarkupDiagnostic>? diagnostic = null,
+        DrawioRenderOptions? renderOptions = null) =>
+        WithRenderOptions(renderOptions).CreateTransform(format == DrawioMarkdownImageFormat.Png, diagnostic);
 
     /// <summary>Registers static SVG image rendering for draw.io fences.</summary>
-    public static void ConfigureHtml(MarkdownRendererOptions options, Action<MarkupDiagnostic>? diagnostic = null) =>
-        Adapter.ConfigureHtml(options, "ChartForgeX static draw.io", diagnostic);
+    /// <remarks>Draw.io render settings and the ordered stencil library list are captured at registration.</remarks>
+    public static void ConfigureHtml(MarkdownRendererOptions options, Action<MarkupDiagnostic>? diagnostic = null,
+        DrawioRenderOptions? renderOptions = null) =>
+        WithRenderOptions(renderOptions).ConfigureHtml(options, "ChartForgeX static draw.io", diagnostic);
+
+    private static StaticDiagramMarkdownAdapter WithRenderOptions(DrawioRenderOptions? renderOptions) {
+        if (renderOptions == null) return DefaultAdapter;
+
+        var captured = new DrawioRenderOptions { RequireLossless = renderOptions.RequireLossless };
+        foreach (DrawioStencilLibrary library in renderOptions.StencilLibraries) captured.StencilLibraries.Add(library);
+        return new StaticDiagramMarkdownAdapter("drawio",
+            (info, source, span, contentSpan, diagnostic) => Render(info, source, span, contentSpan, diagnostic, captured));
+    }
 
     private static VisualArtifact? Render(string info, string source, MarkdownSourceSpan? span,
-        MarkdownSourceSpan? contentSpan, Action<MarkupDiagnostic>? diagnostic) {
+        MarkdownSourceSpan? contentSpan, Action<MarkupDiagnostic>? diagnostic, DrawioRenderOptions? renderOptions) {
         int fenceLine = span?.StartLine ?? 1;
         int contentLine = contentSpan?.StartLine ?? fenceLine + 1;
         DrawioDocument document;
@@ -52,7 +67,10 @@ public static class DrawioMarkdownAdapter {
 
         DrawioPageRenderResult rendered;
         try {
-            rendered = page.Render();
+            rendered = page.Render(renderOptions);
+        } catch (DrawioFidelityException exception) {
+            foreach (DrawioDiagnostic item in exception.Diagnostics) Report(item, contentLine, diagnostic, rejected: true);
+            return null;
         } catch (DrawioImportException exception) {
             Report(exception.Diagnostic, contentLine, diagnostic);
             return null;
@@ -85,14 +103,14 @@ public static class DrawioMarkdownAdapter {
         return null;
     }
 
-    private static void Report(DrawioDiagnostic item, int line, Action<MarkupDiagnostic>? diagnostic) =>
+    private static void Report(DrawioDiagnostic item, int line, Action<MarkupDiagnostic>? diagnostic, bool rejected = false) =>
         diagnostic?.Invoke(new MarkupDiagnostic {
             Code = item.Code,
             Message = item.Message,
             Line = line,
             Severity = item.Severity switch {
                 DrawioDiagnosticSeverity.Information => VisualDiagnosticSeverity.Information,
-                DrawioDiagnosticSeverity.Warning => VisualDiagnosticSeverity.Warning,
+                DrawioDiagnosticSeverity.Warning when !rejected => VisualDiagnosticSeverity.Warning,
                 _ => VisualDiagnosticSeverity.Error
             }
         });
