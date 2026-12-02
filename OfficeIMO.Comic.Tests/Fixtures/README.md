@@ -31,3 +31,10 @@ The stored and compressed archives have SHA-256
 compressed CBR commands, producer version and SHA-256 checksums. To regenerate
 the RAR samples, run `Build/Generate-Rar5Fixtures.py` with paths to the official
 RAR executables.
+
+`sparse-page.cbt` is a gzip-wrapped PAX 1.0 GNU tar 1.35 archive with one authored
+1 by 1 PNG. The PNG has a 16 KiB zero-filled ancillary chunk and was written
+with a filesystem hole before packaging with `--sparse --sparse-version=1.0
+--hole-detection=seek`. GNU tar extraction returned the original 16,465 bytes
+with SHA-256 `6c9022bd01290cb9be7fbf00d93cc3405cf9e57f696285fa83eeca7bc3bccc76`.
+The CBT fixture SHA-256 is `c5c56886523eb1cd6dc6ec30fd28230a67f87e75399cca2d2c9b8746463c377b`.
