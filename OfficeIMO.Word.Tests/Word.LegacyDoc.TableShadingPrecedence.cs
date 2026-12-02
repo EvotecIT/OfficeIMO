@@ -41,13 +41,13 @@ public partial class Word {
             own.Append(new W.TableStyleProperties(new W.TableStyleConditionalFormattingTableCellProperties(
                 new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "auto" })) { Type = W.TableStyleOverrideValues.FirstRow });
         }
-        Assert.Empty(source.DocumentValidationErrors);
+        Assert.Empty(source.ValidateDocument());
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         for (int row = 0; row < 2; row++) for (int column = 0; column < 2; column++) {
             bool cleared = kind is "child" or "grandchild" || (row == 0 && (kind != "direct" || column == 0));
             Assert.Equal(cleared ? null : OfficeColor.Parse("FFFF00"), restored.Tables[0].Rows[row].Cells[column].ShadingFillColor);
         }
-        Assert.Empty(restored.DocumentValidationErrors);
+        Assert.Empty(restored.ValidateDocument());
     }
 
     [Theory]
@@ -66,7 +66,7 @@ public partial class Word {
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.All(restored.Tables[0].Rows.SelectMany(row => row.Cells), cell => Assert.Equal(OfficeColor.Parse("FFFF00"), cell.ShadingFillColor));
         Assert.Equal(global::OfficeIMO.OfficeLength.Points((direct == "red" ? (short)0 : (short)120) / 20D), restored.Tables[0].StyleDetails!.CellSpacing);
-        Assert.Empty(restored.DocumentValidationErrors);
+        Assert.Empty(restored.ValidateDocument());
     }
 
     [Fact]

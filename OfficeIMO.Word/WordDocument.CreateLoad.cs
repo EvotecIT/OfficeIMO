@@ -1,7 +1,6 @@
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Core.Internal;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using System.Text.RegularExpressions;
@@ -170,8 +169,7 @@ namespace OfficeIMO.Word {
         private static WordDocument CreateInternal(string? filePath, Stream? stream, WordprocessingDocumentType documentType, DocumentPersistenceMode persistenceMode, OfficeTheme? theme) {
             bool themeApplied = theme == null;
             byte[] package = themeApplied ? GetDefaultThemedPackageBytes(documentType) : GetDefaultPackageBytes(documentType);
-            if (documentType == WordprocessingDocumentType.Document
-                && TryCreateWithoutSdk(filePath, stream, persistenceMode, package) is { } owned) {
+            if (TryCreateWithoutSdk(filePath, stream, persistenceMode, package) is { } owned) {
                 return ApplyTemplateCreationTheme(owned, theme);
             }
             return CreateInternal(filePath, stream, documentType, persistenceMode, theme,
@@ -290,7 +288,6 @@ namespace OfficeIMO.Word {
             new WordBuiltinDocumentProperties(this);
             _ = CustomProperties;
             _ = DocumentVariables;
-            new WordBibliography(this);
             //CustomProperties customDocumentProperties = new CustomProperties(this);
             LoadSections();
         }
@@ -412,7 +409,7 @@ namespace OfficeIMO.Word {
 
                 bool applyOverrideStyles = resolved.OverrideStyles && !readOnly;
                 if (applyOverrideStyles) {
-                    InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                    InitialiseStyleDefinitions(wordDocument, readOnly);
                 }
 
                 word.FilePath = filePath;
@@ -429,7 +426,7 @@ namespace OfficeIMO.Word {
                 word.LoadDocument();
                 if (applyOverrideStyles) {
                     // Ensure overrides are applied after any document initialization that may touch styles
-                    InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                    InitialiseStyleDefinitions(wordDocument, readOnly);
                 }
                 WordChart.InitializeAxisIdSeed(wordDocument);
 
@@ -569,11 +566,11 @@ namespace OfficeIMO.Word {
 
             bool applyOverrideStyles = resolved.OverrideStyles && !readOnly;
             if (applyOverrideStyles) {
-                InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                InitialiseStyleDefinitions(wordDocument, readOnly);
             }
             word.LoadDocument();
             if (applyOverrideStyles) {
-                InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                InitialiseStyleDefinitions(wordDocument, readOnly);
             }
             WordChart.InitializeAxisIdSeed(wordDocument);
             return WithSourcePackageInspection(word, sourceBytes, resolved);
@@ -757,11 +754,11 @@ namespace OfficeIMO.Word {
                 document._wordprocessingDocument = wordDocument;
                 document._document = wordDocument.MainDocumentPart?.Document ?? throw new InvalidOperationException("Document is missing.");
                 if (applyOverrideStyles) {
-                    InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                    InitialiseStyleDefinitions(wordDocument, readOnly);
                 }
                 document.LoadDocument();
                 if (applyOverrideStyles) {
-                    InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                    InitialiseStyleDefinitions(wordDocument, readOnly);
                 }
 
                 WordChart.InitializeAxisIdSeed(wordDocument);

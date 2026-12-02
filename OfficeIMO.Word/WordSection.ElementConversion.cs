@@ -19,8 +19,7 @@ public partial class WordSection {
             if (!block.IsModelElement()) continue;
             if (block.Is(SectionNamespace, "p")) {
                 if (!IsPureSectionBreakParagraph(block)) {
-                    elements.AddRange(ConvertParagraphToWordParagraphs(document, block,
-                        cancellationToken: cancellationToken));
+                    elements.AddRange(document.ConvertParagraphNodeToWordParagraphs(block, cancellationToken));
                 }
             } else if (block.Is(SectionNamespace, "tbl")) {
                 elements.Add(new WordTable(document, block));

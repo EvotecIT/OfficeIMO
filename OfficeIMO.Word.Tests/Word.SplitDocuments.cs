@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -292,5 +293,40 @@ namespace OfficeIMO.Tests {
 
         private static IEnumerable<FootnoteEndnoteType> UserNotes(OpenXmlElement? notes) =>
             notes?.Elements<FootnoteEndnoteType>().Where(note => note.Type == null) ?? Enumerable.Empty<FootnoteEndnoteType>();
+    }
+
+    public sealed partial class WordDocumentSettingsRoundTripTests {
+        [Fact]
+        public void RegeneratingAndSplittingKeepsTheOwnedTableOfContentsAndPendingChanges() {
+            using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+            using WordDocument source = WordDocument.Load(fixture);
+            source.AddParagraph("First new heading").Style = WordParagraphStyles.Heading1;
+            source.AddTableOfContent();
+            WordParagraph held = source.AddParagraph("Pending edit");
+            WordTableOfContent regenerated = source.RegenerateTableOfContent();
+            regenerated.Text = "Contents for the fixture";
+            source.AddSection();
+            source.AddParagraph("Second new heading").Style = WordParagraphStyles.Heading1;
+            held.Text = "Retained body edit";
+            source.DocumentVariables["SplitDraft"] = "Pending";
+            source.AutoUpdateToc = true;
+
+            IReadOnlyList<WordDocument> pieces = source.SplitBySection();
+            try {
+                Assert.Empty(source.OpenXmlSdkFallbacks);
+                Assert.Equal(2, pieces.Count);
+                using var first = new MemoryStream(pieces[0].ToBytes());
+                using WordDocument reopened = WordDocument.Load(first);
+                Assert.Equal("Pending", reopened.DocumentVariables["SplitDraft"]);
+                Assert.Equal("Contents for the fixture", reopened.TableOfContent!.Text);
+                var toc = reopened.TableOfContent.SdtNode;
+                var following = toc.NextSibling;
+                Assert.Equal("Retained body edit", following.InnerText);
+                Assert.Contains(pieces[1].Paragraphs, paragraph => paragraph.Text == "Second new heading");
+                Assert.Empty(reopened.OpenXmlSdkFallbacks);
+            } finally {
+                foreach (WordDocument piece in pieces) piece.Dispose();
+            }
+        }
     }
 }

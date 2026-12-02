@@ -13,16 +13,6 @@ namespace OfficeIMO.Examples.Word {
             radarChart.AddRadar("USA", new List<int> { 1, 5, 3, 2 }, Color.Blue);
             document.Save();
 
-            var valid = document.ValidateDocument();
-            if (valid.Count > 0) {
-                Console.WriteLine("Document has validation errors:");
-                foreach (var error in valid) {
-                    Console.WriteLine(error.Id + ": " + error.Description);
-                }
-            } else {
-                Console.WriteLine("Document is valid.");
-            }
-
             if (openWord) document.OpenInApplication();
         }
     }

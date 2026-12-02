@@ -1,0 +1,35 @@
+{
+  "source": "native-exports/keynote-rectangle-mask-v16.0.key",
+  "sourceSha256": "83f3bf34ffa0eb8fc9a857aa35326b896433d34c01659d8f91ab2e19e3eb87e3",
+  "producer": "Keynote Creator Studio 16.0 (7052.0.68)",
+  "environment": "macOS 27.2.1 (26B131), arm64",
+  "license": "MIT (OfficeIMO authored content)",
+  "origin": "On a copy of the project-owned Keynote rotation fixture, remove the second slide and all content on the first slide. Insert a generated 320 × 240 RGB PNG with four colored quadrants and a dark border. In Keynote, edit the rectangular picture mask, zoom the source image, and move it within the crop. Save, close, reopen a copy, and export it to Microsoft PowerPoint and PDF.",
+  "artifacts": [
+    {
+      "path": "native-exports/keynote-rectangle-mask-v16.0.pptx",
+      "sha256": "09dc833a8b0a51d4d49f0cdde7ed06092ae4af8497dcf679400b798bc2e45f89"
+    },
+    {
+      "path": "native-exports/keynote-rectangle-mask-v16.0.pdf",
+      "sha256": "bf23e7c92d500b56e06e033ebd6e0272e2570c2dd0b79a58a6b2b78f49064b2f"
+    }
+  ],
+  "observations": {
+    "canvasPoints": [960, 540],
+    "originalPngSha256": "ff7298d70aa1dc6121b048e544ba643faebf646379bbd564f5419dec77fb0eef",
+    "imageDrawableId": 391,
+    "maskDrawableId": 447,
+    "applePowerPointFrameEmuXYWH": [1905000, 1206500, 5080001, 3810001],
+    "applePowerPointCropLTRB100000": [23373, 24179, 28214, 27407],
+    "applePdf": "The white slide has one rectangular color image with all four quadrants visible and the source's dark outer border fully removed.",
+    "officeimoPowerPointFrameEmuXYWH": [1905000, 1206500, 5080000, 3810000],
+    "officeimoPowerPointCropLTRB100000": [23373, 24180, 28214, 27407],
+    "popplerDpi": 72,
+    "popplerApplePaintBoundsInclusiveXYXY": [150, 95, 550, 394],
+    "popplerOfficeimoPaintBoundsInclusiveXYXY": [150, 95, 550, 395],
+    "popplerDifferingPixels": 401,
+    "popplerTotalPixels": 518400,
+    "officeimoPdf": "The default composed Keynote PDF workflow and PDF saved from reopened OfficeIMO PPTX have identical rasters. All four interior colors and four exterior white samples match the Apple PDF. The lower edge spans one more pixel row."
+  }
+}

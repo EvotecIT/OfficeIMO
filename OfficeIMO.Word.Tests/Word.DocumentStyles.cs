@@ -19,7 +19,7 @@ public partial class Word {
         WordStyle style = document.Styles.AddTableStyle("PatternedTable", "Patterned Table");
         WordTableStyleRegionFormat region = style.GetTableRegion(WordTableStyleRegion.WholeTable);
         region.FillColor = OfficeColor.Parse("#0000FF");
-        OfficeXmlNode shading = OfficeXmlNode.FromSdk(style.Element).WChild("tcPr").WChild("shd");
+        OfficeXmlNode shading = style.Node.WChild("tcPr").WChild("shd");
         shading.SetAttribute(WordXml.W, "val", pattern);
         shading.SetAttribute(WordXml.W, "color", "FF0000");
 
@@ -39,7 +39,7 @@ public partial class Word {
         Assert.True(reopened.Styles.Contains("ImportAfterEnumeration"));
 
         IEnumerable<string> GetRequestedIds() {
-            _ = target.OpenXmlDocument;
+            _ = target._wordprocessingDocument;
             yield return "ImportAfterEnumeration";
         }
     }
@@ -208,7 +208,8 @@ public partial class Word {
         WordStyle second = document.Styles.AddParagraphStyle("CycleB");
         second.BasedOnStyleId = first.StyleId;
         // A loaded document can already contain a cycle the setter would refuse to create.
-        first.Element.BasedOn = new BasedOn { Val = second.StyleId };
+        OfficeXmlNode firstStyle = first.Node;
+        firstStyle.GetOrAddChild(WordXml.W, "basedOn", WordStyle.StyleOrder).SetAttribute(WordXml.W, "val", second.StyleId);
         WordStyle third = document.Styles.AddParagraphStyle("CycleC");
 
         third.BasedOnStyleId = first.StyleId;
@@ -391,7 +392,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(stream)) {
             WordStyle heading = document.Styles.GetOrAdd(WordParagraphStyles.Heading2);
             heading.ThemeColor = WordThemeColor.Accent2;
-            Assert.Same(heading.Element, document.Styles.GetOrAdd(WordParagraphStyles.Heading2).Element);
+            Assert.Equal(heading.Node, document.Styles.GetOrAdd(WordParagraphStyles.Heading2).Node);
             Assert.Equal(WordStyleType.Table, document.Styles.GetOrAdd(WordTableStyle.GridTable1Light).Type);
             document.AddParagraph("Styled").Style = WordParagraphStyles.Heading2;
             document.Save();

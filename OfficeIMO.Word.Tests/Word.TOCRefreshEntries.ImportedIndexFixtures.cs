@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("FootnoteTopic", indexText);
                 Assert.Contains("EndnoteTopic", indexText);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }

@@ -208,7 +208,7 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30L * 12700L);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus((long)(verticalOffset * 12700D));
-        var main = word.OpenXmlDocument!.MainDocumentPart!;
+        var main = word._wordprocessingDocument!.MainDocumentPart!;
         var anchor = main.Document!.Descendants<DW.Anchor>()
             .Concat(main.HeaderParts.SelectMany(part => part.Header!.Descendants<DW.Anchor>())).Single();
         anchor.DistanceFromLeft = anchor.DistanceFromRight = anchor.DistanceFromTop = anchor.DistanceFromBottom = (uint)(distance * 12700D);
@@ -226,7 +226,7 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
     private static void AssertAdmitted(PdfDocumentConversionResult result) => Assert.DoesNotContain(result.Warnings,
         warning => warning.Code is "native-anchored-image-flowed" or "native-anchored-image-wrap-approximated");
     private static string SourceXml(WordDocument word) {
-        var main = word.OpenXmlDocument!.MainDocumentPart!;
+        var main = word._wordprocessingDocument!.MainDocumentPart!;
         return main.Document!.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml +
             string.Concat(main.HeaderParts.Select(part => part.Header!.OuterXml));
     }

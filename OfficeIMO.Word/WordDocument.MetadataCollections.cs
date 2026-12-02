@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
@@ -207,14 +206,11 @@ namespace OfficeIMO.Word {
         /// Provides access to built-in document properties.
         /// </summary>
         public WordBuiltinDocumentProperties Properties {
-            get {
-                if (_ownedModel != null) OpenSdkPackage(null);
-                return _properties;
-            }
+            get => _properties ??= new WordBuiltinDocumentProperties(this);
             internal set => _properties = value;
         }
 
-        private WordBuiltinDocumentProperties _properties = null!;
+        private WordBuiltinDocumentProperties? _properties;
 
         private WordCoverPageProperties? _coverPageProperties;
 
@@ -230,6 +226,8 @@ namespace OfficeIMO.Word {
             _customProperties ??= WordCustomProperties.Read(GetCustomPropertiesRoot());
 
         private Dictionary<string, WordCustomProperty>? _customProperties;
+
+        internal bool HasLoadedCustomProperties => _customProperties != null;
 
         internal OfficeXmlNode GetCustomPropertiesRoot(bool create = false) {
             if (_ownedModel is { } model) {
@@ -265,17 +263,15 @@ namespace OfficeIMO.Word {
 
         private Dictionary<string, string>? _documentVariables;
 
+        internal bool HasLoadedDocumentVariables => _documentVariables != null;
+
         /// <summary>
         /// Collection of bibliographic sources used in the document.
         /// </summary>
-        public Dictionary<string, WordBibliographySource> BibliographySources {
-            get {
-                if (_ownedModel != null) OpenSdkPackage(null);
-                return _bibliographySources;
-            }
-        }
+        public Dictionary<string, WordBibliographySource> BibliographySources =>
+            (_bibliography ??= WordBibliography.Read(this)).Sources;
 
-        private readonly Dictionary<string, WordBibliographySource> _bibliographySources = new Dictionary<string, WordBibliographySource>();
+        private WordBibliography? _bibliography;
 
         /// <summary>
         /// Provides basic statistics for the document.
@@ -321,21 +317,6 @@ namespace OfficeIMO.Word {
         }
 
         private Document? _documentValue;
-
-        /// <summary>Gets the underlying Open XML package for advanced integration scenarios.</summary>
-        public WordprocessingDocument OpenXmlDocument {
-            get {
-                // Once the mutable package escapes, Open XML edits cannot be observed reliably.
-                // Resolve against current parts instead of reusing a derived numbering catalog.
-                OpenSdkPackage("WordDocument.OpenXmlDocument");
-                _openXmlDocumentAccessed = true;
-                // Identifiers are rescanned on every allocation from now on.
-                WordDrawingIdAllocator.MarkPackageShared(_wordprocessingDocument);
-                WordStyleDefinitionsReader.StopStreaming(_wordprocessingDocument);
-                return _wordprocessingDocument;
-            }
-        }
-
 
         /// <summary>
         /// FileOpenAccess of the document

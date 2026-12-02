@@ -13,7 +13,7 @@ public partial class Word {
         owner.AddBookmark("LocalAnchor");
         owner.AddFootNote("footnote");
         owner.AddEndNote("endnote");
-        var main = source.OpenXmlDocument.MainDocumentPart!;
+        var main = source._wordprocessingDocument.MainDocumentPart!;
         FootnoteEndnoteType[] bodies = {
             Assert.Single(main.FootnotesPart!.Footnotes!.Elements<Footnote>(), note => note.Type == null),
             Assert.Single(main.EndnotesPart!.Endnotes!.Elements<Endnote>(), note => note.Type == null)
@@ -38,7 +38,7 @@ public partial class Word {
                 new Table(new TableRow(new TableCell(new Paragraph(new Run(new Text("nested table text")))))));
         }
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        main = document.OpenXmlDocument.MainDocumentPart!;
+        main = document._wordprocessingDocument.MainDocumentPart!;
         WordFootNote footnote = Assert.Single(document.FootNotes);
         WordEndNote endnote = Assert.Single(document.EndNotes);
         string[] expected = { "left bold link cached visible\t end", "", " \t " };

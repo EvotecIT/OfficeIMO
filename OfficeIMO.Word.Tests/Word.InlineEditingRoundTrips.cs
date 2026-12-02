@@ -44,7 +44,7 @@ public partial class Word {
         original.AddParagraph("Retained paragraph");
         WordList list = original.AddList(WordListStyle.Numbered);
         WordParagraph item = list.AddItem("Placeholder");
-        _ = original.OpenXmlDocument;
+        _ = original._wordprocessingDocument;
         item._paragraph.RemoveAllChildren<Run>();
         item._paragraph.Append(new SdtRun(new SdtProperties(new Tag { Val = "only-control" }),
             new SdtContentRun(new Run(new Text("Remove this item")))));
@@ -67,7 +67,7 @@ public partial class Word {
         numbering.RemoveAllLevels();
         WordListLevel replacement = numbering.AddLevel(new WordListLevel(WordListLevelKind.Decimal));
         Assert.Equal(removed.LevelIndex, replacement.LevelIndex);
-        _ = edited.OpenXmlDocument;
+        _ = edited._wordprocessingDocument;
         replacement.StartNumberingValue = 6;
 
         Exception? staleEdit = Record.Exception(() => { removed.StartNumberingValue = 19; });
@@ -82,7 +82,7 @@ public partial class Word {
         using var original = WordDocument.Create();
         WordList list = original.AddList(WordListStyle.Numbered);
         WordParagraph item = list.AddItem("Numbered item");
-        Numbering numbering = original.OpenXmlDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+        Numbering numbering = original._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
         var instance = Assert.Single(numbering.Elements<NumberingInstance>(), n => n.NumberID!.Value == list.NumberId);
         var definition = Assert.Single(numbering.Elements<AbstractNum>(),
             n => n.AbstractNumberId!.Value == instance.AbstractNumId!.Val!.Value);

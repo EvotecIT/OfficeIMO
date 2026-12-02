@@ -127,10 +127,19 @@ namespace OfficeIMO.Word {
                 Parent = section;
                 return;
             }
-            OfficeXmlNode paragraph = _document != null ? SdkParagraphNode : default;
+            OfficeXmlNode paragraph = _document != null ? ParagraphNode : default;
             _parentElement = paragraph.IsNone ? null : ResolveParent(_document!, paragraph);
 
             _parentEvaluated = true;
+        }
+
+        internal void RebindNoteContent(OfficeXmlNode paragraph, OfficeXmlNode run) {
+            _ownedTree = paragraph.Tree;
+            _ownedParagraphNode = paragraph.Node;
+            _ownedRunNode = run.Node;
+            _ownedBookmarkNode = NoNode;
+            if (paragraph.IsSdk) SdkBindElements(paragraph.SdkElement, run.SdkElement, null);
+            RefreshParent();
         }
 
         internal void InvalidateParent() {
@@ -298,7 +307,7 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("The paragraph is no longer part of the document.");
             }
             _ownedTree = null;
-            if (!SdkBindElements(Element(elements, paragraphNode), Element(elements, runNode), Element(elements, bookmarkNode))) {
+            if (!SdkBindElements(Element(elements, paragraphNode), Element(elements, runNode), Element(elements, bookmarkNode), runNode != NoNode)) {
                 throw new InvalidOperationException("The paragraph is no longer part of the document.");
             }
             if (_authoredField != null) UpdateAuthoredSdkField(_authoredField);

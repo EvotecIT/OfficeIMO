@@ -600,7 +600,9 @@ public static partial class PdfHtmlConverterExtensions {
         var items = new List<HtmlItem>();
         SemanticInlineLinks? inlineLinks = SemanticInlineLinks.Create(page, options);
         IReadOnlyList<PdfCore.PdfLogicalReadingOrderItem> projection = PdfCore.PdfLogicalReadingOrderAnalysis.Analyze(
-            page, PdfCore.PdfLogicalReadingOrderScope.PageContent);
+            page, options.IncludeRunningContent
+                ? PdfCore.PdfLogicalReadingOrderScope.PageContent
+                : PdfCore.PdfLogicalReadingOrderScope.SemanticBody);
         var projectedLists = new HashSet<int>(projection.Where(static item => item.Kind == PdfCore.PdfLogicalReadingOrderKind.ListItem)
             .Select(static item => item.SourceIndex));
         var listOwnedLines = new HashSet<PdfCore.PdfLogicalTextBlock>(projectedLists.SelectMany(index => page.ListItems[index].Lines));
@@ -1096,6 +1098,9 @@ public static partial class PdfHtmlConverterExtensions {
         ref long retainedHtmlCharacters) {
         for (int i = 0; i < page.TextBlocks.Count; i++) {
             PdfCore.PdfLogicalTextBlock block = page.TextBlocks[i];
+            if (!options.IncludeRunningContent && block.Kind is (PdfCore.PdfLogicalElementKind.Header or PdfCore.PdfLogicalElementKind.Footer)) {
+                continue;
+            }
             if (IsTextBlockRepresented(block, page, listOwnedLines)) {
                 continue;
             }

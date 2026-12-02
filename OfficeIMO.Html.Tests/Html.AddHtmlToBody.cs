@@ -67,8 +67,8 @@ namespace OfficeIMO.Tests {
             Assert.Same(document.Sections[1], before.Parent);
             Assert.Same(document.Sections[2], after.Parent);
             Assert.NotNull(linked._hyperlink);
-            Assert.Same(document.OpenXmlDocument.MainDocumentPart!.Document.Body, table._table.Parent);
-            Assert.Same(document.OpenXmlDocument.MainDocumentPart!.Document.Body, control.BlockNode.Parent.SdkElement);
+            Assert.Same(document._wordprocessingDocument.MainDocumentPart!.Document.Body, table._table.Parent);
+            Assert.Same(document._wordprocessingDocument.MainDocumentPart!.Document.Body, control.BlockNode.Parent.SdkElement);
             before.Text = "Before edited";
             linked.Text = "Linked edited";
             after.Text = "After edited";
@@ -84,11 +84,11 @@ namespace OfficeIMO.Tests {
             Assert.Contains(reloaded.Sections[1].Paragraphs, paragraph => paragraph.Text == "Before edited");
             Assert.Contains(reloaded.Sections[2].Paragraphs, paragraph => paragraph.Text == "After edited");
             Assert.Contains(reloaded.Tables.SelectMany(importedTable => importedTable.Paragraphs), paragraph => paragraph.Text == "Table edited");
-            Hyperlink savedLink = Assert.Single(reloaded.OpenXmlDocument.MainDocumentPart!.Document.Body!.Descendants<Hyperlink>());
+            Hyperlink savedLink = Assert.Single(reloaded._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<Hyperlink>());
             Assert.Equal("Linked edited", savedLink.InnerText);
-            Assert.Contains(reloaded.OpenXmlDocument.MainDocumentPart.HyperlinkRelationships,
+            Assert.Contains(reloaded._wordprocessingDocument.MainDocumentPart.HyperlinkRelationships,
                 relationship => relationship.Id == savedLink.Id?.Value && relationship.Uri.AbsoluteUri == "https://example.test/");
-            Assert.Contains(reloaded.OpenXmlDocument.MainDocumentPart.Document.Body.Descendants<SdtBlock>(),
+            Assert.Contains(reloaded._wordprocessingDocument.MainDocumentPart.Document.Body.Descendants<SdtBlock>(),
                 block => block.SdtProperties?.GetFirstChild<Tag>()?.Val?.Value == "created-control-edited");
         }
     }

@@ -158,7 +158,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             document.AddParagraph("Source package");
-            document.OpenXmlDocument!.MainDocumentPart!.AddHyperlinkRelationship(new Uri("https://example.invalid/passive"), true);
+            document._wordprocessingDocument!.MainDocumentPart!.AddHyperlinkRelationship(new Uri("https://example.invalid/passive"), true);
             document.Save();
         }
         byte[] bytes = stream.ToArray();
@@ -198,7 +198,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         using (WordDocument document = WordDocument.Create(stream)) {
             document.AddParagraph("Target").AddComment("Reviewer", "R", "Parent evidence");
             document.Comments.Single().AddReply("Reply author", "RA", "Reply evidence");
-            document.OpenXmlDocument!.MainDocumentPart!.Document!.Body!.Append(new W.Paragraph(new W.InsertedRun(new W.Run(new W.Text("Tracked source"))) {
+            document._wordprocessingDocument!.MainDocumentPart!.Document!.Body!.Append(new W.Paragraph(new W.InsertedRun(new W.Run(new W.Text("Tracked source"))) {
                 Id = "7", Author = "Editor", Date = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)
             }));
             document.Save();

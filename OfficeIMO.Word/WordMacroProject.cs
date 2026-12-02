@@ -1,22 +1,22 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 /// <summary>A VBA project attached to a Word document. Reading it never executes macro code.</summary>
 public sealed class WordMacroProject {
     private readonly WordDocument _document;
-    private readonly VbaProjectPart _part;
+    private readonly string _relationshipId;
 
-    internal WordMacroProject(WordDocument document, VbaProjectPart part) {
+    internal WordMacroProject(WordDocument document, string relationshipId) {
         _document = document;
-        _part = part;
+        _relationshipId = relationshipId;
     }
 
     /// <summary>Gets the owning document.</summary>
     public WordDocument Document => _document;
 
     /// <summary>Gets the attached project's package URI.</summary>
-    public string PartUri { get { EnsureAttached(); return _part.Uri.ToString(); } }
+    public string PartUri => EnsureAttached().PartName;
 
     /// <summary>Gets the project's standard, class and host modules.</summary>
     public IReadOnlyList<WordMacro> Modules { get { EnsureAttached(); return _document.Macros; } }
@@ -39,8 +39,10 @@ public sealed class WordMacroProject {
         _document.RemoveMacros();
     }
 
-    private void EnsureAttached() {
-        if (!ReferenceEquals(_document._wordprocessingDocument.MainDocumentPart?.VbaProjectPart, _part))
+    private WordPartView EnsureAttached() {
+        WordPartView? part = _document.GetVbaPart(out string? id);
+        if (part == null || id != _relationshipId)
             throw new InvalidOperationException("The VBA project has been removed or replaced.");
+        return part;
     }
 }

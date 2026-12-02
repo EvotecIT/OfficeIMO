@@ -169,7 +169,7 @@ public sealed class WordLogicalTableMutationTests {
         Assert.Equal(2, row.CellsCount);
         Assert.Equal(2, row.Cells[0].ColumnSpan);
         Assert.Equal("R0C2", CellText(row.Cells[1]));
-        Assert.Equal("retained-cell", ContainerTag(row.Cells[1].SdkCell().Parent!));
+        Assert.Equal("retained-cell", ContainerTag(row.Cells[1].CellNode.Parent));
         Assert.Equal("retained-row", ContainerTag(row.RowNode.Parent));
         Assert.Empty(actual._table.Descendants<W.HorizontalMerge>());
         Assert.Equal(3, actual._table.GetFirstChild<W.TableGrid>()!.Elements<W.GridColumn>().Count());

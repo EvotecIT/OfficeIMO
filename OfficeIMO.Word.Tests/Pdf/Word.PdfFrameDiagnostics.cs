@@ -31,7 +31,7 @@ public partial class Word {
         SetFrameDiagnosticProperties(document, paragraph, inherited);
         Assert.Empty(document.ValidateDocument());
         string paragraphXml = paragraph._paragraph.OuterXml;
-        string stylesXml = document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml;
+        string stylesXml = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml;
         var options = new WordPdfExportOptions();
 
         // Frames directly in the body, a header or a footer are placed; frames elsewhere,
@@ -66,7 +66,7 @@ public partial class Word {
             if (!breakOnly && (story is "header" or "footer"))
                 Assert.DoesNotContain("FRAMEDMARKER", PdfReadDocument.Open(savedPdf).ExtractText(), StringComparison.Ordinal);
             Assert.Equal(paragraphXml, paragraph._paragraph.OuterXml);
-            Assert.Equal(stylesXml, document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml);
+            Assert.Equal(stylesXml, document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml);
         }
     }
 
@@ -183,7 +183,7 @@ public partial class Word {
         frame.SetAttribute(new OpenXmlAttribute("w", "x", "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "1440"));
         frame.SetAttribute(new OpenXmlAttribute("w", "y", "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "720"));
         if (inherited) {
-            document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
                 new W.Style(new W.StyleParagraphProperties(frame)) {
                     Type = W.StyleValues.Paragraph, StyleId = "PositionedFrame"
                 });
@@ -205,7 +205,7 @@ public partial class Word {
                 bool endnote = story == "endnote";
                 if (endnote) body.AddEndNote("NOTE");
                 else body.AddFootNote("NOTE");
-                var main = document.OpenXmlDocument.MainDocumentPart!;
+                var main = document._wordprocessingDocument.MainDocumentPart!;
                 W.FootnoteEndnoteType note = endnote
                     ? Assert.Single(main.EndnotesPart!.Endnotes!.Elements<W.Endnote>(), item => item.Id?.Value ==
                         Assert.Single(body._paragraph.Descendants<W.EndnoteReference>()).Id!.Value)

@@ -120,7 +120,7 @@ public sealed class EmbeddedPayloadInspectionContracts {
         Func<string, long, CancellationToken, Stream> open;
         if (format == "word") {
             WordDocument word = WordDocument.Create(); document = word;
-            owner = word.OpenXmlDocument.MainDocumentPart!;
+            owner = word._wordprocessingDocument.MainDocumentPart!;
             inspect = word.InspectEmbeddedPayloads; open = word.OpenEmbeddedPayload;
         } else {
             ExcelDocument excel = ExcelDocument.Create(); excel.AddSheet("Payloads"); document = excel;

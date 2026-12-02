@@ -317,6 +317,16 @@
           }
         },
         {
+          "id": "pdf-to-epub",
+          "title": "Convert PDF to EPUB",
+          "detail": "Save selected PDF pages as a reflowable book or as fixed-layout page images",
+          "support": { "windows": "partial", "linux": "partial", "mac": "not-applicable", "ipad": "not-applicable", "iphone": "not-applicable" },
+          "notes": {
+            "windows": "Reflow uses recoverable PDF text. Auto preserves pages as images when selected pages lack body text. The workbench reports pages that may need OCR.",
+            "linux": "Reflow uses recoverable PDF text. Auto preserves pages as images when selected pages lack body text. The workbench reports pages that may need OCR."
+          }
+        },
+        {
           "id": "view-office",
           "title": "Open Office documents",
           "detail": "Word, Excel, PowerPoint, RTF, Markdown, HTML, XPS, Visio, Publisher, OpenDocument and EPUB files open read-only as their PDF conversion, with Edit as PDF and Save as PDF",

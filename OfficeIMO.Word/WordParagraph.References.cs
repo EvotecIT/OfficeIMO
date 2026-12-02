@@ -5,7 +5,18 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the bookmark associated with this paragraph, if present.
         /// </summary>
-        public WordBookmark? Bookmark => SdkBookmark;
+        public WordBookmark? Bookmark {
+            get {
+                if (OwnedModel == null) return SdkBookmark;
+                var start = new OfficeXmlNode(_ownedTree!, _ownedBookmarkNode);
+                return start.Exists ? new WordBookmark(_document, ParagraphNode, start) : null;
+            }
+        }
+
+        internal void RememberBookmark(OfficeXmlNode start) {
+            if (start.Tree != null) _ownedBookmarkNode = start.Node;
+            else SdkRememberBookmark(start);
+        }
 
         private OfficeXmlNode InlineEquationNode => !_ownedEquation.IsNone
             ? _document.ReadRetainedNode(_ownedEquation)
@@ -45,8 +56,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordFootNote? FootNote {
             get {
-                OfficeXmlNode run = SdkInlineRunNode;
-                return !run.IsNone && !run.ModelChild("footnoteReference").IsNone ? SdkFootNote() : null;
+                OfficeXmlNode run = InlineRunNode;
+                OfficeXmlNode reference = run.ModelChild("footnoteReference");
+                return reference.Exists ? new WordFootNote(_document, ParagraphNode, run, reference) : null;
             }
         }
 
@@ -55,8 +67,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordEndNote? EndNote {
             get {
-                OfficeXmlNode run = SdkInlineRunNode;
-                return !run.IsNone && !run.ModelChild("endnoteReference").IsNone ? SdkEndNote() : null;
+                OfficeXmlNode run = InlineRunNode;
+                OfficeXmlNode reference = run.ModelChild("endnoteReference");
+                return reference.Exists ? new WordEndNote(_document, ParagraphNode, run, reference) : null;
             }
         }
 

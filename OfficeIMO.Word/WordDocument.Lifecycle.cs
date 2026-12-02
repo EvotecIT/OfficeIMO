@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
@@ -234,8 +233,7 @@ namespace OfficeIMO.Word {
 
         private static void InitialiseStyleDefinitions(
             WordprocessingDocument wordDocument,
-            bool readOnly,
-            bool overrideStyles) {
+            bool readOnly) {
             // In read-only mode we don't touch styles.
             if (readOnly) return;
 
@@ -252,7 +250,8 @@ namespace OfficeIMO.Word {
             if (styleDefinitionsPart != null) {
                 // Safe-guard missing Styles root element.
                 styleDefinitionsPart.Styles ??= new Styles();
-                AddStyleDefinitions(styleDefinitionsPart, overrideStyles);
+                ApplyLibraryStyleOverrides(OfficeXmlNode.FromSdk(styleDefinitionsPart.Styles));
+                styleDefinitionsPart.Styles.Save();
             } else {
                 // Create Styles part if it doesn't exist yet.
                 var styleDefinitionsPart1 = mainPart.AddNewPart<StyleDefinitionsPart>();

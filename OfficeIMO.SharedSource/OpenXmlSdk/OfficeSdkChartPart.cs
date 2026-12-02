@@ -10,6 +10,10 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal ChartPart Part { get; }
 
+        /// <summary>The chart part whose root is the SDK chart space <paramref name="chartSpace"/>, or null when it is detached.</summary>
+        internal static IOfficeChartPart? OfSpace(object chartSpace) =>
+            OfficeSdkXml.PartOf(chartSpace) is ChartPart part ? new OfficeSdkChartPart(part) : null;
+
         public OfficeXmlNode ChartSpace => OfficeXmlNode.FromSdk(Part.ChartSpace);
 
         public IReadOnlyList<Func<Stream>> ChartStyles(int limit) =>

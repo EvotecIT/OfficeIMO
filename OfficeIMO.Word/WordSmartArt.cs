@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -14,7 +15,9 @@ namespace OfficeIMO.Word {
         private const int R = OfficeXmlNamespaces.Relationships;
         internal const string DiagramGraphicDataUri = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 
-        internal OfficeXmlNode _drawing;
+        private OfficeXmlNode _drawing;
+        internal OfficeXmlNode DrawingNode => _document.ReadRetainedNode(_drawing);
+        internal WordDocument Document => _document;
         private readonly WordDocument _document;
         private readonly WordParagraph _paragraph;
         private readonly WordSmartArtType? _type;
@@ -30,12 +33,14 @@ namespace OfficeIMO.Word {
         internal WordSmartArt(WordDocument document, WordParagraph paragraph, OfficeXmlNode drawing) {
             _document = document;
             _paragraph = paragraph;
-            _drawing = drawing;
+            _drawing = document.TrackRetainedNode(drawing);
             _type = TryDetectType();
         }
 
         private void InsertSmartArt(WordSmartArtType type) {
-            object owner = WordPartOwnership.ResolveOwner(_document, _paragraph.SdkParagraphNode);
+            EnsureDiagramWritable();
+            WordPartView owner = WordPackageView.PartContaining(_document, _paragraph.ParagraphNode)
+                ?? throw new InvalidOperationException("The SmartArt story could not be found.");
 
             // Relationships belong to the story containing the drawing.
             var (relLayout, relColors, relStyle, relData) = SmartArtBuiltIn.AddParts(owner, type);
@@ -73,7 +78,7 @@ namespace OfficeIMO.Word {
             ids.SetAttribute(R, "qs", relStyle);
             ids.SetAttribute(R, "cs", relColors);
 
-            _drawing = run.Append(drawing);
+            _drawing = _document.TrackRetainedNode(run.Append(drawing));
         }
 
         // All SmartArt parts are created in SmartArtBuiltIn.
@@ -122,14 +127,14 @@ namespace OfficeIMO.Word {
         /// If more texts are provided than nodes, extras are ignored. If fewer texts are provided, remaining nodes are left unchanged.
         /// </summary>
         /// <param name="texts">The ordered replacement strings to apply to each node in turn.</param>
-        public void ReplaceTexts(IEnumerable<string> texts) {
+        public void ReplaceTexts(IEnumerable<string> texts) => ReplaceTextsCore(texts, ReplaceParagraphText);
+
+        private void ReplaceTextsCore(IEnumerable<string> texts, Action<XElement, XNamespace, string> replace) {
+            // The enumerable can read or mutate the document before yielding its text.
+            string[] pending = texts.Take(NodeCount).ToArray();
             var (xdoc, ns, paras, dataPart) = LoadNodeParagraphsWithPart();
-            int i = 0;
-            foreach (var t in texts) {
-                if (i >= paras.Count) break;
-                ReplaceParagraphText(paras[i], ns.a, t);
-                i++;
-            }
+            for (int i = 0; i < Math.Min(pending.Length, paras.Count); i++)
+                replace(paras[i], ns.a, pending[i]);
             SaveDiagramData(dataPart, xdoc);
         }
 
@@ -153,14 +158,9 @@ namespace OfficeIMO.Word {
         public void ReplaceTexts(IEnumerable<string> texts, bool bold, bool italic, bool underline, OfficeColor? color = null, OfficeLength? fontSize = null) {
 #pragma warning restore RS0026
             int? nativeFontSize = GetSmartArtFontSize(fontSize);
-            var (xdoc, ns, paras, dataPart) = LoadNodeParagraphsWithPart();
-            int i = 0;
-            foreach (var t in texts) {
-                if (i >= paras.Count) break;
-                ReplaceParagraphText(paras[i], ns.a, t, bold, italic, underline, color?.ToRgbHex(), nativeFontSize);
-                i++;
-            }
-            SaveDiagramData(dataPart, xdoc);
+            string? rgb = color?.ToRgbHex();
+            ReplaceTextsCore(texts, (paragraph, drawingNamespace, text) =>
+                ReplaceParagraphText(paragraph, drawingNamespace, text, bold, italic, underline, rgb, nativeFontSize));
         }
 
         /// <summary>
@@ -449,7 +449,7 @@ namespace OfficeIMO.Word {
             return (xdoc, (dgm, a), paras);
         }
 
-        private (XDocument xdoc, (XNamespace dgm, XNamespace a) ns, List<XElement> paras, object dataPart) LoadNodeParagraphsWithPart() {
+        private (XDocument xdoc, (XNamespace dgm, XNamespace a) ns, List<XElement> paras, WordPartView dataPart) LoadNodeParagraphsWithPart() {
             var dataPart = GetDiagramDataPart();
             var xdoc = LoadDiagramXDocument(dataPart);
             var dgm = (XNamespace)"http://schemas.openxmlformats.org/drawingml/2006/diagram";
@@ -604,10 +604,9 @@ namespace OfficeIMO.Word {
         private WordSmartArtType? TryDetectType() {
             try {
                 OfficeXmlNode rel = RelationshipIdsNode();
-                object owner = WordPartOwnership.ResolveOwner(_document, _drawing);
                 string? layoutIdOpt = rel.IsNone ? null : rel.Attribute(R, "lo");
                 if (layoutIdOpt is not { Length: > 0 } layoutId) return null;
-                string? uid = WordPartOwnership.GetDiagramLayoutUniqueId(owner, layoutId);
+                string? uid = GetDiagramOwner()?.GetDiagramPart(layoutId, WordDiagramPartKind.Layout)?.Root.Attribute("uniqueId");
                 if (uid == null) return null;
                 if (uid.EndsWith("/layout/cycle2")) return WordSmartArtType.Cycle;
                 if (uid.EndsWith("/layout/default")) return WordSmartArtType.BasicProcess;
@@ -623,23 +622,36 @@ namespace OfficeIMO.Word {
         /// markup in extension lists or alternate content is never taken for the diagram's relationships.
         /// </summary>
         private OfficeXmlNode RelationshipIdsNode() {
-            OfficeXmlNode frame = _drawing.Child(Wp, "inline");
-            if (frame.IsNone) frame = _drawing.Child(Wp, "anchor");
-            OfficeXmlNode graphic = frame.IsNone ? default : frame.Child(A, "graphic");
-            OfficeXmlNode data = graphic.IsNone ? default : graphic.Child(A, "graphicData");
-            return data.IsNone ? default : data.Child(Dgm, "relIds");
+            return GraphicDataNode(DrawingNode).Child(Dgm, "relIds");
         }
 
-        private static void SaveDiagramData(object dataPart, XDocument xdoc) => WordPartOwnership.WriteDiagramData(dataPart, xdoc);
+        internal static OfficeXmlNode GraphicDataNode(OfficeXmlNode drawing) {
+            OfficeXmlNode frame = drawing.Child(Wp, "inline");
+            if (frame.IsNone) frame = drawing.Child(Wp, "anchor");
+            return frame.Child(A, "graphic").Child(A, "graphicData");
+        }
 
-        private static XDocument LoadDiagramXDocument(object dataPart) => WordPartOwnership.ReadDiagramData(dataPart);
+        private void SaveDiagramData(WordPartView dataPart, XDocument xdoc) {
+            EnsureDiagramWritable();
+            using var output = new MemoryStream();
+            xdoc.Save(output);
+            dataPart.ReplaceContent(output.ToArray());
+        }
 
-        private object GetDiagramDataPart() {
+        private void EnsureDiagramWritable() {
+            if (_document.IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
+            if (_document.FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("The document is read-only.");
+        }
+
+        private static XDocument LoadDiagramXDocument(WordPartView dataPart) => dataPart.ReadDiagramData();
+
+        private WordPartView? GetDiagramOwner() => WordPackageView.PartContaining(_document, DrawingNode);
+
+        private WordPartView GetDiagramDataPart() {
             OfficeXmlNode rel = RelationshipIdsNode();
             string? dataIdOpt = rel.IsNone ? null : rel.Attribute(R, "dm");
             if (dataIdOpt is not { Length: > 0 } dataId) throw new InvalidOperationException("SmartArt data relationship not found.");
-            object owner = WordPartOwnership.ResolveOwner(_document, _drawing);
-            return WordPartOwnership.GetDiagramDataPart(owner, dataId)
+            return GetDiagramOwner()?.GetDiagramPart(dataId, WordDiagramPartKind.Data)
                 ?? throw new InvalidOperationException("DiagramDataPart not found for SmartArt.");
         }
     }

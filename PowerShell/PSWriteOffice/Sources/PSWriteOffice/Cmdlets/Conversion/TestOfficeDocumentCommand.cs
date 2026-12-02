@@ -7,7 +7,7 @@ using PSWriteOffice.Services;
 namespace PSWriteOffice.Cmdlets.Conversion;
 
 /// <summary>Validates native document structure, schema, security, accessibility or compliance without changing the input.</summary>
-/// <para>Unsupported checks are reported as not applicable. NativeReports retains native security, capability and PDF proof evidence. Options accepts typed check settings or hashtables; later values replace the matching settings group.</para>
+/// <para>Unsupported checks are reported as not applicable. For Word, use Security to check a package or Accessibility to inspect document content. NativeReports retains native security, capability and PDF proof evidence. Options accepts typed check settings or hashtables; later values replace the matching settings group.</para>
 /// <example>
 /// <summary>Validate workbook structure</summary>
 /// <code>Test-OfficeDocument -Path .\Reports\Sales.xlsx</code>

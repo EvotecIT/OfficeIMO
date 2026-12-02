@@ -1,5 +1,13 @@
 # Upgrading OfficeIMO
 
+## OfficeIMO 4.0
+
+- **Word package access.** Replace `WordDocument.OpenXmlDocument` with the Word object model for live edits. Use `document.AddParagraphFromXml(xml)` to insert a WordprocessingML paragraph or `document.ExportFlatOpc()` to inspect the package XML. For operations that still require an SDK package, save with `document.ToBytes()`, open those bytes independently with `WordprocessingDocument.Open`, and load the edited result as a new `WordDocument`.
+
+- **`WordDocument.ValidateDocument(...)`.** Move schema checks to your test or build project. Save the document, reopen the saved package with `WordprocessingDocument.Open`, and pass it to the SDK's `OpenXmlValidator` for the Office version you target.
+- **`WordDocument.DocumentValidationErrors`.** Enumerate the schema errors from that test or build validator.
+- **`WordDocument.DocumentIsValid`.** Check that the schema validator returns no errors in your test or build. To check a document generated at runtime, pass the saved package to a separate schema validation tool. Word schema checks report that they are unavailable. For package admission, use `OfficeDocument.Validate(path, new[] { OfficeDocumentCheck.Security })` or `Test-OfficeDocument -Path $path -Check Security`.
+
 <!-- officeimo-api-map:begin -->
 ## OfficeIMO and PSWriteOffice 3.6
 

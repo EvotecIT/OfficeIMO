@@ -19,6 +19,11 @@ internal sealed partial class PdfTrueTypeFontProgram {
             !_subsetFontFingerprint.Value.Equals(source._subsetFontFingerprint.Value))
             throw new InvalidOperationException("Glyph text pins can only be merged for the same TrueType font program.");
         _textPins.MergeFrom(source._textPins);
+        KeyValuePair<int, string>[] clusterText = source.SnapshotClusterGlyphText();
+        if (clusterText.Length == 0) return;
+        lock (_usageLock) {
+            foreach (KeyValuePair<int, string> entry in clusterText) RecordClusterGlyphTextHoldingLock(entry.Key, entry.Value);
+        }
     }
 
     /// <summary>BaseFont and FontName of the embedded program: subset-tagged once glyphs are renumbered.</summary>

@@ -70,7 +70,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_HiddenEarlierRunningBoxDoesNotConstrainVisiblePaintOrder() {
         using WordDocument document = CreateRunningStoryPaintOrderControl(10U, 1U);
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         DW.Anchor hidden = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.First().SdkTextBoxAnchor();
         W.Run host = hidden.Ancestors<W.Run>().Single();
         host.RunProperties ??= new W.RunProperties();

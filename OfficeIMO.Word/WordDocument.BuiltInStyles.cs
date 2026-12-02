@@ -1,5 +1,6 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -13,6 +14,7 @@ public partial class WordDocument {
     /// <param name="builtInStyleId">The English built-in identifier, such as <c>Heading1</c> or <c>Quote</c>.</param>
     /// <returns>The document's identifier, or <see langword="null"/> when the document defines neither.</returns>
     internal string? FindBuiltInStyleId(string builtInStyleId) {
+        if (_ownedModel is { } model) return model.Styles.FindBuiltInStyleId(builtInStyleId);
         if (GetUnparsedDefaultPackageStyles() is { } defaults) {
             return defaults.Dependencies.ContainsKey(builtInStyleId) ? builtInStyleId : null;
         }
@@ -60,6 +62,7 @@ public partial class WordDocument {
     /// <returns>The English built-in identifier, or <see langword="null"/> for a custom style.</returns>
     internal string? GetBuiltInStyleId(string? styleId) {
         if (string.IsNullOrEmpty(styleId)) return null;
+        if (_ownedModel is { } model) return model.Styles.GetBuiltInStyleId(styleId);
         if (GetUnparsedDefaultPackageStyles() != null) {
             return WordBuiltInStyleNames.IsBuiltInId(styleId) ? styleId : null;
         }
@@ -75,20 +78,49 @@ public partial class WordDocument {
     /// default paragraph style, as Word reads it.
     /// </summary>
     internal int GetStyleIndentationBeforeTwips(string? styleId) {
-        WordStyleCatalog catalog = WordStyleCatalog.For(this);
-        IEnumerable<Style> chain = catalog.EnumerateChain(styleId, StyleValues.Paragraph);
-        if (!string.IsNullOrEmpty(styleId) && !chain.Any()) chain = catalog.EnumerateChain(null, StyleValues.Paragraph);
-        foreach (Style style in chain) {
-            if (TryReadLeftIndent(style.StyleParagraphProperties?.Indentation, out int twips)) return twips;
+        OfficeXmlNode defaults;
+        IEnumerable<OfficeXmlNode> chain;
+        if (_ownedModel != null) {
+            OfficeXmlNode styles = GetStyleDefinitionsRoot();
+            defaults = styles.WChild("docDefaults");
+            chain = EnumerateOwnedParagraphStyleChain(styles, styleId);
+        } else {
+            WordStyleCatalog catalog = WordStyleCatalog.For(this);
+            defaults = catalog.DocumentDefaultsNode();
+            chain = catalog.StyleChainNodes(styleId, "paragraph");
+            if (!string.IsNullOrEmpty(styleId) && !chain.Any()) chain = catalog.StyleChainNodes(null, "paragraph");
         }
-        return TryReadLeftIndent(catalog.DocumentDefaults?.ParagraphPropertiesDefault?.ParagraphPropertiesBaseStyle?.Indentation, out int defaultTwips)
+        foreach (OfficeXmlNode style in chain) {
+            if (TryReadLeftIndent(style.WChild("pPr").WChild("ind"), out int twips)) return twips;
+        }
+        return TryReadLeftIndent(defaults.WChild("pPrDefault").WChild("pPr").WChild("ind"), out int defaultTwips)
             ? defaultTwips
             : 0;
 
-        static bool TryReadLeftIndent(Indentation? indentation, out int twips) {
-            twips = 0;
-            string? left = indentation?.Left?.Value ?? indentation?.Start?.Value;
-            return left != null && int.TryParse(left, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out twips);
+        static bool TryReadLeftIndent(OfficeXmlNode indentation, out int twips) {
+            string? left = indentation.WAttr("left") ?? indentation.WAttr("start");
+            return int.TryParse(left, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out twips);
+        }
+    }
+
+    private static IEnumerable<OfficeXmlNode> EnumerateOwnedParagraphStyleChain(OfficeXmlNode styles, string? styleId) {
+        const int W = WordXml.W;
+        OfficeXmlNode[] definitions = styles.ModelChildren("style").ToArray();
+        OfficeXmlNode current = Find(styleId);
+        if (current.IsNone) {
+            current = definitions.FirstOrDefault(definition => definition.WAttr("type") == "paragraph" &&
+                WordXml.ParseOnOff(definition.WAttr("default")) == true);
+        }
+        var visited = new HashSet<OfficeXmlNode>();
+        while (current.Exists && visited.Add(current)) {
+            yield return current;
+            current = Find(current.Child(W, "basedOn").WVal());
+        }
+
+        OfficeXmlNode Find(string? id) {
+            if (string.IsNullOrWhiteSpace(id)) return default;
+            return definitions.FirstOrDefault(definition => definition.WAttr("styleId") == id &&
+                (definition.WAttr("type") is null or "paragraph"));
         }
     }
 
@@ -99,15 +131,14 @@ public partial class WordDocument {
     /// Points generated content that references built-in styles by English identifier at the document's own
     /// definitions of those styles, so a localized template keeps one definition per built-in style.
     /// </summary>
-    internal void LocalizeBuiltInStyleReferences(DocumentFormat.OpenXml.OpenXmlElement root) {
-        if (GetUnparsedDefaultPackageStyles() != null) return;
-        BuiltInStyleLookup lookup = GetBuiltInStyleLookup();
-        foreach (ParagraphStyleId reference in root.Descendants<ParagraphStyleId>()) {
+    internal void LocalizeBuiltInStyleReferences(OfficeXmlNode root) {
+        if (_ownedModel == null && GetUnparsedDefaultPackageStyles() != null) return;
+        foreach (OfficeXmlNode reference in root.DescendantElements(excludeUnknownContent: true)) {
             // A reference to an identifier the document defines, such as an English Quote, is kept as written.
-            if (reference.Val?.Value is { } styleId && WordBuiltInStyleNames.IsBuiltInId(styleId) &&
-                !lookup.TryGetDefinition(styleId, out _, out _) &&
+            if (reference.Is(WordXml.W, "pStyle") && reference.WVal() is { } styleId &&
+                WordBuiltInStyleNames.IsBuiltInId(styleId) && !Styles.Contains(styleId) &&
                 FindBuiltInStyleId(styleId) is { } localized && !string.Equals(localized, styleId, StringComparison.Ordinal)) {
-                reference.Val = localized;
+                reference.SetAttribute(WordXml.W, "val", localized);
             }
         }
     }
@@ -119,7 +150,7 @@ public partial class WordDocument {
     /// </summary>
     internal int GetEffectiveIndentationBeforeTwips(WordParagraph paragraph) {
         if (paragraph.IndentationBefore is { } direct) return checked((int)direct.ToTwips());
-        if (paragraph._paragraph.ParagraphProperties?.NumberingProperties != null) return 0;
+        if (paragraph.ParagraphNode.WChild("pPr").WChild("numPr").Exists) return 0;
         return GetStyleIndentationBeforeTwips(paragraph.StyleId);
     }
 
@@ -127,20 +158,20 @@ public partial class WordDocument {
     internal void InvalidateBuiltInStyleIndex() => _builtInStyleIndex = null;
 
     private BuiltInStyleLookup GetBuiltInStyleLookup() {
-        StyleDefinitionsPart? part = _wordprocessingDocument?.MainDocumentPart?.StyleDefinitionsPart;
+        WordPartView? part = WordPackageView.For(this).Main?.FirstPart(WordPackageView.StylesRelationshipType);
         // While the styles part is unloaded, the shared style catalog answers from its identifier and name indexes,
         // so reading and inspecting a document never loads the styles DOM.
-        if (part != null && !part.IsRootElementLoaded) {
+        if (part != null && part.RootIfLoaded.IsNone) {
             WordStyleCatalog catalog = WordStyleCatalog.For(this);
             if (catalog.IsStreamed) return new CatalogLookup(catalog);
         }
         // Once the raw package is handed out, edits to the styles DOM can't be observed, so the index is not reused.
-        BuiltInStyleIndex? index = _openXmlDocumentAccessed ? null : _builtInStyleIndex;
-        Styles? styles = part?.Styles;
+        BuiltInStyleIndex? index = _builtInStyleIndex;
+        OfficeXmlNode styles = part?.Root ?? default;
         // Over the loaded DOM the catalog scans every style per lookup, and paragraph styles are classified for every
         // paragraph, so a small index is kept. Adding, removing and renaming styles through OfficeIMO invalidates it,
         // and a replaced part rebuilds it.
-        if (index != null && ReferenceEquals(index.Styles, styles)) return index;
+        if (index != null && index.Styles == styles) return index;
         index = new BuiltInStyleIndex(styles);
         _builtInStyleIndex = index;
         return index;
@@ -181,16 +212,16 @@ public partial class WordDocument {
         private readonly Dictionary<string, (string? Name, string? Type)> _definitions = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _idByBuiltInId = new(StringComparer.Ordinal);
 
-        internal BuiltInStyleIndex(Styles? styles) {
+        internal BuiltInStyleIndex(OfficeXmlNode styles) {
             Styles = styles;
-            if (styles == null) return;
+            if (styles.IsNone) return;
             // The same filter as WordStyleCatalog.FindReferenceableByName: a style needs an identifier, and only the first
             // definition of an identifier is the one content resolves to.
-            foreach (Style style in styles.Elements<Style>()) {
-                string? id = style.StyleId?.Value;
+            foreach (OfficeXmlNode style in styles.ModelChildren("style")) {
+                string? id = style.WAttr("styleId");
                 if (string.IsNullOrEmpty(id) || _definitions.ContainsKey(id!)) continue;
-                string? name = style.StyleName?.Val?.Value;
-                string? type = WordBuiltInStyleNames.StyleType(style);
+                string? name = style.WChild("name").WVal();
+                string? type = style.WAttr("type");
                 _definitions.Add(id!, (name, type));
                 // Word itself keeps the first definition of a name; a style of another type never stands in.
                 if (WordBuiltInStyleNames.GetId(name) is { } builtInId &&
@@ -201,7 +232,7 @@ public partial class WordDocument {
         }
 
         /// <summary>The loaded styles DOM the index was built from.</summary>
-        internal Styles? Styles { get; }
+        internal OfficeXmlNode Styles { get; }
 
         internal override bool TryGetDefinition(string styleId, out string? name, out string? type) {
             bool found = _definitions.TryGetValue(styleId, out (string? Name, string? Type) definition);

@@ -231,6 +231,19 @@ internal static partial class PdfWriter {
         string.Equals(run.Text, "\n", StringComparison.Ordinal) ||
         string.Equals(run.Text, "\t", StringComparison.Ordinal);
 
+    // Start and End follow the paragraph direction (bidi rules P2-P3): a paragraph whose first strong
+    // character is right-to-left starts on the right. Line breaks do not change it, so every line of the
+    // paragraph aligns the same way. Explicit Left, Right, Center and Justify stay as given.
+    private static OfficeAlignment ResolveParagraphAlignment(RichParagraphBlock block) {
+        if (block.LogicalAlign is not OfficeAlignment logical) return block.Align;
+        bool rightToLeft = block.RightToLeft ??= ResolveRightToLeftParagraph(block.Runs);
+        return logical switch {
+            OfficeAlignment.Start => rightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left,
+            OfficeAlignment.End => rightToLeft ? OfficeAlignment.Left : OfficeAlignment.Right,
+            _ => block.Align
+        };
+    }
+
     private static OfficeAlignment ResolveRichLineAlignment(OfficeAlignment fallback, System.Collections.Generic.IReadOnlyList<OfficeAlignment?>? lineAlignments, int lineIndex) =>
         lineAlignments != null && lineIndex >= 0 && lineIndex < lineAlignments.Count && lineAlignments[lineIndex].HasValue
             ? lineAlignments[lineIndex]!.Value

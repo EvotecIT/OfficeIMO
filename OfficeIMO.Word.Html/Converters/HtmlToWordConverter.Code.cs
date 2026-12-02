@@ -79,7 +79,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             var runs = currentParagraph.GetRuns().ToList();
-            for (int i = FirstEmittedTextRunIndex(runStart); i < runs.Count; i++) {
+            for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
                 runs[i].SetCharacterStyleId("HtmlCode");
             }
         }

@@ -15,6 +15,7 @@ internal sealed class RouteConvertArguments {
     internal bool AllowLegacyLoss { get; private set; }
     internal bool FailOnLoss { get; private set; }
     internal bool TextOnly { get; private set; }
+    internal PdfEpubLayout? EpubLayout { get; private set; }
     internal string? RouteId { get; private set; }
     internal bool IsDataRoute { get; private set; }
     internal string? Select { get; private set; }
@@ -62,6 +63,15 @@ internal sealed class RouteConvertArguments {
                     break;
                 case "--text-only":
                     parsed.TextOnly = true;
+                    break;
+                case "--epub-layout":
+                    if (parsed.EpubLayout.HasValue) throw new RouteConvertUsageException("Specify --epub-layout only once.");
+                    parsed.EpubLayout = NextValue(args, ref index, token).ToLowerInvariant() switch {
+                        "auto" => PdfEpubLayout.Auto,
+                        "reflowable" => PdfEpubLayout.Reflowable,
+                        "fixed-layout" => PdfEpubLayout.FixedLayout,
+                        _ => throw new RouteConvertUsageException("--epub-layout accepts auto, reflowable, or fixed-layout.")
+                    };
                     break;
                 case "--diagram-layers":
                     parsed.HasDiagramOptions = true;
@@ -143,6 +153,7 @@ internal sealed class RouteConvertArguments {
                 + (target.Length == 0 ? "(none)" : target) + "'. Run 'officeimo convert --help' for the supported routes.");
         }
         if (AllowLegacyLoss && extension != ".doc") throw new RouteConvertUsageException("--allow-legacy-loss requires DOC input.");
+        if (EpubLayout.HasValue && RouteId != "pdf-epub") throw new RouteConvertUsageException("--epub-layout requires PDF-to-EPUB conversion.");
         if (HasTextOptions && RouteId != "txt-pdf") throw new RouteConvertUsageException("Text encoding and tabs require TXT-to-PDF conversion.");
         if (HasDiagramOptions && !IsDrawInput) throw new RouteConvertUsageException("Diagram options require ODG or FODG input.");
         if (FailOnLoss && RouteId is "doc-pdf" or "docx-pdf" or "txt-pdf" or "xlsx-pdf" or "pptx-pdf")

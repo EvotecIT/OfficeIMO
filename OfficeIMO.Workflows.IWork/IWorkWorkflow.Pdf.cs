@@ -90,6 +90,9 @@ public static partial class IWorkWorkflow {
             || warning.LayoutDiagnostic?.Kind is PdfLayoutDiagnosticKind.ClippedContent or PdfLayoutDiagnosticKind.SkippedContent
             || warning.LossKind == OfficeConversionLossKind.Omission
                 && !(allowSpeakerNotesOmission && warning.Code == "speaker-notes-omitted")))
-            throw new InvalidOperationException("The PDF stage reported omitted, clipped or failed content; complete-document publication was rejected.");
+            throw new IncompletePdfContentException();
     }
+
+    private sealed class IncompletePdfContentException()
+        : InvalidOperationException("The PDF stage reported omitted, clipped or failed content; complete-document publication was rejected.");
 }

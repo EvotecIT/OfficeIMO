@@ -12,7 +12,7 @@ internal partial class MarkdownToWordConverter {
         // Explicit block roles retain their own native typography and spacing.
         string? style = element.WChild("pPr").ChildVal("pStyle");
         if (!string.IsNullOrEmpty(style) && paragraph.BuiltInStyleId is not ("Normal" or "ListParagraph")) return default;
-        OfficeXmlNode appearance = WordConverterNodes.CreateTableTextStyleNode(source, WordConverterNodes.IsThemeHeaderCell(cell));
+        OfficeXmlNode appearance = WordConverterNodes.CreateTableTextStyleNode(source, WordConverterNodes.IsThemeHeaderCell(cell, paragraph));
         OfficeXmlNode properties = element.GetOrAddChild(WordXml.W, "pPr", WPView.Order);
         if (!properties.WChild("spacing").Exists) {
             properties.InsertOrdered(appearance.WChild("pPr").WChild("spacing").Clone(), WPPrView.Order);

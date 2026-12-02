@@ -1,9 +1,9 @@
 using OfficeIMO.Core.Internal;
 using DocumentFormat.OpenXml.Experimental;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word.LegacyDoc.Write;
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word {
@@ -27,11 +27,10 @@ namespace OfficeIMO.Word {
             string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
                 ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
             if (_ownedModel != null) {
-                if (TryCreateBytesWithoutSdk(target, options, "Save", out byte[] ownedBytes)) {
-                    EnsureDestinationFileWritable(target);
+                if (TryCreateOwnedPathBytes(target, options, "Save", out byte[] ownedBytes, out string? ownedPassword)) {
                     OfficeFileCommit.WriteAllBytes(target, ownedBytes);
                     FilePath = target;
-                    _loadedPassword = null;
+                    _loadedPassword = ownedPassword;
                     return;
                 }
                 if (TryCreateLegacyDocFileBytesWithoutSdk(target, options, out byte[] legacyDocBytes)) {
@@ -148,8 +147,7 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
             ArgumentException.ThrowIfNullOrEmpty(filePath);
-            if (TryCreateBytesWithoutSdk(filePath, options, "SaveCopy", out byte[] bytes, alignCopyType: true)) {
-                EnsureDestinationFileWritable(filePath);
+            if (TryCreateOwnedPathBytes(filePath, options, "SaveCopy", out byte[] bytes, out _)) {
                 OfficeFileCommit.WriteAllBytes(filePath, bytes);
                 return;
             }
@@ -198,8 +196,7 @@ namespace OfficeIMO.Word {
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            if (TryCreateBytesWithoutSdk(filePath, options, "SaveCopyAsync", out byte[] ownedBytes, alignCopyType: true)) {
-                EnsureDestinationFileWritable(filePath);
+            if (TryCreateOwnedPathBytes(filePath, options, "SaveCopyAsync", out byte[] ownedBytes, out _, alignEncryptedType: true)) {
                 await OfficeFileCommit.WriteAllBytesAsync(filePath, ownedBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
                 return;
             }
@@ -280,12 +277,12 @@ namespace OfficeIMO.Word {
 
             string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
                 ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
+            cancellationToken.ThrowIfCancellationRequested();
             if (_ownedModel != null) {
-                if (TryCreateBytesWithoutSdk(target, options, "SaveAsync", out byte[] ownedBytes)) {
-                    EnsureDestinationFileWritable(target);
+                if (TryCreateOwnedPathBytes(target, options, "SaveAsync", out byte[] ownedBytes, out string? ownedPassword, alignEncryptedType: true)) {
                     await OfficeFileCommit.WriteAllBytesAsync(target, ownedBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
                     FilePath = target;
-                    _loadedPassword = null;
+                    _loadedPassword = ownedPassword;
                     return;
                 }
                 if (TryCreateLegacyDocFileBytesWithoutSdk(target, options, out byte[] legacyDocBytes)) {
@@ -444,7 +441,10 @@ namespace OfficeIMO.Word {
             EnsureSeparateXmlDestination(outputStream);
             if (!outputStream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(outputStream));
             if (FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("Document is read only, and cannot be saved.");
+            cancellationToken.ThrowIfCancellationRequested();
             if (format == WordFileFormat.Docx && TryCreateBytesWithoutSdk(null, options, "SaveAsync", out byte[] ownedBytes)) {
+                if (ResolveSavePassword(options) is string ownedPassword)
+                    ownedBytes = OfficeEncryption.EncryptPackage(ownedBytes, ownedPassword);
                 await OfficeStreamWriter.WriteAllBytesAsync(outputStream, ownedBytes, cancellationToken).ConfigureAwait(false);
                 return;
             }
@@ -659,6 +659,15 @@ namespace OfficeIMO.Word {
 
         /// <summary>Blocks a signed-package mutation under <see cref="OfficeSignatureMutationPolicy.BlockSave"/> and returns the effective policy.</summary>
         private OfficeSignatureMutationPolicy? EnsureSignatureMutationAllowed(OfficeSignatureMutationPolicy? requestedPolicy, string operation) {
+            if (_ownedModel is { } model) {
+                if (!model.HasSignatureMarkup) return null;
+                OfficeSignatureMutationPolicy ownedPolicy = requestedPolicy ?? OfficeSignatureMutationPolicy.BlockSave;
+                if (ownedPolicy == OfficeSignatureMutationPolicy.BlockSave) {
+                    throw new WordSignatureSavePolicyException(operation, InspectSignatures());
+                }
+                return ownedPolicy;
+            }
+
             bool hasLiveSignatureSignal = _wordprocessingDocument.DigitalSignatureOriginPart != null ||
                 _wordprocessingDocument.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null;
             bool hasPackageSignatureContentType = false;
@@ -683,6 +692,16 @@ namespace OfficeIMO.Word {
         }
 
         private void RemovePackageSignatures() {
+            if (_ownedModel is { } model) {
+                using OfficeOpcEditablePackage.Edit edit = model.Package.BeginEdit();
+                WordPackageSignatureMarkup.Remove(model.Package);
+                if (model.HasApplicationSignatureMetadata) ApplicationProperties.HasDigitalSignatureMetadata = false;
+                edit.Commit();
+                model.HasPackageSignatureMarkup = false;
+                model.MarkChanged();
+                return;
+            }
+
             DigitalSignatureOriginPart? originPart = _wordprocessingDocument.DigitalSignatureOriginPart;
             if (originPart != null) {
                 _wordprocessingDocument.DeletePart(originPart);

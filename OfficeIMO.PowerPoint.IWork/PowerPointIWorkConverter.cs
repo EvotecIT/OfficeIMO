@@ -184,6 +184,9 @@ public static partial class PowerPointIWorkConverter {
             source.MediaType == "image/png" ? OfficeImageFormat.Png : OfficeImageFormat.Jpeg,
             OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
         picture.Bounds = new PowerPointLayoutBox(OfficeLength.Points(left), OfficeLength.Points(top), OfficeLength.Points(width), OfficeLength.Points(height));
+        if (source.SourceCrop is { HasCrop: true } crop) {
+            picture.Crop(crop.Left * 100, crop.Top * 100, crop.Right * 100, crop.Bottom * 100);
+        }
         picture.Rotation = source.Geometry?.RotationDegrees;
         picture.AltText = source.AccessibilityDescription;
         if (source.Hyperlink != null

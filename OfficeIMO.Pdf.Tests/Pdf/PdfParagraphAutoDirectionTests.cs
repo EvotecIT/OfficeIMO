@@ -1,0 +1,100 @@
+using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
+using Xunit;
+using Letter = UglyToad.PdfPig.Content.Letter;
+
+namespace OfficeIMO.Tests.Pdf;
+
+public class PdfParagraphAutoDirectionTests {
+    private const string Hebrew = "אבג דא";
+    private const double Tolerance = 1D;
+
+    [Fact]
+    public void ParagraphStartingWithRightToLeftTextStartsAtTheRightMargin() {
+        (Letter[] letters, double left, double right) = Render(Hebrew, align: null);
+
+        Assert.InRange(right - letters.Max(static letter => letter.EndBaseLine.X), -Tolerance, Tolerance);
+        Assert.True(letters.Min(static letter => letter.StartBaseLine.X) > left + 100D);
+    }
+
+    [Fact]
+    public void ParagraphStartingWithLeftToRightTextStaysAtTheLeftMargin() {
+        (Letter[] letters, double left, _) = Render("A " + Hebrew, align: null);
+
+        Assert.InRange(letters.Min(static letter => letter.StartBaseLine.X) - left, -Tolerance, Tolerance);
+    }
+
+    [Theory]
+    [InlineData(OfficeAlignment.Left)]
+    [InlineData(OfficeAlignment.End)]
+    public void ExplicitAlignmentWinsOverTheDetectedDirection(OfficeAlignment align) {
+        // End is the left edge of a right-to-left paragraph; Left stays left.
+        (Letter[] letters, double left, _) = Render(Hebrew, align);
+
+        Assert.InRange(letters.Min(static letter => letter.StartBaseLine.X) - left, -Tolerance, Tolerance);
+    }
+
+    [Fact]
+    public void RightToLeftLineAfterALineBreakKeepsTheParagraphLeftToRightStart() {
+        // A line break does not start a new paragraph, so the Hebrew line still starts at the left margin.
+        PdfCreateOptions options = CreateOptions();
+        byte[] bytes = PdfDocument.Create(options)
+            .Paragraph(p => { p.AddText("AAAA"); p.AddLineBreak(); p.AddText(Hebrew); })
+            .ToBytes(new PdfSaveOptions { AllowLoss = true });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        Letter[] hebrew = pdf.GetPage(1).Letters.Where(static letter => letter.Value.Length > 0 && letter.Value[0] >= 0x05D0).ToArray();
+        Assert.NotEmpty(hebrew);
+        Assert.InRange(hebrew.Min(static letter => Math.Min(letter.StartBaseLine.X, letter.EndBaseLine.X)) - options.MarginLeft.ToPoints(), -Tolerance, Tolerance);
+    }
+
+    [Fact]
+    public void ParagraphContinuedOnTheNextPageKeepsItsRightToLeftStart() {
+        // The paragraph starts with Hebrew, so its Latin continuation on page 2 still ends at the right margin.
+        string text = Hebrew + string.Concat(Enumerable.Repeat(" AAAA", 4000));
+        PdfCreateOptions options = CreateOptions();
+        PdfDocument document = PdfDocument.Create(options);
+        document.AddParagraph(text);
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        Assert.True(pdf.NumberOfPages > 1);
+        double right = options.PageWidth.ToPoints() - options.MarginRight.ToPoints();
+        Letter[] continuation = pdf.GetPage(2).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
+        Assert.InRange(right - continuation.Max(static letter => letter.EndBaseLine.X), -Tolerance, Tolerance);
+    }
+
+    [Fact]
+    public void FootnoteContinuedOnTheNextPageKeepsItsRightToLeftStart() {
+        string text = Hebrew + string.Concat(Enumerable.Repeat(" AAAA", 3000));
+        PdfCreateOptions options = CreateOptions();
+        PdfDocument document = PdfDocument.Create(options);
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddParagraph(text));
+        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Normal("A").WithFootnoteReference(note) }));
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        Assert.True(pdf.NumberOfPages > 1);
+        double right = options.PageWidth.ToPoints() - options.MarginRight.ToPoints();
+        Letter[] continuation = pdf.GetPage(pdf.NumberOfPages).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
+        Assert.InRange(right - continuation.Max(static letter => letter.EndBaseLine.X), -Tolerance, Tolerance);
+    }
+
+    private static PdfCreateOptions CreateOptions() {
+        var options = new PdfCreateOptions()
+            .UseFontFamily(new PdfEmbeddedFontFamily("Auto Direction",
+                ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A', 0x05D0, 0x05D1, 0x05D2, 0x05D3)));
+        options.TextShapingMode = PdfTextShapingMode.UnicodeScalar;
+        return options;
+    }
+
+    private static (Letter[] Letters, double Left, double Right) Render(string text, OfficeAlignment? align) {
+        PdfCreateOptions options = CreateOptions();
+        PdfDocument document = PdfDocument.Create(options);
+        if (align.HasValue) document.AddParagraph(text, align.Value);
+        else document.AddParagraph(text);
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        Letter[] letters = pdf.GetPage(1).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
+        Assert.NotEmpty(letters);
+        return (letters, options.MarginLeft.ToPoints(), options.PageWidth.ToPoints() - options.MarginRight.ToPoints());
+    }
+}

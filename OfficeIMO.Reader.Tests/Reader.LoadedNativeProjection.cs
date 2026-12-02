@@ -118,7 +118,7 @@ public sealed class ReaderLoadedNativeProjectionTests {
             WordDocument document = WordDocument.Create();
             using var picture = new MemoryStream(Pixel, writable: false);
             document.AddParagraph("Current model evidence").AddImage(picture, "pixel.png", OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1));
-            AddPayload(document.OpenXmlDocument.MainDocumentPart!);
+            AddPayload(document._wordprocessingDocument.MainDocumentPart!);
             return new Fixture(document, (options, token) => document.ReadDocument("archive!/current-model", options, cancellationToken: token), () => document.InspectEmbeddedPayloads());
         }
         if (format == "excel") {

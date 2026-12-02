@@ -1,3 +1,5 @@
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Html;
 using OfficeIMO.Core.Internal;
 
@@ -92,7 +94,8 @@ namespace OfficeIMO.Word.Html {
 
         private static void AppendOpenXmlValidationDiagnostics(ICollection<HtmlDiagnostic> diagnostics, MemoryStream packageStream) {
             packageStream.Position = 0;
-            IReadOnlyList<OfficeOpenXmlValidationError> errors = WordConverterNodes.ValidatePackage(packageStream);
+            using WordprocessingDocument package = WordprocessingDocument.Open(packageStream, false);
+            List<ValidationErrorInfo> errors = new OpenXmlValidator().Validate(package).ToList();
             if (errors.Count == 0) {
                 diagnostics.Add(new HtmlDiagnostic(
                     "OfficeIMO.Word.Html",
@@ -102,13 +105,13 @@ namespace OfficeIMO.Word.Html {
                 return;
             }
 
-            foreach (OfficeOpenXmlValidationError error in errors) {
+            foreach (ValidationErrorInfo error in errors) {
                 diagnostics.Add(new HtmlDiagnostic(
                     "OfficeIMO.Word.Html",
                     "WordOpenXmlValidationError",
                     string.IsNullOrEmpty(error.Description) ? "Generated DOCX package failed OpenXML validation." : error.Description,
                     HtmlDiagnosticSeverity.Error,
-                    error.Path,
+                    error.Path?.XPath,
                     error.Id));
             }
         }

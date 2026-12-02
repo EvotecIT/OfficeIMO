@@ -16,7 +16,7 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_TranslucentRunningTextBoxOutlineRetainsWarnedContent(bool footer) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordHeaderFooter header = document.Sections[1].PageSetup.FirstPageHeader;
         WordTextBox box = header.TextBoxes.Single();
         Wps.ShapeProperties shape = box.SdkTextBoxAnchor().Descendants<Wps.ShapeProperties>().Single();
@@ -46,7 +46,7 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_RunningTextBoxFillAlphaReachesHeaderAndFooterCanvasOnce(bool footer) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordHeaderFooter header = document.Sections[1].PageSetup.FirstPageHeader;
         WordTextBox box = header.TextBoxes.Single();
         Wps.ShapeProperties shape = box.SdkTextBoxAnchor().Descendants<Wps.ShapeProperties>().Single();

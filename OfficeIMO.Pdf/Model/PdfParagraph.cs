@@ -10,13 +10,20 @@ public sealed class PdfParagraph {
 
     internal PdfParagraph(OfficeAlignment alignment, global::OfficeIMO.OfficeColor? color, PdfDocument? owner = null) {
         Alignment = Guard.ParagraphAlign(alignment, nameof(alignment), "Paragraph");
+        if (alignment is OfficeAlignment.Start or OfficeAlignment.End) LogicalAlignment = alignment;
         FallbackColor = color;
         RunDefaults = new PdfTextRunDefaults(color);
         _owner = owner;
     }
 
-    /// <summary>Paragraph alignment.</summary>
+    /// <summary>
+    /// Paragraph alignment, with Start and End reported as Left and Right. A Start or End paragraph whose
+    /// first strong character is right-to-left is laid out right-to-left, so its Start edge is on the right.
+    /// </summary>
     public OfficeAlignment Alignment { get; }
+
+    /// <summary>Start or End when the alignment follows the paragraph's resolved direction; otherwise null.</summary>
+    internal OfficeAlignment? LogicalAlignment { get; }
 
     /// <summary>Formatting copied into each run that this paragraph creates afterwards.</summary>
     public PdfTextRunDefaults RunDefaults { get; }

@@ -19,14 +19,12 @@ namespace OfficeIMO.Word {
 
             bool layOut = !options.DateTimeFieldsOnly && options.UseLayoutPagination;
             bool refreshToc = !options.DateTimeFieldsOnly && (options.UpdateTablesOfContents || options.TablesOfContentsOnly);
-            if (layOut) document.OpenSdkPackage("Layout field evaluation");
             var state = new FieldEvaluationState();
             List<MutableFieldCandidate> candidates = EnumerateFields(document);
-            if (!options.DateTimeFieldsOnly && document._ownedModel is { } owned &&
-                candidates.Any(candidate => RequiresSdkEvaluation(owned, candidate))) {
-                document.OpenSdkPackage("Field evaluation needs document properties");
-                candidates = EnumerateFields(document);
-            }
+            // Computed and paginated fields can need metadata beyond their top-level instruction. Ordinary property
+            // and variable fields also read any dictionary the caller has already loaded and may have edited.
+            state.IncludePendingDocumentProperties = layOut || !options.DateTimeFieldsOnly &&
+                document._ownedModel is { } model && candidates.Any(candidate => NeedsLiveDocumentProperties(model, candidate));
             state.LockedTocFields.AddRange(candidates.Where(IsLockedToc));
             if (refreshToc) {
                 RegenerateTablesOfContents(document, state, WordTableOfContent.GetTablesOfContents(document));
@@ -113,12 +111,13 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static bool RequiresSdkEvaluation(WordPackageModel model, MutableFieldCandidate candidate) {
-            // A nested field can change the command or property that the outer field needs.
+        private static bool NeedsLiveDocumentProperties(WordPackageModel model, MutableFieldCandidate candidate) {
             if (candidate.HasDynamicInstruction) return true;
-            var parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
+            WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
             return parsed.FieldType switch {
-                WordFieldType.DocProperty => CustomFieldUsesUnsupportedVariant(model, parsed),
+                WordFieldType.DocProperty when parsed.Instructions.FirstOrDefault() is { } name =>
+                    FindOwnedCustomPropertyVariant(FindOwnedFieldCustomProperty(model, TrimQuotes(name)))
+                        .Is(OfficeXmlNamespaces.DocPropsVTypes, "vector"),
                 WordFieldType.NumChars => !ReadStoredFieldStatistic(model, "Characters").HasValue,
                 WordFieldType.NumWords => !ReadStoredFieldStatistic(model, "Words").HasValue,
                 _ => false
@@ -268,25 +267,25 @@ namespace OfficeIMO.Word {
 
             switch (parsed.FieldType) {
                 case WordFieldType.Author:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Creator, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Creator, parsed, out value, out status, out message);
                 case WordFieldType.Title:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Title, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Title, parsed, out value, out status, out message);
                 case WordFieldType.Subject:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Subject, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Subject, parsed, out value, out status, out message);
                 case WordFieldType.Keywords:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Keywords, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Keywords, parsed, out value, out status, out message);
                 case WordFieldType.Comments:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Description, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Description, parsed, out value, out status, out message);
                 case WordFieldType.LastSavedBy:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.LastModifiedBy, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.LastModifiedBy, parsed, out value, out status, out message);
                 case WordFieldType.CreateDate:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Created, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Created, parsed, out value, out status, out message);
                 case WordFieldType.Date:
                     return TrySetDate(updateDateTime, parsed, "Updated from field update date/time.", out value, out status, out message);
                 case WordFieldType.PrintDate:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.LastPrinted, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.LastPrinted, parsed, out value, out status, out message);
                 case WordFieldType.SaveDate:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Modified, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Modified, parsed, out value, out status, out message);
                 case WordFieldType.Time:
                     return TrySetDate(updateDateTime, parsed, "Updated from field update date/time.", out value, out status, out message);
                 case WordFieldType.FileName:
@@ -296,9 +295,9 @@ namespace OfficeIMO.Word {
                 case WordFieldType.Info:
                     return TryEvaluateInfo(document, parsed, out value, out status, out message);
                 case WordFieldType.DocProperty:
-                    return TryEvaluateDocumentProperty(document, parsed, out value, out status, out message);
+                    return TryEvaluateDocumentProperty(document, parsed, state.IncludePendingDocumentProperties, out value, out status, out message);
                 case WordFieldType.DocVariable:
-                    return TryEvaluateDocumentVariable(document, parsed, out value, out status, out message);
+                    return TryEvaluateDocumentVariable(document, parsed, state.IncludePendingDocumentProperties, out value, out status, out message);
                 case WordFieldType.Quote:
                     return TryEvaluateQuote(candidate.InstructionText, parsed, out value, out status, out message);
                 case WordFieldType.Ref:
@@ -325,7 +324,7 @@ namespace OfficeIMO.Word {
                     usedLayout = state.Layout != null;
                     return TryFormatIntegerField(state.Layout?.PageCount ?? (state.EstimatedTotalPages ??= EstimateTotalPages(document)), parsed, state.Layout != null ? "Updated from OfficeIMO page layout." : "Updated from OfficeIMO page-break count.", out value, out status, out message);
                 case WordFieldType.RevNum:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Revision, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Revision, parsed, out value, out status, out message);
                 case WordFieldType.Section:
                     return TryEvaluateSectionNumber(document, candidate, parsed, out value, out status, out message);
                 case WordFieldType.SectionPages:
@@ -375,6 +374,7 @@ namespace OfficeIMO.Word {
         private static bool TryEvaluateDocumentProperty(
             WordDocument document,
             WordFieldInventory.ParsedFieldInstruction parsed,
+            bool includePendingProperties,
             out string? value,
             out WordFieldUpdateStatus status,
             out string message) {
@@ -397,7 +397,7 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            KeyValuePair<string, object?> custom = ReadFieldCustomProperty(document, propertyName);
+            KeyValuePair<string, object?> custom = ReadFieldCustomProperty(document, propertyName, includePendingProperties);
             if (!string.IsNullOrEmpty(custom.Key)) {
                 string success = $"Updated from custom document property {custom.Key}.";
                 return custom.Value is DateTime date
@@ -413,6 +413,7 @@ namespace OfficeIMO.Word {
         private static bool TryEvaluateDocumentVariable(
             WordDocument document,
             WordFieldInventory.ParsedFieldInstruction parsed,
+            bool includePendingProperties,
             out string? value,
             out WordFieldUpdateStatus status,
             out string message) {
@@ -430,7 +431,7 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            KeyValuePair<string, string> variable = ReadFieldVariable(document, variableName);
+            KeyValuePair<string, string> variable = ReadFieldVariable(document, variableName, includePendingProperties);
 
             if (!string.IsNullOrEmpty(variable.Key)) {
                 return TrySetTextValue(variable.Value, parsed, $"Updated from document variable {variable.Key}.", out value, out status, out message);
@@ -616,35 +617,35 @@ namespace OfficeIMO.Word {
             switch (propertyName.Replace(" ", string.Empty).ToUpperInvariant()) {
                 case "AUTHOR":
                 case "CREATOR":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Creator, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Creator, parsed, out value, out status, out message);
                 case "TITLE":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Title, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Title, parsed, out value, out status, out message);
                 case "SUBJECT":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Subject, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Subject, parsed, out value, out status, out message);
                 case "CATEGORY":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Category, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Category, parsed, out value, out status, out message);
                 case "KEYWORDS":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Keywords, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Keywords, parsed, out value, out status, out message);
                 case "COMMENTS":
                 case "DESCRIPTION":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Description, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Description, parsed, out value, out status, out message);
                 case "LASTSAVEDBY":
                 case "LASTMODIFIEDBY":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.LastModifiedBy, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.LastModifiedBy, parsed, out value, out status, out message);
                 case "LASTPRINTED":
                 case "PRINTDATE":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.LastPrinted, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.LastPrinted, parsed, out value, out status, out message);
                 case "CREATED":
                 case "CREATEDATE":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Created, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Created, parsed, out value, out status, out message);
                 case "MODIFIED":
                 case "SAVEDATE":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Modified, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Modified, parsed, out value, out status, out message);
                 case "REVISION":
                 case "REVNUM":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Revision, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Revision, parsed, out value, out status, out message);
                 case "VERSION":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Version, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Version, parsed, out value, out status, out message);
                 default:
                     return false;
             }
@@ -1201,8 +1202,8 @@ namespace OfficeIMO.Word {
             private readonly IReadOnlyList<InstructionPart> _instructionParts;
 
             internal string InstructionText => string.Concat(_instructionParts.Select(part => part.GetText()));
-
             internal bool HasDynamicInstruction => _instructionParts.Any(part => part.IsDynamic);
+
 
             internal int NestingLevel { get; }
 
@@ -1351,6 +1352,7 @@ namespace OfficeIMO.Word {
 
             internal WordLayoutPagination? Layout { get; set; }
             internal int? EstimatedTotalPages { get; set; }
+            internal bool IncludePendingDocumentProperties { get; set; }
 
             internal Dictionary<OfficeXmlNode, string> PageFieldBookmarks { get; } = new();
 

@@ -20,7 +20,7 @@ public partial class Word {
         WordParagraph actual = Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "Automatic");
         Assert.Equal("auto", actual.RunColorValue);
         Assert.Null(actual.Color);
-        Assert.Empty(loaded.DocumentValidationErrors);
+        Assert.Empty(loaded.ValidateDocument());
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public partial class Word {
         Style actual = loaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
             .Elements<Style>().Single(style => style.StyleName?.Val?.Value == "Automatic color style");
         Assert.Equal("auto", actual.StyleRunProperties?.Color?.Val?.Value);
-        Assert.Empty(loaded.DocumentValidationErrors);
+        Assert.Empty(loaded.ValidateDocument());
     }
 
     [Fact]
@@ -52,6 +52,6 @@ public partial class Word {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal("auto", Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "Auto000000").RunColorValue);
         Assert.Equal(OfficeColor.Parse("000000"), Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "ExplicitBlack010203").Color);
-        Assert.Empty(loaded.DocumentValidationErrors);
+        Assert.Empty(loaded.ValidateDocument());
     }
 }

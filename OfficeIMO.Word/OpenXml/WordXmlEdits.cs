@@ -30,6 +30,30 @@ internal static class WordXmlEdits {
         return replacement;
     }
 
+    /// <summary>Inserts a known property without moving interleaved extensions ahead of earlier known properties.</summary>
+    internal static OfficeXmlNode InsertOrderedPreservingExtensions(OfficeXmlNode parent, OfficeXmlNode child, OfficeXmlChildOrder order) {
+        int rank = order.RankOf(child.NamespaceId, child.LocalName);
+        OfficeXmlNode trailingMarkup = default;
+        foreach (OfficeXmlNode sibling in parent.Elements()) {
+            int siblingRank = order.RankOf(sibling.NamespaceId, sibling.LocalName);
+            if (siblingRank > rank) return parent.InsertBefore(child, sibling);
+            if (siblingRank >= 0) trailingMarkup = default;
+            else if (trailingMarkup.IsNone) trailingMarkup = sibling;
+        }
+        return parent.InsertBefore(child, trailingMarkup);
+    }
+
+    /// <summary>Replaces a property while retaining comments and instructions attached to its position.</summary>
+    internal static OfficeXmlNode ReplaceChildPreservingMarkup(OfficeXmlNode parent, string name, OfficeXmlChildOrder order, string? value = null) {
+        OfficeXmlNode old = parent.WChild(name);
+        OfficeXmlNode replacement = parent.CreateElement(W, name);
+        if (value != null) replacement.SetAttribute(W, "val", value);
+        if (old.IsNone) return InsertOrderedPreservingExtensions(parent, replacement, order);
+        OfficeXmlNode inserted = parent.InsertBefore(replacement, old);
+        old.RemoveKeepingLeadingMarkup();
+        return inserted;
+    }
+
     /// <summary>Removes the first child with this name, as clearing a typed SDK property does.</summary>
     internal static void RemoveChild(OfficeXmlNode parent, string localName) {
         if (parent.IsNone) return;

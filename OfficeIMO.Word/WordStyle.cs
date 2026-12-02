@@ -37,15 +37,20 @@ public enum WordThemeFont {
 /// </remarks>
 public sealed partial class WordStyle {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
+    internal static readonly OfficeXmlChildOrder StyleOrder = WordXml.ChildOrder(W, "name", "aliases", "basedOn", "next", "link",
+        "autoRedefine", "hidden", "uiPriority", "semiHidden", "unhideWhenUsed", "qFormat", "locked", "personal",
+        "personalCompose", "personalReply", "rsid", "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr");
+
     private readonly WordDocument _document;
 
     internal WordStyle(WordDocument document, OfficeXmlNode node) {
         _document = document;
-        Node = node;
+        _node = document.TrackRetainedNode(node);
     }
 
     /// <summary>The style definition (<c>w:style</c>).</summary>
-    internal OfficeXmlNode Node { get; }
+    private readonly OfficeXmlNode _node;
+    internal OfficeXmlNode Node => _document.ReadRetainedNode(_node);
 
     internal WordDocument Document => _document;
 
@@ -453,8 +458,12 @@ public sealed partial class WordStyle {
         get {
             RequireParagraphFormatting();
             return new WordParagraphBorders(
-                () => ReadParagraph(),
-                createOrReplace => createOrReplace ? EnsureParagraph() : ReadParagraph());
+                ReadParagraph,
+                createOrReplace => {
+                    if (createOrReplace) return EnsureParagraph();
+                    EnsureEditable();
+                    return ReadParagraph();
+                });
         }
     }
 
@@ -540,8 +549,10 @@ public sealed partial class WordStyle {
     };
 
     internal void EnsureEditable() {
+        if (_document.IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
         if (_document.FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document's styles cannot be changed.");
         if (Node.Parent.IsNone) throw new InvalidOperationException($"The style '{StyleId}' was removed from the document.");
+        _document.MarkStyleDefinitionsEdited();
     }
 
     private void SetValueChild(string localName, string? value) {
@@ -554,18 +565,19 @@ public sealed partial class WordStyle {
     private OfficeXmlNode EnsureRun() {
         if (Type == WordStyleType.Numbering) throw new InvalidOperationException($"Numbering style '{StyleId}' has no text formatting.");
         EnsureEditable();
-        return ReadRun() is { Exists: true } run ? run : Node.GetOrAddChild(W, "rPr", StyleOrder);
+        return EnsureStyleProperty("rPr");
     }
 
     private void PruneRun() {
         OfficeXmlNode run = ReadRun();
-        if (run.Exists && !run.HasChildren()) run.Remove();
+        if (run.Exists && !run.HasChildren() && !run.HasAttributes && !WordXml.HasInlineAnnotations(run))
+            run.RemoveKeepingLeadingMarkup();
     }
 
     private void SetRunOnOff(string localName, string? complexScriptName, bool? value) {
         OfficeXmlNode run = EnsureRun();
-        run.RemoveChildren(W, localName);
-        if (complexScriptName != null) run.RemoveChildren(W, complexScriptName);
+        run.RemoveChildren(W, localName, keepLeadingMarkup: true);
+        if (complexScriptName != null) run.RemoveChildren(W, complexScriptName, keepLeadingMarkup: true);
         if (!value.HasValue) { PruneRun(); return; }
         AddOnOff(run, localName, value.Value, WRPrView.Order);
         if (complexScriptName != null) AddOnOff(run, complexScriptName, value.Value, WRPrView.Order);
@@ -581,7 +593,15 @@ public sealed partial class WordStyle {
     private OfficeXmlNode EnsureParagraph() {
         RequireParagraphFormatting();
         EnsureEditable();
-        return ReadParagraph() is { Exists: true } paragraph ? paragraph : Node.GetOrAddChild(W, "pPr", StyleOrder);
+        return EnsureStyleProperty("pPr");
+    }
+
+    private OfficeXmlNode EnsureStyleProperty(string localName) {
+        OfficeXmlNode style = Node;
+        OfficeXmlNode property = style.ModelChild(localName);
+        return property.Exists
+            ? property
+            : WordXmlEdits.InsertOrderedPreservingExtensions(style, style.CreateElement(W, localName), StyleOrder);
     }
 
     private void PruneParagraph() {

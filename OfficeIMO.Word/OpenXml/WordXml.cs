@@ -362,6 +362,21 @@ internal static class WordXml {
     /// </summary>
     internal static bool IsOn(this OfficeXmlNode element) => WordXmlEdits.ReadOnOff(element);
 
+    internal static OfficeXmlNode CloneInlineShell(OfficeXmlNode node, OfficeXmlNode retainedChild = default) {
+        OfficeXmlNode shell;
+        if (node.IsSdk) {
+            shell = WordConverterNodes.CloneSdkShell(node);
+        } else {
+            shell = node.Clone();
+            foreach (OfficeXmlNode child in shell.Elements().ToArray()) child.Remove();
+        }
+        if (retainedChild.Exists) shell.Append(retainedChild.Clone(preserveMarkup: true));
+        return shell;
+    }
+
+    internal static bool HasInlineAnnotations(OfficeXmlNode node) => node.Tree is { } tree
+        ? tree.HasFragmentAnnotations(node.Node) : WordConverterNodes.HasSdkAnnotations(node);
+
     /// <summary>An on/off element's state: null when it is missing, otherwise as <see cref="IsOn"/>.</summary>
     internal static bool? OnOff(this OfficeXmlNode element) => element.IsNone ? null : WordXmlEdits.ReadOnOff(element);
 

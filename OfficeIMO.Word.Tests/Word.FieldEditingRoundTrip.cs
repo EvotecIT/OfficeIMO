@@ -67,7 +67,7 @@ public partial class Word {
 
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal("Replacement", Assert.Single(reopened.Equations).Text);
-        Paragraph saved = reopened.OpenXmlDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
+        Paragraph saved = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
         Assert.Equal(new[] { " EQ ", " REF Number " }, saved.Descendants<FieldCode>().Select(code => code.Text));
         Assert.Equal(6, saved.Descendants<FieldChar>().Count());
     }
@@ -82,7 +82,7 @@ public partial class Word {
             new Run(new Text("Next page")), FieldTestMarker(FieldCharValues.End));
 
         using var reopened = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
-        Paragraph paragraph = reopened.OpenXmlDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
+        Paragraph paragraph = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
         var projected = WordSection.ConvertParagraphToWordParagraphs(reopened, paragraph, splitPaginationMarkers: true);
         Assert.Equal(new[] { "Visible result", "\u2028", "Next page" }, projected.Select(run => run.Text));
         Assert.True(Assert.Single(projected, run => run.IsPageBreak).IsPageBreak);
@@ -90,7 +90,7 @@ public partial class Word {
 
     private static Paragraph AddFieldTestParagraph(WordDocument document, params DocumentFormat.OpenXml.OpenXmlElement[] children) {
         var paragraph = new Paragraph(children);
-        document.OpenXmlDocument.MainDocumentPart!.Document.Body!.PrependChild(paragraph);
+        document._wordprocessingDocument.MainDocumentPart!.Document.Body!.PrependChild(paragraph);
         return paragraph;
     }
 

@@ -21,7 +21,7 @@ public partial class WordTableCell {
         WordParagraph.EnsureParagraphCanBeInserted(_document, (TableCell)cell.SdkElement!, paragraph, operationDescription);
 
     private WordEmbeddedDocument WrapEmbeddedDocument(OfficeXmlNode altChunk) =>
-        new(_document, (AltChunk)altChunk.SdkElement!);
+        new(_document, altChunk);
 }
 
 internal static partial class WordTableOfContentStyles {
@@ -39,7 +39,7 @@ public partial class WordCoverPage {
     }
 
     /// <summary>Gets the underlying structured document tag block for internal converters.</summary>
-    internal SdtBlock SdtBlock => (SdtBlock)_sdt.SdkElement!;
+    internal SdtBlock SdtBlock => (SdtBlock)SdtNode.SdkElement!;
 
     private static OfficeXmlNode CreateTemplate(WordCoverPageTemplate template) =>
         OfficeXmlNode.FromSdk(WordEmbeddedMarkup.CreateBuildingBlock(WordEmbeddedMarkup.CoverPages, template.ToString(), nameof(template)));

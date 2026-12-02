@@ -1,4 +1,8 @@
+#if OFFICEIMO_CORE_PORTABLE_ZIP
+namespace OfficeIMO.Core.Internal.Packaging;
+#else
 namespace OfficeIMO.SharedSource.Packaging;
+#endif
 
 /// <summary>Joins the CRC-32 values of consecutive byte ranges, so ranges hashed on separate threads give the whole input's CRC.</summary>
 /// <remarks>Arithmetic on polynomials over GF(2) modulo the reflected CRC-32 polynomial: appending <c>n</c> bytes multiplies

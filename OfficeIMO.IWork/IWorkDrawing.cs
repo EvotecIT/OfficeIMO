@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.IWork;
 
 /// <summary>Page dimensions and margins recovered from a Pages document.</summary>
@@ -77,7 +79,8 @@ public sealed class IWorkImageAsset {
 
     internal IWorkImageAsset(string fileName, string packagePath, string mediaType,
         byte[] bytes, int? pixelWidth, int? pixelHeight, IWorkGeometry? geometry,
-        bool hasMask, string? hyperlink, string? accessibilityDescription, IWorkObjectIdentity? sourceIdentity = null) {
+        bool hasMask, string? hyperlink, string? accessibilityDescription, IWorkObjectIdentity? sourceIdentity = null,
+        OfficeImageSourceCrop sourceCrop = default) {
         FileName = fileName;
         PackagePath = packagePath;
         MediaType = mediaType;
@@ -86,6 +89,7 @@ public sealed class IWorkImageAsset {
         PixelHeight = pixelHeight;
         Geometry = geometry;
         HasMask = hasMask;
+        SourceCrop = sourceCrop;
         Hyperlink = hyperlink;
         AccessibilityDescription = accessibilityDescription;
         SourceIdentity = sourceIdentity;
@@ -105,10 +109,11 @@ public sealed class IWorkImageAsset {
     public int? PixelWidth { get; }
     /// <summary>Gets validated raster height, when available.</summary>
     public int? PixelHeight { get; }
-    /// <summary>Gets source drawable geometry.</summary>
+    /// <summary>Gets the visible source frame, including a supported rectangular mask.</summary>
     public IWorkGeometry? Geometry { get; }
     /// <summary>Gets whether the source image has a mask/crop object.</summary>
     public bool HasMask { get; }
+    internal OfficeImageSourceCrop SourceCrop { get; }
     /// <summary>Gets a drawable hyperlink target.</summary>
     public string? Hyperlink { get; }
     /// <summary>Gets source accessibility description text.</summary>

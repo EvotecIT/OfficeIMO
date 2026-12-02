@@ -2,7 +2,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
-        private static void AnalyzeFields(ComparedDocument source, ComparedDocument target, WordComparisonResult result, WordComparisonOptions options) {
+        private static void AnalyzeFields(WordDocument source, WordDocument target, WordComparisonResult result, WordComparisonOptions options) {
             List<FieldSnapshot> sourceFields = GetFieldSnapshots(source, options);
             List<FieldSnapshot> targetFields = GetFieldSnapshots(target, options);
             AddFeatureRangeFindings(
@@ -197,12 +197,8 @@ namespace OfficeIMO.Word {
                 targetItem.DocumentOrder);
         }
 
-        private static List<FieldSnapshot> GetFieldSnapshots(ComparedDocument document, WordComparisonOptions options) {
-            if (!document.InspectsFields) {
-                return new List<FieldSnapshot>();
-            }
-
-            return document.Document.InspectFields()
+        private static List<FieldSnapshot> GetFieldSnapshots(WordDocument document, WordComparisonOptions options) {
+            return document.InspectFields()
                 .Select(field => new FieldSnapshot(
                     field.Index,
                     GetFieldLocationKey(field),

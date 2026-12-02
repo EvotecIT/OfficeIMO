@@ -8,6 +8,25 @@ using DocumentFormat.OpenXml.Wordprocessing;
 namespace OfficeIMO.Word {
     // Adds public operations for working with sections.
     public partial class WordSection {
+        internal static WordSection AddSdkSection(WordDocument document, WordSectionBreakType breakType) {
+            var paragraph = new Paragraph();
+            ParagraphProperties paragraphProperties = paragraph.ParagraphProperties ??= new ParagraphProperties();
+
+            SectionProperties sectionProperties = WordHeadersAndFooters.CreateSectionProperties();
+
+            paragraphProperties.AddChild(sectionProperties, true);
+            document.AppendBlockToBody(paragraph);
+
+            WordSection wordSection = new WordSection(document, paragraph);
+            // Section properties describe how their own section starts, not the following one.
+            // Let the constructor preserve the preceding section before setting the new start.
+            wordSection.BreakType = breakType;
+            PageNumberType? pageNumberType = wordSection._sectionProperties.GetFirstChild<PageNumberType>();
+            if (pageNumberType != null) pageNumberType.Start = null;
+
+            return wordSection;
+        }
+
         /// <summary>
         /// Adds a new paragraph to the section.
         /// </summary>
@@ -136,6 +155,16 @@ namespace OfficeIMO.Word {
         /// <param name="columns">Number of columns.</param>
         /// <param name="tableStyle">Table style to apply.</param>
         public WordTable AddTable(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
+            if (_document._ownedModel is { } model && !_ownedSectionNode.IsNone) {
+                WordOwnedEdits.PrepareBodyEdit(model);
+                OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
+                OfficeXmlNode boundary = FindOwnedBodyBoundary(body);
+                if (boundary.Exists) {
+                    if (boundary.Is(SectionNamespace, "sectPr")) PlaceFinalSection(body, boundary);
+                    return WordTable.InsertAuthoredTable(_document, body, boundary, rows, columns, tableStyle);
+                }
+            }
+
             var table = WordTable.Create(_document, rows, columns, tableStyle);
             AppendElementToSection(table._table);
             return table;
@@ -322,7 +351,7 @@ namespace OfficeIMO.Word {
                 SectionNoteSettings.Set(properties, "numStart", start);
                 SectionNoteSettings.Set(properties, "numRestart", restartNumbering?.ToOpenXmlToken());
             }
-            if (position.HasValue) WriteDocumentEndnotePlacement(position.Value);
+            if (position.HasValue) _document.SetDocumentEndnotePosition(position.Value);
 
             return EndnoteSettings;
         }

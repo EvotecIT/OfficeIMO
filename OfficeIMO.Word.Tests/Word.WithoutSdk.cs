@@ -374,10 +374,10 @@ public sealed class WordWithoutSdkTests {
         Assert.True(_lastRunStayedOwned);
         AssertSamePackage(sdk, owned, "defined character style");
 
-        // A style the document lacks comes from the library, which the SDK path adds.
+        // A style the document lacks comes from the same library on both package paths.
         void Missing(WordDocument document) => document.AddParagraph("Heading").CharacterStyle = WordCharacterStyles.Heading2Char;
         AssertSamePackage(EditAndSave(source, false, Missing)!, EditAndSave(source, true, Missing)!, "missing character style");
-        Assert.False(_lastRunStayedOwned);
+        Assert.True(_lastRunStayedOwned);
     }
 
     [Fact]
@@ -461,7 +461,7 @@ public sealed class WordWithoutSdkTests {
     public void FormattingSetOnAnSdkDocumentReadsBackThroughTheSdkTypes() {
         byte[] source = CreatePackage(BodyXml("<w:p><w:r><w:t>Text</w:t></w:r></w:p>"));
         using WordDocument document = WordDocument.Load(new MemoryStream(source));
-        Body body = document.OpenXmlDocument.MainDocumentPart!.Document!.Body!;
+        Body body = document._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
         WordParagraph paragraph = document.Paragraphs[0];
         paragraph.Bold = true;
         paragraph.Hidden = true;
@@ -497,7 +497,7 @@ public sealed class WordWithoutSdkTests {
     }
 
     [Fact]
-    public void OfficeImoAndSdkEditsMixAndSurviveSave() {
+    public void RetainedParagraphsPreservePendingEditsWhenThePackageTransitions() {
         byte[] source = CreatePackage(BodyXml("<w:p><w:r><w:t>Original</w:t></w:r></w:p>"));
         using var output = new MemoryStream();
         using (WordDocument document = WordDocument.Load(new MemoryStream(source))) {
@@ -506,9 +506,9 @@ public sealed class WordWithoutSdkTests {
             WordParagraph before = document.AddParagraph("Added before the SDK opened");
             Assert.True(document.IsSdkDeferred);
 
-            WordprocessingDocument package = document.OpenXmlDocument;
+            WordprocessingDocument package = document._wordprocessingDocument;
             Assert.False(document.IsSdkDeferred);
-            Assert.Equal(new[] { "WordDocument.OpenXmlDocument" }, document.OpenXmlSdkFallbacks);
+            Assert.Single(document.OpenXmlSdkFallbacks);
             Body body = package.MainDocumentPart!.Document!.Body!;
             Assert.Equal("Original", body.Elements<Paragraph>().First().InnerText);
             body.InsertBefore(new Paragraph(new Run(new Text("Added through the SDK"))), body.GetFirstChild<SectionProperties>());
@@ -549,7 +549,7 @@ public sealed class WordWithoutSdkTests {
         Assert.True(remaining.Bold);
 
         // A paragraph the SDK inserts in front doesn't take the place of one handed out before.
-        Body body = document.OpenXmlDocument.MainDocumentPart!.Document!.Body!;
+        Body body = document._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
         body.PrependChild(new Paragraph(new Run(new Text("Inserted"))));
         paragraphs[2].Text = "C, edited";
         Assert.Equal(new[] { "Inserted", "C, edited" }, body.Elements<Paragraph>().Select(paragraph => paragraph.InnerText));
@@ -571,17 +571,20 @@ public sealed class WordWithoutSdkTests {
     }
 
     [Fact]
-    public void SavesWithTablesInNotesGoThroughTheSdk() {
+    public void SaveRepairsEmptyCellsInNoteTablesWithoutOpeningTheSdk() {
         const string footnotes = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:footnotes xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">"
-            + "<w:footnote w:id=\"1\"><w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl><w:p/></w:footnote></w:footnotes>";
+            + "<w:footnote w:id=\"1\"><w:tbl><w:tr><w:tc/></w:tr></w:tbl><w:p/></w:footnote></w:footnotes>";
         byte[] source = CreatePackage(BodyXml("<w:p><w:r><w:t>Text</w:t></w:r></w:p>"),
             extraParts: new Dictionary<string, string> { ["word/footnotes.xml"] = footnotes },
             extraContentTypes: "<Override PartName=\"/word/footnotes.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml\"/>",
             documentRelationships: "<Relationship Id=\"rNotes\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes\" Target=\"footnotes.xml\"/>");
         using WordDocument document = WordDocument.Load(new MemoryStream(source));
         document.AddParagraph("Added");
-        document.Save(new MemoryStream());
-        Assert.Contains("Save: tables in a header, footer, footnote or endnote", document.OpenXmlSdkFallbacks);
+        byte[] saved = document.ToBytes();
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        XElement cell = Assert.Single(ReadPart(saved, "word/footnotes.xml").Descendants(w + "tc"));
+        Assert.Single(cell.Elements(w + "p"));
     }
 
     [Fact]

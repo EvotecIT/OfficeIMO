@@ -1,4 +1,5 @@
 using System.Threading;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
@@ -13,7 +14,8 @@ namespace OfficeIMO.Word {
             internal bool IncludeImageBytes { get; set; } = true;
             /// <summary>Skips formatting, tab stops and images.</summary>
             internal bool TextStructureOnly { get; set; }
-            internal WordStyleCatalog? ReaderStyleCatalog { get; set; }
+            // A Reader inspection can still resolve authored roles when the styles part is absent.
+            internal OfficeXmlNode? ReaderStyles { get; set; }
             internal CancellationToken CancellationToken { get; set; }
             internal IReadOnlyDictionary<string, string?> ParagraphStyleNames { get; }
             internal IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> ListMarkers { get; }

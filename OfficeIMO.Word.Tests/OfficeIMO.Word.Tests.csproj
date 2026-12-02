@@ -101,4 +101,10 @@
     <Compile Include="..\TestSupport\OpenXml\WordTableFixtureMarkup.cs" Link="Shared\WordTableFixtureMarkup.cs" />
     <Compile Include="..\OfficeIMO.Examples\Word\MarketReadiness\MarketReadinessGalleryFolder.cs" Link="Examples\MarketReadinessGalleryFolder.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
+  </ItemGroup>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);WORD_LIVE_SCHEMA_CHECKS</DefineConstants>
+  </PropertyGroup>
 </Project>

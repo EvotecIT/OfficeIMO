@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -8,14 +8,13 @@ namespace OfficeIMO.Word {
     /// </summary>
     public class WordEmbeddedDocument : WordElement {
         private readonly string _id;
-        private readonly AltChunk _altChunk;
-        private readonly AlternativeFormatImportPart _altContent;
+        private readonly OfficeXmlNode _altChunk;
         private readonly WordDocument _document;
 
         /// <summary>
         /// Gets the content type of the embedded document.
         /// </summary>
-        public string ContentType => _altContent.ContentType;
+        public string ContentType { get; }
 
 
         /// <summary>
@@ -27,7 +26,7 @@ namespace OfficeIMO.Word {
                 return null;
             }
 
-            using (var stream = _altContent.GetStream())
+            using (var stream = OpenRead())
             using (var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true)) {
                 return reader.ReadToEnd();
             }
@@ -48,7 +47,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Opens a readable stream for the embedded document payload.</summary>
-        public Stream OpenRead() => _altContent.GetStream(FileMode.Open, FileAccess.Read);
+        public Stream OpenRead() => ResolvePart(_document, _document.ReadRetainedNode(_altChunk), _id).OpenRead();
 
         /// <summary>Returns a copy of the embedded document payload.</summary>
         public byte[] ToBytes() {
@@ -88,37 +87,26 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Removes the embedded document from the parent <see cref="WordDocument"/>.
         /// </summary>
-        public void Remove() {
-            MainDocumentPart mainPart = GetMainDocumentPart(_document);
-            _altChunk.Remove();
-            mainPart.DeletePart(_altContent);
-        }
+        public void Remove() => _document.RemoveContentWithOwnedParts(_document.ReadRetainedNode(_altChunk), keepLeadingMarkup: true);
 
         /// <summary>
         /// Initializes a new instance of the <see cref="WordEmbeddedDocument"/> class
-        /// based on an existing <see cref="AltChunk"/> element.
+        /// based on an existing <c>w:altChunk</c> element.
         /// </summary>
         /// <param name="wordDocument">Parent <see cref="WordDocument"/>.</param>
         /// <param name="altChunk">AltChunk that defines the embedded content.</param>
-        internal WordEmbeddedDocument(WordDocument wordDocument, AltChunk altChunk) {
-            ArgumentNullException.ThrowIfNull(wordDocument);
-            ArgumentNullException.ThrowIfNull(altChunk);
-
+        internal WordEmbeddedDocument(WordDocument wordDocument, OfficeXmlNode altChunk) {
             _document = wordDocument;
-            _altChunk = altChunk;
+            _altChunk = wordDocument.TrackRetainedNode(altChunk);
 
-            string? chunkId = altChunk.Id?.Value ?? altChunk.Id;
+            string? chunkId = altChunk.Attribute(WordXml.R, "id");
             if (string.IsNullOrWhiteSpace(chunkId)) {
                 throw new InvalidOperationException("The supplied AltChunk does not declare a relationship id.");
             }
 
             _id = chunkId!;
 
-            MainDocumentPart mainPart = GetMainDocumentPart(wordDocument);
-            AlternativeFormatImportPart? matchingPart = mainPart.AlternativeFormatImportParts
-                .FirstOrDefault(part => string.Equals(mainPart.GetIdOfPart(part), _id, StringComparison.Ordinal));
-
-            _altContent = matchingPart ?? throw new InvalidOperationException($"Could not find an alternative format part with id '{_id}'.");
+            ContentType = ResolvePart(wordDocument, altChunk, _id).ContentType!;
         }
 
         /// <summary>
@@ -150,51 +138,48 @@ namespace OfficeIMO.Word {
                 partType = alternativeFormatImportPartType.Value;
             }
 
-            MainDocumentPart mainDocPart = GetMainDocumentPart(wordDocument);
-
-            PartTypeInfo partTypeInfo = partType switch {
-                WordAlternativeFormatImportPartType.Rtf => AlternativeFormatImportPartType.Rtf,
-                WordAlternativeFormatImportPartType.Html => AlternativeFormatImportPartType.Html,
-                WordAlternativeFormatImportPartType.TextPlain => AlternativeFormatImportPartType.TextPlain,
-                _ => throw new InvalidOperationException("Unsupported format type")
-            };
-
             // If it's a fragment, we don't need to read the file.
             string documentContent = htmlFragment
                 ? fileNameOrContent
                 : File.ReadAllText(fileNameOrContent, Encoding.UTF8);
-            documentContent = EmbeddedFragmentContentNormalizer.Normalize(mainDocPart, documentContent, partType);
-
-            AlternativeFormatImportPart chunk = mainDocPart.AddAlternativeFormatImportPart(partTypeInfo);
+            _document = wordDocument;
+            WordPartView main = GetMainPart(wordDocument);
+            OfficeXmlNode body = main.RootNamed(WordXml.W, "document").WChild("body");
+            if (body.IsNone) throw new InvalidOperationException("The document does not contain a body element.");
+            if (wordDocument._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
+            OfficeXmlNode anchor = CreateAnchor(wordDocument, main, body, documentContent, partType, out _id);
             try {
-                using (MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(documentContent))) {
-                    chunk.FeedData(ms);
-                }
-
-                string altChunkId = mainDocPart.GetIdOfPart(chunk);
-                AltChunk altChunk = new AltChunk { Id = altChunkId };
-                _id = altChunkId;
-                _altChunk = altChunk;
-                _altContent = chunk;
-                _document = wordDocument;
-
-                var documentRoot = mainDocPart.Document ?? throw new InvalidOperationException("The document is missing its root element.");
-                if (documentRoot.Body == null) {
-                    throw new InvalidOperationException("The document does not contain a body element.");
-                }
-
-                wordDocument.AppendBlockToBody(altChunk);
-
-                documentRoot.Save();
+                _altChunk = wordDocument.TrackRetainedNode(body.InsertBefore(anchor, WordDocument.GetBodyInsertionBoundary(body)));
+                ContentType = main.GetPartById(_id)!.ContentType!;
             } catch {
-                mainDocPart.DeletePart(chunk);
+                if (anchor.Parent.Exists) anchor.Remove();
+                main.DiscardAlternativeFormatPart(_id);
                 throw;
             }
         }
 
-        private static MainDocumentPart GetMainDocumentPart(WordDocument document) {
-            MainDocumentPart? mainPart = document._wordprocessingDocument?.MainDocumentPart;
-            return mainPart ?? throw new InvalidOperationException("The Word document is not associated with a main document part.");
+        internal static OfficeXmlNode CreateAnchor(WordDocument document, WordPartView main, OfficeXmlNode owner, string content,
+            WordAlternativeFormatImportPartType type, out string id) {
+            string normalized = EmbeddedFragmentContentNormalizer.Normalize(document, main, content, type);
+            OfficeXmlNode anchor = owner.CreateElement(WordXml.W, "altChunk");
+            id = main.AddAlternativeFormatPart(type, Encoding.UTF8.GetBytes(normalized));
+            anchor.SetAttribute(WordXml.R, "id", id);
+            return anchor;
         }
+
+        private static WordPartView ResolvePart(WordDocument document, OfficeXmlNode chunk, string id) {
+            WordPartView? owner = WordPackageView.PartContaining(document, chunk);
+            if (owner?.PartRelationshipType(id) == WordPackageView.AlternativeFormatRelationshipType)
+                return owner.GetPartById(id)!;
+
+            WordPartView main = GetMainPart(document);
+            if (main.PartRelationshipType(id) == WordPackageView.AlternativeFormatRelationshipType)
+                return main.GetPartById(id)!;
+
+            throw new InvalidOperationException($"Could not find an alternative format part with id '{id}'.");
+        }
+
+        internal static WordPartView GetMainPart(WordDocument document) => WordPackageView.For(document).Main
+            ?? throw new InvalidOperationException("The Word document is not associated with a main document part.");
     }
 }

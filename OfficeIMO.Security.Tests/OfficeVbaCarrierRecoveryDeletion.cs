@@ -73,7 +73,9 @@ namespace OfficeIMO.Security.Tests {
             }
             // Substitute the real faulting SDK package at the existing document boundary, without a production test hook.
             using WordDocument word = WordDocument.Create();
-            word.OpenXmlDocument.Dispose();
+            var current = (WordprocessingDocument)typeof(WordDocument)
+                .GetProperty("_wordprocessingDocument", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(word)!;
+            current.Dispose();
             typeof(WordDocument).GetField("_wordprocessingDocumentValue", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(word, package);
             storage.FailProjectDelete = !failChild; storage.FailDataDelete = failChild;
             // System.IO.Packaging marks the failed physical part deleted before invoking

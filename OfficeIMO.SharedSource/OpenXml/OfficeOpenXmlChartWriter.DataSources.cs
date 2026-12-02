@@ -1,6 +1,3 @@
-#if !OFFICEIMO_OWNED_CHARTS
-using DocumentFormat.OpenXml;
-#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
@@ -32,15 +29,4 @@ internal static partial class OfficeOpenXmlChartWriter {
         valueData.Append(CreateNumberReference(valueData, $"Sheet1!${column}$2:${column}${values.Count + 1}", values));
         SetOrdered(series, valueData, order);
     }
-
-#if !OFFICEIMO_OWNED_CHARTS
-    // SDK callers
-
-    internal static void ClearAddedSeriesMetadata(OpenXmlCompositeElement series) =>
-        ClearAddedSeriesMetadata(OfficeXmlNode.FromSdk(series));
-
-    internal static void UpdateCategorySeriesData(OpenXmlCompositeElement series, int index,
-        string name, IReadOnlyList<string> categories, IReadOnlyList<double> values) =>
-        UpdateCategorySeriesData(OfficeXmlNode.FromSdk(series), index, name, categories, values);
-#endif
 }

@@ -90,10 +90,10 @@ namespace OfficeIMO.Word {
 
         private IEnumerable<OfficeXmlNode>? SdkFieldRunNodes => _runs?.Select(OfficeXmlNode.FromSdk);
 
-        private bool SdkBindElements(object? paragraph, object? run, object? bookmark) {
+        private bool SdkBindElements(object? paragraph, object? run, object? bookmark, bool hadRun = false) {
             if (paragraph is not Paragraph typed) return false;
             _paragraphValue = typed;
-            _runValue = run as Run;
+            _runValue = run as Run ?? (hadRun ? new Run() : null);
             _bookmarkStartValue = bookmark as BookmarkStart;
             return true;
         }
@@ -140,17 +140,18 @@ namespace OfficeIMO.Word {
                     runs.Add((Run)replacement.SdkElement!);
                 });
 
-        private WordBookmark? SdkBookmark => _bookmarkStart is not null ? new WordBookmark(_document, _paragraph, _bookmarkStart) : null;
+        private WordBookmark? SdkBookmark => _bookmarkStart is not null ? new WordBookmark(_document, SdkParagraphNode, OfficeXmlNode.FromSdk(_bookmarkStart)) : null;
 
-        private WordFootNote SdkFootNote() => new WordFootNote(_document, _paragraph, _run!);
-
-        private WordEndNote SdkEndNote() => new WordEndNote(_document, _paragraph, _run!);
+        private void SdkRememberBookmark(OfficeXmlNode start) => _bookmarkStart = (BookmarkStart?)start.SdkElement;
 
         private WordEmbeddedObject SdkEmbeddedObject() => new WordEmbeddedObject(_document, _run!);
 
-        internal OpenXmlElement Location() => (OpenXmlElement)StoryLocationNode().SdkElement!;
+        internal OpenXmlElement Location() {
+            _ = _paragraph;
+            return (OpenXmlElement)StoryLocationNode().SdkElement!;
+        }
 
-        internal Run VerifyRun() => (Run)VerifyRunNode().SdkElement!;
+        internal Run VerifyRun() => (Run)SdkVerifyRunNode().SdkElement!;
 
         internal RunProperties VerifyRunProperties() => (RunProperties)VerifyRunPropertiesNode().SdkElement!;
 

@@ -19,8 +19,8 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.True(document.DocumentValidationErrors.Count == 0,
-                    Word.FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.ValidateDocument().Count == 0,
+                    Word.FormatValidationErrors(document.ValidateDocument()));
             }
         }
 

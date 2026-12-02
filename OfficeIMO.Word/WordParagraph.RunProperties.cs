@@ -346,13 +346,7 @@ namespace OfficeIMO.Word {
                 RemoveChild(EditRunProperties(), "rStyle");
                 return;
             }
-            // Adding a definition can open the SDK package, so it runs before the run properties are taken to edit.
-            WordPackageModel? model = OwnedModel;
-            if (model == null) {
-                _document?.EnsureStyleDefinition(styleId!);
-            } else if (_document.FileOpenAccess != FileAccess.Read && !model.Styles.DefinesWithDependencies(styleId!)) {
-                _document.EnsureStyleDefinition(styleId!);
-            }
+            _document?.EnsureStyleDefinition(styleId!);
             EditRunProperties().GetOrAddChild(W, "rStyle", WRPrView.Order).SetAttribute(W, "val", styleId);
         }
     }

@@ -72,7 +72,7 @@ public partial class Word {
             paragraph = RequireSectionHeader(document, 0, W.HeaderFooterValues.Default).AddParagraph();
         } else if (story == "table") paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         else paragraph = document.AddParagraph();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordRepeatingSection section = paragraph.AddRepeatingSection("Seed", "Whitespace");
         section.SetTextItems(new[] { "Seed" });
         W.Run run = ((W.SdtRun)section.Node.SdkElement!).Descendants<W.Run>().Single();
@@ -91,7 +91,7 @@ public partial class Word {
     [Fact]
     public void RepeatingSection_UnknownXmlTextHonorsWhitespaceAndPreservedReplacement() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordRepeatingSection section = document.AddParagraph().AddRepeatingSection("Seed", "Whitespace");
         // Earlier versions wrote items as w15:repeatingSectionItem wrappers whose
         // children reload as unknown elements; reading them must keep working.
@@ -136,7 +136,7 @@ public partial class Word {
     [Fact]
     public void HyperlinkText_ImportedWhitespaceAndAuthoredReplacementUseTheirRespectiveModes() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordParagraph paragraph = document.AddParagraph().AddHyperLink(" Old ", new Uri("https://example.test/link")).Paragraph;
         W.Text text = paragraph._paragraph.Descendants<W.Text>().Single();
         text.Space = null;
