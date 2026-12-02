@@ -1,0 +1,93 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
+
+namespace OfficeIMO.PowerPoint;
+
+/// <summary>Resolves DrawingML group coordinates in points for both rendering and source citations.</summary>
+internal static class PowerPointGroupGeometry {
+    private const int Presentation = OfficeXmlNamespaces.PresentationML;
+    private const int Drawing = OfficeXmlNamespaces.DrawingML;
+
+    internal static OfficeXmlNode FindTransform(OfficeXmlNode group) =>
+        group.Child(Presentation, "grpSpPr").Child(Drawing, "xfrm");
+
+    internal static bool TryGetOrigin(OfficeXmlNode transform, out double left, out double top) {
+        OfficeXmlNode offset = transform.Child(Drawing, "off");
+        long? x = offset.Int64Attribute("x");
+        long? y = offset.Int64Attribute("y");
+        left = PowerPointUnits.ToPoints(x.GetValueOrDefault());
+        top = PowerPointUnits.ToPoints(y.GetValueOrDefault());
+        return x.HasValue && y.HasValue;
+    }
+
+    internal static bool TryGetChildMapping(OfficeXmlNode transform,
+        out (double OffsetX, double OffsetY, double Width, double Height, double ScaleX, double ScaleY) mapping) {
+        OfficeXmlNode extent = transform.Child(Drawing, "ext");
+        OfficeXmlNode childOffset = transform.Child(Drawing, "chOff");
+        OfficeXmlNode childExtent = transform.Child(Drawing, "chExt");
+        long? width = extent.Int64Attribute("cx");
+        long? height = extent.Int64Attribute("cy");
+        long? childX = childOffset.Int64Attribute("x");
+        long? childY = childOffset.Int64Attribute("y");
+        long childWidth = childExtent.Int64Attribute("cx").GetValueOrDefault();
+        long childHeight = childExtent.Int64Attribute("cy").GetValueOrDefault();
+
+        mapping = default;
+        if (!width.HasValue || !height.HasValue || !childX.HasValue || !childY.HasValue
+            || childWidth == 0L || childHeight == 0L) {
+            return false;
+        }
+
+        double scaleX = width.Value / (double)childWidth;
+        double scaleY = height.Value / (double)childHeight;
+        mapping = (-PowerPointUnits.ToPoints(childX.Value) * scaleX,
+            -PowerPointUnits.ToPoints(childY.Value) * scaleY,
+            PowerPointUnits.ToPoints(width.Value), PowerPointUnits.ToPoints(height.Value), scaleX, scaleY);
+        return true;
+    }
+
+    internal static OfficeImageFrameTransform CreateFrameTransform(OfficeXmlNode transform, double left, double top,
+        double width, double height) =>
+        new(transform.Int32Attribute("rot") / 60000D ?? 0D, left + width / 2D, top + height / 2D,
+            transform.BooleanAttribute("flipH") == true, transform.BooleanAttribute("flipV") == true);
+
+    /// <summary>Returns the bounds of the authored shape after applying the transforms of its enclosing groups.</summary>
+    internal static bool TryGetSlideBounds(PowerPointShape shape,
+        out (double Left, double Top, double Width, double Height, bool IsAxisAligned) bounds) {
+        bounds = default;
+        if (!shape.TryGetExportBoundsPoints(out double left, out double top, out double width, out double height)
+            || width < 0D || height < 0D || (width == 0D && height == 0D)) {
+            return false;
+        }
+
+        try {
+            OfficeTransform placement = new OfficeImageFrameTransform(shape.Rotation ?? 0D, left + width / 2D, top + height / 2D,
+                shape.HorizontalFlip == true, shape.VerticalFlip == true).CreateDestinationTransform();
+            for (OfficeXmlNode group = shape.XmlElement.Parent; group.Is(Presentation, "grpSp"); group = group.Parent) {
+                OfficeXmlNode transform = FindTransform(group);
+                if (!TryGetOrigin(transform, out double groupLeft, out double groupTop)
+                    || !TryGetChildMapping(transform, out var child)
+                    || child.ScaleX <= 0D || child.ScaleY <= 0D || child.Width <= 0D || child.Height <= 0D) {
+                    return false;
+                }
+
+                placement = placement.Then(OfficeTransform.Scale(child.ScaleX, child.ScaleY))
+                    .Then(OfficeTransform.Translate(groupLeft + child.OffsetX, groupTop + child.OffsetY))
+                    .Then(CreateFrameTransform(transform, groupLeft, groupTop, child.Width, child.Height).CreateDestinationTransform());
+            }
+
+            var rectangle = placement.TransformRectangleBounds(left, top, width, height);
+            bool axisAligned = (placement.M12 == 0D && placement.M21 == 0D) || (placement.M11 == 0D && placement.M22 == 0D);
+            double placedWidth = rectangle.Right - rectangle.Left;
+            double placedHeight = rectangle.Bottom - rectangle.Top;
+            if (double.IsNaN(placedWidth) || double.IsInfinity(placedWidth)
+                || double.IsNaN(placedHeight) || double.IsInfinity(placedHeight)) return false;
+            bounds = (rectangle.Left, rectangle.Top, placedWidth, placedHeight, axisAligned);
+            return placedWidth > 0D || placedHeight > 0D;
+        } catch (ArgumentOutOfRangeException) {
+            // Severe group scaling can overflow the affine matrix. Leave the region unknown.
+            return false;
+        }
+    }
+}

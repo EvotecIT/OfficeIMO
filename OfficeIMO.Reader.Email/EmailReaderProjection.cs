@@ -229,10 +229,10 @@ internal static partial class EmailReaderProjection {
             }
             IReadOnlyList<ReaderChunk> nested = nestedDocument.Chunks;
             for (int index = 0; index < nested.Count; index++) {
-                ReaderChunk chunk = nested[index].CopyForContainer();
+                ReaderChunk chunk = nested[index].CopyForContainer(nestedPath);
                 int blockIndex = cursor.NextBlockIndex++;
                 chunk.Id = $"email:body:{messageIndex.ToString("D6", CultureInfo.InvariantCulture)}:{bodyKind}:{index.ToString("D4", CultureInfo.InvariantCulture)}";
-                chunk.Location = CloneNestedLocation(chunk.Location, logicalPath, subject + " > Body", blockIndex,
+                chunk.Location = CloneNestedLocation(chunk.Location, nestedPath, subject + " > Body", blockIndex,
                     "email-body-" + bodyKind);
                 ClearNestedSource(chunk);
                 projection.Chunks.Add(chunk);

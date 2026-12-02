@@ -22,7 +22,10 @@ internal sealed class ReaderBatchReadPolicy {
         ReaderOptions? options = _options;
         if (_remaining.HasValue) {
             token.ThrowIfCancellationRequested();
-            if (_remaining.Value == 0) throw new IOException("Batch MaxTotalBytes is exhausted; the source was not opened.");
+            if (_remaining.Value == 0 &&
+                (!DocumentReaderEngine.TryGetKnownFileLength(path, out long fileLength) || fileLength != 0)) {
+                throw new IOException("Batch MaxTotalBytes is exhausted; the source was not opened.");
+            }
             options = DocumentReaderEngine.ApplyFolderInputBudget(_options, _remaining.Value);
         }
         OfficeDocumentReadResult document = await read(path, options, token).ConfigureAwait(false);

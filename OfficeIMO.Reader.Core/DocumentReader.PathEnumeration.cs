@@ -5,11 +5,21 @@ internal static partial class DocumentReaderEngine {
         IEnumerable<string> paths,
         ReaderFolderOptions? folderOptions,
         CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(paths);
+        foreach (ReaderDocumentPathOutcome outcome in EnumerateDocumentPathOutcomes(paths, folderOptions, false, cancellationToken)) {
+            if (outcome.Status == ReaderDocumentPathOutcome.Ready) yield return outcome.Path;
+        }
+    }
 
+    internal static IEnumerable<ReaderDocumentPathOutcome> EnumerateDocumentPathOutcomes(
+        IEnumerable<string> paths,
+        ReaderFolderOptions? folderOptions,
+        bool includeSkipped,
+        CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(paths);
         ReaderFolderOptions effectiveFolder = NormalizeFolderOptions(folderOptions);
         HashSet<string> allowedExtensions = NormalizeExtensions(effectiveFolder.Extensions);
         long totalBytes = 0L;
+
         foreach (string path in paths) {
             cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(path)) {
@@ -17,43 +27,64 @@ internal static partial class DocumentReaderEngine {
             }
 
             if (!Directory.Exists(path)) {
-                yield return path;
+                yield return new ReaderDocumentPathOutcome(path, ReaderDocumentPathOutcome.Ready);
                 continue;
             }
 
-            if (IsRegisteredDirectoryBundle(path)) {
-                if (effectiveFolder.MaxTotalBytes.HasValue) {
-                    if (!TryGetKnownDocumentLength(path, effectiveFolder.MaxTotalBytes.Value - totalBytes,
-                            cancellationToken, out long length)) continue;
-                    totalBytes += length;
-                }
-                yield return NormalizeDirectoryPackagePath(path);
-                continue;
-            }
-
+            bool explicitBundle = IsRegisteredDirectoryBundle(path);
             int filesEnumerated = 0;
-            foreach (string file in EnumerateFilesSafeDeterministic(path, effectiveFolder, cancellationToken)) {
+            foreach (ReaderDocumentPathOutcome entry in EnumerateFolderEntries(path, effectiveFolder, includeSkipped, cancellationToken)) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (filesEnumerated >= effectiveFolder.MaxFiles) break;
-
-                string extension = GetRoutingExtension(file);
-                if (!allowedExtensions.Contains(extension) &&
-                    !string.Equals(Path.GetFileName(file), "winmail.dat", StringComparison.OrdinalIgnoreCase)) {
+                if (entry.Status != ReaderDocumentPathOutcome.Ready) {
+                    if (includeSkipped) yield return entry;
                     continue;
                 }
 
-                if (effectiveFolder.MaxTotalBytes.HasValue) {
-                    if (!TryGetKnownDocumentLength(file, effectiveFolder.MaxTotalBytes.Value - totalBytes,
-                            cancellationToken, out long fileLength) ||
-                        fileLength > effectiveFolder.MaxTotalBytes.Value - totalBytes) {
+                string file = entry.Path;
+                if (!includeSkipped && filesEnumerated >= effectiveFolder.MaxFiles) break;
+
+                string extension = GetRoutingExtension(file);
+                if (!allowedExtensions.Contains(extension) &&
+                    !explicitBundle &&
+                    !string.Equals(Path.GetFileName(file), "winmail.dat", StringComparison.OrdinalIgnoreCase)) {
+                    if (includeSkipped) yield return new ReaderDocumentPathOutcome(file, ReaderDocumentPathOutcome.UnsupportedFormat);
+                    continue;
+                }
+
+                if (filesEnumerated >= effectiveFolder.MaxFiles) {
+                    if (includeSkipped) {
+                        yield return new ReaderDocumentPathOutcome(path, ReaderDocumentPathOutcome.FileLimit,
+                            message: $"Folder discovery reached MaxFiles ({effectiveFolder.MaxFiles}). Further entries were not selected.");
+                    }
+                    break;
+                }
+
+                long? length = null;
+                if (effectiveFolder.MaxTotalBytes is long maximum) {
+                    long remaining = maximum - totalBytes;
+                    if (!TryGetKnownDocumentLength(file, remaining, cancellationToken, out long fileLength)) {
+                        if (includeSkipped) {
+                            yield return new ReaderDocumentPathOutcome(file, ReaderDocumentPathOutcome.Unmeasured,
+                                message: "The source could not be measured within the remaining folder byte allowance.");
+                        }
                         continue;
                     }
-
+                    if (fileLength > remaining) {
+                        if (includeSkipped) yield return new ReaderDocumentPathOutcome(file, ReaderDocumentPathOutcome.ByteLimit, fileLength);
+                        continue;
+                    }
+                    length = fileLength;
                     totalBytes += fileLength;
+                } else if (includeSkipped && !(Directory.Exists(file) && IsRegisteredDirectoryBundle(file))) {
+                    if (!TryGetKnownFileLength(file, out long fileLength)) {
+                        yield return new ReaderDocumentPathOutcome(file, ReaderDocumentPathOutcome.IoError, message: "Could not read the file length.");
+                        continue;
+                    }
+                    length = fileLength;
                 }
 
                 filesEnumerated++;
-                yield return file;
+                yield return new ReaderDocumentPathOutcome(file, ReaderDocumentPathOutcome.Ready, length);
             }
         }
     }
@@ -66,22 +97,18 @@ internal static partial class DocumentReaderEngine {
             try {
                 OfficeDocumentReadResult result = ReadDirectoryBundle(path,
                     ApplyFolderInputBudget(new ReaderOptions { ComputeHashes = false }, maximumBytes), cancellationToken);
-                length = result.Source.LengthBytes!.Value;
+                if (result.Source.LengthBytes is not long measuredLength) return false;
+                length = measuredLength;
                 return true;
-            } catch (OperationCanceledException) {
-                throw;
-            } catch (InvalidDataException) {
-                return false;
-            } catch (IOException) {
-                return false;
-            } catch (NotSupportedException) {
+            } catch (Exception exception) when (exception is not OperationCanceledException
+                and not ReaderResourceLimitException and not ReaderAdmissionLimitException and not OutOfMemoryException) {
                 return false;
             }
         }
         return TryGetKnownFileLength(path, out length);
     }
 
-    private static bool TryGetKnownFileLength(string path, out long length) {
+    internal static bool TryGetKnownFileLength(string path, out long length) {
         try {
             length = new FileInfo(path).Length;
             return length >= 0L;

@@ -9,6 +9,7 @@ internal sealed class ReaderToolOutputPlan {
     private readonly string _conflictMessage;
     private readonly List<string> _filePaths = new();
     private readonly List<string> _directoryPaths = new();
+    private readonly List<OutputGroup> _recoverableGroups = new();
 
     internal ReaderToolOutputPlan(string conflictMessage) {
         _conflictMessage = conflictMessage;
@@ -18,6 +19,10 @@ internal sealed class ReaderToolOutputPlan {
 
     internal void AddDirectory(string path) => _directoryPaths.Add(path);
 
+    /// <summary>Registers a primary output and its optional exclusive asset subtree as one admission unit.</summary>
+    internal void AddFileGroup(string primary, string? assets, Action<ReaderToolOutputException> unavailable) =>
+        _recoverableGroups.Add(new OutputGroup(primary, assets, unavailable));
+
     internal void Validate(CancellationToken cancellationToken) {
         try {
             var root = new PathNode();
@@ -25,12 +30,24 @@ internal sealed class ReaderToolOutputPlan {
             var pathKeyNormalizer = new PathKeyNormalizer();
             foreach (string filePath in _filePaths) {
                 cancellationToken.ThrowIfCancellationRequested();
-                string fullPath = Path.GetFullPath(filePath);
-                if (File.Exists(fullPath) &&
-                    !physicalFileIdentities.Add(OfficeImoToolPathSafety.GetPhysicalIdentityKey(fullPath))) {
-                    ThrowConflict(fullPath);
+                AddFile(root, physicalFileIdentities, PrepareFile(filePath, pathKeyNormalizer));
+            }
+
+            foreach (OutputGroup group in _recoverableGroups) {
+                cancellationToken.ThrowIfCancellationRequested();
+                PreparedFile primary;
+                PreparedFile? assets;
+                try {
+                    primary = PrepareFile(group.Primary, pathKeyNormalizer);
+                    assets = group.Assets == null ? null : PrepareFile(group.Assets, pathKeyNormalizer);
+                } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) {
+                    group.Unavailable(new ReaderToolOutputException("Could not validate planned output '" + group.Primary + "'.", exception));
+                    continue;
                 }
-                AddFile(root, pathKeyNormalizer.Normalize(fullPath), fullPath);
+
+                // Both destinations are inspected before admitting either one. Collisions remain global errors.
+                AddFile(root, physicalFileIdentities, primary);
+                if (assets is PreparedFile assetDirectory) AddFile(root, physicalFileIdentities, assetDirectory);
             }
 
             foreach (string directoryPath in _directoryPaths) {
@@ -46,6 +63,17 @@ internal sealed class ReaderToolOutputPlan {
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
             throw new ReaderToolOutputException("Could not validate planned output paths.", exception);
         }
+    }
+
+    private static PreparedFile PrepareFile(string path, PathKeyNormalizer normalizer) {
+        string fullPath = Path.GetFullPath(path);
+        string? identity = File.Exists(fullPath) ? OfficeImoToolPathSafety.GetPhysicalIdentityKey(fullPath) : null;
+        return new PreparedFile(fullPath, normalizer.Normalize(fullPath), identity);
+    }
+
+    private void AddFile(PathNode root, HashSet<string> physicalFileIdentities, PreparedFile file) {
+        if (file.Identity != null && !physicalFileIdentities.Add(file.Identity)) ThrowConflict(file.FullPath);
+        AddFile(root, file.NormalizedPath, file.FullPath);
     }
 
     private void AddFile(PathNode root, string normalizedPath, string originalPath) {
@@ -93,6 +121,9 @@ internal sealed class ReaderToolOutputPlan {
     private static void ThrowDirectoryConflict(string path) =>
         throw new ReaderToolOutputException(
             "A planned output directory conflicts with a planned output file: " + Path.GetFullPath(path));
+
+    private sealed record OutputGroup(string Primary, string? Assets, Action<ReaderToolOutputException> Unavailable);
+    private readonly record struct PreparedFile(string FullPath, string NormalizedPath, string? Identity);
 
     private sealed class PathNode {
         internal Dictionary<string, PathNode> Children { get; } = new(StringComparer.Ordinal);

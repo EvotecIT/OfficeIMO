@@ -83,18 +83,20 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         Assert.Contains("selection-0002", visuals[1].Location!.BlockAnchor);
     }
 
-    [Fact]
-    public void PartiallyRecoveredPageKeepsItsReaderSelectionAndMappingWarning() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PartiallyRecoveredPageKeepsItsReaderSelectionAndMappingWarning(bool ingestionProfile) {
         byte[] bytes = BuildMixedPdf(partialSecondPage: true);
-        var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(new ReaderPdfOptions {
-            ReadOptions = new PdfLoadOptions {
-                PageSelection = PdfPageSelection.From(2, 1, 2),
-                RecoverDecodableTextForInspection = true
-            }
-        }).Build();
+        ReaderPdfOptions pdfOptions = ingestionProfile ? ReaderPdfOptions.CreateIngestionProfile() : new ReaderPdfOptions();
+        pdfOptions.ReadOptions = new PdfLoadOptions {
+            PageSelection = PdfPageSelection.From(2, 1, 2),
+            RecoverDecodableTextForInspection = !ingestionProfile
+        };
+        var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(bytes, "partial.pdf", new ReaderOptions {
-            Inspection = new ReaderInspectionOptions(),
+            Inspection = ingestionProfile ? null : new ReaderInspectionOptions(),
             Projection = ReaderProjection.TextAndMetadata
         });
 
@@ -105,24 +107,31 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
                 && item.Severity == OfficeDocumentDiagnosticSeverity.Warning && item.Attributes["disposition"] == "Partial")
             .Select(item => item.Location!.SourceBlockIndex));
         Assert.DoesNotContain(result.Chunks, chunk => chunk.Text.Contains("Running header"));
+        Assert.Equal(new[] { "UnmappableText", "Read", "UnmappableText" },
+            result.Metadata.Where(entry => entry.Category == "pdf.page-outcome").Select(entry => entry.Value));
+        if (ingestionProfile) {
+            Assert.DoesNotContain(result.Metadata, entry => entry.Category == "pdf.text-decoding");
+            Assert.DoesNotContain("was partially read", result.GetText(), StringComparison.Ordinal);
+        }
     }
 
     [Theory]
-    [InlineData("input", false)]
-    [InlineData("input", true)]
-    [InlineData("pages", false)]
-    [InlineData("pages", true)]
-    [InlineData("content", false)]
-    [InlineData("content", true)]
-    public async Task NativePdfQuotasStayTerminalAcrossDocumentAndAggregateRoutes(string quota, bool inspection) {
+    [InlineData("input", false, false)]
+    [InlineData("input", true, false)]
+    [InlineData("pages", false, false)]
+    [InlineData("pages", true, false)]
+    [InlineData("content", false, false)]
+    [InlineData("content", true, false)]
+    [InlineData("content", false, true)]
+    public async Task NativePdfQuotasStayTerminalAcrossDocumentAndAggregateRoutes(string quota, bool inspection, bool ingestionProfile) {
         byte[] bytes = BuildMixedPdf();
         var limits = quota == "input" ? new PdfReadLimits { MaxInputBytes = bytes.Length - 1 }
             : quota == "pages" ? new PdfReadLimits { MaxPages = 1 }
             : new PdfReadLimits { MaxContentOperations = 1 };
-        var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(new ReaderPdfOptions {
-            LoadOptions = new PdfLoadOptions { Limits = limits },
-            ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) }
-        }).Build();
+        ReaderPdfOptions pdfOptions = ingestionProfile ? ReaderPdfOptions.CreateIngestionProfile() : new ReaderPdfOptions();
+        pdfOptions.LoadOptions = new PdfLoadOptions { Limits = limits };
+        pdfOptions.ReadOptions = new PdfLoadOptions { Limits = limits, PageSelection = PdfPageSelection.From(1) };
+        var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).Build();
         var options = new ReaderOptions { Inspection = inspection ? new ReaderInspectionOptions() : null };
         ReaderAdmissionLimitException direct = Assert.Throws<ReaderAdmissionLimitException>(() => reader.ReadDocument(bytes, "bounded.pdf", options));
         PdfReadLimitException native = Assert.IsType<PdfReadLimitException>(direct.InnerException);

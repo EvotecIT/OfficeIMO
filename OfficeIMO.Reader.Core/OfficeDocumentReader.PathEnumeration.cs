@@ -16,4 +16,21 @@ public sealed partial class OfficeDocumentReader {
         folderOptions ??= _defaultReadOptions.FolderOptions;
         return Scope(DocumentReaderEngine.EnumerateDocumentPaths(paths, folderOptions, cancellationToken));
     }
+
+    /// <summary>
+    /// Discovers the registered documents in a folder and reports rejected entries and incomplete traversal.
+    /// </summary>
+    /// <remarks>
+    /// A ready outcome is a discovery result, before loading or validation. A file or traversal limit may end
+    /// discovery before all entries are seen. Bundle lengths are measured only when a total byte budget is supplied.
+    /// </remarks>
+    public IEnumerable<ReaderDocumentPathOutcome> EnumerateDocumentPathOutcomes(
+        string rootPath,
+        ReaderFolderOptions? folderOptions = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(rootPath);
+        if (!Directory.Exists(rootPath)) throw new DirectoryNotFoundException($"Directory '{rootPath}' does not exist.");
+        folderOptions ??= _defaultReadOptions.FolderOptions;
+        return Scope(DocumentReaderEngine.EnumerateDocumentPathOutcomes(new[] { rootPath }, folderOptions, true, cancellationToken));
+    }
 }

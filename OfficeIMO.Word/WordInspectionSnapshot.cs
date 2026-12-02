@@ -117,6 +117,7 @@ namespace OfficeIMO.Word {
 
     /// <summary>Text, formatting, list, border, bookmark, and pagination state for one paragraph.</summary>
     public sealed class WordParagraphInfo : WordBlockInfo {
+        internal int? AuthoredHeadingLevel { get; set; }
         private readonly List<WordRunInfo> _runs = new List<WordRunInfo>();
         private readonly List<WordInlineFieldInfo> _fields = new List<WordInlineFieldInfo>();
         private readonly List<WordTabStopInfo> _tabStops = new List<WordTabStopInfo>();
@@ -383,6 +384,8 @@ namespace OfficeIMO.Word {
         public int RowCount { get; internal set; }
         /// <summary>Gets the maximum number of physical cell elements in any row; inspect each cell's span for logical layout.</summary>
         public int ColumnCount { get; internal set; }
+        internal long LogicalColumnCount { get; set; }
+        internal bool HasGridSpans { get; set; }
         /// <summary>Gets the OfficeIMO built-in table-style classification; snapshot creation requires an authored table style identifier to be recognized by the built-in mapping.</summary>
         public string? StyleName { get; internal set; }
         /// <summary>Gets the table title used by assistive technology.</summary>
@@ -428,9 +431,11 @@ namespace OfficeIMO.Word {
     /// <summary>Logical span, borders, shading, and paragraph content for one table cell.</summary>
     public sealed class WordTableCellInfo {
         private readonly List<WordParagraphInfo> _paragraphs = new List<WordParagraphInfo>();
+        private List<WordBlockInfo>? _orderedContent;
 
         /// <summary>Gets the zero-based physical cell index within the row.</summary>
         public int ColumnIndex { get; internal set; }
+        internal long LogicalColumnIndex { get; set; }
         /// <summary>Gets the number of logical columns occupied by the cell.</summary>
         public int ColumnSpan { get; internal set; } = 1;
         /// <summary>Gets the number of logical rows occupied by the cell.</summary>
@@ -451,10 +456,18 @@ namespace OfficeIMO.Word {
         public bool HasVerticalMerge { get; internal set; }
         /// <summary>Gets cell paragraphs in source order.</summary>
         public IReadOnlyList<WordParagraphInfo> Paragraphs => _paragraphs;
+        internal bool HasNestedTables => _orderedContent != null;
+        internal IEnumerable<WordBlockInfo> Content => _orderedContent is { } content ? content : _paragraphs;
 
         internal void AddParagraph(WordParagraphInfo paragraph) {
             ArgumentNullException.ThrowIfNull(paragraph);
             _paragraphs.Add(paragraph);
+            _orderedContent?.Add(paragraph);
+        }
+
+        internal void AddNestedTable(WordTableInfo table) {
+            _orderedContent ??= new List<WordBlockInfo>(_paragraphs);
+            _orderedContent.Add(table);
         }
     }
 

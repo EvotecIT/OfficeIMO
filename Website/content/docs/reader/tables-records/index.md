@@ -12,7 +12,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-Tables come out of every format in the same shape: a `ReaderTable` with column names, rows of strings, its location in the source, and whether it was truncated. That means the same code exports a table from a Word document, a PDF page, or an Excel range.
+When an adapter produces a table, `ReaderTable` carries column names, rows of strings, available source locations and a truncation flag. The same API exports tables from Word, PDF, Excel and HTML. In PDFs, check the recovered rows and columns against the source before relying on values from an inferred table.
 
 ## Extract tables
 

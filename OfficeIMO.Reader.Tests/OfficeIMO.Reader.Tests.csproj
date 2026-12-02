@@ -83,6 +83,10 @@
   <ItemGroup Condition="'$(TargetFramework)' != 'net472'">
     <Compile Include="..\OfficeIMO.Reader.Benchmarks\Comparison\*.cs"
              Link="ReaderComparison\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\OfficeIMO.Pdf.Tests\Pdf\Fixtures\Interoperability\BrowserColumns\three-columns-ragged-gutter.pdf"
+                      LogicalName="ReaderEvidence.browser-columns.pdf" />
+    <EmbeddedResource Include="..\OfficeIMO.Pdf.Tests\Pdf\Fixtures\Interoperability\TableRowBands\word-themed-report.pdf"
+                      LogicalName="ReaderEvidence.word-themed-report.pdf" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">

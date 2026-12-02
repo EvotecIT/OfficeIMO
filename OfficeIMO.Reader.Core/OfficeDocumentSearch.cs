@@ -19,7 +19,7 @@ public sealed class OfficeDocumentSearchOptions {
 
     /// <summary>
     /// Literal occurrence search (the default) or BM25-ranked word search. Ranked mode returns one hit per matching
-    /// block, best first, and falls back to literal search when the query has no searchable words or matches nothing.
+    /// block, best first. When a complete ranked search finds no hits, the search falls back to literal matching.
     /// <see cref="UseRegularExpressions"/> takes precedence; <see cref="WholeWord"/> does not apply because ranked
     /// search always matches whole words.
     /// </summary>
@@ -76,8 +76,10 @@ public sealed class OfficeDocumentSearchResult {
         int totalPageCount,
         IReadOnlyList<OfficeDocumentSearchHit> hits,
         bool maximumResultsReached,
-        bool ranked = false) {
+        bool ranked = false,
+        bool workLimitReached = false) {
         Ranked = ranked;
+        WorkLimitReached = workLimitReached;
         Source = source;
         Query = query;
         TotalPageCount = totalPageCount;
@@ -114,6 +116,9 @@ public sealed class OfficeDocumentSearchResult {
     /// True when the configured maximum result count was reached and the search stopped at that ceiling.
     /// </summary>
     public bool MaximumResultsReached { get; }
+
+    /// <summary>True when indexing or ranked query evaluation stopped at a work limit, so additional hits may be missing.</summary>
+    public bool WorkLimitReached { get; }
 
     /// <summary>True when the hits are BM25-ranked; false for literal and regular-expression results, including a ranked request that fell back to literal search.</summary>
     public bool Ranked { get; }

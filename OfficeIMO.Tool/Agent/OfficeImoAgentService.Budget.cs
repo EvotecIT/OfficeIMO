@@ -58,9 +58,14 @@ internal sealed partial class OfficeImoAgentService {
         int cursor) {
         var hits = result.Results.ToList();
         result.Results = hits;
-        bool removedHits = false;
+        var diagnostics = result.Diagnostics?.ToList();
+        result.Diagnostics = diagnostics;
         while (AgentJson.Measure(result) > maximumCharacters) {
             result.Truncated = true;
+            if (diagnostics is { Count: > 0 }) {
+                diagnostics.RemoveAt(diagnostics.Count - 1);
+                continue;
+            }
             AgentSearchHit? verbose = hits.FirstOrDefault(hit =>
                 !string.IsNullOrEmpty(hit.Snippet) ||
                 !string.IsNullOrEmpty(hit.Title) ||
@@ -75,17 +80,21 @@ internal sealed partial class OfficeImoAgentService {
             }
             if (hits.Count > 1) {
                 hits.RemoveAt(hits.Count - 1);
-                removedHits = true;
+                result.Returned = hits.Count;
+                result.NextCursor = cursor + hits.Count <= MaximumSearchCursor ? cursor + hits.Count : null;
+                if (!result.NextCursor.HasValue && result.Extraction != null) result.SearchLimitReached = true;
                 continue;
             }
             if (!string.IsNullOrEmpty(result.Query)) {
                 result.Query = Reduce(result.Query);
                 continue;
             }
+            if (hits.Count == 1 && hits[0].Location != null) {
+                hits[0].Location = null;
+                continue;
+            }
             break;
         }
-        result.Returned = hits.Count;
-        if (removedHits) result.NextCursor = cursor + hits.Count;
         EnsureWithinBudget(result, maximumCharacters);
     }
 
@@ -97,12 +106,12 @@ internal sealed partial class OfficeImoAgentService {
         var diagnostics = result.Diagnostics.ToList();
         result.Metadata = metadata;
         result.Diagnostics = diagnostics;
+        string remainingContent = result.Content;
         // Reserve the cursor before measuring, so adding continuation cannot break the hard JSON bound.
         result.NextCursor = cursor + result.Content.Length < result.ContentLength || result.Content.Length > 0
             ? result.ContentLength : null;
         while (AgentJson.Measure(result) > maximumCharacters) {
             result.Truncated = true;
-            int excess = AgentJson.Measure(result) - maximumCharacters;
             if (diagnostics.Count > 0) {
                 diagnostics.RemoveAt(diagnostics.Count - 1);
                 continue;
@@ -116,8 +125,13 @@ internal sealed partial class OfficeImoAgentService {
                 continue;
             }
             if (result.Content.Length > 0) {
-                int remove = Math.Min(result.Content.Length, Math.Max(excess + 8, result.Content.Length / 8));
-                result.Content = result.Content.Substring(0, result.Content.Length - remove);
+                FitFetchContent(result, maximumCharacters);
+                if (result.Content.Length > 0) break;
+            }
+            if (result.Location != null) {
+                // Location is optional when the full citation consumes the minimum response budget.
+                result.Location = null;
+                result.Content = remainingContent;
                 continue;
             }
             break;
@@ -130,6 +144,24 @@ internal sealed partial class OfficeImoAgentService {
         } else result.NextCursor = null;
         EnsureWithinBudget(result, maximumCharacters);
     }
+
+    private static void FitFetchContent(AgentFetchResult result, int maximumCharacters) {
+        string content = result.Content;
+        int low = 0;
+        int high = content.Length;
+        while (low < high) {
+            int middle = low + (high - low + 1) / 2;
+            result.Content = Prefix(middle);
+            if (AgentJson.Measure(result) <= maximumCharacters) low = middle;
+            else high = middle - 1;
+        }
+        result.Content = Prefix(low);
+
+        string Prefix(int length) => content.Substring(0, SplitsSurrogatePair(content, length) ? length - 1 : length);
+    }
+
+    private static bool SplitsSurrogatePair(string text, int offset) =>
+        offset > 0 && offset < text.Length && char.IsHighSurrogate(text[offset - 1]) && char.IsLowSurrogate(text[offset]);
 
     private static string? Reduce(string value) =>
         value.Length <= 1

@@ -3,7 +3,7 @@ using OfficeIMO.Reader.Internal.TextAnalysis;
 namespace OfficeIMO.Reader;
 
 public static partial class OfficeDocumentReadResultExtensions {
-    // Returns null when the query has no searchable words or nothing matches, so the caller runs literal search.
+    // Only an unsearchable query or a completed ranked search with no hits falls back to literal matching.
     private static OfficeDocumentSearchResult? SearchRanked(
         OfficeDocumentReadResult document,
         string query,
@@ -23,7 +23,8 @@ public static partial class OfficeDocumentReadResultExtensions {
 
         cancellationToken.ThrowIfCancellationRequested();
         OfficeTextIndexSearchResult ranked = ReaderRankedSearch.Search(index, query, options.Ranking, options.MaximumResults);
-        if (!ranked.HasSearchableText || ranked.Hits.Count == 0) return null;
+        bool workLimitReached = index.LimitReached || ranked.WorkLimitReached || ranked.PrefixExpansionLimited;
+        if (!ranked.HasSearchableText || (ranked.Hits.Count == 0 && !workLimitReached)) return null;
 
         var hits = new List<OfficeDocumentSearchHit>(ranked.Hits.Count);
         foreach (OfficeTextIndexHit rankedHit in ranked.Hits) {
@@ -47,7 +48,8 @@ public static partial class OfficeDocumentReadResultExtensions {
             document.GetTotalPageCount(),
             hits.AsReadOnly(),
             maximumResultsReached: ranked.TotalMatches > hits.Count || ranked.WorkLimitReached,
-            ranked: true);
+            ranked: true,
+            workLimitReached: workLimitReached);
     }
 
     // Pages holding the first matched range when the page fragments reproduce the block text exactly;

@@ -175,7 +175,7 @@ internal static partial class PdfReaderAdapter {
         IReadOnlyList<PdfLogicalPage> pages = applyPageRanges ? GetReaderPages(document, pdfOptions) : document.Pages;
         string markdown = BuildMarkdown(pages, markdownOptions);
         ReaderChunk[] chunks = Read(document, source, readerOptions, pdfOptions, applyPageRanges, cancellationToken, pdf)
-            .Concat(BuildInspectionWarningChunks(inspection, source)).ToArray();
+            .Concat(BuildInspectionWarningChunks(inspection, source, includeWarningText: !pdfOptions.AllowPartialPageResults)).ToArray();
         // Attachment tables and visuals belong to their nested documents, not to this PDF's pages.
         ReaderChunk[] ownChunks = chunks.Where(chunk => !IsAttachmentChunk(chunk, source)).ToArray();
         ReaderTable[] tables = DocumentReaderEngine.ExtractTables(ownChunks, cancellationToken).ToArray();
@@ -368,87 +368,6 @@ internal static partial class PdfReaderAdapter {
             Y = placement.Y,
             Width = placement.Width,
             Height = placement.Height
-        };
-    }
-
-    private static IEnumerable<OfficeDocumentOcrCandidate> BuildDocumentOcrCandidates(IReadOnlyList<PdfLogicalPage> pages, SourceMetadata source,
-        IReadOnlyList<OfficeDocumentAsset> assets, ReaderPdfOptions options, CancellationToken cancellationToken) {
-        for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            PdfLogicalPage page = pages[pageIndex];
-            int selectionIndex = GetPageSelectionIndex(source, pageIndex);
-            bool nativeText = HasMeaningfulNativeText(page);
-            if (page.Images.Count == 0 || (nativeText && (!options.IncludeMixedPageOcrCandidates
-                || !HasSubstantialImageContent(page, options.MinimumMixedPageImageAreaRatio, cancellationToken)))) {
-                continue;
-            }
-
-            int pageNumber = page.PageNumber;
-            OfficeDocumentAsset? asset = assets.FirstOrDefault(asset => IsPageSelection(asset.Location, pageNumber, selectionIndex));
-            PdfLogicalImage? image = page.Images.Count == 1 ? page.Images[0] : null;
-
-            yield return new OfficeDocumentOcrCandidate {
-                Id = "pdf-page-" + pageNumber.ToString("D4", CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-ocr-0000",
-                Kind = image == null ? "page" : "image",
-                Reason = nativeText
-                    ? "PDF page contains substantial image content alongside native text; review whether OCR is needed for the image content."
-                    : "PDF page contains image content but no meaningful native text blocks.",
-                Confidence = 0.85D,
-                AssetId = asset?.Id,
-                ImageCount = page.Images.Count,
-                TextBlockCount = page.TextBlocks.Count,
-                Location = BuildLocation(source, pageNumber, selectionIndex, "ocr-candidate", "page-" + pageNumber.ToString(CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-ocr-0000"),
-                Region = BuildOcrCandidateRegion(page, image)
-            };
-        }
-    }
-
-    private static bool HasSubstantialImageContent(PdfLogicalPage page, double minimumRatio, CancellationToken cancellationToken) {
-        if (minimumRatio == 0) return true;
-        double pageArea = page.Width * page.Height;
-        if (!(pageArea > 0) || double.IsInfinity(pageArea) || double.IsNaN(pageArea)) return false;
-        double imageArea = 0;
-        foreach (PdfLogicalImage image in page.Images) {
-            cancellationToken.ThrowIfCancellationRequested();
-            foreach (PdfImagePlacement placement in image.Placements) {
-                cancellationToken.ThrowIfCancellationRequested();
-                double width = Math.Max(0, Math.Min(page.Width, placement.X + placement.Width) - Math.Max(0, placement.X));
-                double height = Math.Max(0, Math.Min(page.Height, placement.Y + placement.Height) - Math.Max(0, placement.Y));
-                double area = width * height;
-                if (!double.IsNaN(area) && !double.IsInfinity(area)) imageArea += area;
-                if (imageArea / pageArea >= minimumRatio) return true;
-            }
-        }
-        return false;
-    }
-
-    private static bool HasMeaningfulNativeText(PdfLogicalPage page) {
-        for (int i = 0; i < page.TextBlocks.Count; i++) {
-            string text = page.TextBlocks[i].Text;
-            if (!string.IsNullOrWhiteSpace(text)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static OfficeDocumentRegion BuildOcrCandidateRegion(PdfLogicalPage page, PdfLogicalImage? image) {
-        PdfImagePlacement? placement = image?.Placements.Count > 0 ? image.Placements[0] : null;
-        if (placement != null) {
-            return new OfficeDocumentRegion {
-                X = placement.X,
-                Y = placement.Y,
-                Width = placement.Width,
-                Height = placement.Height
-            };
-        }
-
-        return new OfficeDocumentRegion {
-            X = 0D,
-            Y = 0D,
-            Width = page.Width,
-            Height = page.Height
         };
     }
 

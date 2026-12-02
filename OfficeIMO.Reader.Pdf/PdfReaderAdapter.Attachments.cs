@@ -17,7 +17,7 @@ internal static partial class PdfReaderAdapter {
         for (int index = 0; index < attachments.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfAttachmentInfo attachment = attachments[index];
-            string sourceName = ReaderNestedContent.ResolveSourceName(GetAttachmentFileName(attachment, index), attachment.MimeType);
+            string sourceName = ReaderMediaTypes.ResolveSourceName(GetAttachmentFileName(attachment, index), attachment.MimeType);
             // Without a handler the attachment stays a metadata record, as it is for direct adapter calls.
             if (!ReaderNestedContent.CanRead(sourceName)) continue;
             string containerPath = source.Path + "!/attachments/" + index.ToString("D4", CultureInfo.InvariantCulture) + "/" + sourceName;
@@ -35,11 +35,10 @@ internal static partial class PdfReaderAdapter {
             string idPrefix = "pdf-attachment-" + index.ToString("D4", CultureInfo.InvariantCulture) + "-";
             foreach (ReaderChunk child in nested.Chunks) {
                 cancellationToken.ThrowIfCancellationRequested();
-                // Chunks of an attachment's own attachments already carry their deeper path and source identity.
-                ReaderChunk chunk = child.CopyForContainer();
+                // Descendants already carry their deeper path and source identity.
+                string path = ReaderNestedContent.IsDescendantPath(child.Location.Path, containerPath) ? child.Location.Path! : containerPath;
+                ReaderChunk chunk = child.CopyForContainer(path);
                 chunk.Id = idPrefix + child.Id;
-                chunk.Location = ReaderHierarchicalChunker.CloneLocation(child.Location);
-                if (!IsWithinContainer(chunk.Location.Path, containerPath)) chunk.Location.Path = containerPath;
                 yield return chunk;
             }
         }
@@ -114,8 +113,8 @@ internal static partial class PdfReaderAdapter {
         nested.Source.LengthBytes = payloadLength;
         if (lastWriteUtc.HasValue) nested.Source.LastWriteUtc = lastWriteUtc;
         foreach (ReaderChunk chunk in nested.Chunks) {
-            // Descendant attachment chunks keep the identity of the bytes they came from.
-            if (IsWithinContainer(chunk.Location.Path, containerPath) && !string.Equals(chunk.Location.Path, containerPath, StringComparison.Ordinal)) continue;
+            // Descendant chunks keep the identity of the bytes they came from.
+            if (ReaderNestedContent.IsDescendantPath(chunk.Location.Path, containerPath)) continue;
             chunk.Location.Path = containerPath;
             chunk.SourceId = sourceId;
             chunk.SourceHash = nested.Source.SourceHash;
@@ -127,10 +126,6 @@ internal static partial class PdfReaderAdapter {
 
     private static bool IsAttachmentChunk(ReaderChunk chunk, SourceMetadata source) =>
         chunk.Location.Path?.StartsWith(source.Path + "!/attachments/", StringComparison.Ordinal) == true;
-
-    private static bool IsWithinContainer(string? path, string containerPath) =>
-        path is not null && (string.Equals(path, containerPath, StringComparison.Ordinal) ||
-            path.StartsWith(containerPath + "!/", StringComparison.Ordinal));
 
     // Charges each distinct embedded stream once against the effective MaxTotalAttachmentBytes for the whole document
     // and carries the effective per-stream decode limit.

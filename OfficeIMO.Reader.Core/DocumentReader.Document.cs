@@ -16,7 +16,7 @@ internal static partial class DocumentReaderEngine {
         if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' doesn't exist.", path);
 
         ReaderOptions opt = NormalizeOptions(options);
-        using var readScope = ReaderReadScope.Enter(opt);
+        using var readScope = ReaderReadScope.Enter(opt, captureDiagnostics: true);
         EnforceFileSize(path, ResolveInitialMaxInputBytes(path, opt));
         if (!TryResolvePathHandler(path, opt, cancellationToken,
                 out ReaderHandlerDescriptor handler, out ReaderDetectionResult detection)) {
@@ -46,7 +46,7 @@ internal static partial class DocumentReaderEngine {
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
         ReaderOptions opt = NormalizeOptions(options);
-        using var readScope = ReaderReadScope.Enter(opt);
+        using var readScope = ReaderReadScope.Enter(opt, captureDiagnostics: true);
         string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory");
         Stream readStream = ReaderInputLimits.EnsureSeekableReadStream(
             stream,
@@ -481,6 +481,9 @@ internal static partial class DocumentReaderEngine {
         return diagnostics.Count == 0 ? Array.Empty<OfficeDocumentDiagnostic>() : diagnostics;
     }
 
+    // Archive warning chunks describe skipped content, including limits with no general Reader diagnostic code.
+    internal const string ArchiveOmissionKind = "archive-omission";
+
     internal static OfficeDocumentDiagnostic BuildWarningDiagnostic(string warning, ReaderLocation location) {
         string message = warning ?? string.Empty;
         string lower = message.ToLowerInvariant();
@@ -505,6 +508,9 @@ internal static partial class DocumentReaderEngine {
         } else if (lower.Contains("read error") || lower.Contains("i/o") || lower.Contains("could not be read")) {
             code = "read-failed";
             category = OfficeDocumentDiagnosticCategory.Input;
+        } else if (location.SourceBlockKind == ArchiveOmissionKind) {
+            code = "archive-content-omitted";
+            category = OfficeDocumentDiagnosticCategory.Content;
         }
 
         return new OfficeDocumentDiagnostic {

@@ -25,7 +25,7 @@ public sealed class ReaderEmailStoreItemResult {
     public EmailStoreItemReference Reference { get; }
     /// <summary>Lightweight summary when it could be read.</summary>
     public EmailStoreItemSummary? Summary { get; }
-    /// <summary>Escaped logical store/folder/item path used by projected chunks.</summary>
+    /// <summary>Escaped logical store/folder path with the stable source item ID, used by projected chunks.</summary>
     public string LogicalPath { get; }
     /// <summary>Chunks for this item only.</summary>
     public IReadOnlyList<ReaderChunk> Chunks { get; }

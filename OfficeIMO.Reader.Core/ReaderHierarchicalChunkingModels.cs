@@ -110,6 +110,12 @@ public sealed class ReaderChunkSegment {
     /// <summary>Exclusive character offset in the selected source representation.</summary>
     public int EndCharacter { get; set; }
 
+    /// <summary>Zero-based offset into the source table's data rows for a row-aligned segment.</summary>
+    public int? TableRowOffset { get; set; }
+
+    /// <summary>Number of source data rows in a row-aligned segment. The repeated header is excluded.</summary>
+    public int? TableRowCount { get; set; }
+
     /// <summary>Characters repeated from the previous segment.</summary>
     public int OverlapCharacterCount { get; set; }
 
@@ -119,7 +125,7 @@ public sealed class ReaderChunkSegment {
     /// <summary>Tokens contributed by source content.</summary>
     public int ContentTokenCount { get; set; }
 
-    /// <summary>Tokens contributed by the optional hierarchy prefix.</summary>
+    /// <summary>Tokens contributed by the optional hierarchy prefix and any repeated table header.</summary>
     public int ContextTokenCount { get; set; }
 
     /// <summary>Total tokens in the output chunk.</summary>
