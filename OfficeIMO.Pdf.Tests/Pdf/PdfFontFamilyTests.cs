@@ -396,11 +396,11 @@ public partial class PdfFontFamilyTests {
         if (!new PdfCreateOptions().TryUseDefaultDocumentFontFallback(requireEmbeddedFont: true)) {
             return; // No installed document fallback font on this machine.
         }
-        string? fontPath = PdfComplianceTestFonts.FindBundledTrueTypeFont();
-        Assert.NotNull(fontPath);
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { CompressContentStreams = false };
-        options.UseFontFamily(new PdfEmbeddedFontFamily("Chosen Family", File.ReadAllBytes(fontPath!)));
+        // The chosen face covers A and B. Ł needs the fallback without requiring complex-script shaping.
+        byte[] chosenFont = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
+        options.UseFontFamily(new PdfEmbeddedFontFamily("Chosen Family", chosenFont));
         options.UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont);
         options.ReportDiagnosticsTo(report);
 
@@ -410,17 +410,14 @@ public partial class PdfFontFamilyTests {
         Assert.Contains(fallbacks.Candidates, candidate => documentFamilies.Any(family =>
             candidate.FontName.Replace(" ", string.Empty).StartsWith(family.Replace(" ", string.Empty), StringComparison.OrdinalIgnoreCase)));
 
-        const string arabic = "\u0645\u0631\u062D\u0628\u0627";
+        const string text = "A\u0141B";
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("Latin text and " + arabic))
+            .Paragraph(paragraph => paragraph.AddText(text))
             .ToBytes();
 
         Assert.Matches(PdfTestContentText.BaseFontPattern("ChosenFamily-Regular"), Encoding.ASCII.GetString(bytes));
-        // Which installed face covers Arabic depends on the machine; when the fallback covers it, nothing is lost.
-        if (fallbacks.PlanText(arabic).IsFullyCovered) {
-            Assert.False(report.HasLoss, string.Join("; ", report.Diagnostics.Select(static diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
-            Assert.Contains(arabic, PdfReadDocument.Open(bytes).ExtractText());
-        }
+        Assert.False(report.HasLoss, string.Join("; ", report.Diagnostics.Select(static diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
+        Assert.Contains(text, PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
     }
 
     [Fact]
