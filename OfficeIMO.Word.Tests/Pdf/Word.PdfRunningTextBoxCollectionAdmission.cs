@@ -19,33 +19,35 @@ public partial class Word {
     [InlineData("vml")]
     public void SaveAsPdf_HiddenRunningTextBoxDoesNotPaintOrReserveContent(string sourceKind) {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        // The style goes in while the package is still owned; the text box anchor below needs the SDK package.
         if (sourceKind == "character") {
             WordPartXml.EditStyles(document, styles => styles.Append(new W.Style {
                 Type = W.StyleValues.Character, StyleId = "HiddenAnchor",
                 StyleRunProperties = new W.StyleRunProperties(new W.Vanish())
             }));
         }
-        _ = document._wordprocessingDocument;
         using WordDocument control = CreateAnchoredRunningTextBoxControl(includeTextBox: false);
-        DW.Anchor anchor = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().SdkTextBoxAnchor();
-        W.Run host = anchor.Ancestors<W.Run>().Single();
-        host.RunProperties ??= new W.RunProperties();
-        if (sourceKind == "character") {
-            host.RunProperties.RunStyle = new W.RunStyle { Val = "HiddenAnchor" };
-        } else host.RunProperties.Vanish = new W.Vanish();
-        if (sourceKind == "wrapped") {
-            W.Paragraph parent = host.Ancestors<W.Paragraph>().Single();
-            var wrapper = new W.SdtRun(new W.SdtContentRun());
-            parent.InsertBefore(wrapper, host);
-            host.Remove();
-            wrapper.SdtContentRun!.Append(host);
-        } else if (sourceKind == "vml") {
-            foreach (var child in host.ChildElements.Where(child => child is not W.RunProperties).ToArray()) child.Remove();
-            var shape = new V.Shape { Id = "HiddenVml", Style = "width:100pt;height:30pt" };
-            shape.Append(new V.TextBox(new W.TextBoxContent(new W.Paragraph(new W.Run(new W.Text("HIDDENVML"))))));
-            host.Append(new W.Picture(shape));
-        }
+        WordHeader header = document.Sections[1].PageSetup.FirstPageHeader;
+        Assert.Single(header.TextBoxes);
+        header.Edit(document, headerXml => {
+            DW.Anchor anchor = headerXml.Descendants<DW.Anchor>().Single();
+            W.Run host = anchor.Ancestors<W.Run>().Single();
+            host.RunProperties ??= new W.RunProperties();
+            if (sourceKind == "character") {
+                host.RunProperties.RunStyle = new W.RunStyle { Val = "HiddenAnchor" };
+            } else host.RunProperties.Vanish = new W.Vanish();
+            if (sourceKind == "wrapped") {
+                W.Paragraph parent = host.Ancestors<W.Paragraph>().Single();
+                var wrapper = new W.SdtRun(new W.SdtContentRun());
+                parent.InsertBefore(wrapper, host);
+                host.Remove();
+                wrapper.SdtContentRun!.Append(host);
+            } else if (sourceKind == "vml") {
+                foreach (var child in host.ChildElements.Where(child => child is not W.RunProperties).ToArray()) child.Remove();
+                var shape = new V.Shape { Id = "HiddenVml", Style = "width:100pt;height:30pt" };
+                shape.Append(new V.TextBox(new W.TextBoxContent(new W.Paragraph(new W.Run(new W.Text("HIDDENVML"))))));
+                host.Append(new W.Picture(shape));
+            }
+        });
         string[] before = AnchoredRunningStoryXml(document);
         string stylesBefore = WordPartXml.Styles(document).OuterXml;
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
@@ -110,14 +112,14 @@ public partial class Word {
     [InlineData("ellipse")]
     public void SaveAsPdf_NonRectangularRunningTextBoxRetainsWarnedContent(string preset) {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        _ = document._wordprocessingDocument;
-        DW.Anchor anchor = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().SdkTextBoxAnchor();
-        anchor.Elements<W14.RelativeHeight>().Single().PercentageHeight!.Text = "8000";
-        Wps.ShapeProperties shape = anchor.Descendants<Wps.ShapeProperties>().Single();
-        shape.GetFirstChild<A.PresetGeometry>()!.Preset = preset == "roundRect"
-            ? A.ShapeTypeValues.RoundRectangle : A.ShapeTypeValues.Ellipse;
-        shape.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FFFF00" }), true);
-        shape.AddChild(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) { Width = 25400 }, true);
+        WordNodeXml.Edit<DW.Anchor>(document, document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().AnchorNode, anchor => {
+            anchor.Elements<W14.RelativeHeight>().Single().PercentageHeight!.Text = "8000";
+            Wps.ShapeProperties shape = anchor.Descendants<Wps.ShapeProperties>().Single();
+            shape.GetFirstChild<A.PresetGeometry>()!.Preset = preset == "roundRect"
+                ? A.ShapeTypeValues.RoundRectangle : A.ShapeTypeValues.Ellipse;
+            shape.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FFFF00" }), true);
+            shape.AddChild(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) { Width = 25400 }, true);
+        });
         string[] before = AnchoredRunningStoryXml(document);
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
         Assert.Contains(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");

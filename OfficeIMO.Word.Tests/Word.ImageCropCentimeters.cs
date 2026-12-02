@@ -134,7 +134,6 @@ public partial class Word {
     [Fact]
     public void PhysicalImageCropResolvesMarginAlignmentAndSimplePositionBeforeSaving() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordPartXml.EditSectionProperties(document.Sections[0], properties =>
             properties.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.PageSize>()!.Width = 14400U);
         document.Sections[0].PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(54D);
@@ -143,38 +142,45 @@ public partial class Word {
         var image = document.AddParagraph().AddImage(pixels, "crop.png", OfficeIMO.OfficeLength.Pixels(360), OfficeIMO.OfficeLength.Pixels(240));
         image.WrapText = WordImageTextWrapping.InFrontOfText;
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Margin;
-        image.SdkHorizontalPosition().RemoveAllChildren();
-        image.SdkHorizontalPosition().AppendChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalAlignment("center"));
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalPosition>(document, image.PositionNode(horizontal: true, required: true), position => {
+            position.RemoveAllChildren();
+            position.AppendChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalAlignment("center"));
+        });
         image.CropLeft = OfficeIMO.OfficeLength.Centimeters(10D / 72D * 2.54D);
-        Assert.Null(image.SdkHorizontalPosition().HorizontalAlignment);
+        Assert.Null(WordNodeXml.Read<DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalPosition>(image.PositionNode(horizontal: true, required: true)).HorizontalAlignment);
         Assert.InRange((image.HorizontalPositionOffset?.ToEmus())!.Value / 12700D, 180.999D, 181.002D);
-        image.SdkDrawing().Anchor!.SimplePos = true;
-        image.SdkDrawing().Anchor.SimplePosition!.X = 1270000L;
-        image.SdkDrawing().Anchor.SimplePosition.Y = 1270000L;
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, image.ImageDrawingNode, drawing => {
+            drawing.Anchor!.SimplePos = true;
+            drawing.Anchor.SimplePosition!.X = 1270000L;
+            drawing.Anchor.SimplePosition.Y = 1270000L;
+        });
         image.CropLeft = null;
         using var input = new MemoryStream(document.ToBytes());
         using WordDocument reopened = WordDocument.Load(input);
         image = Assert.Single(reopened.Images);
-        Assert.InRange(image.SdkDrawing().Anchor!.SimplePosition!.X!.Value / 12700D, 89.998D, 90.001D);
-        Assert.Equal(1270000L, image.SdkDrawing().Anchor.SimplePosition.Y!.Value);
+        DocumentFormat.OpenXml.Wordprocessing.Drawing reopenedDrawing = WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(image.ImageDrawingNode);
+        Assert.InRange(reopenedDrawing.Anchor!.SimplePosition!.X!.Value / 12700D, 89.998D, 90.001D);
+        Assert.Equal(1270000L, reopenedDrawing.Anchor.SimplePosition.Y!.Value);
         Assert.Equal(360D, (image.Width?.ToPixels())!.Value, 3);
     }
 
     [Fact]
     public void PhysicalImageCropRejectsUnresolvedOrMalformedAnchorsWithoutChangingThePackage() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         using var pixels = new MemoryStream(CreatePhysicalCropTestImage());
         var image = document.AddParagraph().AddImage(pixels, "crop.png", OfficeIMO.OfficeLength.Pixels(360), OfficeIMO.OfficeLength.Pixels(240));
         image.WrapText = WordImageTextWrapping.InFrontOfText;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(0L);
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0L);
-        image.SdkHorizontalPosition().PositionOffset!.Text = "bad";
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalPosition>(document, image.PositionNode(horizontal: true, required: true),
+            position => position.PositionOffset!.Text = "bad");
         string xml = WordPartXml.Document(document).OuterXml;
         Assert.Throws<InvalidOperationException>(() => image.CropLeft = OfficeIMO.OfficeLength.Centimeters(.5D));
         Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
-        image.SdkHorizontalPosition().RemoveAllChildren();
-        image.SdkHorizontalPosition().AppendChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalAlignment("center"));
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalPosition>(document, image.PositionNode(horizontal: true, required: true), position => {
+            position.RemoveAllChildren();
+            position.AppendChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalAlignment("center"));
+        });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Character;
         xml = WordPartXml.Document(document).OuterXml;
         Assert.Throws<InvalidOperationException>(() => image.CropLeft = OfficeIMO.OfficeLength.Centimeters(.5D));

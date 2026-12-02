@@ -150,16 +150,18 @@ public sealed class WordConversionFieldVisibilityTests {
         WordParagraph paragraph = document.PageSetup.Header.AddParagraph();
         var drawing = new WordDrawing(new DW.Inline(
             new A.Graphic(new A.GraphicData(new PIC.Picture()))));
-        paragraph._paragraph.Append(new Run(
+        paragraph.Edit(p => p.Append(new Run(
             new FieldChar { FieldCharType = FieldCharValues.Begin },
             new Text("Instruction"),
             new FieldChar { FieldCharType = FieldCharValues.Separate },
             drawing,
-            new FieldChar { FieldCharType = FieldCharValues.End }));
+            new FieldChar { FieldCharType = FieldCharValues.End })));
 
         WordParagraph projected = Assert.Single(paragraph.GetRuns());
-        Assert.Same(drawing, projected.Image!.ImageDrawingNode.SdkElement);
-        Assert.Contains(drawing.Ancestors<Header>(), _ => true);
+        OfficeIMO.OpenXml.Internal.OfficeXmlNode drawingNode = projected.Image!.ImageDrawingNode;
+        Assert.Equal("drawing", drawingNode.LocalName);
+        Assert.Equal(paragraph.ParagraphNode, drawingNode.Parent.Parent);
+        Assert.Equal("hdr", paragraph.ParagraphNode.Parent.LocalName);
     }
 
     [Fact]
@@ -205,8 +207,7 @@ public sealed class WordConversionFieldVisibilityTests {
     [Fact]
     public void VisibleDirectDrawingTextBoxIgnoresHiddenVmlTextBoxInSameRun() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
-        WordDrawing visibleDrawing = (WordDrawing)document.AddTextBox("Visible box").SdkTextBoxDrawing().CloneNode(true);
+        WordDrawing visibleDrawing = (WordDrawing)WordNodeXml.Read<WordDrawing>(document.AddTextBox("Visible box").DrawingNode).CloneNode(true);
         WordParagraph paragraph = document.AddParagraph();
         var hiddenVml = new V.TextBox(new TextBoxContent(new Paragraph(new Run(new Text("Hidden box")))));
         paragraph.Edit(p => p.Append(new Run(
@@ -217,8 +218,10 @@ public sealed class WordConversionFieldVisibilityTests {
             new FieldChar { FieldCharType = FieldCharValues.End })));
 
         WordParagraph projected = Assert.Single(paragraph.GetRuns());
-        Assert.Same(visibleDrawing, projected.TextBox!.SdkTextBoxDrawing());
-        Assert.Contains("Visible box", projected.TextBox.SdkTextBoxContent().InnerText);
+        OfficeIMO.OpenXml.Internal.OfficeXmlNode drawingNode = projected.TextBox!.DrawingNode;
+        Assert.Equal("drawing", drawingNode.LocalName);
+        Assert.Equal(paragraph.ParagraphNode, drawingNode.Parent.Parent);
+        Assert.Contains("Visible box", WordNodeXml.Read<TextBoxContent>(projected.TextBox.BoxContentNode).InnerText);
     }
 
     [Fact]
@@ -242,11 +245,10 @@ public sealed class WordConversionFieldVisibilityTests {
     [Fact]
     public void LoadedTextBoxTableProjectsRowsAndCells() {
         using WordDocument source = WordDocument.Create();
-        _ = source._wordprocessingDocument;
         WordTextBox box = source.AddTextBox("Box text");
-        box.SdkTextBoxContent().Append(new Table(new TableProperties(),
+        WordNodeXml.Edit<TextBoxContent>(source, box.BoxContentNode, content => content.Append(new Table(new TableProperties(),
             new TableGrid(new GridColumn { Width = "1600" }),
-            new TableRow(new TableCell(new Paragraph(new Run(new Text("Nested text")))))));
+            new TableRow(new TableCell(new Paragraph(new Run(new Text("Nested text"))))))));
 
         using var input = new MemoryStream(source.ToBytes(), writable: false);
         using WordDocument document = WordDocument.Load(input);
@@ -260,10 +262,9 @@ public sealed class WordConversionFieldVisibilityTests {
     [Fact]
     public void TextBoxFieldMarkersDoNotHideLaterBodyParagraphs() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordTextBox textBox = document.AddTextBox("Box instruction");
-        Paragraph boxParagraph = textBox.SdkTextBoxContent().Descendants<Paragraph>().First();
-        boxParagraph.InsertAt(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }), 0);
+        WordNodeXml.Edit<TextBoxContent>(document, textBox.BoxContentNode, content =>
+            content.Descendants<Paragraph>().First().InsertAt(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }), 0));
         WordParagraph body = document.AddParagraph("Visible body");
 
         Assert.Equal("Visible body", string.Concat(body.GetRuns().Select(run => run.Text)));
@@ -295,7 +296,6 @@ public sealed class WordConversionFieldVisibilityTests {
     [Fact]
     public void HyperlinkAroundContentControlRetainsLinkAndOnlyItsOwnText() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordParagraph paragraph = document.AddParagraph("Prefix ");
         paragraph.AddHyperLink("Original", new Uri("https://example.com/"));
         paragraph.Edit(p => {

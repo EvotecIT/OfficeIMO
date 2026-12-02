@@ -740,9 +740,9 @@ public partial class Word {
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("OrderNativeVmlCoverChildren", BindingFlags.NonPublic | BindingFlags.Static)!;
 
         var ordered = ((IEnumerable<OfficeXmlNode>)method.Invoke(null, new object[] { new[] { OfficeXmlNode.FromSdk(firstWrapper), OfficeXmlNode.FromSdk(secondWrapper) } })!)
-            .Select(node => (OpenXmlElement)node.SdkElement!).ToList();
+            .ToList();
 
-        Assert.Equal(new[] { "low", "middle", "high" }, ordered.Select(element => element.GetAttribute("id", string.Empty).Value).ToArray());
+        Assert.Equal(new[] { "low", "middle", "high" }, ordered.Select(node => node.Attribute("id")).ToArray());
     }
 
     [Fact]

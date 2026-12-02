@@ -14,14 +14,13 @@ public partial class Word {
     [InlineData("numbered", true)]
     public void SaveAsPdf_ParagraphBorderGroupDoesNotRemoveEdgesBesideAlternateRenderers(string route, bool specialFirst) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordParagraph special;
         if (route == "numbered") {
             WordList list = document.AddCustomList();
             var level = new WordListLevel(WordListLevelKind.DecimalDot) { LevelSuffix = WordListLevelSuffix.Tab };
             list.Numbering.AddLevel(level);
-            level.OpenXmlLevel().NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
-                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" });
+            WordNodeXml.Edit<W.Level>(document, level.Node, sdkLevel => sdkLevel.NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
+                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" }));
             special = list.AddItem("Special");
         } else {
             special = document.AddParagraph("Special");
