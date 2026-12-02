@@ -22,4 +22,32 @@ public sealed class PstMailboxMigrationFolderTests {
         Assert.Throws<OperationCanceledException>(() =>
             session.EnumerateItems(archive, cancellationToken: cancellation.Token).ToArray());
     }
+
+    [Fact]
+    public void MigrationCanReadAnEarlyFallbackReferenceWithinTheNodeVisitBudget() {
+        using var source = new MemoryStream(PstTestFileBuilder.Create(includeFallbackArchive: true));
+        // This permits the current table lookup and first Inbox reference before a full scan would exhaust the budget.
+        using EmailStoreSession session = EmailStoreSession.Open(source, "fallback.pst",
+            new EmailStoreReaderOptions(maxNodeCount: 46));
+        var inbox = new EmailStoreFolderId("pst:00008022");
+        var archive = new EmailStoreFolderId("pst:00008042");
+        session.SetPstMailboxMigrationFolders(new[] { inbox, archive }, CancellationToken.None);
+
+        Assert.Equal("pst:00008004", session.EnumerateItems(inbox).First().Id);
+    }
+
+    [Fact]
+    public void StoppingAfterOneFallbackReferenceDoesNotCacheAnIncompleteFolderIndex() {
+        using var source = new MemoryStream(PstTestFileBuilder.Create(includeFallbackArchive: true));
+        using EmailStoreSession session = EmailStoreSession.Open(source, "fallback.pst");
+        var inbox = new EmailStoreFolderId("pst:00008022");
+        var archive = new EmailStoreFolderId("pst:00008042");
+        session.SetPstMailboxMigrationFolders(new[] { inbox, archive }, CancellationToken.None);
+
+        Assert.Equal("pst:00008004", session.EnumerateItems(inbox).First().Id);
+
+        Assert.Equal("pst:00008024", Assert.Single(session.EnumerateItems(archive)).Id);
+        Assert.Equal(new[] { "pst:00008004", "pst:00008044" },
+            session.EnumerateItems(inbox).Select(item => item.Id));
+    }
 }

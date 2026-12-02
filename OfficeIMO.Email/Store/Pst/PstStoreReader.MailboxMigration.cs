@@ -2,7 +2,7 @@ namespace OfficeIMO.Email.Store;
 
 internal sealed partial class PstStoreReader {
     private HashSet<uint>? _mailboxMigrationFolders;
-    private Dictionary<uint, List<uint>?>? _mailboxFallbackItems;
+    private Dictionary<uint, List<uint>>? _mailboxFallbackItems;
 
     internal void SetMailboxMigrationFolders(IEnumerable<EmailStoreFolderId> folders, CancellationToken cancellationToken) {
         var selectedFolders = new HashSet<uint>();
@@ -21,55 +21,52 @@ internal sealed partial class PstStoreReader {
     private IEnumerable<EmailStoreItemReference> EnumerateMailboxMigrationFolder(uint folderNid, int maxItems,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (_mailboxFallbackItems == null || !_mailboxFallbackItems.TryGetValue(folderNid, out List<uint>? fallback)) {
-            if (TryGetRegularContentsTable(folderNid, out ulong dataBid, out ulong subnodeBid)) {
-                foreach (ItemSelection selection in EnumerateTableSelections(dataBid, subnodeBid, folderNid,
-                             isAssociated: false).Take(maxItems)) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    yield return CreateItemReference(selection);
-                }
-                yield break;
+        if (TryGetRegularContentsTable(folderNid, out ulong dataBid, out ulong subnodeBid)) {
+            _mailboxMigrationFolders!.Remove(folderNid);
+            _mailboxFallbackItems?.Remove(folderNid);
+            foreach (ItemSelection selection in EnumerateTableSelections(dataBid, subnodeBid, folderNid,
+                         isAssociated: false).Take(maxItems)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return CreateItemReference(selection);
             }
-
-            _mailboxFallbackItems ??= IndexMailboxFallbackItems(folderNid, cancellationToken);
-            fallback = _mailboxFallbackItems[folderNid];
+            yield break;
         }
 
-        if (fallback == null) yield break;
+        IEnumerable<uint> fallback;
+        if (_mailboxFallbackItems == null) {
+            fallback = ScanMailboxFallbackItems(folderNid, cancellationToken);
+        } else if (_mailboxFallbackItems.TryGetValue(folderNid, out List<uint>? items)) {
+            fallback = items;
+        } else {
+            yield break;
+        }
+
         string folderId = FormatId(folderNid);
-        int count = Math.Min(fallback.Count, maxItems);
-        for (int index = 0; index < count; index++) {
+        foreach (uint nid in fallback.Take(maxItems)) {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return new EmailStoreItemReference(FormatId(fallback[index]), folderId,
-                isAssociated: false, isOrphaned: false);
+            yield return new EmailStoreItemReference(FormatId(nid), folderId, isAssociated: false, isOrphaned: false);
         }
     }
 
-    private Dictionary<uint, List<uint>?> IndexMailboxFallbackItems(uint firstFallbackFolder,
-        CancellationToken cancellationToken) {
-        var folders = new Dictionary<uint, List<uint>?> { [firstFallbackFolder] = null };
-        foreach (uint folderNid in _mailboxMigrationFolders!) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (folderNid == firstFallbackFolder) continue;
-            try {
-                if (!TryGetRegularContentsTable(folderNid, out _, out _)) folders.Add(folderNid, null);
-            } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException or NotSupportedException) {
-                // Leave unreadable table metadata to normal enumeration if migration reaches this folder.
-            }
-        }
-
-        // Retain compact NIDs only for selected folders without a table. The NDB traversal budget bounds the index.
+    private IEnumerable<uint> ScanMailboxFallbackItems(uint folderNid, CancellationToken cancellationToken) {
+        // Keep only NIDs from the selected folders, bounded by the NDB traversal budget.
+        var folders = new Dictionary<uint, List<uint>>();
         foreach (PstNodeReference node in EnumerateNodes()) {
             if (node.Type != 0x04) continue;
-            if (folders.TryGetValue(node.ParentNid, out List<uint>? items)) {
-                if (items == null) folders[node.ParentNid] = items = new List<uint>();
+            if (_mailboxMigrationFolders!.Contains(node.ParentNid)) {
+                if (!folders.TryGetValue(node.ParentNid, out List<uint>? items)) {
+                    items = new List<uint>();
+                    folders.Add(node.ParentNid, items);
+                }
                 items.Add(node.Nid);
+                if (node.ParentNid == folderNid) yield return node.Nid;
             } else if (!_folderNodes.ContainsKey(node.ParentNid)) {
                 AddMissingParentDiagnostic(node);
             }
         }
         cancellationToken.ThrowIfCancellationRequested();
-        return folders;
+        // Publish only after a full pass. Disposal after a prefix discards the incomplete index.
+        _mailboxFallbackItems = folders;
     }
 
     private bool TryGetRegularContentsTable(uint folderNid, out ulong dataBid, out ulong subnodeBid) {
