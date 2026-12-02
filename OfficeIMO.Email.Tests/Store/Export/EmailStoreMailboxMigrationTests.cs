@@ -281,6 +281,8 @@ public sealed class EmailStoreMailboxMigrationTests {
                 new EmailAddress("room@example.test") { AddressType = "EX" }));
             message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Resource,
                 new EmailAddress("projector@example.test") { AddressType = "EX" }));
+            message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Bcc,
+                new EmailAddress("private-room@example.test")) { MapiDisplayTypeEx = 7 });
         });
 
         EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options());
@@ -293,6 +295,8 @@ public sealed class EmailStoreMailboxMigrationTests {
             recipient.Kind == EmailRecipientKind.Room && recipient.Address.Address == "room@example.test");
         Assert.Contains(reopened.Recipients, recipient =>
             recipient.Kind == EmailRecipientKind.Resource && recipient.Address.Address == "projector@example.test");
+        Assert.Equal(EmailRecipientKind.Bcc, Assert.Single(reopened.Recipients, recipient =>
+            recipient.Address.Address == "private-room@example.test").Kind);
     }
 
     [Fact]
