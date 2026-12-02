@@ -11,7 +11,7 @@ Adds a titled, styled table to the report.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelReportTable [-InputObject] <Object> [[-Title] <string>] [-Name <string>] [-TableStyle <ExcelTableStyle>] [-Property <string[]>] [-ExcludeProperty <string[]>] [-ColumnFormat <hashtable>] [-CollectionSeparator <string>] [-FlattenOptions <OfficeObjectFlattenOptions>] [-ShowFirstColumn] [-ShowLastColumn] [-NoRowStripes] [-ShowColumnStripes] [-NoAutoFilter] [-NoFreeze] [-NoAutoFormatDynamicCollections] [-PassThru] [<CommonParameters>]
+Add-OfficeExcelReportTable [-InputObject] <Object> [[-Title] <string>] [-Name <string>] [-TableStyle <ExcelTableStyle>] [-Property <string[]>] [-ExcludeProperty <string[]>] [-ColumnFormat <hashtable>] [-CollectionSeparator <string>] [-FlattenOptions <OfficeObjectFlattenOptions>] [-MaxRows <Int32>] [-MaxCells <Int64>] [-ShowFirstColumn] [-ShowLastColumn] [-NoRowStripes] [-ShowColumnStripes] [-NoAutoFilter] [-NoFreeze] [-NoAutoFormatDynamicCollections] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -122,6 +122,38 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -MaxCells
+Maximum number of cells the writer may write across the selected columns, including the header row. The writer default applies when omitted.
+
+```yaml
+Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxRows
+Maximum number of data rows the writer may write after input projection. The writer default applies when omitted.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
