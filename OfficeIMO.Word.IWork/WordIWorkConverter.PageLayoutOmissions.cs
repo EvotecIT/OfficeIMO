@@ -4,11 +4,18 @@ namespace OfficeIMO.Word.IWork;
 
 public static partial class WordIWorkConverter {
     private static IEnumerable<IWorkDiagnostic> PageLayoutOmissions(IWorkPagesProjection projection) {
-        if (projection.Sections.Any(section => section.HasPositionedPageText)) {
+        var stories = projection.Sections.SelectMany(SelectedRunningStories).Where(HasPositionedRunningText).ToArray();
+        if (stories.Any(story => !CanApplyRunningStoryTabs(story, projection.PageLayout))) {
             yield return new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
                 "IWORK_PAGES_HEADER_FOOTER_POSITIONS_OMITTED",
-                "DOCX retains header and footer text as paragraphs and omits the native center and right field positions.",
+                "DOCX retains header and footer text as paragraphs when the source fields cannot share a tab-aligned running line.",
                 lossKind: OfficeConversionLossKind.Omission);
+        }
+        if (stories.Any(story => CanApplyRunningStoryTabs(story, projection.PageLayout))) {
+            yield return new IWorkDiagnostic(IWorkDiagnosticSeverity.Information,
+                "IWORK_PAGES_HEADER_FOOTER_TEXT_FLOW_APPROXIMATED",
+                "DOCX aligns Pages running text with tab stops on a shared line. Text wrapping can differ from independent Pages fields.",
+                lossKind: OfficeConversionLossKind.Approximation);
         }
         if (projection.Sections.Any(section => section.InheritsPreviousPageText)
             && projection.Sections.SelectMany(section => section.SelectedHeaderContents.Concat(section.SelectedFooterContents))

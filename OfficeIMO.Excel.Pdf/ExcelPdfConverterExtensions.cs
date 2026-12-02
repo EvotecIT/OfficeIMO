@@ -51,10 +51,18 @@ namespace OfficeIMO.Excel.Pdf {
             var pdf = PdfCore.PdfDocument.CreateForImportedLayout(pdfOptions);
             IReadOnlyDictionary<string, string> sheetDestinations = BuildSheetDestinationMap(exportPlans);
             IReadOnlyDictionary<string, string> cellDestinations = BuildCellDestinationMap(exportPlans);
+            var positionedGroups = PreparePositionedWorksheetGroups(exportPlans, options);
             foreach (var worksheet in exportPlans.GroupBy(plan => plan.SheetName, StringComparer.OrdinalIgnoreCase)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 WorksheetPdfExportPlan[] worksheetPlans = worksheet.ToArray();
                 WorksheetPdfExportPlan firstPlan = worksheetPlans[0];
+                if (positionedGroups != null && positionedGroups.TryGetValue(firstPlan.SheetName, out var group)) {
+                    if (firstPlan == group[0].Plan) {
+                        AddPositionedWorksheetPage(pdf, document.DateSystem, group, options,
+                            sheetDestinations, cellDestinations, defaultFontFamily);
+                    }
+                    continue;
+                }
                 if (options.WorksheetLayout == ExcelPdfWorksheetLayoutMode.WorksheetCanvas) {
                     AddWorksheetCanvasPages(pdf, document, worksheetPlans, options, sheetDestinations, cellDestinations, defaultFontFamily, workbookPath);
                     continue;

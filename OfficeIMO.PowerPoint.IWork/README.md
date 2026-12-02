@@ -70,6 +70,8 @@ The token supplied when opening a package applies to later projections and conve
 
 The adapter directly depends on `OfficeIMO.Core`, `OfficeIMO.IWork`, and `OfficeIMO.PowerPoint`. It does not add iWork support to the default PowerPoint package graph.
 
+Fully contained rectangular masks on qualified untransformed Keynote pictures become editable PowerPoint crops. The saved frame and cropped picture remain available in the composed PDF. Curved masks and effects retain omission diagnostics. See the [Keynote 16.0 crop reference](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-rectangle-mask-v16.0.json).
+
 Font-relative character tracking is mapped to `PowerPointTextRun.CharacterSpacing` when the effective font size is known. PPTX stores hundredths of a point and reports quantization. The qualified image deck now uses the default editable path; shared PDF/image rendering reports its current spacing approximation.
 
 See the [iWork support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md) for supported structures and conversion limits.
