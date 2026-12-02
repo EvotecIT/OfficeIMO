@@ -78,8 +78,12 @@ dictionary meaning and may be nonzero.
 
 The growth condition is evaluated for the next data to read. A stream
 that ends after its last old-width code may end at ordinary byte
-rounding, with no transition padding. The hand-authored non-block
-saturation EOF case proves this distinction.
+rounding or at the end of the fully padded old-width group. Neither
+ending needs a code at the wider width. The non-block saturation EOF
+fixture and the first 300 bytes of `hand-non-block-grow10-padding-ones.Z`
+recover the same 257 bytes with ncompress, GNU gzip and 7-Zip. The
+managed profile rejects an incomplete padding gap beyond ordinary byte
+rounding and any incomplete new-width code after the full gap.
 
 The first block-mode growth follows 256 codes, so the first 10-bit
 code starts at file byte 291. Non-block growth follows 257 codes and

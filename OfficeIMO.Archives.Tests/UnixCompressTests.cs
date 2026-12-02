@@ -31,6 +31,17 @@ public sealed class UnixCompressTests {
         Assert.Equal(source.Length, source.Position);
     }
 
+    [Fact]
+    public void AcceptsEofAfterCompleteWidthGrowthPadding() {
+        byte[] bytes = File.ReadAllBytes(Fixture("hand-non-block-grow10-padding-ones.Z"));
+        using var source = new MemoryStream(bytes, 0, 300, writable: false);
+        using var output = new MemoryStream();
+
+        Assert.Equal(257, UnixCompressArchive.Decompress(source, output));
+        Assert.Equal("6cc117b0a411bdb4c8df141db0ebe7b3596a0d349982de481b64ac91fbf6907a", Sha(output.ToArray()));
+        Assert.Equal(source.Length, source.Position);
+    }
+
     [Theory]
     [InlineData("hand-block-bad-first.Z")]
     [InlineData("hand-block-bad-later.Z")]

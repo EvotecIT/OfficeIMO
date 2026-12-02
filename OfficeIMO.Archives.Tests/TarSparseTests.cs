@@ -69,6 +69,16 @@ public sealed class TarSparseTests {
         Assert.Equal("Dense PAX record\n", Encoding.ASCII.GetString(entry.Data));
     }
 
+    [Theory]
+    [InlineData("hand-0.1-empty-extent-fields.tar")]
+    [InlineData("hand-0.1-deleted-extent-fields.tar")]
+    public void InactiveExtentFieldsDoNotCompeteWithTheSparseMap(string fixture) {
+        var entries = ArchiveReader.ReadTar(File.ReadAllBytes(Fixture(fixture)));
+        Assert.Equal(new[] { "docs/probe.bin", "tail.txt" }, entries.Select(entry => entry.RelativePath));
+        Assert.Equal(new byte[] { 0, 0, 0, 0, 65, 66, 67, 0, 0, 0, 0, 0 }, entries[0].Data);
+        Assert.Equal("tail", Encoding.ASCII.GetString(entries[1].Data));
+    }
+
     [Fact]
     public void AZeroRegionMapUsesTheDeclaredLogicalLength() {
         var entries = ArchiveReader.ReadTar(File.ReadAllBytes(Fixture("hand-0.1-fully-sparse-empty-map.tar")));
@@ -117,6 +127,7 @@ public sealed class TarSparseTests {
     [InlineData("hand-0.0-reversed-key-order.tar")]
     [InlineData("hand-0.1-odd-map-fields.tar")]
     [InlineData("hand-0.1-repeated-inconsistent-map.tar")]
+    [InlineData("hand-0.1-competing-extent-fields.tar")]
     [InlineData("hand-1.0-nonzero-map-padding.tar")]
     [InlineData("hand-1.0-overlap.tar")]
     [InlineData("hand-1.0-sum-undershoots-stored-body.tar")]

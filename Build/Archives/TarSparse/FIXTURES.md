@@ -20,7 +20,9 @@ The UTF-8 name control was compared using the extracted disk files from both too
 
 In synthetic observations, `map` describes the reference regions used to reconstruct the expected member bytes. `exact` reports whether a tool produced those bytes. The duplicate-map control records both encoded PAX maps under `description_kwargs.properties`.
 
-The test-only gzip fixture wraps the normalized `native-1.0-seek.tar` bytes with `/usr/bin/gzip -n -9`. The version controls use one major and one minor record to declare 2.0, 1.1 or 1.2. The supplemental 1.2 control starts from `hand-1.0-leading-zero-number.tar`. Both tools list the member and tail. GNU tar exits successfully, and Windows bsdtar reports an unrecognized sparse format and exits with an error.
+The portable replay wraps the normalized `native-1.0-seek.tar` with GNU gzip 1.12 at level 9 and writes `native-1.0-seek.tar.gz` (SHA-256 `4c13596e8e5702941cd3f06b6eb891478a0929c0dec50f61a4e791b4be6a4adc`). Reproduce the managed fixture `native-1.0-wrapped.tar.gz` by running `/usr/bin/gzip -n -6 -c native-1.0-seek.tar > native-1.0-wrapped.tar.gz` with the same tool. Its SHA-256 is `77fcbe332123c5b1ae64b42c08efb6bb769e34d1479dc585a287cd2b0a34b168`. Both gzip files expand to the same 30,720-byte TAR.
+
+The version controls use one major and one minor record to declare 2.0, 1.1 or 1.2. The supplemental 1.2 control starts from `hand-1.0-leading-zero-number.tar`. Both tools list the member and tail. GNU tar exits successfully, and Windows bsdtar reports an unrecognized sparse format and exits with an error.
 
 The supplemental replay reconstructs the single-version control from the
 portable corpus, checks its retained SHA-256, and verifies both native
@@ -29,6 +31,13 @@ scripts clear `TAR_OPTIONS` before invoking the native tools. Both tools use
 `GNU.sparse.name` for conflicting per-file names in both tested record orders. Windows bsdtar accepts empty
 sparse attribute deletions on dense members. GNU tar emits the same dense
 bytes and reports a malformed sparse attribute.
+
+The 0.1 extent controls cover empty repeated fields, a pair cleared by
+empty records, and a competing pair that still has values. Windows
+bsdtar returns the same sparse member in each case. GNU tar returns
+the same bytes and reports the extra or empty extent fields. The
+managed reader accepts the cleared fields and rejects a conflicting
+active pair.
 
 ```bash
 python3 Build/Archives/TarSparse/replay_pax_controls.py \

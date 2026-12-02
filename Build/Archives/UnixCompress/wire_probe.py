@@ -30,6 +30,10 @@ def trace(data, grow9=False):
     while position + width <= end:
         if next_code == (1 << width) and (width < maximum or (grow9 and width == maximum == 9)):
             new_position = align()
+            if new_position == end:
+                # The full old-width group can end at EOF without a wider code.
+                position = new_position
+                break
             if new_position + width + 1 > end:
                 raise ValueError(f"incomplete width-growth padding or code at bit {position}")
             events.append(["grow", width, position, new_position, codes])

@@ -25,6 +25,8 @@ internal sealed class TarSparsePax {
             case "numbytes":
                 ArchiveLimits.Check(Pairs.Count + 1L, 2L * MaximumRegions, "TAR sparse map fields");
                 Pairs.Add(new KeyValuePair<string, string>(field, value));
+                // Preserve repeated 0.0 pairs and track the effective PAX value for the 0.1 map.
+                Fields[field] = value;
                 return;
             case "size":
             case "numblocks":
@@ -93,7 +95,8 @@ internal sealed class TarSparseMap {
             if (fields.TryGetValue("map", out string? map)
                 && (map.Length != 0 || count == 0 && attributes.HasActiveField("name"))) {
                 name = attributes.Require("name");
-                if (attributes.Pairs.Count != 0 || count > (map.Length + 1L) / 4) throw BadMap();
+                if (attributes.HasActiveField("offset") || attributes.HasActiveField("numbytes")
+                    || count > (map.Length + 1L) / 4) throw BadMap();
                 int position = 0;
                 for (int i = 0; i < count; i++) {
                     token.ThrowIfCancellationRequested();

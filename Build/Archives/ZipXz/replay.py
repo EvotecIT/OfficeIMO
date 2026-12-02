@@ -356,13 +356,13 @@ def main():
         assert all(result[reader]["exact"] for reader in ("seven_zip", "windows_bsdtar", "linux_bsdtar", "xz_payload")), name
     for name in ("control-concatenated-streams.zip", "control-inter-stream-padding.zip", "control-trailing-stream-padding.zip"):
         result = observations[name]["results"][MEMBER]
-        assert result["seven_zip"]["exact"] and not result["windows_bsdtar"]["exact"], name
+        assert result["seven_zip"]["exact"] and result["windows_bsdtar"]["exit"] != 0, name
     for name in ("control-bad-outer-crc.zip", "control-bad-outer-size.zip", "control-local-method14.zip",
                  "control-bad-xz-header-crc.zip", "control-bad-xz-footer-crc.zip",
                  "control-bad-xz-block-crc.zip", "control-truncated-xz.zip",
                  "control-trailing-one-byte.zip", "control-trailing-nonzero.zip"):
         result = observations[name]["results"][MEMBER]
-        assert not result["seven_zip"]["exact"] and not result["windows_bsdtar"]["exact"], name
+        assert result["seven_zip"]["exit"] != 0 and result["windows_bsdtar"]["exit"] != 0, name
     for name in ("control-bad-descriptor-crc.zip", "control-bad-descriptor-packed.zip", "control-bad-descriptor-expanded.zip"):
         result = observations[name]["results"][MEMBER]
         assert result["seven_zip"]["exact"] and result["windows_bsdtar"]["exact"], name
@@ -371,8 +371,8 @@ def main():
     assert all(result[reader]["exact"] for result in mixed.values()
                for reader in ("seven_zip", "windows_bsdtar", "linux_bsdtar"))
     assert observations["authored-zip64-local-sized.zip"]["results"][MEMBER]["linux_bsdtar_pipe"]["exact"]
-    assert not observations["authored-classic-signed.zip"]["results"][MEMBER]["linux_bsdtar_pipe"]["exact"]
-    assert not observations["authored-zip64-signed.zip"]["results"][MEMBER]["linux_bsdtar_pipe"]["exact"]
+    assert observations["authored-classic-signed.zip"]["results"][MEMBER]["linux_bsdtar_pipe"]["exit"] != 0
+    assert observations["authored-zip64-signed.zip"]["results"][MEMBER]["linux_bsdtar_pipe"]["exit"] != 0
     (folder / "observations.json").write_text(json.dumps(observations, ensure_ascii=False, indent=2) + "\n",
                                                encoding="utf-8")
     fixtures = sorted([*folder.glob("*.zip"), *folder.glob("*.bin"), *folder.glob("*.txt")])

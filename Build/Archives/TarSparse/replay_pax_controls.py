@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 
 from replay import oracle_environment, qualified_tools
-from sparse_wire import archive, pax_records, record
+from sparse_wire import archive, pax_records, record, sparse_records
 
 
 def sha(data):
@@ -32,6 +32,12 @@ def write_cases(source, output):
         pax = record("PaxHeader", kind, pax_records([("GNU.sparse.map", "")]))
         data = archive([pax, record("dense.txt", b"0", b"Dense PAX record\n")])
         (output / f"hand-dense-{location}-sparse-deletion.tar").write_bytes(data)
+    extent = [("GNU.sparse.offset", 1), ("GNU.sparse.numbytes", 3)]
+    deletions = [("GNU.sparse.offset", ""), ("GNU.sparse.numbytes", "")]
+    for label, fields in (("empty", deletions), ("deleted", extent + deletions), ("competing", extent)):
+        member = sparse_records("0.1", 12, [(4, 3), (12, 0)], b"ABC", extra_pax=fields)
+        data = archive([member, record("tail.txt", b"0", b"tail")])
+        (output / f"hand-0.1-{label}-extent-fields.tar").write_bytes(data)
 
 
 def verify_single_version(source, output, gnu_tar, bsdtar, env):
@@ -71,13 +77,17 @@ def main():
     write_cases(args.replay / "fixtures", output)
     for path in sorted(output.glob("*.tar")):
         dense = path.name.startswith("hand-dense-")
+        extent_control = path.name.endswith("-extent-fields.tar")
         member = "dense.txt" if dense else "docs/probe.bin"
+        expected_sha = "ac3a559cdffe08f2e5988e893515059675b9297ef1d679d0bf792dcfd4196764"
+        if dense:
+            expected_sha = sha(b"Dense PAX record\n")
+        elif extent_control:
+            expected_sha = sha(bytes(4) + b"ABC" + bytes(5))
         print(sha(path.read_bytes()), path.name)
-        for tar, expected_exit in ((gnu_tar, 2 if dense else 0), (bsdtar, 0)):
+        for tar, expected_exit in ((gnu_tar, 2 if dense or extent_control else 0), (bsdtar, 0)):
             listing = subprocess.run([tar, "-tf", path.name], cwd=output, env=env, capture_output=True, timeout=30)
             result = subprocess.run([tar, "-xOf", path.name, member], cwd=output, env=env, capture_output=True, timeout=30)
-            expected_sha = (sha(b"Dense PAX record\n") if dense
-                            else "ac3a559cdffe08f2e5988e893515059675b9297ef1d679d0bf792dcfd4196764")
             expected_names = [member] if dense else [member, "tail.txt"]
             if (listing.returncode != expected_exit or result.returncode != expected_exit
                     or listing.stdout.decode("ascii").splitlines() != expected_names

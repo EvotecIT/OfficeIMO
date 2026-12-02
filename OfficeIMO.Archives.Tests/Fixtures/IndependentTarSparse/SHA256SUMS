@@ -3,6 +3,9 @@
 c28fe7b1fd4ee721ace29ea113cd3e91cbc157207ed55433e7768f50bc380882  hand-0.0-logical-size-limit.tar
 87909d9b9968264fdab525156a6fefcf35cc6ea1ecc194d68549e10a3bb8b63a  hand-0.0-nonregular-type.tar
 1d4c0d9e12bd7cab3a928fa8781e0f757ec3c32f93343ef7c2e222581fc138e5  hand-0.0-reversed-key-order.tar
+8f2548f1f0a2d35fe143861c7c2fc1fdff28701eae6e0caf8d61c8969fa96b2c  hand-0.1-competing-extent-fields.tar
+1879ec6f883342254060b1266120d8e6b7083e11fceff68c51f8c9af491d859b  hand-0.1-deleted-extent-fields.tar
+70d4581352f2aa2edec55bddd4497299d760cba6f9acb5c08691e695184f01a6  hand-0.1-empty-extent-fields.tar
 32dffbd4423a0280574afbc16939defb2a43d79937f0c6ae3ba47d30d42cb623  hand-0.1-fully-sparse-empty-map.tar
 3e464d9eea568adf8a46d1a55cdcf604c13d66f3503c26c9504c17d877af572a  hand-0.1-odd-map-fields.tar
 c71982405eb3b6eea5ea526f68976583ce4394fa46c3879b832206e7eae776f1  hand-0.1-path-before-sparse-name.tar

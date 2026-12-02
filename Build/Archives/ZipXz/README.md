@@ -8,7 +8,7 @@ The native ZIP fixtures come from 7-Zip 26.06. The separately authored envelope 
 
 | Tool | Source | SHA-256 |
 | --- | --- | --- |
-| 7-Zip 26.06 Linux x64 package | [7-Zip vendor download](https://www.7-zip.org/a/7z2606-linux-x64.tar.xz) | `2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e` |
+| 7-Zip 26.06 Linux x64 package | [7-Zip vendor release asset](https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-x64.tar.xz) | `2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e` |
 | 7-Zip 26.06 `7zz` | Executable from the vendor package | `f94066e93f9a807547a3bff1021b3ec79d5ea4f57dfead018e9698182ad283b5` |
 | Windows bsdtar 3.8.9 | `C:\Windows\System32\tar.exe` | `a3ac62fd4cdf619a7c53f71ca3fe5fb42f72020975670ff29afe3603f6416a8e` |
 | Ubuntu Noble `libarchive-tools` 3.7.2-2ubuntu0.9 | Authenticated APT package metadata | `fdf82db06032e81bda08a6723dbfeea4fe3cb05a6efb3ac1469c1aa9264fbd15` |
