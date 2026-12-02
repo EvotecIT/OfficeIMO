@@ -137,7 +137,7 @@ namespace OfficeIMO.Excel {
                 changed = true;
             }
 
-            return EnsureOwnedWorkbookStyles((DocumentFormat.OpenXml.Packaging.WorkbookPart)workbook.SdkPart!, _defaultFontTheme) || changed;
+            return EnsureOwnedWorkbookStyles(workbook, _defaultFontTheme) || changed;
         }
 
         private static byte[] LoadEmbeddedResource(string resourceName) {
