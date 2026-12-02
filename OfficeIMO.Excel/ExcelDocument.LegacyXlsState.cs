@@ -487,7 +487,7 @@ namespace OfficeIMO.Excel {
                 || HasWorkbookContentOutsideDirectDataSetImport(allowSheets: true)) {
                 return Skip("workbook state requires materialization or preflight.");
             }
-            if (!LegacyXlsWritePreflight.SupportsWorkbookPackageParts(WorkbookPartRoot, out string? packagePartReason)) {
+            if (!LegacyXlsWritePreflight.SupportsWorkbookPackageParts(ExcelPartRef.Workbook(this), out string? packagePartReason)) {
                 return Skip(packagePartReason ?? "workbook package parts require preflight.");
             }
 
@@ -583,9 +583,9 @@ namespace OfficeIMO.Excel {
         }
 
         private void CloseSpreadsheetDocumentAfterNativeLegacyXlsSave() {
-            if (_spreadSheetDocument != null) {
+            if (HasMaterializedWorkbook()) {
                 ClosePackageForReload();
-                _spreadSheetDocument = null!;
+                ClearMaterializedPackageReference();
             }
         }
 

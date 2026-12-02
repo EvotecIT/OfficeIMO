@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Xlsb.Model;
 
@@ -58,7 +59,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     XlsbWorksheetTableProjector.Apply(targetSheet, sourceSheet);
                     relatedParts.ProjectWorksheetDrawing(targetSheet, sourceSheet);
                     targetSheet.EnsureWorksheetElementOrder();
-                    targetSheet.WorksheetRoot?.Save();
+                    if (targetSheet.WorksheetMetadataRoot.Exists) targetSheet.SaveWorksheetMetadata();
 
                     if (sourceSheet.State == 1 || sourceSheet.State == 2) {
                         targetSheet.ApplyImportedVisibility(hidden: true, veryHidden: sourceSheet.State == 2);
@@ -136,8 +137,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         private static void AppendRun(OfficeXmlNode inline, string text, XlsbFont? font) {
             OfficeXmlNode run = inline.Append(inline.CreateElement(inline.NamespaceId, "r"));
             if (font != null) {
-                var properties = XlsbStylesheetProjector.CreateRunProperties(font);
-                run.Append(ExcelGridMarkup.Parse(properties.OuterXml));
+                OfficeXmlNode properties = ExcelStylesheet.Parse(Array.Empty<byte>()).Root.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "rPr");
+                XlsbStylesheetMarkup.WriteFont(properties, font, run: true);
+                run.Append(ExcelGridMarkup.Parse(Encoding.UTF8.GetString(properties.OuterXml())));
             }
             ExcelGridMarkup.AppendInlineText(run, text);
         }

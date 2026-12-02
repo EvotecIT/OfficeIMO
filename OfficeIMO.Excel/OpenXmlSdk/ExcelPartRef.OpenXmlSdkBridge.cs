@@ -734,7 +734,7 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>The maximum digit width of a worksheet part's default font.</summary>
         internal static double GetMaximumDigitWidth(ExcelPartRef worksheet) =>
-            Utilities.ExcelColumnGeometry.GetMaximumDigitWidth(worksheet._part as WorksheetPart);
+            Utilities.ExcelColumnGeometry.GetMaximumDigitWidth(worksheet);
 
         /// <summary>The largest <c>xdr:cNvPr</c> id in a worksheet drawing, read through the SDK's typed elements.</summary>
         internal uint MaxSdkDrawingId() {
