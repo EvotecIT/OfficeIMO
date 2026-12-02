@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
 
@@ -18,8 +19,9 @@ namespace OfficeIMO.Word {
         /// <summary>The chart part the drawing references, or null when it has none or the reference is broken.</summary>
         internal ChartPart? ChartPart {
             get {
-                if (_drawing.SdkElement is not OpenXmlElement drawing) return null;
-                string? id = ChartReferenceId(_drawing);
+                BindSdkDrawing();
+                if (DrawingNode.SdkElement is not OpenXmlElement drawing) return null;
+                string? id = ChartReferenceId(DrawingNode);
                 if (string.IsNullOrWhiteSpace(id)) return null;
                 try {
                     return WordPartOwnership.Resolve(_document, drawing).GetPartById(id!) as ChartPart;
@@ -34,27 +36,82 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>The chart's drawing as the converters still take it.</summary>
-        internal WordDrawing? Drawing => _drawing.SdkElement as WordDrawing;
+        internal WordDrawing? Drawing {
+            get {
+                BindSdkDrawing();
+                return DrawingNode.SdkElement as WordDrawing;
+            }
+        }
+
+        /// <summary>
+        /// Moves a chart read from OfficeIMO's own package onto the SDK package, for the authoring steps that still write
+        /// parts through it. Positions in the owned tree map one to one onto the SDK tree built from it.
+        /// </summary>
+        private void BindSdkDrawing() {
+            if (_drawingNode.Tree is not { } tree) return;
+            int node = _drawingNode.Node;
+            _document.OpenSdkPackage(null);
+            if (_document.FindSdkWordNodeMap(tree) is not { } elements || node < 0 || node >= elements.Length
+                || elements[node] is not OpenXmlElement drawing) {
+                throw new InvalidOperationException("The chart is no longer part of the document.");
+            }
+            _drawingNode = OfficeXmlNode.FromSdk(drawing);
+            OfficeXmlNode space = ChartSpaceNode;
+            _chartNode = space.IsNone ? default : space.Child(NsC, "chart");
+        }
 
         /// <summary>The chart part as the shared chart reader and writer take it, or null.</summary>
-        private IOfficeChartPart? SharedChartPart => ChartPart is { } part ? new OfficeSdkChartPart(part) : null;
+        private IOfficeChartPart? SharedChartPart => DrawingNode.Tree != null
+            ? OwnedChartPart
+            : ChartPart is { } part ? new OfficeSdkChartPart(part) : null;
+
+        /// <summary>The chart's <c>w:drawing</c>.</summary>
+        internal OfficeXmlNode DrawingElement => DrawingNode;
+
+        /// <summary>The chart part's <c>c:chartSpace</c>, or none, as the converters read it.</summary>
+        internal OfficeXmlNode ChartSpaceRoot => ChartSpaceNode;
+
+        /// <summary>The chart part's name, or null when the chart has no part.</summary>
+        internal string? ChartPartName => DrawingNode.Tree != null ? OwnedChartPart?.PartName : ChartPart?.Uri?.ToString();
+
+        /// <summary>The chart part in OfficeIMO's own package, while the owned layer holds the document.</summary>
+        private WordOwnedChartPart? OwnedChartPart => WordOwnedChartPart.Resolve(_document, DrawingNode, ChartReferenceId(DrawingNode));
 
         /// <summary>The chart part's <c>c:chartSpace</c>, or none.</summary>
-        private OfficeXmlNode ChartSpaceNode => OfficeXmlNode.FromSdk(ChartPart?.ChartSpace);
+        private OfficeXmlNode ChartSpaceNode => DrawingNode.Tree != null
+            ? OwnedChartPart?.ChartSpace ?? default
+            : OfficeXmlNode.FromSdk(ChartPart?.ChartSpace);
 
         /// <summary>Writes the chart space to its part now, as edits through the SDK's loaded tree are otherwise held.</summary>
-        private void SaveChartSpace() => ChartPart?.ChartSpace?.Save();
+        private void SaveChartSpace() {
+            if (DrawingNode.Tree != null) OwnedChartPart?.MarkEdited();
+            else ChartPart?.ChartSpace?.Save();
+        }
 
         /// <summary>The document theme's color scheme, which scheme colors in the chart resolve through, or none.</summary>
-        private OfficeXmlNode ThemeColorScheme =>
-            OfficeXmlNode.FromSdk(_document.MainDocumentPartRoot.ThemePart?.Theme?.ThemeElements?.ColorScheme);
+        private OfficeXmlNode ThemeColorScheme => DrawingNode.Tree != null
+            ? OwnedChartPart?.ThemeColorScheme ?? default
+            : OfficeXmlNode.FromSdk(_document.MainDocumentPartRoot.ThemePart?.Theme?.ThemeElements?.ColorScheme);
 
         /// <summary>The document theme's font scheme, or none.</summary>
-        private OfficeXmlNode ThemeFontScheme =>
-            OfficeXmlNode.FromSdk(_document.MainDocumentPartRoot.ThemePart?.Theme?.ThemeElements?.FontScheme);
+        private OfficeXmlNode ThemeFontScheme => DrawingNode.Tree != null
+            ? OwnedChartPart?.HostFontScheme ?? default
+            : OfficeXmlNode.FromSdk(_document.MainDocumentPartRoot.ThemePart?.Theme?.ThemeElements?.FontScheme);
 
         /// <summary>Whether the document settings map theme color slots to other slots.</summary>
         private bool DocumentRemapsThemeColors() {
+            if (DrawingNode.Tree != null) {
+                OfficeXmlNode map = WordPackageView.For(_document).Main?.FirstPart(WordPackageView.SettingsRelationshipType)?
+                    .RootNamed(WordXml.W, "settings").Child(WordXml.W, "clrSchemeMapping") ?? default;
+                if (map.IsNone) return false;
+                foreach ((string slot, string expected) in new[] {
+                             ("bg1", "light1"), ("t1", "dark1"), ("bg2", "light2"), ("t2", "dark2"), ("accent1", "accent1"),
+                             ("accent2", "accent2"), ("accent3", "accent3"), ("accent4", "accent4"), ("accent5", "accent5"),
+                             ("accent6", "accent6"), ("hyperlink", "hyperlink"), ("followedHyperlink", "followedHyperlink") }) {
+                    if (map.Attribute(WordXml.W, slot) != expected) return true;
+                }
+                return false;
+            }
             var mapping = _document.MainDocumentPartRoot.DocumentSettingsPart?.Settings?
                 .GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.ColorSchemeMapping>();
             return mapping != null && (
@@ -74,10 +131,10 @@ namespace OfficeIMO.Word {
 
         /// <summary>Reads the drawing's package geometry.</summary>
         private bool TryReadDrawingLayout(out WordDrawingLayoutInfo snapshot) =>
-            WordDrawingLayoutReader.TryRead(_drawing, out snapshot);
+            WordDrawingLayoutReader.TryRead(DrawingNode, out snapshot);
 
         /// <summary>Sets the drawing's extent.</summary>
-        private void SetDrawingExtent(long widthEmus, long? heightEmus) => WordDrawingLayoutReader.SetExtent(_drawing, widthEmus, heightEmus);
+        private void SetDrawingExtent(long widthEmus, long? heightEmus) => WordDrawingLayoutReader.SetExtent(DrawingNode, widthEmus, heightEmus);
 
         /// <summary>The paragraph's own element, for building and inserting runs.</summary>
         private static OfficeXmlNode ParagraphNode(WordParagraph paragraph) => OfficeXmlNode.FromSdk(paragraph._paragraph);

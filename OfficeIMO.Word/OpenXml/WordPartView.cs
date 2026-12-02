@@ -83,6 +83,7 @@ internal sealed partial class WordPackageView {
 
     /// <summary>Looks up the owning story by its root element, without changing how the package is held.</summary>
     internal static WordPartView? PartContaining(WordDocument document, OfficeXmlNode paragraph) {
+        if (DetachedOwnerOf(paragraph) is { } detachedOwner) return detachedOwner;
         WordPackageView package = For(document);
         WordPartView? main = package.Main;
         if (main == null) return null;
@@ -99,6 +100,63 @@ internal sealed partial class WordPackageView {
             _ => null
         } : null;
         return relationshipType == null ? main : main.Parts(relationshipType).FirstOrDefault(part => part.Root == root);
+    }
+
+    /// <summary>
+    /// The owned package that parsed <paramref name="element"/>'s part, and that part's view; null for an SDK element or a
+    /// detached tree. The view reads relationships and related parts without the document that holds the package.
+    /// </summary>
+    internal static WordPartView? OwnedPartContaining(OfficeXmlNode element) {
+        if (DetachedOwnerOf(element) is { } detachedOwner) return detachedOwner;
+        if (element.Tree is not { Package: { } package } tree) return null;
+        string? partName = package.FindPartName(tree);
+        return partName == null ? null : new WordPackageView(package).OwnedPart(partName);
+    }
+
+    private static readonly System.Threading.AsyncLocal<DetachedOwner?> ActiveDetachedOwner = new();
+
+    private sealed class DetachedOwner {
+        internal DetachedOwner(OfficeXmlNode root, WordPartView part, DetachedOwner? previous) {
+            Root = root;
+            Part = part;
+            Previous = previous;
+        }
+        internal OfficeXmlNode Root { get; }
+        internal WordPartView Part { get; }
+        internal DetachedOwner? Previous { get; }
+    }
+
+    private sealed class DetachedOwnerScope : IDisposable {
+        private readonly DetachedOwner? _previous;
+        internal DetachedOwnerScope(DetachedOwner? previous) => _previous = previous;
+        public void Dispose() => ActiveDetachedOwner.Value = _previous;
+    }
+
+    /// <summary>
+    /// Lets a detached copy of owned story content, such as a projected frame, resolve its relationships against the
+    /// part the content was copied from.
+    /// </summary>
+    internal static IDisposable UseDetachedOwner(OfficeXmlNode root, WordPartView part) {
+        DetachedOwner? previous = ActiveDetachedOwner.Value;
+        ActiveDetachedOwner.Value = new DetachedOwner(root, part, previous);
+        return new DetachedOwnerScope(previous);
+    }
+
+    private static WordPartView? DetachedOwnerOf(OfficeXmlNode element) {
+        DetachedOwner? owner = ActiveDetachedOwner.Value;
+        if (owner == null || element.Tree == null) return null;
+        for (; owner != null; owner = owner.Previous) {
+            if (!ReferenceEquals(owner.Root.Tree, element.Tree)) continue;
+            for (OfficeXmlNode current = element; current.Exists; current = current.Parent) {
+                if (current == owner.Root) return owner.Part;
+            }
+        }
+        return null;
+    }
+
+    private WordPackageView(OfficeOpcEditablePackage package) {
+        _owned = package;
+        _ownedMainName = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
     }
 
     /// <summary>An SDK package read on its own, for engine code that holds only the SDK package.</summary>

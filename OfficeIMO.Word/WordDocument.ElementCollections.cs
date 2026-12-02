@@ -246,8 +246,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordChart> Charts {
             get {
-                Body? body = _document?.Body;
-                return body == null ? new List<WordChart>() : CollectCharts(body.ChildElements);
+                OfficeXmlNode body = WordFieldInventory.BodyNode(this);
+                return body.IsNone ? new List<WordChart>() : CollectCharts(body.Elements());
             }
         }
 

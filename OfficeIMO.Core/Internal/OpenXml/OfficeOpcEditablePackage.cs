@@ -135,6 +135,15 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         }
     }
 
+    /// <summary>The name of the part whose tree is <paramref name="tree"/>, or null when no part of this package holds it now.</summary>
+    internal string? FindPartName(OfficeXmlTree tree) {
+        if (!ReferenceEquals(tree.Package, this)) return null;
+        foreach (Part part in _parts) {
+            if (!part.Deleted && ReferenceEquals(part.Tree, tree)) return part.Name;
+        }
+        return null;
+    }
+
     /// <summary>The XML tree of a part, parsed on first use.</summary>
     /// <exception cref="InvalidDataException">The package has no such part.</exception>
     /// <summary>The part's tree when it has already been parsed or created, without parsing it; otherwise null.</summary>
@@ -218,6 +227,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         try {
             _processXmlPart?.Invoke(part.Name, tree);
             part.ProcessedXmlVersion = tree.Version;
+            tree.Package = this;
             return tree;
         } catch {
             tree.ReleasePooledStorage();
@@ -229,6 +239,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal OfficeXmlTree CreateXmlPart(string partName, string contentType, int namespaceId, string rootName, int capacity = 32) {
         OfficeXmlTree tree = OfficeXmlTree.Create(Namespaces, namespaceId, rootName, capacity);
         AddPart(partName, contentType).Tree = tree;
+        tree.Package = this;
         return tree;
     }
 

@@ -7,7 +7,7 @@ namespace OfficeIMO.Word {
         /// <summary>The pie, 3-D pie or doughnut group of the chart, or none.</summary>
         private OfficeXmlNode PieFamily {
             get {
-                OfficeXmlNode plot = PlotAreaOf(_chart);
+                OfficeXmlNode plot = PlotAreaOf(ChartNode);
                 if (plot.IsNone) return default;
                 OfficeXmlNode family = plot.Child(NsC, "pieChart");
                 if (family.IsNone) family = plot.Child(NsC, "pie3DChart");
@@ -268,11 +268,11 @@ namespace OfficeIMO.Word {
 
         private void EnsureChartExistsPie() {
             // minimum required to create chart
-            if (_chart.IsNone) CreateNewChart(CreatePieChart);
+            if (ChartNode.IsNone) CreateNewChart(CreatePieChart);
         }
 
         private void EnsureChartExistsBar() {
-            if (_chart.IsNone) {
+            if (ChartNode.IsNone) {
                 CreateNewChart(GenerateChartBar);
             } else {
                 AttachCategoryGroup("barChart", (plot, catAxisId, valAxisId) => CreateBarChart(plot, catAxisId, valAxisId), GenerateChartBar);
@@ -280,7 +280,7 @@ namespace OfficeIMO.Word {
         }
 
         private void EnsureChartExistsArea() {
-            if (_chart.IsNone) {
+            if (ChartNode.IsNone) {
                 CreateNewChart(GenerateAreaChart);
             } else {
                 AttachCategoryGroup("areaChart", CreateAreaChart, GenerateAreaChart);
@@ -292,8 +292,8 @@ namespace OfficeIMO.Word {
         /// chart's existing bar, line or area group, so loaded charts accept the same combinations as new ones.
         /// </summary>
         private void AttachCategoryGroup(string groupName, Func<OfficeXmlNode, uint, uint, OfficeXmlNode> create, Action<OfficeXmlNode> generate) {
-            OfficeXmlNode plot = PlotAreaOf(_chart);
-            if (plot.IsNone) plot = OfficeChartXml.SetOrdered(_chart, NewC(_chart, "plotArea"), CChartView.Order);
+            OfficeXmlNode plot = PlotAreaOf(ChartNode);
+            if (plot.IsNone) plot = OfficeChartXml.SetOrdered(ChartNode, NewC(ChartNode, "plotArea"), CChartView.Order);
             if (!SelectedChild(plot, NsC, groupName).IsNone) return;
             OfficeXmlNode shared = SelectedChild(plot, NsC, "barChart");
             if (shared.IsNone) shared = SelectedChild(plot, NsC, "lineChart");
@@ -305,12 +305,12 @@ namespace OfficeIMO.Word {
                 return;
             }
             RejectOtherChartGroup(groupName, groupName.Replace("Chart", string.Empty).ToLowerInvariant());
-            generate(_chart);
+            generate(ChartNode);
         }
 
         /// <summary>Rejects a series kind that cannot share the plot area with the chart's existing group.</summary>
         private void RejectOtherChartGroup(string groupName, string kind) {
-            OfficeXmlNode plot = PlotAreaOf(_chart);
+            OfficeXmlNode plot = PlotAreaOf(ChartNode);
             if (plot.IsNone || !SelectedChild(plot, NsC, groupName).IsNone) return;
             OfficeXmlNode existing = ChartGroups(plot).FirstOrDefault();
             if (existing.IsNone) return;
@@ -319,7 +319,7 @@ namespace OfficeIMO.Word {
         }
 
         private void EnsureChartExistsLine() {
-            if (_chart.IsNone) {
+            if (ChartNode.IsNone) {
                 CreateNewChart(GenerateLineChart);
             } else {
                 AttachCategoryGroup("lineChart", CreateLineChart, GenerateLineChart);
@@ -631,32 +631,32 @@ namespace OfficeIMO.Word {
         }
 
         private void EnsureChartExistsScatter() {
-            if (_chart.IsNone) CreateNewChart(GenerateScatterChart);
+            if (ChartNode.IsNone) CreateNewChart(GenerateScatterChart);
             else RejectOtherChartGroup("scatterChart", "scatter");
         }
 
         private void EnsureChartExistsRadar() {
-            if (_chart.IsNone) CreateNewChart(GenerateRadarChart);
+            if (ChartNode.IsNone) CreateNewChart(GenerateRadarChart);
             else RejectOtherChartGroup("radarChart", "radar");
         }
 
         private void EnsureChartExistsArea3D() {
-            if (_chart.IsNone) CreateNewChart(GenerateArea3DChart);
+            if (ChartNode.IsNone) CreateNewChart(GenerateArea3DChart);
             else RejectOtherChartGroup("area3DChart", "3-D area");
         }
 
         private void EnsureChartExistsBar3D() {
-            if (_chart.IsNone) CreateNewChart(GenerateBar3DChart);
+            if (ChartNode.IsNone) CreateNewChart(GenerateBar3DChart);
             else RejectOtherChartGroup("bar3DChart", "3-D bar");
         }
 
         private void EnsureChartExistsPie3D() {
-            if (_chart.IsNone) CreateNewChart(GeneratePie3DChart, axisTitles: false);
+            if (ChartNode.IsNone) CreateNewChart(GeneratePie3DChart, axisTitles: false);
             else RejectOtherChartGroup("pie3DChart", "3-D pie");
         }
 
         private void EnsureChartExistsLine3D() {
-            if (_chart.IsNone) CreateNewChart(GenerateLine3DChart, axisTitles: false);
+            if (ChartNode.IsNone) CreateNewChart(GenerateLine3DChart, axisTitles: false);
             else RejectOtherChartGroup("line3DChart", "3-D line");
         }
     }

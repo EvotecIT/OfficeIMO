@@ -223,7 +223,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordChart> Charts {
             get {
-                return _document.CollectCharts(GetSectionBodyChildren());
+                return _document.CollectCharts(GetSectionBodyChildNodes());
             }
         }
 
