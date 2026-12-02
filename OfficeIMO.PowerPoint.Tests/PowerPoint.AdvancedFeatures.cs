@@ -87,13 +87,13 @@ namespace OfficeIMO.Tests {
                     slide.Transition = PowerPointSlideTransition.Morph;
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     PowerPointSlide slide = presentation.Slides.Single();
                     Assert.Equal(PowerPointSlideTransition.Morph, slide.Transition);
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -232,7 +232,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(PowerPointSlideTransition.Morph,
                     stopSlide.Transition);
                 Assert.True(stopSlide.TransitionStopsSound);
-                Assert.Empty(reopened.ValidateDocument());
+                Assert.Empty(reopened.ValidateWithSchema());
 
                 using PresentationDocument document =
                     PresentationDocument.Open(filePath, false);
@@ -291,7 +291,7 @@ namespace OfficeIMO.Tests {
                     }
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
@@ -304,7 +304,7 @@ namespace OfficeIMO.Tests {
 
                     Assert.Empty(presentation.InspectFeatures()
                         .FindFeatures("Unsupported transition markup"));
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
             } finally {
                 if (File.Exists(filePath)) {
@@ -327,7 +327,7 @@ namespace OfficeIMO.Tests {
                     slide.TransitionAdvanceAfterSeconds = 4.25;
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
@@ -337,7 +337,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(0.6, slide.TransitionDurationSeconds);
                     Assert.False(slide.TransitionAdvanceOnClick);
                     Assert.Equal(4.25, slide.TransitionAdvanceAfterSeconds);
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -371,7 +371,7 @@ namespace OfficeIMO.Tests {
                     slide.Transition = PowerPointSlideTransition.PushLeft;
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
@@ -413,7 +413,7 @@ namespace OfficeIMO.Tests {
                     cleared.Notes.Text = "Cleared transition notes";
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
@@ -422,7 +422,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("Updated notes", presentation.Slides[0].Notes.Text);
                     Assert.Equal(PowerPointSlideTransition.None, presentation.Slides[1].Transition);
                     Assert.Equal("Cleared transition notes", presentation.Slides[1].Notes.Text);
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -455,13 +455,13 @@ namespace OfficeIMO.Tests {
                     }
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     PowerPointSlide slide = presentation.Slides.Single();
                     Assert.Equal(3, slide.Charts.Count());
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument presentationDocument = PresentationDocument.Open(filePath, false)) {
@@ -570,13 +570,13 @@ namespace OfficeIMO.Tests {
                     slide.BackgroundColor = OfficeColor.Parse("112233");
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     PowerPointSlide slide = presentation.Slides.Single();
                     Assert.Equal(OfficeColor.Parse("112233"), slide.BackgroundColor);
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -605,7 +605,7 @@ namespace OfficeIMO.Tests {
                     slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"));
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -641,7 +641,7 @@ namespace OfficeIMO.Tests {
                     slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45d);
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -674,7 +674,7 @@ namespace OfficeIMO.Tests {
                     slide.BackgroundColor = null;
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -706,7 +706,7 @@ namespace OfficeIMO.Tests {
                     slide.SetBackgroundImage(replacementImage);
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -735,7 +735,7 @@ namespace OfficeIMO.Tests {
                     slide.ClearBackgroundImage();
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {

@@ -43,7 +43,7 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
             if (mouseOver) restored.ClearMouseOverSound(); else restored.ClearClickSound();
         }
         Assert.Equal(0, PowerPointPackageFixture.DataPartCount(reopened));
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
 
         void SetSound(PowerPointShape shape, byte[] bytes) {
             using var stream = new MemoryStream(bytes, writable: false);
@@ -90,7 +90,7 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
             Assert.Empty(owner.DataPartReferenceRelationships.OfType<AudioReferenceRelationship>());
         });
         Assert.Equal(0, PowerPointPackageFixture.DataPartCount(presentation));
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 
     private static PowerPointShape CreateSoundConsumer(PowerPointDocument presentation, bool master, bool table) {

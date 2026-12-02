@@ -285,6 +285,9 @@ internal sealed partial class OfficeXmlTree {
     /// <summary>The id of the exact namespace URI the element was written with; see <see cref="OfficeXmlNamespaces.TransitionalUriId"/>.</summary>
     internal int UriIdOf(int node) => Namespaces.GetName(_nodes[node].Name).UriId;
 
+    /// <summary>The prefix an element was written with, or null for the default namespace.</summary>
+    internal string? PrefixOf(int node) => Namespaces.GetName(_nodes[node].Name).Prefix;
+
     internal bool IsElement(int node, int namespaceId, string localName) {
         ref Node record = ref _nodes[node];
         if (record.Kind != OfficeXmlTreeNodeKind.Element) return false;

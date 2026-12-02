@@ -31,7 +31,7 @@ public class PowerPointSharedChartSeriesQualificationTests {
         Assert.Equal(new[] { "Second", "First" }, after.Data.Series.Select(series => series.Name));
         Assert.Equal(OfficeColor.FromRgb(0, 0, 255), after.Data.Series[0].PointStyles![0]!.FillColor);
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), after.Data.Series[1].PointStyles![0]!.FillColor);
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 
     [Fact]

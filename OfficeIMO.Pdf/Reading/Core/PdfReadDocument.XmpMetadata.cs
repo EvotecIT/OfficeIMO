@@ -149,15 +149,40 @@ internal sealed partial class PdfReadDocument {
             }
             return builder;
         }
-        foreach (XElement element in document.Descendants(description)) {
-            foreach (XElement property in element.Elements()) AppendCanonicalXmpElement(ValueOf(property.Name.ToString()), property);
+        XName about = XName.Get("about", RdfNamespaceUri);
+        foreach (XElement element in FindTopLevelDescriptions(document, description)) {
+            // The subject a property describes is part of its value: moving it to another resource changes it.
+            string? subject = (string?)element.Attribute(about);
+            StringBuilder PropertyValue(string name) {
+                StringBuilder builder = ValueOf(name);
+                if (subject is null) builder.Append('N');
+                else AppendCanonicalXmpToken(builder.Append('S'), subject);
+                return builder;
+            }
+            foreach (XElement property in element.Elements()) AppendCanonicalXmpElement(PropertyValue(property.Name.ToString()), property);
             foreach (XAttribute attribute in element.Attributes()) {
                 if (attribute.IsNamespaceDeclaration || attribute.Name.NamespaceName.Length == 0 ||
                     attribute.Name.NamespaceName == RdfNamespaceUri) continue;
-                AppendCanonicalXmpToken(ValueOf(attribute.Name.ToString()).Append('A'), attribute.Value);
+                AppendCanonicalXmpToken(PropertyValue(attribute.Name.ToString()).Append('A'), attribute.Value);
             }
         }
         return properties.ToDictionary(static pair => pair.Key, static pair => pair.Value.ToString(), StringComparer.Ordinal);
+    }
+
+    // A description nested inside a property value is already part of that property's canonical value. Reading
+    // it again would repeat its subtree once per level of nesting, so only outermost descriptions are walked.
+    private static IEnumerable<XElement> FindTopLevelDescriptions(XDocument document, XName description) {
+        if (document.Root is not XElement root) yield break;
+        var pending = new Stack<XElement>();
+        pending.Push(root);
+        while (pending.Count > 0) {
+            XElement element = pending.Pop();
+            if (element.Name == description) {
+                yield return element;
+                continue;
+            }
+            foreach (XElement child in element.Elements().Reverse()) pending.Push(child);
+        }
     }
 
     // Walks with an explicit stack: nesting is bounded only by the packet size limit, so recursion could overflow.

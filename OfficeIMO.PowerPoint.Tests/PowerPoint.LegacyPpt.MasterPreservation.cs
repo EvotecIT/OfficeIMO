@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expectedLeft, reopenedShape.Left.ToEmus());
             Assert.Equal("0F1E2D", ReadMasterBackground(reopenedMaster)
                 .BackgroundProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -195,7 +195,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(A.TextAlignmentTypeValues.Center,
                 reopenedShape.TextBody.Elements<A.Paragraph>().Single()
                     .ParagraphProperties!.Alignment!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
 
             reopenedText.PlaceholderIndex = null;
             reopenedText.PlaceholderSize = null;
@@ -223,7 +223,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(ReadMasterShapesThroughView(
                     MainMaster(removedProjection), out _)));
             Assert.False(removedText.IsPlaceholder);
-            Assert.Empty(removedProjection.ValidateDocument());
+            Assert.Empty(removedProjection.ValidateWithSchema());
         }
 
         [Fact]
@@ -299,7 +299,7 @@ namespace OfficeIMO.Tests {
                     .NotesMasterPart!.ThemePart!.Theme!.ThemeElements!
                     .ColorScheme!.GetFirstChild<A.Accent6Color>()!
                     .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -356,7 +356,7 @@ namespace OfficeIMO.Tests {
                 .Child(OfficeXmlNamespaces.DrawingML, "srgbClr").Attribute("val"));
             Assert.Equal("ABCDEF", ReadMasterBackground(reopenedPart).BackgroundProperties!
                 .GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -379,7 +379,7 @@ namespace OfficeIMO.Tests {
             PowerPointPartRef titlePart = FindLayout(imported, titleName);
             Assert.Equal("0", titlePart.Root.Attribute("showMasterSp"));
             Assert.Null(titlePart.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld").Attribute("showMasterSp"));
-            Assert.Empty(imported.ValidateDocument());
+            Assert.Empty(imported.ValidateWithSchema());
             titlePart.Root.SetAttribute("showMasterSp", "1");
             titlePart.MarkEdited();
             PowerPointShape shape = Assert.Single(ReadMasterShapesThroughView(titlePart, out string? shapeReason));
@@ -444,7 +444,7 @@ namespace OfficeIMO.Tests {
                     .Background));
             Assert.Equal(imageBytes,
                 reopenedTitleSlide.GetBackground().ImageBytes);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -503,7 +503,7 @@ namespace OfficeIMO.Tests {
                     .GetFirstChild<A.BlipFill>()));
             Assert.Equal(imageBytes,
                 reopenedTitleSlide.GetBackground().ImageBytes);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         private static byte[] CreateBinaryWithEditableMasterText() {

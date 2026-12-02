@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotEmpty(notesPart.NotesMaster.CommonSlideData.ShapeTree!
                     .Descendants<P.PlaceholderShape>());
             }
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
 
             LegacyPptImportReport report = legacy.CreateImportReport();
             Assert.Equal(legacy.NotesMaster == null ? 0 : 1, report.SpecialMasterCount);
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
                 reopened.GetThemeColor(PowerPointThemeColor.Dark1));
             Assert.Equal("414243",
                 reopened.GetThemeColor(PowerPointThemeColor.Accent4));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -212,7 +212,7 @@ namespace OfficeIMO.Tests {
                 reopened.GetThemeColor(PowerPointThemeColor.Accent1, 0));
             Assert.Equal("A0B0C0",
                 reopened.GetThemeColor(PowerPointThemeColor.Accent1, 1));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -264,7 +264,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.Inspect(reopened, savedPackage =>
                 Assert.NotNull(savedPackage.PresentationPart!
                     .HandoutMasterPart));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -364,7 +364,7 @@ namespace OfficeIMO.Tests {
             PowerPointShape inheritedDecoration = Assert.Single(reopened.Slides[0]
                 .GetInheritedShapesForExport());
             Assert.Equal("Master decoration", inheritedDecoration.Name);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -451,7 +451,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(projectedMaster.SlideMaster!
                 .Descendants<A.RunProperties>(), properties =>
                 properties.Language?.Value == "pl-PL");
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]
@@ -603,7 +603,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(A.SchemeColorValues.Accent1, projectedSecond
                 .GetFirstChild<A.DefaultRunProperties>()!
                 .GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -679,7 +679,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(45D, gradientBackground.GradientAngleDegrees);
             Assert.NotNull(PowerPointPackageFixture.ReadSlideMarkup(reopened.Slides[2]).CommonSlideData!
                 .Background!.BackgroundProperties!.GetFirstChild<A.NoFill>());
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -705,7 +705,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened = PowerPointDocument.Load(stream);
             Assert.Equal("0A0B0C", reopened.Slides[0].GetBackground().Color);
             Assert.Equal("8899AA", reopened.Slides[1].GetBackground().Color);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -752,7 +752,7 @@ namespace OfficeIMO.Tests {
                     background.Kind);
                 Assert.Equal(imageBytes, background.ImageBytes);
             });
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -772,7 +772,7 @@ namespace OfficeIMO.Tests {
             A.SolidFill solid = Assert.IsType<A.SolidFill>(ReadMasterBackground(NotesMaster(reopened))
                 .BackgroundProperties!.GetFirstChild<A.SolidFill>());
             Assert.Equal("445566", solid.RgbColorModelHex!.Val!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         private static void SetFixtureMasterTextStyles(PowerPointPartRef master, P.TextStyles styles) {
@@ -866,7 +866,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument projected = PowerPointDocument.Load(FixturePath);
             P.Background projectedBackground = ReadMasterBackground(MainMaster(projected));
             Assert.NotNull(projectedBackground.BackgroundProperties);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]

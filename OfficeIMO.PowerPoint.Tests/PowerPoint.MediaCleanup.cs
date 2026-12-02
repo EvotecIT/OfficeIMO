@@ -336,7 +336,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(withoutColumn.PresentationPart!.SlideParts.Single().DataPartReferenceRelationships);
             Assert.Equal(1, table.RowCount);
             Assert.Equal(1, table.ColumnCount);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         private static byte[] CreateWave() => new byte[] {

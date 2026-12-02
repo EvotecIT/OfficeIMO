@@ -5,6 +5,8 @@ import { XmlWriter, escapeXml } from "@evotecit/officeimo/xml";
 import { OpcPackage, relationshipTypes, partUri, ContentTypes } from "@evotecit/officeimo/opc";
 import { Workbook, Worksheet, Cell, FormulaCell, StyleRegistry, NumberFormats, saveBlob } from "@evotecit/officeimo/xlsx";
 import { writeCsv, writeCsvTo } from "@evotecit/officeimo/csv";
+import { openXlsx, readCsv } from "@evotecit/officeimo/tabular-import";
+import type { CsvReadOptions, XlsxReadRow, XlsxReadWorkbook } from "@evotecit/officeimo/tabular-import";
 import { writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont, preflightPdfText } from "@evotecit/officeimo/pdf";
 import type { PdfTextPreflightOptions, PdfTextPreflightResult, PdfTextIssueCode, PdfTaggedOptions } from "@evotecit/officeimo/pdf";
 import type { PdfTableBands } from "@evotecit/officeimo/pdf";
@@ -26,6 +28,15 @@ import { executeWorkerExport } from "@evotecit/officeimo/execution";
 import type { WorkerExportOptions } from "@evotecit/officeimo/execution";
 import type { PdfFontPreparationOptions } from "@evotecit/officeimo/pdf";
 import { createHarfBuzzTextShaper } from "@evotecit/officeimo/pdf/providers/harfbuzz";
+
+const csvReadOptions: CsvReadOptions = { delimiter: ";", limits: { maxRows: 10 } };
+const importedRows: AsyncIterable<readonly string[]> = readCsv(new TextEncoder().encode("Name;Count"), csvReadOptions);
+void importedRows;
+async function selectedWorksheet(file: Blob): Promise<AsyncIterable<XlsxReadRow>> {
+  const book: XlsxReadWorkbook = await openXlsx(file, { limits: { maxRows: 100 } });
+  return book.rows(book.sheets[0]!.id);
+}
+void selectedWorksheet;
 import type { PdfHarfBuzzModule, PdfBidiEngine } from "@evotecit/officeimo/pdf/providers/harfbuzz";
 import type { PdfTextShaper, PdfShapeLineRequest, PdfShapedRun } from "@evotecit/officeimo";
 import { createGroupedReport as createRootGroupedReport, addGroupedXlsx as addRootGroupedXlsx, pdfGroupedTable as rootGroupedTable } from "@evotecit/officeimo";

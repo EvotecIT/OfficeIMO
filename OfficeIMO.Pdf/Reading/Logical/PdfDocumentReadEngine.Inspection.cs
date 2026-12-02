@@ -2,14 +2,14 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfDocumentReadEngine {
     internal static PdfInspectionReadResult ReadForInspection(PdfReadDocument document, PdfDocumentInfo sourceInfo,
-        PdfLoadOptions options, bool recoverDecodableText, CancellationToken cancellationToken) {
+        PdfLoadOptions options, bool recoverDecodableText, bool collectImagePlacements, CancellationToken cancellationToken) {
         int[] selected = options.PageSelection?.ToPageNumbers(document.Pages.Count, nameof(options.PageSelection))
             ?? Enumerable.Range(1, document.Pages.Count).ToArray();
         PdfUnderstandingPipelineOptions pipelineOptions = PdfUnderstandingPipelineOptions.Resolve(options.Pipeline);
         if (selected.Length > pipelineOptions.MaxPages) {
             throw PdfReadLimitException.Create(PdfReadLimitKind.Pages, pipelineOptions.MaxPages, selected.Length);
         }
-        var pipeline = new PdfUnderstandingPipeline(options.LayoutOptions, pipelineOptions, options.IncludeImages);
+        var pipeline = new PdfUnderstandingPipeline(options.LayoutOptions, pipelineOptions, options.IncludeImages, collectImagePlacements);
         var numbers = new List<int>();
         var analyses = new List<PdfUnderstandingPageResult>();
         var failures = new Dictionary<int, PdfPageReadOutcome>();

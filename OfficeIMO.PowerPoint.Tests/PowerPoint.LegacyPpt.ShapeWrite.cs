@@ -114,7 +114,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(projected.Slides[0].Shapes
                 .OfType<PowerPointAutoShape>(), shape =>
                     shape.ShapeType == OfficePresetShapeType.Chevron);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes,
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -192,7 +192,7 @@ namespace OfficeIMO.Tests {
                     .OfType<PowerPointConnectionShape>());
             Assert.Equal(OfficePresetShapeType.BentConnector3,
                 projectedConnector.ShapeType);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes,
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -338,7 +338,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(projectedChildren,
                 child => child is PowerPointTextBox text
                     && text.Text == "Grouped label");
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes,
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -495,7 +495,7 @@ namespace OfficeIMO.Tests {
             Assert.False(Assert.Single(projected.Slides[0]
                 .GetGroupChildren(projectedGroup), child =>
                     child.Name == "Visible child").Hidden);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes,
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }

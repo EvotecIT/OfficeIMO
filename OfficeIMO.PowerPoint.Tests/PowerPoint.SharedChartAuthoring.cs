@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
                         }
                     }
 
-                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateWithSchema();
                     Assert.True(errors.Count == 0, string.Join(Environment.NewLine,
                         errors.Select(error => error.Description)));
                     presentation.Save();
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(OfficeChartAxisGroup.Primary, snapshot.Data.Series[0].AxisGroup);
                     Assert.Equal(OfficeChartAxisGroup.Secondary, snapshot.Data.Series[1].AxisGroup);
                     Assert.Contains("Revenue", chart.CreateDataSummary());
-                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateWithSchema();
                     Assert.True(errors.Count == 0, string.Join(Environment.NewLine,
                         errors.Select(error => error.Description)));
                     presentation.Save();
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
             Assert.True(snapshot.Data.Series[0].ShowInLegend);
             Assert.False(snapshot.Data.Series[1].ShowInLegend);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
             Assert.Equal(2, Assert.Single(plotArea.Elements<C.RadarChart>())
                 .Elements<C.RadarChartSeries>().Count());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
             Assert.Single(plotArea.Elements<C.BarChart>());
             Assert.Single(plotArea.Elements<C.LineChart>());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("$#,##0", valueAxis.GetFirstChild<C.NumberingFormat>()!.FormatCode!.Value);
             Assert.NotNull(valueAxis.GetFirstChild<C.MajorGridlines>());
             Assert.NotNull(valueAxis.GetFirstChild<C.MinorGridlines>());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -266,7 +266,7 @@ namespace OfficeIMO.Tests {
             C.Chart nativeChart = PowerPointPackageFixture.ReadChartSpace(Assert.Single(slide.Charts))
                 .GetFirstChild<C.Chart>()!;
             Assert.Null(nativeChart.GetFirstChild<C.Legend>());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -295,7 +295,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("0.0", firstSeries.GetFirstChild<C.DataLabels>()!
                 .GetFirstChild<C.NumberingFormat>()!.FormatCode!.Value);
             Assert.NotNull(firstSeries.GetFirstChild<C.Trendline>());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -325,7 +325,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(plotArea.Elements<C.CategoryAxis>()).AxisPosition!.Val!.Value);
             Assert.Equal(C.AxisPositionValues.Bottom,
                 Assert.Single(plotArea.Elements<C.ValueAxis>()).AxisPosition!.Val!.Value);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -366,7 +366,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(C.TimeUnitValues.Days, dateAxis.GetFirstChild<C.BaseTimeUnit>()!.Val!.Value);
             Assert.Equal(2D, dateAxis.GetFirstChild<C.MajorUnit>()!.Val!.Value);
             Assert.Equal(C.TimeUnitValues.Months, dateAxis.GetFirstChild<C.MajorTimeUnit>()!.Val!.Value);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -405,7 +405,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, snapshot.Data.Series.Count);
             Assert.Equal(new[] { 20D, 24D, 28D }, snapshot.Data.Series[0].Values);
             Assert.Equal(new[] { 21D, 25D, 29D }, snapshot.Data.Series[1].Values);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]

@@ -11,7 +11,7 @@ Format-specific parsing stays in the owning OfficeIMO package. Optional adapters
 
 ## Install
 
-Install the selective adapters used by the application. Each adapter brings the neutral Core contracts. Use `All`
+Install the adapters used by your application. Each adapter brings the neutral Core contracts. Use `All`
 only for a host that deliberately wants every adapter:
 
 ```powershell
@@ -37,17 +37,14 @@ over their owning OfficeIMO engines.
 
 ## Supported formats
 
-Each row is a separate `OfficeIMO.Reader.*` package. Its builder method follows the format name, for example `AddWordHandler()`, `AddPdfHandler()` or `AddNotebookHandler()`; the email package registers all of its handlers through `AddEmailHandlers()`. `AddAllOfficeIMOHandlers()` from `OfficeIMO.Reader.All` registers every row marked ✓ in one isolated builder:
+This table describes the NuGet 3.6.2 packages. `AddAllOfficeIMOHandlers()` registers the local preset in one isolated builder. The All column shows which handlers the default preset includes. Use a selective builder to register individual handlers such as `AddWordHandler()`, `AddPdfHandler()` or `AddEmailHandlers()`.
 
 ```csharp
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.All;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddAllOfficeIMOHandlers(new ReaderAllOptions {
-        IncludeLegacyWord = false,
-        IncludeLegacySpreadsheet = false
-    })
+    .AddAllOfficeIMOHandlers()
     .Build();
 ```
 
@@ -85,8 +82,9 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 | JSON | Reader.Json | json | ✓ |
 | XML | Reader.Xml | xml | ✓ |
 | TOML | Reader.Toml | toml | ✓ |
+| YAML | Reader.Yaml | yaml, yml | ✓ |
 | Images | Reader.Image | png, jpg, gif, tiff, webp, svg +7 more | ✓ |
-| Archives | Reader.Archives | zip, 7z, cab, tar, tgz, gz, tzst, zst, txz, xz, tlz, lz (msi on request); entries go to the other registered handlers, nested archives included | ✓ |
+| ZIP archives | Reader.Zip | zip. Entries go to the other registered handlers, including supported nested entries. | ✓ |
 | Plain text | Reader.Core | txt, log; plus a fallback for unknown payloads | ✓ |
 | Source code | Reader.Core | cs, ps1, py, js, ts, java, go, rs, c, cpp, sql, sh +62 more; extensionless scripts by their `#!` line | ✓ |
 | OCR enrichment | Reader.Ocr | Adds recognized text to other handlers' candidates | |
@@ -113,7 +111,7 @@ foreach (ReaderChunk chunk in reader.Enumerate("proposal.docx")) {
 }
 ```
 
-Use `ReadDocument(...)` when the host needs the complete normalized document:
+Use `ReadDocument(...)` when you need normalized content, source locations and diagnostics.
 
 ```csharp
 using OfficeIMO.Reader;
@@ -132,7 +130,9 @@ Console.WriteLine($"{document.Assets.Count} assets");
 string json = OfficeDocumentReadResultJson.Serialize(document, indented: true);
 ```
 
-The rich JSON envelope currently writes schema version 7 and still reads the stable version 5 and 6 contracts. The package embeds and ships each supported JSON Schema, rejects incomplete or incompatible envelopes, and preserves structured diagnostics rather than requiring consumers to parse warning text.
+NuGet 3.6.2 writes document result schema version 15 and reads versions 5 through 15. Use `OfficeDocumentReadResultSchema.CurrentVersion` to discover the version your installed library writes. `OfficeDocumentReadResultSchema.GetJsonSchema(document.SchemaVersion)` loads the matching schema for the result. The [repository Reader guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.reader.md) describes the source checkout's contract.
+
+Source locations depend on the input and what its adapter could recover. They can identify a page, slide, worksheet range, heading or ZIP member. Check diagnostics and truncation flags before using extracted content as complete source evidence.
 
 ## Isolated readers for services
 

@@ -136,9 +136,37 @@ public class PdfRewritePreservationTests {
         Assert.EndsWith("T1:x" + new string('e', depth + 1), rights, StringComparison.Ordinal);
     }
 
-    private static byte[] BuildXmpPdf(string title, string rights, params string[] creators) {
+    [Fact]
+    public void Assess_ReportsRetainedXmpPropertiesMovedToAnotherSubjectAlongsideAnAllowedTitleChange() {
+        byte[] source = BuildXmpPdf("Original title", "Copyright Evotec", new[] { "First" });
+        byte[] rewritten = BuildXmpPdf("New title", "Copyright Evotec", new[] { "First" }, about: "uuid:another-resource");
+
+        PdfRewritePreservationReport report = PdfRewritePreservation.Assess(source, rewritten,
+            new PdfRewritePreservationOptions().AllowMetadataChanges("Title"));
+
+        Assert.Contains(report.Issues, issue => issue.Feature == "XmpMetadata.Properties" &&
+            issue.Expected == "{http://purl.org/dc/elements/1.1/}rights");
+    }
+
+    [Fact]
+    public void NestedXmpDescriptionsAreCanonicalizedOnceWithTheirProperty() {
+        // Each nested description lies inside the value of the property around it, which already covers it.
+        const int depth = 1_000;
+        string packet = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
+            string.Concat(Enumerable.Repeat("<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:rights>", depth)) + "x" +
+            string.Concat(Enumerable.Repeat("</dc:rights></rdf:Description>", depth)) + "</rdf:RDF></x:xmpmeta>";
+
+        Dictionary<string, string> properties = PdfReadDocument.GetXmpProperties(packet)!;
+
+        string rights = Assert.Single(properties).Value;
+        Assert.True(rights.Length < packet.Length * 2, rights.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private static byte[] BuildXmpPdf(string title, string rights, params string[] creators) => BuildXmpPdf(title, rights, creators, about: "");
+
+    private static byte[] BuildXmpPdf(string title, string rights, string[] creators, string about) {
         string xmp = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
-            "<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">" +
+            "<rdf:Description rdf:about=\"" + about + "\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">" +
             "<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">" + title + "</rdf:li></rdf:Alt></dc:title>" +
             "<dc:creator><rdf:Seq>" + string.Concat(creators.Select(static creator => "<rdf:li>" + creator + "</rdf:li>")) + "</rdf:Seq></dc:creator>" +
             "<dc:rights><rdf:Alt><rdf:li xml:lang=\"x-default\">" + rights + "</rdf:li></rdf:Alt></dc:rights>" +

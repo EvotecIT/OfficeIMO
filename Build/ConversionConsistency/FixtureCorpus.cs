@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenDocument;
 using OfficeIMO.Excel;
@@ -43,12 +45,7 @@ internal static partial class FixtureCorpus {
             string spreadsheetPath = Path.Combine(output, "service-review.xlsx");
             excel.Save(spreadsheetPath);
             // Pin the workbook font used for column units as well as the cell font.
-            using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(spreadsheetPath, true)) {
-                var styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                var defaultFont = styles.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().First();
-                defaultFont.FontName = new DocumentFormat.OpenXml.Spreadsheet.FontName { Val = family };
-                styles.Save();
-            }
+            SetDefaultWorkbookFont(spreadsheetPath, family);
             using var authored = ExcelDocument.Load(spreadsheetPath);
             using var converted = authored.ToOpenDocument();
             converted.Save(Path.Combine(output, "service-review.ods"));
@@ -118,5 +115,27 @@ internal static partial class FixtureCorpus {
             FontPath = "OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Regular.woff2", FontFamily = family, Cases = cases
         });
         Console.WriteLine("Prepared native fixtures: " + output);
+    }
+
+    // Pins the workbook's default font, which sets the column width unit, in the saved styles part.
+    private static void SetDefaultWorkbookFont(string path, string family) {
+        XNamespace main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        using ZipArchive archive = ZipFile.Open(path, ZipArchiveMode.Update);
+        ZipArchiveEntry entry = archive.GetEntry("xl/styles.xml") ?? throw new InvalidDataException("The workbook has no styles part.");
+        XDocument styles;
+        using (Stream input = entry.Open()) styles = XDocument.Load(input);
+        XElement font = styles.Root!.Element(main + "fonts")?.Element(main + "font")
+            ?? throw new InvalidDataException("The workbook has no default font.");
+        XElement? name = font.Element(main + "name");
+        if (name == null) {
+            name = new XElement(main + "name");
+            XElement? following = font.Elements().FirstOrDefault(child => child.Name == main + "family" || child.Name == main + "charset" || child.Name == main + "scheme");
+            if (following != null) following.AddBeforeSelf(name);
+            else font.Add(name);
+        }
+        name.SetAttributeValue("val", family);
+        entry.Delete();
+        using Stream output = archive.CreateEntry("xl/styles.xml", CompressionLevel.Optimal).Open();
+        styles.Save(output, SaveOptions.DisableFormatting);
     }
 }

@@ -30,6 +30,42 @@ IReadOnlyList<ReaderChunk> chunks = reader
 
 For an encrypted PDF, register `AddPdfHandler(new ReaderPdfOptions { Password = password })` with a password supplied by the caller. The password is used locally to open the PDF and is not included in extracted content or metadata. PDF content-extraction permissions still apply.
 
+### Review scanned and incomplete pages during ingestion
+
+```csharp
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.Pdf;
+
+OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+    .AddPdfHandler(ReaderPdfOptions.CreateIngestionProfile())
+    .Build();
+OfficeDocumentReadResult document = reader.ReadDocument("invoices.pdf");
+
+foreach (OfficeDocumentDiagnostic diagnostic in document.Diagnostics) {
+    Console.WriteLine($"{diagnostic.Location?.Page}: {diagnostic.Code} {diagnostic.Message}");
+}
+```
+
+The ingestion profile retains readable pages and any safely decoded text from affected pages.
+Each selected page occurrence has a located `pdf.page-outcome` metadata record. Recoverable
+page failures also produce diagnostics with a `Partial` or `Skipped` disposition. Cancellation,
+resource limits, authentication, permissions, and structural parsing failures still end the read.
+
+Substantial visible raster regions raise an `ocr-needed` diagnostic on image-only and mixed
+pages. The image-area estimate uses placement bounds within the effective page box. A candidate
+marks a region for review. Recognition requires a separately configured OCR provider. With
+`ReaderProjection.TextAndMetadata` or `ReaderProjection.Text`, this profile collects placement
+geometry for the diagnostics and skips the image payloads and OCR candidates.
+
+Use `AllowPartialPageResults` to opt into page recovery separately. For mixed-page
+review alone, set `IncludeMixedPageOcrCandidates` on a full read with image extraction.
+For OCR review in lean reads, use `ReaderPdfOptions.CreateIngestionProfile()`. With custom
+settings, enable `IncludeMixedPageOcrCandidates`, keep `IncludeImages = true` in the
+configured PDF load options, and set `ReaderOptions.Inspection` or enable
+`AllowPartialPageResults` to collect placement evidence.
+The default PDF handler keeps its fail-fast read policy and produces OCR candidates for
+image pages without native text.
+
 ### Inspect native decoding and incomplete pages
 
 Register full PDF parser settings through `ReaderPdfOptions.LoadOptions`. Registration and each read take independent option and resource-limit snapshots; `ReaderOptions.MaxInputBytes` can further restrict the PDF input budget.
@@ -51,7 +87,7 @@ OfficeDocumentReadResult document = reader.ReadDocument("input.pdf", new ReaderO
 });
 ```
 
-Inspection uses the canonical PDF page pipeline and returns successful pages with explicit failed-page warnings and diagnostics. Located metadata records in `pdf.page-outcome`, `pdf.text-decoding` and `pdf.repair` retain every selected occurrence, decoding source, fallback and parser recovery evidence. Unreadable pages retain source links, annotations, page actions and geometry as metadata. Resource, cancellation, authentication, permission and unexpected parser failures remain terminal. The existing Reader JSON schema is unchanged. Without `Inspection`, PDF reading retains its fail-fast behavior. Native inspection does not run OCR.
+Inspection uses the canonical PDF page pipeline and returns successful pages with explicit failed-page warnings and diagnostics. Located metadata records in `pdf.page-outcome`, `pdf.text-decoding` and `pdf.repair` retain every selected occurrence, decoding source, fallback and parser recovery evidence. Unreadable pages retain source links, annotations, page actions and geometry as metadata. Resource, cancellation, authentication, permission and unexpected parser failures remain terminal. The existing Reader JSON schema is unchanged. PDF reading defaults to fail-fast. The ingestion profile or `Inspection` enables page recovery. Native inspection does not run OCR.
 
 Set `ReaderOptions.Projection = ReaderProjection.TextAndMetadata` to retain plain text chunks and metadata while skipping Markdown, image extraction, assets, visuals, normalized forms and OCR candidates. Combine it with `Inspection` to retain page outcomes and located decoding evidence. Source form counts and descriptors remain available; canonical parsing still retains bounded source field values. `Full` is the default projection.
 

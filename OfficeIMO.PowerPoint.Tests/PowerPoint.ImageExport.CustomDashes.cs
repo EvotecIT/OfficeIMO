@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointPackageFixture.WriteShapeMarkup(line, native);
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
-            Assert.Empty(saved.ValidateDocument());
+            Assert.Empty(saved.ValidateWithSchema());
             var savedLine = Assert.Single(saved.Slides[0].Shapes);
             var paint = OfficeShape.Line(0, 0, 280, 0);
             var diagnostics = new List<OfficeImageExportDiagnostic>();

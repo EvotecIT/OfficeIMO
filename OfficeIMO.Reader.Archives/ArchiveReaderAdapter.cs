@@ -46,6 +46,7 @@ internal static partial class ArchiveReaderAdapter {
                          effectiveZipOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
                 yield return chunk;
             }
+            context.PublishSkippedMembers();
         } finally {
             if (ownsArchiveStream) archiveStream.Dispose();
         }
@@ -84,6 +85,7 @@ internal static partial class ArchiveReaderAdapter {
                          effectiveZipOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
                 yield return chunk;
             }
+            context.PublishSkippedMembers();
         } finally {
             if (ownsArchiveStream) archiveStream.Dispose();
         }
@@ -146,7 +148,8 @@ internal static partial class ArchiveReaderAdapter {
         ReadContext context) {
         ArchiveReader.ValidateZipSource(source, context.Traversal, context.Token);
         using var archive = OpenInspection(source, InspectionOptions(context.Traversal, budget), context.Token);
-        var traversal = ArchiveReader.TraverseZip(archive, context.Traversal, context.Token, name => IsWanted(name, context.Archive));
+        var traversal = ArchiveReader.TraverseZip(archive, context.Traversal, context.Token,
+            name => !name.EndsWith("/", StringComparison.Ordinal) && SelectMember(archivePath, name, context));
         foreach (var traversalWarning in traversal.Warnings) {
             context.Token.ThrowIfCancellationRequested();
             yield return BuildWarningChunk(context.Source, archivePath, traversalWarning.EntryPath, context.Warnings.Next(),
@@ -179,12 +182,10 @@ internal static partial class ArchiveReaderAdapter {
     /// allocates the payload.</summary>
     private static IEnumerable<ReaderChunk> EmitMember(string entryName, string archivePath, long length, DateTimeOffset? lastWriteTime,
         Func<byte[]> read, int nestedDepth, ArchiveOperationBudget budget, ReadContext context) {
-        if (IsNestedArchive(entryName, context.Archive) && !DocumentReaderEngine.MayBeCabinetNotebook(Path.GetExtension(entryName))) {
+        if (IsNamedNestedArchive(entryName, context.Archive)) {
             foreach (var chunk in ReadNested(entryName, archivePath, length, lastWriteTime, read, nestedDepth, budget, context)) yield return chunk;
             yield break;
         }
-        if (!ShouldAttemptRead(entryName)) yield break;
-
         ReaderOptions readerOptions = context.ReaderOptions;
         string? skip = readerOptions.MaxInputBytes.HasValue && length > readerOptions.MaxInputBytes.Value
             ? $"Skipped archive entry because it exceeds MaxInputBytes ({length} > {readerOptions.MaxInputBytes.Value})."
@@ -212,6 +213,9 @@ internal static partial class ArchiveReaderAdapter {
             archive = DocumentReaderEngine.ResolvesToHandler(content, entryName, readerOptions,
                 OfficeDocumentReaderBuilderArchiveExtensions.HandlerId, context.Token);
             if (!archive) document = ReaderNestedContent.ReadDocumentInContainer(content, entryName, virtualPath, readerOptions, context.Token);
+        } catch (NotSupportedException) when (!ShouldAttemptRead(entryName)) {
+            context.ReportSkippedMember(archivePath, entryName,
+                "Skipped archive entry because its content is unsupported by the configured Reader.");
         } catch (Exception ex) when (IsRecoverable(ex)) {
             parseError = $"Skipped archive entry due parse error: {ex.GetType().Name}.";
         }
@@ -227,12 +231,16 @@ internal static partial class ArchiveReaderAdapter {
             yield break;
         }
 
-        DocumentReaderEngine.ApplyExternalSourceMetadata(document!, BuildSourceId(virtualPath),
-            lastWriteTime.HasValue ? NormalizeLastWriteUtc(lastWriteTime.Value) : null, length, readerOptions.ComputeHashes);
-        foreach (var child in document!.Chunks) {
+        if (document == null) yield break;
+
+        string entrySourceId = BuildSourceId(virtualPath);
+        DocumentReaderEngine.ApplyExternalSourceMetadata(document, entrySourceId,
+            lastWriteTime.HasValue ? NormalizeLastWriteUtc(lastWriteTime.Value) : null, length, readerOptions.ComputeHashes,
+            descendantContainerPath: entryName);
+        foreach (var child in document.Chunks) {
             context.Token.ThrowIfCancellationRequested();
-            var chunk = child.CopyForContainer();
-            ApplyVirtualSourceMetadata(chunk, context.Source, virtualPath, length, lastWriteTime ?? default, readerOptions.ComputeHashes);
+            var chunk = child.CopyForContainer(virtualPath, entryName);
+            ApplyVirtualSourceMetadata(chunk, context.Source, entrySourceId, readerOptions.ComputeHashes);
             yield return chunk;
         }
     }
@@ -309,15 +317,13 @@ internal static partial class ArchiveReaderAdapter {
         return TextLikeExtensions.Contains(ext);
     }
 
-    private static bool IsNestedArchive(string entryName, ReaderArchiveOptions options) {
-        if (string.IsNullOrWhiteSpace(entryName)) return false;
-        string extension = Path.GetExtension(entryName);
-        return ArchiveExtensions.Contains(extension)
-            || options.ReadInstallerPackages && string.Equals(extension, ".msi", StringComparison.OrdinalIgnoreCase);
+    private static bool IsNamedNestedArchive(string entryName, ReaderArchiveOptions options) {
+        string extension = DocumentReaderEngine.GetRoutingExtension(entryName);
+        // Cabinet entries may be OneNote notebooks. Let the active Reader identify those from their content.
+        return !DocumentReaderEngine.MayBeCabinetNotebook(extension)
+            && (ArchiveExtensions.Contains(extension)
+                || options.ReadInstallerPackages && string.Equals(extension, ".msi", StringComparison.OrdinalIgnoreCase));
     }
-
-    /// <summary>Whether a member would be read: a nested archive or a supported document.</summary>
-    private static bool IsWanted(string entryName, ReaderArchiveOptions options) => IsNestedArchive(entryName, options) || ShouldAttemptRead(entryName);
 
     private static byte[] ReadAllBytes(ArchiveInspection archive, ArchiveInspectionEntry entry, CancellationToken cancellationToken,
         int nestedDepth = 0) {
@@ -352,6 +358,10 @@ internal static partial class ArchiveReaderAdapter {
 
     /// <summary>State shared by every container and member of one read.</summary>
     private sealed class ReadContext {
+        private readonly bool _captureDiagnostics = ReaderReadScope.CapturesDiagnostics;
+        private List<OfficeDocumentDiagnostic>? _skippedMembers;
+        private bool _skippedMemberDiagnosticsTruncated;
+
         internal ReadContext(ArchiveSourceMetadata source, ReaderOptions readerOptions, ArchiveTraversalOptions traversal,
             ReaderArchiveOptions archive, CancellationToken token) {
             Source = source;
@@ -367,5 +377,30 @@ internal static partial class ArchiveReaderAdapter {
         internal ReaderArchiveOptions Archive { get; }
         internal WarningCounter Warnings { get; } = new WarningCounter();
         internal CancellationToken Token { get; }
+
+        internal void ReportSkippedMember(string archivePath, string name, string warning) {
+            if (!_captureDiagnostics || _skippedMemberDiagnosticsTruncated) return;
+
+            var diagnostics = _skippedMembers ??= new List<OfficeDocumentDiagnostic>();
+            int limit = Math.Max(1, Traversal.MaxWarnings);
+            if (diagnostics.Count < limit) {
+                diagnostics.Add(SkippedMemberDiagnostic(BuildVirtualPath(archivePath, name), warning));
+                return;
+            }
+
+            diagnostics[limit - 1] = SkippedMemberDiagnostic(Source.Path,
+                $"Further archive member diagnostics were omitted after MaxWarnings ({limit}) was reached.");
+            _skippedMemberDiagnosticsTruncated = true;
+        }
+
+        internal void PublishSkippedMembers() {
+            if (_skippedMembers != null) ReaderReadScope.RecordDiagnostics(_skippedMembers);
+        }
+
+        private static OfficeDocumentDiagnostic SkippedMemberDiagnostic(string path, string warning) =>
+            DocumentReaderEngine.BuildWarningDiagnostic(warning, new ReaderLocation {
+                Path = path,
+                SourceBlockKind = DocumentReaderEngine.ArchiveOmissionKind
+            });
     }
 }

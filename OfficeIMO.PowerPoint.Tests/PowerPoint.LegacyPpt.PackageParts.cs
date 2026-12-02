@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
             PowerPointClassicAnimation animation = Assert.Single(
                 projectedSlide.ClassicAnimations);
             Assert.Equal(projectedMarker.Id, animation.ShapeId);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]

@@ -180,7 +180,7 @@ namespace OfficeIMO.Tests {
 
                     dashboard.Notes.Text = "Modern deck smoke test validates theme, background, effects, chart and table.";
                     presentation.Save();
-                    var packageErrors = presentation.ValidateDocument().ToList();
+                    var packageErrors = presentation.ValidateWithSchema().ToList();
                     Assert.True(packageErrors.Count == 0, FormatValidationErrors(packageErrors));
                 }
 

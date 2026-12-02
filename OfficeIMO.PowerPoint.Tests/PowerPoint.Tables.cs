@@ -581,7 +581,7 @@ namespace OfficeIMO.Tests {
                     table.MergeCells(0, 0, 1, 1);
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {

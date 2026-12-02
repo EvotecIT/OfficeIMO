@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.Parse("2563EB"), rectangle.OutlineColor);
             Assert.Equal(PowerPointSlideTransition.Fade,
                 presentation.Slides[0].Transition);
-            var errors = presentation.ValidateDocument();
+            var errors = presentation.ValidateWithSchema();
             Assert.True(errors.Count == 0, string.Join(Environment.NewLine,
                 errors.Select(error => error.PartUri + ": " + error.Description)));
         }

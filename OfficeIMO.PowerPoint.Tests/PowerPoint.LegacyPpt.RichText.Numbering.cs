@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
                     .RomanUpperCharacterPeriod,
                 paragraphs[3].ParagraphProperties!
                     .GetFirstChild<A.AutoNumberedBullet>()!.Type!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -187,7 +187,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(A.TextAutoNumberSchemeValues
                     .AlphaLowerCharacterParenR,
                 levels[1].GetFirstChild<A.AutoNumberedBullet>()!.Type!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]

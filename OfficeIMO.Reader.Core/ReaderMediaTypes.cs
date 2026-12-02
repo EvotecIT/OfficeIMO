@@ -1,7 +1,7 @@
-namespace OfficeIMO.Reader.DocumentExtraction;
+namespace OfficeIMO.Reader;
 
 /// <summary>Maps declared media types to the file extension OfficeIMO uses to select a reader handler.</summary>
-internal static class OfficeIMOMediaTypes {
+internal static class ReaderMediaTypes {
     private static readonly Dictionary<string, string> Extensions = new(StringComparer.OrdinalIgnoreCase) {
         ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"] = ".docx",
         ["application/vnd.ms-word.document.macroenabled.12"] = ".docm",
@@ -26,6 +26,9 @@ internal static class OfficeIMOMediaTypes {
         ["application/xhtml+xml"] = ".xhtml",
         ["multipart/related"] = ".mhtml",
         ["message/rfc822"] = ".eml",
+        ["message/global"] = ".eml",
+        ["application/mbox"] = ".mbox",
+        ["application/ms-tnef"] = ".tnef",
         ["application/vnd.ms-outlook"] = ".msg",
         ["text/markdown"] = ".md",
         ["text/x-markdown"] = ".md",
@@ -57,18 +60,23 @@ internal static class OfficeIMOMediaTypes {
         ["image/webp"] = ".webp"
     };
 
-    /// <summary>
-    /// Returns the name the reader uses to select a handler. The media type wins when it implies an extension the
-    /// identifier does not already end with; otherwise the identifier is used as is and content detection decides.
-    /// </summary>
-    internal static string ResolveSourceName(string? identifier, string? mediaType) {
-        string name = string.IsNullOrWhiteSpace(identifier) ? "document" : identifier!.Trim();
+    internal static string ResolveSourceName(string fileName, string? mediaType, bool preferDeclaredMediaType = false) {
+        if (!preferDeclaredMediaType && (HasFileExtension(fileName) ||
+            ReaderSourceCodeLanguages.TryGetExtensionFromFileName(ReaderLogicalPath.GetFileName(fileName), out _))) return fileName;
         string? extension = GetExtension(mediaType);
-        if (extension == null || name.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) return name;
-        return name + extension;
+        if (extension == null || fileName.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) return fileName;
+        return fileName + extension;
     }
 
-    internal static string? GetExtension(string? mediaType) {
+    private static bool HasFileExtension(string fileName) {
+        try {
+            return !string.IsNullOrWhiteSpace(Path.GetExtension(fileName));
+        } catch (ArgumentException) {
+            return false;
+        }
+    }
+
+    private static string? GetExtension(string? mediaType) {
         if (string.IsNullOrWhiteSpace(mediaType)) return null;
         string value = mediaType!;
         int parameters = value.IndexOf(';');

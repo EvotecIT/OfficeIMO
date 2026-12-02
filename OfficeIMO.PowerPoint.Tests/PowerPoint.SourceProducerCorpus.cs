@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                 using var sourcePackage = PresentationDocument.Open(sourcePath, false);
                 AssertMicrosoftPowerPointProducer(sourcePackage);
                 string[] sourceValidation = GetValidationSignature(
-                    presentation.ValidateDocument());
+                    presentation.ValidateWithSchema());
                 Dictionary<string, string[]> sourceFingerprints = artifact.Focus
                     .ToDictionary(focus => focus,
                         focus => GetFocusEntries(
@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reopened.Slides[0].TextBoxes,
                     textBox => textBox.Text == "OfficeIMO corpus edit");
                 Assert.Equal(sourceValidation,
-                    GetValidationSignature(reopened.ValidateDocument()));
+                    GetValidationSignature(reopened.ValidateWithSchema()));
                 foreach (string focus in artifact.Focus) {
                     using var savedPackage = PowerPointPackageFixture.Open(reopened);
                     string[] reopenedFingerprint = GetFocusEntries(savedPackage, focus);

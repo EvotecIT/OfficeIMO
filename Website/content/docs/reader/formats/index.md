@@ -1,6 +1,6 @@
 ---
 title: Check Supported Formats
-description: "List the formats an OfficeIMO.Reader instance can read, detect a file's kind and register every adapter at once from C#, PowerShell or CLI."
+description: "List the formats an OfficeIMO.Reader instance can read, detect a file's kind and check the local preset from C#, PowerShell or CLI."
 order: 60
 packages:
   - OfficeIMO.Reader.Core
@@ -67,7 +67,7 @@ Console.WriteLine(reader.DetectKind("upload.pdf"));
 
 ## Register every adapter
 
-`OfficeIMO.Reader.All` registers all adapters in one call. Use it for hosts that accept any document, and selective adapters for smaller deployments.
+`OfficeIMO.Reader.All` registers its local preset in one call. Call `GetCapabilities()` on that reader to see the registered extensions and qualifications. Use selective adapters for smaller deployments.
 
 ```csharp
 using OfficeIMO.Reader;

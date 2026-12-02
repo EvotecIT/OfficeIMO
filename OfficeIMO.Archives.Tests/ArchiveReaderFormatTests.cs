@@ -52,8 +52,16 @@ public sealed class ArchiveReaderFormatTests {
             ArchiveWriteEntry.File("unrecognized.bin", new byte[2048]),
             ArchiveWriteEntry.File("note.txt", Encoding.UTF8.GetBytes("within the selected-output limit"))
         });
-        var result = Assert.Single(ReadWith(new ArchiveTraversalOptions { MaxTotalUncompressedBytes = 64 }, archive, "documents.tar"));
+        var limits = new ArchiveTraversalOptions { MaxTotalUncompressedBytes = 64 };
+        var result = Assert.Single(ReadWith(limits, archive, "documents.tar"));
         Assert.Contains("within the selected-output limit", result.Text);
+
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
+            .AddArchiveHandler(limits).Build();
+        OfficeDocumentReadResult document = reader.ReadDocument(archive, "documents.tar");
+        Assert.Equal(result.Text, Assert.Single(document.Chunks).Text);
+        Assert.Contains(document.Diagnostics, diagnostic => diagnostic.Code == "unsupported-content" &&
+            diagnostic.Location?.Path == "documents.tar::unrecognized.bin");
     }
 
     [Fact]

@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
                 }
 
                 anchorHandle.Text = "Updated";
-                Assert.Empty(presentation.ValidateDocument());
+                Assert.Empty(presentation.ValidateWithSchema());
                 presentation.Save();
             }
 
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
                     table.AddColumnFromTemplate(1, index, clearText);
                 }
 
-                Assert.Empty(presentation.ValidateDocument());
+                Assert.Empty(presentation.ValidateWithSchema());
                 presentation.Save();
             }
 
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
                     table.AddColumnFromTemplate(3, 1);
                 }
 
-                Assert.Empty(presentation.ValidateDocument());
+                Assert.Empty(presentation.ValidateWithSchema());
                 presentation.Save();
             }
 

@@ -144,6 +144,7 @@ internal static partial class PdfWriter {
             layout.Pages.SelectMany(page => page.FormFields));
         ValidateEmittedAssociatedFiles(layout, opts, cancellationToken);
         complianceEvidence = CollectGeneratedComplianceEvidence(layout, opts);
+        var runningTextFontUsages = new List<PdfGeneratedFontComplianceEvidence>();
         opts.ReportNonEmbeddedStandardFonts(complianceEvidence.FontUsages);
         PdfComplianceValidator.ValidateGeneratedDocument(opts, title, complianceEvidence);
         PdfFileVersion serializationFileVersion = complianceEvidence.EffectiveFileVersion ?? opts.FileVersion;
@@ -683,6 +684,16 @@ internal static partial class PdfWriter {
                 pageNamedFontResources[font] = font.ResourceName;
                 EnsureNamedFont(font, pageOpts);
             }
+            // Styled header and footer runs can use faces other than the running text font. Their glyphs are
+            // recorded while the text is built, so the final glyph mapping check has to include those faces.
+            string EnsureRunningTextFontResource(PdfStandardFont font, string preferredAlias) {
+                AddGeneratedFontUsage(runningTextFontUsages, font, pageOpts);
+                return EnsurePageFontResource(font, preferredAlias);
+            }
+            void EnsureRunningTextNamedFontResource(PdfNamedFontFace font) {
+                AddGeneratedFontUsage(runningTextFontUsages, font, pageOpts);
+                EnsurePageNamedFontResource(font);
+            }
 
             string? headerFontAlias = null;
             if (pageOpts.HasHeaderTextContentForPage(headerFooterVariantPageNumber)) {
@@ -692,7 +703,7 @@ internal static partial class PdfWriter {
                 } else {
                     headerFontAlias = EnsurePageFontResource(pageOpts.HeaderFont, "F5");
                 }
-                EnsurePageTextFontResources(pageOpts, headerFooterVariantPageNumber, headerFooterPageNumber, headerFooterTotalPages, totalPages, pageOpts.HeaderFont, pageOpts.HeaderFontSize.ToPoints(), isHeader: true, EnsurePageFontResource, EnsurePageNamedFontResource);
+                EnsurePageTextFontResources(pageOpts, headerFooterVariantPageNumber, headerFooterPageNumber, headerFooterTotalPages, totalPages, pageOpts.HeaderFont, pageOpts.HeaderFontSize.ToPoints(), isHeader: true, EnsureRunningTextFontResource, EnsureRunningTextNamedFontResource);
             }
             string? footerFontAlias = null;
             if (pageOpts.HasFooterTextContentForPage(headerFooterVariantPageNumber)) {
@@ -702,7 +713,7 @@ internal static partial class PdfWriter {
                 } else {
                     footerFontAlias = EnsurePageFontResource(pageOpts.FooterFont, "F6");
                 }
-                EnsurePageTextFontResources(pageOpts, headerFooterVariantPageNumber, headerFooterPageNumber, headerFooterTotalPages, totalPages, pageOpts.FooterFont, pageOpts.FooterFontSize.ToPoints(), isHeader: false, EnsurePageFontResource, EnsurePageNamedFontResource);
+                EnsurePageTextFontResources(pageOpts, headerFooterVariantPageNumber, headerFooterPageNumber, headerFooterTotalPages, totalPages, pageOpts.FooterFont, pageOpts.FooterFontSize.ToPoints(), isHeader: false, EnsureRunningTextFontResource, EnsureRunningTextNamedFontResource);
             }
 
             string headerFooterShapeContent = BuildHeaderFooterShapes(
@@ -1487,7 +1498,7 @@ internal static partial class PdfWriter {
         }
         // Header, footer and watermark text records its glyphs while pages are written, after the first check.
         if (complianceEvidence.UnmappedGlyphs.Count == 0) {
-            var unmappedGlyphs = CollectUnmappedGlyphs(complianceEvidence.FontUsages);
+            var unmappedGlyphs = CollectUnmappedGlyphs(complianceEvidence.FontUsages.Concat(runningTextFontUsages));
             if (unmappedGlyphs.Length > 0) {
                 complianceEvidence.UnmappedGlyphs = unmappedGlyphs;
                 PdfComplianceValidator.ValidateGeneratedDocument(opts, title, complianceEvidence);

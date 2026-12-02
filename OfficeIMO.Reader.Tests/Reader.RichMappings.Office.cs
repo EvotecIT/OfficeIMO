@@ -219,7 +219,7 @@ public sealed class ReaderOfficeRichMappingTests {
         }
         stream.Position = 0;
 
-        OfficeDocumentReadResult result = OfficeIMO.Reader.Tests.ReaderTestReaders.Excel().ReadDocument(stream, "inventory.xlsx");
+        OfficeDocumentReadResult result = OfficeIMO.Reader.Tests.ReaderTestReaders.Excel(chunkRows: 1).ReadDocument(stream, "inventory.xlsx");
 
         Assert.Equal("Rich workbook", result.Source.Title);
         Assert.Equal("OfficeIMO", result.Source.Author);
@@ -227,6 +227,8 @@ public sealed class ReaderOfficeRichMappingTests {
         Assert.Equal("InventoryTable", mapped.Title);
         Assert.Equal("excel-table", mapped.Kind);
         Assert.Equal("Bandage", mapped.Rows[0][0]);
+        Assert.Equal(new[] { "A1:E1", "A2:E2" }, result.Chunks
+            .Where(chunk => chunk.Location.Sheet == "Inventory").Select(chunk => chunk.Location.A1Range));
         Assert.Contains(result.Tables, table => table.Location?.Sheet == "Raw");
         OfficeDocumentLink link = Assert.Single(result.Links);
         Assert.Equal("Inventory", link.Location.Sheet);

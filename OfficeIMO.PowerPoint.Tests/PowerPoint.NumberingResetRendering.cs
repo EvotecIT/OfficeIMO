@@ -21,7 +21,7 @@ public sealed class PowerPointNumberingResetRenderingTests {
         }
         saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
         var snapshot = reopened.Slides[0].CreateVisualSnapshot();
         string[] lines = snapshot.TextSpans.GroupBy(span => Math.Round(span.Y, 2))
             .OrderByDescending(line => line.Key)

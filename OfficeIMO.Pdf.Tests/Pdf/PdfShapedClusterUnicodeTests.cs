@@ -64,6 +64,36 @@ public class PdfShapedClusterUnicodeTests {
         Assert.Contains("glyph-unicode-mapping", exception.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PdfUaRefusesUnmappedGlyphsInStyledHeaderAndFooterRuns(bool header) {
+        (int first, int second) = FindGlyphsOutsideCmap();
+        var provider = new ClusterProvider(Text, new[] {
+            Continuation(first),
+            Continuation(second)
+        });
+        const string styledFamily = "Carlito Styled";
+        var options = new PdfCreateOptions { CompressContentStreams = false }
+            .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family, LoadFont()))
+            .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(styledFamily, LoadFont()))
+            .SetTextShapingProvider(provider)
+            .UsePdfUa(PdfComplianceProfile.PdfUa1, "en-US");
+        // The running text font maps every glyph; only the styled run uses another face, with the unmapped glyphs.
+        PdfDocument document = PdfDocument.Create(options);
+        if (header) {
+            document.Header(running => running.FontFamily(Family).Text(text => text.Text("Page ").Run(PdfTextRun.Normal(Text, fontFamily: styledFamily))));
+        } else {
+            document.Footer(running => running.FontFamily(Family).Text(text => text.Text("Page ").Run(PdfTextRun.Normal(Text, fontFamily: styledFamily))));
+        }
+        document.Paragraph(paragraph => paragraph.AddText("Body").SetFontFamily(Family));
+        document.Meta(title: "Shaped running run");
+
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => document.ToBytes());
+
+        Assert.True(exception.Message.IndexOf("glyph-unicode-mapping", StringComparison.Ordinal) >= 0, exception.Message);
+    }
+
     private static PdfDocument CreateDocument(IOfficeTextShapingProvider provider) {
         var options = new PdfCreateOptions { CompressContentStreams = false }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family, LoadFont()))

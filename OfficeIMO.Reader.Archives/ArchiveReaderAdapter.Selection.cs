@@ -6,7 +6,8 @@ internal static partial class ArchiveReaderAdapter {
     private static string ArchiveFileName(string archivePath) =>
         Path.GetFileName(archivePath.Replace('\\', '/').Split(new[] { "::" }, StringSplitOptions.None).Last());
 
-    private static T[] SelectMembers<T>(IEnumerable<T> source, Func<T, string> name, SelectionWarnings warnings, ReadContext context) {
+    private static T[] SelectMembers<T>(IEnumerable<T> source, Func<T, string> name, string archivePath,
+        SelectionWarnings warnings, ReadContext context) {
         int limit = Math.Max(1, context.Traversal.MaxEntries);
         int depthLimit = Math.Max(1, context.Traversal.MaxDepth);
         var selected = new List<T>();
@@ -23,7 +24,7 @@ internal static partial class ArchiveReaderAdapter {
                 warnings.Add(path, $"Skipped archive entry because depth {depth} exceeds MaxDepth ({depthLimit}).", context);
                 continue;
             }
-            if (!IsWanted(path, context.Archive)) continue;
+            if (!SelectMember(archivePath, path, context)) continue;
             if (selected.Count >= limit) {
                 warnings.Add(path, $"Stopped archive traversal because MaxEntries ({limit}) was reached.", context);
                 break;
@@ -31,6 +32,13 @@ internal static partial class ArchiveReaderAdapter {
             selected.Add(entry);
         }
         return selected.ToArray();
+    }
+
+    private static bool SelectMember(string archivePath, string path, ReadContext context) {
+        if (IsNamedNestedArchive(path, context.Archive) || ShouldAttemptRead(path)
+            || context.ReaderOptions.DetectionMode == ReaderDetectionMode.PreferContent) return true;
+        context.ReportSkippedMember(archivePath, path, "Skipped archive entry because its name is unsupported by the configured Reader.");
+        return false;
     }
 
     private sealed class SelectionWarnings {
@@ -41,7 +49,8 @@ internal static partial class ArchiveReaderAdapter {
             int limit = Math.Max(1, context.Traversal.MaxWarnings);
             if (_items.Count < limit) _items.Add((path, message));
             else if (!_truncated) {
-                _items[limit - 1] = (string.Empty, $"Further archive entry warnings were omitted after MaxWarnings ({limit}) was reached.");
+                _items[limit - 1] = (string.Empty,
+                    $"Further archive entry warnings were omitted after MaxWarnings ({limit}) was reached.");
                 _truncated = true;
             }
         }
@@ -49,7 +58,8 @@ internal static partial class ArchiveReaderAdapter {
         internal IEnumerable<ReaderChunk> Chunks(string archivePath, ReadContext context) {
             foreach (var (member, message) in _items) {
                 context.Token.ThrowIfCancellationRequested();
-                yield return BuildWarningChunk(context.Source, archivePath, member, context.Warnings.Next(), message, context.ReaderOptions.ComputeHashes);
+                yield return BuildWarningChunk(context.Source, archivePath, member, context.Warnings.Next(),
+                    message, context.ReaderOptions.ComputeHashes);
             }
         }
     }
@@ -66,10 +76,10 @@ internal static partial class ArchiveReaderAdapter {
         ReaderOptions readerOptions = context.ReaderOptions;
         ReaderArchiveOptions archive = context.Archive;
         if (readerOptions.MaxInputBytes.HasValue && length > readerOptions.MaxInputBytes.Value || length > int.MaxValue) return false;
-        if (IsNestedArchive(path, archive) && !DocumentReaderEngine.MayBeCabinetNotebook(Path.GetExtension(path)))
+        if (IsNamedNestedArchive(path, archive))
             return archive.ReadNestedArchives && nestedDepth < archive.MaxNestedDepth
                 && (!archive.MaxNestedArchiveBytes.HasValue || length <= archive.MaxNestedArchiveBytes.Value);
-        return ShouldAttemptRead(path);
+        return true;
     }
 
     private static byte[] Admitted(byte[]? data, string path) {

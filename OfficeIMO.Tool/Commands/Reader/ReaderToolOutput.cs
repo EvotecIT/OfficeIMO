@@ -110,10 +110,8 @@ internal static class ReaderToolOutput {
         var outputPlan = new ReaderToolOutputPlan("Multiple outputs target conflicting file paths: ");
         for (int index = 0; index < paths.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
-            string relativePath = Path.GetRelativePath(sourceRoot, paths[index]);
-            if (relativePath == ".") relativePath = Path.GetFileName(Path.TrimEndingDirectorySeparator(paths[index]));
-            string suffix = format == ReaderToolOutputFormat.Json ? ".reader.json" : ".md";
-            string outputPath = Path.Combine(outputRoot, relativePath + suffix);
+            string relativePath = FolderRelativePath(sourceRoot, paths[index]);
+            string outputPath = Path.Combine(outputRoot, OutputName(relativePath, format));
             ReaderToolPathSafety.EnsureOutsideInput(sourceRoot, outputPath);
             primaryOutputPaths[index] = outputPath;
             outputPlan.AddFile(outputPath);
@@ -136,15 +134,7 @@ internal static class ReaderToolOutput {
         for (int index = 0; index < paths.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             string outputPath = primaryOutputPaths[index];
-            if (Directory.Exists(outputPath)) {
-                throw new ReaderToolOutputException(
-                    "Primary output path is a directory: " + Path.GetFullPath(outputPath));
-            }
-            if (!overwrite && File.Exists(outputPath)) {
-                throw new ReaderToolOutputException(
-                    "Output already exists. Use --force to replace it: " + Path.GetFullPath(outputPath));
-            }
-            ProbeWritableFilePath(outputPath);
+            PreparePrimaryOutput(outputPath, overwrite);
 
             string? assetDirectory = assetDirectories[index];
             if (assetDirectory != null) {
@@ -180,6 +170,26 @@ internal static class ReaderToolOutput {
                     paths[index]);
             }
         }
+    }
+
+    internal static string FolderRelativePath(string sourceRoot, string sourcePath) {
+        string relative = Path.GetRelativePath(sourceRoot, sourcePath);
+        return relative == "." ? Path.GetFileName(Path.TrimEndingDirectorySeparator(sourcePath)) : relative;
+    }
+
+    internal static string OutputName(string relativePath, ReaderToolOutputFormat format) =>
+        relativePath + (format == ReaderToolOutputFormat.Json ? ".reader.json" : ".md");
+
+    internal static void PreparePrimaryOutput(string path, bool overwrite) {
+        if (Directory.Exists(path)) {
+            throw new ReaderToolOutputException(
+                "Primary output path is a directory: " + Path.GetFullPath(path));
+        }
+        if (!overwrite && File.Exists(path)) {
+            throw new ReaderToolOutputException(
+                "Output already exists. Use --force to replace it: " + Path.GetFullPath(path));
+        }
+        ProbeWritableFilePath(path);
     }
 
     internal static void WriteAssets(

@@ -8,6 +8,7 @@ import * as xmlModule from "@evotecit/officeimo/xml";
 import * as opcModule from "@evotecit/officeimo/opc";
 import * as xlsxModule from "@evotecit/officeimo/xlsx";
 import * as csvModule from "@evotecit/officeimo/csv";
+import { openXlsx, readCsv } from "@evotecit/officeimo/tabular-import";
 import * as pdfModule from "@evotecit/officeimo/pdf";
 import * as dataTablesModule from "@evotecit/officeimo/integrations/datatables";
 import * as canopyModule from "@evotecit/officeimo/integrations/canopyx";
@@ -17,6 +18,11 @@ import { createHarfBuzzTextShaper } from "@evotecit/officeimo/pdf/providers/harf
 for (const [namespace, module] of [[core, coreModule], [zip, zipModule], [xml, xmlModule], [opc, opcModule], [xlsx, xlsxModule], [csv, csvModule], [pdf, pdfModule]])
   for (const [key, value] of Object.entries(module)) assert.equal(namespace[key], value);
 assert.equal(globalThis.document, undefined);
+assert.deepEqual(await Array.fromAsync(readCsv("01;True", { delimiter: ";" })), [["01", "True"]]);
+const originalGlobal = globalThis.OfficeIMO;
+const tabular = await import("@evotecit/officeimo/bundles/officeimo-tabular-import.min.mjs");
+assert.deepEqual(await Array.fromAsync(tabular.readCsv(Uint8Array.of(0xef, 0xbb, 0xbf, 65, 44, 66))), [["A", "B"]]);
+assert.equal(globalThis.OfficeIMO, originalGlobal, "The reader module leaves any classic writer untouched");
 assert.equal(typeof createHarfBuzzTextShaper, "function", "The optional provider adapter imports without loading WASM or external packages");
 assert.equal(typeof dataTablesModule.createDataTablesExport, 'function');
 assert.equal(dataTablesModule.ExportCell, coreModule.ExportCell);
@@ -67,6 +73,15 @@ assert.deepEqual(Buffer.from(await classicRich.arrayBuffer()), Buffer.from(await
 const domainRows = [{ person: { name: "Łódź 🧪" }, ignored: { nested: true } }], columns = [{ header: "Name", value: row => row.person.name }];
 const packed = await writeXlsx(domainRows, { columns, compression: "store", sheet: { name: "Packed" } });
 await writeFile("packed-consumer.xlsx", new Uint8Array(await packed.arrayBuffer()));
+const packedInput = await openXlsx(packed);
+assert.deepEqual(packedInput.sheets.map(sheet => sheet.name), ["Packed"]);
+const packedRows = await Array.fromAsync(packedInput.rows(packedInput.sheets[0].id));
+assert.deepEqual(packedRows, [
+  { rowNumber: 1, cells: [{ column: 1, value: "Name" }] },
+  { rowNumber: 2, cells: [{ column: 1, value: "Łódź 🧪" }] }
+]);
+const portableWorkbook = await tabular.openXlsx(packed);
+assert.deepEqual(await Array.fromAsync(portableWorkbook.rows(portableWorkbook.sheets[0].id)), packedRows);
 assert.equal(await (await csv.writeCsv(domainRows, { columns })).text(), "Name\r\nŁódź 🧪\r\n");
 const chunks = [], destination = new WritableStream({ write: chunk => { chunks.push(chunk); } });
 const tableResult = await writeXlsxTo(domainRows, destination, { columns });

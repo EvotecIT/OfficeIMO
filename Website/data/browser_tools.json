@@ -71,7 +71,7 @@
           { "value": "portable", "label": "Reproducible", "hint": "The same file every time.", "advanced": true }
         ] }
       ],
-      "engine": { "kind": "convert", "target": "pptx-pdf", "action": "convert", "assemblies": ["OfficeIMO.PowerPoint.wasm", "DocumentFormat.OpenXml.wasm", "OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm", "OfficeIMO.PowerPoint.Pdf.wasm"] },
+      "engine": { "kind": "convert", "target": "pptx-pdf", "action": "convert", "assemblies": ["OfficeIMO.PowerPoint.wasm", "OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm", "OfficeIMO.PowerPoint.Pdf.wasm"] },
       "run": { "label": "Convert to PDF", "busy": ["Reading the slides", "Drawing each slide", "Writing the PDF"] },
       "expect": "Animations, transitions and video don't exist in a PDF. Some advanced shape effects are simplified.",
       "next": ["compress-pdf", "protect-pdf", "inspect-pdf"],
@@ -228,7 +228,7 @@
           { "value": "tables", "label": "Tables only", "hint": "Just the detected tables, one per slide." }
         ] }
       ],
-      "engine": { "kind": "convert", "target": "pdf-pptx", "action": "convert", "assemblies": ["OfficeIMO.PowerPoint.wasm", "DocumentFormat.OpenXml.wasm", "OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm", "OfficeIMO.Web.Fonts.Fallback.wasm", "OfficeIMO.Pdf.PowerPoint.wasm"] },
+      "engine": { "kind": "convert", "target": "pdf-pptx", "action": "convert", "assemblies": ["OfficeIMO.PowerPoint.wasm", "OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm", "OfficeIMO.Web.Fonts.Fallback.wasm", "OfficeIMO.Pdf.PowerPoint.wasm"] },
       "run": { "label": "Convert to PowerPoint", "busy": ["Reading the PDF", "Building slides", "Writing the presentation"] },
       "expect": "A PDF doesn't contain the original slides, animations or transitions.",
       "next": [],

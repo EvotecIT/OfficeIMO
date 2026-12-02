@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentOutOfRangeException>(() => cell.HideBorders((PowerPointTableCellBorders)128));
             using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
             using (var reopened = PowerPointDocument.Load(saved)) {
-                Assert.Empty(reopened.ValidateDocument());
+                Assert.Empty(reopened.ValidateWithSchema());
                 var output = reopened.Slides.Single().Tables.Single().GetCell(0, 0);
                 Assert.Equal("Preserved", output.Text); Assert.Equal(OfficeColor.Parse("ABCDEF"), output.FillColor);
             }

@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
                 notesMaster.GetFirstChild<HeaderFooter>());
             Assert.Equal(notesDefaults.ShowHeader, notesHeaderFooter.Header?.Value);
             Assert.Equal(notesDefaults.ShowFooter, notesHeaderFooter.Footer?.Value);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
                     .PlaceholderShape?.Type?.Value == PlaceholderValues.Footer
                 && string.Concat(shape.TextBody!.Descendants<A.Text>()
                     .Select(text => text.Text)) == "Confidential");
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]

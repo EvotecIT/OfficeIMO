@@ -103,9 +103,24 @@ public sealed partial class HtmlConversionDocument {
 
     private static HtmlConversionDocumentOptions WithPathBaseUri(string path, HtmlConversionDocumentOptions? options) {
         HtmlConversionDocumentOptions resolved = options?.Clone() ?? new HtmlConversionDocumentOptions();
-        var source = new Uri(Path.GetFullPath(path));
+        Uri source = CreateFileUri(Path.GetFullPath(path));
         resolved.BaseUri ??= source;
         resolved.SourceFileUri = source;
         return resolved;
+    }
+
+    // A file URI made directly from a path decodes %XX sequences in it, so a folder named "report%41" would
+    // become "reportA". Escaping the percent sign keeps the path exactly as it is on disk.
+    internal static Uri CreateFileUri(string fullPath) {
+        if (fullPath.IndexOf('%') < 0) return new Uri(fullPath);
+        string path = Path.DirectorySeparatorChar == '\\' ? fullPath.Replace('\\', '/') : fullPath;
+        var builder = new UriBuilder(Uri.UriSchemeFile, string.Empty);
+        if (path.StartsWith("//", StringComparison.Ordinal)) {
+            int shareStart = path.IndexOf('/', 2);
+            builder.Host = shareStart < 0 ? path.Substring(2) : path.Substring(2, shareStart - 2);
+            path = shareStart < 0 ? "/" : path.Substring(shareStart);
+        }
+        builder.Path = path.Replace("%", "%25").Replace("#", "%23").Replace("?", "%3F");
+        return builder.Uri;
     }
 }

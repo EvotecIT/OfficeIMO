@@ -51,6 +51,14 @@ the numeric counter of an ordered item through `WordParagraphInfo.ListIndex`.
 Inspection and ingestion reject list markers longer than 4,096 characters or more than
 4,194,304 generated marker characters in a document with an `InvalidDataException`.
 
+Reader uses authored Word outline levels, including inherited paragraph styles, for
+heading blocks and section paths. Markdown uses its six supported heading levels.
+Extracted table values stay in their authored grid columns even when cells span
+multiple columns or a row omits leading cells. Nested tables contribute their
+text in source order inside the containing cell. A located
+`word-table-structure-flattened` diagnostic identifies flattened nested tables
+and merged cell spans.
+
 ```csharp
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Word;
@@ -128,7 +136,7 @@ string text = reader.ReadDocument("notes.docx", new ReaderOptions {
 }).GetText();
 ```
 
-DOCX bodies made of paragraphs and simple tables are read in one forward pass over
+DOCX bodies made of paragraphs and simple unmerged tables are read in one forward pass over
 the main document part, without building the Word document model; those results list
 `officeimo.reader.word.streamed-text` in `CapabilitiesUsed`. A document with headers or
 footers, footnotes or endnotes, fields, content controls, text boxes, revisions, merged

@@ -1151,7 +1151,7 @@ namespace OfficeIMO.Tests {
                         .SetScatterYAxisDisplayUnits(1000d, "Thousands Y", showLabel: true);
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {

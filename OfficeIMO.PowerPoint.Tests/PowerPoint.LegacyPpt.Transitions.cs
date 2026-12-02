@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PowerPointSlideTransitionSpeed.Fast, projectedSlide.TransitionSpeed);
             Assert.False(projectedSlide.TransitionAdvanceOnClick);
             Assert.Equal(4.25, projectedSlide.TransitionAdvanceAfterSeconds);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]

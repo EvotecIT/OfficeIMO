@@ -128,12 +128,12 @@ namespace OfficeIMO.Tests {
             for (int index = 0; index < slide.Shapes.Count; index++) {
                 Assert.Equal(index, slide.Shapes[index].DrawingOrder);
             }
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
 
             using MemoryStream pptx = new System.IO.MemoryStream(presentation.ToBytes());
             using PowerPointDocument reopened = PowerPointDocument.Load(pptx);
             Assert.Equal(9, reopened.Slides[0].Shapes.Count);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -339,7 +339,7 @@ namespace OfficeIMO.Tests {
             Assert.False(gradient.RotateWithShape!.Value);
             Assert.Equal(300 * 60000, gradient.GetFirstChild<A.LinearGradientFill>()!
                 .Angle!.Value);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
 
             Assert.True(presentation.AnalyzeLegacyPptWrite().CanWrite);
             Assert.Equal(File.ReadAllBytes(TransformFixturePath),
@@ -451,7 +451,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(end.Id, endConnection.Id!.Value);
             Assert.Equal(3U, startConnection.Index!.Value);
             Assert.Equal(1U, endConnection.Index!.Value);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
             Assert.True(presentation.AnalyzeLegacyPptWrite().CanWrite);
             Assert.Equal(File.ReadAllBytes(ConnectedFixturePath),
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
@@ -531,7 +531,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(25456L, second.Distance!.Value);
             Assert.Equal(8100000, second.Direction!.Value);
             Assert.Equal("000000", Assert.IsType<A.RgbColorModelHex>(second.FirstChild).Val!.Value);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
             Assert.True(presentation.AnalyzeLegacyPptWrite().CanWrite);
             Assert.Equal(File.ReadAllBytes(ShadowFixturePath),
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
@@ -562,7 +562,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(GetAdjustmentFormula(slide, "Arrow", "adj1"));
             Assert.Null(GetAdjustmentFormula(slide, "Trapezoid", "adj"));
             Assert.Null(GetAdjustmentFormula(slide, "Arc", "adj1"));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
             Assert.True(presentation.AnalyzeLegacyPptWrite().CanWrite);
             Assert.Equal(File.ReadAllBytes(AdjustedShapesFixturePath),
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));

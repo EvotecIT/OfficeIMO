@@ -26,6 +26,6 @@ public sealed class PowerPointTextReadingTests {
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         string actual = tableCell ? Assert.Single(saved.Slides[0].Tables).GetCell(0, 0).Text : Assert.Single(saved.Slides[0].TextBoxes).Text;
         Assert.Equal("First" + Environment.NewLine + "2 tail" + Environment.NewLine + "Last", actual);
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 }
