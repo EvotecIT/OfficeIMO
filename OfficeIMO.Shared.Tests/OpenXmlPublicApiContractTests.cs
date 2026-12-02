@@ -1,4 +1,5 @@
 using System.Reflection;
+using OfficeIMO.Word;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -136,8 +137,18 @@ public class OpenXmlPublicApiContractTests {
             }
         }
 
+        // Bibliography now reads and writes tokens directly in the owned package.
+        foreach (WordBibliographySourceType value in Enum.GetValues(typeof(WordBibliographySourceType))) {
+            string expectedToken = value == WordBibliographySourceType.Miscellaneous ? "Misc" : value.ToString();
+            string token = value.ToOpenXmlToken();
+            Assert.Equal(expectedToken, token);
+            Assert.True(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordBibliographySourceType parsed));
+            Assert.Equal(value, parsed);
+        }
+        testedEnums.Add(typeof(WordBibliographySourceType).FullName!);
+
         Assert.True(testedEnums.Count >= 68,
-            $"Expected the generated and manual Word and Excel mappings; found {testedEnums.Count}.");
+            $"Expected the generated and manual Word and Excel token mappings; found {testedEnums.Count}.");
     }
 
     [Fact]
