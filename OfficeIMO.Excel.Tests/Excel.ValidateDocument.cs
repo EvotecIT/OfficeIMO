@@ -40,6 +40,26 @@ namespace OfficeIMO.Tests {
                 && error.Description.Contains("plotArea", StringComparison.Ordinal));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ValidateDocument_ReportsTableWithoutColumnDefinitions(bool emptyCollection) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue("Heading");
+            sheet.Cell(2, 1).SetValue(1);
+            sheet.AddTable("A1:A2", true, "DataTable");
+            var part = sheet.WorksheetPart.TableDefinitionParts.Single();
+            Assert.Empty(document.ValidateDocument());
+
+            if (emptyCollection) part.Table!.TableColumns!.RemoveAllChildren();
+            else part.Table!.TableColumns = null;
+
+            Assert.Contains(document.ValidateDocument(), error => error.Id == "table-columns"
+                && error.PartUri == part.Uri.OriginalString && error.Path == "/table/tableColumns");
+            Assert.False(document.DocumentIsValid);
+        }
+
         [Fact]
         public void ValidateDocument_ReportsMissingNameInCurrentQueryTable() {
             using ExcelDocument document = ExcelDocument.Create();

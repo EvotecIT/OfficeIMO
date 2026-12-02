@@ -55,8 +55,48 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void ValidateTableStyle(OfficeXmlNode table, string partName) {
-            if (table.Is(Spreadsheet, "table") && table.Child(Spreadsheet, "tableStyleInfo").Attribute("name") is { } name
+        private void ValidateFontChildren(OfficeXmlNode stylesheet, string partName) {
+            int index = 0;
+            foreach (OfficeXmlNode font in stylesheet.Child(Spreadsheet, "fonts").Children(Spreadsheet, "font")) {
+                _cancellationToken.ThrowIfCancellationRequested();
+                if (Full) return;
+                index++;
+                int previous = 0;
+                foreach (OfficeXmlNode child in font.Children()) {
+                    if (child.NamespaceId != Spreadsheet) continue;
+                    int order = child.LocalName switch {
+                        "sz" => 1,
+                        "color" => 2,
+                        "name" => 3,
+                        "family" => 4,
+                        "charset" => 5,
+                        "scheme" => 6,
+                        _ => 0
+                    };
+                    if (order == 0) continue;
+                    if (order < previous) {
+                        Report("font-child-order", partName,
+                            "/styleSheet/fonts/font[" + InvariantNumberText.Get(index) + "]",
+                            $"Unexpected font child '{child.LocalName}' in this position.");
+                        break;
+                    }
+                    previous = order;
+                }
+            }
+        }
+
+        private void ValidateTable(OfficeXmlNode table, string partName) {
+            if (!table.Is(Spreadsheet, "table")) {
+                Report("table-root", partName, null, "The table part has no SpreadsheetML table root.");
+                return;
+            }
+
+            OfficeXmlNode columns = table.Child(Spreadsheet, "tableColumns");
+            if (!columns.Child(Spreadsheet, "tableColumn").Exists || columns.NextSiblingNamed(Spreadsheet, "tableColumns").Exists)
+                Report("table-columns", partName, "/table/tableColumns",
+                    "A table must contain one tableColumns element with at least one tableColumn.");
+
+            if (table.Child(Spreadsheet, "tableStyleInfo").Attribute("name") is { } name
                 && name.Length is < 1 or > 255)
                 Report("table-style-name", partName, "/table/tableStyleInfo",
                     "The tableStyleInfo attribute 'name' must contain 1 through 255 characters when present.");

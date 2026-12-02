@@ -11,17 +11,21 @@ namespace OfficeIMO.Excel {
         private const string ChartRelationship = RelationshipPrefix + "chart";
         private const string QueryTableRelationship = RelationshipPrefix + "queryTable";
         private const string TableRelationship = RelationshipPrefix + "table";
+        private const string CalculationChainRelationship = RelationshipPrefix + "calcChain";
+        private const string ExtendedChartRelationship = "http://schemas.microsoft.com/office/2014/relationships/chartEx";
         private readonly int _maximumErrors;
         private readonly CancellationToken _cancellationToken;
         private readonly Func<string, bool>? _supportsCompatibilityNamespace;
         private readonly bool _validateDocumentMarkup;
+        private readonly bool _reportIncompleteCoverage;
         private readonly List<ExcelPackageStructureIssue> _issues = new();
 
         private ExcelPackageStructureValidator(int maximumErrors, CancellationToken cancellationToken,
-            OfficeOpenXmlFileFormatVersion? version) {
+            OfficeOpenXmlFileFormatVersion? version, bool reportIncompleteCoverage) {
             _maximumErrors = maximumErrors;
             _cancellationToken = cancellationToken;
             _validateDocumentMarkup = version.HasValue;
+            _reportIncompleteCoverage = reportIncompleteCoverage;
             if (version is { } target)
                 _supportsCompatibilityNamespace = uri =>
                     ExcelStylesheet.IsUnderstoodSpreadsheetNamespace(uri, target)
@@ -32,8 +36,8 @@ namespace OfficeIMO.Excel {
 
         internal static IReadOnlyList<ExcelPackageStructureIssue> Validate(Stream source,
             int maximumErrors = int.MaxValue, CancellationToken cancellationToken = default,
-            OfficeOpenXmlFileFormatVersion? version = null) {
-            var validator = new ExcelPackageStructureValidator(maximumErrors, cancellationToken, version);
+            OfficeOpenXmlFileFormatVersion? version = null, bool reportIncompleteCoverage = false) {
+            var validator = new ExcelPackageStructureValidator(maximumErrors, cancellationToken, version, reportIncompleteCoverage);
             cancellationToken.ThrowIfCancellationRequested();
             try {
                 using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
@@ -116,15 +120,17 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            ValidateRelationships(package);
+            ValidateRelationships(package, styleCount);
         }
 
-        private void ValidateRelationships(OfficeOpcPackage package) {
+        private void ValidateRelationships(OfficeOpcPackage package, int styleCount) {
             var parts = new Queue<string?>();
             var seen = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
             var charts = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
             var queryTables = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
             var tables = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
+            var unassessedParts = _reportIncompleteCoverage
+                ? new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance) : null;
             parts.Enqueue(null);
             while (!Full && parts.Count > 0) {
                 _cancellationToken.ThrowIfCancellationRequested();
@@ -146,17 +152,24 @@ namespace OfficeIMO.Excel {
                             ChartRelationship => charts.Add(target),
                             QueryTableRelationship => queryTables.Add(target),
                             TableRelationship => tables.Add(target),
+                            CalculationChainRelationship or ExtendedChartRelationship => unassessedParts?.Add(target) == true,
                             _ => false
                         }) && package.GetContentType(target) != null)
-                            ValidateRelatedMarkup(package, relationship.Type, target);
+                            ValidateRelatedMarkup(package, relationship.Type, target, styleCount);
                     }
                     if (Full) return;
                 }
             }
         }
 
-        private void ValidateRelatedMarkup(OfficeOpcPackage package, string relationshipType, string partName) {
+        private void ValidateRelatedMarkup(OfficeOpcPackage package, string relationshipType, string partName, int styleCount) {
             switch (relationshipType) {
+                case CalculationChainRelationship:
+                    ValidateCalculationChainCoverage(package, partName, styleCount);
+                    break;
+                case ExtendedChartRelationship:
+                    ReportIncompleteCoverage(partName, "the extended chart");
+                    break;
                 case ChartRelationship:
                     using (OfficePooledBytes bytes = package.ReadPart(partName)) {
                         const int chartNamespace = OfficeXmlNamespaces.Chart;
@@ -173,11 +186,13 @@ namespace OfficeIMO.Excel {
                             if (!plotArea.Exists || plotArea.NextSiblingNamed(chartNamespace, "plotArea").Exists)
                                 Report("chart-content", partName, "/chartSpace/chart", "The chart must contain one plotArea element.");
                         }
+                        if (_reportIncompleteCoverage)
+                            ValidateChartExtensionCoverage(root, partName);
                     }
                     break;
                 case TableRelationship:
                     using (OfficePooledBytes bytes = package.ReadPart(partName))
-                        ValidateTableStyle(ReadRoot(package, bytes), partName);
+                        ValidateTable(ReadRoot(package, bytes), partName);
                     break;
                 case QueryTableRelationship:
                     using (OfficePooledBytes bytes = package.ReadPart(partName)) {
@@ -192,6 +207,44 @@ namespace OfficeIMO.Excel {
                             Report("query-table-connection", partName, "/queryTable", "The query table has a missing or invalid 'connectionId' attribute.");
                     }
                     break;
+            }
+        }
+
+        private void ValidateCalculationChainCoverage(OfficeOpcPackage package, string partName, int styleCount) {
+            OfficeXmlPullReader reader = package.OpenXml(partName, out OfficePooledBytes bytes,
+                supportsCompatibilityNamespace: _supportsCompatibilityNamespace);
+            using (bytes) {
+                while (reader.Read()) {
+                    _cancellationToken.ThrowIfCancellationRequested();
+                    if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != 2
+                        || !reader.IsElement(Spreadsheet, "c")
+                        || !reader.TryGetAttribute(OfficeXmlNamespaces.None, "s", out string flag)) continue;
+                    if (OfficeXmlViewValues.ParseBoolean(flag) == null) {
+                        Report("calc-chain-child-flag", partName, "/calcChain/c",
+                            "The calculation-chain attribute 's' must be a Boolean.");
+                        continue;
+                    }
+
+                    // The prior validator also interpreted numeric s as a cell format index.
+                    // Preserve its non-passing verdict without describing a child-chain flag as an invalid style reference.
+                    if (!TryReadUnsigned(flag, out uint index) || index < styleCount) continue;
+                    ReportIncompleteCoverage(partName, "the legacy calculation-chain index compatibility check");
+                    return;
+                }
+            }
+        }
+
+        private void ValidateChartExtensionCoverage(OfficeXmlNode chart, string partName) {
+            const string chart2014 = "http://schemas.microsoft.com/office/drawing/2014/chart";
+            const string uniqueIdExtension = "{C3380CC4-5D6E-409C-BE32-E72D297353CC}";
+            foreach (OfficeXmlNode extension in chart.Descendants(OfficeXmlNamespaces.Chart, "ext")) {
+                _cancellationToken.ThrowIfCancellationRequested();
+                OfficeXmlNode payload = extension.FirstChild;
+                if (string.Equals(extension.Attribute("uri"), uniqueIdExtension, StringComparison.OrdinalIgnoreCase)
+                    && payload.Is(chart2014, "uniqueId") && payload.NextSibling.IsNone
+                    && payload.FirstChild.IsNone && Guid.TryParseExact(payload.Attribute("val"), "B", out _)) continue;
+                ReportIncompleteCoverage(partName, "chart extensions");
+                return;
             }
         }
 
@@ -227,6 +280,8 @@ namespace OfficeIMO.Excel {
                 return 0;
             }
 
+            if (_validateDocumentMarkup) ValidateFontChildren(root, partName);
+
             int count = 0;
             foreach (OfficeXmlNode format in root.Child(Spreadsheet, "cellXfs").Children(Spreadsheet, "xf")) {
                 _cancellationToken.ThrowIfCancellationRequested();
@@ -240,6 +295,10 @@ namespace OfficeIMO.Excel {
             }
             return count;
         }
+
+        private void ReportIncompleteCoverage(string partName, string scope) =>
+            Report(ExcelDocument.IncompleteSchemaCoverageId, partName, null,
+                $"Excel schema validation is incomplete for {scope}.");
 
         private void Report(string code, string? partName, string? path, string message) {
             if (!Full) _issues.Add(new ExcelPackageStructureIssue(code, partName, path, message));

@@ -18,11 +18,11 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         /// <summary>Validates a detached package with current grid edits and pending part streams.</summary>
         private IReadOnlyList<ExcelPackageStructureIssue> ValidateCurrentStructure(int maximumErrors,
-            OfficeOpenXmlFileFormatVersion? version = null, bool normalizeWorksheetOrder = false) {
+            OfficeOpenXmlFileFormatVersion? version = null, bool normalizeWorksheetOrder = false, bool reportIncompleteCoverage = false) {
             using Stream? snapshot = Locking.ExecuteWrite(EnsureLock(), () => CaptureValidationPackage(normalizeWorksheetOrder));
             return snapshot == null
                 ? Array.Empty<ExcelPackageStructureIssue>()
-                : ExcelPackageStructureValidator.Validate(snapshot, maximumErrors, version: version);
+                : ExcelPackageStructureValidator.Validate(snapshot, maximumErrors, version: version, reportIncompleteCoverage: reportIncompleteCoverage);
         }
 
         private Stream? CaptureValidationPackage(bool normalizeWorksheetOrder) {

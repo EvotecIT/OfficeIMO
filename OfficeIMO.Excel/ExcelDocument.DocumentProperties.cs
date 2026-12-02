@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel {
         public DocumentPersistenceMode PersistenceMode => _persistenceMode;
 
         /// <summary>
-        /// Indicates whether the workbook passes the checks performed by <see cref="ValidateDocument"/>.
+        /// Indicates whether <see cref="ValidateDocument"/> returns neither findings nor incomplete-coverage diagnostics.
         /// </summary>
         public bool DocumentIsValid {
             get {

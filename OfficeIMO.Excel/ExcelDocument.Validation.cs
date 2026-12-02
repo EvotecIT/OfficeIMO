@@ -1,15 +1,16 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private const int MaximumDocumentValidationErrors = 1000;
+        internal const string IncompleteSchemaCoverageId = "schema-coverage-incomplete";
 
         /// <summary>
         /// Checks the current workbook package, relationships, worksheet structure, cell and style references,
-        /// selected print settings, conditional formatting colors and table styles, and basic chart and query-table markup.
+        /// selected print settings, conditional formatting colors, font child order, and basic chart, table, and query-table markup.
         /// </summary>
         /// <remarks>
         /// The target version selects supported markup-compatibility branches. This check covers a subset of the
-        /// Open XML schemas. It does not validate font child sequences, chart extension schemas, formula semantics,
-        /// or all cross-part constraints. Findings use OfficeIMO rule IDs and paths.
+        /// Open XML schemas. It reports incomplete coverage for chart extensions, extended charts, and calculation
+        /// chain entries that require a legacy index compatibility check. Findings use OfficeIMO rule IDs and paths.
         /// </remarks>
         /// <param name="fileFormatVersion">Office version to use when selecting markup-compatibility branches.</param>
         /// <returns>Structural validation findings.</returns>
@@ -19,7 +20,7 @@ namespace OfficeIMO.Excel {
                 || fileFormatVersion > OfficeOpenXmlFileFormatVersion.Microsoft365)
                 throw new ArgumentOutOfRangeException(nameof(fileFormatVersion));
 
-            return ValidateCurrentStructure(MaximumDocumentValidationErrors, fileFormatVersion).Select(issue =>
+            return ValidateCurrentStructure(MaximumDocumentValidationErrors, fileFormatVersion, reportIncompleteCoverage: true).Select(issue =>
                 new OfficeOpenXmlValidationError(issue.Code, GetValidationType(issue), issue.Message, issue.Path,
                     issue.PartName, nodeName: null, relatedPartUri: null, relatedNodeName: null)).ToList();
         }

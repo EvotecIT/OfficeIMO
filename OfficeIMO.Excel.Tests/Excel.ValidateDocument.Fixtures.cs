@@ -6,10 +6,10 @@ namespace OfficeIMO.Tests;
 
 public partial class Excel {
     [Fact]
-    public void ValidateDocumentRetainsSupportedDiagnosticsAcrossMasterWorkbookFixtures() {
+    public void ValidateDocumentRetainsFindingsOrReportsIncompleteCoverageAcrossMasterWorkbookFixtures() {
         // Captured once through master 26d00ff1e6's public validation API on each tracked
         // binary or Open XML workbook and SpreadsheetML fixture. 27 files did not open with default settings.
-        // Missing OwnedId records document SDK checks outside the owned schema surface.
+        // Unmapped findings must have an explicit incomplete-coverage diagnostic for their part.
         string root = RepositoryTestPaths.Find();
         string baseline = Path.Combine(root, "OfficeIMO.Excel.Tests", "Fixtures", "ExcelSchema.Master26d00ff1.jsonl");
         var differences = new List<string>();
@@ -29,34 +29,43 @@ public partial class Excel {
                     DefaultFontMaximumDigitWidth = OfficeLength.Pixels(8)
                 }).Value
                 : ExcelDocument.Load(path);
-            List<OfficeOpenXmlValidationError> actual = workbook.ValidateDocument();
-            int expectedAttributeCount = 0;
-            if (fixture.TryGetProperty("Findings", out JsonElement expected)) {
+            List<OfficeOpenXmlValidationError> actual = workbook.DocumentValidationErrors;
+            int expectedComparedCount = 0;
+            bool hasMasterFindings = fixture.TryGetProperty("Findings", out JsonElement expected)
+                && expected.GetArrayLength() != 0;
+            if ((actual.Count == 0) == hasMasterFindings || workbook.DocumentIsValid == hasMasterFindings)
+                differences.Add($"{relativePath}: the public validity verdict differs from master.");
+
+            if (hasMasterFindings) {
                 foreach (JsonElement finding in expected.EnumerateArray()) {
                     string? code = finding.GetProperty("OwnedId").GetString();
-                    if (code == null) continue;
                     string part = finding.GetProperty("PartUri").GetString()!;
+                    if (code == null) {
+                        if (!actual.Any(error => error.Id == "schema-coverage-incomplete" && error.PartUri == part)) {
+                            string masterCode = finding.GetProperty("Id").GetString()!;
+                            differences.Add($"{relativePath}: {part} lost {masterCode} without an incomplete-coverage diagnostic.");
+                        }
+                        continue;
+                    }
                     string match = finding.GetProperty("Match").GetString()!;
                     int count = actual.Count(error => error.Id == code && error.PartUri == part
                         && error.Description.Contains(match, StringComparison.Ordinal));
                     int expectedCount = finding.GetProperty("Count").GetInt32();
-                    if (IsAttributeFinding(code)) expectedAttributeCount += expectedCount;
+                    if (IsComparedFinding(code)) expectedComparedCount += expectedCount;
                     if (count < expectedCount)
                         differences.Add($"{relativePath}: {part} expected {expectedCount} {code} findings matching {match}, found {count}.");
                 }
             }
 
-            int actualAttributeCount = actual.Count(error => IsAttributeFinding(error.Id));
-            if (actualAttributeCount != expectedAttributeCount)
-                differences.Add($"{relativePath}: expected {expectedAttributeCount} attribute findings, found {actualAttributeCount}.");
+            int actualComparedCount = actual.Count(error => IsComparedFinding(error.Id));
+            if (actualComparedCount != expectedComparedCount)
+                differences.Add($"{relativePath}: expected {expectedComparedCount} compared findings, found {actualComparedCount}.");
 
-            if (relativePath.EndsWith("/excel-preservation-readback.xlsx", StringComparison.Ordinal) && workbook.DocumentIsValid)
-                differences.Add($"{relativePath}: DocumentIsValid accepted the invalid DPI attributes.");
         }
         Assert.True(differences.Count == 0, string.Join(Environment.NewLine, differences));
 
-        static bool IsAttributeFinding(string code) =>
-            code is "page-setup-attribute" or "table-style-name" or "conditional-format-color";
+        static bool IsComparedFinding(string code) =>
+            code is "page-setup-attribute" or "table-style-name" or "conditional-format-color" or "font-child-order";
 
         static ExcelDocument? TryOpenRejectedFixture(string path) {
             try { return ExcelDocument.Load(path); }
