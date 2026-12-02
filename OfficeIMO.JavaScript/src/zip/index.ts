@@ -7,27 +7,14 @@ import { OfficeIMOError } from "../core/errors.js";
 import { BlobByteSink, writeBytes } from "../core/sinks.js";
 import type { ByteSink, ByteSource } from "../core/sinks.js";
 import { captureFields } from "../internal/capture.js";
+import { validateEntryName } from "./format.js";
+export { validateEntryName } from "./format.js";
 
 export interface ZipWriterOptions { readonly compression?: Compression; readonly signal?: AbortSignal; readonly maxOutputBytes?: number; }
 /** An appendable entry. Await writes and close it before opening another entry. */
 export interface ZipEntry extends ByteSink { close(): Promise<EntryInfo>; discard(error: unknown): Promise<void>; }
 export type ZipEntrySource = ByteSource | ((sink: ByteSink) => void | Promise<void>);
 const encoder = new TextEncoder();
-
-export function validateEntryName(name: string): string {
-  if (typeof name !== "string" || !name || /[\u0000-\u001f\\]/.test(name) || name.startsWith("/") ||
-      /^[A-Za-z]:/.test(name) || name.split("/").some(s => !s || s === "." || s === ".."))
-    throw new TypeError("ZIP entry names must be relative paths without empty, dot or parent segments.");
-  for (let i = 0; i < name.length; i++) {
-    const unit = name.charCodeAt(i);
-    if (unit >= 0xd800 && unit <= 0xdbff) {
-      const next = name.charCodeAt(++i);
-      if (!(next >= 0xdc00 && next <= 0xdfff)) throw new TypeError("ZIP entry names must contain well-formed Unicode.");
-    } else if (unit >= 0xdc00 && unit <= 0xdfff) throw new TypeError("ZIP entry names must contain well-formed Unicode.");
-  }
-  if (encoder.encode(name).length > 65535) throw new RangeError("ZIP entry name exceeds 65,535 UTF-8 bytes.");
-  return name;
-}
 
 function header(signature: number, length: number, name: Uint8Array = new Uint8Array()): { bytes: Uint8Array; data: DataView } {
   const bytes = new Uint8Array(length + name.length), data = new DataView(bytes.buffer);
