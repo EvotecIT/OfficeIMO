@@ -81,7 +81,8 @@ public sealed class ArchiveInspectionEntry {
     public long Length { get; }
     /// <summary>Exact MSI Media cabinet reference, including '#' for embedded cabinets; null for a standalone CAB.</summary>
     public string? CabinetName { get; }
-    /// <summary>CFFILE ordinal within the embedded cabinet; null when no supported embedded source exists.</summary>
+    /// <summary>Source CFFILE ordinal within one cabinet or logical origin ordinal within a cabinet set.
+    /// Null for formats without a cabinet member and MSI entries without a supported embedded source.</summary>
     public int? CabinetOrdinal { get; }
     /// <summary>Authored MSI File.Sequence; null for ZIP/CAB.</summary>
     public int? Sequence { get; }
@@ -89,7 +90,7 @@ public sealed class ArchiveInspectionEntry {
     public ArchiveCompression Compression { get; }
     /// <summary>Raw CAB typeCompress field including codec parameters, or ZIP or RAR compression method; null when absent.</summary>
     public ushort? RawCompression { get; }
-    /// <summary>Zero-based folder ordinal in the source cabinet.</summary>
+    /// <summary>Zero-based folder ordinal in the source cabinet or logical folder ordinal in a cabinet set.</summary>
     public int? FolderOrdinal { get; }
     /// <summary>Source ordinal of the shared RAR5 solid group's first member, including for the first member itself.
     /// Null for independent members and other formats.</summary>
@@ -98,11 +99,10 @@ public sealed class ArchiveInspectionEntry {
     public long? FolderCompressedBytes { get; }
     /// <summary>Aggregate declared expansion of the shared folder, including gaps and other members.</summary>
     public long? FolderExpandedBytes { get; }
-    /// <summary>Number of CFDATA frames in the complete containing folder.</summary>
+    /// <summary>Number of logical CFDATA decoder frames in the complete containing folder.</summary>
     public int? FolderFrameCount { get; }
-    /// <summary>Number of containing-folder frames declaring a nonzero CAB checksum. Inventory does not check these values.
-    /// A successful OpenRead or ReadMembers verifies these frame checksums; zero-checksum frames have no checksum verification.
-    /// CAB frame checksums are corruption checks, not cryptographic hashes or authenticity evidence.</summary>
+    /// <summary>Number of logical frames with at least one nonzero physical CAB checksum declaration.
+    /// A successful read verifies all declared checksums on the frame pieces. These are corruption checks.</summary>
     public int? FolderChecksumFrameCount { get; }
     /// <summary>True when the declared source and codec can be read. Checksums and decoded integrity are verified by OpenRead.</summary>
     public bool CanRead => Diagnostic == null;
