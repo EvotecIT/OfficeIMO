@@ -86,7 +86,7 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
 
     private static string CaptureCalculation(ExcelDocument document) =>
         MarkupText(ExcelPartRef.Workbook(document).Root.Child(Ns, "calcPr")) +
-        string.Join("\0", document.Sheets.Select(sheet => ExcelPartRef.WorksheetForMetadata(sheet))
+        string.Join("\0", document.Sheets.Select(sheet => ExcelPartRef.Worksheet(sheet))
             .Select(part => (part.Name, Calculation: part.Root.Child(Ns, "sheetCalcPr")))
             .Where(item => item.Calculation.Exists).OrderBy(item => item.Name, StringComparer.Ordinal)
             .Select(item => item.Name + MarkupText(item.Calculation)));
@@ -187,7 +187,7 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
             return value;
         }
         foreach (var sheet in document.Sheets) {
-            string partName = ExcelPartRef.WorksheetForMetadata(sheet).Name;
+            string partName = ExcelPartRef.Worksheet(sheet).Name;
             foreach (var cell in ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())) {
                 cancellationToken.ThrowIfCancellationRequested();
                 LegacyXlsWritePreflight.ValidateCellScalars(sheet, cell.Markup);

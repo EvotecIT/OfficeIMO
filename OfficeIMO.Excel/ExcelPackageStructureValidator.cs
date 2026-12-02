@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel {
         private const string RelationshipPrefix = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
         private const string ChartRelationship = RelationshipPrefix + "chart";
         private const string QueryTableRelationship = RelationshipPrefix + "queryTable";
+        private const string TableRelationship = RelationshipPrefix + "table";
         private readonly int _maximumErrors;
         private readonly CancellationToken _cancellationToken;
         private readonly Func<string, bool>? _supportsCompatibilityNamespace;
@@ -123,6 +124,7 @@ namespace OfficeIMO.Excel {
             var seen = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
             var charts = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
             var queryTables = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
+            var tables = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
             parts.Enqueue(null);
             while (!Full && parts.Count > 0) {
                 _cancellationToken.ThrowIfCancellationRequested();
@@ -143,6 +145,7 @@ namespace OfficeIMO.Excel {
                         if (!Full && _validateDocumentMarkup && (relationship.Type switch {
                             ChartRelationship => charts.Add(target),
                             QueryTableRelationship => queryTables.Add(target),
+                            TableRelationship => tables.Add(target),
                             _ => false
                         }) && package.GetContentType(target) != null)
                             ValidateRelatedMarkup(package, relationship.Type, target);
@@ -171,6 +174,10 @@ namespace OfficeIMO.Excel {
                                 Report("chart-content", partName, "/chartSpace/chart", "The chart must contain one plotArea element.");
                         }
                     }
+                    break;
+                case TableRelationship:
+                    using (OfficePooledBytes bytes = package.ReadPart(partName))
+                        ValidateTableStyle(ReadRoot(package, bytes), partName);
                     break;
                 case QueryTableRelationship:
                     using (OfficePooledBytes bytes = package.ReadPart(partName)) {

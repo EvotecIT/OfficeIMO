@@ -3,11 +3,13 @@ namespace OfficeIMO.Excel {
         private const int MaximumDocumentValidationErrors = 1000;
 
         /// <summary>
-        /// Validates the current workbook package, relationships, worksheet structure, cell and style references, and basic chart and query-table markup.
+        /// Checks the current workbook package, relationships, worksheet structure, cell and style references,
+        /// selected print settings, conditional formatting colors and table styles, and basic chart and query-table markup.
         /// </summary>
         /// <remarks>
-        /// The target version selects supported markup-compatibility branches. Validation covers workbook structure
-        /// and does not apply the full version-specific Open XML schemas or semantic constraint catalog.
+        /// The target version selects supported markup-compatibility branches. This check covers a subset of the
+        /// Open XML schemas. It does not validate font child sequences, chart extension schemas, formula semantics,
+        /// or all cross-part constraints. Findings use OfficeIMO rule IDs and paths.
         /// </remarks>
         /// <param name="fileFormatVersion">Office version to use when selecting markup-compatibility branches.</param>
         /// <returns>Structural validation findings.</returns>

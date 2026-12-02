@@ -82,10 +82,10 @@ namespace OfficeIMO.Excel.OpenXml {
 
         // ---- Parts of the workbook --------------------------------------------------------------------------------
 
-        /// <summary>The worksheet part of a sheet.</summary>
+        /// <summary>The worksheet part after pending cell and comment edits have been applied.</summary>
         internal static ExcelPartRef Worksheet(ExcelSheet sheet) => new(sheet.WorksheetPart, sheet);
 
-        /// <summary>The worksheet part of a sheet, without the preparation <see cref="Worksheet"/> runs first.</summary>
+        /// <summary>Gets the part for metadata and identity lookups. Cell readers and package writers use <see cref="Worksheet"/> to include pending edits.</summary>
         internal static ExcelPartRef WorksheetForMetadata(ExcelSheet sheet) => new(sheet.DeferredMetadataWorksheetPart, sheet);
 
         /// <summary>The workbook part.</summary>

@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel {
         public DocumentPersistenceMode PersistenceMode => _persistenceMode;
 
         /// <summary>
-        /// Indicates whether the document is valid.
+        /// Indicates whether the workbook passes the checks performed by <see cref="ValidateDocument"/>.
         /// </summary>
         public bool DocumentIsValid {
             get {
@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Gets the list of validation errors for the document.
+        /// Gets the findings from <see cref="ValidateDocument"/>.
         /// </summary>
         public List<OfficeOpenXmlValidationError> DocumentValidationErrors {
             get {

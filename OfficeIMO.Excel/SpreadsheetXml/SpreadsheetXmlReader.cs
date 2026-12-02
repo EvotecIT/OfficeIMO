@@ -142,7 +142,7 @@ internal static class SpreadsheetXmlReader {
             }
             SpreadsheetXmlMetadata.ReadCell(annotation.source, sheet, annotation.row, annotation.column, context);
         }
-        using Stream destination = ExcelPartRef.WorksheetForMetadata(sheet).OpenWrite();
+        using Stream destination = ExcelPartRef.Worksheet(sheet).OpenWrite();
         ExcelXmlPartWriter.WritePreservingLineEndings(destination, writer => ExcelPartRef.WriteMarkup(worksheet, writer));
     }
 

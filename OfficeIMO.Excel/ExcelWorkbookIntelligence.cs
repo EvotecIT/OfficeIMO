@@ -590,8 +590,8 @@ namespace OfficeIMO.Excel {
 
         private static void CompareSheetValues(ExcelSheet left, ExcelSheet right, ICollection<ExcelWorkbookDifference> differences, int maxDifferences) {
             const int ns = OfficeXmlNamespaces.SpreadsheetML;
-            string leftRange = ExcelPartRef.WorksheetForMetadata(left).Root.Child(ns, "dimension").Attribute("ref") ?? string.Empty;
-            string rightRange = ExcelPartRef.WorksheetForMetadata(right).Root.Child(ns, "dimension").Attribute("ref") ?? string.Empty;
+            string leftRange = ExcelPartRef.Worksheet(left).Root.Child(ns, "dimension").Attribute("ref") ?? string.Empty;
+            string rightRange = ExcelPartRef.Worksheet(right).Root.Child(ns, "dimension").Attribute("ref") ?? string.Empty;
             if (!string.Equals(leftRange, rightRange, StringComparison.OrdinalIgnoreCase)) {
                 AddDifference(differences, maxDifferences, new ExcelWorkbookDifference("UsedRange", "Used ranges differ.", left.Name, leftValue: leftRange, rightValue: rightRange));
             }

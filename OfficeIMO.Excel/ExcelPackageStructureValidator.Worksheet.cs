@@ -8,8 +8,13 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            if (_validateDocumentMarkup && ExcelSheet.FindOutOfOrderWorksheetElement(worksheet) is { } outOfOrder)
-                Report("worksheet-order", partName, "/worksheet", $"The worksheet contains an out-of-order '{outOfOrder}' element.");
+            if (_validateDocumentMarkup) {
+                if (ExcelSheet.FindOutOfOrderWorksheetElement(worksheet) is { } outOfOrder)
+                    Report("worksheet-order", partName, "/worksheet", $"The worksheet contains an out-of-order '{outOfOrder}' element.");
+
+                ValidateWorksheetPrintSettings(worksheet, partName);
+                ValidateConditionalFormatColors(worksheet, partName);
+            }
 
             OfficeXmlNode data = worksheet.Child(Spreadsheet, "sheetData");
             if (data.IsNone || data.NextSiblingNamed(Spreadsheet, "sheetData").Exists) {
