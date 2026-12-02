@@ -30,6 +30,16 @@ internal static class WordNodeXml {
 
     internal static W.SdtBlock Xml(this WordTableOfContent tableOfContent) => Read<W.SdtBlock>(tableOfContent.SdtNode);
 
+    internal static W.Header Xml(this WordHeader header) => Read<W.Header>(header.StoryRoot);
+
+    internal static W.Footer Xml(this WordFooter footer) => Read<W.Footer>(footer.StoryRoot);
+
+    internal static void Edit(this WordHeader header, WordDocument document, Action<W.Header> edit) =>
+        Edit(document, header.StoryRoot, edit);
+
+    internal static void Edit(this WordFooter footer, WordDocument document, Action<W.Footer> edit) =>
+        Edit(document, footer.StoryRoot, edit);
+
     internal static void Edit(this WordParagraph paragraph, Action<W.Paragraph> edit) =>
         Edit(paragraph._document, paragraph.ParagraphNode, edit);
 

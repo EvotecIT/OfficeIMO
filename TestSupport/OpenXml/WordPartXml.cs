@@ -17,7 +17,7 @@ namespace OfficeIMO.TestSupport.OpenXml;
 /// </summary>
 internal static class WordPartXml {
     internal static W.Document Document(WordDocument document) =>
-        Read(Main(document), xml => new W.Document(xml)) ?? throw new InvalidOperationException("The document has no main part.");
+        Read(MainOf(document), xml => new W.Document(xml)) ?? throw new InvalidOperationException("The document has no main part.");
 
     internal static W.Body Body(WordDocument document) =>
         Document(document).Body ?? throw new InvalidOperationException("The document has no body.");
@@ -59,7 +59,7 @@ internal static class WordPartXml {
 
     internal static void EditDocument(WordDocument document, Action<W.Document> edit) {
         if (document._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
-        Edit(document, Main(document), xml => new W.Document(xml), edit);
+        Edit(document, MainOf(document), xml => new W.Document(xml), edit);
     }
 
     /// <summary>The section's <c>w:sectPr</c> as the SDK types parse it.</summary>
@@ -108,7 +108,7 @@ internal static class WordPartXml {
 
     /// <summary>The main document part's view, for relationship lookups and the engine's own part helpers.</summary>
     internal static WordPartView MainPart(WordDocument document) =>
-        Main(document) ?? throw new InvalidOperationException("The document has no main part.");
+        MainOf(document) ?? throw new InvalidOperationException("The document has no main part.");
 
     /// <summary>The part a relationship of the main part targets, read as the SDK types parse it.</summary>
     internal static T? PartById<T>(WordDocument document, string relationshipId, Func<string, T> parse) where T : OpenXmlElement =>
@@ -143,16 +143,18 @@ internal static class WordPartXml {
     internal static string AddFooter(WordDocument document, W.Footer? footer = null) => AddPart(document, WordPackageView.FooterRelationshipType,
         "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml", "/word/footer", (footer ?? new W.Footer()).OuterXml);
 
-    private static WordPartView? Main(WordDocument document) => WordPackageView.For(document).Main;
+    private static WordPartView? MainOf(WordDocument document) => WordPackageView.For(document).Main;
 
     private static WordPartView? Related(WordDocument document, string relationshipType) =>
-        Main(document)?.FirstPart(relationshipType);
+        MainOf(document)?.FirstPart(relationshipType);
 
     private static IEnumerable<WordPartView> RelatedAll(WordDocument document, string relationshipType) =>
-        Main(document)?.Parts(relationshipType) ?? Enumerable.Empty<WordPartView>();
+        MainOf(document)?.Parts(relationshipType) ?? Enumerable.Empty<WordPartView>();
 
     private static T? Read<T>(WordPartView? part, Func<string, T> parse) where T : OpenXmlElement {
         if (part == null) return null;
+        // On the SDK, the live root: the part view reads a part the SDK hasn't loaded from its bytes, a copy edits can't reach.
+        if (part.SdkPart != null && WordPackageView.SdkRootElement(part.SdkPart) is T sdk) return sdk;
         OfficeXmlNode root = part.Root;
         if (root.SdkElement is T live) return live;
         return root.Exists ? parse(Encoding.UTF8.GetString(root.OuterXml())) : null;
@@ -160,6 +162,10 @@ internal static class WordPartXml {
 
     private static void Edit<T>(WordDocument document, WordPartView? part, Func<string, T> parse, Action<T> edit) where T : OpenXmlElement {
         if (part == null) throw new InvalidOperationException("The document has no such part.");
+        if (part.SdkPart != null && WordPackageView.SdkRootElement(part.SdkPart) is T sdk) {
+            edit(sdk);
+            return;
+        }
         OfficeXmlNode root = part.Root;
         if (root.SdkElement is T live) {
             edit(live);
