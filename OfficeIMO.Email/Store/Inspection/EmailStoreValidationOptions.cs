@@ -57,7 +57,7 @@ public sealed class EmailStoreValidationOptions {
     /// </summary>
     public bool VerifyStructuralIntegrity { get; }
 
-    /// <summary>Maximum BBT and NBT pages examined by structural validation.</summary>
+    /// <summary>Maximum B-tree and free-map pages examined by structural validation.</summary>
     public int MaxStructuralPages { get; }
 
     /// <summary>Maximum BBT-referenced blocks examined by structural validation.</summary>

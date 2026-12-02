@@ -109,6 +109,7 @@ internal static class PstTestFileBuilder {
             WriteUInt32(file, 196, checked((uint)bbtOffset));
             file[461] = cryptMethod;
         } else {
+            if (!ost) WriteUInt64(file, 184, file.LongLength);
             WriteUInt64(file, 216, 0x200);
             WriteUInt64(file, 224, nbtOffset);
             WriteUInt64(file, 232, 0x204);
