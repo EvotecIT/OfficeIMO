@@ -48,8 +48,7 @@ public sealed class WordPdfTextFormattingTests {
     [Fact]
     public void NativeCharacterAndTableStylesKeepTypedDecorationVariants() {
         using WordDocument document = WordDocument.Create();
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(
+        WordPartXml.EditStyles(document, styles => styles.Append(
             new Style(
                 new StyleName { Val = "Decorated character" },
                 new StyleRunProperties(
@@ -65,7 +64,7 @@ public sealed class WordPdfTextFormattingTests {
                     new DoubleStrike())) {
                 Type = StyleValues.Table,
                 StyleId = "DecoratedTable"
-            });
+            }));
 
         WordParagraph characterRun = document.AddParagraph().AddText("Character style");
         characterRun.SetCharacterStyleId("DecoratedCharacter");
@@ -79,7 +78,7 @@ public sealed class WordPdfTextFormattingTests {
             createRuns.Invoke(null, new object?[] { characterRun, null })));
 
         WordTable table = document.AddTable(1, 1);
-        table._table.TableProperties!.TableStyle = new TableStyle { Val = "DecoratedTable" };
+        WordPartXml.EditBody(document, body => body.Elements<Table>().Last().TableProperties!.TableStyle = new TableStyle { Val = "DecoratedTable" });
         Type converterType = typeof(WordPdfConverterExtensions);
         Type documentDefaultsType = converterType.GetNestedType("NativeDocumentDefaults", BindingFlags.NonPublic)!;
         object wordDefault = documentDefaultsType.GetProperty("WordDefault", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;

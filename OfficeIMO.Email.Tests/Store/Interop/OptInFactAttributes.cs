@@ -56,6 +56,21 @@ public sealed class OutlookInteropFactAttribute : FactAttribute {
         Type.GetTypeFromProgID("Outlook.Application");
 }
 
+public sealed class ScanPstInteropFactAttribute : FactAttribute {
+    public ScanPstInteropFactAttribute(bool allowOutlookOptIn = false, bool largeStore = false) {
+        string optIn = largeStore ? "OFFICEIMO_EMAIL_STORE_SCANPST_LARGE_INTEROP" : "OFFICEIMO_EMAIL_STORE_SCANPST_INTEROP";
+        if (!string.Equals(Environment.GetEnvironmentVariable(optIn), "1", StringComparison.Ordinal) &&
+            !(allowOutlookOptIn && string.Equals(Environment.GetEnvironmentVariable("OFFICEIMO_EMAIL_STORE_OUTLOOK_INTEROP"),
+                "1", StringComparison.Ordinal))) {
+            Skip = $"Set {optIn}=1 to run the Windows scan-only test.";
+        } else if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+            Skip = "SCANPST requires Windows.";
+        } else if (OutlookPstWriterInteropTests.FindScanPst() == null) {
+            Skip = "Microsoft Inbox Repair Tool (SCANPST.EXE) is not installed.";
+        }
+    }
+}
+
 public sealed class LibPffInteropFactAttribute : FactAttribute {
     public LibPffInteropFactAttribute() {
         string? executable = Environment.GetEnvironmentVariable("OFFICEIMO_EMAIL_STORE_PFFINFO");

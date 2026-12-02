@@ -51,6 +51,9 @@ public static partial class OfficeWorkflow {
                     await ValidateManuscriptArtifactAsync(output, options.MaximumOutputBytes,
                         settings.EpubManuscript?.RetentionLimits, token).ConfigureAwait(false);
                     break;
+                case ".azw3":
+                    ValidateAzw3Artifact(output, options.TargetName!, options.MaximumOutputBytes, token);
+                    break;
                 case ".csv": {
                     using OfficeIMO.CSV.CsvDocument csv = await OfficeIMO.CSV.CsvDocument.LoadAsync(output, null, token).ConfigureAwait(false);
                     break;

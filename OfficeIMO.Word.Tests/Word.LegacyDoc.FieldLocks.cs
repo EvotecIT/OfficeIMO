@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Word;
 using Xunit;
@@ -21,7 +20,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(RebuildFieldMetadataCarrier(compound, main, table)));
         Assert.Empty(document.LegacyDocUnsupportedFeatures);
         Assert.Contains(document.LegacyDocImportDiagnostics, finding => finding.Code == "doc-field-cache-edit-history");
-        W.SimpleField field = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document.Descendants<W.SimpleField>());
+        W.SimpleField field = Assert.Single(WordPartXml.Document(document).Descendants<W.SimpleField>());
         Assert.True(field.FieldLock?.Value);
         Assert.False(field.Dirty?.Value ?? false);
         Assert.Equal("FIRSTSECOND", field.InnerText);
@@ -29,7 +28,7 @@ public partial class Word {
         document.Save(output);
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
-        W.SimpleField saved = Assert.Single(reopened._wordprocessingDocument.MainDocumentPart!.Document.Descendants<W.SimpleField>());
+        W.SimpleField saved = Assert.Single(WordPartXml.Document(reopened).Descendants<W.SimpleField>());
         Assert.True(saved.FieldLock?.Value);
         Assert.False(saved.Dirty?.Value ?? false);
     }
@@ -57,7 +56,7 @@ public partial class Word {
         try {
             source.Save(path);
             using WordDocument reopened = WordDocument.Load(path);
-            W.SimpleField[] fields = EnumerateFieldFormattingRoots(reopened._wordprocessingDocument.MainDocumentPart!)
+            W.SimpleField[] fields = ReadFieldFormattingRoots(reopened)
                 .SelectMany(root => root.Descendants<W.SimpleField>()).ToArray();
             Assert.Equal(6, fields.Length);
             Assert.All(fields, field => {
@@ -117,7 +116,7 @@ public partial class Word {
         } finally { DeleteIfExists(first); DeleteIfExists(second); }
 
         void AssertFieldLocks(WordDocument document) {
-            W.SimpleField[] fields = EnumerateFieldFormattingRoots(document._wordprocessingDocument.MainDocumentPart!)
+            W.SimpleField[] fields = ReadFieldFormattingRoots(document)
                 .SelectMany(root => root.Descendants<W.SimpleField>()).ToArray();
             Assert.Equal(12, fields.Length);
             Assert.Equal(6, fields.Count(field => field.FieldLock?.Value == true));
@@ -180,7 +179,7 @@ public partial class Word {
         WriteInt(table, start + records * 4, int.MaxValue);
         using WordDocument document = WordDocument.Load(new MemoryStream(RebuildFieldMetadataCarrier(compound, main, table)));
         Assert.Empty(document.LegacyDocUnsupportedFeatures);
-        W.SimpleField field = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document.Descendants<W.SimpleField>());
+        W.SimpleField field = Assert.Single(WordPartXml.Document(document).Descendants<W.SimpleField>());
         Assert.True(field.FieldLock?.Value);
         Assert.Equal("FIRSTSECOND", field.InnerText);
         using var output = new MemoryStream();

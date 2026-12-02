@@ -82,7 +82,7 @@ internal static partial class EpubReader {
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        if (!TryParseEntryXml(navEntry, options.MaxPackageMetadataBytes, cancellationToken, out XDocument? navDocument)
+        if (!TryParseNavigationXhtml(navEntry, options.MaxPackageMetadataBytes, cancellationToken, out XDocument? navDocument)
             || navDocument == null) {
             diagnostics.Warning(
                 "epub.navigation.invalid-xml",
@@ -114,6 +114,19 @@ internal static partial class EpubReader {
                 ?? nav.Descendants().FirstOrDefault(element => IsXhtmlName(element, "ol"));
             if (list == null) continue;
             destination.AddRange(ParseHtmlNavigationList(list, navPath, baseHref, 1, options, limits, diagnostics, cancellationToken));
+        }
+    }
+
+    private static bool TryParseNavigationXhtml(ZipArchiveEntry entry, long maxBytes, CancellationToken token,
+        out XDocument? document) {
+        byte[] bytes = ReadEntryBytesExact(entry, maxBytes, token);
+        if (TryParseXml(bytes, out document)) return true;
+        try {
+            string source = DecodeEntryText(bytes);
+            string normalized = EpubXhtmlNamedEntities.Normalize(source, token);
+            return !string.Equals(normalized, source, StringComparison.Ordinal) && TryParseXml(normalized, out document);
+        } catch (DecoderFallbackException) {
+            return false;
         }
     }
 

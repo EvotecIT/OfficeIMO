@@ -110,8 +110,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, $"PdfConditionalSharedEdge{borderStyle}.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "PdfConditionalSharedEdge";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = styleId },
                 new StyleTableProperties(new TableBorders(
                     new TopBorder { Val = BorderValues.Nil },
@@ -124,7 +123,7 @@ public partial class Word {
                     new TableStyleConditionalFormattingTableCellProperties(new TableCellBorders(
                         new RightBorder { Val = borderStyle })))
                 { Type = TableStyleOverrideValues.FirstColumn })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(1, 2);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -150,8 +149,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, $"PdfConditionalOuterEdge{borderStyle}.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "PdfConditionalOuterEdge";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = styleId },
                 new StyleTableProperties(new TableBorders(
                     new TopBorder { Val = BorderValues.Single },
@@ -162,7 +160,7 @@ public partial class Word {
                     new TableStyleConditionalFormattingTableCellProperties(new TableCellBorders(
                         new TopBorder { Val = borderStyle })))
                 { Type = TableStyleOverrideValues.FirstRow })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(1, 1);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -553,8 +551,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfConditionalNilBorders.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "PdfConditionalNilGrid";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = styleId },
                 new StyleTableProperties(new TableBorders(
                     new TopBorder { Val = BorderValues.Single },
@@ -570,7 +567,7 @@ public partial class Word {
                         new LeftBorder { Val = BorderValues.Nil },
                         new RightBorder { Val = BorderValues.Nil })))
                 { Type = TableStyleOverrideValues.FirstRow })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(1, 1);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };

@@ -65,11 +65,11 @@ public partial class Word {
         Assert.Equal(width, checked((uint)(definition.Width.ToTwips())));
         Assert.Equal(height, checked((uint)(definition.Height.ToTwips())));
         Assert.Equal(paperCode, definition.PaperCode);
-        Assert.Empty(new OpenXmlValidator().Validate(document.Sections[0]._sectionProperties));
+        Assert.Empty(new OpenXmlValidator().Validate(WordPartXml.SectionProperties(document.Sections[0])));
         using var source = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(source);
         WordPageSizes reopened = loaded.Sections[0].PageSetup.Size;
-        Assert.Empty(new OpenXmlValidator().Validate(loaded.Sections[0]._sectionProperties));
+        Assert.Empty(new OpenXmlValidator().Validate(WordPartXml.SectionProperties(loaded.Sections[0])));
         Assert.Equal(preset, reopened.PageSize);
         Assert.Equal(landscape ? height : width, checked((uint?)(reopened.Width?.ToTwips())));
         Assert.Equal(landscape ? width : height, checked((uint?)(reopened.Height?.ToTwips())));
@@ -91,10 +91,11 @@ public partial class Word {
     [InlineData(123D, 456D, "zero")]
     public void SaveAsPdf_FallbackPageSizeUsesPhysicalDimensions(double width, double height, string sourceGeometry) {
         using WordDocument document = WordDocument.Create();
-        var section = document.Sections[0]._sectionProperties;
-        section.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.PageSize>()!.Remove();
-        if (sourceGeometry == "empty") section.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.PageSize());
-        if (sourceGeometry == "zero") section.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.PageSize { Width = 0U, Height = 1000U });
+        WordPartXml.EditSectionProperties(document.Sections[0], section => {
+            section.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.PageSize>()!.Remove();
+            if (sourceGeometry == "empty") section.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.PageSize());
+            if (sourceGeometry == "zero") section.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.PageSize { Width = 0U, Height = 1000U });
+        });
         document.AddParagraph("Default preset");
         PdfCore.PdfPageInfo page = Assert.Single(PdfCore.PdfInspector.Inspect(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
@@ -121,10 +122,10 @@ public partial class Word {
         var size = edited.Sections[0].PageSetup.Size;
         Assert.Equal((ushort)1, size.Code);
         Assert.Equal(WordPageSize.Letter, size.PageSize);
-        var beforeInvalid = edited.Sections[0]._sectionProperties.OuterXml;
+        var beforeInvalid = WordPartXml.SectionProperties(edited.Sections[0]).OuterXml;
         Assert.Throws<ArgumentOutOfRangeException>(() => size.Width = OfficeLength.Emus(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => size.Height = OfficeLength.Emus(-1));
-        Assert.Equal(beforeInvalid, edited.Sections[0]._sectionProperties.OuterXml);
+        Assert.Equal(beforeInvalid, WordPartXml.SectionProperties(edited.Sections[0]).OuterXml);
         var definition = WordPageSizes.GetDefinition(preset)!;
         size.Width = landscape ? definition.Height : definition.Width;
         Assert.Null(size.Code);
@@ -171,9 +172,9 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordSection section = document.Sections[0];
         var validator = new OpenXmlValidator();
-        Assert.Empty(validator.Validate(section._sectionProperties));
+        Assert.Empty(validator.Validate(WordPartXml.SectionProperties(section)));
         section.PageSetup.Size.PageSize = WordPageSize.Legal;
-        Assert.Empty(validator.Validate(section._sectionProperties));
+        Assert.Empty(validator.Validate(WordPartXml.SectionProperties(section)));
     }
 
     [Fact]
@@ -182,7 +183,7 @@ public partial class Word {
         WordSection section = document.Sections[0];
         section.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points(700D);
         section.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points(400D);
-        section._sectionProperties.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.PageSize>()!.Orient = null;
+        WordPartXml.EditSectionProperties(section, properties => properties.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.PageSize>()!.Orient = null);
         document.AddParagraph("Wide page");
         PdfCore.PdfPageInfo page = Assert.Single(PdfCore.PdfInspector.Inspect(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false

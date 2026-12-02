@@ -18,12 +18,11 @@ public partial class Word {
             AssertMalformedRunningFootnoteReferenceErrors(document, activeReference);
             Assert.False(document.PageSetup.DifferentFirstPage);
             Assert.False(document.PageSetup.DifferentOddAndEvenPages);
-            var main = document._wordprocessingDocument.MainDocumentPart!;
-            Assert.Empty(main.Document.Descendants<W.FootnoteReference>());
-            Assert.Equal(activeReference ? 3 : 2, main.HeaderParts.Sum(part => part.Header.Descendants<W.FootnoteReference>().Count()));
-            Assert.Equal(activeReference ? 3 : 2, main.FootnotesPart!.Footnotes!.Elements<W.Footnote>().Count(note => note.Id?.Value > 0));
-            string notesBefore = main.FootnotesPart.Footnotes.OuterXml;
-            string headersBefore = string.Concat(main.HeaderParts.OrderBy(part => part.Uri.ToString()).Select(part => part.Header.OuterXml));
+            Assert.Empty(WordPartXml.Document(document).Descendants<W.FootnoteReference>());
+            Assert.Equal(activeReference ? 3 : 2, WordPartXml.Headers(document).Sum(header => header.Descendants<W.FootnoteReference>().Count()));
+            Assert.Equal(activeReference ? 3 : 2, WordPartXml.Footnotes(document)!.Elements<W.Footnote>().Count(note => note.Id?.Value > 0));
+            string notesBefore = WordPartXml.Footnotes(document)!.OuterXml;
+            string headersBefore = string.Concat(WordPartXml.Headers(document).Select(header => header.OuterXml));
             var result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
 
             // Reusing the same conversion result must not append fallback notes
@@ -74,13 +73,16 @@ public partial class Word {
                         warning.Code.StartsWith("native-note-", StringComparison.Ordinal));
                 }
             }
-            Assert.Equal(notesBefore, main.FootnotesPart.Footnotes.OuterXml);
-            Assert.Equal(headersBefore, string.Concat(main.HeaderParts.OrderBy(part => part.Uri.ToString()).Select(part => part.Header.OuterXml)));
+            Assert.Equal(notesBefore, WordPartXml.Footnotes(document)!.OuterXml);
+            Assert.Equal(headersBefore, string.Concat(WordPartXml.Headers(document).Select(header => header.OuterXml)));
         }
     }
 
     private static void AssertMalformedRunningFootnoteReferenceErrors(WordDocument document, bool activeReference) {
-        var authoredHeaders = document._wordprocessingDocument.MainDocumentPart!.HeaderParts
+        var main = WordPartXml.MainPart(document);
+        var authoredHeaders = main.Relationships.Where(relationship => relationship.Type == OfficeIMO.Word.OpenXml.WordPackageView.HeaderRelationshipType)
+            .Select(relationship => (Uri: main.GetPartById(relationship.Id)!.PartName,
+                Header: WordPartXml.PartById(document, relationship.Id, xml => new W.Header(xml))!))
             .Where(part => part.Header.Descendants<W.FootnoteReference>().Any()).ToArray();
         Assert.Equal(activeReference ? 3 : 2, authoredHeaders.Length);
         Assert.All(authoredHeaders, part => Assert.Single(part.Header.Descendants<W.FootnoteReference>()));
@@ -91,7 +93,7 @@ public partial class Word {
             Assert.Equal(OfficeOpenXmlValidationErrorType.Semantic, error.ErrorType);
             Assert.Equal("footnoteReference", error.NodeName);
         });
-        Assert.Equal(authoredHeaders.Select(part => part.Uri.ToString()).OrderBy(uri => uri, StringComparer.Ordinal),
+        Assert.Equal(authoredHeaders.Select(part => part.Uri).OrderBy(uri => uri, StringComparer.Ordinal),
             errors.Select(error => Assert.IsType<string>(error.PartUri)).OrderBy(uri => uri, StringComparer.Ordinal));
     }
 
@@ -127,9 +129,9 @@ public partial class Word {
         if (suffix != null) paragraph.Append(new W.Run(new W.Text(suffix) {
             Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve
         }));
-        document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Append(new W.Footnote(
+        WordPartXml.EditFootnotes(document, footnotes => footnotes.Append(new W.Footnote(
             new W.Paragraph(new W.ParagraphProperties(new W.ParagraphStyleId { Val = "FootnoteText" }),
                 new W.Run(new W.RunProperties(new W.RunStyle { Val = "FootnoteReference" }), new W.FootnoteReferenceMark()),
-                new W.Run(new W.Text(noteText)))) { Id = id });
+                new W.Run(new W.Text(noteText)))) { Id = id }));
     }
 }

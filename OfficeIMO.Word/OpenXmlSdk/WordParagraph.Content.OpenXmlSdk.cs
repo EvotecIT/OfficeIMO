@@ -144,8 +144,6 @@ namespace OfficeIMO.Word {
 
         private void SdkRememberBookmark(OfficeXmlNode start) => _bookmarkStart = (BookmarkStart?)start.SdkElement;
 
-        private WordEmbeddedObject SdkEmbeddedObject() => new WordEmbeddedObject(_document, _run!);
-
         internal OpenXmlElement Location() {
             _ = _paragraph;
             return (OpenXmlElement)StoryLocationNode().SdkElement!;

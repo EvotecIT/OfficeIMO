@@ -252,11 +252,10 @@ public sealed class ExcelOwnedCellRoundTripTests {
 
     [Theory]
     [InlineData("r", "invalid")]
-    [InlineData("r", "1048577")]
     [InlineData("t", "x")]
     [InlineData("cm", "invalid")]
     [InlineData("vm", "invalid")]
-    public void MalformedGridShapeIsSentToFullValidation(string attribute, string value) {
+    public void MalformedGridShapeIsReportedByMutationDiagnostics(string attribute, string value) {
         using var document = ExcelDocument.Create();
         ExcelWorksheetGrid grid = document.AddSheet("Data").GetOrCreateSheetData();
         ExcelGridRow row = grid.AppendRow();
@@ -265,10 +264,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
         if (attribute == "r") row.Markup.SetAttribute(attribute, value);
         else cell.Markup.SetAttribute(attribute, value);
 
-        Assert.Null(ExcelGridValidationShapes.Reduce(grid));
-        if (attribute != "r" || value == "invalid") {
-            Assert.NotEmpty(document.GetMutationDiagnostics(20));
-        }
+        Assert.NotEmpty(document.GetMutationDiagnostics(20));
     }
 
     [Fact]

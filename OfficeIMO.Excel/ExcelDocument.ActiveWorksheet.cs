@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static string? GetActiveWorksheetRelationshipId(ExcelSheet sheet) =>
-            sheet.DeferredEntry?.RelationshipId ?? OfficeXmlNode.FromSdk(sheet.SheetElement).Attribute(OfficeXmlNamespaces.Relationships, "id");
+            sheet.DeferredEntry?.RelationshipId ?? sheet.SheetEntryMarkup.Attribute(OfficeXmlNamespaces.Relationships, "id");
 
         /// <summary>
         /// Sets the worksheet that spreadsheet applications should show when the workbook opens.
@@ -117,7 +117,7 @@ namespace OfficeIMO.Excel {
 
                 ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
                 var updatedWorksheets = new List<ExcelPartRef>();
-                OfficeXmlNode sheetElement = OfficeXmlNode.FromSdk(sheet.SheetElement);
+                OfficeXmlNode sheetElement = sheet.SheetEntryMarkup;
                 ApplyActiveWorksheet(workbookPart.Root, tab => tab.Equals(sheetElement), id => {
                     ExcelPartRef part = workbookPart.GetPartById(id);
                     if (part.Kind != ExcelPartKind.Worksheet) return default;

@@ -270,7 +270,6 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AddContentControlField(WordDocument document, string instruction, string resultText) {
-            Body body = document._document.Body ?? throw new InvalidOperationException("Document body is missing.");
             var contentControl = new SdtBlock(
                 new SdtProperties(
                     new SdtAlias { Val = "FieldHost" },
@@ -278,12 +277,14 @@ namespace OfficeIMO.Tests {
                 new SdtContentBlock(
                     new Paragraph(BuildSimpleField(instruction, resultText))));
 
-            SectionProperties? sectionProperties = body.Elements<SectionProperties>().FirstOrDefault();
-            if (sectionProperties == null) {
-                body.Append(contentControl);
-            } else {
-                body.InsertBefore(contentControl, sectionProperties);
-            }
+            WordPartXml.EditBody(document, body => {
+                SectionProperties? sectionProperties = body.Elements<SectionProperties>().FirstOrDefault();
+                if (sectionProperties == null) {
+                    body.Append(contentControl);
+                } else {
+                    body.InsertBefore(contentControl, sectionProperties);
+                }
+            });
         }
 
         private static void AppendNoteFields(string filePath) {

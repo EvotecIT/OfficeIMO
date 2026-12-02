@@ -22,7 +22,7 @@ public partial class Word {
     // Charts without stored colours take the document theme's accents in order, as Word draws them.
     private static string DefaultWordAccentPdfColor(int accent) {
         using WordDocument document = WordDocument.Create();
-        A.ColorScheme scheme = document.MainDocumentPartRoot.ThemePart!.Theme!.ThemeElements!.ColorScheme!;
+        A.ColorScheme scheme = WordPartXml.Theme(document)!.ThemeElements!.ColorScheme!;
         string hex = (accent == 1 ? scheme.Accent1Color!.RgbColorModelHex : scheme.Accent2Color!.RgbColorModelHex)!.Val!.Value!;
         OfficeColor color = OfficeColor.Parse("#" + hex);
         return string.Join(" ", new[] { color.R, color.G, color.B }.Select(channel =>
@@ -34,7 +34,9 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageToc.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlock("Native cover title", "Native cover subtitle"));
+            // On the owned package AddTableOfContent lands before a cover block added through raw markup, so this stays on the SDK.
+            _ = document._wordprocessingDocument;
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlock("Native cover title", "Native cover subtitle")));
             document.AddTableOfContent();
             document.AddPageBreak();
             document.AddParagraph("Native heading after cover").SetStyle(WordParagraphStyles.Heading1);
@@ -62,7 +64,7 @@ public partial class Word {
         string docPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageExplicitBreakToc.docx");
 
         using WordDocument document = WordDocument.Create(docPath);
-        document._document.Body!.Append(CreateNativeCoverPageBlock("Native cover title", "Native cover subtitle"));
+        WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlock("Native cover title", "Native cover subtitle")));
         document.AddPageBreak();
         document.AddTableOfContent();
         document.AddPageBreak();
@@ -81,7 +83,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeFinalCoverPage.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlock("Final native cover"));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlock("Final native cover")));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -100,7 +102,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageManualBreak.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlock("Cover with existing separator"));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlock("Cover with existing separator")));
             document.AddPageBreak();
             document.AddParagraph("Body after existing separator");
 
@@ -128,9 +130,9 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.Properties.Title = "Native property title";
             document.ApplicationProperties.Company = "Native property company";
-            document._document.Body!.Append(CreateNativeCoverPageBlock(
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlock(
                 CreateNativeCoverPagePropertyBlock("Title", "[Document title]"),
-                CreateNativeCoverPagePropertyBlock("Company", "[company name]")));
+                CreateNativeCoverPagePropertyBlock("Company", "[company name]"))));
             document.AddParagraph("Native property body");
 
             document.Save();
@@ -151,10 +153,10 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.Properties.Title = "Document property title";
-            document._document.Body!.Append(new SdtBlock(
+            WordPartXml.EditBody(document, body => body.Append(new SdtBlock(
                 new SdtProperties(new SdtAlias { Val = "Title" }),
                 new SdtContentBlock(
-                    new Paragraph(new Run(new Text("Manual content control title"))))));
+                    new Paragraph(new Run(new Text("Manual content control title")))))));
             document.AddParagraph("After ordinary content control");
 
             document.Save();
@@ -180,9 +182,9 @@ public partial class Word {
             Paragraph paragraphNode = (Paragraph)paragraph._paragraph.CloneNode(true);
             paragraph._paragraph.Remove();
 
-            document._document.Body!.Append(new SdtBlock(
+            WordPartXml.EditBody(document, body => body.Append(new SdtBlock(
                 new SdtProperties(new SdtAlias { Val = "Structured footnote block" }),
-                new SdtContentBlock(paragraphNode)));
+                new SdtContentBlock(paragraphNode))));
             document.AddParagraph("After structured footnote block");
 
             document.Save();
@@ -204,9 +206,9 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.Properties.Title = "Document property title";
-            document._document.Body!.Append(new Paragraph(new SdtRun(
+            WordPartXml.EditBody(document, body => body.Append(new Paragraph(new SdtRun(
                 new SdtProperties(new SdtAlias { Val = "Title" }),
-                new SdtContentRun(new Run(new Text("Manual inline content control title"))))));
+                new SdtContentRun(new Run(new Text("Manual inline content control title")))))));
             document.AddParagraph("After ordinary inline content control");
 
             document.Save();
@@ -233,11 +235,11 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.Properties.Title = "Native inline title";
             document.ApplicationProperties.Company = "Native inline company";
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
                 new Paragraph(
                     CreateNativeCoverPagePropertyRun("Title", "[Document title]"),
                     new Run(new Text(" - ")),
-                    CreateNativeCoverPagePropertyRun("Company", "[company name]"))));
+                    CreateNativeCoverPagePropertyRun("Company", "[company name]")))));
             document.AddParagraph("Native inline property body");
 
             document.Save();
@@ -264,14 +266,14 @@ public partial class Word {
             document.Properties.Title = "Native textbox title";
             document.Properties.Created = new DateTime(2026, 6, 13);
             document.ApplicationProperties.Company = "Native textbox company";
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
                 CreateNativeVmlTextBoxParagraph(
                     new Paragraph(
                         CreateNativeCoverPagePropertyRun("Date", "[Date]"),
                         new Run(new Text(" ")),
                         CreateNativeCoverPagePropertyRun("Company", "[company name]"),
                         new Run(new Text(" ")),
-                        CreateNativeCoverPagePropertyRun("Title", "[Document title]")))));
+                        CreateNativeCoverPagePropertyRun("Title", "[Document title]"))))));
             document.AddParagraph("Native textbox property body");
 
             document.Save();
@@ -298,13 +300,13 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.ApplicationProperties.Company = "Native mixed case company";
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
                 CreateNativeVmlTextBoxParagraph(
                     new Paragraph(
                         CreateNativeCoverPagePropertyRun(
                             "Company",
                             "[bound company placeholder]",
-                            new RunProperties(new Caps()))))));
+                            new RunProperties(new Caps())))))));
             document.AddParagraph("Native alias caps body");
 
             document.Save();
@@ -324,7 +326,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageTextBoxBreaksTabs.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
                 CreateNativeVmlTextBoxParagraph(
                     new Paragraph(
                         new Run(
@@ -332,7 +334,7 @@ public partial class Word {
                             new Break(),
                             new Text("Line two"),
                             new TabChar(),
-                            new Text("Tail"))))));
+                            new Text("Tail")))))));
             document.AddParagraph("Native textbox break body");
 
             document.Save();
@@ -361,8 +363,8 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.Properties.Title = "Native VML cover title";
             document.Properties.Created = new DateTime(2026, 6, 13);
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlCoverDrawingParagraph())));
             document.AddParagraph("Native VML cover body");
 
             document.Save();
@@ -388,8 +390,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlCoordOrigin.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlCoordOriginDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlCoordOriginDrawingParagraph())));
             document.AddParagraph("After nested VML cover");
 
             document.Save();
@@ -412,8 +414,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlGradient.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlGradientCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlGradientCoverDrawingParagraph())));
             document.AddParagraph("After VML gradient cover");
 
             document.Save();
@@ -439,8 +441,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlGradientStops.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlGradientStopsCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlGradientStopsCoverDrawingParagraph())));
             document.AddParagraph("After VML gradient stops cover");
 
             document.Save();
@@ -465,8 +467,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlSwitches.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlStrokeOnlyCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlStrokeOnlyCoverDrawingParagraph())));
             document.AddParagraph("After VML stroke-only cover");
 
             document.Save();
@@ -491,8 +493,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlDefaultStroke.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlDefaultStrokeCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlDefaultStrokeCoverDrawingParagraph())));
             document.AddParagraph("After VML default stroke cover");
 
             document.Save();
@@ -516,15 +518,13 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlImageData.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            ImagePart imagePart = mainPart.AddImagePart(ImagePartType.Png);
+            string relationshipId;
             using (var stream = new MemoryStream(CreateNativeMinimalRgbPng())) {
-                imagePart.FeedData(stream);
+                relationshipId = WordPartXml.MainPart(document).AddImagePart("image/png", stream);
             }
 
-            string relationshipId = mainPart.GetIdOfPart(imagePart);
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlImageCoverDrawingParagraph(relationshipId)));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlImageCoverDrawingParagraph(relationshipId))));
             document.AddParagraph("After VML image cover");
 
             document.Save();
@@ -547,8 +547,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlOvalRoundRect.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlOvalAndRoundRectCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlOvalAndRoundRectCoverDrawingParagraph())));
             document.AddParagraph("After VML oval and roundrect cover");
 
             document.Save();
@@ -573,8 +573,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlBuiltInAdjustment.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlAdjustedBuiltInShapeParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlAdjustedBuiltInShapeParagraph())));
             document.AddParagraph("After VML adjusted built-in cover");
 
             document.Save();
@@ -600,8 +600,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlFormulaPath.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlFormulaPathCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlFormulaPathCoverDrawingParagraph())));
             document.AddParagraph("After VML formula cover");
 
             document.Save();
@@ -629,8 +629,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlPositionAlignment.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlAlignedCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlAlignedCoverDrawingParagraph())));
             document.AddParagraph("After VML aligned cover");
 
             document.Save();
@@ -654,8 +654,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlTransforms.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlTransformedCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlTransformedCoverDrawingParagraph())));
             document.AddParagraph("After VML transformed cover");
 
             document.Save();
@@ -679,8 +679,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlZIndex.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlZIndexCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlZIndexCoverDrawingParagraph())));
             document.AddParagraph("After VML z-index cover");
 
             document.Save();
@@ -707,9 +707,9 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageWrappedVmlZIndex.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
                 CreateNativeVmlZIndexCoverDrawingParagraph(foregroundFirst: true),
-                CreateNativeVmlZIndexCoverDrawingParagraph(foregroundFirst: false)));
+                CreateNativeVmlZIndexCoverDrawingParagraph(foregroundFirst: false))));
             document.AddParagraph("After wrapped VML z-index cover");
 
             document.Save();
@@ -751,8 +751,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlShadow.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlShadowCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlShadowCoverDrawingParagraph())));
             document.AddParagraph("After VML shadow cover");
 
             document.Save();
@@ -782,8 +782,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlStrokeStyle.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlStrokeStyleCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlStrokeStyleCoverDrawingParagraph())));
             document.AddParagraph("After VML stroke style cover");
 
             document.Save();
@@ -811,8 +811,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlLineUnits.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlUnitLineCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlUnitLineCoverDrawingParagraph())));
             document.AddParagraph("After VML unit line cover");
 
             document.Save();
@@ -837,8 +837,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlCubicPath.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlCubicPathCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlCubicPathCoverDrawingParagraph())));
             document.AddParagraph("After VML cubic path cover");
 
             document.Save();
@@ -863,8 +863,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlQuadraticPath.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlQuadraticPathCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlQuadraticPathCoverDrawingParagraph())));
             document.AddParagraph("After VML quadratic path cover");
 
             document.Save();
@@ -889,8 +889,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlRelativeCubicPath.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlRelativeCubicPathCoverDrawingParagraph()));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
+                CreateNativeVmlRelativeCubicPathCoverDrawingParagraph())));
             document.AddParagraph("After VML relative cubic path cover");
 
             document.Save();
@@ -1134,9 +1134,9 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeDirectHeadingLineBreak.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document._document.Body!.Append(new Paragraph(
+            WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                 new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }),
-                new Run(new Text("\nNative direct heading") { Space = SpaceProcessingModeValues.Preserve })));
+                new Run(new Text("\nNative direct heading") { Space = SpaceProcessingModeValues.Preserve }))));
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false
@@ -1303,11 +1303,9 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordParagraph paragraph = document.AddParagraph("Before malformed inline chart");
-            if (relationshipPointsToImagePart) {
-                AddPngImagePart(document, relationshipId);
-            }
+            string chartRelationshipId = relationshipPointsToImagePart ? AddPngImagePart(document) : relationshipId;
 
-            paragraph._paragraph!.Append(CreateMalformedInlineChartRun(relationshipId));
+            paragraph._paragraph!.Append(CreateMalformedInlineChartRun(chartRelationshipId));
             document.AddParagraph("After malformed inline chart");
 
             document.Save();
@@ -1377,11 +1375,10 @@ public partial class Word {
                         }))));
     }
 
-    private static void AddPngImagePart(WordDocument document, string relationshipId) {
-        ImagePart imagePart = document._wordprocessingDocument.MainDocumentPart!.AddImagePart(ImagePartType.Png, relationshipId);
+    private static string AddPngImagePart(WordDocument document) {
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP4/w8AAv8B/h10yjMAAAAASUVORK5CYII=");
-        using Stream stream = imagePart.GetStream(FileMode.Create, FileAccess.Write);
-        stream.Write(png, 0, png.Length);
+        using var stream = new MemoryStream(png);
+        return WordPartXml.MainPart(document).AddImagePart("image/png", stream);
     }
 
     [Fact]
@@ -2111,9 +2108,9 @@ public partial class Word {
             Paragraph paragraphNode = (Paragraph)paragraph._paragraph.CloneNode(true);
             paragraph._paragraph.Remove();
 
-            document._document.Body!.Append(new SdtBlock(
+            WordPartXml.EditBody(document, body => body.Append(new SdtBlock(
                 new SdtProperties(new SdtAlias { Val = "Structured font block" }),
-                new SdtContentBlock(paragraphNode)));
+                new SdtContentBlock(paragraphNode))));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

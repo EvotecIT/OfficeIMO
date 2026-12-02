@@ -136,7 +136,6 @@ public partial class Word {
     [Fact]
     public void HyperlinkText_ImportedWhitespaceAndAuthoredReplacementUseTheirRespectiveModes() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordParagraph paragraph = document.AddParagraph().AddHyperLink(" Old ", new Uri("https://example.test/link")).Paragraph;
         W.Text text = paragraph._paragraph.Descendants<W.Text>().Single();
         text.Space = null;
@@ -178,11 +177,11 @@ public partial class Word {
         paragraph.AddText(" Second ");
         foreach (W.Text text in paragraph._paragraph.Descendants<W.Text>()) text.Space = null;
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        string xml = imported._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal("FirstSecond", string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value)));
-        Assert.Equal(xml, imported._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
     }
 }

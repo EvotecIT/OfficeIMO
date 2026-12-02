@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Dependency-free mailbox-store conversion entry points.</summary>
-public static class EmailStoreConverter {
+public static partial class EmailStoreConverter {
     /// <summary>Deletes one migration checkpoint, its writer-owned files, and its exact verification journal.</summary>
     public static void DeletePstConversionCheckpoint(string checkpointPath) {
         ArgumentException.ThrowIfNullOrWhiteSpace(checkpointPath);

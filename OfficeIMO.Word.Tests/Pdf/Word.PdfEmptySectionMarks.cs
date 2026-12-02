@@ -25,21 +25,22 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         source.Settings.FontFamily = "Arial";
         source.Settings.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        W.Body body = source._wordprocessingDocument.MainDocumentPart!.Document.Body!;
-        W.SectionProperties final = body.Elements<W.SectionProperties>().Single();
-        var first = (W.SectionProperties)final.CloneNode(true);
-        first.AddChild(new W.Columns { ColumnCount = (short)columns, Space = "720", Separator = true }, true);
-        var mark = new W.Paragraph(
-            new W.ParagraphProperties(new W.ParagraphMarkRunProperties(new W.FontSize { Val = (size * 2).ToString() }), first),
-            new W.BookmarkStart { Id = "0", Name = "EmptySectionTarget" }, new W.BookmarkEnd { Id = "0" },
-            new W.BookmarkStart { Id = "1", Name = "SecondEmptyTarget" }, new W.BookmarkEnd { Id = "1" });
-        body.InsertBefore(mark, final);
-        final.AddChild(new W.SectionType { Val = nextPage ? W.SectionMarkValues.NextPage : W.SectionMarkValues.Continuous }, true);
+        WordPartXml.EditBody(source, body => {
+            W.SectionProperties final = body.Elements<W.SectionProperties>().Single();
+            var first = (W.SectionProperties)final.CloneNode(true);
+            first.AddChild(new W.Columns { ColumnCount = (short)columns, Space = "720", Separator = true }, true);
+            var mark = new W.Paragraph(
+                new W.ParagraphProperties(new W.ParagraphMarkRunProperties(new W.FontSize { Val = (size * 2).ToString() }), first),
+                new W.BookmarkStart { Id = "0", Name = "EmptySectionTarget" }, new W.BookmarkEnd { Id = "0" },
+                new W.BookmarkStart { Id = "1", Name = "SecondEmptyTarget" }, new W.BookmarkEnd { Id = "1" });
+            body.InsertBefore(mark, final);
+            final.AddChild(new W.SectionType { Val = nextPage ? W.SectionMarkValues.NextPage : W.SectionMarkValues.Continuous }, true);
+        });
         source.AddParagraph("BODY");
         source.AddHyperLink("Go to target", "EmptySectionTarget");
         source.AddHyperLink("Go to second target", "SecondEmptyTarget");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string xml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(document).OuterXml;
         using PdfDocument model = document.ToPdf(new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }, out OfficeConversionReport report);
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code.StartsWith("native-bookmark-target", StringComparison.Ordinal));
         byte[] bytes = model.ToBytes(new PdfSaveOptions { AllowLoss = true });
@@ -54,7 +55,7 @@ public partial class Word {
         Assert.Single(logical.GetLinksByDestinationName("SecondEmptyTarget"));
         Assert.Equal(destination.PageNumber, second.PageNumber);
         Assert.Equal(destination.DestinationTop, second.DestinationTop);
-        Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]
@@ -67,17 +68,18 @@ public partial class Word {
     public void SaveAsPdf_EmptySectionRetainsItsOwnParagraphLine(bool precedingText, string mode) {
         using WordDocument source = CreateDocument();
         if (precedingText) AddLine(source, "P");
-        W.Body body = source._wordprocessingDocument.MainDocumentPart!.Document.Body!;
-        W.SectionProperties final = body.Elements<W.SectionProperties>().Single();
-        var properties = new W.ParagraphProperties((W.SectionProperties)final.CloneNode(true));
-        ConfigureMark(properties);
-        body.InsertBefore(new W.Paragraph(properties), final);
-        final.RemoveAllChildren<W.SectionType>();
-        final.AddChild(new W.SectionType { Val = W.SectionMarkValues.Continuous }, true);
+        WordPartXml.EditBody(source, body => {
+            W.SectionProperties final = body.Elements<W.SectionProperties>().Single();
+            var properties = new W.ParagraphProperties((W.SectionProperties)final.CloneNode(true));
+            ConfigureMark(properties);
+            body.InsertBefore(new W.Paragraph(properties), final);
+            final.RemoveAllChildren<W.SectionType>();
+            final.AddChild(new W.SectionType { Val = W.SectionMarkValues.Continuous }, true);
+        });
         AddLine(source, "A").AddBreak(WordBreakType.Page);
         AddLine(source, "B");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
 
         using WordDocument reference = CreateDocument();
         if (precedingText) AddLine(reference, "P");
@@ -96,7 +98,7 @@ public partial class Word {
         for (int page = 1; page <= 2; page++) Assert.Equal(
             expected.GetPage(page).Letters.Select(letter => (letter.Value, letter.StartBaseLine)),
             actual.GetPage(page).Letters.Select(letter => (letter.Value, letter.StartBaseLine)));
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
 
         void ConfigureMark(W.ParagraphProperties properties) {
             if (mode == "styled") properties.ParagraphStyleId = new W.ParagraphStyleId { Val = "Normal" };

@@ -11,7 +11,7 @@ public static partial class MobiReader {
             if (selected.NavigationIndex is not { } index) return result;
             try {
                 var table = new MobiIndex(database, selected.Record + index, selected.Encoding, token);
-                foreach (MobiIndex.Row row in table.Rows) {
+                foreach (MobiIndex.Row row in kindle == null ? table.Rows : OrderKindleNavigationRows(table.Rows)) {
                     token.ThrowIfCancellationRequested();
                     int level = row.Get(4) ?? 0;
                     if (level >= 32) {
@@ -45,6 +45,32 @@ public static partial class MobiReader {
                 Warn("MOBI_TOC_UNAVAILABLE", error.Message);
             }
             return result;
+        }
+
+        private IReadOnlyList<MobiIndex.Row> OrderKindleNavigationRows(IReadOnlyList<MobiIndex.Row> rows) {
+            if (!rows.Any(row => row.Get(21).HasValue)) return rows;
+            var roots = new List<int>();
+            var children = new List<int>?[rows.Count];
+            for (int i = 0; i < rows.Count; i++) {
+                token.ThrowIfCancellationRequested();
+                int depth = rows[i].Get(4) ?? 0;
+                int? parent = rows[i].Get(21);
+                if (depth == 0 && parent == null) roots.Add(i);
+                else if (depth > 0 && parent is { } index && index < rows.Count && (rows[index].Get(4) ?? 0) == depth - 1)
+                    (children[index] ??= new List<int>()).Add(i);
+                else return rows; // Older books and malformed parent pointers can still use the depth heuristic.
+            }
+
+            var ordered = new List<MobiIndex.Row>(rows.Count);
+            var pending = new Stack<int>(roots.AsEnumerable().Reverse());
+            while (pending.Count != 0) {
+                token.ThrowIfCancellationRequested();
+                int next = pending.Pop();
+                ordered.Add(rows[next]);
+                if (children[next] is not { } descendants) continue;
+                for (int i = descendants.Count - 1; i >= 0; i--) pending.Push(descendants[i]);
+            }
+            return ordered;
         }
 
         private IReadOnlyList<EpubNavigationEntry> BuildNavigation(List<Navigation> entries, MarkupPart[] parts) {

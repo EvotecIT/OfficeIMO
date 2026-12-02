@@ -109,15 +109,20 @@ internal static class EmailConversionAnalyzer {
 
     private static void AnalyzePortableEnvelope(EmailDocument document, EmailWriterOptions options,
         IList<EmailDiagnostic> diagnostics) {
-        if (document.OutlookItemKind is not (OutlookItemKind.Message or OutlookItemKind.Unknown)) return;
-        bool isNativeSource = document.Format is EmailFileFormat.OutlookMsg or EmailFileFormat.OutlookTemplate or EmailFileFormat.Tnef;
-        CheckAddress(document.From, "headers/from");
-        CheckAddress(document.Sender, "headers/sender");
+        bool requirePortableAddress = options.RequirePortableMailboxAddresses;
+        if (!requirePortableAddress && document.OutlookItemKind is not (OutlookItemKind.Message or OutlookItemKind.Unknown)) return;
+        HashSet<string>? reportedAddressLosses = requirePortableAddress ? new HashSet<string>(StringComparer.Ordinal) : null;
+        bool writesCalendarAttendees = requirePortableAddress &&
+            document.OutlookItemKind is OutlookItemKind.Appointment or OutlookItemKind.Task;
+        CheckScalarAddress(document.From, "From");
+        CheckScalarAddress(document.Sender, "Sender");
         for (int index = 0; index < document.Recipients.Count; index++) {
             EmailRecipient recipient = document.Recipients[index];
             if (recipient.Kind == EmailRecipientKind.Bcc && !options.IncludeBccHeader) continue;
             string location = "recipients/" + index.ToString(CultureInfo.InvariantCulture);
-            if (recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.Bcc or EmailRecipientKind.ReplyTo) {
+            if (writesCalendarAttendees && recipient.Kind is EmailRecipientKind.Room or EmailRecipientKind.Resource) {
+                if (IcsCalendarCodec.GetPortableAttendeeMailbox(recipient.Address) == null) AddMailboxAddressLoss(location);
+            } else if (recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.Bcc or EmailRecipientKind.ReplyTo) {
                 CheckAddress(recipient.Address, location);
             } else {
                 diagnostics.Add(CreateLossDiagnostic(options.ConversionLossPolicy,
@@ -125,13 +130,40 @@ internal static class EmailConversionAnalyzer {
                     "An Outlook-specific or unknown recipient role has no equivalent RFC message header and will be omitted.", location));
             }
         }
+        if (requirePortableAddress) {
+            CheckRetainedHeaders("To");
+            CheckRetainedHeaders("Cc");
+            if (options.IncludeBccHeader) CheckRetainedHeaders("Bcc");
+            CheckRetainedHeaders("Reply-To");
+            EmailHeader[] receipts = MimeMessageMetadataProjection.CreateReceiptHeaders(document, preserveRawAddressList: true).ToArray();
+            foreach (EmailHeader receipt in receipts) CheckAddressHeader(receipt);
+            foreach (EmailHeader header in document.Headers) {
+                if (MimeMessageMetadataProjection.IsReceiptHeader(header.Name) &&
+                    !receipts.Any(receipt => string.Equals(receipt.Name, header.Name, StringComparison.OrdinalIgnoreCase))) {
+                    CheckAddressHeader(header);
+                }
+            }
+        }
+
+        void CheckScalarAddress(EmailAddress? projected, string name) {
+            string location = "headers/" + name.ToLowerInvariant();
+            if (!requirePortableAddress) {
+                CheckAddress(projected, location);
+                return;
+            }
+
+            EmailAddress? effective = EmailSmtpAddress.SelectPortableEnvelopeAddress(projected, document.Headers, name);
+            if (effective == null) CheckAddress(projected, location);
+            if (effective == null || !ReferenceEquals(effective, projected))
+                CheckRetainedHeaders(name, singleAddress: true);
+        }
 
         void CheckAddress(EmailAddress? address, string location) {
-            if (address == null) return;
-            bool hasNativeAddressType = !string.IsNullOrWhiteSpace(address.AddressType) &&
-                !string.Equals(address.AddressType, "SMTP", StringComparison.OrdinalIgnoreCase);
-            // MAPI keeps the source address type even when its projected Address is already a resolved SMTP address.
-            if ((!isNativeSource && !hasNativeAddressType) || EmailSmtpAddress.NormalizeValue(address.Address) != null) return;
+            if (!EmailSmtpAddress.IsUnresolvedNativeEnvelopeAddress(document, address, requirePortableAddress)) return;
+            if (requirePortableAddress) {
+                AddMailboxAddressLoss(location);
+                return;
+            }
             diagnostics.Add(new EmailDiagnostic(EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml,
                 "A native message address has no resolved SMTP mailbox for its RFC message header.",
                 EmailDiagnosticSeverity.Error, location, "artifact-conversion", null, null, null, null,
@@ -139,6 +171,35 @@ internal static class EmailConversionAnalyzer {
                 "Resolve the address to SMTP or use a native message format that retains it.",
                 isRetryable: false,
                 lossKind: OfficeConversionLossKind.Omission));
+        }
+
+        void CheckRetainedHeaders(string name, bool singleAddress = false) {
+            foreach (EmailHeader header in document.Headers) {
+                if (string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase)) {
+                    CheckAddressHeader(header, singleAddress, allowEmptyGroupList: !singleAddress);
+                    if (singleAddress) return;
+                }
+            }
+        }
+
+        void CheckAddressHeader(EmailHeader header, bool singleAddress = false, bool allowEmptyGroupList = false) {
+            string value = header.RawValue ?? header.Value;
+            if (string.IsNullOrWhiteSpace(value)) return;
+            string location = "headers/" + header.Name.ToLowerInvariant();
+            var parseDiagnostics = new List<EmailDiagnostic>();
+            EmailAddress[] addresses = MimeAddressParser.ParseMany(value, parseDiagnostics, location).ToArray();
+            if (addresses.Length == 0 && allowEmptyGroupList && MimeAddressParser.IsEmptyGroupList(value)) return;
+            if (addresses.Length == 0 || singleAddress && addresses.Length > 1 ||
+                parseDiagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_MIME_ADDRESS_INVALID") ||
+                addresses.Any(address => EmailSmtpAddress.NormalizeValue(address.Address) == null)) {
+                AddMailboxAddressLoss(location);
+            }
+        }
+
+        void AddMailboxAddressLoss(string location) {
+            if (!reportedAddressLosses!.Add(location)) return;
+            diagnostics.Add(CreateLossDiagnostic(options.ConversionLossPolicy, EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml,
+                "The mailbox archive cannot represent this envelope address as an SMTP mailbox.", location));
         }
     }
 
@@ -381,7 +442,7 @@ internal static class EmailConversionAnalyzer {
     private static bool HasNonPortableCalendarRecipient(EmailDocument document) => document.Recipients.Any(recipient =>
         (recipient.Kind == EmailRecipientKind.To || recipient.Kind == EmailRecipientKind.Cc ||
          recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource) &&
-        !IcsCalendarCodec.HasPortableMailtoAddress(recipient.Address));
+        IcsCalendarCodec.GetPortableAttendeeMailbox(recipient.Address) == null);
 
     private static bool HasNonPortableCalendarOrganizer(EmailDocument document, string? taskOwner = null) {
         EmailAddress? from = document.From;
@@ -389,6 +450,6 @@ internal static class EmailConversionAnalyzer {
         if (string.IsNullOrWhiteSpace(fromAddress) ||
             document.OutlookItemKind == OutlookItemKind.Task &&
             !string.Equals(fromAddress, taskOwner, StringComparison.OrdinalIgnoreCase)) return false;
-        return !IcsCalendarCodec.HasPortableMailtoAddress(from);
+        return EmailSmtpAddress.Normalize(from) == null;
     }
 }

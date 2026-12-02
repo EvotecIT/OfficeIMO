@@ -35,12 +35,12 @@ public sealed class WordChartEnumerationTests {
         using (var document = WordDocument.Create()) {
             AddChart(document.AddParagraph("Revenue").AddFootNote("Source").Paragraphs!.Last(), "Footnote");
             AddChart(document.AddParagraph("Costs").AddEndNote("Source").Paragraphs!.Last(), "Endnote");
-            MainDocumentPart main = document._wordprocessingDocument.MainDocumentPart!;
-            foreach (FootnoteEndnoteType note in main.FootnotesPart!.Footnotes!.Elements<Footnote>().Cast<FootnoteEndnoteType>()
-                         .Concat(main.EndnotesPart!.Endnotes!.Elements<Endnote>())
-                         .Where(note => note.Type == null)) {
-                note.Type = FootnoteEndnoteValues.Normal;
-            }
+            WordPartXml.EditFootnotes(document, footnotes => {
+                foreach (Footnote note in footnotes.Elements<Footnote>().Where(note => note.Type == null)) note.Type = FootnoteEndnoteValues.Normal;
+            });
+            WordPartXml.EditEndnotes(document, endnotes => {
+                foreach (Endnote note in endnotes.Elements<Endnote>().Where(note => note.Type == null)) note.Type = FootnoteEndnoteValues.Normal;
+            });
             document.Save(bytes);
         }
 
@@ -54,7 +54,7 @@ public sealed class WordChartEnumerationTests {
         using (var document = WordDocument.Create()) {
             AddChart(document.AddParagraph(), "Body A");
             AddChart(document.AddParagraph(), "Body B");
-            MergeLastTwoChartRuns(document._document.Body!);
+            WordPartXml.EditBody(document, MergeLastTwoChartRuns);
             WordHeader header = document.Sections[0].PageSetup.Header!;
             AddChart(header.AddParagraph(), "Header A");
             AddChart(header.AddParagraph(), "Header B");
@@ -74,7 +74,7 @@ public sealed class WordChartEnumerationTests {
         using (var document = WordDocument.Create()) {
             AddChart(document.AddParagraph(), "Body choice");
             AddChart(document.AddParagraph(), "Body fallback");
-            WrapLastTwoChartParagraphsInAlternateContent(document._document.Body!);
+            WordPartXml.EditBody(document, WrapLastTwoChartParagraphsInAlternateContent);
             WordHeader header = document.Sections[0].PageSetup.Header!;
             AddChart(header.AddParagraph(), "Header choice");
             AddChart(header.AddParagraph(), "Header fallback");
@@ -92,9 +92,9 @@ public sealed class WordChartEnumerationTests {
     public void ChartCollectionsFindChartsInEveryWrapperAndSkipDeletedContent() {
         using var bytes = new MemoryStream();
         using (var document = WordDocument.Create()) {
-            AddWrappedCharts(document._document.Body!, text => document.AddParagraph(text), "Body");
+            AddWrappedCharts(edit => WordPartXml.EditBody(document, edit), text => document.AddParagraph(text), "Body");
             WordHeader header = document.Sections[0].PageSetup.Header!;
-            AddWrappedCharts(document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!, text => header.AddParagraph(text), "Header");
+            AddWrappedCharts(edit => edit(document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!), text => header.AddParagraph(text), "Header");
             document.Save(bytes);
         }
 
@@ -113,13 +113,14 @@ public sealed class WordChartEnumerationTests {
         "CustomXml", "ContentControl", "AlternateContent", "BlockContentControl"
     };
 
-    // Wrappers the paragraph model turns into a paragraph of their own. Paragraph-level mc:AlternateContent and block
-    // content controls are reachable only through the chart collections.
+    // Wrappers the paragraph model turns into a paragraph of their own. Block content controls are reachable only
+    // through the chart collections.
     private static readonly string[] ParagraphModelWrappers = {
-        "Run", "RunAlternateContent", "Hyperlink", "SimpleField", "ComplexField", "Inserted", "MovedTo", "CustomXml", "ContentControl"
+        "Run", "RunAlternateContent", "Hyperlink", "SimpleField", "ComplexField", "Inserted", "MovedTo", "CustomXml", "ContentControl",
+        "AlternateContent"
     };
 
-    private static void AddWrappedCharts(OpenXmlElement root, Func<string, WordParagraph> addParagraph, string prefix) {
+    private static void AddWrappedCharts(Action<Action<OpenXmlElement>> editRoot, Func<string, WordParagraph> addParagraph, string prefix) {
         var wrappers = new (string Name, Func<Run, OpenXmlElement[]> Wrap)[] {
             ("Run", run => new OpenXmlElement[] { run }),
             ("RunAlternateContent", run => {
@@ -149,19 +150,21 @@ public sealed class WordChartEnumerationTests {
 
         foreach ((string name, Func<Run, OpenXmlElement[]> wrap) in wrappers) {
             AddChart(addParagraph(""), prefix + " " + name);
-            Paragraph paragraph = LastChartParagraph(root);
-            Run run = paragraph.Elements<Run>().Single(candidate => candidate.Elements<WordDrawing>().Any());
-            OpenXmlElement anchor = new Run();
-            run.InsertBeforeSelf(anchor);
-            run.Remove();
-            foreach (OpenXmlElement element in wrap(run)) anchor.InsertBeforeSelf(element);
-            anchor.Remove();
-            if (name == "BlockContentControl") {
-                var block = new SdtBlock(new SdtProperties(new SdtId { Val = 2 }), new SdtContentBlock());
-                paragraph.InsertBeforeSelf(block);
-                paragraph.Remove();
-                block.SdtContentBlock!.Append(paragraph);
-            }
+            editRoot(root => {
+                Paragraph paragraph = LastChartParagraph(root);
+                Run run = paragraph.Elements<Run>().Single(candidate => candidate.Elements<WordDrawing>().Any());
+                OpenXmlElement anchor = new Run();
+                run.InsertBeforeSelf(anchor);
+                run.Remove();
+                foreach (OpenXmlElement element in wrap(run)) anchor.InsertBeforeSelf(element);
+                anchor.Remove();
+                if (name == "BlockContentControl") {
+                    var block = new SdtBlock(new SdtProperties(new SdtId { Val = 2 }), new SdtContentBlock());
+                    paragraph.InsertBeforeSelf(block);
+                    paragraph.Remove();
+                    block.SdtContentBlock!.Append(paragraph);
+                }
+            });
         }
     }
 

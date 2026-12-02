@@ -74,21 +74,20 @@ public partial class WordPdfPageFootnoteTests {
 
         using WordDocument document = WordDocument.Load(new MemoryStream(input));
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         // These simple fixtures have no table borders that could be mistaken
         // for the native default separator's thin black filled band.
-        Assert.Empty(main.Document.Descendants<W.Table>());
-        Assert.Empty(main.FootnotesPart!.Footnotes!.Descendants<W.Table>());
-        string bodyBefore = main.Document.OuterXml;
-        string notesBefore = main.FootnotesPart!.Footnotes!.OuterXml;
-        string stylesBefore = main.StyleDefinitionsPart!.Styles!.OuterXml;
-        string settingsBefore = main.DocumentSettingsPart!.Settings!.OuterXml;
-        W.SectionProperties section = Assert.Single(main.Document.Body!.Elements<W.SectionProperties>());
+        Assert.Empty(WordPartXml.Document(document).Descendants<W.Table>());
+        Assert.Empty(WordPartXml.Footnotes(document)!.Descendants<W.Table>());
+        string bodyBefore = WordPartXml.Document(document).OuterXml;
+        string notesBefore = WordPartXml.Footnotes(document)!.OuterXml;
+        string stylesBefore = WordPartXml.Styles(document).OuterXml;
+        string settingsBefore = WordPartXml.Settings(document)!.OuterXml;
+        W.SectionProperties section = Assert.Single(WordPartXml.Body(document).Elements<W.SectionProperties>());
         W.PageMargin margin = section.GetFirstChild<W.PageMargin>()!;
-        W.Footnote note = Assert.Single(main.FootnotesPart.Footnotes.Elements<W.Footnote>(), item => item.Id?.Value > 0);
+        W.Footnote note = Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), item => item.Id?.Value > 0);
         W.SpacingBetweenLines spacing = note.Elements<W.Paragraph>().First().ParagraphProperties!.SpacingBetweenLines!;
         Assert.Equal(W.LineSpacingRuleValues.Exact, spacing.LineRule!.Value);
-        bool hasStoredSeparatorMark = main.FootnotesPart.Footnotes.Descendants().Any(element =>
+        bool hasStoredSeparatorMark = WordPartXml.Footnotes(document)!.Descendants().Any(element =>
             element.LocalName is "separator" or "continuationSeparator");
         var frame = new PageFootnoteFrame(margin.Top!.Value / 20D, margin.Bottom!.Value / 20D,
             double.Parse(spacing.Line!.Value!, CultureInfo.InvariantCulture) / 20D, hasStoredSeparatorMark);
@@ -97,10 +96,10 @@ public partial class WordPdfPageFootnoteTests {
         byte[] actual = result.ToBytes();
         Assert.Equal("%PDF", Encoding.ASCII.GetString(actual, 0, 4));
         Assert.Equal(input, File.ReadAllBytes(inputPath));
-        Assert.Equal(bodyBefore, main.Document.OuterXml);
-        Assert.Equal(notesBefore, main.FootnotesPart.Footnotes.OuterXml);
-        Assert.Equal(stylesBefore, main.StyleDefinitionsPart.Styles.OuterXml);
-        Assert.Equal(settingsBefore, main.DocumentSettingsPart.Settings.OuterXml);
+        Assert.Equal(bodyBefore, WordPartXml.Document(document).OuterXml);
+        Assert.Equal(notesBefore, WordPartXml.Footnotes(document)!.OuterXml);
+        Assert.Equal(stylesBefore, WordPartXml.Styles(document).OuterXml);
+        Assert.Equal(settingsBefore, WordPartXml.Settings(document)!.OuterXml);
         Assert.Empty(document.ValidateDocument());
 
         var qualification = QualifyPageFootnoteNativeArial(id, actual, result.Warnings);

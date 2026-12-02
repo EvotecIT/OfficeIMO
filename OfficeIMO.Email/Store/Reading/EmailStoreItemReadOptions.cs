@@ -34,6 +34,10 @@ public sealed class EmailStoreItemReadOptions {
     /// </summary>
     public bool PreferStreamingAttachmentContent { get; }
 
+    // Streaming migration processes and releases one item at a time. Its attachment budget
+    // must not depend on which earlier items happened to be read in this session.
+    internal bool UsePerItemAttachmentBudget { get; init; }
+
     /// <summary>Returns true when a part is requested.</summary>
     public bool Includes(EmailStoreItemReadParts part) => (Parts & part) == part;
 

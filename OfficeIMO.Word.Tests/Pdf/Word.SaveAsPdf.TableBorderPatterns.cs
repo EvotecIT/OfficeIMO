@@ -69,7 +69,7 @@ public partial class Word {
                 _ => throw new ArgumentOutOfRangeException(nameof(borderStyle))
             };
             const string styleId = "PatternedTable";
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Patterned table" },
                 new StyleTableProperties(new TableBorders(
                     new TopBorder { Val = style, Color = "FF0000", Size = 12U },
@@ -79,7 +79,7 @@ public partial class Word {
                     new InsideHorizontalBorder { Val = style, Color = "FF0000", Size = 12U },
                     new InsideVerticalBorder { Val = style, Color = "FF0000", Size = 12U }))) {
                 Type = StyleValues.Table, StyleId = styleId, CustomStyle = true
-            });
+            }));
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
         } else {
             table.StyleDetails!.SetBordersForAllSides(borderStyle, global::OfficeIMO.OfficeLength.Points(1.5), OfficeIMO.OfficeColor.Red);

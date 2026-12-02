@@ -17,8 +17,8 @@ public partial class Word {
         using WordDocument source = CreateRunningDiagnosticScopeDocument(evenHeader, active: false);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
-        Assert.Single(document._wordprocessingDocument.MainDocumentPart!.HeaderParts
-            .SelectMany(part => part.Header.Descendants<W.SdtRun>()));
+        Assert.Single(WordPartXml.Headers(document)
+            .SelectMany(header => header.Descendants<W.SdtRun>()));
         var result = document.ConvertToPdfWithEvidence(RunningDiagnosticScopeOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         var page = Assert.Single(pdf.GetPages());
@@ -82,9 +82,8 @@ public partial class Word {
         document.AddParagraph("BODY");
         // Keep the native parts and references intact while changing which
         // stored variants are eligible for this conversion.
-        if (!active || evenHeader) document.Sections[0]._sectionProperties.RemoveAllChildren<W.TitlePage>();
-        if (!active || !evenHeader) document._wordprocessingDocument.MainDocumentPart.DocumentSettingsPart!
-            .Settings!.RemoveAllChildren<W.EvenAndOddHeaders>();
+        if (!active || evenHeader) WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.RemoveAllChildren<W.TitlePage>());
+        if (!active || !evenHeader) WordPartXml.EditSettings(document, settings => settings.RemoveAllChildren<W.EvenAndOddHeaders>());
         return document;
     }
 

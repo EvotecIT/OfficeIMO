@@ -19,12 +19,14 @@ public partial class Word {
         list.AddItem("Subitem", 2);
         list.AddItem("Second article");
         list.AddItem("Restarted section", 1);
-        var definition = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering
-            .Elements<AbstractNum>().Single(item => item.AbstractNumberId?.Value == list.Numbering.AbstractNumberId);
-        definition.Elements<Level>().Single(level => level.LevelIndex?.Value == 0).NumberingFormat!.Val = new NumberFormatValues(articleFormat);
-        var section = definition.Elements<Level>().Single(level => level.LevelIndex?.Value == 1);
-        section.NumberingFormat!.Val = new NumberFormatValues(sectionFormat);
-        section.IsLegalNumberingStyle = new IsLegalNumberingStyle { Val = legal };
+        WordPartXml.EditNumbering(source, numbering => {
+            var definition = numbering
+                .Elements<AbstractNum>().Single(item => item.AbstractNumberId?.Value == list.Numbering.AbstractNumberId);
+            definition.Elements<Level>().Single(level => level.LevelIndex?.Value == 0).NumberingFormat!.Val = new NumberFormatValues(articleFormat);
+            var section = definition.Elements<Level>().Single(level => level.LevelIndex?.Value == 1);
+            section.NumberingFormat!.Val = new NumberFormatValues(sectionFormat);
+            section.IsLegalNumberingStyle = new IsLegalNumberingStyle { Val = legal };
+        });
 
         using var reopened = WordDocument.Load(new System.IO.MemoryStream(source.ToBytes()));
         var markers = WordDocumentTraversal.BuildListMarkers(reopened);

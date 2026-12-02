@@ -25,7 +25,7 @@ Test-OfficeDocument [-Document] <Object> [-Check <OfficeDocumentCheck[]>] [-Untr
 ```
 
 ## DESCRIPTION
-Unsupported checks are reported as not applicable. NativeReports retains native security, capability and PDF proof evidence. Options accepts typed check settings or hashtables; later values replace the matching settings group.
+Unsupported checks are reported as not applicable. For Word, use Security to check a package or Accessibility to inspect document content. NativeReports retains native security, capability and PDF proof evidence. Options accepts typed check settings or hashtables; later values replace the matching settings group.
 
 ## EXAMPLES
 

@@ -31,7 +31,8 @@ public sealed partial class EpubPublication {
         return element;
     }
 
-    /// <summary>Replaces one local resource payload. Encrypted/obfuscated bytes require an explicit re-keying implementation.</summary>
+    /// <summary>Replaces one local resource payload, including recognized obfuscated fonts in a single rendition.</summary>
+    /// <remarks>Supply clear font bytes when replacing an obfuscated font. Its existing algorithm is retained.</remarks>
     public void UpdateResource(string manifestId, byte[] data) {
         ArgumentNullException.ThrowIfNull(data);
         EpubManifestItem item = RequireManifestItem(manifestId);
@@ -41,11 +42,12 @@ public sealed partial class EpubPublication {
 
     private void ReplaceResourcePayload(string path, byte[] data) {
         EnsureResourceMutationAllowed(path);
-        if (_encryption.Any(encryption => encryption.Path == path)) throw new NotSupportedException("Encrypted/obfuscated resource replacement is unsupported.");
+        EpubEncryptionInfo? protection = _encryption.FirstOrDefault(entry => entry.Path == path);
+        if (protection != null) EnsureEditableFont(protection, LocalFontPaths());
         EnsureEntryBudget(_entries.ContainsKey(path) ? 0 : 1);
         long previousLength = _entries.TryGetValue(path, out byte[]? previous) ? previous.LongLength : 0;
         EnsurePayloadBudget(data, previousLength);
-        _entries[path] = (byte[])data.Clone();
+        _entries[path] = protection == null ? (byte[])data.Clone() : TransformFont(data, protection.Kind, _originalIdentifier);
         _retainedBytes += data.LongLength - previousLength;
         MarkChanged();
     }

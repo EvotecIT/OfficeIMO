@@ -17,28 +17,29 @@ public partial class Word {
     public void LegacyDoc_TableConditionalPrecedence_IntersectingRegionsFollowWordOrder(int regionPair, bool derived, bool direct) {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
-        Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style grid = styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid");
         TableStyleOverrideValues stronger = regionPair == 0 ? TableStyleOverrideValues.FirstRow : TableStyleOverrideValues.Band1Vertical;
         TableStyleOverrideValues weaker = regionPair == 0 ? TableStyleOverrideValues.FirstColumn : TableStyleOverrideValues.Band1Horizontal;
-        if (regionPair == 1) {
-            grid.GetFirstChild<StyleTableProperties>()!.TableStyleRowBandSize = new TableStyleRowBandSize { Val = 1 };
-            grid.GetFirstChild<StyleTableProperties>()!.TableStyleColumnBandSize = new TableStyleColumnBandSize { Val = 1 };
-        }
         var weakCondition = new TableStyleProperties(
             new StyleParagraphProperties(new SpacingBetweenLines { After = "360" }),
             new StyleRunProperties(new Color { Val = "0000FF" })) { Type = weaker };
-        if (derived) {
-            styles.Append(new Style(new StyleName { Val = "Intersecting Regions" }, new BasedOn { Val = "TableGrid" }, weakCondition) {
-                Type = StyleValues.Table, StyleId = "IntersectingRegions", CustomStyle = true
-            });
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "IntersectingRegions" };
-        } else {
-            grid.Append(weakCondition);
-        }
-        grid.Append(new TableStyleProperties(
-            new StyleParagraphProperties(new SpacingBetweenLines { After = "240" }),
-            new StyleRunProperties(new Color { Val = "FF0000" })) { Type = stronger });
+        WordPartXml.EditStyles(document, styles => {
+            Style grid = styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid");
+            if (regionPair == 1) {
+                grid.GetFirstChild<StyleTableProperties>()!.TableStyleRowBandSize = new TableStyleRowBandSize { Val = 1 };
+                grid.GetFirstChild<StyleTableProperties>()!.TableStyleColumnBandSize = new TableStyleColumnBandSize { Val = 1 };
+            }
+            if (derived) {
+                styles.Append(new Style(new StyleName { Val = "Intersecting Regions" }, new BasedOn { Val = "TableGrid" }, weakCondition) {
+                    Type = StyleValues.Table, StyleId = "IntersectingRegions", CustomStyle = true
+                });
+            } else {
+                grid.Append(weakCondition);
+            }
+            grid.Append(new TableStyleProperties(
+                new StyleParagraphProperties(new SpacingBetweenLines { After = "240" }),
+                new StyleRunProperties(new Color { Val = "FF0000" })) { Type = stronger });
+        });
+        if (derived) table._table.TableProperties!.TableStyle = new TableStyle { Val = "IntersectingRegions" };
         table._table.TableProperties!.TableLook = new TableLook {
             FirstRow = regionPair == 0, FirstColumn = regionPair == 0,
             LastRow = false, LastColumn = false,

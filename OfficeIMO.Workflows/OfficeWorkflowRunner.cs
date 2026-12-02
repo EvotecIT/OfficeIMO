@@ -584,6 +584,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                     OfficeWorkflow.ValidateCbzArtifact(stream, request.Limits.MaximumOutputBytes,
                         OfficeWorkflow.IsDiskBackedComicRoute(request.Route?.Id), cancellationToken);
                 break;
+            case ".azw3":
+                using (FileStream stream = OpenStagedArtifact(stagingPath))
+                    OfficeWorkflow.ValidateAzw3Artifact(stream, outputPath, request.Limits.MaximumOutputBytes, cancellationToken);
+                break;
             case ".epub" when request.Registration is null && OfficeWorkflow.IsPublicationEpubRoute(request.Route?.Id): {
                 using FileStream stream = OpenStagedArtifact(stagingPath);
                 var settings = request.UnifiedConversionOptions?.RegisteredSettings as OfficeWorkflowRouteSettings;

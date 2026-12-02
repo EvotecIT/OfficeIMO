@@ -30,7 +30,7 @@ public partial class Word {
         heading.StyleRunProperties.CharacterScale = new CharacterScale { Val = 200L };
         heading.StyleRunProperties.Spacing = new Spacing { Val = 20 };
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Style imported = loaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        Style imported = WordPartXml.Styles(loaded)
             .Elements<Style>().Single(style => style.StyleId == "Heading1");
         Assert.Equal(200L, imported.StyleRunProperties?.CharacterScale?.Val?.Value);
         Assert.Equal(20, imported.StyleRunProperties?.Spacing?.Val?.Value);
@@ -94,17 +94,18 @@ public partial class Word {
     [InlineData(true)]
     public void NativeDocCharacterScaleRetainsInheritedWidthAndAnExplicitNormalReset(bool documentDefault) {
         using WordDocument source = WordDocument.Create();
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        if (documentDefault) {
-            styles.DocDefaults ??= new DocDefaults();
-            styles.DocDefaults.RunPropertiesDefault ??= new RunPropertiesDefault(new RunPropertiesBaseStyle());
-            styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = 150L }, true);
-        } else {
-            var style = new Style { Type = StyleValues.Paragraph, StyleId = "ScaledParagraph", CustomStyle = true };
-            style.Append(new StyleName { Val = "Scaled Paragraph" });
-            style.StyleRunProperties = new StyleRunProperties(new CharacterScale { Val = 150L });
-            styles.Append(style);
-        }
+        WordPartXml.EditStyles(source, styles => {
+            if (documentDefault) {
+                styles.DocDefaults ??= new DocDefaults();
+                styles.DocDefaults.RunPropertiesDefault ??= new RunPropertiesDefault(new RunPropertiesBaseStyle());
+                styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = 150L }, true);
+            } else {
+                var style = new Style { Type = StyleValues.Paragraph, StyleId = "ScaledParagraph", CustomStyle = true };
+                style.Append(new StyleName { Val = "Scaled Paragraph" });
+                style.StyleRunProperties = new StyleRunProperties(new CharacterScale { Val = 150L });
+                styles.Append(style);
+            }
+        });
         WordParagraph inherited = source.AddParagraph("Inherited");
         WordParagraph reset = source.AddParagraph("Reset");
         if (!documentDefault) { inherited.SetStyleId("ScaledParagraph"); reset.SetStyleId("ScaledParagraph"); }
@@ -112,7 +113,7 @@ public partial class Word {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordParagraph loadedInherited = loaded.Paragraphs.Single(item => item.Text == "Inherited");
         Assert.Null(loadedInherited.CharacterScale);
-        Style loadedStyle = loaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        Style loadedStyle = WordPartXml.Styles(loaded)
             .Elements<Style>().Single(item => item.StyleId == (loadedInherited.StyleId ?? "Normal"));
         Assert.Equal(150L, loadedStyle.StyleRunProperties!.GetFirstChild<CharacterScale>()!.Val!.Value);
         Assert.Equal(100, loaded.Paragraphs.Single(item => item.Text == "Reset").CharacterScale);

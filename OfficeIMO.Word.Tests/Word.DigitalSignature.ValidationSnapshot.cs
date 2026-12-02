@@ -35,9 +35,6 @@ namespace OfficeIMO.Tests {
             Assert.True(WordDocument.SignPackage(filePath, SecurityProvider, certificate).Succeeded);
 
             using WordDocument loaded = WordDocument.Load(filePath);
-            DocumentFormat.OpenXml.Wordprocessing.Paragraph paragraphRoot = loaded._wordprocessingDocument
-                .MainDocumentPart!.Document!.Body!.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>()
-                .First(paragraph => paragraph.InnerText == "Signed lexical XML");
             var options = new WordSignatureValidationOptions();
             options.CertificateValidation.ChainEvaluator = static (_, _) => true;
 
@@ -46,8 +43,12 @@ namespace OfficeIMO.Tests {
                 unchanged.SignedPartDigestStatus == WordSignatureValidationState.Passed,
                 string.Join(System.Environment.NewLine, unchanged.Findings));
 
-            paragraphRoot.RemoveAttribute("first", proofNamespace);
-            paragraphRoot.SetAttribute(new OpenXmlAttribute("proof", "first", proofNamespace, "1"));
+            WordPartXml.EditBody(loaded, body => {
+                DocumentFormat.OpenXml.Wordprocessing.Paragraph paragraphRoot = body.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>()
+                    .First(paragraph => paragraph.InnerText == "Signed lexical XML");
+                paragraphRoot.RemoveAttribute("first", proofNamespace);
+                paragraphRoot.SetAttribute(new OpenXmlAttribute("proof", "first", proofNamespace, "1"));
+            });
 
             AssertLivePackageSignatureInvalid(loaded);
         }

@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using SVG = DocumentFormat.OpenXml.Office2019.Drawing.SVG;
@@ -64,7 +65,7 @@ public partial class Word {
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Empty(reopened.Images);
         Assert.Equal(new[] { "Before", "After" }, reopened.Paragraphs.Select(p => p.Text).Where(text => text.Length != 0));
-        Assert.Empty(reopened._wordprocessingDocument.MainDocumentPart!.ImageParts);
+        Assert.Empty(WordPartXml.MainPart(reopened).Parts(WordPackageView.ImageRelationshipType));
     }
 
     [Fact]
@@ -88,7 +89,7 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         fixture.AddParagraph("Keep");
         fixture.AddParagraph().AddCheckBox(tag: "approval");
-        int originalCount = fixture._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Count();
+        int originalCount = WordPartXml.Body(fixture).Elements<Paragraph>().Count();
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         Assert.Single(document.Paragraphs, p => p.CheckBox?.Tag == "approval").Remove();
@@ -124,13 +125,14 @@ public partial class Word {
         byte[] expected = System.Text.Encoding.UTF8.GetBytes(markup);
         using var fixture = WordDocument.Create();
         fixture.AddParagraph().AddImage(new MemoryStream(expected), "square.svg", OfficeLength.Pixels(24), OfficeLength.Pixels(24));
-        MainDocumentPart original = fixture._wordprocessingDocument.MainDocumentPart!;
-        SVG.SVGBlip svg = Assert.Single(original.Document.Descendants<SVG.SVGBlip>());
-        OpenXmlCompositeElement extension = (OpenXmlCompositeElement)svg.Parent!;
-        svg.Remove();
-        var choice = new AlternateContentChoice(svg) { Requires = "asvg" };
-        choice.AddNamespaceDeclaration("asvg", svgNamespace);
-        extension.Append(new AlternateContent(choice, new AlternateContentFallback()));
+        WordPartXml.EditDocument(fixture, root => {
+            SVG.SVGBlip svg = Assert.Single(root.Descendants<SVG.SVGBlip>());
+            OpenXmlCompositeElement extension = (OpenXmlCompositeElement)svg.Parent!;
+            svg.Remove();
+            var choice = new AlternateContentChoice(svg) { Requires = "asvg" };
+            choice.AddNamespaceDeclaration("asvg", svgNamespace);
+            extension.Append(new AlternateContent(choice, new AlternateContentFallback()));
+        });
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         if (!remove) {

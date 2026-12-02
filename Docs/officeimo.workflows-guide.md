@@ -293,9 +293,13 @@ selection or adjust the page limit and output budget for the workload.
 ## Book publishing
 
 
-`BookManuscriptImporter` composes the owning Word, Markdown, HTML and EPUB libraries.
-It imports `.docx`, `.md`, `.markdown`, `.html` and `.htm` manuscripts into reflowable
-books, retaining each conversion stage's fidelity categories. Word uses its static
+`BookManuscriptImporter` imports DOCX, Markdown, HTML, TXT, RTF and ODT into
+reflowable EPUB, retaining each conversion stage's fidelity categories. TXT
+detects UTF-8, UTF-16 and UTF-32 byte order marks and defaults to UTF-8. Invalid
+byte sequences are replaced and reported. Blank lines and form feeds separate
+paragraphs, wrapped lines are joined, and headings such as `Chapter IV`,
+`Part 2` and `Epilogue` propose chapter breaks. RTF and ODT use their native
+editable projections, including available title, author and heading styles. Word uses its static
 final revision view: comments are omitted, fields use their stored visible results,
 and live controls are outside the book contract. Notes and supported semantic content
 remain in the publication. Markdown front matter supplies title, language and author.
@@ -411,6 +415,19 @@ not replace EPUBCheck, accessibility review or independent-reader qualification.
 
 For an individual in-memory project, `Export(EpubSaveOptions, cancellationToken)`
 applies explicit writer limits while enforcing the same import-review gate.
+
+## EPUB to HTML and DOCX
+
+Run `officeimo convert book.epub book.html` or
+`Convert-OfficeDocument -Path ./book.epub -OutputPath ./book.docx`.
+The same routes are available in the MCP `officeimo_convert` tool. HTML produces
+one standalone document with chapters in spine order, linked notes, common
+Dublin Core metadata and supported embedded raster images. DOCX keeps editable
+chapter sections, headings, supported links and images, native note text and
+supported document properties, with the EPUB identifier stored as a custom
+property. Conversion reports identify layout, CSS, fonts
+and other unrepresented content. Strict loss handling rejects an output when
+the report records loss.
 
 ## Book delivery bundles
 

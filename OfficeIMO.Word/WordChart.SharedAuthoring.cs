@@ -6,7 +6,7 @@ namespace OfficeIMO.Word;
 
 public partial class WordChart {
     /// <summary>The drawing frame's <c>wp:docPr</c>, looking through <c>mc:AlternateContent</c>; or none.</summary>
-    private OfficeXmlNode DrawingProperties => SelectedChild(DrawingFrame(_drawing), NsWp, "docPr");
+    private OfficeXmlNode DrawingProperties => SelectedChild(DrawingFrame(DrawingNode), NsWp, "docPr");
 
     /// <summary>Gets or sets the native drawing name without changing chart data.</summary>
     public string? Name {
@@ -69,7 +69,7 @@ public partial class WordChart {
         }
         preserveBindings();
         if (!written) WriteEmbeddedPackage(embedded, workbook);
-        _chart = ChartSpaceNode.Child(NsC, "chart");
+        ChartNode = ChartSpaceNode.Child(NsC, "chart");
         UpdateTitle();
         SaveChartSpace();
         return this;

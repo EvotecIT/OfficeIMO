@@ -39,10 +39,8 @@ public partial class Word {
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlCompositeElement loaded = endnote ? main.EndnotesPart!.Endnotes! : main.FootnotesPart!.Footnotes!;
-        string originalBody = main.Document.OuterXml;
-        string originalNotes = loaded.OuterXml;
+        string originalBody = WordPartXml.Document(document).OuterXml;
+        string originalNotes = ReadNotesXml(document, endnote);
         byte[] bytes = document.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         PdfImagePlacement image = Assert.Single(PdfImageExtractor.ExtractImagePlacements(bytes));
         Assert.Equal(48D, image.Width, 3);
@@ -91,8 +89,11 @@ public partial class Word {
                 if (pixel.R < 60 && pixel.G < 60 && pixel.B < 60) followingInk++;
             }
         Assert.True(followingInk > 0, "Following inline text must still paint after the picture-only clip is restored.");
-        Assert.Equal(originalBody, main.Document.OuterXml);
-        Assert.Equal(originalNotes, loaded.OuterXml);
+        Assert.Equal(originalBody, WordPartXml.Document(document).OuterXml);
+        Assert.Equal(originalNotes, ReadNotesXml(document, endnote));
         Assert.Empty(document.ValidateDocument());
     }
+
+    private static string ReadNotesXml(WordDocument document, bool endnote) =>
+        endnote ? WordPartXml.Endnotes(document)!.OuterXml : WordPartXml.Footnotes(document)!.OuterXml;
 }

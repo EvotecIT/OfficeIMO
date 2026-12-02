@@ -110,8 +110,7 @@ public partial class Word {
         const string styleId = "NestedTableRichTextStyle";
         const string sourceFamily = "OfficeIMO Nested Table Source";
         const string targetFamily = "OfficeIMO Nested Table Portable";
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new Style(
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(
             new StyleName { Val = "Nested Table Rich Text Style" },
             new StyleRunProperties(
                 new RunFonts { Ascii = sourceFamily, HighAnsi = sourceFamily },
@@ -124,7 +123,7 @@ public partial class Word {
             Type = StyleValues.Table,
             StyleId = styleId,
             CustomStyle = true
-        });
+        }));
 
         WordTable outer = document.AddTable(1, 1, WordTableStyle.TableGrid);
         WordTable nested = outer.Rows[0].Cells[0].AddTable(1, 1);

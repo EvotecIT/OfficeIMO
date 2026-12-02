@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -9,6 +6,8 @@ using System.Text;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsWritePreflight {
+        private const int Main = OfficeXmlNamespaces.SpreadsheetML;
+
         /// <summary>Validates the workbook and returns the stylesheet snapshot used by the BIFF writer.</summary>
         internal static OfficeXmlNode ThrowIfUnsupported(
             ExcelDocument document,
@@ -21,8 +20,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ArgumentNullException.ThrowIfNull(fontTable);
             ArgumentNullException.ThrowIfNull(formulaNameIndex);
 
-            WorkbookPart workbookPart = document.WorkbookPartRoot;
-            Workbook workbook = document.WorkbookRoot;
+            ExcelPartRef workbookPart = ExcelPartRef.Workbook(document);
+            OfficeXmlNode workbook = workbookPart.Root;
             if (document.InspectSignatures().HasSignatures) {
                 ThrowUnsupported("digital signatures");
             }
@@ -33,10 +32,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             if (!SupportsWorkbookSingletonElements(workbook, out string? workbookSingletonReason)) {
                 ThrowUnsupported(workbookSingletonReason ?? "workbook singleton elements");
-            }
-
-            if (!SupportsWorkbookViews(workbook, out string? workbookViewReason)) {
-                ThrowUnsupported(workbookViewReason ?? "workbook views");
             }
 
             if (!SupportsCustomWorkbookViews(workbook, out string? customWorkbookViewReason)) {
@@ -64,7 +59,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(tableStyleReason ?? "table styles");
             }
 
-            if (workbook.Elements<WorkbookExtensionList>().Any(extensionList => extensionList.Elements<WorkbookExtension>().Any())) {
+            if (HasChildWithChildren(workbook, "extLst", "ext")) {
                 ThrowUnsupported("workbook extension metadata");
             }
 
@@ -80,14 +75,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsWriter.SharedStringLookup sharedStrings,
             LegacyXlsFontTable fontTable,
             LegacyXlsFormulaNameIndex formulaNameIndex) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
-            Worksheet? worksheet = worksheetPart.Worksheet;
-            if (worksheet == null) {
+            ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(sheet);
+            OfficeXmlNode worksheet = worksheetPart.Root;
+            if (worksheet.IsNone) {
                 return;
             }
 
             if (!LegacyXlsCommentWriter.SupportsCommentDrawingSheetIndex(sheetIndex)
-                && worksheetPart.WorksheetCommentsPart?.Comments?.CommentList?.Elements<Comment>().Any() == true) {
+                && worksheetPart.FirstPartOfKind(ExcelPartKind.WorksheetComments).Root
+                    .Child(Main, "commentList").Child(Main, "comment").Exists) {
                 ThrowUnsupported(sheet, "comments beyond the BIFF8 drawing identifier limit");
             }
 
@@ -146,12 +142,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             ValidateWorksheetCells(sheet, sharedStrings, fontTable);
 
-            if (worksheet.Elements<TableParts>().Any(tableParts => tableParts.Elements<TablePart>().Any())) {
+            if (HasChildWithChildren(worksheet, "tableParts", "tablePart")) {
                 ThrowUnsupported(sheet, "tables");
             }
 
-            SheetProtection? sheetProtection = worksheet.Elements<SheetProtection>().FirstOrDefault();
-            if (sheetProtection != null && !IsSupportedSheetProtection(sheetProtection, out string? sheetProtectionReason)) {
+            OfficeXmlNode sheetProtection = worksheet.Child(Main, "sheetProtection");
+            if (sheetProtection.Exists && !IsSupportedSheetProtection(sheetProtection, out string? sheetProtectionReason)) {
                 ThrowUnsupported(sheet, sheetProtectionReason ?? "worksheet protection permission exceptions");
             }
 
@@ -179,7 +175,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(sheet, "sparklines");
             }
 
-            if (worksheet.Elements<WorksheetExtensionList>().Any(extensionList => extensionList.Elements<WorksheetExtension>().Any())) {
+            if (HasChildWithChildren(worksheet, "extLst", "ext")) {
                 ThrowUnsupported(sheet, "worksheet extension metadata");
             }
 
@@ -187,7 +183,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(sheet, worksheetMetadataReason ?? "worksheet metadata");
             }
 
-            if (worksheetPart.TableDefinitionParts.Any()) {
+            if (worksheetPart.FirstPartOfKind(ExcelPartKind.Table).Exists) {
                 ThrowUnsupported(sheet, "tables");
             }
 
@@ -195,7 +191,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(sheet, commentReason ?? "comments");
             }
 
-            if (worksheetPart.DrawingsPart != null) {
+            if (worksheetPart.FirstPartOfKind(ExcelPartKind.Drawings).Exists) {
                 ThrowUnsupported(sheet, "drawings, images, or charts");
             }
         }
@@ -226,11 +222,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             static bool HasUnsupportedMarkup(OfficeXmlNode scalar) {
                 if (scalar.FirstChild.Exists) return true;
-                if (scalar.SdkElement is OpenXmlLeafTextElement leaf) {
-                    // Parsing a typed SDK leaf keeps unexpected children in its serialized XML.
-                    _ = leaf.Text;
-                    if (leaf.InnerXml.IndexOf('<') < 0) return false;
-                }
                 return ExcelBinaryMarkup.HasUnsupportedScalarContent(scalar);
             }
         }
@@ -243,102 +234,97 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             throw new NotSupportedException($"Native XLS saving does not yet support {feature}. Save as .xlsx or remove this feature before saving as .xls.");
         }
 
-        private static bool SupportsWorkbookViews(Workbook workbook, out string? reason) {
+        internal static bool SupportsWorkbookPackageParts(ExcelPartRef workbookPart, out string? reason) {
             reason = null;
-            return true;
-        }
-
-        internal static bool SupportsWorkbookPackageParts(WorkbookPart workbookPart, out string? reason) {
-            reason = null;
-            if (workbookPart.VbaProjectPart != null) {
+            if (HasPart(workbookPart, ExcelPartKind.VbaProject)) {
                 reason = "VBA projects or macros";
                 return false;
             }
 
-            if (workbookPart.CustomXmlParts.Any()) {
+            if (HasPart(workbookPart, ExcelPartKind.CustomXml)) {
                 reason = "custom XML parts";
                 return false;
             }
 
-            if (workbookPart.DataPartReferenceRelationships.Any()) {
+            if (workbookPart.HasDataPartReferences) {
                 reason = "data part relationships";
                 return false;
             }
 
-            if (workbookPart.WorkbookPersonParts.Any()) {
+            if (HasPart(workbookPart, ExcelPartKind.WorkbookPeople)) {
                 reason = "threaded comments";
                 return false;
             }
 
-            if (workbookPart.ChartsheetParts.Any()
-                || workbookPart.DialogsheetParts.Any()
-                || workbookPart.MacroSheetParts.Any()
-                || workbookPart.InternationalMacroSheetParts.Any()) {
+            if (HasPart(workbookPart, ExcelPartKind.Chartsheet)
+                || HasPart(workbookPart, ExcelPartKind.DialogSheet)
+                || HasPart(workbookPart, ExcelPartKind.MacroSheet)
+                || HasPart(workbookPart, ExcelPartKind.InternationalMacroSheet)) {
                 reason = "unsupported sheet types";
                 return false;
             }
 
-            if (workbookPart.GetPartsOfType<PivotTableCacheDefinitionPart>().Any()
-                || workbookPart.Workbook!.GetFirstChild<PivotCaches>()?.Elements<PivotCache>().Any() == true) {
+            if (HasPart(workbookPart, ExcelPartKind.PivotCacheDefinition)
+                || workbookPart.Root.Child(Main, "pivotCaches").Child(Main, "pivotCache").Exists) {
                 reason = "PivotTables";
                 return false;
             }
 
-            if (!LegacyXlsExternSheetTable.SupportsDeclaredExternalWorkbookLinks(workbookPart, out string? externalWorkbookLinkReason)) {
+            if (!LegacyXlsExternSheetTable.SupportsDeclaredExternalWorkbookLinks(workbookPart.SdkPart!, out string? externalWorkbookLinkReason)) {
                 reason = externalWorkbookLinkReason ?? "external workbook links";
                 return false;
             }
 
-            if (workbookPart.GetPartsOfType<ConnectionsPart>().Any()
+            if (HasPart(workbookPart, ExcelPartKind.Connections)
                 || HasRelatedPart(workbookPart, "connections")) {
                 reason = "connections or query tables";
                 return false;
             }
 
-            if (workbookPart.SlicerCacheParts.Any()
-                || workbookPart.TimeLineCacheParts.Any()
+            if (HasPart(workbookPart, ExcelPartKind.SlicerCache)
+                || HasPart(workbookPart, ExcelPartKind.TimelineCache)
                 || HasRelatedPart(workbookPart, "slicer")
                 || HasRelatedPart(workbookPart, "timeline")) {
                 reason = "slicers or timelines";
                 return false;
             }
 
-            if (workbookPart.CellMetadataPart != null
-                || workbookPart.CustomDataPropertiesParts.Any()
-                || workbookPart.CustomXmlMappingsPart != null
-                || workbookPart.FeaturePropertyBagsPart != null) {
+            if (HasPart(workbookPart, ExcelPartKind.CellMetadata)
+                || HasPartWithRelationship(workbookPart, CustomDataPropertiesRelationship)
+                || HasPart(workbookPart, ExcelPartKind.CustomXmlMappings)
+                || HasPartWithRelationship(workbookPart, FeaturePropertyBagsRelationship)) {
                 reason = "workbook metadata extensions";
                 return false;
             }
 
-            if (workbookPart.RdArrayParts.Any()
-                || workbookPart.RdRichValueParts.Any()
-                || workbookPart.CT_RdRichValueStructureParts.Any()
-                || workbookPart.RdRichValueTypesParts.Any()
-                || workbookPart.RdRichValueWebImagePart != null
-                || workbookPart.RdSupportingPropertyBagParts.Any()
-                || workbookPart.RdSupportingPropertyBagStructureParts.Any()) {
+            if (HasPartWithRelationship(workbookPart, RichDataArrayRelationship)
+                || HasPart(workbookPart, ExcelPartKind.RichValues)
+                || HasPart(workbookPart, ExcelPartKind.RichValueStructures)
+                || HasPartWithRelationship(workbookPart, RichValueTypesRelationship)
+                || HasPartWithRelationship(workbookPart, RichValueWebImageRelationship)
+                || HasPartWithRelationship(workbookPart, SupportingPropertyBagRelationship)
+                || HasPartWithRelationship(workbookPart, SupportingPropertyBagStructureRelationship)) {
                 reason = "rich data features";
                 return false;
             }
 
-            if (workbookPart.RichStylesParts.Any()) {
+            if (HasPartWithRelationship(workbookPart, RichStylesRelationship)) {
                 reason = "rich styles";
                 return false;
             }
 
-            if (workbookPart.VolatileDependenciesPart != null) {
+            if (HasPartWithRelationship(workbookPart, VolatileDependenciesRelationship)) {
                 reason = "volatile dependency metadata";
                 return false;
             }
 
-            if (workbookPart.WorkbookRevisionHeaderPart != null
-                || workbookPart.WorkbookUserDataPart != null) {
+            if (HasPart(workbookPart, ExcelPartKind.WorkbookRevisionHeader)
+                || HasPartWithRelationship(workbookPart, UserNamesRelationship)) {
                 reason = "revision or user data";
                 return false;
             }
 
-            if (workbookPart.ExcelAttachedToolbarsPart != null) {
+            if (HasPartWithRelationship(workbookPart, AttachedToolbarsRelationship)) {
                 reason = "attached toolbars";
                 return false;
             }
@@ -346,25 +332,24 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsWorkbookSingletonElements(Workbook workbook, out string? reason) {
+        private static bool SupportsWorkbookSingletonElements(OfficeXmlNode workbook, out string? reason) {
             reason = null;
-            return SupportsSingleWorkbookElement<WorkbookProperties>(workbook, "workbook property elements", out reason)
-                && SupportsSingleWorkbookElement<FileSharing>(workbook, "write-reservation elements", out reason)
-                && SupportsSingleWorkbookElement<WorkbookProtection>(workbook, "workbook protection elements", out reason)
-                && SupportsSingleWorkbookElement<BookViews>(workbook, "book-view containers", out reason)
-                && SupportsSingleWorkbookElement<Sheets>(workbook, "sheet collections", out reason)
-                && SupportsSingleWorkbookElement<ExternalReferences>(workbook, "external-reference collections", out reason)
-                && SupportsSingleWorkbookElement<DefinedNames>(workbook, "defined-name collections", out reason)
-                && SupportsSingleWorkbookElement<CalculationProperties>(workbook, "calculation property elements", out reason)
-                && SupportsSingleWorkbookElement<PivotCaches>(workbook, "PivotCache collections", out reason)
-                && SupportsSingleWorkbookElement<CustomWorkbookViews>(workbook, "custom workbook-view containers", out reason)
-                && SupportsSingleWorkbookElement<WorkbookExtensionList>(workbook, "workbook extension-list elements", out reason);
+            return SupportsSingleWorkbookElement(workbook, "workbookPr", "workbook property elements", out reason)
+                && SupportsSingleWorkbookElement(workbook, "fileSharing", "write-reservation elements", out reason)
+                && SupportsSingleWorkbookElement(workbook, "workbookProtection", "workbook protection elements", out reason)
+                && SupportsSingleWorkbookElement(workbook, "bookViews", "book-view containers", out reason)
+                && SupportsSingleWorkbookElement(workbook, "sheets", "sheet collections", out reason)
+                && SupportsSingleWorkbookElement(workbook, "externalReferences", "external-reference collections", out reason)
+                && SupportsSingleWorkbookElement(workbook, "definedNames", "defined-name collections", out reason)
+                && SupportsSingleWorkbookElement(workbook, "calcPr", "calculation property elements", out reason)
+                && SupportsSingleWorkbookElement(workbook, "pivotCaches", "PivotCache collections", out reason)
+                && SupportsSingleWorkbookElement(workbook, "customWorkbookViews", "custom workbook-view containers", out reason)
+                && SupportsSingleWorkbookElement(workbook, "extLst", "workbook extension-list elements", out reason);
         }
 
-        private static bool SupportsSingleWorkbookElement<TElement>(Workbook workbook, string featureName, out string? reason)
-            where TElement : OpenXmlElement {
+        private static bool SupportsSingleWorkbookElement(OfficeXmlNode workbook, string localName, string featureName, out string? reason) {
             reason = null;
-            if (workbook.Elements<TElement>().Skip(1).Any()) {
+            if (workbook.Children(Main, localName).Count > 1) {
                 reason = $"multiple workbook {featureName}";
                 return false;
             }
@@ -372,9 +357,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsCustomWorkbookViews(Workbook workbook, out string? reason) {
+        private static bool SupportsCustomWorkbookViews(OfficeXmlNode workbook, out string? reason) {
             reason = null;
-            if (workbook.GetFirstChild<CustomWorkbookViews>()?.Elements<CustomWorkbookView>().Any() == true) {
+            if (workbook.Child(Main, "customWorkbookViews").Child(Main, "customWorkbookView").Exists) {
                 reason = "custom workbook views";
                 return false;
             }
@@ -382,10 +367,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsWorkbookProtection(Workbook workbook, out string? reason) {
+        private static bool SupportsWorkbookProtection(OfficeXmlNode workbook, out string? reason) {
             reason = null;
-            WorkbookProtection? protection = workbook.GetFirstChild<WorkbookProtection>();
-            if (protection == null) {
+            OfficeXmlNode protection = workbook.Child(Main, "workbookProtection");
+            if (protection.IsNone) {
                 return true;
             }
 
@@ -399,7 +384,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!IsSupportedLegacyHash(protection.WorkbookPassword?.Value)) {
+            if (!IsSupportedLegacyHash(protection.Attribute("workbookPassword"))) {
                 reason = "invalid workbook protection password hashes";
                 return false;
             }
@@ -414,7 +399,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!IsSupportedLegacyHash(protection.RevisionsPassword?.Value)) {
+            if (!IsSupportedLegacyHash(protection.Attribute("revisionsPassword"))) {
                 reason = "invalid workbook revision protection password hashes";
                 return false;
             }
@@ -422,14 +407,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsWriteReservation(Workbook workbook, out string? reason) {
+        private static bool SupportsWriteReservation(OfficeXmlNode workbook, out string? reason) {
             reason = null;
-            FileSharing? fileSharing = workbook.GetFirstChild<FileSharing>();
-            if (fileSharing == null) {
+            OfficeXmlNode fileSharing = workbook.Child(Main, "fileSharing");
+            if (fileSharing.IsNone) {
                 return true;
             }
 
-            string? userName = fileSharing.UserName?.Value;
+            string? userName = fileSharing.Attribute("userName");
             if (userName != null && userName.Length > 54) {
                 reason = "write-reservation user names longer than 54 characters";
                 return false;
@@ -476,16 +461,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 _ => false
             };
 
-        private static bool SupportsWorksheetPrinterSettings(WorksheetPart worksheetPart, out string? reason) {
+        private static bool SupportsWorksheetPrinterSettings(ExcelPartRef worksheetPart, out string? reason) {
             reason = null;
-            IReadOnlyCollection<SpreadsheetPrinterSettingsPart> printerSettingsParts = worksheetPart.SpreadsheetPrinterSettingsParts.ToArray();
-            if (printerSettingsParts.Count > 1) {
+            ExcelPartRef[] printerSettingsParts = PartsWithRelationship(worksheetPart, PrinterSettingsRelationship).ToArray();
+            if (printerSettingsParts.Length > 1) {
                 reason = "multiple worksheet printer settings parts";
                 return false;
             }
 
-            foreach (SpreadsheetPrinterSettingsPart printerSettingsPart in printerSettingsParts) {
-                using Stream stream = printerSettingsPart.GetStream(FileMode.Open, FileAccess.Read);
+            foreach (ExcelPartRef printerSettingsPart in printerSettingsParts) {
+                using Stream stream = printerSettingsPart.OpenRead();
                 if (stream.Length > ushort.MaxValue - 2L) {
                     reason = "printer settings payload lengths outside BIFF8 limits";
                     return false;
@@ -522,75 +507,76 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsWorksheetPackageParts(WorksheetPart worksheetPart, out string? reason) {
+        private static bool SupportsWorksheetPackageParts(ExcelPartRef worksheetPart, out string? reason) {
             reason = null;
-            if (worksheetPart.GetPartsOfType<PivotTablePart>().Any()) {
+            OfficeXmlNode worksheet = worksheetPart.Root;
+            if (HasPart(worksheetPart, ExcelPartKind.Pivot)) {
                 reason = "PivotTables";
                 return false;
             }
 
-            if (worksheetPart.DataPartReferenceRelationships.Any()) {
+            if (worksheetPart.HasDataPartReferences) {
                 reason = "data part relationships";
                 return false;
             }
 
-            if (worksheetPart.WorksheetCommentsPart == null
-                && (worksheetPart.VmlDrawingParts.Any() || HasRelatedPart(worksheetPart, "vmlDrawing"))) {
+            if (!HasPart(worksheetPart, ExcelPartKind.WorksheetComments)
+                && (HasPart(worksheetPart, ExcelPartKind.VmlDrawing) || HasRelatedPart(worksheetPart, "vmlDrawing"))) {
                 reason = "legacy VML drawings or shapes";
                 return false;
             }
 
-            if (worksheetPart.GetPartsOfType<QueryTablePart>().Any()
+            if (HasPart(worksheetPart, ExcelPartKind.QueryTable)
                 || HasRelatedPart(worksheetPart, "queryTable")) {
                 reason = "connections or query tables";
                 return false;
             }
 
-            if (worksheetPart.EmbeddedPackageParts.Any()
-                || worksheetPart.EmbeddedObjectParts.Any()
-                || worksheetPart.Worksheet!.Elements<OleObjects>().Any(oleObjects => oleObjects.Elements<OleObject>().Any())) {
+            if (HasPart(worksheetPart, ExcelPartKind.EmbeddedPackage)
+                || HasPart(worksheetPart, ExcelPartKind.EmbeddedObject)
+                || HasChildWithChildren(worksheet, "oleObjects", "oleObject")) {
                 reason = "embedded OLE objects or packages";
                 return false;
             }
 
-            if (worksheetPart.ControlPropertiesParts.Any()
-                || worksheetPart.EmbeddedControlPersistenceParts.Any()
-                || worksheetPart.EmbeddedControlPersistenceBinaryDataParts.Any()
-                || worksheetPart.Worksheet!.Elements<Controls>().Any()) {
+            if (HasPart(worksheetPart, ExcelPartKind.ControlProperties)
+                || HasPartWithRelationship(worksheetPart, ControlRelationship)
+                || HasPartWithRelationship(worksheetPart, ControlBinaryRelationship)
+                || worksheet.Child(Main, "controls").Exists) {
                 reason = "form controls";
                 return false;
             }
 
-            if (worksheetPart.SlicersParts.Any()
-                || worksheetPart.TimeLineParts.Any()
+            if (HasPart(worksheetPart, ExcelPartKind.Slicers)
+                || HasPart(worksheetPart, ExcelPartKind.Timeline)
                 || HasRelatedPart(worksheetPart, "slicer")
                 || HasRelatedPart(worksheetPart, "timeline")) {
                 reason = "slicers or timelines";
                 return false;
             }
 
-            if (worksheetPart.ImageParts.Any()
-                || worksheetPart.Model3DReferenceRelationshipParts.Any()) {
+            if (HasPart(worksheetPart, ExcelPartKind.Image)
+                || HasPartWithRelationship(worksheetPart, Model3DRelationship)) {
                 reason = "drawings, images, or charts";
                 return false;
             }
 
-            if (worksheetPart.SingleCellTablePart != null) {
+            if (HasPart(worksheetPart, ExcelPartKind.SingleCellTable)) {
                 reason = "tables";
                 return false;
             }
 
-            if (worksheetPart.NamedSheetViewsParts.Any()) {
+            if (HasPart(worksheetPart, ExcelPartKind.NamedSheetViews)) {
                 reason = "named sheet views";
                 return false;
             }
 
-            if (worksheetPart.WorksheetSortMapPart != null) {
+            if (HasPartWithRelationship(worksheetPart, SortMapRelationship)) {
                 reason = "worksheet sort maps";
                 return false;
             }
 
-            if (worksheetPart.CustomPropertyParts.Any()) {
+            if (HasPartWithRelationship(worksheetPart, CustomPropertyRelationship)) {
                 reason = "worksheet custom properties";
                 return false;
             }
@@ -598,14 +584,53 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool HasRelatedPart(OpenXmlPartContainer container, string relationshipTypeFragment) {
-            return container.Parts.Any(part =>
-                part.OpenXmlPart.RelationshipType.IndexOf(relationshipTypeFragment, StringComparison.OrdinalIgnoreCase) >= 0);
+        private static bool HasPart(ExcelPartRef container, ExcelPartKind kind) => container.FirstPartOfKind(kind).Exists;
+
+        // Parts the SDK types by relationship type and ExcelPartKind does not name.
+        private const string CustomDataPropertiesRelationship = "http://schemas.microsoft.com/office/2007/relationships/customDataProps";
+        private const string FeaturePropertyBagsRelationship = "http://schemas.microsoft.com/office/2022/11/relationships/FeaturePropertyBag";
+        private const string RichDataArrayRelationship = "http://schemas.microsoft.com/office/2017/06/relationships/rdArray";
+        private const string RichValueTypesRelationship = "http://schemas.microsoft.com/office/2017/06/relationships/rdRichValueTypes";
+        private const string RichValueWebImageRelationship = "http://schemas.microsoft.com/office/2020/07/relationships/rdRichValueWebImage";
+        private const string SupportingPropertyBagRelationship = "http://schemas.microsoft.com/office/2017/06/relationships/rdSupportingPropertyBag";
+        private const string SupportingPropertyBagStructureRelationship = "http://schemas.microsoft.com/office/2017/06/relationships/rdSupportingPropertyBagStructure";
+        private const string RichStylesRelationship = "http://schemas.microsoft.com/office/2017/06/relationships/richStyles";
+        private const string VolatileDependenciesRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/volatileDependencies";
+        private const string UserNamesRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/usernames";
+        private const string AttachedToolbarsRelationship = "http://schemas.microsoft.com/office/2006/relationships/attachedToolbars";
+        private const string PrinterSettingsRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/printerSettings";
+        private const string ControlRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/control";
+        private const string ControlBinaryRelationship = "http://schemas.microsoft.com/office/2006/relationships/activeXControlBinary";
+        private const string Model3DRelationship = "http://schemas.microsoft.com/office/2017/06/relationships/model3d";
+        private const string SortMapRelationship = "http://schemas.microsoft.com/office/2006/relationships/wsSortMap";
+        private const string CustomPropertyRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/customProperty";
+
+        private static IEnumerable<ExcelPartRef> PartsWithRelationship(ExcelPartRef container, string relationshipType) {
+            foreach ((_, ExcelPartRef part) in container.Parts) {
+                if (part.Kind != ExcelPartKind.Extended
+                    && string.Equals(part.RelationshipType, relationshipType, StringComparison.Ordinal)) yield return part;
+            }
         }
 
-        private static bool IsSupportedSheetProtection(SheetProtection protection, out string? reason) {
+        private static bool HasPartWithRelationship(ExcelPartRef container, string relationshipType) =>
+            PartsWithRelationship(container, relationshipType).Any();
+
+        private static bool HasRelatedPart(ExcelPartRef container, string relationshipTypeFragment) {
+            return container.Parts.Any(pair =>
+                (pair.Part.RelationshipType ?? string.Empty).IndexOf(relationshipTypeFragment, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
+        private static bool HasChildWithChildren(OfficeXmlNode parent, string localName, string childLocalName) {
+            foreach (OfficeXmlNode child in parent.Children(Main, localName)) {
+                if (child.Child(Main, childLocalName).Exists) return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsSupportedSheetProtection(OfficeXmlNode protection, out string? reason) {
             reason = null;
-            if (protection.Sheet?.Value == false) {
+            if (protection.BooleanAttribute("sheet") == false) {
                 reason = "worksheet protection permission exceptions";
                 return false;
             }
@@ -615,7 +640,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!IsSupportedLegacyHash(protection.Password?.Value)) {
+            if (!IsSupportedLegacyHash(protection.Attribute("password"))) {
                 reason = "invalid worksheet protection password hashes";
                 return false;
             }
@@ -623,20 +648,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsWorksheetMetadataElements(Worksheet worksheet, out string? reason) {
+        private static bool SupportsWorksheetMetadataElements(OfficeXmlNode worksheet, out string? reason) {
             reason = null;
-            if (worksheet.Elements<CustomSheetViews>().Any(customSheetViews => customSheetViews.Elements<CustomSheetView>().Any())) {
+            if (HasChildWithChildren(worksheet, "customSheetViews", "customSheetView")) {
                 reason = "custom sheet views";
                 return false;
             }
 
-            if (worksheet.Elements<SheetCalculationProperties>().Any(properties => !SupportsWorksheetCalculationProperties(OfficeXmlNode.FromSdk(properties)))) {
-                reason = "worksheet calculation properties";
-                return false;
+            foreach (OfficeXmlNode properties in worksheet.Children(Main, "sheetCalcPr")) {
+                if (!SupportsWorksheetCalculationProperties(properties)) {
+                    reason = "worksheet calculation properties";
+                    return false;
+                }
             }
 
-            foreach (PhoneticProperties properties in worksheet.Elements<PhoneticProperties>()) {
-                if (!LegacyXlsWriter.SupportsWorksheetPhoneticProperties(OfficeXmlNode.FromSdk(properties), out reason)) {
+            foreach (OfficeXmlNode properties in worksheet.Children(Main, "phoneticPr")) {
+                if (!LegacyXlsWriter.SupportsWorksheetPhoneticProperties(properties, out reason)) {
                     reason ??= "worksheet phonetic settings";
                     return false;
                 }
@@ -645,39 +672,38 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsWorksheetSingletonElements(Worksheet worksheet, out string? reason) {
+        private static bool SupportsWorksheetSingletonElements(OfficeXmlNode worksheet, out string? reason) {
             reason = null;
-            return SupportsSingleWorksheetElement<SheetProperties>(worksheet, "property elements", out reason)
-                && SupportsSingleWorksheetElement<SheetDimension>(worksheet, "dimension elements", out reason)
-                && SupportsSingleWorksheetElement<SheetViews>(worksheet, "view containers", out reason)
-                && SupportsSingleWorksheetElement<SheetFormatProperties>(worksheet, "format property elements", out reason)
-                && SupportsSingleWorksheetElement<Columns>(worksheet, "column collections", out reason)
-                && SupportsSingleWorksheetElement<SheetData>(worksheet, "sheet data elements", out reason)
-                && SupportsSingleWorksheetElement<MergeCells>(worksheet, "merged-cell collections", out reason)
-                && SupportsSingleWorksheetElement<AutoFilter>(worksheet, "AutoFilter", out reason)
-                && SupportsSingleWorksheetElement<DataValidations>(worksheet, "data-validation collections", out reason)
-                && SupportsSingleWorksheetElement<SortState>(worksheet, "sort-state elements", out reason)
-                && SupportsSingleWorksheetElement<Hyperlinks>(worksheet, "hyperlink collections", out reason)
-                && SupportsSingleWorksheetElement<PrintOptions>(worksheet, "print-option elements", out reason)
-                && SupportsSingleWorksheetElement<PageMargins>(worksheet, "page-margin elements", out reason)
-                && SupportsSingleWorksheetElement<PageSetup>(worksheet, "page-setup elements", out reason)
-                && SupportsSingleWorksheetElement<HeaderFooter>(worksheet, "header/footer elements", out reason)
-                && SupportsSingleWorksheetElement<RowBreaks>(worksheet, "row-break collections", out reason)
-                && SupportsSingleWorksheetElement<ColumnBreaks>(worksheet, "column-break collections", out reason)
-                && SupportsSingleWorksheetElement<SheetProtection>(worksheet, "worksheet protection elements", out reason)
-                && SupportsSingleWorksheetElement<ProtectedRanges>(worksheet, "protected-range collections", out reason)
-                && SupportsSingleWorksheetElement<IgnoredErrors>(worksheet, "ignored-error collections", out reason)
-                && SupportsSingleWorksheetElement<CellWatches>(worksheet, "cell-watch collections", out reason)
-                && SupportsSingleWorksheetElement<Scenarios>(worksheet, "scenario collections", out reason)
-                && SupportsSingleWorksheetElement<DataConsolidate>(worksheet, "data-consolidation elements", out reason)
-                && SupportsSingleWorksheetElement<SheetCalculationProperties>(worksheet, "worksheet calculation property elements", out reason)
-                && SupportsSingleWorksheetElement<PhoneticProperties>(worksheet, "worksheet phonetic setting elements", out reason);
+            return SupportsSingleWorksheetElement(worksheet, "sheetPr", "property elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "dimension", "dimension elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "sheetViews", "view containers", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "sheetFormatPr", "format property elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "cols", "column collections", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "sheetData", "sheet data elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "mergeCells", "merged-cell collections", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "autoFilter", "AutoFilter", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "dataValidations", "data-validation collections", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "sortState", "sort-state elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "hyperlinks", "hyperlink collections", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "printOptions", "print-option elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "pageMargins", "page-margin elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "pageSetup", "page-setup elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "headerFooter", "header/footer elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "rowBreaks", "row-break collections", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "colBreaks", "column-break collections", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "sheetProtection", "worksheet protection elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "protectedRanges", "protected-range collections", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "ignoredErrors", "ignored-error collections", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "cellWatches", "cell-watch collections", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "scenarios", "scenario collections", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "dataConsolidate", "data-consolidation elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "sheetCalcPr", "worksheet calculation property elements", out reason)
+                && SupportsSingleWorksheetElement(worksheet, "phoneticPr", "worksheet phonetic setting elements", out reason);
         }
 
-        private static bool SupportsSingleWorksheetElement<TElement>(Worksheet worksheet, string featureName, out string? reason)
-            where TElement : OpenXmlElement {
+        private static bool SupportsSingleWorksheetElement(OfficeXmlNode worksheet, string localName, string featureName, out string? reason) {
             reason = null;
-            if (worksheet.Elements<TElement>().Skip(1).Any()) {
+            if (worksheet.Children(Main, localName).Count > 1) {
                 reason = $"multiple worksheet {featureName}";
                 return false;
             }
@@ -685,8 +711,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool HasSparklineMetadata(Worksheet worksheet) {
-            foreach (OpenXmlElement descendant in worksheet.Descendants()) {
+        private static bool HasSparklineMetadata(OfficeXmlNode worksheet) {
+            foreach (OfficeXmlNode descendant in ExcelWorksheetMarkupScan.SelfAndDescendants(worksheet)) {
                 if (string.Equals(descendant.LocalName, "sparklineGroups", StringComparison.Ordinal)
                     || string.Equals(descendant.LocalName, "sparkline", StringComparison.Ordinal)) {
                     return true;
@@ -701,8 +727,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 || ushort.TryParse(value!.Trim(), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _);
         }
 
-        private static string? GetFileSharingReservationPassword(FileSharing fileSharing) {
-            foreach (OpenXmlAttribute attribute in fileSharing.GetAttributes()) {
+        private static string? GetFileSharingReservationPassword(OfficeXmlNode fileSharing) {
+            foreach (OfficeXmlAttribute attribute in fileSharing.Attributes()) {
                 if (string.Equals(attribute.LocalName, "reservationPassword", StringComparison.Ordinal)) {
                     return string.IsNullOrWhiteSpace(attribute.Value) ? null : attribute.Value;
                 }
@@ -844,21 +870,21 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsWorksheetPanes(Worksheet worksheet, out string? reason) {
+        private static bool SupportsWorksheetPanes(OfficeXmlNode worksheet, out string? reason) {
             reason = null;
-            foreach (SheetView sheetView in worksheet.GetFirstChild<SheetViews>()?.Elements<SheetView>() ?? Enumerable.Empty<SheetView>()) {
-                Pane? pane = sheetView.GetFirstChild<Pane>();
-                if (pane == null) {
+            foreach (OfficeXmlNode sheetView in worksheet.Child(Main, "sheetViews").Children(Main, "sheetView")) {
+                OfficeXmlNode pane = sheetView.Child(Main, "pane");
+                if (pane.IsNone) {
                     continue;
                 }
 
-                PaneStateValues? state = pane.State?.Value;
-                if (state == PaneStateValues.Frozen || state == PaneStateValues.FrozenSplit) {
+                string? state = pane.Attribute("state");
+                if (state is "frozen" or "frozenSplit") {
                     continue;
                 }
 
-                if (state.HasValue || HasSplit(pane.HorizontalSplit) || HasSplit(pane.VerticalSplit)) {
-                    if (state.HasValue && state.Value != PaneStateValues.Split) {
+                if (state != null || HasSplit(pane.DoubleAttribute("xSplit")) || HasSplit(pane.DoubleAttribute("ySplit"))) {
+                    if (state != null && state != "split") {
                         reason = "worksheet panes";
                         return false;
                     }
@@ -872,15 +898,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool IsSupportedSplitPane(Pane pane, out string? reason) {
+        private static bool IsSupportedSplitPane(OfficeXmlNode pane, out string? reason) {
             reason = null;
-            if (!IsSupportedSplitCoordinate(pane.HorizontalSplit?.Value) || !IsSupportedSplitCoordinate(pane.VerticalSplit?.Value)) {
+            if (!IsSupportedSplitCoordinate(pane.DoubleAttribute("xSplit")) || !IsSupportedSplitCoordinate(pane.DoubleAttribute("ySplit"))) {
                 reason = "split pane coordinates";
                 return false;
             }
 
-            if (pane.TopLeftCell?.Value != null
-                && (!ExcelA1.TryParseCellReferenceFast(pane.TopLeftCell.Value, out int row, out int column)
+            string? topLeftCell = pane.Attribute("topLeftCell");
+            if (topLeftCell != null
+                && (!ExcelA1.TryParseCellReferenceFast(topLeftCell, out int row, out int column)
                     || row < 1
                     || row > 65536
                     || column < 1
@@ -889,12 +916,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            PaneValues? activePane = pane.ActivePane?.Value;
-            if (activePane.HasValue
-                && activePane.Value != PaneValues.BottomRight
-                && activePane.Value != PaneValues.TopRight
-                && activePane.Value != PaneValues.BottomLeft
-                && activePane.Value != PaneValues.TopLeft) {
+            string? activePane = pane.Attribute("activePane");
+            if (activePane != null && activePane is not ("bottomRight" or "topRight" or "bottomLeft" or "topLeft")) {
                 reason = "split pane active panes";
                 return false;
             }
@@ -914,31 +937,28 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 && Math.Abs(value.Value - Math.Round(value.Value)) <= double.Epsilon;
         }
 
-        private static bool SupportsWorksheetViewModes(Worksheet worksheet, out string? reason) {
+        private static bool SupportsWorksheetViewModes(OfficeXmlNode worksheet, out string? reason) {
             reason = null;
-            IReadOnlyList<SheetView> sheetViews = GetWorksheetSheetViews(worksheet);
-            foreach (SheetView sheetView in sheetViews) {
-                SheetViewValues? view = sheetView.View?.Value;
-                if (!view.HasValue
-                    || view.Value == SheetViewValues.Normal
-                    || view.Value == SheetViewValues.PageBreakPreview
-                    || view.Value == SheetViewValues.PageLayout) {
+            List<OfficeXmlNode> sheetViews = GetWorksheetSheetViews(worksheet);
+            foreach (OfficeXmlNode sheetView in sheetViews) {
+                string? view = sheetView.Attribute("view");
+                if (view is null or "normal" or "pageBreakPreview" or "pageLayout") {
                     continue;
                 }
 
-                reason = $"worksheet view mode '{view.Value}'";
+                reason = $"worksheet view mode '{view}'";
                 return false;
             }
 
             if (sheetViews.Count > 1) {
                 for (int i = 0; i < sheetViews.Count; i++) {
-                    SheetView sheetView = sheetViews[i];
-                    if (sheetView.View?.Value == SheetViewValues.PageLayout) {
+                    OfficeXmlNode sheetView = sheetViews[i];
+                    if (sheetView.Attribute("view") == "pageLayout") {
                         reason = "multiple worksheet views with page layout mode";
                         return false;
                     }
 
-                    if (sheetView.GetFirstChild<Pane>() != null) {
+                    if (sheetView.Child(Main, "pane").Exists) {
                         reason = "multiple worksheet views with pane metadata";
                         return false;
                     }
@@ -949,69 +969,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static IReadOnlyList<SheetView> GetWorksheetSheetViews(Worksheet worksheet) {
-            return worksheet.Elements<SheetViews>()
-                .SelectMany(sheetViews => sheetViews.Elements<SheetView>())
-                .ToArray();
-        }
-
-        private static bool EquivalentSheetView(SheetView left, SheetView right) {
-            return Same(left.ShowFormulas?.Value, right.ShowFormulas?.Value)
-                && Same(left.ShowGridLines?.Value, right.ShowGridLines?.Value)
-                && Same(left.ShowRowColHeaders?.Value, right.ShowRowColHeaders?.Value)
-                && Same(left.ShowZeros?.Value, right.ShowZeros?.Value)
-                && Same(left.RightToLeft?.Value, right.RightToLeft?.Value)
-                && Same(left.DefaultGridColor?.Value, right.DefaultGridColor?.Value)
-                && Same(left.ColorId?.Value, right.ColorId?.Value)
-                && Same(left.ShowOutlineSymbols?.Value, right.ShowOutlineSymbols?.Value)
-                && Same(left.TabSelected?.Value, right.TabSelected?.Value)
-                && Same(left.View?.Value, right.View?.Value)
-                && Same(left.ZoomScale?.Value, right.ZoomScale?.Value)
-                && Same(left.ZoomScaleNormal?.Value, right.ZoomScaleNormal?.Value)
-                && string.Equals(left.TopLeftCell?.Value, right.TopLeftCell?.Value, StringComparison.Ordinal)
-                && EquivalentPane(left.GetFirstChild<Pane>(), right.GetFirstChild<Pane>())
-                && EquivalentSelections(left.Elements<Selection>().ToArray(), right.Elements<Selection>().ToArray());
-        }
-
-        private static bool EquivalentPane(Pane? left, Pane? right) {
-            if (left == null || right == null) {
-                return left == null && right == null;
+        private static List<OfficeXmlNode> GetWorksheetSheetViews(OfficeXmlNode worksheet) {
+            var sheetViews = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode container in worksheet.Children(Main, "sheetViews")) {
+                foreach (OfficeXmlNode sheetView in container.Children(Main, "sheetView")) sheetViews.Add(sheetView);
             }
 
-            return Same(left.HorizontalSplit?.Value, right.HorizontalSplit?.Value)
-                && Same(left.VerticalSplit?.Value, right.VerticalSplit?.Value)
-                && string.Equals(left.TopLeftCell?.Value, right.TopLeftCell?.Value, StringComparison.Ordinal)
-                && Same(left.ActivePane?.Value, right.ActivePane?.Value)
-                && Same(left.State?.Value, right.State?.Value);
+            return sheetViews;
         }
 
-        private static bool EquivalentSelections(IReadOnlyList<Selection> left, IReadOnlyList<Selection> right) {
-            if (left.Count != right.Count) {
-                return false;
-            }
-
-            for (int i = 0; i < left.Count; i++) {
-                if (!EquivalentSelection(left[i], right[i])) {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        private static bool EquivalentSelection(Selection left, Selection right) {
-            return Same(left.Pane?.Value, right.Pane?.Value)
-                && string.Equals(left.ActiveCell?.Value, right.ActiveCell?.Value, StringComparison.Ordinal)
-                && Same(left.ActiveCellId?.Value, right.ActiveCellId?.Value)
-                && string.Equals(left.SequenceOfReferences?.InnerText, right.SequenceOfReferences?.InnerText, StringComparison.Ordinal);
-        }
-
-        private static bool Same<T>(T? left, T? right) where T : struct {
-            return EqualityComparer<T?>.Default.Equals(left, right);
-        }
-
-        private static bool HasAnyAttribute(OpenXmlElement element, params string[] localNames) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+        private static bool HasAnyAttribute(OfficeXmlNode element, params string[] localNames) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 foreach (string localName in localNames) {
                     if (string.Equals(attribute.LocalName, localName, StringComparison.Ordinal)) {
                         return true;
@@ -1022,26 +990,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return false;
         }
 
-        private static string? GetAttributeValue(OpenXmlElement element, string localName) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
-                if (string.Equals(attribute.LocalName, localName, StringComparison.Ordinal)) {
-                    return attribute.Value;
-                }
-            }
-
-            return null;
-        }
-
-        private static bool HasSplit(DoubleValue? split) {
-            return split != null && Math.Abs(split.Value) > double.Epsilon;
-        }
-
-        private static bool IsAllowedSelectionFlag(BooleanValue? value) {
-            return value == null || value.Value == false;
-        }
-
-        private static bool IsLockedPermissionFlag(BooleanValue? value) {
-            return value == null || value.Value;
+        private static bool HasSplit(double? split) {
+            return split.HasValue && Math.Abs(split.Value) > double.Epsilon;
         }
     }
 }

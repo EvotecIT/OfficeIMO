@@ -39,14 +39,15 @@ public partial class Word {
 
     private static WordDocument CreateNaturalEmptyLineDocument(string story, bool visibleMiddle) {
         WordDocument document = WordDocument.Create();
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        // An explicitly empty paragraph-defaults element removes dependence on
-        // application-supplied template defaults, without declaring line units.
-        styles.DocDefaults = new W.DocDefaults(
-            new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
-                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" })),
-            new W.ParagraphPropertiesDefault());
-        foreach (W.Style style in styles.Elements<W.Style>()) style.RemoveAllChildren<W.StyleParagraphProperties>();
+        WordPartXml.EditStyles(document, styles => {
+            // An explicitly empty paragraph-defaults element removes dependence on
+            // application-supplied template defaults, without declaring line units.
+            styles.DocDefaults = new W.DocDefaults(
+                new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
+                    new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" })),
+                new W.ParagraphPropertiesDefault());
+            foreach (W.Style style in styles.Elements<W.Style>()) style.RemoveAllChildren<W.StyleParagraphProperties>();
+        });
         WordTableCell? cell = story == "cell" ? document.AddTable(1, 1).Rows[0].Cells[0] : null;
         WordHeaderFooter? running = story switch {
             "header" => document.PageSetup.Header,

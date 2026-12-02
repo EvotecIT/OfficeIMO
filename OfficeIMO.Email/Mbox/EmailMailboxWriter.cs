@@ -3,6 +3,8 @@ namespace OfficeIMO.Email;
 
 /// <summary>Writes deterministic mboxo or mboxrd mailbox aggregates.</summary>
 public sealed class EmailMailboxWriter {
+    private static readonly EmailMailboxReader _thunderbirdFrameReader = new EmailMailboxReader(
+        new EmailMailboxReaderOptions(variant: MboxVariant.Mboxrd, maxMessageCount: 1));
     private readonly EmailMailboxWriterOptions _options;
 
     /// <summary>Creates a writer with the default mboxrd policy.</summary>
@@ -77,6 +79,27 @@ public sealed class EmailMailboxWriter {
         return CreateMailboxResult(bytesWritten, diagnostics, blocked: false, hasAcceptedLoss);
     }
 
+    internal EmailWriteResult WriteThunderbirdEntry(EmailMailboxEntry entry, Stream stream, int flags,
+        CancellationToken cancellationToken, out string frameFingerprint) {
+        var diagnostics = new List<EmailDiagnostic>();
+        bool hasAcceptedLoss = false;
+        byte[] headers = Encoding.ASCII.GetBytes(string.Concat("X-Mozilla-Status: ",
+            (flags & 0xFFFF).ToString("X4", CultureInfo.InvariantCulture), "\nX-Mozilla-Status2: ",
+            (flags & ~0xFFFF).ToString("X8", CultureInfo.InvariantCulture), "\n"));
+        byte[] bytes = SerializeEntry(entry, 0, diagnostics, cancellationToken, ref hasAcceptedLoss,
+            leadingHeaders: headers);
+        frameFingerprint = bytes.Length == 0 ? string.Empty : EmailHashing.ComputeSha256HexLower(bytes);
+        if (bytes.Length != 0) {
+            // A frame must satisfy the same per-message MIME limits as the staged bundle reader.
+            EmailMailboxReadResult reopened = _thunderbirdFrameReader.Read(bytes, cancellationToken);
+            if (reopened.Mailbox.Messages.Count != 1 ||
+                reopened.Diagnostics.Any(static diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error))
+                throw new InvalidDataException("A written frame could not be reopened as a complete mailbox message.");
+            stream.Write(bytes, 0, bytes.Length);
+        }
+        return CreateMailboxResult(bytes.Length, diagnostics, bytes.Length == 0, hasAcceptedLoss);
+    }
+
     /// <summary>Asynchronously writes a mailbox file.</summary>
     public async Task<EmailWriteResult> WriteAsync(EmailMailbox mailbox, string filePath,
         CancellationToken cancellationToken = default) {
@@ -145,7 +168,7 @@ public sealed class EmailMailboxWriter {
 
     private byte[] SerializeEntry(EmailMailboxEntry entry, int index, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, ref bool hasAcceptedLoss,
-        EmailDocumentWriter? existingWriter = null) {
+        EmailDocumentWriter? existingWriter = null, byte[]? leadingHeaders = null) {
         var messageWriter = existingWriter ?? new EmailDocumentWriter(_options.MessageOptions);
         byte[] eml;
         EmailWriteResult messageResult;
@@ -169,10 +192,19 @@ public sealed class EmailMailboxWriter {
 
         byte[] fromBytes = CreateEnvelopeLine(entry, index, diagnostics);
         byte[] escaped = Escape(NormalizeLineEndings(eml), _options.Variant);
-        using (var output = new MemoryStream(checked(fromBytes.Length + escaped.Length + 1))) {
+        bool needsLineEnding = escaped.Length == 0 || escaped[escaped.Length - 1] != '\n';
+        if (leadingHeaders != null) {
+            long decodedFrameBytes = escaped.LongLength + leadingHeaders.Length + (needsLineEnding ? 2 : 1);
+            long maximum = EmailReaderOptions.Default.MaxInputBytes;
+            if (decodedFrameBytes > maximum) throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), decodedFrameBytes, maximum);
+        }
+        using (var output = new MemoryStream(checked(fromBytes.Length + escaped.Length + 2 +
+                   (leadingHeaders?.Length ?? 0)))) {
             output.Write(fromBytes, 0, fromBytes.Length);
+            if (leadingHeaders != null) output.Write(leadingHeaders, 0, leadingHeaders.Length);
             output.Write(escaped, 0, escaped.Length);
-            if (escaped.Length == 0 || escaped[escaped.Length - 1] != '\n') output.WriteByte((byte)'\n');
+            if (needsLineEnding) output.WriteByte((byte)'\n');
+            if (leadingHeaders != null) output.WriteByte((byte)'\n');
             cancellationToken.ThrowIfCancellationRequested();
             return output.ToArray();
         }
@@ -215,9 +247,10 @@ public sealed class EmailMailboxWriter {
         return true;
     }
 
-    private static byte[] CreateEnvelopeLine(EmailMailboxEntry entry, int index,
+    private byte[] CreateEnvelopeLine(EmailMailboxEntry entry, int index,
         ICollection<EmailDiagnostic> diagnostics) {
-        if (entry.RawFromLine != null) {
+        bool requirePortableAddress = _options.MessageOptions.RequirePortableMailboxAddresses;
+        if (!requirePortableAddress && entry.RawFromLine != null) {
             if (IsSafeEnvelopeLine(entry.RawFromLine)) {
                 return Encoding.ASCII.GetBytes(string.Concat(entry.RawFromLine, "\n"));
             }
@@ -227,11 +260,23 @@ public sealed class EmailMailboxWriter {
                 string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]/envelope")));
         }
 
-        string sender = entry.EnvelopeSender ?? entry.Document.From?.Address ?? "MAILER-DAEMON";
+        string? sender = entry.EnvelopeSender ?? entry.Document.From?.Address;
+        if (requirePortableAddress) {
+            sender = NormalizePortableEnvelopeSender(entry.EnvelopeSender)
+                ?? NormalizePortableEnvelopeSender(EmailSmtpAddress.SelectPortableEnvelopeAddress(
+                    entry.Document.From, entry.Document.Headers, "From")?.Address)
+                ?? NormalizePortableEnvelopeSender(EmailSmtpAddress.SelectPortableEnvelopeAddress(
+                    entry.Document.Sender, entry.Document.Headers, "Sender")?.Address);
+        }
         DateTimeOffset date = entry.EnvelopeDate ?? entry.Document.Date ??
             new DateTimeOffset(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        return Encoding.ASCII.GetBytes(string.Concat("From ", SanitizeSender(sender), " ",
+        return Encoding.ASCII.GetBytes(string.Concat("From ", SanitizeSender(sender ?? "MAILER-DAEMON"), " ",
             date.UtcDateTime.ToString("ddd MMM dd HH:mm:ss yyyy", CultureInfo.InvariantCulture), "\n"));
+    }
+
+    private static string? NormalizePortableEnvelopeSender(string? value) {
+        string? address = EmailSmtpAddress.NormalizeValue(value);
+        return address != null && address.All(character => character > ' ' && character < 0x7F) ? address : null;
     }
 
     private static bool IsSafeEnvelopeLine(string value) {

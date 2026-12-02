@@ -12,10 +12,11 @@ public partial class Word {
     [InlineData(true)]
     public void NativeListDefinitions_TruncatedLevelPropertyOperandReportsNumberingLoss(bool paragraphFormatting) {
         using WordDocument source = CreateNativeListDefinitionControl();
-        Level level = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Elements<AbstractNum>().Single().Elements<Level>().First();
-        level.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(new Bold());
-        level.PreviousParagraphProperties = new PreviousParagraphProperties(new ContextualSpacing { Val = true });
+        WordPartXml.EditNumbering(source, numbering => {
+            Level level = numbering.Elements<AbstractNum>().Single().Elements<Level>().First();
+            level.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(new Bold());
+            level.PreviousParagraphProperties = new PreviousParagraphProperties(new ContextualSpacing { Val = true });
+        });
         byte[] bytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out string? error), error);
         byte[] word = compound!.Streams["WordDocument"], table = (byte[])compound.Streams["1Table"].Clone();

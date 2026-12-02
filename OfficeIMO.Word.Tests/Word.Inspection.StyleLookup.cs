@@ -8,8 +8,7 @@ namespace OfficeIMO.Tests {
         public void InspectionSnapshotResolvesCaseDistinctCustomStyleNames() {
             using var stream = new MemoryStream();
             using WordDocument document = WordDocument.Create(stream);
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new Style(new StyleName { Val = "Uppercase custom name" }) {
                     Type = StyleValues.Paragraph,
                     StyleId = "InspectionCustom",
@@ -19,7 +18,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = "inspectioncustom",
                     CustomStyle = true,
-                });
+                }));
 
             document.AddParagraph("First").SetStyleId("inspectioncustom");
             document.AddParagraph("Second").SetStyleId("InspectionCustom");

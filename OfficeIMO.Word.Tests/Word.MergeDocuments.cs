@@ -32,11 +32,7 @@ namespace OfficeIMO.Tests {
 
             using (var merged = WordDocument.Load(filePath1)) {
                 Assert.Equal(2, merged.Lists.Count);
-                var mainPart = merged._wordprocessingDocument.MainDocumentPart;
-                Assert.NotNull(mainPart);
-                var numberingPart = mainPart.NumberingDefinitionsPart;
-                Assert.NotNull(numberingPart);
-                var numbering = numberingPart.Numbering;
+                var numbering = WordPartXml.Numbering(merged);
                 Assert.NotNull(numbering);
                 var numberingInstances = numbering.Elements<NumberingInstance>().ToList();
                 Assert.All(numberingInstances, n => Assert.NotNull(n.NumberID));
@@ -72,11 +68,7 @@ namespace OfficeIMO.Tests {
 
         using (var merged = WordDocument.Load(filePath1)) {
             Assert.Equal(2, merged.Lists.Count);
-            var mainPart = merged._wordprocessingDocument.MainDocumentPart;
-            Assert.NotNull(mainPart);
-            var numberingPart = mainPart.NumberingDefinitionsPart;
-            Assert.NotNull(numberingPart);
-            var numbering = numberingPart.Numbering;
+            var numbering = WordPartXml.Numbering(merged);
             Assert.NotNull(numbering);
             var numberingInstances = numbering.Elements<NumberingInstance>().ToList();
             Assert.All(numberingInstances, n => Assert.NotNull(n.NumberID));
@@ -119,11 +111,7 @@ namespace OfficeIMO.Tests {
         }
 
         using (var merged = WordDocument.Load(filePath1)) {
-            var mainPart = merged._wordprocessingDocument.MainDocumentPart;
-            Assert.NotNull(mainPart);
-            var numberingPart = mainPart.NumberingDefinitionsPart;
-            Assert.NotNull(numberingPart);
-            var numbering = numberingPart.Numbering;
+            var numbering = WordPartXml.Numbering(merged);
             Assert.NotNull(numbering);
             var numberingInstances = numbering.Elements<NumberingInstance>().ToList();
             Assert.All(numberingInstances, n => Assert.NotNull(n.NumberID));
@@ -190,30 +178,30 @@ namespace OfficeIMO.Tests {
         }
 
         using (var merged = WordDocument.Load(destinationPath)) {
-            var mainPart = merged._wordprocessingDocument.MainDocumentPart;
-            Assert.NotNull(mainPart);
+            var mainPart = WordPartXml.MainPart(merged);
+            Body? body = WordPartXml.Document(merged).Body;
+            Assert.NotNull(body);
 
-            Assert.NotNull(mainPart!.Document?.Body);
-
-            var blip = mainPart.Document!.Body!.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().FirstOrDefault();
+            var blip = body!.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().FirstOrDefault();
             Assert.NotNull(blip);
             Assert.False(string.IsNullOrEmpty(blip!.Embed?.Value));
             Assert.NotNull(mainPart.GetPartById(blip.Embed!.Value!));
 
-            var hyperlink = mainPart.Document.Body.Descendants<Hyperlink>().FirstOrDefault();
+            var hyperlink = body.Descendants<Hyperlink>().FirstOrDefault();
             Assert.NotNull(hyperlink);
             Assert.False(string.IsNullOrEmpty(hyperlink!.Id));
-            var hyperlinkRel = mainPart.HyperlinkRelationships.FirstOrDefault(h => h.Id == hyperlink.Id!);
+            var hyperlinkRel = mainPart.Relationships.FirstOrDefault(h => h.Id == hyperlink.Id! &&
+                h.Type == OfficeIMO.Word.OpenXml.WordPackageView.HyperlinkRelationshipType);
             Assert.NotNull(hyperlinkRel);
-            Assert.Equal(hyperlinkUri, hyperlinkRel!.Uri);
+            Assert.Equal(hyperlinkUri, mainPart.HyperlinkUri(hyperlinkRel!.Id, out _));
 
-            var oleObject = mainPart.Document.Body.Descendants<OleObject>().FirstOrDefault();
+            var oleObject = body.Descendants<OleObject>().FirstOrDefault();
             Assert.NotNull(oleObject);
             Assert.False(string.IsNullOrEmpty(oleObject!.Id?.Value));
             Assert.NotNull(mainPart.GetPartById(oleObject.Id!.Value!));
 
-            Assert.True(mainPart.ImageParts.Any());
-            Assert.True(mainPart.EmbeddedPackageParts.Any());
+            Assert.True(mainPart.Parts(OfficeIMO.Word.OpenXml.WordPackageView.ImageRelationshipType).Any());
+            Assert.True(mainPart.Parts(OfficeIMO.Word.OpenXml.WordPartView.PackageRelationshipType).Any());
         }
     }
 
@@ -241,7 +229,7 @@ namespace OfficeIMO.Tests {
                 }
 
                 using (var merged = WordDocument.Load(destinationPath)) {
-                    var styleDefinitions = merged._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                    var styleDefinitions = WordPartXml.Styles(merged);
                     var mergedStyle = styleDefinitions.Elements<Style>().FirstOrDefault(s => s.StyleId == "MergedStyle");
 
                     Assert.NotNull(mergedStyle);

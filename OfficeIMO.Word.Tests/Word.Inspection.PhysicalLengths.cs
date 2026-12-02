@@ -20,10 +20,10 @@ public sealed class WordInspectionPhysicalLengthTests {
         WordTableCell cell = document.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0];
         cell.Borders.TopStyle = WordBorderStyle.Single;
         cell.Borders.TopSize = global::OfficeIMO.OfficeLength.Points(0.625);
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
 
         Check(document.Inspect());
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
         using var saved = new MemoryStream(document.ToBytes());
         using WordDocument loaded = WordDocument.Load(saved);
         Check(loaded.Inspect());

@@ -295,25 +295,49 @@ internal sealed class PstPropertyContextReader {
         }
     }
 
-    private static int ResolveCodePage(IEnumerable<MapiProperty> properties) {
+    private static int ResolveCodePage(IEnumerable<MapiProperty> properties, bool preferMessageCodePage = false) {
+        if (preferMessageCodePage &&
+            properties.GetNullableMapiValue(MapiKnownProperties.PidTag.MessageCodepage) is int messageCodePage &&
+            IsString8CodePage(messageCodePage)) {
+            return messageCodePage;
+        }
         foreach (MapiPropertyKey<int> key in new[] {
             MapiKnownProperties.PidTag.InternetCodepage,
             MapiKnownProperties.PidTag.CodePageId,
             MapiKnownProperties.PidTag.MessageCodepage
         }) {
             MapiProperty? property = properties.FirstOrDefault(key.Matches);
-            if (property?.Value is int value && value > 0 && value != 1200 && value != 1201) return value;
+            if (property?.Value is int value && IsString8CodePage(value)) return value;
         }
         return 1252;
     }
 
-    internal static string DecodeString8(byte[] bytes, int codePage) {
+    private static bool IsString8CodePage(int codePage) => codePage > 0 && codePage != 1200 && codePage != 1201;
+
+    /// <summary>Decodes a PST subject that begins with the optional binary prefix marker and length.</summary>
+    internal static string? DecodeMarkedSubject(IReadOnlyList<MapiProperty> properties) {
+        MapiProperty? subject = properties.GetMapiProperty(MapiKnownProperties.PidTag.Subject);
+        if (subject == null || subject.RawData is not { Length: >= 2 } bytes || bytes[0] != 1) return null;
+
+        // MS-PST 2.5.3.1.1.1 stores the marker and length as two CHARs or WCHARs.
+        // Skip them before decoding so an ANSI length byte cannot consume subject text in a multibyte code page.
+        // MS-OXCMSG 2.2.1.4 assigns the message code page to non-Unicode string properties.
+        return subject.PropertyType switch {
+            MapiPropertyType.String8 => DecodeString8(bytes, ResolveCodePage(properties, preferMessageCodePage: true), startIndex: 2),
+            MapiPropertyType.Unicode when bytes.Length >= 4 && bytes[1] == 0 =>
+                Encoding.Unicode.GetString(bytes, 4, bytes.Length - 4).TrimEnd('\0'),
+            _ => null
+        };
+    }
+
+    internal static string DecodeString8(byte[] bytes, int codePage, int startIndex = 0) {
+        int count = bytes.Length - startIndex;
         try {
-            return Encoding.GetEncoding(codePage).GetString(bytes).TrimEnd('\0');
+            return Encoding.GetEncoding(codePage).GetString(bytes, startIndex, count).TrimEnd('\0');
         } catch (ArgumentException) {
-            return Encoding.GetEncoding(1252).GetString(bytes).TrimEnd('\0');
+            return Encoding.GetEncoding(1252).GetString(bytes, startIndex, count).TrimEnd('\0');
         } catch (NotSupportedException) {
-            return Encoding.GetEncoding(1252).GetString(bytes).TrimEnd('\0');
+            return Encoding.GetEncoding(1252).GetString(bytes, startIndex, count).TrimEnd('\0');
         }
     }
 }

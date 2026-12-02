@@ -17,29 +17,32 @@ public partial class Word {
         WordTable table = CreateTableShadingPrecedenceFixture(source, child);
         table.StyleDetails!.ShadingFillValue = "auto";
         table.StyleDetails.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
-        W.Styles styles = source._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        W.Style grid = styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "TableGrid");
-        W.Style own = child ? styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "ShadingChild") : grid;
+        W.Style Own(W.Styles styles) => styles.Elements<W.Style>().Single(s => s.StyleId?.Value == (child ? "ShadingChild" : "TableGrid"));
         if (kind is "child" or "grandchild") {
-            own.AddChild(new W.StyleTableCellProperties(new W.Shading {
-                Val = W.ShadingPatternValues.Clear, Fill = "auto" }), true);
-            if (kind == "grandchild") {
-                styles.Append(new W.Style(new W.StyleName { Val = "Shading grandchild" }, new W.BasedOn { Val = "ShadingChild" }) {
-                    Type = W.StyleValues.Table, StyleId = "ShadingGrandchild", CustomStyle = true
-                });
-                table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "ShadingGrandchild" };
-            }
+            WordPartXml.EditStyles(source, styles => {
+                Own(styles).AddChild(new W.StyleTableCellProperties(new W.Shading {
+                    Val = W.ShadingPatternValues.Clear, Fill = "auto" }), true);
+                if (kind == "grandchild") {
+                    styles.Append(new W.Style(new W.StyleName { Val = "Shading grandchild" }, new W.BasedOn { Val = "ShadingChild" }) {
+                        Type = W.StyleValues.Table, StyleId = "ShadingGrandchild", CustomStyle = true
+                    });
+                }
+            });
+            if (kind == "grandchild") SetLastTableStyleId(source, "ShadingGrandchild");
         } else if (kind == "direct") {
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.ShadingFillValue = "auto";
             cell.ShadingFillValue = cell.ShadingFillValue;
         }
         else {
-            if (kind == "conditional-child") grid.Append(new W.TableStyleProperties(
-                new W.TableStyleConditionalFormattingTableCellProperties(new W.Shading {
-                    Val = W.ShadingPatternValues.Clear, Fill = "00FF00" })) { Type = W.TableStyleOverrideValues.FirstRow });
-            own.Append(new W.TableStyleProperties(new W.TableStyleConditionalFormattingTableCellProperties(
-                new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "auto" })) { Type = W.TableStyleOverrideValues.FirstRow });
+            WordPartXml.EditStyles(source, styles => {
+                W.Style grid = styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "TableGrid");
+                if (kind == "conditional-child") grid.Append(new W.TableStyleProperties(
+                    new W.TableStyleConditionalFormattingTableCellProperties(new W.Shading {
+                        Val = W.ShadingPatternValues.Clear, Fill = "00FF00" })) { Type = W.TableStyleOverrideValues.FirstRow });
+                Own(styles).Append(new W.TableStyleProperties(new W.TableStyleConditionalFormattingTableCellProperties(
+                    new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "auto" })) { Type = W.TableStyleOverrideValues.FirstRow });
+            });
         }
         Assert.Empty(source.ValidateDocument());
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -86,10 +89,9 @@ public partial class Word {
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
         table.StyleDetails.ShadingFillValue = "auto";
         table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("FFFFFF");
-        W.Style grid = source._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-            .Elements<W.Style>().Single(s => s.StyleId?.Value == "TableGrid");
-        grid.Append(new W.TableStyleProperties(new W.TableStyleConditionalFormattingTableCellProperties(
-            new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "00FF00" })) { Type = W.TableStyleOverrideValues.FirstRow });
+        WordPartXml.EditStyles(source, styles => styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "TableGrid")
+            .Append(new W.TableStyleProperties(new W.TableStyleConditionalFormattingTableCellProperties(
+                new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "00FF00" })) { Type = W.TableStyleOverrideValues.FirstRow }));
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal(OfficeColor.Parse("FFFFFF"), restored.Tables[0].Rows[0].Cells[0].ShadingFillColor);
         Assert.Equal(OfficeColor.Parse("00FF00"), restored.Tables[0].Rows[0].Cells[1].ShadingFillColor);
@@ -98,18 +100,23 @@ public partial class Word {
 
     private static WordTable CreateTableShadingPrecedenceFixture(WordDocument document, bool inherited) {
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
-        W.Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        W.Style grid = styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "TableGrid");
-        grid.GetFirstChild<W.StyleTableProperties>()!.AddChild(new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "0000FF" }, true);
-        var cellProperties = grid.GetFirstChild<W.StyleTableCellProperties>();
-        if (cellProperties == null) { cellProperties = new W.StyleTableCellProperties(); grid.AddChild(cellProperties, true); }
-        cellProperties.AddChild(new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "FFFF00" }, true);
-        if (inherited) {
-            styles.Append(new W.Style(new W.StyleName { Val = "Shading child" }, new W.BasedOn { Val = "TableGrid" }) {
-                Type = W.StyleValues.Table, StyleId = "ShadingChild", CustomStyle = true
-            });
-            table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "ShadingChild" };
-        }
+        WordPartXml.EditStyles(document, styles => {
+            W.Style grid = styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "TableGrid");
+            grid.GetFirstChild<W.StyleTableProperties>()!.AddChild(new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "0000FF" }, true);
+            var cellProperties = grid.GetFirstChild<W.StyleTableCellProperties>();
+            if (cellProperties == null) { cellProperties = new W.StyleTableCellProperties(); grid.AddChild(cellProperties, true); }
+            cellProperties.AddChild(new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "FFFF00" }, true);
+            if (inherited) {
+                styles.Append(new W.Style(new W.StyleName { Val = "Shading child" }, new W.BasedOn { Val = "TableGrid" }) {
+                    Type = W.StyleValues.Table, StyleId = "ShadingChild", CustomStyle = true
+                });
+            }
+        });
+        if (inherited) SetLastTableStyleId(document, "ShadingChild");
         return table;
     }
+
+    // Sets w:tblStyle in the body markup, so the document stays on its own package for the style edits that follow.
+    private static void SetLastTableStyleId(WordDocument document, string styleId) =>
+        WordPartXml.EditBody(document, body => body.Elements<W.Table>().Last().TableProperties!.TableStyle = new W.TableStyle { Val = styleId });
 }

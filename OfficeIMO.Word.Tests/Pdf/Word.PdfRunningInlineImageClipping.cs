@@ -24,9 +24,8 @@ public partial class Word {
         byte[] source = File.ReadAllBytes(path);
         using WordDocument document = WordDocument.Load(path);
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        var header = Assert.Single(main.HeaderParts).Header;
-        string originalBody = main.Document.OuterXml;
+        var header = Assert.Single(WordPartXml.Headers(document));
+        string originalBody = WordPartXml.Document(document).OuterXml;
         string originalHeader = header.OuterXml;
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -95,8 +94,8 @@ public partial class Word {
             }
         }
         Assert.True(titleInk > 0, "The title must paint outside the restored picture-only clip.");
-        Assert.Equal(originalBody, main.Document.OuterXml);
-        Assert.Equal(originalHeader, header.OuterXml);
+        Assert.Equal(originalBody, WordPartXml.Document(document).OuterXml);
+        Assert.Equal(originalHeader, Assert.Single(WordPartXml.Headers(document)).OuterXml);
         Assert.Equal(source, File.ReadAllBytes(path));
         Assert.Empty(document.ValidateDocument());
     }
@@ -115,10 +114,10 @@ public partial class Word {
         byte[] source = File.ReadAllBytes(path);
         using WordDocument document = WordDocument.Load(path);
         Assert.Empty(document.ValidateDocument());
-        string body = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string body = WordPartXml.Document(document).OuterXml;
         string story = footer
-            ? Assert.Single(document._wordprocessingDocument.MainDocumentPart.FooterParts).Footer.OuterXml
-            : Assert.Single(document._wordprocessingDocument.MainDocumentPart.HeaderParts).Header.OuterXml;
+            ? Assert.Single(WordPartXml.Footers(document)).OuterXml
+            : Assert.Single(WordPartXml.Headers(document)).OuterXml;
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using var pdf = PdfPigDocument.Open(bytes);
@@ -141,10 +140,10 @@ public partial class Word {
         int blueX = (int)Math.Floor(image.X + image.Width / 2D);
         AssertFlowPicturePixel(bitmap, blueX, (int)Math.Floor(imageTop + 1D), 35, 104, 163);
         AssertFlowPicturePixel(bitmap, blueX, (int)Math.Floor(imageTop + 7D), 35, 104, 163);
-        Assert.Equal(body, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(body, WordPartXml.Document(document).OuterXml);
         Assert.Equal(story, footer
-            ? Assert.Single(document._wordprocessingDocument.MainDocumentPart.FooterParts).Footer.OuterXml
-            : Assert.Single(document._wordprocessingDocument.MainDocumentPart.HeaderParts).Header.OuterXml);
+            ? Assert.Single(WordPartXml.Footers(document)).OuterXml
+            : Assert.Single(WordPartXml.Headers(document)).OuterXml);
         Assert.Equal(source, File.ReadAllBytes(path));
         Assert.Empty(document.ValidateDocument());
     }

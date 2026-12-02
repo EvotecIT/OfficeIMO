@@ -59,7 +59,7 @@ internal static partial class WordRunFormatting {
         }
     }
 
-    private static OfficeXmlNode ReadColorScheme(WordDocument document) {
+    internal static OfficeXmlNode ReadColorScheme(WordDocument document) {
         const string type = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme";
         OfficeXmlNode theme = WordPackageView.For(document).Main?.FirstPart(type)?.Root ?? default;
         return theme.Child(WordXml.A, "themeElements").Child(WordXml.A, "clrScheme");

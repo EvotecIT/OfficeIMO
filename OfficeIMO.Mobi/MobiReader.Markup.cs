@@ -313,11 +313,11 @@ public static partial class MobiReader {
             if (body.ParentElement?.GetAttribute("id") is { Length: > 0 } rootId)
                 _ids.Add(rootId, TopAnchor);
             var pending = new Stack<(IElement Element, int Depth)>();
-            pending.Push((body, 1));
+            pending.Push((body, 0));
             while (pending.Count > 0) {
                 token.ThrowIfCancellationRequested();
                 var (element, depth) = pending.Pop();
-                if (depth > 64 || _elements.Count >= 150_000)
+                if (depth > MaximumBodyDepth || _elements.Count >= 150_000)
                     throw new InvalidDataException("Mobipocket HTML exceeds its nesting or node count limit.");
                 _elements.Add(element);
                 string? id = element.GetAttribute("id");

@@ -1,14 +1,14 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         // Package copies may preserve malformed XML; invalid numeric style metadata must not abort copying valid cells.
-        private static uint? ReadCopiedStyleIndex(UInt32Value? value) =>
-            OfficeXmlViewValues.ParseUInt32(value?.InnerText);
+        private static uint? ReadCopiedStyleIndex(string? value) => OfficeXmlViewValues.ParseUInt32(value);
 
-        private static void RemapCopiedWorksheetStyles(Worksheet worksheet, ExcelWorksheetGrid grid, WorksheetStyleCopyMap styleMap) {
+        private static void RemapCopiedWorksheetStyles(OfficeXmlNode worksheet, ExcelWorksheetGrid grid, WorksheetStyleCopyMap styleMap) {
             if (ReferenceEquals(styleMap, WorksheetStyleCopyMap.Empty)) {
                 return;
             }
@@ -35,10 +35,10 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (Column column in worksheet.Descendants<Column>()) {
-                uint? oldStyleIndex = ReadCopiedStyleIndex(column.Style);
+            foreach (OfficeXmlNode column in ExcelPartRef.ReadMaterializedColumnDefinitions(worksheet)) {
+                uint? oldStyleIndex = ReadCopiedStyleIndex(column.Attribute("style"));
                 if (oldStyleIndex.HasValue && cellFormatMap.TryGetValue(oldStyleIndex.Value, out uint newStyleIndex)) {
-                    column.Style = newStyleIndex;
+                    column.SetUInt32Attribute("style", newStyleIndex);
                 }
             }
         }
@@ -56,14 +56,23 @@ namespace OfficeIMO.Excel {
             return rowStyles;
         }
 
-        private static IEnumerable<(int Min, int Max, uint StyleIndex)> ReadColumnStyleIndexRanges(Worksheet worksheet) {
-            foreach (Column column in worksheet.Elements<Columns>().SelectMany(columns => columns.Elements<Column>())) {
-                if (ReadCopiedStyleIndex(column.Style) is not uint style) continue;
-                uint? first = column.Min == null ? 1U : ReadCopiedStyleIndex(column.Min);
-                uint? last = column.Max == null ? first : ReadCopiedStyleIndex(column.Max);
+        private static IEnumerable<(int Min, int Max, uint StyleIndex)> ReadColumnStyleIndexRanges(OfficeXmlNode worksheet) {
+            foreach (OfficeXmlNode column in ReadWorksheetColumnMarkup(worksheet)) {
+                if (ReadCopiedStyleIndex(column.Attribute("style")) is not uint style) continue;
+                string? min = column.Attribute("min");
+                string? max = column.Attribute("max");
+                uint? first = min == null ? 1U : ReadCopiedStyleIndex(min);
+                uint? last = max == null ? first : ReadCopiedStyleIndex(max);
                 if (first.HasValue && last.HasValue && first.Value >= 1U && first.Value <= last.Value && last.Value <= 16384U) {
                     yield return ((int)first.Value, (int)last.Value, style);
                 }
+            }
+        }
+
+        private static IEnumerable<OfficeXmlNode> ReadWorksheetColumnMarkup(OfficeXmlNode worksheet) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode columns in worksheet.Children(ns, "cols")) {
+                foreach (OfficeXmlNode column in columns.Children(ns, "col")) yield return column;
             }
         }
 

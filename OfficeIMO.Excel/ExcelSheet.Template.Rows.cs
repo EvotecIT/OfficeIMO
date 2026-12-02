@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -71,7 +72,7 @@ namespace OfficeIMO.Excel {
                     replacements += ApplyTemplateCellsCore(rowBindings[index], options, targetRow);
                 }
 
-                WorksheetRoot.Save();
+                ExcelPartRef.SaveWorksheetElement(this);
             });
 
             return replacements;
@@ -95,7 +96,7 @@ namespace OfficeIMO.Excel {
                     RemoveRowsAndShiftUp(firstRow, rowCount);
                 }
 
-                WorksheetRoot.Save();
+                ExcelPartRef.SaveWorksheetElement(this);
             });
 
             return replacements;

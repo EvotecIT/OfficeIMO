@@ -74,17 +74,6 @@ namespace OfficeIMO.Excel {
     }
 
     public partial class ExcelDocument {
-        // Formula references and sheets for the chart data sheet, from the SDK workbook model.
-        private IEnumerable<MutationFormulaContext> EnumerateMutationFormulaContexts(
-            IReadOnlyList<OfficeXmlNode> sheets, int editedSheetIndex, string? excludedDefinedName) {
-            var sdkSheets = new List<DocumentFormat.OpenXml.Spreadsheet.Sheet>(sheets.Count);
-            foreach (OfficeXmlNode sheet in sheets) sdkSheets.Add((DocumentFormat.OpenXml.Spreadsheet.Sheet)sheet.SdkElement!);
-            return EnumerateMutationFormulaContexts(sdkSheets, editedSheetIndex, excludedDefinedName);
-        }
-
-        private static IEnumerable<string> EnumerateMutationFormulaTexts(OfficeXmlNode root) =>
-            EnumerateMutationFormulaTexts(root.SdkElement as OpenXmlPartRootElement);
-
         private ExcelSheet WrapChartDataSheet(OfficeXmlNode sheet) =>
             new ExcelSheet(this, _spreadSheetDocument, (DocumentFormat.OpenXml.Spreadsheet.Sheet)sheet.SdkElement!);
 

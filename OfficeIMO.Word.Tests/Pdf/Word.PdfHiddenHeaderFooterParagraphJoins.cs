@@ -147,8 +147,8 @@ public partial class Word {
     }
 
     private static string GetHeaderJoinStoryXml(WordDocument document, bool footer) => footer
-        ? document._wordprocessingDocument.MainDocumentPart!.FooterParts.First().Footer.OuterXml
-        : document._wordprocessingDocument.MainDocumentPart!.HeaderParts.First().Header.OuterXml;
+        ? WordPartXml.Footers(document).First().OuterXml
+        : WordPartXml.Headers(document).First().OuterXml;
 
     [Theory]
     [InlineData(false, true)]
@@ -157,13 +157,14 @@ public partial class Word {
     [InlineData(true, false)]
     public void SaveAsPdf_HeaderFooterJoinComparesEffectiveDocumentDefaultSize(bool footer, bool sameSize) {
         using WordDocument document = CreateJoinedParagraphDocument();
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
-            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
-            new W.FontSize { Val = "24" }, new W.FontSizeComplexScript { Val = "24" })));
-        W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-        normal.StyleRunProperties!.RemoveAllChildren<W.FontSize>();
-        normal.StyleRunProperties.RemoveAllChildren<W.FontSizeComplexScript>();
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
+                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
+                new W.FontSize { Val = "24" }, new W.FontSizeComplexScript { Val = "24" })));
+            W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
+            normal.StyleRunProperties!.RemoveAllChildren<W.FontSize>();
+            normal.StyleRunProperties.RemoveAllChildren<W.FontSizeComplexScript>();
+        });
         document.AddParagraph("BODY"); _ = document.PageSetup.Header;
         WordHeaderFooter story = footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default);
         WordParagraph alpha = story.AddParagraph("ALPHA"); HideJoinMark(alpha, true);

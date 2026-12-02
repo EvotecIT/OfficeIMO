@@ -33,6 +33,9 @@ namespace OfficeIMO.Word {
             if (wordParagraph is null) {
                 // we create paragraph (and within that add it to document)
                 wordParagraph = new WordParagraph(this, newParagraph: true, newRun: false);
+            } else if (_ownedModel != null && wordParagraph.ParagraphNode.IsSdk) {
+                // A paragraph built from SDK elements joins the SDK body as it is, so its elements stay the document's.
+                OpenSdkPackage("append an SDK paragraph");
             }
 
             OfficeXmlNode body = this.MainBodyNode();

@@ -12,14 +12,13 @@ namespace OfficeIMO.Tests {
         public void LegacyDoc_DefaultStyleRetainsOneScriptSpecificFont(string selector) {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Default style font");
-            Style normal = GetNormalStyle(document);
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                .DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RemoveAllChildren<RunFonts>();
+            WordPartXml.EditStyles(document, styles => styles
+                .DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RemoveAllChildren<RunFonts>());
             var fonts = new RunFonts();
             if (selector == "eastAsia") fonts.EastAsia = "Courier New";
             else if (selector == "complexScript") fonts.ComplexScript = "Courier New";
             else fonts.HighAnsi = "Courier New";
-            normal.StyleRunProperties = new StyleRunProperties(fonts);
+            EditNormalStyle(document, normal => normal.StyleRunProperties = new StyleRunProperties(fonts));
             using var output = new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
             using WordDocument reopened = WordDocument.Load(output);
             Assert.Equal("Courier New", GetNormalStyle(reopened).StyleRunProperties?.GetFirstChild<RunFonts>()?.Ascii?.Value);
@@ -29,7 +28,7 @@ namespace OfficeIMO.Tests {
         public void LegacyDoc_DefaultStyleRejectsDistinctExplicitFontSelectors() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Mixed default fonts");
-            GetNormalStyle(document).StyleRunProperties = new StyleRunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Courier New" });
+            EditNormalStyle(document, normal => normal.StyleRunProperties = new StyleRunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Courier New" }));
             Assert.Throws<NotSupportedException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         }
 
@@ -39,11 +38,12 @@ namespace OfficeIMO.Tests {
         public void LegacyDoc_DefaultStyleValidatesInheritedAndOverriddenFontSelectors(string overrideFont, bool supported) {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Inherited Latin font");
-            var defaults = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                .DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!;
-            defaults.RemoveAllChildren<RunFonts>();
-            defaults.PrependChild(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" });
-            GetNormalStyle(document).StyleRunProperties = new StyleRunProperties(new RunFonts { EastAsia = overrideFont });
+            WordPartXml.EditStyles(document, styles => {
+                var defaults = styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!;
+                defaults.RemoveAllChildren<RunFonts>();
+                defaults.PrependChild(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" });
+            });
+            EditNormalStyle(document, normal => normal.StyleRunProperties = new StyleRunProperties(new RunFonts { EastAsia = overrideFont }));
             if (!supported) Assert.Throws<NotSupportedException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
             else {
                 using var output = new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
@@ -58,38 +58,44 @@ namespace OfficeIMO.Tests {
         public void LegacyDoc_DefaultStyleResolvesMajorAsciiAndHighAnsiThemeFonts(bool ascii) {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Theme default font");
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                .DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RemoveAllChildren<RunFonts>();
-            var main = document._wordprocessingDocument.MainDocumentPart!;
-            var theme = main.ThemePart ?? main.AddNewPart<DocumentFormat.OpenXml.Packaging.ThemePart>();
-            theme.Theme = new A.Theme(new A.ThemeElements(new A.FontScheme(
+            WordPartXml.EditStyles(document, styles => styles
+                .DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RemoveAllChildren<RunFonts>());
+            ReplaceTheme(document, new A.ThemeElements(new A.FontScheme(
                 new A.MajorFont(new A.LatinFont { Typeface = "Courier New" }),
                 new A.MinorFont(new A.LatinFont { Typeface = "Arial" })) { Name = "Test fonts" }));
             var fonts = new RunFonts();
             if (ascii) fonts.AsciiTheme = ThemeFontValues.MajorAscii;
             else fonts.HighAnsiTheme = ThemeFontValues.MajorHighAnsi;
-            GetNormalStyle(document).StyleRunProperties = new StyleRunProperties(fonts);
+            EditNormalStyle(document, normal => normal.StyleRunProperties = new StyleRunProperties(fonts));
             using var output = new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
             using WordDocument reopened = WordDocument.Load(output);
             Assert.Equal("Courier New", GetNormalStyle(reopened).StyleRunProperties?.GetFirstChild<RunFonts>()?.Ascii?.Value);
         }
 
         private static Style GetNormalStyle(WordDocument document) => Assert.Single(
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>(),
+            WordPartXml.Styles(document).Elements<Style>(),
             style => style.StyleId?.Value == "Normal");
+
+        private static void EditNormalStyle(WordDocument document, Action<Style> edit) =>
+            WordPartXml.EditStyles(document, styles => edit(Assert.Single(styles.Elements<Style>(), style => style.StyleId?.Value == "Normal")));
+
+        private static void ReplaceTheme(WordDocument document, A.ThemeElements elements) =>
+            WordPartXml.EditTheme(document, theme => {
+                theme.ClearAllAttributes();
+                theme.RemoveAllChildren();
+                theme.Append(elements);
+            });
 
         [Fact]
         public void LegacyDoc_DefaultStyleRejectsDistinctResolvedThemeFonts() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Mixed theme defaults");
-            var main = document._wordprocessingDocument.MainDocumentPart!;
-            var theme = main.ThemePart ?? main.AddNewPart<DocumentFormat.OpenXml.Packaging.ThemePart>();
-            theme.Theme = new A.Theme(new A.ThemeElements(new A.FontScheme(
+            ReplaceTheme(document, new A.ThemeElements(new A.FontScheme(
                 new A.MajorFont(new A.LatinFont { Typeface = "Arial" }),
                 new A.MinorFont(new A.LatinFont { Typeface = "Courier New" })) { Name = "Distinct fonts" }));
-            GetNormalStyle(document).StyleRunProperties = new StyleRunProperties(new RunFonts {
+            EditNormalStyle(document, normal => normal.StyleRunProperties = new StyleRunProperties(new RunFonts {
                 AsciiTheme = ThemeFontValues.MajorAscii, HighAnsiTheme = ThemeFontValues.MinorHighAnsi
-            });
+            }));
             Assert.Throws<NotSupportedException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         }
 
@@ -114,7 +120,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AssertNormalFont(WordDocument document) {
-            var normal = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>(),
+            var normal = Assert.Single(WordPartXml.Styles(document).Elements<Style>(),
                 style => style.StyleId?.Value == "Normal");
             Assert.Equal("Aptos", normal.StyleRunProperties?.GetFirstChild<RunFonts>()?.Ascii?.Value);
             Assert.Equal("24", normal.StyleRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);

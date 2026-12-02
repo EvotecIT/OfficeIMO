@@ -76,13 +76,12 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableStyleAlignment.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Generic Centered Table" },
                 new StyleTableProperties(new TableJustification {
                     Val = TableRowAlignmentValues.Center
                 }))
-            { Type = StyleValues.Table, StyleId = "GenericCenteredTable" });
+            { Type = StyleValues.Table, StyleId = "GenericCenteredTable" }));
 
             WordTable leftTable = document.AddTable(1, 2);
             ConfigurePlacementTable(leftTable, "StyleLeft", WordTableAlignment.Left);
@@ -263,14 +262,13 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableStyleRenderedLeftIndent.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Generic Rendered Indented Table" },
                 new StyleTableProperties(new TableIndentation {
                     Width = 720,
                     Type = TableWidthUnitValues.Dxa
                 }))
-            { Type = StyleValues.Table, StyleId = "GenericRenderedIndentedTable" });
+            { Type = StyleValues.Table, StyleId = "GenericRenderedIndentedTable" }));
 
             WordTable defaultTable = document.AddTable(1, 1);
             ConfigureMarginTable(defaultTable, "DefaultStyleIndent");
@@ -305,14 +303,13 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableStyleRenderedPreferredWidth.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Generic Rendered Width Table" },
                 new StyleTableProperties(new TableWidth {
                     Width = "1440",
                     Type = TableWidthUnitValues.Dxa
                 }))
-            { Type = StyleValues.Table, StyleId = "GenericRenderedWidthTable" });
+            { Type = StyleValues.Table, StyleId = "GenericRenderedWidthTable" }));
 
             WordTable defaultTable = document.AddTable(1, 2);
             ConfigureCellSpacingTable(defaultTable, "DA", "DB");
@@ -351,13 +348,12 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableStyleAutofitLayout.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Generic Rendered Autofit Table" },
                 new StyleTableProperties(new DocumentFormat.OpenXml.Wordprocessing.TableLayout {
                     Type = TableLayoutValues.Autofit
                 }))
-            { Type = StyleValues.Table, StyleId = "GenericRenderedAutofitTable" });
+            { Type = StyleValues.Table, StyleId = "GenericRenderedAutofitTable" }));
 
             WordTable fixedTable = document.AddTable(1, 2);
             fixedTable.LayoutMode = WordTableLayoutMode.Fixed;

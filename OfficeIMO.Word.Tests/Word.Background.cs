@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var background = document._wordprocessingDocument!.MainDocumentPart!.Document.DocumentBackground;
+                var background = WordPartXml.Document(document).DocumentBackground;
                 Assert.NotNull(background);
                 var savedExtent = Assert.Single(System.Xml.Linq.XElement.Parse(background!.OuterXml)
                     .Descendants(System.Xml.Linq.XName.Get("extent", "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing")));

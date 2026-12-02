@@ -61,8 +61,8 @@ namespace OfficeIMO.Tests {
                 WordBookmark bookmark = Assert.Single(document.Sections[0].Bookmarks, item => item.Name == "TableSpanBookmark");
                 bookmark.Remove();
 
-                Assert.DoesNotContain(document._document.Body!.Descendants<BookmarkStart>(), bookmarkStart => bookmarkStart.Id == "900");
-                Assert.DoesNotContain(document._document.Body!.Descendants<BookmarkEnd>(), bookmarkEnd => bookmarkEnd.Id == "900");
+                Assert.DoesNotContain(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmarkStart => bookmarkStart.Id == "900");
+                Assert.DoesNotContain(WordPartXml.Body(document).Descendants<BookmarkEnd>(), bookmarkEnd => bookmarkEnd.Id == "900");
             }
         }
 
@@ -102,8 +102,9 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var numbering = document._wordprocessingDocument?.MainDocumentPart?.NumberingDefinitionsPart?.Numbering;
+                var numbering = WordPartXml.Numbering(document);
                 Assert.NotNull(numbering);
+                _ = numbering!.ChildElements.Count;
                 Assert.NotNull(numbering!.LookupNamespace("w15"));
                 var ignorable = numbering.MCAttributes?.Ignorable?.Value;
                 Assert.NotNull(ignorable);

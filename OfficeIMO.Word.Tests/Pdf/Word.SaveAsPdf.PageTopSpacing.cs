@@ -107,11 +107,14 @@ public partial class Word {
         WordSection continuous = document.AddSection(WordSectionBreakType.Continuous);
         continuous.ColumnCount = continuousColumns;
         // As Word writes it, the column text's own paragraph carries the section break.
-        W.SectionProperties breakProperties = document.Sections[1]._sectionProperties;
-        W.Paragraph mark = (W.Paragraph)breakProperties.Parent!.Parent!;
-        breakProperties.Remove();
-        columnText._paragraph.ParagraphProperties!.Append(breakProperties);
-        mark.Remove();
+        WordPartXml.EditBody(document, body => {
+            W.SectionProperties breakProperties = body.Descendants<W.SectionProperties>().ElementAt(1);
+            W.Paragraph mark = (W.Paragraph)breakProperties.Parent!.Parent!;
+            W.Paragraph columnParagraph = body.Descendants<W.Paragraph>().Single(paragraph => paragraph.InnerText == "Columns");
+            breakProperties.Remove();
+            columnParagraph.ParagraphProperties!.Append(breakProperties);
+            mark.Remove();
+        });
         ApplyPageTopSpacing(document, continuous.AddParagraph("Target"), "Normal", before);
         (int page, double baseline) = FindPageTopBaseline(RenderPageTopPdf(document), "Target");
         Assert.Equal(2, page);
@@ -194,8 +197,10 @@ public partial class Word {
             document.AddSection(WordSectionBreakType.NextPage);
             document.AddSection(WordSectionBreakType.NextPage);
             // The middle section holds only its section-mark paragraph.
-            var markProperties = (W.ParagraphProperties)document.Sections[1]._sectionProperties.Parent!;
-            markProperties.AddChild(new W.SpacingBetweenLines { After = (previousAfter).ToString(System.Globalization.CultureInfo.InvariantCulture) }, true);
+            WordPartXml.EditBody(document, body => {
+                var markProperties = (W.ParagraphProperties)body.Descendants<W.SectionProperties>().ElementAt(1).Parent!;
+                markProperties.AddChild(new W.SpacingBetweenLines { After = (previousAfter).ToString(System.Globalization.CultureInfo.InvariantCulture) }, true);
+            });
             expectedPage = 3;
         } else {
             if (layout == "fromColumns") document.Sections[0].ColumnCount = 2;
@@ -248,8 +253,10 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("First");
         WordSection second = document.AddSection(WordSectionBreakType.NextPage);
-        var markProperties = (W.ParagraphProperties)document.Sections[0]._sectionProperties.Parent!;
-        markProperties.AddChild(new W.SpacingBetweenLines { After = "0" }, true);
+        WordPartXml.EditBody(document, body => {
+            var markProperties = (W.ParagraphProperties)body.Descendants<W.SectionProperties>().First().Parent!;
+            markProperties.AddChild(new W.SpacingBetweenLines { After = "0" }, true);
+        });
         ApplyPageTopSpacing(document, second.AddParagraph("Target"), "Normal", before);
         (int page, double baseline) = FindPageTopBaseline(RenderPageTopPdf(document), "Target");
         Assert.Equal(2, page);
@@ -359,9 +366,10 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         SetPageTopStyleSpacing(document, "Heading1", headingBefore);
         SetPageTopStyleSpacing(document, "Normal", null);
-        W.SpacingBetweenLines defaults = GetPageTopDocumentDefaultSpacing(document);
-        defaults.Before = defaultBefore;
-        defaults.After = "160";
+        EditPageTopDocumentDefaultSpacing(document, defaults => {
+            defaults.Before = defaultBefore;
+            defaults.After = "160";
+        });
         document.AddParagraph("Body").Style = WordParagraphStyles.Normal;
         document.AddParagraph("Target").Style = WordParagraphStyles.Heading1;
         using PdfPigDocument pdf = RenderPageTopPdf(document);
@@ -430,21 +438,23 @@ public partial class Word {
     };
 
     private static void SetPageTopStyleSpacing(WordDocument document, string styleId, string? before) {
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        W.Style style = styles.Elements<W.Style>().Single(item => item.StyleId?.Value == styleId);
-        W.StyleParagraphProperties properties = style.StyleParagraphProperties ??= new W.StyleParagraphProperties();
-        W.SpacingBetweenLines spacing = properties.SpacingBetweenLines ??= new W.SpacingBetweenLines();
-        spacing.Before = before;
-        spacing.BeforeLines = null;
-        spacing.BeforeAutoSpacing = null;
+        WordPartXml.EditStyles(document, styles => {
+            W.Style style = styles.Elements<W.Style>().Single(item => item.StyleId?.Value == styleId);
+            W.StyleParagraphProperties properties = style.StyleParagraphProperties ??= new W.StyleParagraphProperties();
+            W.SpacingBetweenLines spacing = properties.SpacingBetweenLines ??= new W.SpacingBetweenLines();
+            spacing.Before = before;
+            spacing.BeforeLines = null;
+            spacing.BeforeAutoSpacing = null;
+        });
     }
 
-    private static W.SpacingBetweenLines GetPageTopDocumentDefaultSpacing(WordDocument document) {
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        W.DocDefaults defaults = styles.DocDefaults ??= new W.DocDefaults();
-        W.ParagraphPropertiesDefault paragraphDefaults = defaults.ParagraphPropertiesDefault ??= new W.ParagraphPropertiesDefault();
-        W.ParagraphPropertiesBaseStyle baseStyle = paragraphDefaults.ParagraphPropertiesBaseStyle ??= new W.ParagraphPropertiesBaseStyle();
-        return baseStyle.SpacingBetweenLines ??= new W.SpacingBetweenLines();
+    private static void EditPageTopDocumentDefaultSpacing(WordDocument document, Action<W.SpacingBetweenLines> edit) {
+        WordPartXml.EditStyles(document, styles => {
+            W.DocDefaults defaults = styles.DocDefaults ??= new W.DocDefaults();
+            W.ParagraphPropertiesDefault paragraphDefaults = defaults.ParagraphPropertiesDefault ??= new W.ParagraphPropertiesDefault();
+            W.ParagraphPropertiesBaseStyle baseStyle = paragraphDefaults.ParagraphPropertiesBaseStyle ??= new W.ParagraphPropertiesBaseStyle();
+            edit(baseStyle.SpacingBetweenLines ??= new W.SpacingBetweenLines());
+        });
     }
 
     private static PdfPigDocument RenderPageTopPdf(WordDocument document) {

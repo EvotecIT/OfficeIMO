@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsAndGetReport_MapsRelatedPartPageLayoutRequirement() {
             using WordDocument document = WordDocument.Create();
             _ = document.PageSetup.Header;
-            Header header = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
+            Header header = document.PageSetup.Header!._header!;
             header.Append(new Paragraph(BuildSimpleField(" PAGE ", "preserved")));
 
             WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);

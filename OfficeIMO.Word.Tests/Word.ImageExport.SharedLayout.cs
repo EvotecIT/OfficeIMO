@@ -113,7 +113,7 @@ public sealed class WordSharedPageLayoutTests {
         document.AddParagraph("Visible text before the unsupported chart.");
         var chart = document.AddChart(OfficeChartType.Pie,new OfficeChartData(new[] { "A" },
             new[] { new OfficeSeries("Values", new[] { 1D }) }));
-        chart.ChartPart!.ChartSpace!.RemoveAllChildren();
+        WordChartXml.Edit(document, chart, space => space.RemoveAllChildren());
         var conversion = document.ConvertToPdfWithEvidence();
         Assert.Contains(conversion.Warnings, warning => warning.Code == "native-body-chart-unsupported"
             && warning.LossKind == OfficeConversionLossKind.Omission);
@@ -148,11 +148,11 @@ public sealed class WordSharedPageLayoutTests {
 
     private static WordDocument CreateDocument() {
         WordDocument document = WordDocument.Create();
-        document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(new Style(
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(
             new StyleName { Val = "Shared heading" },
             new StyleRunProperties(new FontSize { Val = "41" }, new Bold())) {
                 Type = StyleValues.Paragraph, StyleId = "SharedHeading"
-            });
+            }));
         document.AddParagraph("Shared heading").SetStyleId("SharedHeading");
         document.AddParagraph(string.Join(" ", Enumerable.Repeat("Full paragraph wraps onto the following page.", 160)) + " END_OF_LONG_PARAGRAPH");
         WordTable table = document.AddTable(2, 1);

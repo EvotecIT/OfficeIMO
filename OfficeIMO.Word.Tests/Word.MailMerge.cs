@@ -25,9 +25,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var mainPart = document._document.MainDocumentPart;
-                Assert.NotNull(mainPart);
-                var xml = mainPart!.Document?.InnerText;
+                var xml = WordPartXml.Document(document).InnerText;
                 Assert.NotNull(xml);
                 Assert.Contains("Alice", xml);
                 Assert.DoesNotContain("MERGEFIELD", xml);
@@ -82,8 +80,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "MailMergeFormatting.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                Body body = document._document.MainDocumentPart!.Document.Body!;
-                body.Append(
+                WordPartXml.EditBody(document, body => body.Append(
                     new Paragraph(
                         new Run(new Text("Simple: ")),
                         new SimpleField(
@@ -104,7 +101,7 @@ namespace OfficeIMO.Tests {
                                 new Italic(),
                                 new Color { Val = "008000" }),
                             new Text("Placeholder")),
-                        new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+                        new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
 
                 WordMailMerge.Execute(document, new Dictionary<string, string> {
                     ["SimpleName"] = "Alice",
@@ -160,17 +157,17 @@ namespace OfficeIMO.Tests {
             Assert.All(outputs, output => Assert.True(File.Exists(output)));
 
             using (WordDocument document = WordDocument.Load(outputs[0])) {
-                string text = document._document.MainDocumentPart!.Document.InnerText;
+                string text = WordPartXml.Document(document).InnerText;
                 Assert.Contains("Alice", text);
                 Assert.Contains("Warsaw", text);
-                Assert.DoesNotContain("MERGEFIELD", document._document.MainDocumentPart!.Document.InnerXml);
+                Assert.DoesNotContain("MERGEFIELD", WordPartXml.Document(document).InnerXml);
             }
 
             using (WordDocument document = WordDocument.Load(outputs[1])) {
-                string text = document._document.MainDocumentPart!.Document.InnerText;
+                string text = WordPartXml.Document(document).InnerText;
                 Assert.Contains("Bob", text);
                 Assert.Contains("Berlin", text);
-                Assert.DoesNotContain("MERGEFIELD", document._document.MainDocumentPart!.Document.InnerXml);
+                Assert.DoesNotContain("MERGEFIELD", WordPartXml.Document(document).InnerXml);
             }
 
             using (WordDocument template = WordDocument.Load(templatePath)) {
@@ -403,10 +400,9 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Invoice");
                 document.AddParagraph("{{#each Items}}");
 
-                Body body = document._document.MainDocumentPart!.Document.Body!;
-                body.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Item: ")),
-                    CreateSimpleMergeField("Item", new RunProperties(new Bold(), new Color { Val = "7030A0" }))));
+                    CreateSimpleMergeField("Item", new RunProperties(new Bold(), new Color { Val = "7030A0" })))));
 
                 WordTable table = document.AddTable(1, 2);
                 ReplaceCellContent(table.Rows[0].Cells[0].SdkCell(),
@@ -474,20 +470,19 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Batch");
                 document.AddParagraph("{{#each Invoices}}");
 
-                Body body = document._document.MainDocumentPart!.Document.Body!;
-                body.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Invoice: ")),
-                    CreateSimpleMergeField("InvoiceNumber", new RunProperties(new Bold(), new Color { Val = "1F4E79" }))));
+                    CreateSimpleMergeField("InvoiceNumber", new RunProperties(new Bold(), new Color { Val = "1F4E79" })))));
                 document.AddParagraph("{{#each Lines}}");
-                body.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Line: ")),
                     CreateSimpleMergeField("LineName", new RunProperties(new Italic(), new Color { Val = "008000" })),
                     new Run(new Text(" / Qty: ")),
-                    CreateSimpleMergeField("Quantity", new RunProperties(new Italic(), new Color { Val = "008000" }))));
+                    CreateSimpleMergeField("Quantity", new RunProperties(new Italic(), new Color { Val = "008000" })))));
                 document.AddParagraph("{{/each Lines}}");
-                body.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Total: ")),
-                    CreateSimpleMergeField("Total", new RunProperties(new Bold(), new Color { Val = "1F4E79" }))));
+                    CreateSimpleMergeField("Total", new RunProperties(new Bold(), new Color { Val = "1F4E79" })))));
 
                 document.AddParagraph("{{/each Invoices}}");
                 document.AddParagraph("Done");
@@ -585,7 +580,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                string bodyText = document._document.MainDocumentPart!.Document.Body!.InnerText;
+                string bodyText = WordPartXml.Body(document).InnerText;
                 Assert.Contains("Invoice", bodyText);
                 Assert.Contains("Discount: 10%", bodyText);
                 Assert.Contains("Discount note", bodyText);
@@ -619,7 +614,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                string bodyText = document._document.MainDocumentPart!.Document.Body!.InnerText;
+                string bodyText = WordPartXml.Body(document).InnerText;
                 Assert.Contains("Invoice", bodyText);
                 Assert.Contains("Footer", bodyText);
                 Assert.DoesNotContain("Discount", bodyText);
@@ -666,7 +661,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                string bodyText = document._document.MainDocumentPart!.Document.Body!.InnerText;
+                string bodyText = WordPartXml.Body(document).InnerText;
                 Assert.Contains("Summary", bodyText);
                 Assert.Contains("Total", bodyText);
                 Assert.DoesNotContain("Details", bodyText);
@@ -700,7 +695,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                string bodyText = document._document.MainDocumentPart!.Document.Body!.InnerText;
+                string bodyText = WordPartXml.Body(document).InnerText;
                 Assert.Contains("Detail: Approved", bodyText);
                 Assert.Contains("Always visible", bodyText);
                 Assert.DoesNotContain("{{#ShowDetail}}", bodyText);
@@ -730,7 +725,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                string bodyText = document._document.MainDocumentPart!.Document.Body!.InnerText;
+                string bodyText = WordPartXml.Body(document).InnerText;
                 Assert.DoesNotContain("Detail", bodyText);
                 Assert.Contains("Always visible", bodyText);
                 Assert.DoesNotContain("{{#ShowDetail}}", bodyText);
@@ -879,7 +874,7 @@ namespace OfficeIMO.Tests {
                         CreateMailMergeParagraph("{{/ShowPanel}}"),
                         CreateMailMergeParagraph("Always visible")));
 
-                document._document.MainDocumentPart!.Document.Body!.Append(block);
+                WordPartXml.EditBody(document, body => body.Append(block));
 
                 var inspection = WordMailMerge.InspectTemplate(
                     document,
@@ -898,7 +893,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                string bodyText = document._document.MainDocumentPart!.Document.Body!.InnerText;
+                string bodyText = WordPartXml.Body(document).InnerText;
                 Assert.DoesNotContain("Panel visible", bodyText);
                 Assert.Contains("Always visible", bodyText);
                 Assert.DoesNotContain("{{#ShowPanel}}", bodyText);
@@ -966,7 +961,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 AddClientCustomXmlPart(document, storeItemId, schemaUri, "Alice");
-                document._document.MainDocumentPart!.Document.Body!.Append(CreateBoundClientContentControl(storeItemId, schemaUri, "Placeholder"));
+                WordPartXml.EditBody(document, body => body.Append(CreateBoundClientContentControl(storeItemId, schemaUri, "Placeholder")));
 
                 WordContentControlDataBindingResult result = WordMailMerge.RefreshContentControlDataBindings(document);
 
@@ -1032,7 +1027,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 AddClientCustomXmlPart(document, existingStoreItemId, schemaUri, "Alice");
-                document._document.MainDocumentPart!.Document.Body!.Append(CreateBoundClientContentControl(missingStoreItemId, schemaUri, "Placeholder"));
+                WordPartXml.EditBody(document, body => body.Append(CreateBoundClientContentControl(missingStoreItemId, schemaUri, "Placeholder")));
 
                 WordContentControlDataBindingResult refreshResult = WordMailMerge.RefreshContentControlDataBindings(document);
 
@@ -1074,7 +1069,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 AddClientAttributeCustomXmlPart(document, storeItemId, schemaUri, "Alice");
-                document._document.MainDocumentPart!.Document.Body!.Append(CreateBoundClientAttributeContentControl(storeItemId, schemaUri, "Placeholder"));
+                WordPartXml.EditBody(document, body => body.Append(CreateBoundClientAttributeContentControl(storeItemId, schemaUri, "Placeholder")));
 
                 WordContentControlDataBindingResult refreshResult = WordMailMerge.RefreshContentControlDataBindings(document);
 
@@ -1112,7 +1107,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 AddClientCustomXmlPart(document, storeItemId, schemaUri, "Alice");
-                document._document.MainDocumentPart!.Document.Body!.Append(new Table(CreateBoundClientRowContentControl(storeItemId, schemaUri, "Placeholder")));
+                WordPartXml.EditBody(document, body => body.Append(new Table(CreateBoundClientRowContentControl(storeItemId, schemaUri, "Placeholder"))));
 
                 WordContentControlDataBindingResult result = WordMailMerge.RefreshContentControlDataBindings(document);
 
@@ -1123,7 +1118,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                SdtRow row = Assert.Single(document._document.MainDocumentPart!.Document.Body!.Descendants<SdtRow>());
+                SdtRow row = Assert.Single(WordPartXml.Body(document).Descendants<SdtRow>());
                 Assert.Equal("Alice", string.Concat(row.Descendants<Text>().Select(text => text.Text)));
             }
         }
@@ -1139,7 +1134,7 @@ namespace OfficeIMO.Tests {
                 SdtRow control = CreateBoundClientRowContentControl(storeItemId, schemaUri, "Placeholder", "Keep me");
                 control.Descendants<TableCell>().First().Descendants<Paragraph>().First()
                     .Append(new Run(new Text(" stale") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
-                document._document.MainDocumentPart!.Document.Body!.Append(new Table(control));
+                WordPartXml.EditBody(document, body => body.Append(new Table(control)));
 
                 WordContentControlDataBindingResult result = WordMailMerge.RefreshContentControlDataBindings(document);
 
@@ -1150,7 +1145,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                SdtRow row = Assert.Single(document._document.MainDocumentPart!.Document.Body!.Descendants<SdtRow>());
+                SdtRow row = Assert.Single(WordPartXml.Body(document).Descendants<SdtRow>());
                 TableCell[] cells = row.Descendants<TableCell>().ToArray();
                 Assert.Single(cells);
                 Assert.Equal("Alice", cells[0].InnerText);
@@ -1167,7 +1162,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 AddClientCustomXmlPart(document, storeItemId, schemaUri, "Alice");
-                document._document.MainDocumentPart!.Document.Body!.Append(CreateBoundClientContentControl(storeItemId, schemaUri, "Placeholder"));
+                WordPartXml.EditBody(document, body => body.Append(CreateBoundClientContentControl(storeItemId, schemaUri, "Placeholder")));
 
                 WordContentControlDataBindingResult result = WordMailMerge.ExecuteContentControlDataBindings(
                     document,

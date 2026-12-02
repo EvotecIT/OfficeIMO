@@ -131,7 +131,7 @@ public sealed partial class EpubDocument {
 
         EpubResource? invalidObfuscatedResource = document.Resources.FirstOrDefault(resource =>
             resource.Encryption?.IsFontObfuscation == true
-            && !IsFontMediaType(resource.MediaType));
+            && !EpubFontObfuscation.IsFontMediaType(resource.MediaType));
         if (invalidObfuscatedResource != null) {
             throw new InvalidDataException(
                 "EPUB content-safety inspection does not support font-obfuscation algorithms on non-font resources: " +
@@ -299,17 +299,6 @@ public sealed partial class EpubDocument {
         path.EndsWith(".xhtml", StringComparison.OrdinalIgnoreCase)
         || path.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
         || path.EndsWith(".htm", StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsFontMediaType(string? mediaType) =>
-        string.Equals(mediaType, "font/collection", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(mediaType, "font/otf", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(mediaType, "font/sfnt", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(mediaType, "font/ttf", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(mediaType, "font/woff", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(mediaType, "font/woff2", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(mediaType, "application/font-sfnt", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(mediaType, "application/font-woff", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(mediaType, "application/vnd.ms-opentype", StringComparison.OrdinalIgnoreCase);
 
     private static void ThrowForIncompleteContentSafetyRead(EpubDocument document) {
         EpubDiagnostic? missingHtml = document.Diagnostics.FirstOrDefault(item =>

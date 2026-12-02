@@ -364,7 +364,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Text text = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<SimpleField>().Single().Descendants<Text>());
+                Text text = Assert.Single(WordPartXml.Body(document).Descendants<SimpleField>().Single().Descendants<Text>());
                 Assert.Equal(" padded value ", text.Text);
                 Assert.Equal(SpaceProcessingModeValues.Preserve, text.Space?.Value);
             }
@@ -388,7 +388,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                SimpleField field = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<SimpleField>());
+                SimpleField field = Assert.Single(WordPartXml.Body(document).Descendants<SimpleField>());
                 Text text = Assert.Single(field.Descendants<Text>());
                 Assert.Equal("Ada Lovelace", text.Text);
             }
@@ -936,7 +936,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.RefBookmarkRangeSeparators.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document._document.Body!.Append(
+                WordPartXml.EditBody(document, body => body.Append(
                     new Paragraph(
                         new BookmarkStart { Name = "ParagraphSpan", Id = "310" },
                         new Run(new Text("First paragraph") { Space = SpaceProcessingModeValues.Preserve })),
@@ -954,7 +954,7 @@ namespace OfficeIMO.Tests {
                                     new Run(new Text("Second cell") { Space = SpaceProcessingModeValues.Preserve }),
                                     new BookmarkEnd { Id = "311" })))),
                     new Paragraph(new Run(new Text("Paragraph REF: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF ParagraphSpan ", "stale-paragraph")),
-                    new Paragraph(new Run(new Text("Cell REF: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF CellSpan ", "stale-cell")));
+                    new Paragraph(new Run(new Text("Cell REF: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF CellSpan ", "stale-cell"))));
                 document.Save();
             }
 
@@ -1326,9 +1326,9 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(report.Results, field =>
                     field.FieldType == WordFieldType.Quote &&
                     field.ResultText.Contains(" trailing", StringComparison.Ordinal));
-                Assert.Contains(document._document.Body!.Descendants<Text>(), text => text.Text == "updated");
-                Assert.Contains(document._document.Body!.Descendants<Text>(), text => text.Text == " trailing");
-                Assert.DoesNotContain(document._document.Body!.Descendants<Text>(), text => text.Text == "stale");
+                Assert.Contains(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "updated");
+                Assert.Contains(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == " trailing");
+                Assert.DoesNotContain(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "stale");
             }
         }
 
@@ -1354,9 +1354,9 @@ namespace OfficeIMO.Tests {
 
                 WordFieldUpdateResult result = Assert.Single(report.Results, field => field.FieldType == WordFieldType.Quote);
                 Assert.Equal("fresh", result.ResultText);
-                Assert.Contains(document._document.Body!.Descendants<Text>(), text => text.Text == "fresh");
-                Assert.Contains(document._document.Body!.Descendants<Text>(), text => text.Text == " suffix");
-                Assert.DoesNotContain(document._document.Body!.Descendants<Text>(), text => text.Text == "stale");
+                Assert.Contains(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "fresh");
+                Assert.Contains(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == " suffix");
+                Assert.DoesNotContain(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "stale");
             }
         }
 
@@ -1381,8 +1381,8 @@ namespace OfficeIMO.Tests {
                 WordFieldUpdateResult result = Assert.Single(report.Results, field => field.FieldType == WordFieldType.Quote);
                 Assert.Equal(WordFieldUpdateStatus.Updated, result.Status);
                 Assert.Equal("fresh", result.ResultText);
-                Assert.Equal("Value: fresh", string.Concat(document._document.Body!.Descendants<Text>().Select(text => text.Text)));
-                Assert.DoesNotContain(document._document.Body!.Descendants<Text>(), text => text.Text == "stale");
+                Assert.Equal("Value: fresh", string.Concat(WordPartXml.Body(document).Descendants<Text>().Select(text => text.Text)));
+                Assert.DoesNotContain(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "stale");
             }
         }
 
@@ -1401,7 +1401,7 @@ namespace OfficeIMO.Tests {
                 WordFieldUpdateResult result = Assert.Single(report.Results, field => field.FieldType == WordFieldType.Quote);
                 Assert.Equal(WordFieldUpdateStatus.Updated, result.Status);
                 Assert.Equal("Use \\* Upper here", result.ResultText);
-                Assert.Contains(document._document.Body!.Descendants<Text>(), text => text.Text == "Use \\* Upper here");
+                Assert.Contains(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "Use \\* Upper here");
             }
         }
 
@@ -1515,10 +1515,16 @@ namespace OfficeIMO.Tests {
 
                 document.AddParagraph("Footnote reference anchor").AddFootNote("Footnote body");
                 document.AddParagraph("Endnote reference anchor").AddEndNote("Endnote body");
-                Footnote footnote = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Elements<Footnote>().First(note => note.Type == null);
-                Endnote endnote = document._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!.Elements<Endnote>().First(note => note.Type == null);
-                AppendBookmarkedParagraph(footnote, "FootnoteBookmark", "7203", "Footnote source");
-                AppendBookmarkedParagraph(endnote, "EndnoteBookmark", "7204", "Endnote source");
+                WordPartXml.EditFootnotes(document, footnotes => {
+                    Footnote footnote = footnotes.Elements<Footnote>().First(note => note.Type == null);
+                    AppendBookmarkedParagraph(footnote, "FootnoteBookmark", "7203", "Footnote source");
+                    footnote.Append(new Paragraph(new Run(new Text("Footnote field: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF HeaderBookmark ", "stale-footnote-field")));
+                });
+                WordPartXml.EditEndnotes(document, endnotes => {
+                    Endnote endnote = endnotes.Elements<Endnote>().First(note => note.Type == null);
+                    AppendBookmarkedParagraph(endnote, "EndnoteBookmark", "7204", "Endnote source");
+                    endnote.Append(new Paragraph(new Run(new Text("Endnote field: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF FooterBookmark ", "stale-endnote-field")));
+                });
 
                 document.AddParagraph("Header reference: ")._paragraph.Append(BuildSimpleField(" REF HeaderBookmark ", "stale-header"));
                 document.AddParagraph("Footer reference: ")._paragraph.Append(BuildSimpleField(" REF FooterBookmark ", "stale-footer"));
@@ -1527,8 +1533,6 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Related-part page reference: ")._paragraph.Append(BuildSimpleField(" PAGEREF HeaderBookmark ", "stale-page"));
                 header.Append(new Paragraph(new Run(new Text("Header field: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF FootnoteBookmark ", "stale-header-field")));
                 footer.Append(new Paragraph(new Run(new Text("Footer field: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF EndnoteBookmark ", "stale-footer-field")));
-                footnote.Append(new Paragraph(new Run(new Text("Footnote field: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF HeaderBookmark ", "stale-footnote-field")));
-                endnote.Append(new Paragraph(new Run(new Text("Endnote field: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF FooterBookmark ", "stale-endnote-field")));
 
                 document.Save();
             }
@@ -1812,16 +1816,17 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 int numberingId = AddReferenceNumberingDefinition(document, "%1");
-                Numbering numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering;
-                NumberingInstance instance = numbering.Elements<NumberingInstance>().Single(item => item.NumberID?.Value == numberingId);
-                instance.Append(new LevelOverride(
-                    new Level(
-                        new StartNumberingValue { Val = 1 },
-                        new NumberingFormat { Val = NumberFormatValues.UpperRoman },
-                        new LevelText { Val = "Article %1" }) {
+                WordPartXml.EditNumbering(document, numbering => {
+                    NumberingInstance instance = numbering.Elements<NumberingInstance>().Single(item => item.NumberID?.Value == numberingId);
+                    instance.Append(new LevelOverride(
+                        new Level(
+                            new StartNumberingValue { Val = 1 },
+                            new NumberingFormat { Val = NumberFormatValues.UpperRoman },
+                            new LevelText { Val = "Article %1" }) {
+                            LevelIndex = 0
+                        }) {
                         LevelIndex = 0
-                    }) {
-                    LevelIndex = 0
+                    });
                 });
 
                 WordParagraph target = document.AddParagraph("Override target");
@@ -2050,7 +2055,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                SimpleField hiddenField = document._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<SimpleField>()
+                SimpleField hiddenField = WordPartXml.Body(document).Descendants<SimpleField>()
                     .Single(field => (field.Instruction?.Value ?? string.Empty).Contains("\\h", StringComparison.Ordinal));
                 Assert.Equal(string.Empty, Assert.Single(hiddenField.Descendants<Text>()).Text);
             }
@@ -2893,10 +2898,16 @@ namespace OfficeIMO.Tests {
         }
 
         private static int AddReferenceNumberingDefinition(WordDocument document, IReadOnlyList<string> levelTexts, IReadOnlyList<string?>? paragraphStyleIds) {
-            MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            NumberingDefinitionsPart numberingPart = mainPart.NumberingDefinitionsPart ?? mainPart.AddNewPart<NumberingDefinitionsPart>();
-            numberingPart.Numbering ??= new Numbering();
-            Numbering numbering = numberingPart.Numbering;
+            if (WordPartXml.Numbering(document) == null) {
+                WordPartXml.AddPart(document, OfficeIMO.Word.OpenXml.WordPackageView.NumberingRelationshipType,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml", "/word/numbering", new Numbering().OuterXml);
+            }
+            int numberingId = 0;
+            WordPartXml.EditNumbering(document, numbering => numberingId = AppendReferenceNumberingDefinition(numbering, levelTexts, paragraphStyleIds));
+            return numberingId;
+        }
+
+        private static int AppendReferenceNumberingDefinition(Numbering numbering, IReadOnlyList<string> levelTexts, IReadOnlyList<string?>? paragraphStyleIds) {
             int abstractId = numbering.Elements<AbstractNum>()
                 .Select(abstractNum => abstractNum.AbstractNumberId?.Value ?? 0)
                 .DefaultIfEmpty()
@@ -2942,7 +2953,7 @@ namespace OfficeIMO.Tests {
                 StyleId = styleId
             };
 
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+            WordPartXml.EditStyles(document, styles => styles.Append(style));
         }
 
         private static void AddReferenceNumberingStyle(WordDocument document, string styleId, string? basedOnStyleId, int? numberId, int? level) {
@@ -2966,7 +2977,7 @@ namespace OfficeIMO.Tests {
                 style.InsertAfter(new BasedOn { Val = basedOnStyleId }, style.GetFirstChild<StyleName>());
             }
 
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+            WordPartXml.EditStyles(document, styles => styles.Append(style));
         }
 
         private static WordParagraph AddStyledParagraph(WordDocument document, string text, string styleId) {
@@ -2986,7 +2997,7 @@ namespace OfficeIMO.Tests {
                 new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve }),
                 new BookmarkEnd { Id = id });
 
-            document._document.Body!.Append(paragraph);
+            WordPartXml.EditBody(document, body => body.Append(paragraph));
         }
 
         private static string ToRoman(int value) {

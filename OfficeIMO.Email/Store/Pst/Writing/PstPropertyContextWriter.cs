@@ -39,7 +39,6 @@ internal readonly struct PstWriterContextResult {
 
 internal static class PstPropertyContextWriter {
     private const int MaximumHeapPayload = 8176;
-    private const int PreferredHeapValueLimit = 3580;
 
     internal static PstWriterContextResult Write(PstWriterFile file,
         IEnumerable<MapiProperty> properties, int codePage,
@@ -114,7 +113,7 @@ internal static class PstPropertyContextWriter {
         }
 
         foreach (EncodedProperty candidate in candidates.Where(item =>
-            item.Bytes != null && !item.IsObjectDescriptor && item.Bytes.Length > PreferredHeapValueLimit)) {
+            item.Bytes != null && !item.IsObjectDescriptor && item.Bytes.Length > PstWriterHeap.MaximumAllocationBytes)) {
             candidate.UseSubnode = true;
         }
         var subnodes = additionalSubnodes == null

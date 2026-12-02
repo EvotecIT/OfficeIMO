@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Drawing.Diagrams;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -20,22 +21,22 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "SmartArtDocument.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddSmartArt(WordSmartArtType.BasicProcess);
-                var mainPart = document._wordprocessingDocument.MainDocumentPart!;
-                Assert.Single(mainPart.DiagramDataParts);
-                Assert.Single(mainPart.DiagramLayoutDefinitionParts);
-                Assert.Single(mainPart.DiagramStyleParts);
-                Assert.Single(mainPart.DiagramColorsParts);
+                WordPartView mainPart = WordPartXml.MainPart(document);
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Data)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Layout)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Style)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Colors)));
                 Assert.Single(document.SmartArts);
                 Assert.Single(document.Sections[0].SmartArts);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var mainPart = document._wordprocessingDocument.MainDocumentPart!;
-                Assert.Single(mainPart.DiagramDataParts);
-                Assert.Single(mainPart.DiagramLayoutDefinitionParts);
-                Assert.Single(mainPart.DiagramStyleParts);
-                Assert.Single(mainPart.DiagramColorsParts);
+                WordPartView mainPart = WordPartXml.MainPart(document);
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Data)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Layout)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Style)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Colors)));
                 Assert.Single(document.SmartArts);
                 Assert.Single(document.Sections[0].SmartArts);
             }

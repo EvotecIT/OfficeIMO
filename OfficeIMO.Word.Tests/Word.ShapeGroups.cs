@@ -107,10 +107,9 @@ namespace OfficeIMO.Tests {
                 RequireSectionHeader(document, 0, DocumentFormat.OpenXml.Wordprocessing.HeaderFooterValues.Default)
                     .AddPageNumber(WordPageNumberStyle.VerticalOutline2);
 
-                var mainPart = document._wordprocessingDocument.MainDocumentPart!;
-                IEnumerable<OpenXmlElement> roots = new[] { (OpenXmlElement)mainPart.Document! }
-                    .Concat(mainPart.HeaderParts.Select(part => (OpenXmlElement)part.Header!))
-                    .Concat(mainPart.FooterParts.Select(part => (OpenXmlElement)part.Footer!));
+                IEnumerable<OpenXmlElement> roots = new[] { (OpenXmlElement)WordPartXml.Document(document) }
+                    .Concat(WordPartXml.Headers(document))
+                    .Concat(WordPartXml.Footers(document)).ToList();
                 uint[] ids = roots.SelectMany(root => root.Descendants<DW.DocProperties>()).Select(properties => properties.Id!.Value)
                     .Concat(roots.SelectMany(root => root.Descendants<PIC.NonVisualDrawingProperties>()).Select(properties => properties.Id!.Value))
                     .Concat(roots.SelectMany(root => root.Descendants<Wpg.NonVisualDrawingProperties>()).Select(properties => properties.Id!.Value))

@@ -43,4 +43,8 @@
     <ProjectReference Include="..\OfficeIMO.Reader.Archives\OfficeIMO.Reader.Archives.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The Open XML SDK is a comparison lane and an independent check of written packages here; OfficeIMO does not use it. -->
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+  </ItemGroup>
 </Project>

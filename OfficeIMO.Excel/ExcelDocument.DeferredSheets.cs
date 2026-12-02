@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel {
             if (name.Length == 0) name = "Sheet1";
             System.Xml.XmlConvert.VerifyXmlChars(name);
             uint sheetId = 1U;
-            foreach (var existing in id) sheetId = Math.Max(sheetId, existing.Value + 1U);
+            foreach (var existing in id) sheetId = Math.Max(sheetId, existing + 1U);
             ExcelDeferredSheet? entry = null;
             if (!TryEditOwnedPackage((package, workbookPartName) => {
                 if (copiedSharedReferences > 0) AddCopiedSharedStringReferences(package, workbookPartName, copiedSharedReferences);

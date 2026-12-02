@@ -21,7 +21,7 @@ public partial class ExcelSheet {
     private IDisposable TryBeginStyleBatch() {
         // Materialize the workbook while its batch holds the write lock, before another
         // thread can try to record a cell edit against the deferred package.
-        _ = WorkbookPartRoot;
+        _ = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(_excelDocument);
         return new StyleBatch(_excelDocument);
     }
 

@@ -18,23 +18,23 @@ public partial class WordPdfPageFootnoteTests {
         Assert.Equal("a2e2722222805655ecd6787a8a328f36f63b90e2d9e06b9335a04e6d66fae729", PageFootnoteSha256(reference));
         using WordDocument source = WordDocument.Load(new MemoryStream(input));
         Assert.Empty(source.ValidateDocument());
-        var main = source._wordprocessingDocument.MainDocumentPart!;
-        W.Paragraph following = main.Document.Body!.Elements<W.Paragraph>().Last();
+        W.Styles sourceStyles = WordPartXml.Styles(source);
+        W.Paragraph following = WordPartXml.Body(source).Elements<W.Paragraph>().Last();
         Assert.Null(following.ParagraphProperties);
-        W.SpacingBetweenLines inherited = main.StyleDefinitionsPart!.Styles!.DocDefaults!
+        W.SpacingBetweenLines inherited = sourceStyles.DocDefaults!
             .ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines!;
         Assert.Equal("160", inherited.After!.Value);
         Assert.Equal("259", inherited.Line!.Value);
         Assert.Equal(W.LineSpacingRuleValues.Auto, inherited.LineRule!.Value);
-        W.RunFonts defaultFonts = main.StyleDefinitionsPart.Styles.DocDefaults.RunPropertiesDefault!
+        W.RunFonts defaultFonts = sourceStyles.DocDefaults.RunPropertiesDefault!
             .RunPropertiesBaseStyle!.GetFirstChild<W.RunFonts>()!;
         Assert.Equal(W.ThemeFontValues.MinorHighAnsi, defaultFonts.AsciiTheme!.Value);
         Assert.Equal(W.ThemeFontValues.MinorHighAnsi, defaultFonts.HighAnsiTheme!.Value);
-        string defaultFamily = main.ThemePart!.Theme.ThemeElements!.FontScheme!.MinorFont!.LatinFont!.Typeface!.Value!;
+        string defaultFamily = WordPartXml.Theme(source)!.ThemeElements!.FontScheme!.MinorFont!.LatinFont!.Typeface!.Value!;
         Assert.Equal("Calibri", defaultFamily);
-        string bodyBefore = main.Document.OuterXml;
-        string notesBefore = main.FootnotesPart!.Footnotes!.OuterXml;
-        string stylesBefore = main.StyleDefinitionsPart.Styles.OuterXml;
+        string bodyBefore = WordPartXml.Document(source).OuterXml;
+        string notesBefore = WordPartXml.Footnotes(source)!.OuterXml;
+        string stylesBefore = WordPartXml.Styles(source).OuterXml;
 
         var result = source.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         byte[] actual = result.ToBytes();
@@ -65,9 +65,9 @@ public partial class WordPdfPageFootnoteTests {
             _output.WriteLine("Native auto-spacing page assignment: not evaluated; portable inventory/order passed. " +
                 qualification.Qualification);
         }
-        Assert.Equal(bodyBefore, main.Document.OuterXml);
-        Assert.Equal(notesBefore, main.FootnotesPart.Footnotes.OuterXml);
-        Assert.Equal(stylesBefore, main.StyleDefinitionsPart.Styles.OuterXml);
+        Assert.Equal(bodyBefore, WordPartXml.Document(source).OuterXml);
+        Assert.Equal(notesBefore, WordPartXml.Footnotes(source)!.OuterXml);
+        Assert.Equal(stylesBefore, WordPartXml.Styles(source).OuterXml);
         Assert.Equal(input, File.ReadAllBytes(inputPath));
         Assert.Empty(source.ValidateDocument());
     }

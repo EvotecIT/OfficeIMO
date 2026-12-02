@@ -57,25 +57,26 @@ public partial class Word {
     public void SaveAsPdf_UnresolvedBodyFootnoteDoesNotSuppressLaterOrdinaryZero(bool columnFallback, bool tableCell) {
         string path = Path.Combine(_directoryWithFiles, $"UnresolvedBeforeOrdinaryZero-{columnFallback}-{tableCell}.docx");
         using (WordDocument source = CreateOrdinaryZeroNoteDocument(endnote: false, explicitNormal: false)) {
-            var main = source._wordprocessingDocument.MainDocumentPart!;
             if (columnFallback) source.Sections[0].ColumnCount = 2;
             if (tableCell) {
-                W.Paragraph owner = main.Document.Body!.Elements<W.Paragraph>().First();
-                WordTable table = source.AddTable(1, 1, WordTableStyle.TableNormal);
-                W.Paragraph placeholder = table.Rows[0].Cells[0].Paragraphs[0]._paragraph;
-                W.Table sourceTable = placeholder.Ancestors<W.Table>().First();
-                sourceTable.Remove(); owner.InsertBeforeSelf(sourceTable); owner.Remove();
-                placeholder.InsertBeforeSelf(owner); placeholder.Remove();
+                source.AddTable(1, 1, WordTableStyle.TableNormal);
+                WordPartXml.EditBody(source, body => {
+                    W.Paragraph owner = body.Elements<W.Paragraph>().First();
+                    W.Table sourceTable = body.Elements<W.Table>().Last();
+                    W.Paragraph placeholder = sourceTable.Descendants<W.Paragraph>().First();
+                    sourceTable.Remove(); owner.InsertBeforeSelf(sourceTable); owner.Remove();
+                    placeholder.InsertBeforeSelf(owner); placeholder.Remove();
+                });
             }
             // Reuse the independently validated ordinary-zero shape; never duplicate a special ID0.
             Assert.Empty(source.ValidateDocument());
-            W.Footnote ordinary = Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>());
+            W.Footnote ordinary = Assert.Single(WordPartXml.Footnotes(source)!.Elements<W.Footnote>());
             Assert.Equal(0L, ordinary.Id?.Value);
             Assert.True(ordinary.Type == null || ordinary.Type.Value == W.FootnoteEndnoteValues.Normal);
-            main.Document.Body!.PrependChild(new W.Paragraph(
+            WordPartXml.EditBody(source, body => body.PrependChild(new W.Paragraph(
                 new W.Run(new W.Text("DANGLINGPREFIX")),
                 new W.Run(new W.FootnoteReference { Id = 9999L }),
-                new W.Run(new W.Text("DANGLINGTAIL"))));
+                new W.Run(new W.Text("DANGLINGTAIL")))));
             AssertDanglingBodyFootnoteIsInvalid(source);
             source.Save(path);
         }
@@ -114,13 +115,14 @@ public partial class Word {
             broken.AddFootNote("DELETEDFOOTNOTEBODY").Paragraph.AddText("DANGLINGTAIL");
             source.AddParagraph(ZeroNotePrefix).AddFootNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
             source.AddParagraph(ZeroNoteFollowingBody);
-            var main = source._wordprocessingDocument.MainDocumentPart!;
-            W.FootnoteReference reference = Assert.Single(broken._paragraph.Descendants<W.FootnoteReference>());
-            Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), note => note.Id?.Value == reference.Id!.Value).Remove();
-            reference.Id = 0L;
-            W.Footnote continuation = Assert.Single(main.FootnotesPart.Footnotes.Elements<W.Footnote>(), note => note.Id?.Value == 0);
-            Assert.Equal(W.FootnoteEndnoteValues.ContinuationSeparator, continuation.Type?.Value);
-            continuation.Append(new W.Paragraph(new W.Run(new W.Text("SPECIALSTORYONLY"))));
+            long id = Assert.Single(broken._paragraph.Descendants<W.FootnoteReference>()).Id!.Value;
+            WordPartXml.EditBody(source, body => Assert.Single(body.Descendants<W.FootnoteReference>(), reference => reference.Id?.Value == id).Id = 0L);
+            WordPartXml.EditFootnotes(source, footnotes => {
+                Assert.Single(footnotes.Elements<W.Footnote>(), note => note.Id?.Value == id).Remove();
+                W.Footnote continuation = Assert.Single(footnotes.Elements<W.Footnote>(), note => note.Id?.Value == 0);
+                Assert.Equal(W.FootnoteEndnoteValues.ContinuationSeparator, continuation.Type?.Value);
+                continuation.Append(new W.Paragraph(new W.Run(new W.Text("SPECIALSTORYONLY"))));
+            });
             source.Save(path);
         }
 
@@ -128,10 +130,9 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(path);
         string[] validationBefore = FootnoteValidationBaseline(document);
         string[] xmlBefore = UnresolvedFootnoteSourceXml(document);
-        var mainAfterLoad = document._wordprocessingDocument.MainDocumentPart!;
-        W.Footnote target = Assert.Single(mainAfterLoad.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), note => note.Id?.Value == 0);
+        W.Footnote target = Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), note => note.Id?.Value == 0);
         Assert.Equal(W.FootnoteEndnoteValues.ContinuationSeparator, target.Type?.Value);
-        Assert.Single(mainAfterLoad.Document.Descendants<W.FootnoteReference>(), reference => reference.Id?.Value == 0);
+        Assert.Single(WordPartXml.Document(document).Descendants<W.FootnoteReference>(), reference => reference.Id?.Value == 0);
         Assert.Null(Assert.Single(document.FootNotes, note => note.ReferenceId == 0).Paragraphs);
         // SDK existence validation may accept a matching ID; its non-Normal target cannot be an ordinary note.
         var result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
@@ -162,9 +163,8 @@ public partial class Word {
         .OrderBy(value => value, StringComparer.Ordinal).ToArray();
 
     private static string[] UnresolvedFootnoteSourceXml(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        return new[] { main.Document.OuterXml, main.FootnotesPart?.Footnotes?.OuterXml ?? "<absent>",
-            main.EndnotesPart?.Endnotes?.OuterXml ?? "<absent>", main.DocumentSettingsPart!.Settings!.OuterXml,
-            main.StyleDefinitionsPart!.Styles!.OuterXml };
+        return new[] { WordPartXml.Document(document).OuterXml, WordPartXml.Footnotes(document)?.OuterXml ?? "<absent>",
+            WordPartXml.Endnotes(document)?.OuterXml ?? "<absent>", WordPartXml.Settings(document)!.OuterXml,
+            WordPartXml.Styles(document).OuterXml };
     }
 }

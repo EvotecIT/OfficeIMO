@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
             Assert.True(document.IsSdkDeferred);
             Assert.True(reopened.IsSdkDeferred);
 #endif
-            Body body = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!;
+            Body body = WordPartXml.Body(reopened);
             SdtBlock block = Assert.Single(body.Elements<SdtBlock>());
             InsertedRun carrier = Assert.Single(block.Descendants<InsertedRun>());
             Assert.Equal("Editor", carrier.Author!.Value);
@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
             Assert.Null(document.TableOfContent);
             using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-            Body body = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!;
+            Body body = WordPartXml.Body(reopened);
             Assert.Empty(body.Elements<SdtBlock>());
             Assert.Equal("Keep inside insertion",
                 Assert.Single(body.Descendants<InsertedRun>()).Descendants<Text>().Last().Text);

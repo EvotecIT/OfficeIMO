@@ -26,14 +26,14 @@ namespace OfficeIMO.Tests {
 
             stream.Position = 0;
             using (WordDocument document = WordDocument.Load(stream)) {
-                string before = document._document.OuterXml;
+                string before = WordPartXml.Document(document).OuterXml;
                 var values = GetLockTestFormValues();
                 WordContentControlFormValidationResult validation = document.ValidateContentControlValues(values);
                 WordContentControlFormIssue issue = Assert.Single(validation.Issues);
                 Assert.Equal(WordContentControlFormIssueKind.LockedControl, issue.Kind);
                 Assert.Equal(target, issue.Key);
                 Assert.Throws<InvalidOperationException>(() => document.FillContentControlValues(values));
-                Assert.Equal(before, document._document.OuterXml);
+                Assert.Equal(before, WordPartXml.Document(document).OuterXml);
                 document.Save();
             }
 
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png")),
                 Assert.IsType<WordContentControlPictureValue>(values["Picture"]).Bytes);
             Assert.Equal(new[] { "First", "Second" }, Assert.IsAssignableFrom<IReadOnlyList<string>>(values["Repeating"]));
-            Assert.Equal(8, loaded._document.Descendants<Lock>().Count());
+            Assert.Equal(8, WordPartXml.Document(loaded).Descendants<Lock>().Count());
         }
 
         [Fact]
@@ -93,19 +93,21 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (WordDocument document = WordDocument.Create(stream)) {
                 document.AddParagraph().AddRepeatingSection("Items", "Items", "Items").SetTextItems(new[] { "ORIGINAL" });
-                SdtRun child = document._document.Descendants<SdtRun>().First().Descendants<SdtRun>().First();
-                child.SdtProperties = new SdtProperties(new Tag { Val = "Child" },
-                    new Lock { Val = new DocumentFormat.OpenXml.EnumValue<LockingValues> { InnerText = lockValue } });
+                WordPartXml.EditDocument(document, root => {
+                    SdtRun child = root.Descendants<SdtRun>().First().Descendants<SdtRun>().First();
+                    child.SdtProperties = new SdtProperties(new Tag { Val = "Child" },
+                        new Lock { Val = new DocumentFormat.OpenXml.EnumValue<LockingValues> { InnerText = lockValue } });
+                });
                 document.Save();
             }
             stream.Position = 0;
             using var loaded = WordDocument.Load(stream);
             var values = new Dictionary<string, object?> { ["Items"] = new[] { "Replacement" } };
-            string before = loaded._document.OuterXml;
+            string before = WordPartXml.Document(loaded).OuterXml;
             Assert.Contains(loaded.ValidateContentControlValues(values).Issues,
                 issue => issue.Kind == WordContentControlFormIssueKind.LockedControl && issue.Key == "Items");
             Assert.Throws<InvalidOperationException>(() => loaded.FillContentControlValues(values));
-            Assert.Equal(before, loaded._document.OuterXml);
+            Assert.Equal(before, WordPartXml.Document(loaded).OuterXml);
         }
 
         private void AddLockTestForm(WordDocument document) {
@@ -127,9 +129,11 @@ namespace OfficeIMO.Tests {
         };
 
         private static void SetFormTestLock(WordDocument document, string tag, string value) {
-            SdtElement element = document._document.Descendants<SdtElement>()
-                .Single(item => item.GetFirstChild<SdtProperties>()?.GetFirstChild<Tag>()?.Val?.Value == tag);
-            element.GetFirstChild<SdtProperties>()!.Append(new Lock { Val = new DocumentFormat.OpenXml.EnumValue<LockingValues> { InnerText = value } });
+            WordPartXml.EditDocument(document, root => {
+                SdtElement element = root.Descendants<SdtElement>()
+                    .Single(item => item.GetFirstChild<SdtProperties>()?.GetFirstChild<Tag>()?.Val?.Value == tag);
+                element.GetFirstChild<SdtProperties>()!.Append(new Lock { Val = new DocumentFormat.OpenXml.EnumValue<LockingValues> { InnerText = value } });
+            });
         }
     }
 }

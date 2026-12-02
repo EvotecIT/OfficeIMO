@@ -36,8 +36,7 @@ public partial class Word {
         var title = Assert.Single(words, word => word.Text == "PROJECT");
         var titleEnd = Assert.Single(words, word => word.Text == "INITIATIVE");
         var body = Assert.Single(words, word => word.Text == "BODY");
-        W.TabStop rightTab = Assert.Single(document._wordprocessingDocument.MainDocumentPart!
-            .HeaderParts.Single().Header.Descendants<W.TabStop>(), tab => tab.Val?.Value == W.TabStopValues.Right);
+        W.TabStop rightTab = Assert.Single(WordPartXml.Headers(document).Single().Descendants<W.TabStop>(), tab => tab.Val?.Value == W.TabStopValues.Right);
         double rightTabAnchor = checked((uint)(document.Sections[0].PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) / 20D + rightTab.Position!.Value / 20D;
         // A right tab aligns the final advance, which is independent of the
         // selected face's ink overhang and the width of its preceding words.
@@ -108,9 +107,8 @@ public partial class Word {
     }
 
     private static string AnchoredRunningImageSourceXml(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        return main.Document.OuterXml + main.DocumentSettingsPart!.Settings!.OuterXml +
-            string.Concat(main.HeaderParts.Select(part => part.Header.OuterXml));
+        return WordPartXml.Document(document).OuterXml + WordPartXml.Settings(document)!.OuterXml +
+            string.Concat(WordPartXml.Headers(document).Select(header => header.OuterXml));
     }
 
     private static void AssertAnchoredRunningImageReferenceWord(

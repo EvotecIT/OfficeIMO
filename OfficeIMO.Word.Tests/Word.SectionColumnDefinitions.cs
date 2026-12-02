@@ -52,7 +52,7 @@ public partial class Word {
                 document.Save(path);
             }
             using WordDocument reloaded = WordDocument.Load(path);
-            Columns actual = reloaded.Sections[0]._sectionProperties.GetFirstChild<Columns>()!;
+            Columns actual = WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<Columns>()!;
             Assert.Equal(2, reloaded.Sections[0].ColumnCount);
             Assert.False(actual.EqualWidth?.Value ?? true);
             Assert.Equal(new[] { "3001", "4000" }, actual.Elements<Column>().Select(column => column.Width?.Value));
@@ -81,7 +81,7 @@ public partial class Word {
             new WordSectionColumn(OfficeLength.Points(0.05), OfficeLength.Emus(1)),
             new WordSectionColumn(OfficeLength.Emus((long)int.MaxValue * 635), OfficeLength.Emus((long)int.MaxValue * 635))
         };
-        Columns stored = section._sectionProperties.GetFirstChild<Columns>()!;
+        Columns stored = WordPartXml.SectionProperties(section).GetFirstChild<Columns>()!;
         Assert.Equal(new[] { "1", "2147483647" }, stored.Elements<Column>().Select(column => column.Width?.Value));
         Assert.Equal(new[] { "0", "2147483647" }, stored.Elements<Column>().Select(column => column.Space?.Value));
         Assert.Equal(OfficeLength.Zero, section.ColumnDefinitions[0].SpaceAfter);
@@ -93,7 +93,7 @@ public partial class Word {
     public void SectionColumnDefinitions_LoadHonorsIndexedOperandsAndFinalEqualWidthFlag(bool equalWidthOverride) {
         using WordDocument document = WordDocument.Load(new MemoryStream(
             LegacyDocTestBuilder.CreateIndexedSectionColumnDoc(equalWidthOverride)));
-        Columns columns = document.Sections[0]._sectionProperties.GetFirstChild<Columns>()!;
+        Columns columns = WordPartXml.SectionProperties(document.Sections[0]).GetFirstChild<Columns>()!;
         if (equalWidthOverride) {
             Assert.Empty(columns.Elements<Column>());
         } else {
@@ -203,11 +203,11 @@ public partial class Word {
                 section.ColumnsSpace = OfficeLength.Points(18);
                 section.ColumnsSpace = points.HasValue ? OfficeLength.Points(points.Value) : (OfficeLength?)null;
                 Assert.Equal(points.HasValue ? expectedTwips : null,
-                    section._sectionProperties.GetFirstChild<Columns>()!.Space?.Value);
+                    WordPartXml.SectionProperties(section).GetFirstChild<Columns>()!.Space?.Value);
                 document.Save(path);
             }
             using WordDocument reloaded = WordDocument.Load(path);
-            Assert.Equal(expectedTwips, reloaded.Sections[0]._sectionProperties.GetFirstChild<Columns>()!.Space?.Value);
+            Assert.Equal(expectedTwips, WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<Columns>()!.Space?.Value);
             Assert.Equal(expectedTwips == null ? (OfficeLength?)null
                 : OfficeLength.Points(int.Parse(expectedTwips, System.Globalization.CultureInfo.InvariantCulture) / 20D),
                 reloaded.Sections[0].ColumnsSpace);
@@ -221,16 +221,16 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordSection section = document.Sections[0];
         OfficeLength tooLarge = OfficeLength.Emus(((long)int.MaxValue + 1) * 635);
-        string before = section._sectionProperties.OuterXml;
+        string before = WordPartXml.SectionProperties(section).OuterXml;
         Assert.Throws<OverflowException>(() => section.ColumnsSpace = tooLarge);
-        Assert.Equal(before, section._sectionProperties.OuterXml);
+        Assert.Equal(before, WordPartXml.SectionProperties(section).OuterXml);
         foreach (int twips in new[] { int.MinValue, -1, 0, int.MaxValue }) {
             section.ColumnsSpace = OfficeLength.Emus((long)twips * 635);
             Assert.Equal((long)twips, section.ColumnsSpace?.ToTwips());
         }
-        before = section._sectionProperties.OuterXml;
+        before = WordPartXml.SectionProperties(section).OuterXml;
         Assert.Throws<OverflowException>(() => section.ColumnsSpace = OfficeLength.Emus(((long)int.MinValue - 1) * 635));
-        Assert.Equal(before, section._sectionProperties.OuterXml);
+        Assert.Equal(before, WordPartXml.SectionProperties(section).OuterXml);
         section.ColumnsSpace = null;
         Assert.Null(section.ColumnsSpace);
     }

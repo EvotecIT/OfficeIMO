@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -46,18 +45,18 @@ public partial class Word {
             interleavedEquation.AddText(" pdf-suffix");
 
             WordParagraph linkedEquation = document.AddParagraph();
-            HyperlinkRelationship linkedEquationRelationship = document._wordprocessingDocument.MainDocumentPart!
-                .AddHyperlinkRelationship(new Uri("https://officeimo.net/equations"), true);
+            string linkedEquationRelationship = WordPartXml.MainPart(document)
+                .AddHyperlinkRelationship("https://officeimo.net/equations", true);
             linkedEquation._paragraph.Append(new Hyperlink(
                 new Run(new RunProperties(new Bold()), new Text("Qlinked-prefix ")),
                 new M.OfficeMath(new M.Run(new M.Text("linked-equation"))),
                 new Run(new RunProperties(new Italic()), new Text(" Xlinked-suffix"))) {
-                Id = linkedEquationRelationship.Id
+                Id = linkedEquationRelationship
             });
 
             WordParagraph nestedLinkedEquation = document.AddParagraph();
-            HyperlinkRelationship nestedLinkedEquationRelationship = document._wordprocessingDocument.MainDocumentPart!
-                .AddHyperlinkRelationship(new Uri("https://officeimo.net/nested-equations"), true);
+            string nestedLinkedEquationRelationship = WordPartXml.MainPart(document)
+                .AddHyperlinkRelationship("https://officeimo.net/nested-equations", true);
             nestedLinkedEquation._paragraph.Append(new Hyperlink(
                 new SdtRun(
                     new SdtProperties(new SdtId { Val = 2078 }),
@@ -65,7 +64,7 @@ public partial class Word {
                         new Run(new Text("nested-link-prefix ")),
                         new M.OfficeMath(new M.Run(new M.Text("nested-link-equation"))),
                         new Run(new Text(" nested-link-suffix"))))) {
-                Id = nestedLinkedEquationRelationship.Id
+                Id = nestedLinkedEquationRelationship
             });
 
             WordParagraph equationWithBreak = document.AddParagraph("break-prefix ");
@@ -84,18 +83,18 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Native table equation:";
             table.Rows[0].Cells[0].Paragraphs[0].AddEquation(tableOmml);
             WordParagraph linkedTableEquation = table.Rows[1].Cells[0].Paragraphs[0];
-            HyperlinkRelationship linkedTableEquationRelationship = document._wordprocessingDocument.MainDocumentPart!
-                .AddHyperlinkRelationship(new Uri("https://officeimo.net/table-equations"), true);
+            string linkedTableEquationRelationship = WordPartXml.MainPart(document)
+                .AddHyperlinkRelationship("https://officeimo.net/table-equations", true);
             linkedTableEquation._paragraph.Append(new Hyperlink(
                 new Run(new RunProperties(new Bold()), new Text("Ttable-link-prefix ")),
                 new M.OfficeMath(new M.Run(new M.Text("table-link-equation"))),
                 new Run(new RunProperties(new Italic()), new Text(" Ytable-link-suffix"))) {
-                Id = linkedTableEquationRelationship.Id
+                Id = linkedTableEquationRelationship
             });
-            HyperlinkRelationship secondaryTableRelationship = document._wordprocessingDocument.MainDocumentPart!
-                .AddHyperlinkRelationship(new Uri("https://officeimo.net/table-secondary"), true);
+            string secondaryTableRelationship = WordPartXml.MainPart(document)
+                .AddHyperlinkRelationship("https://officeimo.net/table-secondary", true);
             linkedTableEquation._paragraph.Append(new Hyperlink(new Run(new Text(" secondary-table-link"))) {
-                Id = secondaryTableRelationship.Id
+                Id = secondaryTableRelationship
             });
 
             document.Save();
@@ -258,7 +257,7 @@ public partial class Word {
                 new SdtContentBlock(nested));
         }
 
-        document._document.Body!.Append(nested);
+        WordPartXml.EditBody(document, body => body.Append(nested));
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }));

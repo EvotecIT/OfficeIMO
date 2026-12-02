@@ -46,14 +46,16 @@ public partial class Word {
     public void Compatibility_PageBreakMarkSetterRetainsExplicitFalseAndSchemaOrder() {
         using WordDocument document = WordDocument.Create();
         document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
-        Compatibility compatibility = document._wordprocessingDocument.MainDocumentPart!
-            .DocumentSettingsPart!.Settings!.GetFirstChild<Compatibility>()!;
-        compatibility.AddChild(new UseWord2002TableStyleRules(), true);
-        compatibility.AddChild(new SplitPageBreakAndParagraphMark(), true);
+        WordPartXml.EditSettings(document, settings => {
+            Compatibility added = settings.GetFirstChild<Compatibility>()!;
+            added.AddChild(new UseWord2002TableStyleRules(), true);
+            added.AddChild(new SplitPageBreakAndParagraphMark(), true);
+        });
         Assert.True(document.CompatibilitySettings.SplitPageBreakAndParagraphMark);
         foreach (bool enabled in new[] { false, true, false }) {
             document.CompatibilitySettings.SplitPageBreakAndParagraphMark = enabled;
             Assert.Equal(enabled, document.CompatibilitySettings.SplitPageBreakAndParagraphMark);
+            Compatibility compatibility = WordPartXml.Settings(document)!.GetFirstChild<Compatibility>()!;
             Assert.Equal(enabled, Assert.Single(compatibility.Elements<SplitPageBreakAndParagraphMark>()).Val!.Value);
             Assert.NotNull(compatibility.GetFirstChild<UseWord2002TableStyleRules>());
             Assert.Equal(WordCompatibilityMode.Word2010, document.CompatibilitySettings.CompatibilityMode);

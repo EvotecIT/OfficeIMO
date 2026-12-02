@@ -44,10 +44,13 @@ public partial class Word {
         original.AddParagraph("Retained paragraph");
         WordList list = original.AddList(WordListStyle.Numbered);
         WordParagraph item = list.AddItem("Placeholder");
-        _ = original._wordprocessingDocument;
-        item._paragraph.RemoveAllChildren<Run>();
-        item._paragraph.Append(new SdtRun(new SdtProperties(new Tag { Val = "only-control" }),
-            new SdtContentRun(new Run(new Text("Remove this item")))));
+        Assert.Equal("Placeholder", item.Text);
+        WordPartXml.EditBody(original, body => {
+            Paragraph paragraph = body.Descendants<Paragraph>().Single(candidate => candidate.InnerText == "Placeholder");
+            paragraph.RemoveAllChildren<Run>();
+            paragraph.Append(new SdtRun(new SdtProperties(new Tag { Val = "only-control" }),
+                new SdtContentRun(new Run(new Text("Remove this item")))));
+        });
         using var edited = WordDocument.Load(new MemoryStream(original.ToBytes()));
 
         Assert.Single(edited.Lists).Remove();

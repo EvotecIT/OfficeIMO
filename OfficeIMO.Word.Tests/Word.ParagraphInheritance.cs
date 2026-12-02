@@ -11,12 +11,12 @@ namespace OfficeIMO.Tests {
         public void ClearingParagraphAlignmentRestoresStyleInheritance(WordFileFormat format) {
             using WordDocument document = WordDocument.Create();
             const string styleId = "InheritedParagraphAlignment";
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new Style(new StyleName { Val = styleId }, new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(new Justification { Val = JustificationValues.Center },
                         new TextAlignment { Val = VerticalTextAlignmentValues.Center })) {
                     Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true
-                });
+                }));
             WordParagraph paragraph = document.AddParagraph("Inherited alignment");
             paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = styleId });
             paragraph.ParagraphAlignment = WordParagraphAlignment.Right;

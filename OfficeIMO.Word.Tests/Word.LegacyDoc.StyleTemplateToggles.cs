@@ -12,21 +12,22 @@ public partial class Word {
     [InlineData(18)]
     public void LegacyDoc_BuiltInHeadingsInheritSourceTypography(int sizePoints) {
         using var document = WordDocument.Create();
-        Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
-        normal.StyleRunProperties = new StyleRunProperties(
-            new RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
-            new FontSize { Val = (sizePoints * 2).ToString() },
-            new FontSizeComplexScript { Val = (sizePoints * 2).ToString() },
-            new Color { Val = "009977" });
+        WordPartXml.EditStyles(document, styles => styles.Elements<Style>().Single(style => style.StyleId == "Normal").StyleRunProperties =
+            new StyleRunProperties(
+                new RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
+                new FontSize { Val = (sizePoints * 2).ToString() },
+                new FontSizeComplexScript { Val = (sizePoints * 2).ToString() },
+                new Color { Val = "009977" }));
         foreach (WordParagraphStyles heading in new[] { WordParagraphStyles.Heading1, WordParagraphStyles.Heading4, WordParagraphStyles.Heading7, WordParagraphStyles.Heading9 }) {
             document.AddParagraph("InheritedFontMarker" + heading).SetStyle(heading);
-            Style style = EnsureParagraphStyle(styles, heading.ToStringStyle());
-            style.BasedOn = new BasedOn { Val = "Normal" };
-            style.StyleRunProperties = new StyleRunProperties();
+            WordPartXml.EditStyles(document, styles => {
+                Style style = EnsureParagraphStyle(styles, heading.ToStringStyle());
+                style.BasedOn = new BasedOn { Val = "Normal" };
+                style.StyleRunProperties = new StyleRunProperties();
+            });
         }
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Styles importedStyles = reopened._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+        Styles importedStyles = WordPartXml.Styles(reopened);
         foreach (WordParagraphStyles heading in new[] { WordParagraphStyles.Heading1, WordParagraphStyles.Heading4, WordParagraphStyles.Heading7, WordParagraphStyles.Heading9 }) {
             Style style = importedStyles.Elements<Style>().Single(style => style.StyleId == heading.ToStringStyle());
             Assert.Null(style.StyleRunProperties?.GetFirstChild<FontSize>());
@@ -48,15 +49,18 @@ public partial class Word {
     public void LegacyDoc_BuiltInStylesInheritSourceTogglesWithoutTemplateFormatting(bool inheritedEmphasis) {
         string source = Path.Combine(_directoryWithFiles, $"SourceStyleToggles{inheritedEmphasis}.doc");
         using var document = WordDocument.Create();
-        Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
-        normal.StyleRunProperties = new StyleRunProperties();
-        if (inheritedEmphasis) normal.StyleRunProperties.Append(new Bold(), new Italic());
+        WordPartXml.EditStyles(document, styles => {
+            Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
+            normal.StyleRunProperties = new StyleRunProperties();
+            if (inheritedEmphasis) normal.StyleRunProperties.Append(new Bold(), new Italic());
+        });
         foreach (WordParagraphStyles heading in new[] { WordParagraphStyles.Heading1, WordParagraphStyles.Heading4 }) {
             document.AddParagraph("SourceMarker" + heading).SetStyle(heading);
-            Style style = EnsureParagraphStyle(styles, heading.ToStringStyle());
-            style.BasedOn = new BasedOn { Val = "Normal" };
-            style.StyleRunProperties = new StyleRunProperties();
+            WordPartXml.EditStyles(document, styles => {
+                Style style = EnsureParagraphStyle(styles, heading.ToStringStyle());
+                style.BasedOn = new BasedOn { Val = "Normal" };
+                style.StyleRunProperties = new StyleRunProperties();
+            });
         }
         document.Save(source);
         using var reopened = WordDocument.Load(source);

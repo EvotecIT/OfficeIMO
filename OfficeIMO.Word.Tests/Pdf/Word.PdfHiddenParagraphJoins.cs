@@ -22,14 +22,14 @@ public partial class Word {
         source.AddParagraph("SECOND");
         if (columns) source.Sections[0].ColumnCount = 2;
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
         using var pdf = OpenJoinedParagraphPdf(document);
         var letters = pdf.GetPage(1).Letters;
         Assert.Contains("ALPHABETA", pdf.GetPage(1).Text);
         Assert.DoesNotContain("SECRET", pdf.GetPage(1).Text);
         Assert.Equal(letters.First(l => l.Value == "A").StartBaseLine.Y,
             Assert.Single(letters, l => l.Value == "B").StartBaseLine.Y, 3);
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]
@@ -37,10 +37,9 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_VisibleParagraphMarkOverridesInheritedHiddenMark(bool nativeDoc) {
         using WordDocument source = CreateJoinedParagraphDocument();
-        W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new W.Style { StyleId = "HiddenJoin", Type = W.StyleValues.Paragraph,
+        WordPartXml.EditStyles(source, styles => styles.Append(new W.Style { StyleId = "HiddenJoin", Type = W.StyleValues.Paragraph,
             StyleName = new W.StyleName { Val = "Hidden Join" }, BasedOn = new W.BasedOn { Val = "Normal" },
-            StyleRunProperties = new W.StyleRunProperties(new W.Vanish()) });
+            StyleRunProperties = new W.StyleRunProperties(new W.Vanish()) }));
         WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.SetStyleId("HiddenJoin"); alpha.Hidden = false;
         HideJoinMark(alpha, false);
         source.AddParagraph("BETA");
@@ -55,11 +54,12 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_JoinedParagraphRetainsEachSourceStyleFont(bool nativeDoc) {
         using WordDocument source = CreateJoinedParagraphDocument();
-        W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        foreach (var item in new[] { ("LargeJoin", "32"), ("SmallJoin", "16") })
-            styles.Append(new W.Style { StyleId = item.Item1, Type = W.StyleValues.Paragraph,
-                StyleName = new W.StyleName { Val = item.Item1 }, BasedOn = new W.BasedOn { Val = "Normal" },
-                StyleRunProperties = new W.StyleRunProperties(new W.FontSize { Val = item.Item2 }, new W.FontSizeComplexScript { Val = item.Item2 }) });
+        WordPartXml.EditStyles(source, styles => {
+            foreach (var item in new[] { ("LargeJoin", "32"), ("SmallJoin", "16") })
+                styles.Append(new W.Style { StyleId = item.Item1, Type = W.StyleValues.Paragraph,
+                    StyleName = new W.StyleName { Val = item.Item1 }, BasedOn = new W.BasedOn { Val = "Normal" },
+                    StyleRunProperties = new W.StyleRunProperties(new W.FontSize { Val = item.Item2 }, new W.FontSizeComplexScript { Val = item.Item2 }) });
+        });
         WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.SetStyleId("LargeJoin"); HideJoinMark(alpha, true);
         source.AddParagraph("BETA").SetStyleId("SmallJoin");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
@@ -90,12 +90,13 @@ public partial class Word {
 
     private static WordDocument CreateJoinedParagraphDocument() {
         WordDocument document = WordDocument.Create();
-        W.Style normal = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-            .Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-        normal.StyleRunProperties = new W.StyleRunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
-            new W.FontSize { Val = "24" }, new W.FontSizeComplexScript { Val = "24" });
-        normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
-            Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto });
+        WordPartXml.EditStyles(document, styles => {
+            W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
+            normal.StyleRunProperties = new W.StyleRunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
+                new W.FontSize { Val = "24" }, new W.FontSizeComplexScript { Val = "24" });
+            normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
+                Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto });
+        });
         return document;
     }
 
@@ -104,10 +105,9 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_HiddenParagraphJoinUsesInheritedMarkVisibility(bool nativeDoc) {
         using WordDocument source = CreateJoinedParagraphDocument();
-        W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new W.Style { StyleId = "InheritedHiddenJoin", Type = W.StyleValues.Paragraph,
+        WordPartXml.EditStyles(source, styles => styles.Append(new W.Style { StyleId = "InheritedHiddenJoin", Type = W.StyleValues.Paragraph,
             StyleName = new W.StyleName { Val = "Inherited Hidden Join" }, BasedOn = new W.BasedOn { Val = "Normal" },
-            StyleRunProperties = new W.StyleRunProperties(new W.Vanish()) });
+            StyleRunProperties = new W.StyleRunProperties(new W.Vanish()) }));
         WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.SetStyleId("InheritedHiddenJoin"); alpha.Hidden = false;
         source.AddParagraph("BETA");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
@@ -177,21 +177,22 @@ public partial class Word {
     [InlineData("block", true)]
     public void SaveAsPdf_JoinedParagraphContinuationDoesNotInheritLargeLineMinimum(string route, bool nativeDoc) {
         using WordDocument source = CreateJoinedParagraphDocument();
-        W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        foreach (var item in new[] { ("LargeContinuation", "32"), ("SmallContinuation", "16") })
-            styles.Append(new W.Style { StyleId = item.Item1, Type = W.StyleValues.Paragraph,
-                StyleName = new W.StyleName { Val = item.Item1 }, BasedOn = new W.BasedOn { Val = "Normal" },
-                StyleRunProperties = new W.StyleRunProperties(new W.FontSize { Val = item.Item2 },
-                    new W.FontSizeComplexScript { Val = item.Item2 }) });
+        WordPartXml.EditStyles(source, styles => {
+            foreach (var item in new[] { ("LargeContinuation", "32"), ("SmallContinuation", "16") })
+                styles.Append(new W.Style { StyleId = item.Item1, Type = W.StyleValues.Paragraph,
+                    StyleName = new W.StyleName { Val = item.Item1 }, BasedOn = new W.BasedOn { Val = "Normal" },
+                    StyleRunProperties = new W.StyleRunProperties(new W.FontSize { Val = item.Item2 },
+                        new W.FontSizeComplexScript { Val = item.Item2 }) });
+        });
         WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.SetStyleId("LargeContinuation"); HideJoinMark(alpha, true);
         WordParagraph beta = source.AddParagraph("BETA"); beta.SetStyleId("SmallContinuation");
         beta._run!.Append(new W.Break(), new W.Text("TAIL"), new W.Break(), new W.Text("END"));
         if (route == "columns") source.Sections[0].ColumnCount = 2;
         if (route == "block") {
             alpha._paragraph.Remove(); beta._paragraph.Remove();
-            source._wordprocessingDocument.MainDocumentPart!.Document.Body!.InsertAt(
+            WordPartXml.EditBody(source, body => body.InsertAt(
                 new W.SdtBlock(new W.SdtProperties(new W.Tag { Val = "JoinedText" }),
-                    new W.SdtContentBlock(alpha._paragraph, beta._paragraph)), 0);
+                    new W.SdtContentBlock(alpha._paragraph, beta._paragraph)), 0));
         }
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         using var pdf = OpenJoinedParagraphPdf(document);

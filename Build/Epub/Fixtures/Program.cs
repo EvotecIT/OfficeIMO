@@ -101,6 +101,15 @@ WriteFixture("merge-body-scopes", MergeBodyScopeFixture.Create(true));
 WriteFixture("merge-matter-source", MergeMatterFixture.Create(false));
 WriteFixture("merge-matter", MergeMatterFixture.Create(true));
 WriteFixture("embedded-fonts", EmbeddedFontFixture.Create());
+EpubPublication fontBook = EmbeddedFontFixture.Create();
+EpubWriteResult obfuscated = fontBook.Write(new EpubSaveOptions { ObfuscateFonts = true,
+    ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
+using (var obfuscatedInput = new MemoryStream(obfuscated.Bytes)) {
+    EpubPublication editableFontBook = EpubPublication.Load(obfuscatedInput);
+    WriteFixtureBytes("embedded-fonts-idpf", obfuscated.Bytes, editableFontBook);
+    editableFontBook.Identifier += ":revised";
+    WriteFixture("embedded-fonts-idpf-revised", editableFontBook);
+}
 File.WriteAllText(Path.Combine(outputDirectory, "manifest.json"), JsonSerializer.Serialize(new {
     publications = evidence, previewBoundary = "Browser previews add simulated reader theme/font CSS. They are not EPUB reading-system acceptance."
 }, new JsonSerializerOptions { WriteIndented = true }));

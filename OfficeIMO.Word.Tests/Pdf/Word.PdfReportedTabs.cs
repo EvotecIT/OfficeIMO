@@ -68,18 +68,20 @@ public sealed class WordPdfReportedTabTests {
             new W.Indentation { Left = "720", Hanging = "720" }),
             TabRun("1.", new W.TabChar(), new W.Text("AFTERTAB"), new W.Break(),
                 new W.Text("X"), new W.TabChar(), new W.Text("LATERLINE")));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         if (container == "body") {
             document.AddParagraph("BODY");
-            main.Document.Body!.InsertBefore(source, main.Document.Body.GetFirstChild<W.SectionProperties>());
+            WordPartXml.EditBody(document, body => body.InsertBefore(source, body.GetFirstChild<W.SectionProperties>()));
         } else if (container == "table") {
             document.AddTable(1, 1);
-            W.TableCell cell = main.Document.Body!.Descendants<W.TableCell>().Single();
-            cell.RemoveAllChildren<W.Paragraph>();
-            cell.Append(new W.Paragraph(TabRun("CELLORIGIN")), source);
+            WordPartXml.EditBody(document, body => {
+                W.TableCell cell = body.Descendants<W.TableCell>().Single();
+                cell.RemoveAllChildren<W.Paragraph>();
+                cell.Append(new W.Paragraph(TabRun("CELLORIGIN")), source);
+            });
         } else {
             document.AddParagraph("REFERENCE").AddFootNote("FIRSTNOTE");
-            main.FootnotesPart!.Footnotes!.Elements<W.Footnote>().Single(note => note.Type == null && note.Id?.Value > 0).Append(source);
+            WordPartXml.EditFootnotes(document, footnotes =>
+                footnotes.Elements<W.Footnote>().Single(note => note.Type == null && note.Id?.Value > 0).Append(source));
         }
 
         byte[] bytes = ConvertReportedTabDocument(document);
@@ -105,32 +107,34 @@ public sealed class WordPdfReportedTabTests {
     public void SaveAsPdf_RightAndCenterTabsAlignTheWholeStyledWordField(string container, bool center, bool styled) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("BODY");
-        W.Paragraph source;
+        int tabStopTwips = center ? 4680 : 9000;
         if (container == "body") {
             document.AddParagraph("SEED");
-            source = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().Last();
+            WordPartXml.EditBody(document, body => Fill(body.Elements<W.Paragraph>().Last()));
         } else {
-            WordHeaderFooter story = container == "header" ? document.PageSetup.Header : document.PageSetup.Footer;
-            story.AddParagraph("SEED");
-            var main = document._wordprocessingDocument.MainDocumentPart!;
-            source = container == "header"
-                ? main.HeaderParts.SelectMany(part => part.Header.Elements<W.Paragraph>()).Single(p => p.InnerText == "SEED")
-                : main.FooterParts.SelectMany(part => part.Footer.Elements<W.Paragraph>()).Single(p => p.InnerText == "SEED");
+            var source = new W.Paragraph();
+            Fill(source);
+            string id = container == "header" ? WordPartXml.AddHeader(document, new W.Header(source)) : WordPartXml.AddFooter(document, new W.Footer(source));
+            WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.InsertAt<OpenXmlElement>(container == "header"
+                ? new W.HeaderReference { Type = W.HeaderFooterValues.Default, Id = id }
+                : new W.FooterReference { Type = W.HeaderFooterValues.Default, Id = id }, 0));
         }
-        source.RemoveAllChildren<W.Run>();
-        int tabStopTwips = center ? 4680 : 9000;
-        source.ParagraphProperties = new W.ParagraphProperties(
-            new W.Tabs(new W.TabStop { Position = tabStopTwips, Val = center ? W.TabStopValues.Center : W.TabStopValues.Right }),
-            new W.SpacingBetweenLines { Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Exact });
-        source.Append(TabRun("Left part", new W.TabChar()));
-        if (styled) {
-            W.Run first = TabRun("Page");
-            first.RunProperties!.Bold = new W.Bold();
-            W.Run middle = TabRun(" 1 of ");
-            middle.RunProperties!.Italic = new W.Italic();
-            source.Append(first, middle, TabRun("3"));
-        } else source.Append(TabRun("Page 1 of 3"));
-        source.Append(TabRun("", new W.Break(), new W.Text("AFTERBREAK")));
+
+        void Fill(W.Paragraph source) {
+            source.RemoveAllChildren<W.Run>();
+            source.ParagraphProperties = new W.ParagraphProperties(
+                new W.Tabs(new W.TabStop { Position = tabStopTwips, Val = center ? W.TabStopValues.Center : W.TabStopValues.Right }),
+                new W.SpacingBetweenLines { Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Exact });
+            source.Append(TabRun("Left part", new W.TabChar()));
+            if (styled) {
+                W.Run first = TabRun("Page");
+                first.RunProperties!.Bold = new W.Bold();
+                W.Run middle = TabRun(" 1 of ");
+                middle.RunProperties!.Italic = new W.Italic();
+                source.Append(first, middle, TabRun("3"));
+            } else source.Append(TabRun("Page 1 of 3"));
+            source.Append(TabRun("", new W.Break(), new W.Text("AFTERBREAK")));
+        }
 
         byte[] bytes = ConvertReportedTabDocument(document);
         using var pdf = PdfPigDocument.Open(bytes);
@@ -166,15 +170,18 @@ public sealed class WordPdfReportedTabTests {
         return run;
     }
 
+    private static string[] ReportedTabSnapshot(WordDocument document) {
+        var roots = new List<OpenXmlElement> { WordPartXml.Document(document) };
+        if (WordPartXml.Footnotes(document) is { } notes) roots.Add(notes);
+        if (WordPartXml.StylesOrNull(document) is { } styles) roots.Add(styles);
+        if (WordPartXml.Settings(document) is { } settings) roots.Add(settings);
+        roots.AddRange(WordPartXml.Headers(document));
+        roots.AddRange(WordPartXml.Footers(document));
+        return roots.Select(root => root.OuterXml).ToArray();
+    }
+
     private static byte[] ConvertReportedTabDocument(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        var roots = new List<OpenXmlPartRootElement> { main.Document };
-        if (main.FootnotesPart?.Footnotes is { } notes) roots.Add(notes);
-        if (main.StyleDefinitionsPart?.Styles is { } styles) roots.Add(styles);
-        if (main.DocumentSettingsPart?.Settings is { } settings) roots.Add(settings);
-        roots.AddRange(main.HeaderParts.Select(part => Assert.IsType<W.Header>(part.Header)));
-        roots.AddRange(main.FooterParts.Select(part => Assert.IsType<W.Footer>(part.Footer)));
-        string[] before = roots.Select(root => root.OuterXml).ToArray();
+        string[] before = ReportedTabSnapshot(document);
         Assert.Empty(document.ValidateDocument());
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
@@ -183,7 +190,7 @@ public sealed class WordPdfReportedTabTests {
             FontFamily = "Helvetica"
         }).ToBytes();
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
-        Assert.Equal(before, roots.Select(root => root.OuterXml).ToArray());
+        Assert.Equal(before, ReportedTabSnapshot(document));
         Assert.Empty(document.ValidateDocument());
         return bytes;
     }

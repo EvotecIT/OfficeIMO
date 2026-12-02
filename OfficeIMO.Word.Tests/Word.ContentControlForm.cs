@@ -444,12 +444,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "DocumentWithUnmappedPlainContentControl.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document._document.Body!.Append(new SdtBlock(
+                WordPartXml.EditBody(document, body => body.Append(new SdtBlock(
                     new SdtProperties(),
                     new SdtContentBlock(
                         new Paragraph(
                             new Run(
-                                new Text("Unmapped plain control") { Space = SpaceProcessingModeValues.Preserve })))));
+                                new Text("Unmapped plain control") { Space = SpaceProcessingModeValues.Preserve }))))));
 
                 WordContentControlFormValidationResult validation = document.ValidateContentControlValues(
                     new Dictionary<string, object?>(),

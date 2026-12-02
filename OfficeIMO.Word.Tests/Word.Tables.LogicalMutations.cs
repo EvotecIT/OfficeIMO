@@ -265,7 +265,7 @@ public sealed class WordLogicalTableMutationTests {
         Assert.Equal(start.Id!.Value, end.Id!.Value);
         Assert.Equal(start.Id.Value, Assert.Single(last.Descendants<W.CommentReference>()).Id!.Value);
         Assert.Empty(table.Rows[0].Cells[1].SdkCell().Descendants<W.CommentRangeStart>());
-        Assert.Equal("Whole logical table", Assert.Single(document.MainDocumentPartRoot.WordprocessingCommentsPart!.Comments!
+        Assert.Equal("Whole logical table", Assert.Single(WordPartXml.Comments(document)!
             .Elements<W.Comment>()).InnerText);
     }
 

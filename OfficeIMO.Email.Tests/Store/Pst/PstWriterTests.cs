@@ -631,8 +631,10 @@ public sealed class PstWriterTests {
         }
     }
 
-    [Fact]
-    public void VersionOneCheckpointResumesAndMigratesToCurrentWriterState() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Checkpoint_resume_preserves_attachment_nid_high_water_mark(bool legacyVersionOne) {
         string directory = Path.Combine(Path.GetTempPath(),
             "officeimo-pst-v1-checkpoint-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -644,13 +646,27 @@ public sealed class PstWriterTests {
                 new EmailStorePstWriterOptions(checkpointPath: checkpoint,
                     checkpointIntervalItems: 1))) {
                 folderId = writer.AddFolder("Legacy folder");
-                writer.AddItem(folderId, new EmailDocument { Subject = "before upgrade" });
+                var document = new EmailDocument { Subject = "before upgrade" };
+                for (int index = 0; index < 1010; index++) {
+                    document.Attachments.Add(new EmailAttachment {
+                        FileName = $"attachment-{index:D4}.bin",
+                        Content = new byte[] { 42 },
+                        Length = 1
+                    });
+                }
+                writer.AddItem(folderId, document);
             }
-            DowngradeCheckpointToVersionOne(checkpoint);
+            if (legacyVersionOne) DowngradeCheckpointToVersionOne(checkpoint);
 
             using (EmailStorePstWriter resumed = EmailStorePstWriter.Resume(checkpoint)) {
                 resumed.AddItem(folderId, new EmailDocument { Subject = "after upgrade" });
                 resumed.Complete();
+            }
+
+            using (var file = File.OpenRead(path))
+            using (var reader = new BinaryReader(file)) {
+                file.Position = 44 + 4 * 0x05;
+                Assert.Equal(1025u, reader.ReadUInt32());
             }
 
             using EmailStoreSession session = EmailStoreSession.Open(path);
@@ -663,6 +679,83 @@ public sealed class PstWriterTests {
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
+    }
+
+    [Fact]
+    public void Legacy_checkpoint_free_map_overlap_is_rejected_without_mutating_the_working_store() {
+        const long firstFreeMap = 0x1F04800;
+        string directory = Path.Combine(Path.GetTempPath(),
+            "officeimo-pst-legacy-fmap-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, "archive.pst");
+        string checkpoint = Path.Combine(directory, "writer.checkpoint");
+        try {
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
+                new EmailStorePstWriterOptions(checkpointPath: checkpoint))) {
+                var document = new EmailDocument { Subject = "Legacy Free Map allocation" };
+                const int attachmentBytes = 33 * 1024 * 1024;
+                document.Attachments.Add(new EmailAttachment {
+                    FileName = "crossing.bin",
+                    Content = new byte[attachmentBytes],
+                    Length = attachmentBytes
+                });
+                writer.AddItem(writer.AddFolder("Inbox"), document);
+                writer.Checkpoint();
+            }
+
+            DowngradeCheckpointToVersionOne(checkpoint);
+            string blockJournal = Assert.Single(Directory.GetFiles(directory, "*.tmp.blocks"));
+            string workingFile = blockJournal.Substring(0, blockJournal.Length - ".blocks".Length);
+            MoveFirstPostFreeMapBlockBack(blockJournal, workingFile, firstFreeMap);
+
+            byte[] checkpointBefore = File.ReadAllBytes(checkpoint);
+            byte[] journalBefore = File.ReadAllBytes(blockJournal);
+            byte[] workingBefore;
+            using (var input = File.OpenRead(workingFile))
+            using (SHA256 sha = SHA256.Create()) workingBefore = sha.ComputeHash(input);
+
+            NotSupportedException error = Assert.Throws<NotSupportedException>(() => {
+                using EmailStorePstWriter resumed = EmailStorePstWriter.Resume(checkpoint);
+            });
+            Assert.Contains("Free Map", error.Message, StringComparison.Ordinal);
+            Assert.Equal(checkpointBefore, File.ReadAllBytes(checkpoint));
+            Assert.Equal(journalBefore, File.ReadAllBytes(blockJournal));
+            using (var input = File.OpenRead(workingFile))
+            using (SHA256 sha = SHA256.Create()) Assert.Equal(workingBefore, sha.ComputeHash(input));
+            Assert.False(File.Exists(path));
+            EmailStorePstWriter.DeleteCheckpoint(checkpoint);
+            Assert.False(File.Exists(workingFile));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static void MoveFirstPostFreeMapBlockBack(string blockJournal, string workingFile, long offset) {
+        using var journal = File.Open(blockJournal, FileMode.Open, FileAccess.ReadWrite);
+        using var reader = new BinaryReader(journal, Encoding.UTF8, leaveOpen: true);
+        using var writer = new BinaryWriter(journal, Encoding.UTF8, leaveOpen: true);
+        while (journal.Position < journal.Length) {
+            ulong bid = reader.ReadUInt64();
+            long offsetField = journal.Position;
+            long oldOffset = reader.ReadInt64();
+            int payloadBytes = reader.ReadInt32();
+            reader.ReadInt32(); // Reference count.
+            if (oldOffset < offset + 512) continue;
+
+            using var pst = File.Open(workingFile, FileMode.Open, FileAccess.ReadWrite);
+            pst.Position = oldOffset;
+            using var pstReader = new BinaryReader(pst, Encoding.UTF8, leaveOpen: true);
+            int length = PstBinary.Align(payloadBytes + 16, 64);
+            byte[] block = pstReader.ReadBytes(length);
+            Assert.Equal(length, block.Length);
+            PstBinary.WriteUInt16(block, length - 14, PstSignature.Compute(offset, bid));
+            pst.Position = offset;
+            pst.Write(block, 0, block.Length);
+            journal.Position = offsetField;
+            writer.Write(offset);
+            return;
+        }
+        Assert.Fail("The fixture must contain a block past the first Free Map.");
     }
 
     [Fact]
@@ -991,7 +1084,7 @@ public sealed class PstWriterTests {
         using (var input = new MemoryStream(checkpoint, writable: false))
         using (var reader = new BinaryReader(input, Encoding.UTF8, leaveOpen: false)) {
             magic = reader.ReadBytes(8);
-            Assert.Equal(3, reader.ReadInt32());
+            Assert.Equal(4, reader.ReadInt32());
             long length = reader.ReadInt64();
             payload = reader.ReadBytes(checked((int)length));
             Assert.Equal(32, reader.ReadBytes(32).Length);
@@ -1013,7 +1106,9 @@ public sealed class PstWriterTests {
             for (int index = 0; index < 2; index++) writer.Write(reader.ReadInt32());
             for (int index = 0; index < 2; index++) writer.Write(reader.ReadInt64());
             for (int index = 0; index < 2; index++) writer.Write(reader.ReadUInt64());
-            for (int index = 0; index < 4; index++) writer.Write(reader.ReadInt64());
+            writer.Write(reader.ReadInt64()); // Block count.
+            Assert.Equal(32 * sizeof(uint), reader.ReadBytes(32 * sizeof(uint)).Length);
+            for (int index = 0; index < 3; index++) writer.Write(reader.ReadInt64());
             writer.Write(reader.ReadBoolean());
 
             int namedPropertyCount = reader.ReadInt32();

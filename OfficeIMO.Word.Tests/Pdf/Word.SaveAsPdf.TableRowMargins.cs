@@ -46,9 +46,9 @@ public partial class Word {
         row.Cells[1].MarginBottom = global::OfficeIMO.OfficeLength.Points(9D);
         foreach (WordTableCell cell in row.Cells) cell.VerticalAlignment = alignment;
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        string xml = imported._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(xml, imported._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         Assert.Single(pdf.GetPages());
         var words = pdf.GetPage(1).GetWords().ToArray();
         Assert.Equal(2, words.Length);
@@ -77,9 +77,9 @@ public partial class Word {
         }
 
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        string xml = imported._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(xml, imported._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         Assert.Single(pdf.GetPages());
         var words = pdf.GetPage(1).GetWords().ToArray();
         Assert.Equal(4, words.Length);
@@ -110,12 +110,12 @@ public partial class Word {
             }
         }
         if (conditional) {
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new W.Style(new W.BasedOn { Val = "TableGrid" },
                     new W.TableStyleProperties(new W.StyleTableCellProperties(
                         new W.TableCellMargin(new W.BottomMargin { Width = "180", Type = W.TableWidthUnitValues.Dxa }))) {
                         Type = W.TableStyleOverrideValues.FirstColumn
-                    }) { Type = W.StyleValues.Table, StyleId = "ContinuationPadding" });
+                    }) { Type = W.StyleValues.Table, StyleId = "ContinuationPadding" }));
             table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "ContinuationPadding" };
             table.ConditionalFormattingFirstColumn = true;
             if (clear) table.Rows[1].Cells[0].MarginBottom = global::OfficeIMO.OfficeLength.Zero;
@@ -124,9 +124,9 @@ public partial class Word {
         }
         table.MergeCells(0, 0, 2, 1);
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        string xml = imported._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(xml, imported._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         Assert.Single(pdf.GetPages());
         var words = pdf.GetPage(1).GetWords().ToArray();
         double first = words.Single(word => word.Text == "Frame3").Letters[0].StartBaseLine.Y;

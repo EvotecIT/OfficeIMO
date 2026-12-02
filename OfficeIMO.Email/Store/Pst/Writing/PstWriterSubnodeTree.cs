@@ -17,6 +17,8 @@ internal static class PstWriterSubnodeTree {
     private const int HeaderSize = 8;
     private const int LeafEntrySize = 24;
     private const int IndexEntrySize = 16;
+    private const int LeafCapacity = (MaximumBlockPayload - HeaderSize) / LeafEntrySize;
+    private const int IndexCapacity = (MaximumBlockPayload - HeaderSize) / IndexEntrySize;
 
     internal static ulong Write(PstWriterFile file, IEnumerable<PstWriterSubnode> subnodes) {
         ArgumentNullException.ThrowIfNull(file);
@@ -31,14 +33,17 @@ internal static class PstWriterSubnodeTree {
     internal static ulong WriteSorted(PstWriterFile file,
         IEnumerable<PstWriterSubnode> sortedSubnodes, int count) {
         ArgumentNullException.ThrowIfNull(file);
+        if (count < 0) throw new ArgumentOutOfRangeException(nameof(count));
         if (count == 0) return 0;
+        if (count > LeafCapacity * IndexCapacity) {
+            throw new NotSupportedException("A PST subnode tree cannot exceed one index level.");
+        }
 
-        int leafCapacity = (MaximumBlockPayload - HeaderSize) / LeafEntrySize;
         var level = new List<SubnodeBlockReference>();
         using (IEnumerator<PstWriterSubnode> values = sortedSubnodes.GetEnumerator()) {
             int remaining = count;
             while (remaining > 0) {
-                int leafCount = Math.Min(leafCapacity, remaining);
+                int leafCount = Math.Min(LeafCapacity, remaining);
                 var payload = new byte[HeaderSize + leafCount * LeafEntrySize];
                 payload[0] = 0x02;
                 payload[1] = 0x00;
@@ -54,6 +59,7 @@ internal static class PstWriterSubnodeTree {
                     PstBinary.WriteUInt32(payload, entryOffset, subnode.Nid);
                     PstBinary.WriteUInt64(payload, entryOffset + 8, subnode.DataBid);
                     PstBinary.WriteUInt64(payload, entryOffset + 16, subnode.SubnodeBid);
+                    file.RecordSubnodeNid(subnode.Nid);
                     file.AddBlockReference(subnode.DataBid);
                     file.AddBlockReference(subnode.SubnodeBid);
                 }
@@ -65,28 +71,20 @@ internal static class PstWriterSubnodeTree {
             }
         }
 
-        int indexCapacity = (MaximumBlockPayload - HeaderSize) / IndexEntrySize;
-        while (level.Count > 1) {
-            var parent = new List<SubnodeBlockReference>();
-            for (int offset = 0; offset < level.Count; offset += indexCapacity) {
-                int childCount = Math.Min(indexCapacity, level.Count - offset);
-                var payload = new byte[HeaderSize + childCount * IndexEntrySize];
-                payload[0] = 0x02;
-                payload[1] = 0x01;
-                PstBinary.WriteUInt16(payload, 2, childCount);
-                for (int index = 0; index < childCount; index++) {
-                    SubnodeBlockReference child = level[offset + index];
-                    int entryOffset = HeaderSize + index * IndexEntrySize;
-                    PstBinary.WriteUInt32(payload, entryOffset, child.FirstNid);
-                    PstBinary.WriteUInt64(payload, entryOffset + 8, child.Bid);
-                    file.AddBlockReference(child.Bid);
-                }
-                parent.Add(new SubnodeBlockReference(
-                    level[offset].FirstNid, file.WriteInternalBlock(payload)));
-            }
-            level = parent;
+        if (level.Count == 1) return level[0].Bid;
+
+        var indexBlock = new byte[HeaderSize + level.Count * IndexEntrySize];
+        indexBlock[0] = 0x02;
+        indexBlock[1] = 0x01;
+        PstBinary.WriteUInt16(indexBlock, 2, level.Count);
+        for (int index = 0; index < level.Count; index++) {
+            SubnodeBlockReference child = level[index];
+            int entryOffset = HeaderSize + index * IndexEntrySize;
+            PstBinary.WriteUInt32(indexBlock, entryOffset, child.FirstNid);
+            PstBinary.WriteUInt64(indexBlock, entryOffset + 8, child.Bid);
+            file.AddBlockReference(child.Bid);
         }
-        return level[0].Bid;
+        return file.WriteInternalBlock(indexBlock);
     }
 
     private readonly struct SubnodeBlockReference {

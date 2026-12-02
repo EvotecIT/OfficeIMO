@@ -45,9 +45,10 @@ public partial class Word {
         // A 24 pt line followed by 12 pt lines in one paragraph: each 12 pt line is 14 pt.
         using WordDocument document = WordDocument.Create();
         document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
-        W.Settings settings = document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
-        W.Compatibility compatibility = settings.GetFirstChild<W.Compatibility>() ?? settings.AppendChild(new W.Compatibility());
-        compatibility.InsertAt(new W.SuppressTopSpacingWordPerfect(), 0);
+        WordPartXml.EditSettings(document, settings => {
+            W.Compatibility compatibility = settings.GetFirstChild<W.Compatibility>() ?? settings.AppendChild(new W.Compatibility());
+            compatibility.InsertAt(new W.SuppressTopSpacingWordPerfect(), 0);
+        });
         WordParagraph paragraph = document.AddParagraph("LINEA");
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = OfficeIMO.OfficeLength.Points(24);
@@ -104,9 +105,10 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.CompatibilitySettings.CompatibilityMode = mode;
         if (suppressTopSpacing) {
-            W.Settings settings = document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
-            W.Compatibility compatibility = settings.GetFirstChild<W.Compatibility>() ?? settings.AppendChild(new W.Compatibility());
-            compatibility.InsertAt(new W.SuppressTopSpacingWordPerfect(), 0);
+            WordPartXml.EditSettings(document, settings => {
+                W.Compatibility compatibility = settings.GetFirstChild<W.Compatibility>() ?? settings.AppendChild(new W.Compatibility());
+                compatibility.InsertAt(new W.SuppressTopSpacingWordPerfect(), 0);
+            });
         }
         foreach (string token in new[] { "LINEA", "LINEB" }) {
             WordParagraph paragraph = document.AddParagraph(token);

@@ -23,7 +23,7 @@ public partial class Word {
         WordParagraph run = Assert.Single(document.Paragraphs);
         Assert.Equal("direct off", run.Text);
         Assert.Equal(WordHighlightColor.None, run.Highlight);
-        Style style = Assert.Single(document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>(),
+        Style style = Assert.Single(WordPartXml.Styles(document).Elements<Style>(),
             candidate => candidate.StyleId == run.StyleId);
         Assert.NotNull(style.StyleRunProperties!.Bold);
         Assert.Equal(UnderlineValues.Single, style.StyleRunProperties.GetFirstChild<Underline>()?.Val?.Value);

@@ -41,7 +41,6 @@ public sealed class WordPdfRunFontInheritanceTests {
         paragraph.FontFamily = "Arial";
         WordParagraph inherited = paragraph.AddText(" INHERITED");
         paragraph.AddText(" EXPLICIT").SetFontFamily("Courier New");
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         if (layer != "document") {
             var fonts = new RunFonts { Ascii = family, HighAnsi = family };
             var style = new Style(new StyleName { Val = "Inherited run font" }) {
@@ -52,7 +51,7 @@ public sealed class WordPdfRunFontInheritanceTests {
                 Type = TableStyleOverrideValues.FirstRow
             });
             else style.StyleRunProperties = new StyleRunProperties(fonts);
-            main.StyleDefinitionsPart!.Styles!.Append(style);
+            WordPartXml.EditStyles(document, styles => styles.Append(style));
             if (layer is "table" or "conditional") {
                 table!._table.TableProperties!.TableStyle = new TableStyle { Val = style.StyleId };
                 table.ConditionalFormattingFirstRow = true;
@@ -65,9 +64,7 @@ public sealed class WordPdfRunFontInheritanceTests {
                 ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())));
             if (layer == "document") options.RegisterFontFamilySubstitution(family, ManagedTextShapingTestAssets.FamilyName);
         }
-        string original = main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml +
-            string.Concat(main.HeaderParts.Select(part => part.Header.OuterXml)) +
-            string.Concat(main.FooterParts.Select(part => part.Footer.OuterXml));
+        string original = RunFontPartsXml(document);
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PdfOptions = named ? options : null,
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
@@ -79,8 +76,11 @@ public sealed class WordPdfRunFontInheritanceTests {
             Assert.Contains("Helvetica", letter.FontName, StringComparison.OrdinalIgnoreCase));
         Assert.All(Assert.Single(words, word => word.Text == "EXPLICIT").Letters, letter =>
             Assert.Contains("Courier", letter.FontName, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(original, main.Document.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml +
-            string.Concat(main.HeaderParts.Select(part => part.Header.OuterXml)) +
-            string.Concat(main.FooterParts.Select(part => part.Footer.OuterXml)));
+        Assert.Equal(original, RunFontPartsXml(document));
     }
+
+    private static string RunFontPartsXml(WordDocument document) =>
+        WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml +
+        string.Concat(WordPartXml.Headers(document).Select(header => header.OuterXml)) +
+        string.Concat(WordPartXml.Footers(document).Select(footer => footer.OuterXml));
 }

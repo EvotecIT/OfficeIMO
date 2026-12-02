@@ -16,8 +16,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(paragraph1.Image.RelationshipId, clone.RelationshipId);
             Assert.Equal(2, document.Images.Count);
-            Assert.NotNull(document._wordprocessingDocument!.MainDocumentPart);
-            Assert.Single(document._wordprocessingDocument!.MainDocumentPart!.ImageParts);
+            Assert.Single(WordPartXml.MainPart(document).Parts(OfficeIMO.Word.OpenXml.WordPackageView.ImageRelationshipType));
 
             document.Save();
         }

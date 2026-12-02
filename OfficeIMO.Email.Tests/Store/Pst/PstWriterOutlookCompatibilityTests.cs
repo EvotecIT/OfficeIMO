@@ -6,6 +6,62 @@ namespace OfficeIMO.Email.Store.Tests;
 
 public sealed class PstWriterOutlookCompatibilityTests {
     [Fact]
+    public void Ole_attachments_reference_object_subnodes_in_direct_and_embedded_messages() {
+        string path = TemporaryPstPath();
+        try {
+            byte[] expected = Encoding.ASCII.GetBytes("OfficeIMO structured contents");
+            byte[] payload = OfficeIMO.Core.Internal.OfficeCompoundFileWriter.Write(new[] {
+                new OfficeIMO.Core.Internal.OfficeCompoundStream("CONTENTS", expected)
+            });
+            var embedded = new EmailDocument { Subject = "Nested OLE" };
+            embedded.Attachments.Add(new EmailAttachment {
+                FileName = "nested.ole", MapiAttachMethod = 6, Content = payload, Length = payload.Length
+            });
+            var direct = new EmailDocument { Subject = "Direct OLE" };
+            direct.Attachments.Add(new EmailAttachment {
+                FileName = "direct.ole", MapiAttachMethod = 6, Content = payload, Length = payload.Length
+            });
+            direct.Attachments.Add(new EmailAttachment { FileName = "nested.msg", EmbeddedDocument = embedded });
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                writer.AddItem(writer.AddFolder("OLE objects"), direct);
+                writer.Complete();
+            }
+
+            using var stream = File.OpenRead(path);
+            PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
+            var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Default, default);
+            ndb.LoadIndexes();
+            PstNodeReference message = Assert.Single(ndb.Nodes.Values, node => node.Type == 0x04);
+            PstSubnodeReference[] attachments = ndb.ReadSubnodes(message.SubnodeBid).Values
+                .Where(node => node.Type == 0x05).OrderBy(node => node.Nid).ToArray();
+            Assert.Equal(2, attachments.Length);
+            AssertOleObject(ndb, attachments[0], payload);
+
+            PstSubnodeReference nestedMessage = Assert.Single(ndb.ReadSubnodes(attachments[1].SubnodeBid).Values,
+                node => node.Type == 0x04);
+            PstSubnodeReference nestedOle = Assert.Single(ndb.ReadSubnodes(nestedMessage.SubnodeBid).Values,
+                node => node.Type == 0x05);
+            AssertOleObject(ndb, nestedOle, payload);
+        } finally {
+            TryDelete(path);
+        }
+    }
+
+    private static void AssertOleObject(PstNdbReader ndb, PstSubnodeReference attachment, byte[] payload) {
+        IReadOnlyDictionary<uint, PstSubnodeReference> subnodes = ndb.ReadSubnodes(attachment.SubnodeBid);
+        var heap = new PstHeap(ndb.OpenDataTree(attachment.DataBid, 64 * 1024),
+            subnodes, ndb, EmailStoreReaderOptions.Default, default);
+        var reader = new PstPropertyContextReader(heap, EmailStoreReaderOptions.Default, default);
+        var references = new Dictionary<ushort, uint>();
+        MapiProperty data = Assert.Single(reader.ReadProperties(references), property => property.PropertyId == 0x3701);
+        Assert.Equal(MapiPropertyType.Object, data.PropertyType);
+        uint referencedNid = references[0x3701];
+        Assert.Equal(0x09u, referencedNid & 0x1F);
+        Assert.Equal(payload, ndb.ReadDataTree(subnodes[referencedNid].DataBid, 64 * 1024, default)
+            .ToArray(64 * 1024));
+    }
+
+    [Fact]
     public void Populated_store_writes_consistent_outlook_message_and_attachment_rows() {
         string path = TemporaryPstPath();
         try {

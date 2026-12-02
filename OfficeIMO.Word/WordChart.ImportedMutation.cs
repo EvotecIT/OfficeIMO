@@ -73,13 +73,13 @@ namespace OfficeIMO.Word {
         }
 
         private OfficeXmlNode ResolveChart() {
-            if (_chart.IsNone && !ChartSpaceNode.IsNone) _chart = ChartSpaceNode.Child(NsC, "chart");
-            return _chart;
+            if (ChartNode.IsNone && !ChartSpaceNode.IsNone) ChartNode = ChartSpaceNode.Child(NsC, "chart");
+            return ChartNode;
         }
 
         private OfficeXmlNode FindSeries(uint seriesIndex) {
             if (ResolveChart().IsNone) return default;
-            foreach (OfficeXmlNode series in EnumerateSeries(_chart)) {
+            foreach (OfficeXmlNode series in EnumerateSeries(ChartNode)) {
                 OfficeXmlNode index = series.Child(NsC, "idx");
                 if (!index.IsNone && index.UIntVal() == seriesIndex) return series;
             }

@@ -18,7 +18,7 @@ public partial class Word {
 
         stream.Position = 0;
         using WordDocument loaded = WordDocument.Load(stream);
-        var body = loaded._wordprocessingDocument.MainDocumentPart!.Document.Body!;
+        var body = WordPartXml.Body(loaded);
         var entryStyles = body.Descendants<SdtBlock>().SelectMany(block => block.Descendants<ParagraphStyleId>())
             .Select(style => style.Val?.Value).ToList();
         Assert.Contains("TOC1", entryStyles);
@@ -27,7 +27,7 @@ public partial class Word {
         Assert.Contains("Introduction", tocText);
         Assert.Contains("Details", tocText);
 
-        var styleIds = loaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        var styleIds = WordPartXml.Styles(loaded)
             .Elements<Style>().Select(style => style.StyleId?.Value).ToHashSet();
         Assert.Contains("TOCHeading", styleIds);
         Assert.Contains("TOC1", styleIds);

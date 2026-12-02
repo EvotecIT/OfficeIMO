@@ -96,6 +96,7 @@ public static class ChmEpubConverterExtensions {
         EpubManuscriptResult imported = await document.ConvertToEpubWithEvidenceAsync(options, cancellationToken).ConfigureAwait(false);
         EpubSaveOptions requested = options?.SaveOptions ?? new EpubSaveOptions();
         var writing = new EpubSaveOptions {
+            ObfuscateFonts = requested.ObfuscateFonts,
             CompressEntries = requested.CompressEntries, MaxOutputBytes = Math.Min(requested.MaxOutputBytes, configured.MaxOutputBytes),
             MaxExpandedBytes = requested.MaxExpandedBytes, MaxEntries = requested.MaxEntries,
             RemoveInvalidatedSignatures = requested.RemoveInvalidatedSignatures, ModifiedAt = requested.ModifiedAt

@@ -436,7 +436,7 @@ namespace OfficeIMO.Word {
         /// cleaning up numbering and any unreferenced header and footer parts.
         /// </summary>
         public void RemoveSection() {
-            if (TryRemovePlainOwnedSection()) return;
+            if (TryRemovePlainOwnedSection() || TryRemoveOwnedSection()) return;
             HashSet<int> numberingIds = CollectReferencedNumberingIds();
 
             foreach (var element in this.ElementsByType.ToList()) {

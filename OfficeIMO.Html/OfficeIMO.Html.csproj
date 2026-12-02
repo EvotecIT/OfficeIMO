@@ -53,6 +53,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Html.Runtime.Worker" />
     <InternalsVisibleTo Include="OfficeIMO.Epub.Image" />
     <InternalsVisibleTo Include="OfficeIMO.Epub" />
+    <InternalsVisibleTo Include="OfficeIMO.Mobi" />
     <InternalsVisibleTo Include="OfficeIMO.Excel.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Html.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Html.Rtf" />

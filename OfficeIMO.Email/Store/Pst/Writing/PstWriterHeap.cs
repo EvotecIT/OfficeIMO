@@ -1,53 +1,62 @@
 namespace OfficeIMO.Email.Store;
 
-internal sealed class PstWriterHeap {
+internal sealed partial class PstWriterHeap : IDisposable {
+    internal const int MaximumAllocationBytes = 3580;
     private const int MaximumBlockPayload = 8176;
     private const int AllocationIndexBits = 11;
+    private const int MaximumAllocationsPerBlock = (1 << AllocationIndexBits) - 1;
+    private const int FirstBitmapBlock = 8;
+    private const int BitmapBlockInterval = 128;
     private readonly byte _clientSignature;
-    private readonly List<HeapBlock> _blocks = new List<HeapBlock>();
+    private readonly List<HeapBlock> _completedBlocks = new List<HeapBlock>();
+    private HeapBlock _current = new HeapBlock(0, HeaderSize(0));
 
-    internal PstWriterHeap(byte clientSignature) {
+    internal PstWriterHeap(byte clientSignature, string? spillPath = null) {
         _clientSignature = clientSignature;
-        _blocks.Add(new HeapBlock(0, HeaderSize(0)));
+        _spillPath = spillPath;
     }
 
     internal uint Add(byte[] value) {
         ArgumentNullException.ThrowIfNull(value);
-        HeapBlock block = _blocks[_blocks.Count - 1];
-        if (!block.CanAdd(value.Length)) {
-            int index = _blocks.Count;
+        if (value.Length > MaximumAllocationBytes) {
+            throw new ArgumentOutOfRangeException(nameof(value), "A PST heap allocation exceeds 3580 bytes.");
+        }
+
+        if (!_current.CanAdd(value.Length)) {
+            int index = _current.Index + 1;
             if (index > ushort.MaxValue) throw new NotSupportedException("The PST heap exceeds 65,536 blocks.");
-            block = new HeapBlock(index, HeaderSize(index));
-            _blocks.Add(block);
-            if (!block.CanAdd(value.Length)) {
-                throw new InvalidOperationException(string.Concat(
-                    "A PST heap allocation requires ", value.Length.ToString(CultureInfo.InvariantCulture),
-                    " bytes and cannot fit in one heap block."));
-            }
+            CompleteBlock(_current);
+            _current = new HeapBlock(index, HeaderSize(index));
         }
-        int allocationIndex = block.Add(value);
-        if (allocationIndex >= (1 << AllocationIndexBits)) {
-            throw new InvalidOperationException("A PST heap block contains too many allocations.");
-        }
-        return checked(((uint)block.Index << (5 + AllocationIndexBits)) |
+        int allocationIndex = _current.Add(value);
+        return checked(((uint)_current.Index << (5 + AllocationIndexBits)) |
             ((uint)(allocationIndex + 1) << 5));
     }
 
     internal IReadOnlyList<byte[]> Build(uint userRoot) {
-        var result = new byte[_blocks.Count][];
-        for (int index = 0; index < _blocks.Count; index++) {
-            result[index] = BuildBlock(_blocks[index], index + 1 < _blocks.Count, userRoot);
+        if (_spill != null) throw new InvalidOperationException("Write the spilled PST heap directly to a PST file.");
+        var result = new byte[_completedBlocks.Count + 1][];
+        int last = _current.Index;
+        result[last] = BuildBlock(_current, padToFullBlock: false, userRoot);
+        foreach (HeapBlock block in _completedBlocks) {
+            result[block.Index] = BuildBlock(block, padToFullBlock: true, userRoot);
         }
-        SetFillLevels(result);
+        WriteFillLevels(result[0], 8, 0, FirstBitmapBlock, last, result[last].Length);
+        for (int index = FirstBitmapBlock; index <= last; index += BitmapBlockInterval) {
+            WriteFillLevels(result[index], 2, index, BitmapBlockInterval, last, result[last].Length);
+        }
         return result;
     }
 
     private byte[] BuildBlock(HeapBlock block, bool padToFullBlock, uint userRoot) {
         var allocations = new List<byte[]>(block.Allocations);
-        int dataLength = block.HeaderSize + allocations.Sum(item => item.Length);
+        int dataLength = block.DataLength;
         if (padToFullBlock) {
-            int filler = FindFillerLength(dataLength, allocations.Count);
-            if (filler > 0) {
+            // Reserve the unused tail of each full block using legal-sized allocations.
+            while (allocations.Count < MaximumAllocationsPerBlock) {
+                int mapLengthWithFiller = 4 + (allocations.Count + 2) * 2;
+                int filler = Math.Min(MaximumAllocationBytes, MaximumBlockPayload - dataLength - mapLengthWithFiller);
+                if (filler <= 0) break;
                 allocations.Add(new byte[filler]);
                 dataLength += filler;
             }
@@ -79,31 +88,17 @@ internal sealed class PstWriterHeap {
         return bytes;
     }
 
-    private static int FindFillerLength(int dataLength, int allocationCount) {
-        int mapLengthWithFiller = checked(4 + (allocationCount + 2) * 2);
-        int maximum = Math.Max(0, MaximumBlockPayload - dataLength - mapLengthWithFiller);
-        for (int filler = maximum; filler >= 0; filler--) {
-            int used = (((dataLength + filler) + 1) & ~1) + mapLengthWithFiller;
-            if (used <= MaximumBlockPayload && MaximumBlockPayload - used <= 63) return filler;
-        }
-        return 0;
-    }
-
-    private static void SetFillLevels(IReadOnlyList<byte[]> blocks) {
-        int firstCount = Math.Min(8, blocks.Count);
-        for (int index = 0; index < firstCount; index++) {
-            SetNibble(blocks[0], 8, index, FillLevel(blocks[index]));
-        }
-        for (int blockIndex = 8; blockIndex < blocks.Count; blockIndex += 128) {
-            int count = Math.Min(128, blocks.Count - blockIndex);
-            for (int index = 0; index < count; index++) {
-                SetNibble(blocks[blockIndex], 2, index, FillLevel(blocks[blockIndex + index]));
-            }
+    private static void WriteFillLevels(byte[] bytes, int offset, int firstBlock, int capacity,
+        int lastBlock, int lastBlockLength) {
+        int count = Math.Min(capacity, lastBlock - firstBlock + 1);
+        for (int index = 0; index < count; index++) {
+            int blockLength = firstBlock + index < lastBlock ? MaximumBlockPayload : lastBlockLength;
+            SetNibble(bytes, offset, index, FillLevel(blockLength));
         }
     }
 
-    private static int FillLevel(byte[] block) {
-        int free = MaximumBlockPayload - block.Length;
+    private static int FillLevel(int blockLength) {
+        int free = MaximumBlockPayload - blockLength;
         if (free < 8) return 0xF;
         if (free < 16) return 0xE;
         if (free < 32) return 0xD;
@@ -130,28 +125,32 @@ internal sealed class PstWriterHeap {
 
     private static int HeaderSize(int blockIndex) => blockIndex == 0
         ? 12
-        : blockIndex >= 8 && (blockIndex - 8) % 128 == 0 ? 66 : 2;
+        : blockIndex >= FirstBitmapBlock && (blockIndex - FirstBitmapBlock) % BitmapBlockInterval == 0 ? 66 : 2;
 
     private sealed class HeapBlock {
         internal HeapBlock(int index, int headerSize) {
             Index = index;
             HeaderSize = headerSize;
+            DataLength = headerSize;
         }
         internal int Index { get; }
         internal int HeaderSize { get; }
+        internal int DataLength { get; private set; }
         internal List<byte[]> Allocations { get; } = new List<byte[]>();
 
         internal bool CanAdd(int length) {
-            if (Allocations.Count >= (1 << AllocationIndexBits) - 1) return false;
-            int dataLength = checked(HeaderSize + Allocations.Sum(item => item.Length) + length);
-            int mapOffset = (dataLength + 1) & ~1;
-            int mapLength = checked(4 + (Allocations.Count + 2) * 2);
+            // Leave room for padding allocations if the page reaches its allocation
+            // count before it fills. Even zero-length values may need two fillers.
+            if (Allocations.Count >= MaximumAllocationsPerBlock - 2) return false;
+            int mapOffset = (DataLength + length + 1) & ~1;
+            int mapLength = 4 + (Allocations.Count + 2) * 2;
             return mapOffset + mapLength <= MaximumBlockPayload;
         }
 
         internal int Add(byte[] value) {
             int index = Allocations.Count;
             Allocations.Add(value);
+            DataLength += value.Length;
             return index;
         }
     }
