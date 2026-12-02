@@ -9,8 +9,6 @@ namespace OfficeIMO.Excel {
         private readonly object _gate = new();
         private StylesCache? _value;
 
-        internal StylesCacheProvider(object document) : this(ExcelPartRef.FromSdk(document)) { }
-
         internal StylesCacheProvider(ExcelPartRef workbook) {
             _workbook = workbook;
             _openPartStream = null;
@@ -58,9 +56,6 @@ namespace OfficeIMO.Excel {
         public bool HasDateStyles { get; private set; }
 
         public int CellFormatCount => _dateStyleIndexes.Length;
-
-        public static StylesCache Build(object document, CancellationToken cancellationToken = default) =>
-            Build(ExcelPartRef.FromSdk(document), cancellationToken);
 
         internal static StylesCache Build(ExcelPartRef workbook, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();

@@ -7,8 +7,6 @@ namespace OfficeIMO.Excel {
         /// <summary>The default workbook view for writers that emit worksheet XML.</summary>
         internal const string DefaultSheetViewsXml = "<x:sheetViews xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><x:sheetView workbookViewId=\"0\" /></x:sheetViews>";
 
-        internal static bool IsNeutralSheetViews(object views) => IsNeutralSheetViews(OfficeXmlNode.FromSdk(views));
-
         internal static bool IsNeutralSheetViews(OfficeXmlNode views) {
             OfficeXmlNode view = views.FirstChild;
             if (views.HasAttributes || !view.Is(WorksheetMarkup, "sheetView") || view.NextSibling.Exists

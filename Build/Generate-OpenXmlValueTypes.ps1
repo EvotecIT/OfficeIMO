@@ -18,7 +18,9 @@ param(
     # The names are only written into the generated bridge code; the generator does not load the SDK.
     [System.Collections.IDictionary] $SdkTypeNames = @{},
     [string] $SdkOutputPath,
-    [string] $MarkupKind = 'spreadsheet'
+    [string] $MarkupKind = 'spreadsheet',
+    # The markup named in the summary of enums that only map XML tokens.
+    [string] $TokenOnlyMarkupKind = 'drawing'
 )
 
 $catalog = Get-Content -LiteralPath $CatalogPath -Raw | ConvertFrom-Json
@@ -76,7 +78,7 @@ if ($SdkOutputPath) {
 foreach ($model in $models) {
     if (-not $model.EmitEnum) { continue }
     if ($SkipMappings -or ($model.OfficeType -in $TokenOnlyTypes)) {
-        [void] $builder.AppendLine("/// <summary>Defines values used in Open XML drawing markup.</summary>")
+        [void] $builder.AppendLine("/// <summary>Defines values used in Open XML $TokenOnlyMarkupKind markup.</summary>")
     } elseif ($SdkOutputPath) {
         [void] $builder.AppendLine("/// <summary>Defines values used in Open XML $MarkupKind markup.</summary>")
     } else {

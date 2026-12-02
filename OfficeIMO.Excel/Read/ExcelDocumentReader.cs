@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel {
 
         private static ExcelDocumentReader OpenPackage(OpenXmlPackagePartBufferReader? parts,
             ExcelReaderOptions options, IDisposable? ownedResource = null) {
-            if (parts == null) throw ExcelPackageUtilities.UnreadablePackageContainer();
+            if (parts == null) throw new InvalidDataException("File contains corrupted data.");
             ExcelReaderPackage? package = null;
             try {
                 package = ExcelReaderPackage.Open(parts, options);
@@ -177,9 +177,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal ExcelSheetReader GetSheet(string name, object worksheetPart) {
-            ArgumentNullException.ThrowIfNull(worksheetPart);
-            var part = ExcelPartRef.FromSdk(worksheetPart);
+        internal ExcelSheetReader GetSheet(string name, ExcelPartRef part) {
             return CreateSheetReader(name, part.Name, part);
         }
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -66,6 +67,8 @@ namespace OfficeIMO.Excel.OpenXml {
         private readonly bool _ownsSource;
         private readonly Dictionary<string, ExcelPackagePart> _parts = new(OfficeAsciiIgnoreCaseComparer.Instance);
         private readonly Dictionary<string, int> _sequenceNumbers = new(StringComparer.OrdinalIgnoreCase);
+        // Names of parts deleted from this package. A new part never takes one, so a part name keeps one identity.
+        private readonly HashSet<string> _deletedPartNames = new(OfficeAsciiIgnoreCaseComparer.Instance);
         private readonly Dictionary<string, RelationshipCache> _relationships = new(OfficeAsciiIgnoreCaseComparer.Instance);
         private bool _disposed;
 
@@ -117,6 +120,10 @@ namespace OfficeIMO.Excel.OpenXml {
             }
         }
 
+        /// <summary>
+        /// Processes every XML part up front. A part that cannot be read stays as written and reports its error when
+        /// it is used, so a markup problem in one part does not prevent opening the workbook.
+        /// </summary>
         private void ParseAllXmlParts() {
             foreach (string name in _package.PartNames.ToList()) {
                 string? contentType = _package.GetContentType(name);
@@ -124,7 +131,11 @@ namespace OfficeIMO.Excel.OpenXml {
                 if (name.Equals(OfficeOpcEditablePackage.ContentTypesPartName, StringComparison.OrdinalIgnoreCase)) continue;
                 if (OfficeOpcPartNames.GetRelationshipSourceDirectory(name) != null) continue;
                 if (_package.TryGetBinaryLength(name, out long length) && length == 0) continue;
-                _ = _package.GetXml(name);
+                try {
+                    _ = _package.GetXml(name);
+                } catch (Exception ex) when (ex is InvalidDataException or XmlException) {
+                    // The part is parsed again, and fails again, when the workbook reads it.
+                }
             }
         }
 
@@ -177,7 +188,15 @@ namespace OfficeIMO.Excel.OpenXml {
             if (!Exists(part)) return null;
             if (_package.GetParsedXml(part.Name) is { } parsed) return parsed;
             if (_package.TryGetBinaryLength(part.Name, out long length) && length == 0) return null;
-            return _package.GetXml(part.Name);
+            return HasXmlContent(part) ? _package.GetXml(part.Name) : null;
+        }
+
+        // Binary parts (VBA projects, XLSB records, images, printer settings) have no root element.
+        private bool HasXmlContent(ExcelPackagePart part) {
+            string? contentType = ContentTypeOf(part);
+            return contentType == null
+                || contentType.EndsWith("xml", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(contentType, "application/vnd.openxmlformats-officedocument.vmlDrawing", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>The part's XML tree when it has been parsed or attached, without parsing it.</summary>
@@ -191,6 +210,12 @@ namespace OfficeIMO.Excel.OpenXml {
 
         internal Stream OpenRead(ExcelPackagePart part) => _package.OpenPartRead(part.Name);
 
+        /// <summary>Whether the part still holds what the opened package stored, neither replaced nor given new bytes.</summary>
+        internal bool IsStored(ExcelPackagePart part) => Exists(part) && _package.IsStoredPart(part.Name);
+
+        /// <summary>The part's bytes as the opened package stored them; null when that package did not store it.</summary>
+        internal Stream? OpenStoredRead(ExcelPackagePart part) => Exists(part) ? _package.OpenStoredPartRead(part.Name) : null;
+
         internal byte[] ReadBytes(ExcelPackagePart part) => _package.ReadPartBytes(part.Name);
 
         // ---- Adding and naming parts ----------------------------------------------------------------------------
@@ -198,7 +223,7 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>
         /// A new part name for a part of <paramref name="type"/> related from <paramref name="sourcePart"/> (null for the
         /// package): the type's folder resolved against the source's folder, and the first free sequence number of the
-        /// content type, counted for the life of the package.
+        /// content type, counted for the life of the package. Names of deleted parts stay retired.
         /// </summary>
         internal string NewPartName(string? sourcePart, ExcelPackagePartType type, string contentType, string? extension = null) {
             string folder = SourceFolder(sourcePart);
@@ -213,7 +238,7 @@ namespace OfficeIMO.Excel.OpenXml {
                 _sequenceNumbers[contentType] = used;
                 string number = used == 1 && !type.NumberFirst ? string.Empty : used.ToString(CultureInfo.InvariantCulture);
                 string name = resolvedFolder + type.Name + number + ext;
-                if (!_package.PartExists(name)) return name;
+                if (!_package.PartExists(name) && !_deletedPartNames.Contains(name)) return name;
             }
         }
 
@@ -330,7 +355,8 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>The parts a source relates to, with their relationship ids, in relationship order.</summary>
         internal IEnumerable<(string Id, ExcelPackagePart Part)> RelatedParts(string? sourcePart, ExcelPartKind sourceKind) {
             foreach (ExcelRelationship relationship in Relationships(sourcePart)) {
-                if (relationship.IsExternal || IsReferenceRelationship(relationship) || relationship.TargetPart == null) continue;
+                if (relationship.IsExternal || IsReferenceRelationship(relationship) || IsDataPartReference(relationship)
+                    || relationship.TargetPart == null) continue;
                 ExcelPackagePart? part = Part(relationship.TargetPart);
                 if (part == null) continue;
                 if (part.RelationshipType == null) {
@@ -344,6 +370,15 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>Hyperlink relationships are references even when internal; they never make a part a child.</summary>
         internal static bool IsReferenceRelationship(ExcelRelationship relationship) =>
             string.Equals(relationship.NormalizedType, ExcelPackagePartTypes.HyperlinkRelationshipType, StringComparison.Ordinal);
+
+        /// <summary>Audio, video and media relationships reference data parts, which are not parts the source owns.</summary>
+        internal static bool IsDataPartReference(ExcelRelationship relationship) =>
+            !relationship.IsExternal && relationship.NormalizedType switch {
+                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/audio" => true,
+                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/video" => true,
+                "http://schemas.microsoft.com/office/2007/relationships/media" => true,
+                _ => false
+            };
 
         /// <summary>Adds a relationship and returns its id: <paramref name="id"/>, or a new random one as Office writes them.</summary>
         internal string AddRelationship(string? sourcePart, string type, string target, bool external, string? id = null) {
@@ -420,6 +455,7 @@ namespace OfficeIMO.Excel.OpenXml {
             List<ExcelRelationship> children = Relationships(partName).ToList();
             string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(partName);
             if (_parts.TryGetValue(_package.GetPartName(partName) ?? partName, out ExcelPackagePart? handle)) handle.Deleted = true;
+            _deletedPartNames.Add(_package.GetPartName(partName) ?? partName);
             _package.DeletePart(partName);
             if (_package.PartExists(relationshipsPart)) _package.DeletePart(relationshipsPart);
             foreach (ExcelRelationship child in children) {

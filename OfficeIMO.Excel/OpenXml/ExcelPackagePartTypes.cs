@@ -132,6 +132,8 @@ namespace OfficeIMO.Excel.OpenXml {
         /// </summary>
         internal static ExcelPartKind KindOf(string? relationshipType, ExcelPartKind parentKind, string? contentType) {
             if (relationshipType != null) {
+                // A part the workbook does not know relates only parts it does not know either, whatever their type.
+                if (parentKind == ExcelPartKind.Extended) return ExcelPartKind.Extended;
                 string normalized = Core.Internal.OpenXml.OfficeXmlNamespaces.NormalizeRelationshipType(relationshipType);
                 if (string.Equals(normalized, Officedocument + "drawing", StringComparison.Ordinal)) {
                     // A chart's drawing relationship leads to its user shapes; everything else draws on a sheet.

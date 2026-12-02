@@ -5,7 +5,7 @@ public partial class ExcelSheet {
 
     /// <summary>Completes the required style tables for a converter that is about to apply styles.</summary>
     internal IDisposable BeginStyleBatch() {
-        var batch = new StyleBatch(_excelDocument, saveOnDispose: true);
+        var batch = new StyleBatch(_excelDocument);
         try {
             _excelDocument.EditCellStyles(styles => {
                 styles.EnsureStylePrimitives();
@@ -32,27 +32,12 @@ public partial class ExcelSheet {
         });
     }
 
-    internal static bool OwnsStyleBatch(ExcelDocument document) {
-        for (StyleBatch? batch = CurrentStyleBatch.Value; batch != null; batch = batch.Parent) {
-            if (ReferenceEquals(batch.Document, document) && batch.IsActiveOnCurrentThread) return true;
-        }
-        return false;
-    }
-
-    private static void RequestWrapStyleBatchSave(ExcelDocument document) {
-        if (CurrentStyleBatch.Value is { } batch && ReferenceEquals(batch.Document, document) && batch.IsActiveOnCurrentThread) {
-            batch.SaveOnDispose = true;
-        }
-    }
-
     private sealed class StyleBatch : IDisposable {
         private readonly int _threadId = Environment.CurrentManagedThreadId;
-        internal bool SaveOnDispose { get; set; }
         private bool _disposed;
 
-        internal StyleBatch(ExcelDocument document, bool saveOnDispose = false) {
+        internal StyleBatch(ExcelDocument document) {
             Document = document;
-            SaveOnDispose = saveOnDispose;
             Parent = CurrentStyleBatch.Value;
             CurrentStyleBatch.Value = this;
         }
@@ -67,12 +52,6 @@ public partial class ExcelSheet {
                 throw new InvalidOperationException("Style batches must be disposed in their creation order on the owning thread.");
             _disposed = true;
             CurrentStyleBatch.Value = Parent;
-            if (!Document.IsOpenXmlDocumentExposed) return;
-            if (Parent is { } parent && ReferenceEquals(parent.Document, Document)) {
-                parent.SaveOnDispose |= SaveOnDispose;
-            } else if (!OwnsStyleBatch(Document)) {
-                Document.CommitPendingStylesheet(SaveOnDispose);
-            }
         }
     }
 }

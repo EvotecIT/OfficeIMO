@@ -487,6 +487,13 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     /// <summary>Whether a part is still the one stored in the package that was opened, neither replaced nor given new content.</summary>
     internal bool IsStoredPart(string partName) => Find(partName) is { FromSource: true, Content: null };
 
+    /// <summary>
+    /// The part's bytes as stored in the package that was opened, whatever tree or content it holds now; null when the
+    /// opened package did not store it.
+    /// </summary>
+    internal Stream? OpenStoredPartRead(string partName) =>
+        Find(partName) is { } part && _zip != null && _zip.TryGetLength(part.Member, out _) ? _zip.OpenMember(part.Member) : null;
+
     /// <summary>A part's content type: its override, or the default for its extension; null when neither is declared.</summary>
     internal string? GetContentType(string partName) {
         partName = Identity(partName);

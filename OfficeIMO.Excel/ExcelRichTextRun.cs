@@ -117,9 +117,6 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
-        internal static ExcelRichTextRun FromOpenXml(string text, object? properties, string? resolvedFontColor = null) =>
-            FromMarkup(text, OfficeXmlNode.FromSdk(properties), resolvedFontColor);
-
         internal static ExcelRichTextRun FromMarkup(string text, OfficeXmlNode properties, string? resolvedFontColor = null) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode Property(string name) => properties.Child(spreadsheet, name);

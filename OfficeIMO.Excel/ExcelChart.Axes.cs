@@ -709,7 +709,7 @@ namespace OfficeIMO.Excel {
             }
 
             OfficeXmlNode existing = AxisShapePropertiesQuirk.AuthoredShapeProperties(axis);
-            OfficeXmlNode props = existing.Exists ? existing : AxisShapePropertiesQuirk.NewAuthoredShapeProperties();
+            OfficeXmlNode props = existing.Exists ? existing : AxisShapePropertiesQuirk.NewAuthoredShapeProperties(axis);
             if (noLine) {
                 ApplyNoLine(props);
             } else if (lineColor != null || lineWidth != null) {

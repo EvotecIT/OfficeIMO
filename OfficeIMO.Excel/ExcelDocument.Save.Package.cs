@@ -47,7 +47,7 @@ namespace OfficeIMO.Excel {
                 ReportSaveTiming(stageWatch, "Save.PrepareWorkbook.EnsureWorksheetElementOrder");
                 // The fast writers serialize the loaded worksheet, so saving it here would write it twice.
                 // A sheet stays prepared-pending, and a later package route commits it.
-                if (fastWritersReadWorksheets && !_openXmlDocumentExposed) {
+                if (fastWritersReadWorksheets) {
                     sheet.CommitPendingParts();
                 } else {
                     sheet.Commit();
@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel {
             if (_requiresSavePreflight || options?.SafePreflight == true) {
                 if (!skipDirectFastSaveSheetPreparation || options?.SafePreflight == true) {
                     MaterializePendingDirectCellValueSheetIfNeeded();
-                    PreflightWorkbook(sheets, saveWorksheets: !fastWritersReadWorksheets || _openXmlDocumentExposed);
+                    PreflightWorkbook(sheets, saveWorksheets: !fastWritersReadWorksheets);
                     _requiresSavePreflight = false;
                 } else {
                     ReportSaveTiming(stageWatch, "Save.PrepareWorkbook.SkipAutomaticPreflight");

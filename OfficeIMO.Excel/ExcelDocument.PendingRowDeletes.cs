@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
         /// Row deletions accepted on a plain worksheet and not yet applied to its DOM.
         /// </summary>
         /// <remarks>
-        /// Every route to the package goes through <see cref="_spreadSheetDocument"/>, the workbook part field or the
+        /// Every route to the package goes through <see cref="Package"/>, the workbook part field or the
         /// part fields of <see cref="ExcelSheet"/>, which are properties so that no caller can skip the flush. Sheets
         /// holding objects that keep their own references into the package are never deferred.
         /// </remarks>

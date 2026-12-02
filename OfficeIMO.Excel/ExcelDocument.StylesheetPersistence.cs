@@ -8,37 +8,25 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private sealed class WorkbookStylesState {
-            // Keyed by the workbook part's and the package's identities.
+            // Keyed by the workbook part's identity.
             internal static readonly ConditionalWeakTable<object, WorkbookStylesState> ByWorkbook = new();
-            internal static readonly ConditionalWeakTable<object, object> ExposedPackages = new();
             internal ExcelPartRef Part;
             internal ExcelStylesheet? Styles;
             internal bool Loaded;
             internal bool Pending;
-            internal bool BorrowedRootPendingSave;
-            internal byte[]? BorrowedBytes;
         }
 
         private static WorkbookStylesState StylesState(ExcelPartRef workbook) =>
             WorkbookStylesState.ByWorkbook.GetValue(workbook.Identity!, static _ => new WorkbookStylesState());
 
-        private static bool IsPackageExposed(ExcelPartRef part) =>
-            part.PackageIdentity is { } package && WorkbookStylesState.ExposedPackages.TryGetValue(package, out _);
-
         private static void LoadWorkbookStyles(ExcelPartRef workbook, WorkbookStylesState state, CancellationToken cancellationToken = default) {
             ExcelPartRef part = workbook.WorkbookStyles;
-            bool samePart = state.Loaded && state.Part == part;
-            bool exposed = IsPackageExposed(workbook);
-            if (samePart && (!exposed || state.Pending && !state.BorrowedRootPendingSave)) return;
+            if (state.Loaded && state.Part == part) return;
             byte[] bytes = ReadStylesheetBytes(part, cancellationToken);
-            if (state.Loaded && state.Part == part && state.BorrowedBytes != null
-                && bytes.AsSpan().SequenceEqual(state.BorrowedBytes)) return;
             state.Part = part;
-            state.BorrowedRootPendingSave &= samePart;
-            state.BorrowedBytes = exposed ? bytes : null;
             state.Styles = bytes.Length == 0 ? null : ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(workbook));
             state.Loaded = true;
-            state.Pending = state.BorrowedRootPendingSave;
+            state.Pending = false;
         }
 
         private static ExcelStylesheet? ReadAttachedStyles(ExcelPartRef workbook, CancellationToken cancellationToken = default) {
@@ -51,12 +39,12 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Edits the append-only cell style tables once per workbook without reopening the styles part.</summary>
         internal T EditCellStyles<T>(Func<ExcelStylesheet, T> edit) =>
-            Locking.ExecuteWrite(EnsureLock(), () => EditCellStyles(ExcelPartRef.Workbook(this), edit, ExcelSheet.OwnsStyleBatch(this)));
+            Locking.ExecuteWrite(EnsureLock(), () => EditCellStyles(ExcelPartRef.Workbook(this), edit));
 
         internal uint DeclarePivotNumberFormat(string code) =>
-            EditCellStyles(ExcelPartRef.Workbook(this), styles => styles.DeclareCustomNumberFormat(code, 164U), deferExposed: false);
+            EditCellStyles(ExcelPartRef.Workbook(this), styles => styles.DeclareCustomNumberFormat(code, 164U));
 
-        private static T EditCellStyles<T>(ExcelPartRef workbook, Func<ExcelStylesheet, T> edit, bool deferExposed) {
+        private static T EditCellStyles<T>(ExcelPartRef workbook, Func<ExcelStylesheet, T> edit) {
             WorkbookStylesState state = StylesState(workbook);
             lock (state) {
                 LoadWorkbookStyles(workbook, state);
@@ -64,27 +52,20 @@ namespace OfficeIMO.Excel {
                 stylesheet.EnsureStableCellStyleIndexes();
                 int version = stylesheet.Version;
                 T result = edit(stylesheet);
-                TrackStyleEdits(workbook, state, stylesheet, version, deferExposed);
+                TrackStyleEdits(state, stylesheet, version);
                 return result;
             }
         }
 
-        private static void TrackStyleEdits(ExcelPartRef workbook, WorkbookStylesState state, ExcelStylesheet styles,
-            int version, bool deferExposed) {
+        private static void TrackStyleEdits(WorkbookStylesState state, ExcelStylesheet styles, int version) {
             if (styles.Version == version || !styles.Changed) return;
             state.Styles = styles;
             state.Pending = true;
-            state.BorrowedRootPendingSave = false;
-            PublishBorrowedStyles(workbook, state, deferExposed);
         }
 
         internal uint? EditConditionalDifferentialFormat(uint? id, Action<OfficeXmlNode> edit) =>
             Locking.ExecuteWrite(EnsureLock(), () => {
                 ExcelPartRef workbook = ExcelPartRef.Workbook(this);
-                // Exposed packages can have in-place edits to their SDK stylesheet.
-                if (IsPackageExposed(workbook)) {
-                    return EditWorkbookStyles(stylesheet => stylesheet.EditDifferentialFormat(id, edit));
-                }
                 WorkbookStylesState state = StylesState(workbook);
                 lock (state) {
                     LoadWorkbookStyles(workbook, state);
@@ -94,7 +75,7 @@ namespace OfficeIMO.Excel {
 
                     int version = styles.Version;
                     uint? result = styles.EditDifferentialFormat(id, edit);
-                    TrackStyleEdits(workbook, state, styles, version, deferExposed: false);
+                    TrackStyleEdits(state, styles, version);
                     return result;
                 }
             });
@@ -125,44 +106,17 @@ namespace OfficeIMO.Excel {
                     if (styles.Changed || seedDefaults) {
                         state.Styles = styles;
                         state.Pending = true;
-                        state.BorrowedRootPendingSave = false;
-                        PublishBorrowedStyles(workbook, state, ExcelSheet.OwnsStyleBatch(this) && !loadForSave);
                     }
                     if (loadForSave) CommitOwnedWorkbookStyles(workbook, state);
                     return result;
                 }
             });
 
-        private static void PublishBorrowedStyles(ExcelPartRef workbook, WorkbookStylesState state, bool deferSave) {
-            if (!IsPackageExposed(workbook)) return;
-            if (!deferSave) {
-                CommitOwnedWorkbookStyles(workbook, state);
-                return;
-            }
-
-            // Keep borrowed elements current during a batch. The stream is written when the batch ends;
-            // any in-place SDK edits the caller makes between style calls are read from this same root.
-            ExcelPartRef part = workbook.WorkbookStyles;
-            if (part.IsNone) part = workbook.AddWorkbookStylesPart();
-            state.BorrowedBytes = EncodeStylesheetRoot(ReconcileBorrowedStylesheet(part, state.Styles!.Write()));
-            state.Part = part;
-            state.BorrowedRootPendingSave = true;
-        }
-
         private static void CommitOwnedWorkbookStyles(ExcelPartRef workbook, WorkbookStylesState state, bool forceSave = false) {
             if ((!state.Pending && !forceSave) || state.Styles == null) return;
-            ExcelPartRef part = workbook.WorkbookStyles;
-            bool exposed = IsPackageExposed(workbook);
-            if (state.BorrowedRootPendingSave || !state.Pending && exposed) {
-                // The live root already has the owned edits, and may also contain edits made by the caller.
-                part.SaveRoot();
-            } else {
-                WriteStylesheetPart(workbook, part, state.Styles.Write(), retainLoadedRoot: exposed);
-            }
+            WriteStylesheetPart(workbook, workbook.WorkbookStyles, state.Styles.Write());
             state.Part = workbook.WorkbookStyles;
             state.Pending = false;
-            state.BorrowedRootPendingSave = false;
-            state.BorrowedBytes = null;
         }
 
         internal static void CommitOwnedWorkbookStyles(ExcelPartRef workbook, bool forceSave = false) {
@@ -178,7 +132,6 @@ namespace OfficeIMO.Excel {
                 if (state.Styles != null) return false;
                 state.Styles = ExcelStylesheet.Parse(Encoding.UTF8.GetBytes(CreatedStylesXml(theme)));
                 state.Pending = true;
-                if (IsPackageExposed(workbook)) CommitOwnedWorkbookStyles(workbook, state);
                 return true;
             }
         }
@@ -219,7 +172,7 @@ namespace OfficeIMO.Excel {
                     }
                 } else if (bytes != null) {
                     if (current.IsNone) current = workbook.AddWorkbookStylesPart(relationshipId);
-                    WriteStylesheetPart(workbook, current, bytes, retainLoadedRoot: IsPackageExposed(workbook));
+                    WriteStylesheetPart(workbook, current, bytes);
                 }
             };
 
@@ -235,47 +188,13 @@ namespace OfficeIMO.Excel {
                 state.Styles = styles;
                 state.Loaded = true;
                 state.Pending = true;
-                state.BorrowedBytes = null;
-                if (IsPackageExposed(workbook)) CommitOwnedWorkbookStyles(workbook, state);
             }
         });
 
-        private static void WriteStylesheetPart(ExcelPartRef workbook, ExcelPartRef part, byte[] bytes,
-            bool retainLoadedRoot = false) {
+        private static void WriteStylesheetPart(ExcelPartRef workbook, ExcelPartRef part, byte[] bytes) {
             if (part.IsNone) part = workbook.AddWorkbookStylesPart();
-            if (retainLoadedRoot) {
-                ReconcileBorrowedStylesheet(part, bytes);
-                part.SaveRoot();
-                return;
-            }
-
             part.Feed(bytes);
         }
-
-        private static byte[] EncodeStylesheetRoot(OfficeXmlNode stylesheet) {
-            byte[] declaration = Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
-            byte[] markup = stylesheet.OuterXml();
-            var encoded = new byte[declaration.Length + markup.Length];
-            Buffer.BlockCopy(declaration, 0, encoded, 0, declaration.Length);
-            Buffer.BlockCopy(markup, 0, encoded, declaration.Length, markup.Length);
-            return encoded;
-        }
-
-        private static string ReadStylesheetRoot(byte[] bytes) {
-            // Load the complete root, with its namespace context, before replacing the borrowed root's contents.
-            var reader = new OfficeXmlPullReader(bytes, bytes.Length, processMarkupCompatibility: false);
-            while (reader.Read()) {
-                if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != 1) continue;
-                int start = reader.MarkupStart;
-                if (reader.IsEmptyElement) return Encoding.UTF8.GetString(bytes, start, reader.MarkupEnd - start);
-                while (reader.Read()) {
-                    if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == 1)
-                        return Encoding.UTF8.GetString(bytes, start, reader.MarkupEnd - start);
-                }
-            }
-            throw new InvalidDataException("The Excel stylesheet has no root element.");
-        }
-
 
         internal static OfficeXmlNode ReadWorkbookStyles(ExcelPartRef workbook, CancellationToken cancellationToken = default) =>
             workbook.Kind == ExcelPartKind.Workbook ? ReadAttachedStyles(workbook, cancellationToken)?.Root ?? default : default;
@@ -283,11 +202,6 @@ namespace OfficeIMO.Excel {
         private static byte[] ReadStylesheetBytes(ExcelPartRef part, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             if (part.IsNone) return Array.Empty<byte>();
-            // A package exposed to callers can have edits pending in the root they hold.
-            if (IsPackageExposed(part) && part.IsRootLoaded) {
-                OfficeXmlNode loaded = part.Root;
-                if (loaded.Is(OfficeXmlNamespaces.SpreadsheetML, "styleSheet")) return EncodeStylesheetRoot(loaded);
-            }
             long maxCharacters = part.MaxCharactersInPart;
             if (maxCharacters != 0) {
                 // Empty styles parts are treated as missing. Validate nonempty parts before retaining them.
@@ -309,7 +223,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Writes the stylesheet when style edits deferred its save. Call it before a save, clone, snapshot or copy
-        /// reads part streams and before the package is handed out; library reads use the loaded stylesheet.
+        /// reads part streams; library reads use the loaded stylesheet.
         /// </summary>
         internal void CommitPendingStylesheet(bool forceSave = false) {
             ExcelPartRef workbook = BoundWorkbookPartForStyles;
