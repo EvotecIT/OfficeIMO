@@ -121,6 +121,21 @@ public class PdfRewritePreservationTests {
         Assert.NotEqual(PdfReadDocument.GetXmpProperties(Packet(before))![rights], PdfReadDocument.GetXmpProperties(Packet(after))![rights]);
     }
 
+    [Fact]
+    public void DeeplyNestedXmpPropertyIsCanonicalizedWithoutRecursion() {
+        // Deep enough to overflow a recursive walk, and still inside the XMP size limit.
+        const int depth = 20_000;
+        string packet = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
+            "<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:rights>" +
+            string.Concat(Enumerable.Repeat("<a>", depth)) + "x" + string.Concat(Enumerable.Repeat("</a>", depth)) +
+            "</dc:rights></rdf:Description></rdf:RDF></x:xmpmeta>";
+        Assert.True(packet.Length < PdfReadDocument.MaxXmpMetadataBytes);
+
+        string rights = PdfReadDocument.GetXmpProperties(packet)!["{http://purl.org/dc/elements/1.1/}rights"];
+
+        Assert.EndsWith("T1:x" + new string('e', depth + 1), rights, StringComparison.Ordinal);
+    }
+
     private static byte[] BuildXmpPdf(string title, string rights, params string[] creators) {
         string xmp = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
             "<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">" +

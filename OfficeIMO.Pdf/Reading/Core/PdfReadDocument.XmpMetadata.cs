@@ -160,20 +160,35 @@ internal sealed partial class PdfReadDocument {
         return properties.ToDictionary(static pair => pair.Key, static pair => pair.Value.ToString(), StringComparer.Ordinal);
     }
 
-    private static void AppendCanonicalXmpElement(StringBuilder builder, XElement element) {
-        AppendCanonicalXmpToken(builder.Append('E'), element.Name.ToString());
-        foreach (XAttribute attribute in element.Attributes().Where(static attribute => !attribute.IsNamespaceDeclaration)
-            .OrderBy(static attribute => attribute.Name.ToString(), StringComparer.Ordinal)) {
-            AppendCanonicalXmpToken(builder.Append('A'), attribute.Name.ToString());
-            AppendCanonicalXmpToken(builder, attribute.Value);
-        }
-        bool hasElements = element.HasElements;
-        foreach (XNode node in element.Nodes()) {
-            if (node is XElement child) AppendCanonicalXmpElement(builder, child);
+    // Walks with an explicit stack: nesting is bounded only by the packet size limit, so recursion could overflow.
+    private static void AppendCanonicalXmpElement(StringBuilder builder, XElement root) {
+        var pending = new Stack<(XNode Node, bool Close)>();
+        pending.Push((root, false));
+        while (pending.Count > 0) {
+            (XNode node, bool close) = pending.Pop();
+            if (close) {
+                builder.Append('e');
+                continue;
+            }
+            if (node is XText text) {
+                AppendCanonicalXmpToken(builder.Append('T'), text.Value);
+                continue;
+            }
+            var element = (XElement)node;
+            AppendCanonicalXmpToken(builder.Append('E'), element.Name.ToString());
+            foreach (XAttribute attribute in element.Attributes().Where(static attribute => !attribute.IsNamespaceDeclaration)
+                .OrderBy(static attribute => attribute.Name.ToString(), StringComparer.Ordinal)) {
+                AppendCanonicalXmpToken(builder.Append('A'), attribute.Name.ToString());
+                AppendCanonicalXmpToken(builder, attribute.Value);
+            }
+            pending.Push((element, true));
+            bool hasElements = element.HasElements;
             // Whitespace between child elements is layout; any other text is the value, kept exactly.
-            else if (node is XText text && !(hasElements && string.IsNullOrWhiteSpace(text.Value))) AppendCanonicalXmpToken(builder.Append('T'), text.Value);
+            foreach (XNode child in element.Nodes().Where(child => child is XElement ||
+                child is XText text && !(hasElements && string.IsNullOrWhiteSpace(text.Value))).Reverse()) {
+                pending.Push((child, false));
+            }
         }
-        builder.Append('e');
     }
 
     private static void AppendCanonicalXmpToken(StringBuilder builder, string value) =>
