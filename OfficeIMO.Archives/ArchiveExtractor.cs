@@ -1,6 +1,7 @@
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.Cabinet;
 
 namespace OfficeIMO.Archives;
@@ -9,7 +10,7 @@ namespace OfficeIMO.Archives;
 public static partial class ArchiveExtractor {
     private const int StagingCopyBufferSize = 81920;
     /// <summary>Verifies and extracts selected files from ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar,
-    /// ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip, LZ4 or bzip2 stream.
+    /// ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip, LZ4, bzip2 or LZMA-alone stream.
     /// TAR and cpio links and device records are never created. Selecting one fails the extraction.
     /// A gzip file is extracted under its stored name, or the package name without ".gz".
     /// The destination must be absent or empty. A completed staging directory is published by a same-volume move.</summary>
@@ -30,7 +31,7 @@ public static partial class ArchiveExtractor {
 
     /// <summary>Extracts a bounded snapshot from the stream's current position through EOF, leaving it open.
     /// The operation admits input as it is copied, before the format is known. Supply a source name to name a
-    /// standalone compressed file that carries no member name.</summary>
+    /// standalone compressed file that carries no member name. A .lzma source name explicitly selects LZMA-alone.</summary>
     public static ArchiveExtractionResult Extract(Stream source, string destinationDirectory,
         ArchiveExtractionOptions? options = null, string? sourceName = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
@@ -44,13 +45,14 @@ public static partial class ArchiveExtractor {
 
     private static ArchiveExtractionResult Extract(Stream source, (string Destination, string Parent) output,
         ArchiveLimits limits, string? sourceName, CancellationToken cancellationToken, bool inputAdmitted = false,
-        ArchiveFormat? formatHint = null) {
+        ArchiveFormat? formatHint = null, IReadOnlyList<long>? zipVolumeStarts = null) {
         ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
         var work = new ArchiveBlockBudget(limits);
-        ArchiveFormat format = formatHint ?? Detect(source, cancellationToken, work, limits.SevenZipPrefix);
+        ArchiveFormat format = formatHint ?? (StreamCodecs.HasLzmaAloneName(sourceName)
+            ? ArchiveFormat.LzmaAlone : Detect(source, cancellationToken, work, limits.SevenZipPrefix, limits.ZipPrefix));
         StreamCodec codec = StreamCodecs.Of(format);
         if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)
-            && (codec == StreamCodec.None || !limits.AllowedFormats.Contains(StreamCodecs.TarFormat(codec))))
+            && (codec is StreamCodec.None or StreamCodec.LzmaAlone || !limits.AllowedFormats.Contains(StreamCodecs.TarFormat(codec))))
             throw NotAllowed(format);
         if (!inputAdmitted) limits.Operation.AdmitInput(source.Length);
 
@@ -69,7 +71,7 @@ public static partial class ArchiveExtractor {
                 case ArchiveFormat.Rar5: total = StageRar5(Rar5Archive.Open(source, limits, cancellationToken), staging, limits, files, cancellationToken); break;
                 case ArchiveFormat.RarLegacy: total = StageRarLegacy(RarLegacyArchive.Open(new[] { source }, limits, cancellationToken),
                     staging, limits, files, cancellationToken); break;
-                case ArchiveFormat.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken, zipVolumeStarts); break;
                 case ArchiveFormat.Ar:
                 case ArchiveFormat.Cpio: ExtractPackage(source, format, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.Tar: ExtractTar(source, staging, limits, files, ref total, cancellationToken); break;
@@ -78,13 +80,17 @@ public static partial class ArchiveExtractor {
                 case ArchiveFormat.TarXz:
                 case ArchiveFormat.TarLzip:
                 case ArchiveFormat.TarLz4:
-                case ArchiveFormat.TarBZip2: ExtractTar(content!, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.TarBZip2:
+                case ArchiveFormat.TarUnixCompress: ExtractTar(content!, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.GZip:
                 case ArchiveFormat.Zstandard:
                 case ArchiveFormat.Xz:
                 case ArchiveFormat.Lzip:
                 case ArchiveFormat.Lz4:
-                case ArchiveFormat.BZip2: ExtractCompressedFile(codec, content!, sourceName, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.BZip2:
+                case ArchiveFormat.LzmaAlone:
+                case ArchiveFormat.UnixCompress: ExtractCompressedFile(codec, content!, sourceName, staging, limits, files, ref total, cancellationToken); break;
+
                 default: throw new NotSupportedException("Unsupported archive format.");
             }
             return total;
@@ -102,7 +108,7 @@ public static partial class ArchiveExtractor {
     private static ArchiveExtractionResult Publish((string Destination, string Parent) output, ArchiveLimits limits, ArchiveFormat format,
         CancellationToken cancellationToken, Func<string, List<ExtractedArchiveFile>, long> extract) {
         (string destination, string parent) = output;
-        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)) throw NotAllowed(format);
+        RequireAllowedFormat(limits, format);
         Directory.CreateDirectory(parent);
         string staging = Path.Combine(parent, ".officeimo-archive-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
@@ -123,6 +129,10 @@ public static partial class ArchiveExtractor {
             if (staging.Length != 0 && Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
         }
     }
+    private static void RequireAllowedFormat(ArchiveLimits limits, ArchiveFormat format) {
+        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)) throw NotAllowed(format);
+    }
+
     private static NotSupportedException NotAllowed(ArchiveFormat format) =>
         new("The detected archive format is not allowed by this extraction operation: " + format);
 
@@ -136,7 +146,8 @@ public static partial class ArchiveExtractor {
     internal static ArchiveFormat Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work = null) =>
         Detect(source, token, work, sevenZipPrefix: 0);
 
-    internal static ArchiveFormat Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work, int sevenZipPrefix) {
+    internal static ArchiveFormat Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work, int sevenZipPrefix,
+        int zipPrefix = 0) {
         long originalPosition = source.Position;
         try {
             source.Position = 0;
@@ -161,6 +172,7 @@ public static partial class ArchiveExtractor {
                 if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
             }
             if (sevenZipPrefix > 0 && SevenZipEnvelope.TryFind(source, sevenZipPrefix, token, out _)) return ArchiveFormat.SevenZip;
+            if (zipPrefix > 0 && OfficeArchiveSafety.HasTerminalZipEndRecord(source, token)) return ArchiveFormat.Zip;
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormat.Rar5;
             if (cpio) return ArchiveFormat.Cpio;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormat.Tar;

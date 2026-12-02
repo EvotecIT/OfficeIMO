@@ -1,0 +1,1060 @@
+{
+  "python": "3.12.3",
+  "7zz": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06",
+  "positive": [
+    {
+      "archive": "hand-solid-copy.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "Copy",
+          "properties": "",
+          "packed": 6174,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": 4184460258,
+          "folder_crc": 4184460258,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ]
+        }
+      ]
+    },
+    {
+      "archive": "hand-solid-lzma1-no-eopm.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA",
+          "properties": "5d00100000",
+          "packed": 3164,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": 612719683,
+          "folder_crc": 4184460258,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 4096,
+          "lc": 3,
+          "lp": 0,
+          "pb": 2,
+          "EOPM": false,
+          "liblzma": "5.4.5 ret=0 input=3164/3164 output=6174",
+          "python_unknown_size": "output=6175, eof=False"
+        }
+      ]
+    },
+    {
+      "archive": "hand-solid-lzma1-eopm.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA",
+          "properties": "5d00100000",
+          "packed": 3170,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": 2475372218,
+          "folder_crc": 4184460258,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 4096,
+          "lc": 3,
+          "lp": 0,
+          "pb": 2,
+          "EOPM": true,
+          "liblzma": "5.4.5 ret=0 input=3170/3170 output=6174",
+          "python_unknown_size": "output=6174, eof=True"
+        }
+      ]
+    },
+    {
+      "archive": "hand-lzma1-dictionary-0.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA",
+          "properties": "5d00000000",
+          "packed": 3164,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": 612719683,
+          "folder_crc": 4184460258,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 0,
+          "lc": 3,
+          "lp": 0,
+          "pb": 2,
+          "EOPM": false,
+          "liblzma": "5.4.5 ret=0 input=3164/3164 output=6174",
+          "python_unknown_size": "output=6175, eof=False"
+        }
+      ]
+    },
+    {
+      "archive": "hand-lzma1-dictionary-4095.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA",
+          "properties": "5dff0f0000",
+          "packed": 3164,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": 612719683,
+          "folder_crc": 4184460258,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 4095,
+          "lc": 3,
+          "lp": 0,
+          "pb": 2,
+          "EOPM": false,
+          "liblzma": "5.4.5 ret=0 input=3164/3164 output=6174",
+          "python_unknown_size": "output=6175, eof=False"
+        }
+      ]
+    },
+    {
+      "archive": "hand-lzma1-dictionary-6000.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA",
+          "properties": "5d70170000",
+          "packed": 3164,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": 612719683,
+          "folder_crc": 4184460258,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 6000,
+          "lc": 3,
+          "lp": 0,
+          "pb": 2,
+          "EOPM": false,
+          "liblzma": "5.4.5 ret=0 input=3164/3164 output=6174",
+          "python_unknown_size": "output=6175, eof=False"
+        }
+      ]
+    },
+    {
+      "archive": "hand-lzma1-dictionary-65536.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA",
+          "properties": "5d00000100",
+          "packed": 3164,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": 612719683,
+          "folder_crc": 4184460258,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 65536,
+          "lc": 3,
+          "lp": 0,
+          "pb": 2,
+          "EOPM": false,
+          "liblzma": "5.4.5 ret=0 input=3164/3164 output=6174",
+          "python_unknown_size": "output=6175, eof=False"
+        }
+      ]
+    },
+    {
+      "archive": "hand-lzma1-model-2-1-1.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA",
+          "properties": "3800180000",
+          "packed": 3161,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": 2817363582,
+          "folder_crc": 4184460258,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 6144,
+          "lc": 2,
+          "lp": 1,
+          "pb": 1,
+          "EOPM": false,
+          "liblzma": "5.4.5 ret=0 input=3161/3161 output=6174",
+          "python_unknown_size": "output=6174, eof=False"
+        }
+      ]
+    },
+    {
+      "archive": "hand-solid-lzma2.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA2",
+          "properties": "00",
+          "packed": 3171,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": 1656103659,
+          "folder_crc": 4184460258,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 4096,
+          "terminator": 0
+        }
+      ]
+    },
+    {
+      "archive": "hand-lzma2-dictionary-6144.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA2",
+          "properties": "01",
+          "packed": 3171,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": 1656103659,
+          "folder_crc": 4184460258,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 6144,
+          "terminator": 0
+        }
+      ]
+    },
+    {
+      "archive": "hand-lzma1-single.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA",
+          "properties": "5d00100000",
+          "packed": 3115,
+          "unpacked": 3072,
+          "substreams": [
+            3072
+          ],
+          "packed_crc": 943316804,
+          "folder_crc": 4168718012,
+          "member_crcs": [
+            4168718012
+          ],
+          "dictionary": 4096,
+          "lc": 3,
+          "lp": 0,
+          "pb": 2,
+          "EOPM": false,
+          "liblzma": "5.4.5 ret=0 input=3115/3115 output=3072",
+          "python_unknown_size": "output=3072, eof=False"
+        }
+      ]
+    },
+    {
+      "archive": "hand-lzma1-single-inherited-crc.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA",
+          "properties": "5d00100000",
+          "packed": 3115,
+          "unpacked": 3072,
+          "substreams": [
+            3072
+          ],
+          "packed_crc": 943316804,
+          "folder_crc": 4168718012,
+          "member_crcs": [
+            4168718012
+          ],
+          "dictionary": 4096,
+          "lc": 3,
+          "lp": 0,
+          "pb": 2,
+          "EOPM": false,
+          "liblzma": "5.4.5 ret=0 input=3115/3115 output=3072",
+          "python_unknown_size": "output=3072, eof=False"
+        }
+      ]
+    },
+    {
+      "archive": "hand-all-empty.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ]
+      ],
+      "folders": []
+    },
+    {
+      "archive": "hand-solid-lzma1-only-member-crcs.7z",
+      "files_info_fields": "0e,0f,11",
+      "file_table": [
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA",
+          "properties": "5d00100000",
+          "packed": 3164,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": null,
+          "folder_crc": null,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 4096,
+          "lc": 3,
+          "lp": 0,
+          "pb": 2,
+          "EOPM": false,
+          "liblzma": "5.4.5 ret=0 input=3164/3164 output=6174",
+          "python_unknown_size": "output=6175, eof=False"
+        }
+      ]
+    },
+    {
+      "archive": "native-solid-copy.7z",
+      "files_info_fields": "0e,0f,19,11,19,15",
+      "file_table": [
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "Copy",
+          "properties": "",
+          "packed": 3072,
+          "unpacked": 3072,
+          "substreams": [
+            3072
+          ],
+          "packed_crc": null,
+          "folder_crc": null,
+          "member_crcs": [
+            4168718012
+          ]
+        },
+        {
+          "method": "Copy",
+          "properties": "",
+          "packed": 3083,
+          "unpacked": 3083,
+          "substreams": [
+            3083
+          ],
+          "packed_crc": null,
+          "folder_crc": null,
+          "member_crcs": [
+            1419486591
+          ]
+        },
+        {
+          "method": "Copy",
+          "properties": "",
+          "packed": 19,
+          "unpacked": 19,
+          "substreams": [
+            19
+          ],
+          "packed_crc": null,
+          "folder_crc": null,
+          "member_crcs": [
+            3165985813
+          ]
+        }
+      ],
+      "native_inputs": [
+        "z-final.bin",
+        "d-empty.bin",
+        "tree",
+        "b-empty.bin",
+        "a-first.bin"
+      ]
+    },
+    {
+      "archive": "native-solid-lzma1.7z",
+      "files_info_fields": "0e,0f,11,19,15",
+      "file_table": [
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA",
+          "properties": "5d00100000",
+          "packed": 3164,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": null,
+          "folder_crc": null,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 4096,
+          "lc": 3,
+          "lp": 0,
+          "pb": 2,
+          "EOPM": false,
+          "liblzma": "5.4.5 ret=0 input=3164/3164 output=6174",
+          "python_unknown_size": "output=6174, eof=False"
+        }
+      ],
+      "native_inputs": [
+        "z-final.bin",
+        "d-empty.bin",
+        "tree",
+        "b-empty.bin",
+        "a-first.bin"
+      ]
+    },
+    {
+      "archive": "native-solid-lzma2.7z",
+      "files_info_fields": "0e,0f,19,11,19,15",
+      "file_table": [
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ],
+        [
+          "a-first.bin",
+          "file"
+        ],
+        [
+          "tree/c-next.bin",
+          "file"
+        ],
+        [
+          "z-final.bin",
+          "file"
+        ]
+      ],
+      "folders": [
+        {
+          "method": "LZMA2",
+          "properties": "00",
+          "packed": 3171,
+          "unpacked": 6174,
+          "substreams": [
+            3072,
+            3083,
+            19
+          ],
+          "packed_crc": null,
+          "folder_crc": null,
+          "member_crcs": [
+            4168718012,
+            1419486591,
+            3165985813
+          ],
+          "dictionary": 4096,
+          "terminator": 0
+        }
+      ],
+      "native_inputs": [
+        "z-final.bin",
+        "d-empty.bin",
+        "tree",
+        "b-empty.bin",
+        "a-first.bin"
+      ]
+    },
+    {
+      "archive": "native-all-empty.7z",
+      "files_info_fields": "0e,0f,19,11,19,15",
+      "file_table": [
+        [
+          "tree",
+          "directory"
+        ],
+        [
+          "b-empty.bin",
+          "empty"
+        ],
+        [
+          "d-empty.bin",
+          "empty"
+        ]
+      ],
+      "folders": [],
+      "native_inputs": [
+        "d-empty.bin",
+        "tree",
+        "b-empty.bin"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "archive": "negative-lzma1-no-eopm-one-tail-zero.7z",
+      "independent_error": "LZMA1 exact decode: 5.4.5 ret=0 input=3164/3165 output=6174",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: Data Error : #0"
+      ]
+    },
+    {
+      "archive": "negative-lzma1-no-eopm-truncated-last-byte.7z",
+      "independent_error": "LZMA1 exact decode: 5.4.5 ret=9 input=0/3163 output=0",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: Data Error : z-final.bin"
+      ]
+    },
+    {
+      "archive": "negative-lzma1-no-eopm-second-raw-stream.7z",
+      "independent_error": "LZMA1 exact decode: 5.4.5 ret=0 input=3164/6328 output=6174",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: Data Error : #0"
+      ]
+    },
+    {
+      "archive": "negative-lzma1-eopm-one-tail-zero.7z",
+      "independent_error": "LZMA1 exact decode: 5.4.5 ret=0 input=3170/3171 output=6174",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: Data Error : #0"
+      ]
+    },
+    {
+      "archive": "negative-lzma1-eopm-truncated-last-byte.7z",
+      "independent_error": "LZMA1 exact decode: 5.4.5 ret=9 input=0/3169 output=0",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: Data Error : #0"
+      ]
+    },
+    {
+      "archive": "negative-lzma1-eopm-second-raw-stream.7z",
+      "independent_error": "LZMA1 exact decode: 5.4.5 ret=0 input=3170/6340 output=6174",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: Data Error : #0"
+      ]
+    },
+    {
+      "archive": "negative-lzma2-one-tail-zero.7z",
+      "independent_error": "LZMA2 exact decode: eof=True, unused=1",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: Data Error : #0"
+      ]
+    },
+    {
+      "archive": "negative-lzma2-truncated-last-byte.7z",
+      "independent_error": "LZMA2 exact decode: eof=False, unused=0",
+      "seven_exit": 0,
+      "seven_diagnostics": []
+    },
+    {
+      "archive": "negative-lzma2-second-raw-stream.7z",
+      "independent_error": "LZMA2 exact decode: eof=True, unused=3171",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: Data Error : #0"
+      ]
+    },
+    {
+      "archive": "negative-lzma2-dictionary-reserved.7z",
+      "independent_error": "reserved LZMA2 dictionary property",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: Unsupported Method : a-first.bin",
+        "ERROR: Unsupported Method : b-empty.bin",
+        "ERROR: Unsupported Method : tree",
+        "ERROR: Unsupported Method : tree/c-next.bin",
+        "ERROR: Unsupported Method : d-empty.bin",
+        "ERROR: Unsupported Method : z-final.bin"
+      ]
+    },
+    {
+      "archive": "negative-lzma1-output-short.7z",
+      "independent_error": "LZMA1 exact decode: 5.4.5 ret=9 input=0/3164 output=0",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: Data Error : #0"
+      ]
+    },
+    {
+      "archive": "negative-lzma1-output-long.7z",
+      "independent_error": "LZMA1 exact decode: 5.4.5 ret=9 input=0/3164 output=0",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: Data Error : z-final.bin"
+      ]
+    },
+    {
+      "archive": "negative-lzma1-packed-crc.7z",
+      "independent_error": "packed CRC mismatch",
+      "seven_exit": 0,
+      "seven_diagnostics": []
+    },
+    {
+      "archive": "negative-lzma1-folder-crc.7z",
+      "independent_error": "folder CRC mismatch",
+      "seven_exit": 0,
+      "seven_diagnostics": []
+    },
+    {
+      "archive": "negative-lzma1-substream-crc.7z",
+      "independent_error": "substream CRC mismatch",
+      "seven_exit": 2,
+      "seven_diagnostics": [
+        "ERROR: CRC Failed : tree/c-next.bin"
+      ]
+    }
+  ],
+  "lzma1_joined_packed": 3164,
+  "lzma1_independent_packed_sum": 6264
+}

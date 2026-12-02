@@ -1,0 +1,738 @@
+{
+  "clear-compressed": {
+    "archiveCrypto": null,
+    "headers": [
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 1,
+        "offset": 8,
+        "packed": 0,
+        "payloadStart": 16
+      },
+      {
+        "headerBytes": 39,
+        "headerPadding": "",
+        "kind": 2,
+        "offset": 16,
+        "packed": 139,
+        "payloadStart": 55
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 5,
+        "offset": 194,
+        "packed": 0,
+        "payloadStart": 202
+      }
+    ],
+    "members": [
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": null,
+        "expectedSha256": "c9a94c7499723b5f6972f3922bf88f015bb4eb1df98a30a39c0c2d7325c528d5",
+        "logicalPacked": 139,
+        "method": 3,
+        "name": "compressed.bin",
+        "storedPacked": 139,
+        "unpacked": 28422,
+        "version": 0
+      }
+    ]
+  },
+  "clear-store": {
+    "archiveCrypto": null,
+    "headers": [
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 1,
+        "offset": 8,
+        "packed": 0,
+        "payloadStart": 16
+      },
+      {
+        "headerBytes": 33,
+        "headerPadding": "",
+        "kind": 2,
+        "offset": 16,
+        "packed": 37,
+        "payloadStart": 49
+      },
+      {
+        "headerBytes": 34,
+        "headerPadding": "",
+        "kind": 2,
+        "offset": 86,
+        "packed": 32,
+        "payloadStart": 120
+      },
+      {
+        "headerBytes": 32,
+        "headerPadding": "",
+        "kind": 2,
+        "offset": 152,
+        "packed": 0,
+        "payloadStart": 184
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 5,
+        "offset": 184,
+        "packed": 0,
+        "payloadStart": 192
+      }
+    ],
+    "members": [
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": null,
+        "expectedSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+        "logicalPacked": 37,
+        "method": 0,
+        "name": "stored.bin",
+        "storedPacked": 37,
+        "unpacked": 37,
+        "version": 0
+      },
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": null,
+        "expectedSha256": "02fed2de4ae7fb8429cf38ee1ca13423f1eec8d184cca7a7797bf30d33a1ca62",
+        "logicalPacked": 32,
+        "method": 0,
+        "name": "aligned.bin",
+        "storedPacked": 32,
+        "unpacked": 32,
+        "version": 0
+      },
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": null,
+        "expectedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "logicalPacked": 0,
+        "method": 0,
+        "name": "empty.bin",
+        "storedPacked": 0,
+        "unpacked": 0,
+        "version": 0
+      }
+    ]
+  },
+  "data-blake-store": {
+    "archiveCrypto": null,
+    "headers": [
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 1,
+        "offset": 8,
+        "packed": 0,
+        "payloadStart": 16
+      },
+      {
+        "headerBytes": 114,
+        "headerPadding": "",
+        "kind": 2,
+        "offset": 16,
+        "packed": 48,
+        "payloadStart": 130
+      },
+      {
+        "headerBytes": 118,
+        "headerPadding": "",
+        "kind": 2,
+        "offset": 178,
+        "packed": 528,
+        "payloadStart": 296
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 5,
+        "offset": 824,
+        "packed": 0,
+        "payloadStart": 832
+      }
+    ],
+    "members": [
+      {
+        "blakePresent": true,
+        "crcPresent": false,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 3,
+          "paddingBytes": 11,
+          "paddingZeros": true,
+          "tweakExtraRounds": 16
+        },
+        "expectedSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+        "logicalPacked": 37,
+        "method": 0,
+        "name": "stored.bin",
+        "storedPacked": 48,
+        "unpacked": 37,
+        "version": 0
+      },
+      {
+        "blakePresent": true,
+        "crcPresent": false,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 3,
+          "paddingBytes": 15,
+          "paddingZeros": false,
+          "tweakExtraRounds": 16
+        },
+        "expectedSha256": "632e8b73ecd1df7e5369bac7d29183bb3c6f22451a8cd47c2f9ceb831cfd8ca9",
+        "logicalPacked": 513,
+        "method": 0,
+        "name": "block-edge.bin",
+        "storedPacked": 528,
+        "unpacked": 513,
+        "version": 0
+      }
+    ]
+  },
+  "data-crc-compressed": {
+    "archiveCrypto": null,
+    "headers": [
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 1,
+        "offset": 8,
+        "packed": 0,
+        "payloadStart": 16
+      },
+      {
+        "headerBytes": 89,
+        "headerPadding": "",
+        "kind": 2,
+        "offset": 16,
+        "packed": 144,
+        "payloadStart": 105
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 5,
+        "offset": 249,
+        "packed": 0,
+        "payloadStart": 257
+      }
+    ],
+    "members": [
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 3,
+          "paddingBytes": 5,
+          "paddingZeros": true,
+          "tweakExtraRounds": 16
+        },
+        "expectedSha256": "c9a94c7499723b5f6972f3922bf88f015bb4eb1df98a30a39c0c2d7325c528d5",
+        "logicalPacked": 139,
+        "method": 3,
+        "name": "compressed.bin",
+        "storedPacked": 144,
+        "unpacked": 28422,
+        "version": 0
+      }
+    ]
+  },
+  "data-crc-store": {
+    "archiveCrypto": null,
+    "headers": [
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 1,
+        "offset": 8,
+        "packed": 0,
+        "payloadStart": 16
+      },
+      {
+        "headerBytes": 83,
+        "headerPadding": "",
+        "kind": 2,
+        "offset": 16,
+        "packed": 48,
+        "payloadStart": 99
+      },
+      {
+        "headerBytes": 84,
+        "headerPadding": "",
+        "kind": 2,
+        "offset": 147,
+        "packed": 32,
+        "payloadStart": 231
+      },
+      {
+        "headerBytes": 82,
+        "headerPadding": "",
+        "kind": 2,
+        "offset": 263,
+        "packed": 0,
+        "payloadStart": 345
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 5,
+        "offset": 345,
+        "packed": 0,
+        "payloadStart": 353
+      }
+    ],
+    "members": [
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 3,
+          "paddingBytes": 11,
+          "paddingZeros": true,
+          "tweakExtraRounds": 16
+        },
+        "expectedSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+        "logicalPacked": 37,
+        "method": 0,
+        "name": "stored.bin",
+        "storedPacked": 48,
+        "unpacked": 37,
+        "version": 0
+      },
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 3,
+          "paddingBytes": 0,
+          "paddingZeros": true,
+          "tweakExtraRounds": 16
+        },
+        "expectedSha256": "02fed2de4ae7fb8429cf38ee1ca13423f1eec8d184cca7a7797bf30d33a1ca62",
+        "logicalPacked": 32,
+        "method": 0,
+        "name": "aligned.bin",
+        "storedPacked": 32,
+        "unpacked": 32,
+        "version": 0
+      },
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 3,
+          "paddingBytes": 0,
+          "paddingZeros": true,
+          "tweakExtraRounds": 16
+        },
+        "expectedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "logicalPacked": 0,
+        "method": 0,
+        "name": "empty.bin",
+        "storedPacked": 0,
+        "unpacked": 0,
+        "version": 0
+      }
+    ]
+  },
+  "data-utf8-password": {
+    "archiveCrypto": null,
+    "headers": [
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 1,
+        "offset": 8,
+        "packed": 0,
+        "payloadStart": 16
+      },
+      {
+        "headerBytes": 83,
+        "headerPadding": "",
+        "kind": 2,
+        "offset": 16,
+        "packed": 48,
+        "payloadStart": 99
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "",
+        "kind": 5,
+        "offset": 147,
+        "packed": 0,
+        "payloadStart": 155
+      }
+    ],
+    "members": [
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 3,
+          "paddingBytes": 11,
+          "paddingZeros": true,
+          "tweakExtraRounds": 16
+        },
+        "expectedSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+        "logicalPacked": 37,
+        "method": 0,
+        "name": "stored.bin",
+        "storedPacked": 48,
+        "unpacked": 37,
+        "version": 0
+      }
+    ]
+  },
+  "headers-blake-compressed": {
+    "archiveCrypto": {
+      "checkExtraRounds": 32,
+      "exponent": 15,
+      "flags": 1
+    },
+    "headers": [
+      {
+        "headerBytes": 38,
+        "headerPadding": "",
+        "kind": 4,
+        "offset": 8,
+        "packed": 0,
+        "payloadStart": 46
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "0000000000000000",
+        "kind": 1,
+        "offset": 46,
+        "packed": 0,
+        "payloadStart": 78
+      },
+      {
+        "headerBytes": 120,
+        "headerPadding": "0000000000000000",
+        "kind": 2,
+        "offset": 78,
+        "packed": 144,
+        "payloadStart": 222
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "0000000000000000",
+        "kind": 5,
+        "offset": 366,
+        "packed": 0,
+        "payloadStart": 398
+      }
+    ],
+    "members": [
+      {
+        "blakePresent": true,
+        "crcPresent": false,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 1,
+          "paddingBytes": 5,
+          "paddingZeros": true,
+          "tweakExtraRounds": null
+        },
+        "expectedSha256": "c9a94c7499723b5f6972f3922bf88f015bb4eb1df98a30a39c0c2d7325c528d5",
+        "logicalPacked": 139,
+        "method": 3,
+        "name": "compressed.bin",
+        "storedPacked": 144,
+        "unpacked": 28422,
+        "version": 0
+      }
+    ]
+  },
+  "headers-blake-store": {
+    "archiveCrypto": {
+      "checkExtraRounds": 32,
+      "exponent": 15,
+      "flags": 1
+    },
+    "headers": [
+      {
+        "headerBytes": 38,
+        "headerPadding": "",
+        "kind": 4,
+        "offset": 8,
+        "packed": 0,
+        "payloadStart": 46
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "0000000000000000",
+        "kind": 1,
+        "offset": 46,
+        "packed": 0,
+        "payloadStart": 78
+      },
+      {
+        "headerBytes": 114,
+        "headerPadding": "0000000000000000000000000000",
+        "kind": 2,
+        "offset": 78,
+        "packed": 48,
+        "payloadStart": 222
+      },
+      {
+        "headerBytes": 118,
+        "headerPadding": "00000000000000000000",
+        "kind": 2,
+        "offset": 270,
+        "packed": 528,
+        "payloadStart": 414
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "0000000000000000",
+        "kind": 5,
+        "offset": 942,
+        "packed": 0,
+        "payloadStart": 974
+      }
+    ],
+    "members": [
+      {
+        "blakePresent": true,
+        "crcPresent": false,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 1,
+          "paddingBytes": 11,
+          "paddingZeros": true,
+          "tweakExtraRounds": null
+        },
+        "expectedSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+        "logicalPacked": 37,
+        "method": 0,
+        "name": "stored.bin",
+        "storedPacked": 48,
+        "unpacked": 37,
+        "version": 0
+      },
+      {
+        "blakePresent": true,
+        "crcPresent": false,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 1,
+          "paddingBytes": 15,
+          "paddingZeros": false,
+          "tweakExtraRounds": null
+        },
+        "expectedSha256": "632e8b73ecd1df7e5369bac7d29183bb3c6f22451a8cd47c2f9ceb831cfd8ca9",
+        "logicalPacked": 513,
+        "method": 0,
+        "name": "block-edge.bin",
+        "storedPacked": 528,
+        "unpacked": 513,
+        "version": 0
+      }
+    ]
+  },
+  "headers-crc-store": {
+    "archiveCrypto": {
+      "checkExtraRounds": 32,
+      "exponent": 15,
+      "flags": 1
+    },
+    "headers": [
+      {
+        "headerBytes": 38,
+        "headerPadding": "",
+        "kind": 4,
+        "offset": 8,
+        "packed": 0,
+        "payloadStart": 46
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "0000000000000000",
+        "kind": 1,
+        "offset": 46,
+        "packed": 0,
+        "payloadStart": 78
+      },
+      {
+        "headerBytes": 83,
+        "headerPadding": "00000000000000000000000000",
+        "kind": 2,
+        "offset": 78,
+        "packed": 48,
+        "payloadStart": 190
+      },
+      {
+        "headerBytes": 84,
+        "headerPadding": "000000000000000000000000",
+        "kind": 2,
+        "offset": 238,
+        "packed": 32,
+        "payloadStart": 350
+      },
+      {
+        "headerBytes": 82,
+        "headerPadding": "0000000000000000000000000000",
+        "kind": 2,
+        "offset": 382,
+        "packed": 0,
+        "payloadStart": 494
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "0000000000000000",
+        "kind": 5,
+        "offset": 494,
+        "packed": 0,
+        "payloadStart": 526
+      }
+    ],
+    "members": [
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 1,
+          "paddingBytes": 11,
+          "paddingZeros": true,
+          "tweakExtraRounds": null
+        },
+        "expectedSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+        "logicalPacked": 37,
+        "method": 0,
+        "name": "stored.bin",
+        "storedPacked": 48,
+        "unpacked": 37,
+        "version": 0
+      },
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 1,
+          "paddingBytes": 0,
+          "paddingZeros": true,
+          "tweakExtraRounds": null
+        },
+        "expectedSha256": "02fed2de4ae7fb8429cf38ee1ca13423f1eec8d184cca7a7797bf30d33a1ca62",
+        "logicalPacked": 32,
+        "method": 0,
+        "name": "aligned.bin",
+        "storedPacked": 32,
+        "unpacked": 32,
+        "version": 0
+      },
+      {
+        "blakePresent": false,
+        "crcPresent": true,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 1,
+          "paddingBytes": 0,
+          "paddingZeros": true,
+          "tweakExtraRounds": null
+        },
+        "expectedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "logicalPacked": 0,
+        "method": 0,
+        "name": "empty.bin",
+        "storedPacked": 0,
+        "unpacked": 0,
+        "version": 0
+      }
+    ]
+  },
+  "headers-utf8-password": {
+    "archiveCrypto": {
+      "checkExtraRounds": 32,
+      "exponent": 15,
+      "flags": 1
+    },
+    "headers": [
+      {
+        "headerBytes": 38,
+        "headerPadding": "",
+        "kind": 4,
+        "offset": 8,
+        "packed": 0,
+        "payloadStart": 46
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "0000000000000000",
+        "kind": 1,
+        "offset": 46,
+        "packed": 0,
+        "payloadStart": 78
+      },
+      {
+        "headerBytes": 114,
+        "headerPadding": "0000000000000000000000000000",
+        "kind": 2,
+        "offset": 78,
+        "packed": 48,
+        "payloadStart": 222
+      },
+      {
+        "headerBytes": 8,
+        "headerPadding": "0000000000000000",
+        "kind": 5,
+        "offset": 270,
+        "packed": 0,
+        "payloadStart": 302
+      }
+    ],
+    "members": [
+      {
+        "blakePresent": true,
+        "crcPresent": false,
+        "crypto": {
+          "checkExtraRounds": 32,
+          "exponent": 15,
+          "flags": 1,
+          "paddingBytes": 11,
+          "paddingZeros": true,
+          "tweakExtraRounds": null
+        },
+        "expectedSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+        "logicalPacked": 37,
+        "method": 0,
+        "name": "stored.bin",
+        "storedPacked": 48,
+        "unpacked": 37,
+        "version": 0
+      }
+    ]
+  }
+}

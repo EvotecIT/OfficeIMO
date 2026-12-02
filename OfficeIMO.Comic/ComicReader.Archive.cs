@@ -6,13 +6,13 @@ namespace OfficeIMO.Comic;
 public static partial class ComicReader {
     internal static (string Format, ArchiveEntryData[] Pages, ArchiveEntryData? ComicInfo) ReadArchive(Stream source,
         string sourceName, long maximumInputBytes, List<OfficeDiagnostic> diagnostics, CancellationToken token,
-        bool reportHiddenMembers = false) {
+        bool reportHiddenMembers = false, string? sourcePassword = null) {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         if (maximumInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumInputBytes));
 
         var omitted = new List<string>();
-        ArchiveReadOptions options = ArchiveOptions(maximumInputBytes);
+        ArchiveReadOptions options = ArchiveOptions(maximumInputBytes, sourcePassword);
         options.IncludeFile = path => SelectArchiveMember(path, omitted, reportHiddenMembers);
         (ArchiveFormat container, IReadOnlyList<ArchiveEntryData> entries) = IsCbt(sourceName)
             ? (ArchiveFormat.Tar, ArchiveReader.ReadTar(source, options, rejectLinks: true, token))
@@ -33,9 +33,10 @@ public static partial class ComicReader {
         return (format, pages, entries.FirstOrDefault(entry => IsComicInfo(entry.RelativePath)));
     }
 
-    private static ArchiveReadOptions ArchiveOptions(long maximumInputBytes) => new() {
+    private static ArchiveReadOptions ArchiveOptions(long maximumInputBytes, string? sourcePassword = null) => new() {
         MaxInputBytes = Math.Min(MaximumInputBytes, maximumInputBytes), MaxEntryCount = 2_000,
-        MaxEntryBytes = 16L * 1024 * 1024, MaxExpandedBytes = 120L * 1024 * 1024, MaxPathDepth = 16
+        MaxEntryBytes = 16L * 1024 * 1024, MaxExpandedBytes = 120L * 1024 * 1024, MaxPathDepth = 16,
+        ZipPassword = sourcePassword, SevenZipPassword = sourcePassword, Rar5Password = sourcePassword
     };
 
     internal static bool IsCbt(string? name) => name?.EndsWith(".cbt", StringComparison.OrdinalIgnoreCase) == true;

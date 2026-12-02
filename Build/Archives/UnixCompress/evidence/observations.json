@@ -1,0 +1,3897 @@
+{
+  "schemaVersion": 1,
+  "toolVersions": {
+    "ncompress": "Compress version: (N)compress 5.0",
+    "gzip": "gzip 1.12",
+    "seven_zip": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06",
+    "libarchive": "libarchive 3.7.2",
+    "gnu_tar": "tar (GNU tar) 1.35",
+    "windows_bsdtar": "bsdtar 3.8.9 - libarchive 3.8.9 zlib/1.2.13.1-motley liblzma/5.8.3 bz2lib/1.0.8 libzstd/1.5.7 cng/2.0 libb2/bundled"
+  },
+  "binarySha256": {
+    "ncompress": "20b908229ab9c83f9c188103e056dc0ec4af6ed854470401fa8d9e7d87e27648",
+    "gzip": "afea077ce127d4fa9ad410d3066ba2b54dea19c0b44f04adf56c72d5f7b7a9bb",
+    "seven_zip": "f94066e93f9a807547a3bff1021b3ec79d5ea4f57dfead018e9698182ad283b5",
+    "libarchive": "2d8605282b26359a0994017373bff09fc7c9a6ed9ab7e1a4fd980b8ffcf1cd40",
+    "gnu_tar": "3ee2c3c0b4dd9aacebfd2f0fbae44bad36348203acff78a44888dd58c05f811c",
+    "windows_bsdtar": "a3ac62fd4cdf619a7c53f71ca3fe5fb42f72020975670ff29afe3603f6416a8e"
+  },
+  "cases": {
+    "native-empty.Z": {
+      "source": "ncompress -cf -b 16",
+      "encoded": {
+        "bytes": 3,
+        "sha256": "7aa6f58a0a8f57b9e6a70d89961f4668b7d69eb177a8da8344d4e5ed12d7858e"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "wireTrace": {
+        "codes_by_width": {},
+        "events": [],
+        "tail_bits": 0
+      }
+    },
+    "native-byte.Z": {
+      "source": "ncompress -cf -b 16",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "b9bff86741f21908b14bdd4e021da10cb345a9f75303f40b03247fad816d2b89"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 1
+        },
+        "events": [],
+        "tail_bits": 7
+      }
+    },
+    "native-width9-before-fill.Z": {
+      "source": "ncompress -cf -b 9",
+      "encoded": {
+        "bytes": 24,
+        "sha256": "52f4447498163ac1c9ad7e2061f8a6e5653237bc142561bded79459c4a17631f"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 60,
+          "sha256": "ca22c3641057a560534c040f51c6f6818c399ae9e47d35b4a9792750c2287f67",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 60,
+          "sha256": "ca22c3641057a560534c040f51c6f6818c399ae9e47d35b4a9792750c2287f67",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 60,
+          "sha256": "ca22c3641057a560534c040f51c6f6818c399ae9e47d35b4a9792750c2287f67",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 60,
+          "sha256": "ca22c3641057a560534c040f51c6f6818c399ae9e47d35b4a9792750c2287f67",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 60,
+        "sha256": "ca22c3641057a560534c040f51c6f6818c399ae9e47d35b4a9792750c2287f67"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 18
+        },
+        "events": [],
+        "tail_bits": 6
+      }
+    },
+    "native-width9-at-fill.Z": {
+      "source": "ncompress -cf -b 9",
+      "encoded": {
+        "bytes": 291,
+        "sha256": "254d577961898ada1f92c9afdd11f41483be3fe812a3bd6d43283f86e08787ac"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 256,
+          "sha256": "ae8d8d718868107c79c4e4058b6162526a93fb43029d967fea33abc28ab24c63",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 256,
+          "sha256": "ae8d8d718868107c79c4e4058b6162526a93fb43029d967fea33abc28ab24c63",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 256,
+          "sha256": "ae8d8d718868107c79c4e4058b6162526a93fb43029d967fea33abc28ab24c63",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 256,
+          "sha256": "ae8d8d718868107c79c4e4058b6162526a93fb43029d967fea33abc28ab24c63",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 256,
+        "sha256": "ae8d8d718868107c79c4e4058b6162526a93fb43029d967fea33abc28ab24c63"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 256
+        },
+        "events": [],
+        "tail_bits": 0
+      }
+    },
+    "native-width9-ambiguous.Z": {
+      "source": "ncompress -cf -b 9",
+      "encoded": {
+        "bytes": 294,
+        "sha256": "bb134a7490bf640712b4041eac225ab0c18f7beeef49ff2c3763e2fb94821e72"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 258,
+          "sha256": "de84ef4b769df270ebb0f68eb7658e2ca0bc830fb760153ddedaa9c72a466888",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 258,
+          "sha256": "de84ef4b769df270ebb0f68eb7658e2ca0bc830fb760153ddedaa9c72a466888",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 258,
+          "sha256": "de84ef4b769df270ebb0f68eb7658e2ca0bc830fb760153ddedaa9c72a466888",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 258,
+          "sha256": "de84ef4b769df270ebb0f68eb7658e2ca0bc830fb760153ddedaa9c72a466888",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 258,
+        "sha256": "60ccfe16536a444b60d0dec4b91a99ee1d6b2fbb02b3be1685f2f7cd5860e376"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 258
+        },
+        "events": [],
+        "tail_bits": 6
+      },
+      "knownWrongOutput": {
+        "bytes": 258,
+        "sha256": "de84ef4b769df270ebb0f68eb7658e2ca0bc830fb760153ddedaa9c72a466888"
+      }
+    },
+    "native-width9-over-fill.Z": {
+      "source": "ncompress -cf -b 9",
+      "encoded": {
+        "bytes": 18363,
+        "sha256": "2052dcb175f03f2f3724bd7c2d66b4a791195434c2f71663f1e71f84f3ce12b1"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 256,
+          "sha256": "ae8d8d718868107c79c4e4058b6162526a93fb43029d967fea33abc28ab24c63",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 256,
+          "sha256": "ae8d8d718868107c79c4e4058b6162526a93fb43029d967fea33abc28ab24c63",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 16384,
+        "sha256": "85cc98a7d8469266b84db050e24d7815a4f2b52b47e3afc39b4d98c73b74e122"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 16320
+        },
+        "events": [],
+        "tail_bits": 0
+      }
+    },
+    "native-width10.Z": {
+      "source": "ncompress -cf -b 10",
+      "encoded": {
+        "bytes": 167024,
+        "sha256": "da52098f09a9b15ebc5c4d00078d7c33fe18aa26b1326eacd597bfaf01bef166"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 135168,
+        "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 256,
+          "10": 133386
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ]
+        ],
+        "tail_bits": 4
+      }
+    },
+    "native-width11.Z": {
+      "source": "ncompress -cf -b 11",
+      "encoded": {
+        "bytes": 180637,
+        "sha256": "171c2e291c6127d7cf728a24521cc9a3554dc4644f7786fbd15ef2da7e9f0854"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 135168,
+        "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 1024,
+          "10": 2048,
+          "11": 128656
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ],
+          [
+            "grow",
+            10,
+            7448,
+            7448,
+            768
+          ],
+          [
+            "clear",
+            11,
+            213489,
+            213544,
+            19499
+          ],
+          [
+            "grow",
+            9,
+            215848,
+            215848,
+            19755
+          ],
+          [
+            "grow",
+            10,
+            220968,
+            220968,
+            20267
+          ],
+          [
+            "clear",
+            11,
+            426811,
+            426888,
+            38980
+          ],
+          [
+            "grow",
+            9,
+            429192,
+            429192,
+            39236
+          ],
+          [
+            "grow",
+            10,
+            434312,
+            434312,
+            39748
+          ],
+          [
+            "clear",
+            11,
+            640298,
+            640320,
+            58474
+          ],
+          [
+            "grow",
+            9,
+            642624,
+            642624,
+            58730
+          ],
+          [
+            "grow",
+            10,
+            647744,
+            647744,
+            59242
+          ]
+        ],
+        "tail_bits": 6
+      }
+    },
+    "native-width12.Z": {
+      "source": "ncompress -cf -b 12",
+      "encoded": {
+        "bytes": 191147,
+        "sha256": "4b9ce69532094471d3d82779445431014e83b68d6c83b57d02157ca03df1cee8"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 135168,
+        "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 1024,
+          "10": 2048,
+          "11": 4096,
+          "12": 121187
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ],
+          [
+            "grow",
+            10,
+            7448,
+            7448,
+            768
+          ],
+          [
+            "grow",
+            11,
+            18712,
+            18712,
+            1792
+          ],
+          [
+            "clear",
+            12,
+            225604,
+            225688,
+            19033
+          ],
+          [
+            "grow",
+            9,
+            227992,
+            227992,
+            19289
+          ],
+          [
+            "grow",
+            10,
+            233112,
+            233112,
+            19801
+          ],
+          [
+            "grow",
+            11,
+            244376,
+            244376,
+            20825
+          ],
+          [
+            "clear",
+            12,
+            450896,
+            450968,
+            38035
+          ],
+          [
+            "grow",
+            9,
+            453272,
+            453272,
+            38291
+          ],
+          [
+            "grow",
+            10,
+            458392,
+            458392,
+            38803
+          ],
+          [
+            "grow",
+            11,
+            469656,
+            469656,
+            39827
+          ],
+          [
+            "clear",
+            12,
+            1358040,
+            1358040,
+            113859
+          ],
+          [
+            "grow",
+            9,
+            1360344,
+            1360344,
+            114115
+          ],
+          [
+            "grow",
+            10,
+            1365464,
+            1365464,
+            114627
+          ],
+          [
+            "grow",
+            11,
+            1376728,
+            1376728,
+            115651
+          ]
+        ],
+        "tail_bits": 0
+      }
+    },
+    "native-width13.Z": {
+      "source": "ncompress -cf -b 13",
+      "encoded": {
+        "bytes": 196390,
+        "sha256": "1ff8221d2cb2e26855fa7ef9924609f0dfdd06c00bd5aa294321914637a4745c"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 135168,
+        "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 1024,
+          "10": 2048,
+          "11": 4096,
+          "12": 8192,
+          "13": 107537
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ],
+          [
+            "grow",
+            10,
+            7448,
+            7448,
+            768
+          ],
+          [
+            "grow",
+            11,
+            18712,
+            18712,
+            1792
+          ],
+          [
+            "grow",
+            12,
+            43288,
+            43288,
+            3840
+          ],
+          [
+            "clear",
+            13,
+            232256,
+            232256,
+            18376
+          ],
+          [
+            "grow",
+            9,
+            234560,
+            234560,
+            18632
+          ],
+          [
+            "grow",
+            10,
+            239680,
+            239680,
+            19144
+          ],
+          [
+            "grow",
+            11,
+            250944,
+            250944,
+            20168
+          ],
+          [
+            "grow",
+            12,
+            275520,
+            275520,
+            22216
+          ],
+          [
+            "clear",
+            13,
+            1280225,
+            1280264,
+            99501
+          ],
+          [
+            "grow",
+            9,
+            1282568,
+            1282568,
+            99757
+          ],
+          [
+            "grow",
+            10,
+            1287688,
+            1287688,
+            100269
+          ],
+          [
+            "grow",
+            11,
+            1298952,
+            1298952,
+            101293
+          ],
+          [
+            "grow",
+            12,
+            1323528,
+            1323528,
+            103341
+          ],
+          [
+            "clear",
+            13,
+            1512899,
+            1512912,
+            117908
+          ],
+          [
+            "grow",
+            9,
+            1515216,
+            1515216,
+            118164
+          ],
+          [
+            "grow",
+            10,
+            1520336,
+            1520336,
+            118676
+          ],
+          [
+            "grow",
+            11,
+            1531600,
+            1531600,
+            119700
+          ],
+          [
+            "grow",
+            12,
+            1556176,
+            1556176,
+            121748
+          ]
+        ],
+        "tail_bits": 7
+      }
+    },
+    "native-width14.Z": {
+      "source": "ncompress -cf -b 14",
+      "encoded": {
+        "bytes": 194438,
+        "sha256": "0e691f0c98f771c9686eeed185f7913ed3c2eca039087324b3fa39afdcd8fca8"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 135168,
+        "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 256,
+          "10": 512,
+          "11": 1024,
+          "12": 2048,
+          "13": 4096,
+          "14": 104212
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ],
+          [
+            "grow",
+            10,
+            7448,
+            7448,
+            768
+          ],
+          [
+            "grow",
+            11,
+            18712,
+            18712,
+            1792
+          ],
+          [
+            "grow",
+            12,
+            43288,
+            43288,
+            3840
+          ],
+          [
+            "grow",
+            13,
+            96536,
+            96536,
+            7936
+          ]
+        ],
+        "tail_bits": 0
+      }
+    },
+    "native-width15.Z": {
+      "source": "ncompress -cf -b 15",
+      "encoded": {
+        "bytes": 186093,
+        "sha256": "611ee8c37b4962a8541723a17791ba9565e6490ec6a2b4ad5117907c12ebb0e2"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 135168,
+        "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 256,
+          "10": 512,
+          "11": 1024,
+          "12": 2048,
+          "13": 4096,
+          "14": 8192,
+          "15": 85168
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ],
+          [
+            "grow",
+            10,
+            7448,
+            7448,
+            768
+          ],
+          [
+            "grow",
+            11,
+            18712,
+            18712,
+            1792
+          ],
+          [
+            "grow",
+            12,
+            43288,
+            43288,
+            3840
+          ],
+          [
+            "grow",
+            13,
+            96536,
+            96536,
+            7936
+          ],
+          [
+            "grow",
+            14,
+            211224,
+            211224,
+            16128
+          ]
+        ],
+        "tail_bits": 0
+      }
+    },
+    "native-width16.Z": {
+      "source": "ncompress -cf -b 16",
+      "encoded": {
+        "bytes": 178903,
+        "sha256": "35871e4579f953b814e359b5a299423c15c2499ff431d5daeda36ae6533b1a77"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 135168,
+          "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 135168,
+        "sha256": "956067feb0215cbad8c7bdb28f4b92fc908044bb08c170e79345e060c9c27f97"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 256,
+          "10": 512,
+          "11": 1024,
+          "12": 2048,
+          "13": 4096,
+          "14": 8192,
+          "15": 16384,
+          "16": 60890
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ],
+          [
+            "grow",
+            10,
+            7448,
+            7448,
+            768
+          ],
+          [
+            "grow",
+            11,
+            18712,
+            18712,
+            1792
+          ],
+          [
+            "grow",
+            12,
+            43288,
+            43288,
+            3840
+          ],
+          [
+            "grow",
+            13,
+            96536,
+            96536,
+            7936
+          ],
+          [
+            "grow",
+            14,
+            211224,
+            211224,
+            16128
+          ],
+          [
+            "grow",
+            15,
+            456984,
+            456984,
+            32512
+          ]
+        ],
+        "tail_bits": 0
+      }
+    },
+    "native-width10-clear.Z": {
+      "source": "ncompress -cf -b 10",
+      "encoded": {
+        "bytes": 133902,
+        "sha256": "e2c85f6392ac3de32f423ebde8bb4efd35dfbc66336f61490a631696633469ad"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 120000,
+          "sha256": "035f082adc25df32ae567da208a4528277be7a2b01bc9c52502bbca8fa6ca13b",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 120000,
+          "sha256": "035f082adc25df32ae567da208a4528277be7a2b01bc9c52502bbca8fa6ca13b",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 120000,
+          "sha256": "035f082adc25df32ae567da208a4528277be7a2b01bc9c52502bbca8fa6ca13b",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 120000,
+          "sha256": "035f082adc25df32ae567da208a4528277be7a2b01bc9c52502bbca8fa6ca13b",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 120000,
+        "sha256": "035f082adc25df32ae567da208a4528277be7a2b01bc9c52502bbca8fa6ca13b"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 1024,
+          "10": 106187
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ],
+          [
+            "clear",
+            10,
+            577278,
+            577288,
+            57751
+          ],
+          [
+            "grow",
+            9,
+            579592,
+            579592,
+            58007
+          ],
+          [
+            "clear",
+            10,
+            774912,
+            774952,
+            77539
+          ],
+          [
+            "grow",
+            9,
+            777256,
+            777256,
+            77795
+          ],
+          [
+            "clear",
+            10,
+            972486,
+            972536,
+            97318
+          ],
+          [
+            "grow",
+            9,
+            974840,
+            974840,
+            97574
+          ]
+        ],
+        "tail_bits": 6
+      }
+    },
+    "native-width12-clear.Z": {
+      "source": "ncompress -cf -b 12",
+      "encoded": {
+        "bytes": 155488,
+        "sha256": "96d728c001f94c2fa11c0a0d16747792190c03775cb2a61aff6475cc907d8a7d"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 120000,
+          "sha256": "035f082adc25df32ae567da208a4528277be7a2b01bc9c52502bbca8fa6ca13b",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 120000,
+          "sha256": "035f082adc25df32ae567da208a4528277be7a2b01bc9c52502bbca8fa6ca13b",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 120000,
+          "sha256": "035f082adc25df32ae567da208a4528277be7a2b01bc9c52502bbca8fa6ca13b",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 120000,
+          "sha256": "035f082adc25df32ae567da208a4528277be7a2b01bc9c52502bbca8fa6ca13b",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 120000,
+        "sha256": "035f082adc25df32ae567da208a4528277be7a2b01bc9c52502bbca8fa6ca13b"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 1024,
+          "10": 2048,
+          "11": 4096,
+          "12": 97421
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ],
+          [
+            "grow",
+            10,
+            7448,
+            7448,
+            768
+          ],
+          [
+            "grow",
+            11,
+            18712,
+            18712,
+            1792
+          ],
+          [
+            "clear",
+            12,
+            680512,
+            680536,
+            56942
+          ],
+          [
+            "grow",
+            9,
+            682840,
+            682840,
+            57198
+          ],
+          [
+            "grow",
+            10,
+            687960,
+            687960,
+            57710
+          ],
+          [
+            "grow",
+            11,
+            699224,
+            699224,
+            58734
+          ],
+          [
+            "clear",
+            12,
+            906296,
+            906296,
+            75990
+          ],
+          [
+            "grow",
+            9,
+            908600,
+            908600,
+            76246
+          ],
+          [
+            "grow",
+            10,
+            913720,
+            913720,
+            76758
+          ],
+          [
+            "grow",
+            11,
+            924984,
+            924984,
+            77782
+          ],
+          [
+            "clear",
+            12,
+            1131720,
+            1131768,
+            95010
+          ],
+          [
+            "grow",
+            9,
+            1134072,
+            1134072,
+            95266
+          ],
+          [
+            "grow",
+            10,
+            1139192,
+            1139192,
+            95778
+          ],
+          [
+            "grow",
+            11,
+            1150456,
+            1150456,
+            96802
+          ]
+        ],
+        "tail_bits": 4
+      }
+    },
+    "native-ustar.tar.Z": {
+      "source": "ncompress -cf -b 12",
+      "encoded": {
+        "bytes": 689,
+        "sha256": "78abaee5e6bc9dba1d22683982c5dec775d4a4d244f8d724294762c32df8fda0"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 3584,
+          "sha256": "adab34f5e33a05543bd6b00984b3dbcb3cad9813b089d7c845e6a45ba978036d",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 3584,
+          "sha256": "adab34f5e33a05543bd6b00984b3dbcb3cad9813b089d7c845e6a45ba978036d",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 3584,
+          "sha256": "adab34f5e33a05543bd6b00984b3dbcb3cad9813b089d7c845e6a45ba978036d",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 3584,
+          "sha256": "adab34f5e33a05543bd6b00984b3dbcb3cad9813b089d7c845e6a45ba978036d",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 3584,
+        "sha256": "adab34f5e33a05543bd6b00984b3dbcb3cad9813b089d7c845e6a45ba978036d"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 256,
+          "10": 318
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ]
+        ],
+        "tail_bits": 4
+      }
+    },
+    "hand-header-width-00.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "26e0be22e88b4d5b6612dbc048beac0cce9e451aa8f8553f0c6ff306bc9f4bba"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-01.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "79f31ca394ce21e15cbf1cbe653f6e709480816989a2aaf321e74e5352aae409"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-02.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "8703a8b54c9871ba53cb5592292ee44407de034a190564405676661a03df0ca8"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-03.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "ad624f04db8a6d897129e223ad2584712e028e0d81b7cece3b61c67fc9a909fc"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-04.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "8e06238d4bd4c3313b8efbf105abdd63b66e0fa28dd6fd16e963ac8a5022187f"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-05.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "5185192e4c24ff9d0cc06db1094f1e9c519fa750c3f4f89c5e0561730bb975e8"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-06.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "9572b358fe6aacd669b192f3bb4512211bf827f97316c80aff4c3853328edbee"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-07.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "d2c66d23c7c5813af60b8d78ec3325c73226e49f76c99fed038c2fea73eae01a"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-08.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "0b19963f8299031164d75da7aa392e01aaa858cdfd49577c347636fe88705a91"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-09.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "af28d144e6c05f350195cf7e5f1366d6dae3621366084716ab8f3a2e52deae08"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-10.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "0ea25a6ae505ee84a90595bace16d459a01988a7f4e94e916c5db2d0af83a03e"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-11.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "d6e810a1f06c0b942eb8bb9f08076cc2845431d346ce25067df2923939b8486b"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-12.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "80e331096a0b0b08be3a5b6cd71b4ca8794e5c5301cbbbc2426c601e295469c8"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-13.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "00da0597f881605d56ddbdf033adac6fd8af2e88f9a28a89b90a6b77f9473379"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-14.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "ccbf30ce5edfae713a92a304fdaa8b2dabf4560c5d113da4b32c3bcacf53644f"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-15.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "17781785fb262800c25e320124687fd18f5596cb7e3c364aa08caac43d96efe8"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-16.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "b9bff86741f21908b14bdd4e021da10cb345a9f75303f40b03247fad816d2b89"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-17.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "485cf6d6e82427bafe59af53361fc1da10a22f8a4aa97f06abec21108c1c0e33"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-18.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "458084b7065d0f0c0795599d65e619af1eb64d8b2a7d0d7fd9dfaac59edbaacb"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-19.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "ab04788bdaff8d48c0424e976eedaeed815925788b14aa39b85c8c837f4288c5"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-20.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "6be7098c34cf5998fd54f0090700dc42b76ff07a33c72e8fd65cfc918cd0064e"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-21.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "19352db2305324f91bbdb15cd73e9008b044a6de2348d81a80e6804a4cf52194"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-22.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "dd44900634f223a0fb9ce949995898c8ccd25e44cd7008df2a301d20045ccc93"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-23.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "055f6c01adfd92a0c3811352993b36224efaa6c616451ee93638d6516c776a4b"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-24.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "6f315b770efe85f17cae1052f13a8113224e3a51b616f536a33bed58712b4794"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-25.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "6cc583638e503ab1925bf4f22156d2c769ac953f9849972ef3b2a7ee5362e5d7"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-26.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "00730a47853eca72bb84eeee520d0537ef2471291275bf2efc10b05ba769e51d"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-27.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "a18597cdf0c0a05e521517cf8f2c93b1970912d547413021ebf7f841cc3ee948"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-28.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "87958907e2610869133d1d0f0ab209257cae69b889d9aa96c745bbd3e5348150"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-29.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "8c5e62250de45d07b619f9c3f91be16bf0dc9e572f9376ec1d1fbaa3e8fa37a8"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-30.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "1f2de8926ae07fdc158c2eb85951d21e8d5f35f35fd8e6062d5b54670126652e"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-header-width-31.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "eac17a5dca43b73673e52f5ec75461ae7e3882118aaa5e95a1840a63b364272d"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 4,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-reserved-20.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "e65da10b010aef5a80fa491495f2c78af65d93508c25f8c421fd2d05a1990816"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 2,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -100,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-reserved-40.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "669ca0759358e722748ed42f203c184007070eedf1b6870104971e6e0c923015"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 2,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -100,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-reserved-60.Z": {
+      "source": "one authored 9-bit literal in a header probe",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "a39db41831dff70601241618ceb6e293e7295a9de3c97108bcc38d68a773886c"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 2,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -100,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-empty-file.Z": {
+      "source": "incomplete or different signature",
+      "encoded": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "libarchive": {
+          "exit": -100,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        }
+      }
+    },
+    "hand-one-byte-header.Z": {
+      "source": "incomplete or different signature",
+      "encoded": {
+        "bytes": 1,
+        "sha256": "ffe679bb831c95b67dc17819c63c5090d221aac6f4c7bf530f594ab43d21fa1e"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "libarchive": {
+          "exit": -100,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        }
+      }
+    },
+    "hand-two-byte-header.Z": {
+      "source": "incomplete or different signature",
+      "encoded": {
+        "bytes": 2,
+        "sha256": "d48da6fdf6e04a9e7a0c6e5ba2384bb187602e61f69be817bb2754681a6bf2e9"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "libarchive": {
+          "exit": -100,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        }
+      }
+    },
+    "hand-wrong-magic.Z": {
+      "source": "incomplete or different signature",
+      "encoded": {
+        "bytes": 3,
+        "sha256": "4bcc8a891992d4a1ec939085eeb0425721a9169b292cf2acec72c312819a0060"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "libarchive": {
+          "exit": -100,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        }
+      }
+    },
+    "hand-block-equal-next.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 6,
+        "sha256": "387f2fb8d8e3f18fb9d9dcd2dc173c2f7bf3d9319c68fc5fde2d78159ef0b864"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 3,
+        "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 2
+        },
+        "events": [],
+        "tail_bits": 6
+      }
+    },
+    "hand-non-block-equal-next.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 6,
+        "sha256": "5a82d02e40409b1f12ef6ad8c5bbc9501e4ffaa70357e9fbd32cd14ff024eabe"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 3,
+        "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 2
+        },
+        "events": [],
+        "tail_bits": 6
+      }
+    },
+    "hand-block-bad-first.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "b1ff03aa7c7b772f26f42cca6caa6f6a2b88a6303eb1aad835af303270b97d4e"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        }
+      }
+    },
+    "hand-block-bad-later.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 6,
+        "sha256": "a2e374372ab4712f05b481e2a1d7396a1b859c5d5d26bf82e07756d1c7f2803c"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": null
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        }
+      }
+    },
+    "hand-chain-growth.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 77,
+        "sha256": "62200bff4f1f03db65df2af3970e768fa18eadce258df485a6459f7595e525c4"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 2145,
+          "sha256": "7fe1320c981424467648d89ae3633bda448c6f8182fc374c0182212974d54169",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 2145,
+          "sha256": "7fe1320c981424467648d89ae3633bda448c6f8182fc374c0182212974d54169",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 2145,
+          "sha256": "7fe1320c981424467648d89ae3633bda448c6f8182fc374c0182212974d54169",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 2145,
+          "sha256": "7fe1320c981424467648d89ae3633bda448c6f8182fc374c0182212974d54169",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 2145,
+        "sha256": "7fe1320c981424467648d89ae3633bda448c6f8182fc374c0182212974d54169"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 65
+        },
+        "events": [],
+        "tail_bits": 7
+      }
+    },
+    "hand-final-padding-ones.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 5,
+        "sha256": "f52e9ed042f5132b07b97e5f0875165c2202987fae3345c4dc15166ef815bedc"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 1,
+        "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+      }
+    },
+    "hand-partial-first-code.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 4,
+        "sha256": "26575a9b4db924845bb97c48061b9e669628b8fc48698ad42ac2d631681cdb1c"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "hand-truncation-indistinguishable.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 6,
+        "sha256": "42c76f6836d84aa0a23ef5fd625b35c413d16da2a99bc34f688a73adacfc34bc"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 2,
+        "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153"
+      }
+    },
+    "hand-block-grow10.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 301,
+        "sha256": "d8e0ad5ecfcc95ee1a37075f8ab11016dcd449f208d73beef64029874f736d7a"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 264,
+          "sha256": "0533705ac61cb1697abe6693780f192a06c2cdb68e98ed775e9c6fcbf56c5c47",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 264,
+          "sha256": "0533705ac61cb1697abe6693780f192a06c2cdb68e98ed775e9c6fcbf56c5c47",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 264,
+          "sha256": "0533705ac61cb1697abe6693780f192a06c2cdb68e98ed775e9c6fcbf56c5c47",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 264,
+          "sha256": "0533705ac61cb1697abe6693780f192a06c2cdb68e98ed775e9c6fcbf56c5c47",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 264,
+        "sha256": "0533705ac61cb1697abe6693780f192a06c2cdb68e98ed775e9c6fcbf56c5c47"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 256,
+          "10": 8
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ]
+        ],
+        "tail_bits": 0
+      }
+    },
+    "hand-non-block-grow10.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 310,
+        "sha256": "3db2f2bc4614edcd01e3e3cb3af5bf41242b0606bc980e038bf11b85cf14d194"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 265,
+          "sha256": "ee0edc03246076ebb5523490c9fbeb35bf076879042d385c490a9af2ceff0012",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 265,
+          "sha256": "ee0edc03246076ebb5523490c9fbeb35bf076879042d385c490a9af2ceff0012",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 265,
+          "sha256": "ee0edc03246076ebb5523490c9fbeb35bf076879042d385c490a9af2ceff0012",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 265,
+        "sha256": "ee0edc03246076ebb5523490c9fbeb35bf076879042d385c490a9af2ceff0012"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 257,
+          "10": 8
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2337,
+            2400,
+            257
+          ]
+        ],
+        "tail_bits": 0
+      }
+    },
+    "hand-non-block-grow10-padding-ones.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 310,
+        "sha256": "304dbe45b0b8298d8c42a19a06223b806e541b14d0841c08ba1affdeed7e25a8"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 265,
+          "sha256": "ee0edc03246076ebb5523490c9fbeb35bf076879042d385c490a9af2ceff0012",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 265,
+          "sha256": "ee0edc03246076ebb5523490c9fbeb35bf076879042d385c490a9af2ceff0012",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 265,
+          "sha256": "ee0edc03246076ebb5523490c9fbeb35bf076879042d385c490a9af2ceff0012",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 265,
+        "sha256": "ee0edc03246076ebb5523490c9fbeb35bf076879042d385c490a9af2ceff0012"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 257,
+          "10": 8
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2337,
+            2400,
+            257
+          ]
+        ],
+        "tail_bits": 0
+      }
+    },
+    "hand-non-block-grow16.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 57148,
+        "sha256": "eb92f785e05d844719a05ad59ef2397dc7a0be946a898168076cae9a192dc538"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 32521,
+          "sha256": "7f48c32eb3de694b3e61ae018e8a8bcfb154e32d67fda9b27f64e354162e0556",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 32521,
+          "sha256": "7f48c32eb3de694b3e61ae018e8a8bcfb154e32d67fda9b27f64e354162e0556",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 32521,
+          "sha256": "7f48c32eb3de694b3e61ae018e8a8bcfb154e32d67fda9b27f64e354162e0556",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 32521,
+        "sha256": "7f48c32eb3de694b3e61ae018e8a8bcfb154e32d67fda9b27f64e354162e0556"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 257,
+          "10": 512,
+          "11": 1024,
+          "12": 2048,
+          "13": 4096,
+          "14": 8192,
+          "15": 16384,
+          "16": 8
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2337,
+            2400,
+            257
+          ],
+          [
+            "grow",
+            10,
+            7520,
+            7520,
+            769
+          ],
+          [
+            "grow",
+            11,
+            18784,
+            18784,
+            1793
+          ],
+          [
+            "grow",
+            12,
+            43360,
+            43360,
+            3841
+          ],
+          [
+            "grow",
+            13,
+            96608,
+            96608,
+            7937
+          ],
+          [
+            "grow",
+            14,
+            211296,
+            211296,
+            16129
+          ],
+          [
+            "grow",
+            15,
+            457056,
+            457056,
+            32513
+          ]
+        ],
+        "tail_bits": 0
+      }
+    },
+    "hand-non-block-grow10-no-gap.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 303,
+        "sha256": "0379dbbdcccdac3da89e9d93b4df5953dc0f50a08678947695d1355a4b94ba06"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 257,
+          "sha256": "6cc117b0a411bdb4c8df141db0ebe7b3596a0d349982de481b64ac91fbf6907a",
+          "matchesExpected": null
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 257,
+          "sha256": "6cc117b0a411bdb4c8df141db0ebe7b3596a0d349982de481b64ac91fbf6907a",
+          "matchesExpected": null
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        }
+      }
+    },
+    "hand-non-block-eof-at-saturation.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 293,
+        "sha256": "355bfa2b3abc49b14e3b3a01645380f41e1bd9fd72c8ec8e6373ff1d4ee11c04"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 257,
+          "sha256": "6cc117b0a411bdb4c8df141db0ebe7b3596a0d349982de481b64ac91fbf6907a",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 257,
+          "sha256": "6cc117b0a411bdb4c8df141db0ebe7b3596a0d349982de481b64ac91fbf6907a",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 257,
+          "sha256": "6cc117b0a411bdb4c8df141db0ebe7b3596a0d349982de481b64ac91fbf6907a",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 257,
+          "sha256": "6cc117b0a411bdb4c8df141db0ebe7b3596a0d349982de481b64ac91fbf6907a",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 257,
+        "sha256": "6cc117b0a411bdb4c8df141db0ebe7b3596a0d349982de481b64ac91fbf6907a"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 257
+        },
+        "events": [],
+        "tail_bits": 7
+      }
+    },
+    "hand-header9-keeps-nine.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 300,
+        "sha256": "257a0a9db4cdeee7c7fa378c4419d2ba66418a80f05c2f900ed8a5ebd27246a8"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 256,
+          "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+          "matchesExpected": false
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 256,
+          "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+          "matchesExpected": false
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 264,
+        "sha256": "0533705ac61cb1697abe6693780f192a06c2cdb68e98ed775e9c6fcbf56c5c47"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 264
+        },
+        "events": [],
+        "tail_bits": 0
+      }
+    },
+    "hand-header9-widens-ten.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 301,
+        "sha256": "3fbe6b7d580a8bd770a8c0a54ba5317cf0143bb2a7f5db4b4e70dadc6b83f526"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 264,
+          "sha256": "0533705ac61cb1697abe6693780f192a06c2cdb68e98ed775e9c6fcbf56c5c47",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 264,
+          "sha256": "0533705ac61cb1697abe6693780f192a06c2cdb68e98ed775e9c6fcbf56c5c47",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 264,
+          "sha256": "0533705ac61cb1697abe6693780f192a06c2cdb68e98ed775e9c6fcbf56c5c47",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 264,
+          "sha256": "0533705ac61cb1697abe6693780f192a06c2cdb68e98ed775e9c6fcbf56c5c47",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 264,
+        "sha256": "0533705ac61cb1697abe6693780f192a06c2cdb68e98ed775e9c6fcbf56c5c47"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 256,
+          "10": 8
+        },
+        "events": [
+          [
+            "grow",
+            9,
+            2328,
+            2328,
+            256
+          ]
+        ],
+        "tail_bits": 0
+      }
+    },
+    "hand-early-clear.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 16,
+        "sha256": "f3f947ed12885f053214a3b7912d99761325656dec0c712ccfa53c935bd3c6b1"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 6,
+          "sha256": "4061d0e965007a7c4d6dfa823957a0e0c88a59c573827654b9834285899dc98b",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 6,
+          "sha256": "4061d0e965007a7c4d6dfa823957a0e0c88a59c573827654b9834285899dc98b",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 6,
+          "sha256": "4061d0e965007a7c4d6dfa823957a0e0c88a59c573827654b9834285899dc98b",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 6,
+        "sha256": "4061d0e965007a7c4d6dfa823957a0e0c88a59c573827654b9834285899dc98b"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 6
+        },
+        "events": [
+          [
+            "clear",
+            9,
+            51,
+            96,
+            3
+          ]
+        ],
+        "tail_bits": 5
+      }
+    },
+    "hand-early-clear-padding-ones.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 16,
+        "sha256": "c74f9c126c5f5e4a4d254c9686799ca60875376b77b72d428052f1b560c89313"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 6,
+          "sha256": "4061d0e965007a7c4d6dfa823957a0e0c88a59c573827654b9834285899dc98b",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 6,
+          "sha256": "4061d0e965007a7c4d6dfa823957a0e0c88a59c573827654b9834285899dc98b",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 6,
+          "sha256": "4061d0e965007a7c4d6dfa823957a0e0c88a59c573827654b9834285899dc98b",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": -30,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 6,
+        "sha256": "4061d0e965007a7c4d6dfa823957a0e0c88a59c573827654b9834285899dc98b"
+      },
+      "wireTrace": {
+        "codes_by_width": {
+          "9": 6
+        },
+        "events": [
+          [
+            "clear",
+            9,
+            51,
+            96,
+            3
+          ]
+        ],
+        "tail_bits": 5
+      }
+    },
+    "hand-early-clear-no-gap.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 11,
+        "sha256": "6e32022ac2c5310bb3104d385c7b17f7b4bb8cd0eaf7774ba12a77c24b653a7f"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": null
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": null
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": null
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 3,
+          "sha256": "8ca95fe019d9ae1a578286a05bbed27359a56b0221350a5b66c5a1fd15bf9ff1",
+          "matchesExpected": null
+        }
+      }
+    },
+    "hand-terminal-clear.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 12,
+        "sha256": "adedd795bdff3a103232c3a0af08a92c809dd2b5cea8b0b2f44ce84bf805aa8e"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 4,
+          "sha256": "2dd52d93349ad97e6dcfa722bb6f94862f1f66c3f4f432b49badc52e77d87515",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 2,
+        "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153"
+      }
+    },
+    "hand-terminal-clear-truncated-padding.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 7,
+        "sha256": "0a9ac48ae39ed410fc634b83a40b53668886b2045fe9d2ac34a99da0ab0ac497"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "matchesExpected": true
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 2,
+        "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153"
+      }
+    },
+    "hand-initial-clear.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 14,
+        "sha256": "f0b4537b8815526515cee0b540cf08e49f06e080cb62c14b63ffce0e66a52f1a"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": null
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 4,
+          "sha256": "ec3346a7323f650990b5dd6ceed55dd91f07affc8cea2b09828cf68770aa2d23",
+          "matchesExpected": null
+        }
+      }
+    },
+    "hand-consecutive-clear.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 23,
+        "sha256": "513db26b5776af7a9159cf147a4e61a54f426ba2595bebf7618417f6cd0b53b4"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "58bb119c35513a451d24dc20ef0e9031ec85b35bfc919d263e7e5d9868909cb5",
+          "matchesExpected": true
+        },
+        "gzip": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "58bb119c35513a451d24dc20ef0e9031ec85b35bfc919d263e7e5d9868909cb5",
+          "matchesExpected": true
+        },
+        "seven_zip": {
+          "exit": 0,
+          "bytes": 2,
+          "sha256": "58bb119c35513a451d24dc20ef0e9031ec85b35bfc919d263e7e5d9868909cb5",
+          "matchesExpected": true
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 13,
+          "sha256": "4d850636eb6c4bc28fd361c249b9ce48ee04e85618970a626b00bca6a4b311d1",
+          "matchesExpected": false
+        }
+      },
+      "expectedPlaintext": {
+        "bytes": 2,
+        "sha256": "58bb119c35513a451d24dc20ef0e9031ec85b35bfc919d263e7e5d9868909cb5"
+      }
+    },
+    "hand-post-clear-nonliteral.Z": {
+      "source": "explicitly authored LZW codewords",
+      "encoded": {
+        "bytes": 14,
+        "sha256": "aff087d0099742f159f2119b923dc98bdb1c764de7b802d67ad4cc8a58f3f2fa"
+      },
+      "oracles": {
+        "ncompress": {
+          "exit": 1,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "gzip": {
+          "exit": 1,
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "matchesExpected": null
+        },
+        "seven_zip": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matchesExpected": null
+        },
+        "libarchive": {
+          "exit": 0,
+          "bytes": 5,
+          "sha256": "d8538a07d72e3eb16decfdf4ff574f81539c6cc61805be80f537b8ea264547b9",
+          "matchesExpected": null
+        }
+      }
+    }
+  },
+  "tarReaderChecks": {
+    "windows_bsdtar": {
+      "namesInOrder": [
+        "intro.txt",
+        "nested/page.dat"
+      ],
+      "exactMembers": {
+        "intro.txt": {
+          "bytes": 26,
+          "sha256": "aa879c11c911ec5ec660dbd2aa839b4683157177668f8d88c138d7cadfcb2d24"
+        },
+        "nested/page.dat": {
+          "bytes": 760,
+          "sha256": "a8abae48d452d48bf842d9b7c6f6507c4d6dfa329e1dedb8ab64b00b5371cc4b"
+        }
+      }
+    },
+    "gnu_tar": {
+      "namesInOrder": [
+        "intro.txt",
+        "nested/page.dat"
+      ],
+      "exactMembers": {
+        "intro.txt": {
+          "bytes": 26,
+          "sha256": "aa879c11c911ec5ec660dbd2aa839b4683157177668f8d88c138d7cadfcb2d24"
+        },
+        "nested/page.dat": {
+          "bytes": 760,
+          "sha256": "a8abae48d452d48bf842d9b7c6f6507c4d6dfa329e1dedb8ab64b00b5371cc4b"
+        }
+      }
+    }
+  }
+}

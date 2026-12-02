@@ -31,7 +31,8 @@ public static partial class ArchiveInspector {
         return new ArchiveInspection(snapshots, limits, requested.MaxDirectoryRecords, cancellationToken);
     }
 
-    /// <summary>Snapshots one package and indexes its authored members without decoding their payloads. ZIP input above 64 MiB uses private temporary storage.</summary>
+    /// <summary>Snapshots one package and indexes its authored members. A .lzma package path selects a single LZMA-alone
+    /// member, decoded before its size is reported. ZIP input above 64 MiB uses private temporary storage.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
@@ -104,7 +105,8 @@ public static partial class ArchiveInspector {
             ArchiveLimits.Check(length, limits.Input, nameof(requested.MaxInputBytes));
             limits.Operation.AdmitInput(length);
             source.Position = 0;
-            ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix);
+            ArchiveFormat format = formatHint ?? (StreamCodecs.HasLzmaAloneName(sourceName)
+                ? ArchiveFormat.LzmaAlone : ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix));
             source.Position = 0;
             if (ArchiveInspection.UsesStreamInventory(format)) {
                 Stream snapshot = length > MaximumInMemorySnapshotBytes
@@ -160,13 +162,14 @@ public static partial class ArchiveInspector {
         var limits = new ArchiveLimits(new ArchiveExtractionOptions {
             OperationBudget = requested.OperationBudget, ZipLegacyCodePage = requested.ZipLegacyCodePage, ZipPassword = requested.ZipPassword,
             SevenZipPassword = requested.SevenZipPassword,
-            MaxSevenZipPrefixBytes = requested.MaxSevenZipPrefixBytes,
+            MaxSevenZipPrefixBytes = requested.MaxSevenZipPrefixBytes, MaxZipPrefixBytes = requested.MaxZipPrefixBytes,
             MaxInputBytes = requested.MaxInputBytes, MaxEntryCount = requested.MaxEntryCount, MaxWindowBytes = requested.MaxWindowBytes,
             MaxCabinetCount = requested.MaxCabinetCount, MaxEntryBytes = requested.MaxEntryBytes,
             MaxExpandedBytes = requested.MaxExpandedBytes, MaxDecompressionWorkBytes = requested.MaxDecompressionWorkBytes,
             MaxMetadataBytes = requested.MaxMetadataBytes, MaxTableRows = requested.MaxTableRows,
             MaxStringPoolEntries = requested.MaxStringPoolEntries, MaxPathDepth = requested.MaxPathDepth,
-            MaxPathLength = requested.MaxPathLength
+            MaxPathLength = requested.MaxPathLength,
+            Rar5Password = requested.Rar5Password
         });
         if (requested.MaxDirectoryRecords < 1) throw new ArgumentOutOfRangeException(nameof(requested.MaxDirectoryRecords));
         ArgumentOutOfRangeException.ThrowIfNegative(requested.MaxTemporaryBytes, nameof(requested.MaxTemporaryBytes));
@@ -209,9 +212,10 @@ public static partial class ArchiveInspector {
             }
             token.ThrowIfCancellationRequested();
             snapshot.Position = 0;
-            ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.SevenZipPrefix);
+            ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.SevenZipPrefix, limits.ZipPrefix);
             if (ArchiveInspection.UsesStreamInventory(format)) {
-                var inspection = new ArchiveInspection(snapshot, limits, directoryRecords, token, format);
+                int volumeCount = source is SevenZipVolumeStream volumes ? volumes.VolumeCount : 1;
+                var inspection = new ArchiveInspection(snapshot, limits, directoryRecords, token, format, volumeCount: volumeCount);
                 snapshot = null;
                 return inspection;
             }

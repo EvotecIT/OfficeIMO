@@ -3,19 +3,30 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Archives.Rar5;
 
 internal sealed partial class Rar5Archive {
-    private void FinishMember(Member member) {
+    private void FinishMember(Member member, bool isSolid) {
         if (member.Kind == ArchiveEntryKind.Directory && (member.Fields.Size != 0 || member.PackedLength != 0))
             throw new InvalidDataException("A RAR5 directory cannot contain file data.");
         if (member.Extras.Redirection is { Kind: Rar5RedirectionKind.FileCopy } copy) {
             if (copy.TargetIsDirectory || member.PackedLength != 0 || !_fileSources.TryGetValue(copy.Target, out Member? target) ||
                 target.Fields.Size != member.Fields.Size)
                 throw new InvalidDataException("The RAR5 file copy has no matching earlier regular file.");
+            if (target.Extras.Encryption != null)
+                throw new NotSupportedException("RAR5 file copies of encrypted members are outside the supported profile.");
             member.CopySource = target;
         } else if (member.Kind == ArchiveEntryKind.File && member.Extras.Redirection == null) {
-            if (member.Fields.Method == 0 && member.Fields.Size != member.PackedLength)
-                throw new InvalidDataException("The RAR5 member has inconsistent stored sizes.");
+            bool encrypted = member.Extras.Encryption != null;
+            if (encrypted && member.PackedLength % Rar5CbcReadStream.BlockSize != 0)
+                throw new InvalidDataException("The RAR5 encrypted member data is not block-aligned.");
+            if (member.Fields.Method == 0) {
+                long physicalSize = encrypted ? Rar5CbcReadStream.AlignedLength(member.Fields.Size) : member.Fields.Size;
+                if (physicalSize != member.PackedLength)
+                    throw new InvalidDataException("The RAR5 member has inconsistent stored sizes.");
+            }
             _fileSources.Add(member.Path, member);
-            TrackSolidContext(member);
+            if (encrypted && !isSolid) {
+                _solidPrevious = null;
+                _solidBarrier = "The RAR5 solid continuation crosses an encrypted member.";
+            } else TrackSolidContext(member);
         } else if (member.Fields.Method != 0 && member.PackedLength != 0) {
             BreakSolidContext("The RAR5 solid continuation crosses a compressed non-regular member.");
         }
@@ -68,6 +79,8 @@ internal sealed partial class Rar5Archive {
         if (source.CompressionUnsupportedReason is { } sourceReason)
             throw new Rar5CompressionNotSupportedException(member.Fields.Name, source.Fields.Method, source.Fields.Dictionary, sourceReason);
         if (member.UnsupportedReason is { } reason) throw new NotSupportedException(reason + " " + member.Fields.Name);
+        if (source.Extras.Encryption != null && _limits.Rar5Password == null)
+            throw Rar5EncryptionRecord.MissingPassword(member.Fields.Name, source.Parts[0].Offset);
         if (source.Fields.Method != 0)
             ArchiveLimits.Check(source.Fields.Dictionary, _limits.Window, nameof(ArchiveReadOptions.MaxWindowBytes));
     }
@@ -100,10 +113,11 @@ internal sealed partial class Rar5Archive {
         long size = Math.Max(64L, member.Fields.Size);
         long hashes = 4096L * member.Parts.Count(part => part.Integrity.Hash != null);
         try {
-            return member.Fields.Method == 0 ? checked(3 * size + hashes)
+            long cryptoWork = member.Extras.Encryption is { } record ? checked(record.Work + member.PackedLength) : 0;
+            return member.Fields.Method == 0 ? checked(3 * size + hashes + cryptoWork)
                 // Later block and filter work is charged as its framing and lengths are discovered.
                 : checked(4 * size + 8 * member.PackedLength + (historyBytes ?? Math.Min(member.Fields.Dictionary, member.Fields.Size))
-                    + hashes + PackedChecksumWork(member) + Rar5Decoder.TableWork);
+                    + hashes + PackedChecksumWork(member) + Rar5Decoder.TableWork + cryptoWork);
         } catch (OverflowException error) {
             throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaximumBytes, error);
         }
@@ -111,12 +125,37 @@ internal sealed partial class Rar5Archive {
 
     private void CopyPayload(Member member, Stream privateSink, CancellationToken token, Rar5Decoder.SolidState? state) {
         Part finalPart = member.Parts[member.Parts.Count - 1];
-        var whole = new PayloadVerification(finalPart.Integrity);
+        Rar5EncryptionRecord? record = member.Extras.Encryption;
+        using var keys = record?.Derive(_limits.Rar5Password, member.Fields.Name, member.Parts[0].Offset, token);
+        using var cipher = keys == null || member.PackedLength == 0 ? null : OpenCipher(member, keys.AesKey, record!.Iv, token);
+        var whole = new PayloadVerification(finalPart.Integrity, finalPart.KeyedChecksum ? keys!.ChecksumKey : null);
         if (member.Fields.Method != 0)
-            CopyCompressedPayload(member, whole, privateSink, token, state);
+            CopyCompressedPayload(member, whole, privateSink, token, state, cipher);
+        else if (cipher != null)
+            CopyEncryptedStoredPayload(cipher, member.Fields.Size, whole, privateSink, token);
         else if (member.Fields.Size != 0)
             CopyStoredPayload(member, whole, privateSink, token);
         whole.Check(member.Path, finalPart.Offset, token, member.Parts.Count > 1 ? finalPart.Volume : null);
+    }
+
+    private static Rar5CbcReadStream OpenCipher(Member member, byte[] key, byte[] iv, CancellationToken token) =>
+        new(new PackedMemberReader(member, token).Read, member.PackedLength, key, iv, token);
+
+    private static void CopyEncryptedStoredPayload(Rar5CbcReadStream source, long length, PayloadVerification whole,
+        Stream privateSink, CancellationToken token) {
+        var buffer = new byte[(int)Math.Min(65536, length)];
+        try {
+            while (length != 0) {
+                int count = (int)Math.Min(buffer.Length, length);
+                Rar5HeaderReader.Fill(source, buffer, count, token);
+                whole.Append(buffer, count);
+                token.ThrowIfCancellationRequested();
+                privateSink.Write(buffer, 0, count);
+                length -= count;
+            }
+        } finally {
+            Rar5EncryptionRecord.Clear(buffer);
+        }
     }
 
     private static void CopyStoredPayload(Member member, PayloadVerification whole, Stream privateSink, CancellationToken token) {
@@ -142,10 +181,10 @@ internal sealed partial class Rar5Archive {
     }
 
     private void CopyCompressedPayload(Member member, PayloadVerification integrity, Stream sink, CancellationToken token,
-        Rar5Decoder.SolidState? state) {
-        var packed = new PackedMemberReader(member, token);
-        var decoder = new Rar5Decoder(packed.Read, member.PackedLength, member.Fields.Size,
-            (int)member.Fields.Dictionary, _budget, Write, token, state);
+        Rar5Decoder.SolidState? state, Rar5CbcReadStream? cipher) {
+        Func<byte[], int, int> readPacked = cipher == null ? new PackedMemberReader(member, token).Read : cipher.Read;
+        var decoder = new Rar5Decoder(readPacked, member.PackedLength, member.Fields.Size,
+            (int)member.Fields.Dictionary, _budget, Write, token, state, blockAlignedCiphertext: cipher != null);
         try {
             decoder.Decode();
         } catch (InvalidDataException error) {
@@ -163,24 +202,35 @@ internal sealed partial class Rar5Archive {
     private sealed class PayloadVerification {
         private readonly Integrity _expected;
         private readonly Blake2s.TreeHasher? _tree;
+        private readonly byte[]? _checksumKey;
         private uint _crc = OfficePngCrc32.Begin();
 
-        internal PayloadVerification(Integrity expected) {
+        internal PayloadVerification(Integrity expected, byte[]? checksumKey = null) {
             _expected = expected;
+            _checksumKey = checksumKey;
             if (expected.Hash != null) _tree = new Blake2s.TreeHasher();
         }
 
-        internal void Append(byte[] buffer, int count) {
-            if (_expected.Crc.HasValue) _crc = OfficePngCrc32.Append(_crc, buffer, 0, count);
-            _tree?.Append(buffer, 0, count);
+        internal void Append(byte[] buffer, int count) => Append(buffer, 0, count);
+
+        internal void Append(byte[] buffer, int offset, int count) {
+            if (_expected.Crc.HasValue) _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
+            _tree?.Append(buffer, offset, count);
         }
 
         internal void Check(string name, long offset, CancellationToken token, int? volume = null) {
             token.ThrowIfCancellationRequested();
-            if (_expected.Crc is uint crc && OfficePngCrc32.Complete(_crc) != crc)
-                RejectChecksum("file checksum (CRC-32)", name, offset, volume);
-            if (_expected.Hash is { } hash && !_tree!.Finish().SequenceEqual(hash))
-                RejectChecksum("BLAKE2sp checksum", name, offset, volume);
+            if (_expected.Crc is uint crc) {
+                uint actual = OfficePngCrc32.Complete(_crc);
+                if (_checksumKey != null) actual = Rar5EncryptionRecord.KeyedCrc(actual, _checksumKey);
+                if (actual != crc) RejectChecksum("file checksum (CRC-32)", name, offset, volume);
+            }
+            if (_expected.Hash is { } hash) {
+                byte[] actual = _tree!.Finish();
+                bool matches = _checksumKey == null ? actual.SequenceEqual(hash)
+                    : Rar5EncryptionRecord.MatchesKeyedHash(hash, actual, _checksumKey);
+                if (!matches) RejectChecksum("BLAKE2sp checksum", name, offset, volume);
+            }
         }
     }
 

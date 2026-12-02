@@ -12,6 +12,8 @@ public sealed class ArchiveInspectionOptions {
     public string? ZipPassword { get; set; }
     /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
     public string? SevenZipPassword { get; set; }
+    /// <summary>Password for qualified RAR5 AES-256 archives and ordered volume sets. Null means no password was supplied.</summary>
+    public string? Rar5Password { get; set; }
     /// <summary>Apply ZIP expansion limits to selected reads. By default the inventory also checks all declared
     /// member sizes against <see cref="MaxEntryBytes"/> and their sum against <see cref="MaxExpandedBytes"/>.
     /// Input size and entry count limits apply at inventory time in either mode.</summary>
@@ -28,8 +30,11 @@ public sealed class ArchiveInspectionOptions {
     internal bool DeferRarLegacyEntrySizeLimitUntilRead { get; set; }
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
     public int MaxSevenZipPrefixBytes { get; set; }
+    /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>
+    public int MaxZipPrefixBytes { get; set; }
 
-    /// <summary>Maximum decoder history or block capacity. Defaults to 64 MiB.
+    /// <summary>Maximum decoder history, block capacity or dictionary workspace. Defaults to 64 MiB.
+    /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
     /// RAR5 supports declared dictionaries up to 64 MiB. For BCJ2 inputs, LZMA dictionaries are raised to at least
     /// 4 KiB. LZMA and LZMA2 then cap history at the decoded input size. Listing and planning read metadata only.</summary>
@@ -54,7 +59,8 @@ public sealed class ArchiveInspectionOptions {
     public long MaxExpandedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Maximum cumulative decompression and verification work. Defaults to 2 GiB and uses the same decoder charges as extraction.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
-    /// <summary>Maximum MSI metadata bytes read while building the inventory.</summary>
+    /// <summary>Maximum metadata bytes. Applies to MSI metadata, 7z and RAR5 indexes, and the directory and local
+    /// records examined across candidates when scanning explicit ZIP volumes or opt-in ZIP prefixes.</summary>
     public long MaxMetadataBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum rows per MSI metadata table.</summary>
     public int MaxTableRows { get; set; } = 200000;

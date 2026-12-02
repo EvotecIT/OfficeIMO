@@ -55,24 +55,26 @@ internal sealed partial class Rar5Archive {
             }
         }
 
-        internal Rar5ArchiveEntry Describe() =>
+        internal Rar5ArchiveEntry Describe(bool passwordSupplied) =>
             new(Ordinal, Fields.Name, Path, Kind, Fields.Size, PackedLength, Fields.Method, Fields.Dictionary,
-                Extras.Times, Extras.Owner, Extras.Redirection, UnsupportedReason == null);
+                Extras.Times, Extras.Owner, Extras.Redirection, UnsupportedReason == null && (Extras.Encryption == null || passwordSupplied));
     }
 
     private readonly struct Part {
-        internal Part(Stream source, int volume, long offset, long length, Integrity integrity) {
+        internal Part(Stream source, int volume, long offset, long length, Integrity integrity, bool keyedChecksum) {
             Source = source;
             Volume = volume;
             Offset = offset;
             Length = length;
             Integrity = integrity;
+            KeyedChecksum = keyedChecksum;
         }
         internal Stream Source { get; }
         internal int Volume { get; }
         internal long Offset { get; }
         internal long Length { get; }
         internal Integrity Integrity { get; }
+        internal bool KeyedChecksum { get; }
     }
 
     private readonly struct Integrity {
