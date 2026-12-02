@@ -145,9 +145,6 @@ namespace OfficeIMO.Word {
         internal static WordEmbeddedDocument WrapSdkEmbeddedDocument(WordDocument document, OfficeXmlNode altChunk) =>
             new(document, altChunk);
 
-        private static WordEmbeddedObject WrapSdkEmbeddedObject(WordDocument document, OfficeXmlNode run) =>
-            new(document, (Run)run.SdkElement!);
-
         private static WordParagraph WrapSdkBookmark(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode bookmarkStart) =>
             document.ParagraphView(paragraph, bookmarkStart);
 

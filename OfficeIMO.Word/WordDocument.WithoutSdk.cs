@@ -240,7 +240,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Whether a document opened without the SDK is read-only.</summary>
-        private bool IsOwnedReadOnly => _sdkDeferredLoad?.ReadOnly == true;
+        internal bool IsOwnedReadOnly => _sdkDeferredLoad?.ReadOnly == true;
 
         /// <summary>
         /// Writes a document whose SDK package was never opened, when the save needs nothing the owned layer lacks.

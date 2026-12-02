@@ -20,6 +20,7 @@ public partial class WordDocument {
         CollectHiddenData(options ?? new OfficeHiddenDataOptions());
 
     private OfficeHiddenDataReport CollectHiddenData(OfficeHiddenDataOptions? removal) {
+        if (_ownedModel is { } model) return CollectOwnedHiddenData(model, removal);
         MainDocumentPart main = _wordprocessingDocument.MainDocumentPart
             ?? throw new InvalidOperationException("MainDocumentPart is missing.");
         var collector = new OfficeHiddenDataCollector("Word", removal);

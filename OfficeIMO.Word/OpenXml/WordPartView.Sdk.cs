@@ -177,6 +177,21 @@ internal sealed partial class WordPackageView {
         return owner.GetIdOfPart(imagePart);
     }
 
+    internal static string SdkAddEmbeddedPackagePart(object part, string contentType, byte[] content) {
+        var owner = (OpenXmlPart)part;
+        EmbeddedPackagePart package = owner switch {
+            MainDocumentPart mainDocumentPart => mainDocumentPart.AddEmbeddedPackagePart(contentType),
+            HeaderPart headerPart => headerPart.AddEmbeddedPackagePart(contentType),
+            FooterPart footerPart => footerPart.AddEmbeddedPackagePart(contentType),
+            FootnotesPart footnotesPart => footnotesPart.AddEmbeddedPackagePart(contentType),
+            EndnotesPart endnotesPart => endnotesPart.AddEmbeddedPackagePart(contentType),
+            WordprocessingCommentsPart commentsPart => commentsPart.AddEmbeddedPackagePart(contentType),
+            _ => throw new InvalidOperationException("Embedded objects cannot be added to this document part.")
+        };
+        using (var stream = new MemoryStream(content, writable: false)) package.FeedData(stream);
+        return owner.GetIdOfPart(package);
+    }
+
     internal static string SdkAddExternalRelationship(object part, string type, string uri) =>
         ((OpenXmlPart)part).AddExternalRelationship(type, new Uri(uri, UriKind.RelativeOrAbsolute)).Id;
 
