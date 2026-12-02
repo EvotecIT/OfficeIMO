@@ -9,7 +9,7 @@
 | EPUB | EPUB 3 fixed-layout spine with one image per viewport, page bookmarks and cover metadata. |
 | PDF | The EPUB renderer uses each viewport as a page. Image decoding and output fidelity follow the PDF renderer's supported profile. |
 | HTML and Markdown | Standalone image and bookmark projection. Markdown carries the pictures and publication fields in YAML front matter. |
-| CBR | Unencrypted RAR5 with stored or version-0 compressed pages and ComicInfo, including supported solid groups. `ComicReader.ImportRar5Volumes` and `ComicWriter.ExportRar5VolumesAsCbz` accept explicitly ordered streams for split archives. A ZIP or 7z named `.cbr` uses its actual container. See [RAR5 reading](../OfficeIMO.Archives/SUPPORT.md#rar5-reading). |
+| CBR | Unencrypted RAR5 with stored or version-0 compressed pages and ComicInfo, including supported solid groups. [Legacy RAR](../OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading) supports stored pages and ComicInfo in a single volume. `ComicReader.ImportRar5Volumes` and `ComicWriter.ExportRar5VolumesAsCbz` accept explicitly ordered streams for split archives. A ZIP or 7z named `.cbr` uses its actual container. See [RAR5 reading](../OfficeIMO.Archives/SUPPORT.md#rar5-reading). |
 | CBZ export | Writes supported comic pages in numeric filename order, keeping their paths and exact encoded image bytes. Valid root ComicInfo is copied byte for byte. An invalid page fails the export. The report records invalid ComicInfo and omitted files, including dot-prefixed filenames and files under `__MACOSX/`. `failOnLoss` rejects reported omissions before writing. |
 
 The reader admits at most 128 MiB of compressed input, 2,000 archive entries,
@@ -22,7 +22,7 @@ Raster formats may have animation, transparency or other features the
 destination renderer cannot preserve. The reader imports the page artwork
 and does not infer panel boundaries or run OCR.
 
-CBT, CB7 and RAR5 CBR export use private disk staging and validate the completed ZIP before
+CBT, CB7 and RAR-backed CBR export use private disk staging and validate the completed ZIP before
 publication. It retains at most one encoded page at a time for raster validation.
 The caller can raise the input and output byte limits without changing the per-page,
 page-count, path, or metadata limits. The expanded data allowance is the largest of

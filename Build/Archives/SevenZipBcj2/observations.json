@@ -1,0 +1,2499 @@
+{
+  "oracles": {
+    "7zz": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06",
+    "libarchive": "bsdtar 3.8.9 - libarchive 3.8.9 zlib/1.2.13.1-motley liblzma/5.8.3 bz2lib/1.0.8 libzstd/1.5.7 cng/2.0 libb2/bundled"
+  },
+  "isolated_call": {
+    "seven_zip": {
+      "exit": 0,
+      "extraction_exit": 0,
+      "matching": true,
+      "output_length": 6,
+      "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+      "error": []
+    },
+    "libarchive": {
+      "exit": 1,
+      "matching": false,
+      "output_length": 0,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+    },
+    "archive_sha256": "93589b23376cbf42cc13b364ff50131288573e23c23efee4d00189f375e70306",
+    "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+    "folder": {
+      "header_hex": "0104060004090204000500070b010001140303011b0401000102030c0600080a0108abdabb000005011902000011130064006100740061002e00620069006e0000001900150601002080ff810000",
+      "folder_details": [
+        {
+          "coders": [
+            {
+              "method": "0303011b",
+              "inputs": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "outputs": [
+                0
+              ],
+              "properties": null,
+              "at": 16,
+              "until": 23
+            }
+          ],
+          "bonds": [],
+          "packed_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "final": 0,
+          "unpack_sizes": [
+            6
+          ]
+        }
+      ],
+      "packed_hex": [
+        "e890",
+        "00000005",
+        "",
+        "007ffffc00"
+      ]
+    },
+    "event_count": 1,
+    "predicted_service_sha256": "972f8f8a6878ad2d8f2ab176a40214a48bc2dbaad047e961306d41e716fba67e",
+    "source_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+  },
+  "fitting": {
+    "archive": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 866,
+        "output_sha256": "506c8ac9d2b7b2888e491fe1a3860c6441397436660363f89b1cbf496525012c",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "e93841497655db2b9c5e9ec37df09a879445061d177eb5f14032a60bce84f548",
+      "expected_sha256": "506c8ac9d2b7b2888e491fe1a3860c6441397436660363f89b1cbf496525012c",
+      "folder": {
+        "header_hex": "010406000409825a808c7c1300070b010001140303011b0401000102030c836200080a018e18168200000501190f00000000000000000000000000000011130064006100740061002e00620069006e0000001900150601002080ff810000",
+        "folder_details": [
+          {
+            "coders": [
+              {
+                "method": "0303011b",
+                "inputs": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "outputs": [
+                  0
+                ],
+                "properties": null,
+                "at": 18,
+                "until": 25
+              }
+            ],
+            "bonds": [],
+            "packed_indices": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "final": 0,
+            "unpack_sizes": [
+              866
+            ]
+          }
+        ],
+        "packed_hex": [
+          "00e89090e990800f82515151519010e85151515190ffe9907f0f85515151519000e89090e990800f889010e85151515190ffe951515151907f0f8b9000e8515151519090e990800f8e9010e890ffe951515151907f0f81515151519000e89090e95151515190800f849010e890ffe9907f0f87515151519000e8515151519090e990800f8a515151519010e890ffe9907f0f8d9000e8515151519090e95151515190800f809010e85151515190ffe9907f0f839000e89090e95151515190800f86515151519010e890ffe951515151907f0f899000e89090e990800f8c515151519010e85151515190ffe9907f0f8f515151519000e89090e990800f829010e85151515190ffe951515151907f0f859000e8515151519090e990800f889010e890ffe951515151907f0f8b515151519000e89090e95151515190800f8e9010e890ffe9907f0f81515151519000e8515151519090e990800f84515151519010e890ffe9907f0f879000e8515151519090e95151515190800f8a9010e85151515190ffe9907f0f8d9000e89090e9515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e8515151519080e89080e89080e89080e89080e89080e89080e89080e89080e89080e89080e89080e89080e89080e89080e89080e89080e89080e89080e89080e890",
+          "0000000600000032000000740000008a000000a0000000cc0000010e000001240000013a00000166000001a8000001be000001d40000020000000242000002dc000002e3000002ea000002f1000002f8000002ff000003060000030d000003140000031b000003220000032900000330000003370000033e000003450000034c000003530000035a00000361",
+          "0000000d00000023000000390000004100000057000000650000006d00000099000000a7000000bd000000d3000000db000000f1000000ff000001070000013300000141000001570000016d000001750000018b00000199000001a1000001cd000001db000001f1000002070000020f00000225000002330000023b",
+          "00cb8caebe42d5e9aea7c56a78efbab9d4f362"
+        ]
+      },
+      "event_count": 120,
+      "predicted_service_sha256": "b85e80eb1df69e171f9e96f0ab6f926fcd782bf2de13470b7d781bbc38d6d71e",
+      "source_sha256": "506c8ac9d2b7b2888e491fe1a3860c6441397436660363f89b1cbf496525012c"
+    },
+    "rules_out": {
+      "fixed-probability": true,
+      "slower-adjustment": true,
+      "faster-adjustment": true,
+      "12-bit-model": true,
+      "10-bit-model": true,
+      "initial-1023": true,
+      "round-after-product": true,
+      "all-shared": true,
+      "call-shared": true,
+      "call-nibble": true,
+      "call-seven-bits": true,
+      "jcc-per-opcode": true,
+      "jump-per-previous": true,
+      "jump-shares-jcc": true,
+      "call-jump-zero-share": true
+    },
+    "first_events": [
+      {
+        "at": 1,
+        "marker": 232,
+        "previous": 0,
+        "context": [
+          "call",
+          0
+        ],
+        "bit": 1
+      },
+      {
+        "at": 8,
+        "marker": 233,
+        "previous": 144,
+        "context": [
+          "jump"
+        ],
+        "bit": 1
+      },
+      {
+        "at": 16,
+        "marker": 130,
+        "previous": 15,
+        "context": [
+          "jcc"
+        ],
+        "bit": 0
+      },
+      {
+        "at": 23,
+        "marker": 232,
+        "previous": 16,
+        "context": [
+          "call",
+          16
+        ],
+        "bit": 0
+      },
+      {
+        "at": 30,
+        "marker": 233,
+        "previous": 255,
+        "context": [
+          "jump"
+        ],
+        "bit": 1
+      },
+      {
+        "at": 38,
+        "marker": 133,
+        "previous": 15,
+        "context": [
+          "jcc"
+        ],
+        "bit": 0
+      },
+      {
+        "at": 45,
+        "marker": 232,
+        "previous": 0,
+        "context": [
+          "call",
+          0
+        ],
+        "bit": 1
+      },
+      {
+        "at": 52,
+        "marker": 233,
+        "previous": 144,
+        "context": [
+          "jump"
+        ],
+        "bit": 1
+      },
+      {
+        "at": 60,
+        "marker": 136,
+        "previous": 15,
+        "context": [
+          "jcc"
+        ],
+        "bit": 1
+      },
+      {
+        "at": 67,
+        "marker": 232,
+        "previous": 16,
+        "context": [
+          "call",
+          16
+        ],
+        "bit": 0
+      },
+      {
+        "at": 74,
+        "marker": 233,
+        "previous": 255,
+        "context": [
+          "jump"
+        ],
+        "bit": 0
+      },
+      {
+        "at": 82,
+        "marker": 139,
+        "previous": 15,
+        "context": [
+          "jcc"
+        ],
+        "bit": 1
+      },
+      {
+        "at": 89,
+        "marker": 232,
+        "previous": 0,
+        "context": [
+          "call",
+          0
+        ],
+        "bit": 0
+      },
+      {
+        "at": 96,
+        "marker": 233,
+        "previous": 144,
+        "context": [
+          "jump"
+        ],
+        "bit": 1
+      },
+      {
+        "at": 104,
+        "marker": 142,
+        "previous": 15,
+        "context": [
+          "jcc"
+        ],
+        "bit": 1
+      }
+    ]
+  },
+  "holdout": {
+    "archive": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 9099,
+        "output_sha256": "d12b4fa7055aef2044c2b111bd565eb9aaf5696adb387c6ad0deb449023bb090",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "b79fd7e87affab650ab10376b278f6e109c84d51e7c28b3a5d589f06b90391cd",
+      "expected_sha256": "d12b4fa7055aef2044c2b111bd565eb9aaf5696adb387c6ad0deb449023bb090",
+      "folder": {
+        "folder_details": [
+          {
+            "coders": [
+              {
+                "method": "0303011b",
+                "inputs": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "outputs": [
+                  0
+                ],
+                "properties": null,
+                "at": 20,
+                "until": 27
+              }
+            ],
+            "bonds": [],
+            "packed_indices": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "final": 0,
+            "unpack_sizes": [
+              9099
+            ]
+          }
+        ]
+      },
+      "event_count": 1024,
+      "predicted_service_sha256": "90da1e582d0b9318c3004a183d1fca741c5131f68bbea8b54956d704f5d99c01",
+      "source_sha256": "d12b4fa7055aef2044c2b111bd565eb9aaf5696adb387c6ad0deb449023bb090"
+    },
+    "stream_lengths": [
+      6543,
+      180,
+      2376,
+      129
+    ],
+    "seen_contexts": 64
+  },
+  "wrap_context": {
+    "actual": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 40,
+        "output_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "5f7c1e13c43c40b34a388f763feb11a1bda945d5fe19c8b895c8b62bd97b0fb9",
+      "expected_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451"
+    },
+    "events": [
+      {
+        "at": 0,
+        "marker": 232,
+        "previous": 0,
+        "context": [
+          "call",
+          0
+        ],
+        "bit": 1
+      },
+      {
+        "at": 5,
+        "marker": 129,
+        "previous": 15,
+        "context": [
+          "jcc"
+        ],
+        "bit": 1
+      },
+      {
+        "at": 10,
+        "marker": 233,
+        "previous": 255,
+        "context": [
+          "jump"
+        ],
+        "bit": 1
+      },
+      {
+        "at": 15,
+        "marker": 232,
+        "previous": 68,
+        "context": [
+          "call",
+          68
+        ],
+        "bit": 1
+      },
+      {
+        "at": 21,
+        "marker": 232,
+        "previous": 144,
+        "context": [
+          "call",
+          144
+        ],
+        "bit": 1
+      },
+      {
+        "at": 27,
+        "marker": 143,
+        "previous": 15,
+        "context": [
+          "jcc"
+        ],
+        "bit": 1
+      },
+      {
+        "at": 34,
+        "marker": 128,
+        "previous": 15,
+        "context": [
+          "jcc"
+        ],
+        "bit": 0
+      }
+    ],
+    "stream_hex": [
+      "e881e9e890e80f8f900f801234567890",
+      "0fe9e816000000060000009a",
+      "0000000444332220ff000021",
+      "00fbdffc00"
+    ],
+    "stale_context": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": false,
+        "output_length": 36,
+        "output_sha256": "70a23bddbaca31a0a0c4f306cf27dd924dac55a7d958e1b981ae642732335065",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : data.bin"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "a48ee2d55504cbe58a98ad83f2ab3ce4cbd244e8b4bac027bdb7ead9320349d6",
+      "expected_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451"
+    }
+  },
+  "terminal": {
+    "control": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "4b6dcede6c9a92be3e72c5c0c430a7b07c0af33174db54ab591ddaed145c13e7",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "first-service-byte": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : data.bin"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "dc261a874ad7cdc611d9f51cdf555a08e7f1843621b72d567ef027b3c9d58116",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "service-length-four": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : data.bin"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "a86d538ee8e3cc6ccf31c9e6b42af624157fe0b772d1348492d6d0a40c63031a",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "code-all-ones": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : data.bin"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "c5ceb3d2d01c903d6effbfc4be242067cd0a194a325eff4e90f2feff2d9e8c59",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "nonzero-terminal-code": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : #0"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "1b95909d262f0d11aa2387b16ade23e7329ad7d35694962c44d46cae328d88a7",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "append-service-zero": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : #0"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "e3823aae45432f45bf6ebceab3355e63e7dd0fdfb48e2bfbc973031ee2ceb882",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "append-service-ones": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : #0"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "d120251f53b378309cbd0edf1687b93c5f59f35b5214b1291c52ccd10bc36e95",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "append-main-byte": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : #0"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "958820ef832aa55358ec9a8d3bdd920d2881a86d926da02762626d024112d941",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "call-side-short-three": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": false,
+        "output_length": 1,
+        "output_sha256": "e6f207509afa3908da116ce61a7576954248d9fe64a3c652b493cca57ce36e2e",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : data.bin"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "7f1b04705b13b961d631bb6bd9eff67b62198934e6efaa8d25d8b61e1c06d986",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "call-side-extra-word": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : #0"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "eca67a1033197f1b3143feefae863c54e53db30b646ebbcb9cd772d97b727e4d",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "call-side-length-five": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : #0"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "e83a9c7dcec69e0dbf92fee6aea91063015028eecf046a84f92cfe61aa112e80",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "call-side-wrong-lane": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": false,
+        "output_length": 1,
+        "output_sha256": "e6f207509afa3908da116ce61a7576954248d9fe64a3c652b493cca57ce36e2e",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : data.bin"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "a6866f3a2a0409e86c5f4edc1314063ddb01d49587e67b5abc21c5d488760fda",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "declared-size-short": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 5,
+        "output_sha256": "91f6ab5c631195ee143513d3fd66fd121ad6cab4e9e9c90b1436207eca06cbb6",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : #0"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "57a09c3b89f71b927048769419b39acd0bf94c6693d27a0675bf0195842fcd4f",
+      "expected_sha256": "91f6ab5c631195ee143513d3fd66fd121ad6cab4e9e9c90b1436207eca06cbb6"
+    },
+    "declared-size-inside-target": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 3,
+        "output_sha256": "3515a4f92c2248a2b834088fbbc32dd5552bda7a7a5079442752fd7873ee6da0",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : #0"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "ee7c0f89b79ded9362a6c160aa38550a576d8f40d99b5704424c0d44bb873a76",
+      "expected_sha256": "3515a4f92c2248a2b834088fbbc32dd5552bda7a7a5079442752fd7873ee6da0"
+    },
+    "declared-size-long": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : data.bin"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "5585db355a2eea54196d9590241426e246439d4665ae1393864555da7cb18d92",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "properties-empty": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "4abf9f7222f4c82dc5d626514ceec8fe1e4533c6d46a05978e1320a6802824e7",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "properties-four-zero": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Unsupported Method : data.bin"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "faf840334b0c6f7decbf318b73431f08108eff5ce140c7334d97812261dd87ba",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "properties-one-zero": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Unsupported Method : data.bin"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "54b2b35c1f5d375cc102083efaedc2bf5064f2edefee022f94d6d0c0c28094a6",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "permuted-indices": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "cb20b0bf2e2adc68a928df136aaa56f1de3400fecd1cfa479eb78fb903c0dd2a",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "duplicate-index": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": [
+          "ERROR: terminal-duplicate-index.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "6ea83cfbbe34c4338ee4f8a13c1b50127d34ecd48e004fa14960834c75a3288e",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "empty-service-with-no-branches": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : data.bin"
+        ]
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "9133cf7457e9fabdf9778ae40c100816c1f2c732ca40f4e84378432ec2777024",
+      "expected_sha256": "ff35ffe14925642da6f3a258b35811e08101c03f8b5db346e5afcca448677564"
+    },
+    "zero-service-with-no-branches": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "ff35ffe14925642da6f3a258b35811e08101c03f8b5db346e5afcca448677564",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "20511051fe0b2950f8fd7b3c05f4442e2bcb867e52f68f42052df4a96a2ce179",
+      "expected_sha256": "ff35ffe14925642da6f3a258b35811e08101c03f8b5db346e5afcca448677564"
+    }
+  },
+  "graphs": {
+    "all-copy": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 31,
+        "output_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 0,
+        "matching": true,
+        "output_length": 31,
+        "output_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+        "error": ""
+      },
+      "archive_sha256": "390e606127f5fef371014012a1e9e6e00100a899393145e3c945ac3f331e713d",
+      "expected_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+      "folder": {
+        "header_hex": "0104060004091305040800070b010004010001000100140303011b0401050004010302020601000c0804131f00080a01ef082c6d00000501190300000011130064006100740061002e00620069006e0000001900150601002080ff810000",
+        "folder_details": [
+          {
+            "coders": [
+              {
+                "method": "00",
+                "inputs": [
+                  0
+                ],
+                "outputs": [
+                  0
+                ],
+                "properties": null,
+                "at": 16,
+                "until": 18
+              },
+              {
+                "method": "00",
+                "inputs": [
+                  1
+                ],
+                "outputs": [
+                  1
+                ],
+                "properties": null,
+                "at": 18,
+                "until": 20
+              },
+              {
+                "method": "00",
+                "inputs": [
+                  2
+                ],
+                "outputs": [
+                  2
+                ],
+                "properties": null,
+                "at": 20,
+                "until": 22
+              },
+              {
+                "method": "0303011b",
+                "inputs": [
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "outputs": [
+                  3
+                ],
+                "properties": null,
+                "at": 22,
+                "until": 29
+              }
+            ],
+            "bonds": [
+              [
+                5,
+                0
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                3,
+                2
+              ]
+            ],
+            "packed_indices": [
+              2,
+              6,
+              1,
+              0
+            ],
+            "final": 3,
+            "unpack_sizes": [
+              8,
+              4,
+              19,
+              31
+            ]
+          }
+        ],
+        "packed_hex": [
+          "90e8e990e8135742230f8590ebf890e8010203",
+          "00cf7ffc00",
+          "0000000a",
+          "000000060000000f"
+        ]
+      },
+      "event_count": 5,
+      "predicted_service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
+      "source_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9"
+    },
+    "all-lzma": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 31,
+        "output_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 0,
+        "matching": true,
+        "output_length": 31,
+        "output_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+        "error": ""
+      },
+      "archive_sha256": "8b9e054b213d44737c50752e08e7424ffec8a710304af51c69bda5f467bf63c3",
+      "expected_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+      "folder": {
+        "header_hex": "0104060004091805080a00070b01000423030101055d0010000023030101055d0010000023030101055d00100000140303011b0401050004010302020601000c0804131f00080a01ef082c6d00000501190b000000000000000000000011130064006100740061002e00620069006e0000001900150601002080ff810000",
+        "folder_details": [
+          {
+            "coders": [
+              {
+                "method": "030101",
+                "inputs": [
+                  0
+                ],
+                "outputs": [
+                  0
+                ],
+                "properties": "5d00100000",
+                "at": 16,
+                "until": 26
+              },
+              {
+                "method": "030101",
+                "inputs": [
+                  1
+                ],
+                "outputs": [
+                  1
+                ],
+                "properties": "5d00100000",
+                "at": 26,
+                "until": 36
+              },
+              {
+                "method": "030101",
+                "inputs": [
+                  2
+                ],
+                "outputs": [
+                  2
+                ],
+                "properties": "5d00100000",
+                "at": 36,
+                "until": 46
+              },
+              {
+                "method": "0303011b",
+                "inputs": [
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "outputs": [
+                  3
+                ],
+                "properties": null,
+                "at": 46,
+                "until": 53
+              }
+            ],
+            "bonds": [
+              [
+                5,
+                0
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                3,
+                2
+              ]
+            ],
+            "packed_indices": [
+              2,
+              6,
+              1,
+              0
+            ],
+            "final": 3,
+            "unpack_sizes": [
+              8,
+              4,
+              19,
+              31
+            ]
+          }
+        ],
+        "packed_hex": [
+          "00483a193004132a34005ecb7203b6dee9a78379ee85e2a0",
+          "00cf7ffc00",
+          "00006800dff60000",
+          "0000680001059dcefb80"
+        ]
+      },
+      "event_count": 5,
+      "predicted_service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
+      "source_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9"
+    },
+    "lzma2-and-lzma": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 31,
+        "output_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 0,
+        "matching": true,
+        "output_length": 31,
+        "output_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+        "error": ""
+      },
+      "archive_sha256": "bac2f7a38ece67ab5925bf7dc6cae6544de0a26a2b353f2a5ad605336f5d6f22",
+      "expected_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+      "folder": {
+        "header_hex": "0104060004091705080a00070b01000423030101056c0010000023030101056c0010000021210100140303011b0401050004010302020601000c0804131f00080a01ef082c6d0000050119010011130064006100740061002e00620069006e0000001900150601002080ff810000",
+        "folder_details": [
+          {
+            "coders": [
+              {
+                "method": "030101",
+                "inputs": [
+                  0
+                ],
+                "outputs": [
+                  0
+                ],
+                "properties": "6c00100000",
+                "at": 16,
+                "until": 26
+              },
+              {
+                "method": "030101",
+                "inputs": [
+                  1
+                ],
+                "outputs": [
+                  1
+                ],
+                "properties": "6c00100000",
+                "at": 26,
+                "until": 36
+              },
+              {
+                "method": "21",
+                "inputs": [
+                  2
+                ],
+                "outputs": [
+                  2
+                ],
+                "properties": "00",
+                "at": 36,
+                "until": 40
+              },
+              {
+                "method": "0303011b",
+                "inputs": [
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "outputs": [
+                  3
+                ],
+                "properties": null,
+                "at": 40,
+                "until": 47
+              }
+            ],
+            "bonds": [
+              [
+                5,
+                0
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                3,
+                2
+              ]
+            ],
+            "packed_indices": [
+              2,
+              6,
+              1,
+              0
+            ],
+            "final": 3,
+            "unpack_sizes": [
+              8,
+              4,
+              19,
+              31
+            ]
+          }
+        ],
+        "packed_hex": [
+          "01001290e8e990e8135742230f8590ebf890e801020300",
+          "00cf7ffc00",
+          "00006800dff60000",
+          "0000680001059dcefb80"
+        ]
+      },
+      "event_count": 5,
+      "predicted_service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
+      "source_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9"
+    },
+    "main-only-lzma2": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 31,
+        "output_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 0,
+        "matching": true,
+        "output_length": 31,
+        "output_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+        "error": ""
+      },
+      "archive_sha256": "b1614eafb554fe9a53a32bc7666ce30df730fb4fbe605221662547a91baf5246",
+      "expected_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+      "folder": {
+        "header_hex": "0104060004091704080500070b01000221210100140303011b04010100000203040c131f00080a01ef082c6d00000501190b000000000000000000000011130064006100740061002e00620069006e0000001900150601002080ff810000",
+        "folder_details": [
+          {
+            "coders": [
+              {
+                "method": "21",
+                "inputs": [
+                  0
+                ],
+                "outputs": [
+                  0
+                ],
+                "properties": "00",
+                "at": 16,
+                "until": 20
+              },
+              {
+                "method": "0303011b",
+                "inputs": [
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "outputs": [
+                  1
+                ],
+                "properties": null,
+                "at": 20,
+                "until": 27
+              }
+            ],
+            "bonds": [
+              [
+                1,
+                0
+              ]
+            ],
+            "packed_indices": [
+              0,
+              2,
+              3,
+              4
+            ],
+            "final": 1,
+            "unpack_sizes": [
+              19,
+              31
+            ]
+          }
+        ],
+        "packed_hex": [
+          "01001290e8e990e8135742230f8590ebf890e801020300",
+          "0000000a",
+          "000000060000000f",
+          "00cf7ffc00"
+        ]
+      },
+      "event_count": 5,
+      "predicted_service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
+      "source_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9"
+    },
+    "service-only-lzma2": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 31,
+        "output_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Decompression failed (9): Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "026d7c27c7a6e81bc5f6f5cf95eb443a8e1f0e348d22b6cb89327543a581ac44",
+      "expected_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9",
+      "folder": {
+        "header_hex": "0104060004091304080900070b01000221210100140303011b04010400010203000c051f00080a01ef082c6d00000501190b000000000000000000000011130064006100740061002e00620069006e0000001900150601002080ff810000",
+        "folder_details": [
+          {
+            "coders": [
+              {
+                "method": "21",
+                "inputs": [
+                  0
+                ],
+                "outputs": [
+                  0
+                ],
+                "properties": "00",
+                "at": 16,
+                "until": 20
+              },
+              {
+                "method": "0303011b",
+                "inputs": [
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "outputs": [
+                  1
+                ],
+                "properties": null,
+                "at": 20,
+                "until": 27
+              }
+            ],
+            "bonds": [
+              [
+                4,
+                0
+              ]
+            ],
+            "packed_indices": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "final": 1,
+            "unpack_sizes": [
+              5,
+              31
+            ]
+          }
+        ],
+        "packed_hex": [
+          "90e8e990e8135742230f8590ebf890e8010203",
+          "0000000a",
+          "000000060000000f",
+          "01000400cf7ffc0000"
+        ]
+      },
+      "event_count": 5,
+      "predicted_service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
+      "source_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9"
+    },
+    "terminal-control": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 0,
+        "matching": true,
+        "output_length": 6,
+        "output_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca",
+        "error": ""
+      },
+      "archive_sha256": "70267383c6d8cac4d980f49bceb48e71933a1693b18b747a78baa3893dba54b0",
+      "expected_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
+    },
+    "decoder-context-wrap": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 40,
+        "output_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 0,
+        "matching": true,
+        "output_length": 40,
+        "output_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451",
+        "error": ""
+      },
+      "archive_sha256": "f58c2ecfcee205400d19235c75d2edf1a34116f7a6307b4b8b79a8bce9dccbaf",
+      "expected_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451"
+    },
+    "nonzero-terminal": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 40,
+        "output_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : #0"
+        ]
+      },
+      "libarchive": {
+        "exit": 0,
+        "matching": true,
+        "output_length": 40,
+        "output_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451",
+        "error": ""
+      },
+      "archive_sha256": "76000130d560c93eeeae2bbc2e5a16baf78c819e5d9074be04c4832eba56eb3d",
+      "expected_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451"
+    },
+    "extra-service": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 40,
+        "output_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : #0"
+        ]
+      },
+      "libarchive": {
+        "exit": 0,
+        "matching": true,
+        "output_length": 40,
+        "output_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451",
+        "error": ""
+      },
+      "archive_sha256": "bc2efcea49523f72b9b6d132a601ded8c8a22fac894538cc562b33ee1b66c306",
+      "expected_sha256": "2c8530b3fac639308be7a5b91def9c4dd7eb795e1e9c3116fe574d462bd47451"
+    },
+    "service-fit-vendor": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 866,
+        "output_sha256": "506c8ac9d2b7b2888e491fe1a3860c6441397436660363f89b1cbf496525012c",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 0,
+        "matching": true,
+        "output_length": 866,
+        "output_sha256": "506c8ac9d2b7b2888e491fe1a3860c6441397436660363f89b1cbf496525012c",
+        "error": ""
+      },
+      "archive_sha256": "c532f41599cfa9a6b33742cd912e69230b5e877d0cf901fbecd3d63ea514b068",
+      "expected_sha256": "506c8ac9d2b7b2888e491fe1a3860c6441397436660363f89b1cbf496525012c"
+    }
+  },
+  "tail": {
+    "call": {
+      "prior_candidates": 7,
+      "include_hex": "00a85d9ce300",
+      "omit_hex": "00a85d9ce3",
+      "archive": {
+        "seven_zip": {
+          "exit": 0,
+          "extraction_exit": 0,
+          "matching": true,
+          "output_length": 50,
+          "output_sha256": "111fa1d7b7f6d26e9fe611e68a89769ebc36cc19e79dfbe484c4722e8bcdc200",
+          "error": []
+        },
+        "libarchive": {
+          "exit": 1,
+          "matching": false,
+          "output_length": 0,
+          "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+        },
+        "archive_sha256": "a2a9717d6c5c76865ee20fde38adff64af4280f46a3179d893fea6febee1eb2d",
+        "expected_sha256": "111fa1d7b7f6d26e9fe611e68a89769ebc36cc19e79dfbe484c4722e8bcdc200",
+        "folder": {
+          "header_hex": "0104060004092210000600070b010001140303011b0401000102030c3200080a019b00038d000005011902000011130064006100740061002e00620069006e0000001900150601002080ff810000",
+          "folder_details": [
+            {
+              "coders": [
+                {
+                  "method": "0303011b",
+                  "inputs": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ],
+                  "outputs": [
+                    0
+                  ],
+                  "properties": null,
+                  "at": 16,
+                  "until": 23
+                }
+              ],
+              "bonds": [],
+              "packed_indices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "final": 0,
+              "unpack_sizes": [
+                50
+              ]
+            }
+          ],
+          "packed_hex": [
+            "90e89090e8515151519090e89090e8515151519090e89090e8515151519090e890e8",
+            "00000006000000140000002200000030",
+            "",
+            "00a85d9ce300"
+          ]
+        },
+        "event_count": 8,
+        "predicted_service_sha256": "39cfecd0bfa1b729c8f1720128551d56d64abf5642d9c9d8c91168f071c1d02a",
+        "source_sha256": "111fa1d7b7f6d26e9fe611e68a89769ebc36cc19e79dfbe484c4722e8bcdc200"
+      },
+      "omit": {
+        "seven_zip": {
+          "exit": 2,
+          "extraction_exit": 2,
+          "matching": true,
+          "output_length": 50,
+          "output_sha256": "111fa1d7b7f6d26e9fe611e68a89769ebc36cc19e79dfbe484c4722e8bcdc200",
+          "error": [
+            "Sub items Errors: 1",
+            "Archives with Errors: 1",
+            "Sub items Errors: 1",
+            "ERROR: Data Error : #0"
+          ]
+        },
+        "libarchive": {
+          "exit": 1,
+          "matching": false,
+          "output_length": 0,
+          "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+        },
+        "archive_sha256": "da5cd70b6a67d5c0f809fa513ddacf17d945240c1593c19196d477253a64ed47",
+        "expected_sha256": "111fa1d7b7f6d26e9fe611e68a89769ebc36cc19e79dfbe484c4722e8bcdc200"
+      }
+    },
+    "jump": {
+      "prior_candidates": 7,
+      "include_hex": "00a85d9ce300",
+      "omit_hex": "00a85d9ce3",
+      "archive": {
+        "seven_zip": {
+          "exit": 0,
+          "extraction_exit": 0,
+          "matching": true,
+          "output_length": 50,
+          "output_sha256": "468f9fa1597ee8f3833b2d1340fb3253e2c792445a4a8349353eee31d92af502",
+          "error": []
+        },
+        "libarchive": {
+          "exit": 1,
+          "matching": false,
+          "output_length": 0,
+          "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+        },
+        "archive_sha256": "c33614981b090a56a38c9bec4ddda482c06b9b3c63d05384c4cbbdd560d9f448",
+        "expected_sha256": "468f9fa1597ee8f3833b2d1340fb3253e2c792445a4a8349353eee31d92af502",
+        "folder": {
+          "header_hex": "0104060004092200100600070b010001140303011b0401000102030c3200080a017918ecbe000005011902000011130064006100740061002e00620069006e0000001900150601002080ff810000",
+          "folder_details": [
+            {
+              "coders": [
+                {
+                  "method": "0303011b",
+                  "inputs": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ],
+                  "outputs": [
+                    0
+                  ],
+                  "properties": null,
+                  "at": 16,
+                  "until": 23
+                }
+              ],
+              "bonds": [],
+              "packed_indices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "final": 0,
+              "unpack_sizes": [
+                50
+              ]
+            }
+          ],
+          "packed_hex": [
+            "90e99090e9515151519090e99090e9515151519090e99090e9515151519090e990e9",
+            "",
+            "00000006000000140000002200000030",
+            "00a85d9ce300"
+          ]
+        },
+        "event_count": 8,
+        "predicted_service_sha256": "39cfecd0bfa1b729c8f1720128551d56d64abf5642d9c9d8c91168f071c1d02a",
+        "source_sha256": "468f9fa1597ee8f3833b2d1340fb3253e2c792445a4a8349353eee31d92af502"
+      },
+      "omit": {
+        "seven_zip": {
+          "exit": 2,
+          "extraction_exit": 2,
+          "matching": true,
+          "output_length": 50,
+          "output_sha256": "468f9fa1597ee8f3833b2d1340fb3253e2c792445a4a8349353eee31d92af502",
+          "error": [
+            "Sub items Errors: 1",
+            "Archives with Errors: 1",
+            "Sub items Errors: 1",
+            "ERROR: Data Error : #0"
+          ]
+        },
+        "libarchive": {
+          "exit": 1,
+          "matching": false,
+          "output_length": 0,
+          "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+        },
+        "archive_sha256": "a5c77424296c8ebe9de4240011f33c2022fd44e32a93954627287eef8daf75a7",
+        "expected_sha256": "468f9fa1597ee8f3833b2d1340fb3253e2c792445a4a8349353eee31d92af502"
+      }
+    },
+    "jcc": {
+      "prior_candidates": 7,
+      "include_hex": "00a85d9ce300",
+      "omit_hex": "00a85d9ce3",
+      "archive": {
+        "seven_zip": {
+          "exit": 0,
+          "extraction_exit": 0,
+          "matching": true,
+          "output_length": 58,
+          "output_sha256": "b1bba2d246298d5802af6d7ff49364acaf695ad35f8234fd80adb490b49c722c",
+          "error": []
+        },
+        "libarchive": {
+          "exit": 1,
+          "matching": false,
+          "output_length": 0,
+          "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+        },
+        "archive_sha256": "79477a59cae2bf33ad4cf402feeef0fcc2a0478bba68cc9b783b28b50ecc9a74",
+        "expected_sha256": "b1bba2d246298d5802af6d7ff49364acaf695ad35f8234fd80adb490b49c722c",
+        "folder": {
+          "header_hex": "0104060004092a00100600070b010001140303011b0401000102030c3a00080a013fb5b61a000005011902000011130064006100740061002e00620069006e0000001900150601002080ff810000",
+          "folder_details": [
+            {
+              "coders": [
+                {
+                  "method": "0303011b",
+                  "inputs": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ],
+                  "outputs": [
+                    0
+                  ],
+                  "properties": null,
+                  "at": 16,
+                  "until": 23
+                }
+              ],
+              "bonds": [],
+              "packed_indices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "final": 0,
+              "unpack_sizes": [
+                58
+              ]
+            }
+          ],
+          "packed_hex": [
+            "900f8a90900f8a5151515190900f8a90900f8a5151515190900f8a90900f8a5151515190900f8a900f8a",
+            "",
+            "00000007000000170000002700000037",
+            "00a85d9ce300"
+          ]
+        },
+        "event_count": 8,
+        "predicted_service_sha256": "39cfecd0bfa1b729c8f1720128551d56d64abf5642d9c9d8c91168f071c1d02a",
+        "source_sha256": "b1bba2d246298d5802af6d7ff49364acaf695ad35f8234fd80adb490b49c722c"
+      },
+      "omit": {
+        "seven_zip": {
+          "exit": 2,
+          "extraction_exit": 2,
+          "matching": true,
+          "output_length": 58,
+          "output_sha256": "b1bba2d246298d5802af6d7ff49364acaf695ad35f8234fd80adb490b49c722c",
+          "error": [
+            "Sub items Errors: 1",
+            "Archives with Errors: 1",
+            "Sub items Errors: 1",
+            "ERROR: Data Error : #0"
+          ]
+        },
+        "libarchive": {
+          "exit": 1,
+          "matching": false,
+          "output_length": 0,
+          "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+        },
+        "archive_sha256": "e3715bf7005230dd5a66f17a5a0ca628f4e059f8e58f13a58fe2084976fc2433",
+        "expected_sha256": "b1bba2d246298d5802af6d7ff49364acaf695ad35f8234fd80adb490b49c722c"
+      }
+    },
+    "last_main_convert": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 5,
+        "output_sha256": "b9ac058bee2c73fdfc3bf5149071cfcd2385db2abdf9c052ab7089cda068f5b8",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 1,
+        "matching": false,
+        "output_length": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "data.bin: Unsupported form of BCJ2 streams: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "archive_sha256": "bd048d3d36241b9521b6022f4a7e3bf64f5b708ca0e6f903b62e1753dc511005",
+      "expected_sha256": "b9ac058bee2c73fdfc3bf5149071cfcd2385db2abdf9c052ab7089cda068f5b8",
+      "folder": {
+        "header_hex": "0104060004090104000500070b010001140303011b0401000102030c0500080a01b7cc5f8f000005011902000011130064006100740061002e00620069006e0000001900150601002080ff810000",
+        "folder_details": [
+          {
+            "coders": [
+              {
+                "method": "0303011b",
+                "inputs": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "outputs": [
+                  0
+                ],
+                "properties": null,
+                "at": 16,
+                "until": 23
+              }
+            ],
+            "bonds": [],
+            "packed_indices": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "final": 0,
+            "unpack_sizes": [
+              5
+            ]
+          }
+        ],
+        "packed_hex": [
+          "e8",
+          "00000000",
+          "",
+          "007ffffc00"
+        ]
+      },
+      "event_count": 1,
+      "predicted_service_sha256": "972f8f8a6878ad2d8f2ab176a40214a48bc2dbaad047e961306d41e716fba67e",
+      "source_sha256": "b9ac058bee2c73fdfc3bf5149071cfcd2385db2abdf9c052ab7089cda068f5b8"
+    }
+  },
+  "native_policy": {
+    "policy-e8-2--1.7z": {
+      "start": 2,
+      "target": -1,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-e8-2-0.7z": {
+      "start": 2,
+      "target": 0,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e8-2-1.7z": {
+      "start": 2,
+      "target": 1,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e8-2-23.7z": {
+      "start": 2,
+      "target": 23,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e8-2-24.7z": {
+      "start": 2,
+      "target": 24,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-e8-2-25.7z": {
+      "start": 2,
+      "target": 25,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-e8-12--1.7z": {
+      "start": 12,
+      "target": -1,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-e8-12-0.7z": {
+      "start": 12,
+      "target": 0,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e8-12-1.7z": {
+      "start": 12,
+      "target": 1,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e8-12-23.7z": {
+      "start": 12,
+      "target": 23,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e8-12-24.7z": {
+      "start": 12,
+      "target": 24,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-e8-12-25.7z": {
+      "start": 12,
+      "target": 25,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-e9-2--1.7z": {
+      "start": 2,
+      "target": -1,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-e9-2-0.7z": {
+      "start": 2,
+      "target": 0,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e9-2-1.7z": {
+      "start": 2,
+      "target": 1,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e9-2-23.7z": {
+      "start": 2,
+      "target": 23,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e9-2-24.7z": {
+      "start": 2,
+      "target": 24,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-e9-2-25.7z": {
+      "start": 2,
+      "target": 25,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-e9-12--1.7z": {
+      "start": 12,
+      "target": -1,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-e9-12-0.7z": {
+      "start": 12,
+      "target": 0,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e9-12-1.7z": {
+      "start": 12,
+      "target": 1,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e9-12-23.7z": {
+      "start": 12,
+      "target": 23,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-e9-12-24.7z": {
+      "start": 12,
+      "target": 24,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-e9-12-25.7z": {
+      "start": 12,
+      "target": 25,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-0f83-2--1.7z": {
+      "start": 2,
+      "target": -1,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-0f83-2-0.7z": {
+      "start": 2,
+      "target": 0,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-0f83-2-1.7z": {
+      "start": 2,
+      "target": 1,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-0f83-2-23.7z": {
+      "start": 2,
+      "target": 23,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-0f83-2-24.7z": {
+      "start": 2,
+      "target": 24,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-0f83-2-25.7z": {
+      "start": 2,
+      "target": 25,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-0f83-12--1.7z": {
+      "start": 12,
+      "target": -1,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-0f83-12-0.7z": {
+      "start": 12,
+      "target": 0,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-0f83-12-1.7z": {
+      "start": 12,
+      "target": 1,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-0f83-12-23.7z": {
+      "start": 12,
+      "target": 23,
+      "file_size": 24,
+      "converted": true,
+      "service": "007ffffc00"
+    },
+    "policy-0f83-12-24.7z": {
+      "start": 12,
+      "target": 24,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    },
+    "policy-0f83-12-25.7z": {
+      "start": 12,
+      "target": 25,
+      "file_size": 24,
+      "converted": false,
+      "service": "0000000000"
+    }
+  },
+  "encoder_section": {
+    "8/-10": false,
+    "8/-9": false,
+    "8/-8": true,
+    "8/-7": true,
+    "8/7": true,
+    "8/8": false,
+    "8/9": false,
+    "8/10": false,
+    "9/-10": false,
+    "9/-9": true,
+    "9/-8": true,
+    "9/-7": true,
+    "9/7": true,
+    "9/8": true,
+    "9/9": false,
+    "9/10": false
+  },
+  "contexts": {
+    "seven_zip": {
+      "exit": 0,
+      "extraction_exit": 0,
+      "matching": true,
+      "output_length": 7168,
+      "output_sha256": "f2a38b87f494ca16cf53e582e0b74e5913fd1930413c40717c12aee04d76de81",
+      "error": []
+    },
+    "libarchive": {
+      "exit": 0,
+      "matching": true,
+      "output_length": 7168,
+      "output_sha256": "f2a38b87f494ca16cf53e582e0b74e5913fd1930413c40717c12aee04d76de81",
+      "error": ""
+    },
+    "archive_sha256": "6f0044062b8a1f10e3162d9555fa66907ee9874d4226d8c11a70be0b2824eeac",
+    "expected_sha256": "f2a38b87f494ca16cf53e582e0b74e5913fd1930413c40717c12aee04d76de81",
+    "events": 1032,
+    "streams": [
+      {
+        "length": 4940,
+        "sha256": "0bcc04e4513639a714e793891eb83d431afb84649bfc6739bc94657a3855a04c"
+      },
+      {
+        "length": 2228,
+        "sha256": "48ca8d8a6599cc84b5b20b99208c71815174f4ada69cafddeb479535ffa7633a"
+      },
+      {
+        "length": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "length": 136,
+        "sha256": "8ce77498bc3febd04a2a7136a3371023bc5d0e9342d823208b67b4c97ede2102"
+      }
+    ],
+    "variants": {
+      "call-shared": {
+        "seven_zip": {
+          "exit": 2,
+          "extraction_exit": 2,
+          "matching": false,
+          "output_length": 6314,
+          "output_sha256": "926a1eda9b8235046031c4394ae5cace7f8283c1b98edc598b3ac670c7b96826",
+          "error": [
+            "Sub items Errors: 1",
+            "Archives with Errors: 1",
+            "Sub items Errors: 1",
+            "ERROR: Data Error : data.bin"
+          ]
+        },
+        "libarchive": {
+          "exit": 1,
+          "matching": false,
+          "output_length": 0,
+          "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "error": "data.bin: BCJ2 conversion failed: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+        },
+        "archive_sha256": "634bc9ac9cfcb70129a572ecfe0dac8145e7fa92752845c236f94fe99c051f4b",
+        "expected_sha256": "f2a38b87f494ca16cf53e582e0b74e5913fd1930413c40717c12aee04d76de81"
+      },
+      "call-nibble": {
+        "seven_zip": {
+          "exit": 2,
+          "extraction_exit": 2,
+          "matching": false,
+          "output_length": 6433,
+          "output_sha256": "5c7c746c1205295f1a12e564008db82accd8e78c14e3c066ba42decf2e71e315",
+          "error": [
+            "Sub items Errors: 1",
+            "Archives with Errors: 1",
+            "Sub items Errors: 1",
+            "ERROR: Data Error : data.bin"
+          ]
+        },
+        "libarchive": {
+          "exit": 1,
+          "matching": false,
+          "output_length": 0,
+          "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "error": "data.bin: BCJ2 conversion failed: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+        },
+        "archive_sha256": "42e264e7e04f1be895edf1b21d648fd98ca65c8fef87b406ec7121af09c25b0c",
+        "expected_sha256": "f2a38b87f494ca16cf53e582e0b74e5913fd1930413c40717c12aee04d76de81"
+      },
+      "call-seven-bits": {
+        "seven_zip": {
+          "exit": 2,
+          "extraction_exit": 2,
+          "matching": false,
+          "output_length": 6462,
+          "output_sha256": "d4e74c1410f6d3265348979f9a15a6af72ad5ce0ab9dbf332a776309424054e5",
+          "error": [
+            "Sub items Errors: 1",
+            "Archives with Errors: 1",
+            "Sub items Errors: 1",
+            "ERROR: Data Error : data.bin"
+          ]
+        },
+        "libarchive": {
+          "exit": 1,
+          "matching": false,
+          "output_length": 0,
+          "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "error": "data.bin: BCJ2 conversion failed: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+        },
+        "archive_sha256": "42cec5dfc023d81796be1d45b02af930542f2aacc0eddb62f9cc70d53b816993",
+        "expected_sha256": "f2a38b87f494ca16cf53e582e0b74e5913fd1930413c40717c12aee04d76de81"
+      },
+      "call-jump-zero-share": {
+        "seven_zip": {
+          "exit": 2,
+          "extraction_exit": 2,
+          "matching": false,
+          "output_length": 7156,
+          "output_sha256": "8cac8cc9da4b66c3f021c42d4ca772d86dac0d83075213d365487ece5e6b4a23",
+          "error": [
+            "Sub items Errors: 1",
+            "Archives with Errors: 1",
+            "Sub items Errors: 1",
+            "ERROR: Data Error : data.bin"
+          ]
+        },
+        "libarchive": {
+          "exit": 1,
+          "matching": false,
+          "output_length": 0,
+          "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "error": "data.bin: Damaged 7-Zip archive: Unknown error\r\ntar.exe: Error exit delayed from previous errors"
+        },
+        "archive_sha256": "d31dcbeb2e7952925c4112924bda4bcd9c9563c59f32ca61f85a59b0a29babe0",
+        "expected_sha256": "f2a38b87f494ca16cf53e582e0b74e5913fd1930413c40717c12aee04d76de81"
+      }
+    }
+  },
+  "initial_context": {
+    "initial-context-zero": {
+      "seven_zip": {
+        "exit": 0,
+        "extraction_exit": 0,
+        "matching": true,
+        "output_length": 24,
+        "output_sha256": "d5c5e406986cae9a120c719b2295cdd77d918b57dd6ee18dc7a1801e01104623",
+        "error": []
+      },
+      "libarchive": {
+        "exit": 0,
+        "matching": true,
+        "output_length": 24,
+        "output_sha256": "d5c5e406986cae9a120c719b2295cdd77d918b57dd6ee18dc7a1801e01104623",
+        "error": ""
+      },
+      "archive_sha256": "4c7bb4db6750c08f19c77b7ce69d6142dc73cc408ac5edfe8fcb2b5d0c1440c6",
+      "expected_sha256": "d5c5e406986cae9a120c719b2295cdd77d918b57dd6ee18dc7a1801e01104623"
+    },
+    "negative-initial-context-ff": {
+      "seven_zip": {
+        "exit": 2,
+        "extraction_exit": 2,
+        "matching": true,
+        "output_length": 24,
+        "output_sha256": "d5c5e406986cae9a120c719b2295cdd77d918b57dd6ee18dc7a1801e01104623",
+        "error": [
+          "Sub items Errors: 1",
+          "Archives with Errors: 1",
+          "Sub items Errors: 1",
+          "ERROR: Data Error : #0"
+        ]
+      },
+      "libarchive": {
+        "exit": 0,
+        "matching": true,
+        "output_length": 24,
+        "output_sha256": "d5c5e406986cae9a120c719b2295cdd77d918b57dd6ee18dc7a1801e01104623",
+        "error": ""
+      },
+      "archive_sha256": "ca0d42d9f01c85130a82412152c314794197c8c7b80efb49f5768361d197de8c",
+      "expected_sha256": "d5c5e406986cae9a120c719b2295cdd77d918b57dd6ee18dc7a1801e01104623"
+    }
+  },
+  "solid": {
+    "2": {
+      "sha256": "39ed08c9f6b29320cc53b38d4a0ac1f4de5224e4fd48b8510ba554952dbb5539",
+      "length": 213
+    },
+    "3": {
+      "sha256": "fec723d5c3109a0e26da0e45411e7dcf8756923775cfab2a8698986956eef032",
+      "length": 213
+    },
+    "4": {
+      "sha256": "2b65ad71b5071eb4a2ca901dd3d3acd8cb35b1e696d271151fb93407fc804b33",
+      "length": 213
+    },
+    "5": {
+      "sha256": "afe99e3a78699ccee41c477df1429245f62aa09f323e2e3ae6e857dc4f05516c",
+      "length": 213
+    },
+    "18": {
+      "sha256": "79b6f66848c24126873e6b5890bd4459a969eca2f314a40b60c21d7355ddd96a",
+      "length": 213
+    },
+    "19": {
+      "sha256": "3d6feacfde5aa32ee0fbb44499996c27047878f3c8045361dcdf95b9a981a05b",
+      "length": 213
+    },
+    "20": {
+      "sha256": "ac810cef81c1efc49eb250f2266e0962a59cef7699019b89ae6f1eb847abf8a5",
+      "length": 213
+    }
+  },
+  "non_solid_reset": {
+    "sha256": "47c8bc0d1c3f43208967fd0d36f0fad0c442c91e80815ff5c34f5e65408e7e81",
+    "folder_count": 2,
+    "each_folder": [
+      "e800e85151515100e800e85151515190",
+      "0000000500000011",
+      "",
+      "009f07bc00"
+    ],
+    "structure": {
+      "header_hex": "010406000809100800051008000500070b020001140303011b04010001020301140303011b0401000102030c181800080a017b25f5607b25f56000000502190d0000000000000000000000000011190061002e00620069006e00000062002e00620069006e000000150a01002080ff812080ff810000",
+      "folder_details": [
+        {
+          "coders": [
+            {
+              "method": "0303011b",
+              "inputs": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "outputs": [
+                0
+              ],
+              "properties": null,
+              "at": 20,
+              "until": 27
+            }
+          ],
+          "bonds": [],
+          "packed_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "final": 0,
+          "unpack_sizes": [
+            24
+          ]
+        },
+        {
+          "coders": [
+            {
+              "method": "0303011b",
+              "inputs": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "outputs": [
+                0
+              ],
+              "properties": null,
+              "at": 32,
+              "until": 39
+            }
+          ],
+          "bonds": [],
+          "packed_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "final": 0,
+          "unpack_sizes": [
+            24
+          ]
+        }
+      ]
+    }
+  }
+}
