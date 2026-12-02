@@ -86,9 +86,8 @@ namespace OfficeIMO.Excel {
         /// Gives a copied worksheet the hidden or very hidden state of its source. The state lives on the workbook's
         /// <c>sheet</c> entry, not in the worksheet part, so a copy of the part alone is always visible.
         /// </summary>
-        private static void CopyWorksheetVisibility(object sourceSheet, object copiedSheet) {
-            OfficeXmlNode source = OfficeXmlNode.FromSdk(sourceSheet);
-            OfficeXmlNode.FromSdk(copiedSheet).SetAttribute("state", IsHiddenTab(source) ? source.Attribute("state") : null);
+        private static void CopyWorksheetVisibility(OfficeXmlNode source, OfficeXmlNode copiedSheet) {
+            copiedSheet.SetAttribute("state", IsHiddenTab(source) ? source.Attribute("state") : null);
         }
 
         /// <summary>
