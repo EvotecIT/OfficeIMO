@@ -840,6 +840,24 @@
           "targetExtension": ".pdf"
         },
         {
+          "id": "epub-docx",
+          "source": "EPUB",
+          "target": "DOCX",
+          "sourceExtensions": [
+            ".epub"
+          ],
+          "targetExtension": ".docx"
+        },
+        {
+          "id": "epub-html",
+          "source": "EPUB",
+          "target": "HTML",
+          "sourceExtensions": [
+            ".epub"
+          ],
+          "targetExtension": ".html"
+        },
+        {
           "id": "epub-pdf",
           "source": "EPUB",
           "target": "PDF",
@@ -1290,6 +1308,15 @@
           "targetExtension": ".docx"
         },
         {
+          "id": "odt-epub",
+          "source": "ODT",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".odt"
+          ],
+          "targetExtension": ".epub"
+        },
+        {
           "id": "odt-pdf",
           "source": "ODT",
           "target": "PDF",
@@ -1375,6 +1402,15 @@
           "targetExtension": ".pdf"
         },
         {
+          "id": "txt-epub",
+          "source": "Plain text",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".txt"
+          ],
+          "targetExtension": ".epub"
+        },
+        {
           "id": "txt-pdf",
           "source": "Plain text",
           "target": "PDF",
@@ -1400,6 +1436,15 @@
             ".rtf"
           ],
           "targetExtension": ".docx"
+        },
+        {
+          "id": "rtf-epub",
+          "source": "RTF",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".rtf"
+          ],
+          "targetExtension": ".epub"
         },
         {
           "id": "rtf-pdf",

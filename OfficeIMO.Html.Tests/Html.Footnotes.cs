@@ -45,6 +45,31 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyFootnoteIsCapturedAlongsideUnreferencedDpubContent() {
+            const string html = """
+                <p>Body<sup><a href="#legacy">1</a></sup></p>
+                <section class="footnotes">
+                  <ol>
+                    <li id="legacy"><p>Legacy footnote text.</p><p><a href="#nested">Nested call</a></p></li>
+                    <li id="nested"><p>Nested target text.</p></li>
+                    <li id="details"><p>Details remain in the body.</p></li>
+                    <li id="dpub" role="doc-footnote"><p>Unreferenced DPUB text.</p><p><a href="#details">See details</a></p></li>
+                  </ol>
+                </section>
+                """;
+
+            using var document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
+
+            var note = Assert.Single(document.FootNotes);
+            Assert.Contains(note.Paragraphs!, paragraph => paragraph.Text == "Legacy footnote text.");
+            Assert.Contains(document.Paragraphs, paragraph => paragraph.Text == "Nested target text.");
+            Assert.Contains(document.Paragraphs, paragraph => paragraph.Text == "Details remain in the body.");
+            Assert.Contains(document.Paragraphs, paragraph => paragraph.Text == "Unreferenced DPUB text.");
+            Assert.Contains(document.Paragraphs, paragraph => paragraph.Hyperlink?.Text == "See details");
+            Assert.DoesNotContain(document.Paragraphs, paragraph => paragraph.Text == "Legacy footnote text.");
+        }
+
+        [Fact]
         public void FootnotesCanBeOmitted() {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Hello").AddFootNote("hidden");

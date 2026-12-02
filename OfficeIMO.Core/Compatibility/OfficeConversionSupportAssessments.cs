@@ -84,6 +84,12 @@ internal static class OfficeConversionSupportAssessments {
         "html-epub" or "markdown-epub" or "docx-epub" => Targeted(
             "Executable manuscript routes reopen the EPUB and check metadata, heading-based chapter boundaries, navigation and typography. The EPUBCheck lane validates representative output for all three source formats.",
             "Produces reflowable EPUB 3. Source layout, live fields, revisions, comments and controls can require reported approximations or omissions. Missing assets and unnamed images block export. Accessibility and reader presentation require their own review. The file routes use OfficeIMO.Workflows on .NET 8 or newer."),
+        "txt-epub" or "rtf-epub" or "odt-epub" => Targeted(
+            "Catalog fixtures reopen reflowable output and verify source text and structure. Representative conversions run in the EPUBCheck evidence suite.",
+            "TXT detects Unicode BOMs, uses UTF-8 by default and infers paragraphs and chapter headings. RTF and ODT use their native editable projections and report layout and feature loss."),
+        "epub-docx" or "epub-html" => Targeted(
+            "Catalog fixtures check chapter order, headings, note references, cross-chapter links, embedded images, metadata and loss diagnostics.",
+            "Exports one rendition as static, reflowable content. CSS, embedded fonts, vector images, scripting and narration are omitted. DOCX keeps supported metadata and projects rich notes as native note text."),
         "doc-pdf" => Targeted(
             "Legacy DOC import and first-party PDF rendering retain separate fidelity reports; known import loss blocks conversion by default.",
             "Only the supported Word 97-2003 import subset is projected. Preserved-only graphics and richer structures cannot be rendered; Word pagination may differ."),

@@ -131,7 +131,10 @@ public sealed partial class OfficeWorkflowRouteSettings {
     public OfficeWorkflowRouteSettings ForRoute(string routeId) {
         var copy = (OfficeWorkflowRouteSettings)Snapshot();
         return routeId switch {
-            "docx-epub" or "markdown-epub" or "html-epub" => new OfficeWorkflowRouteSettings { EpubManuscript = copy.EpubManuscript },
+            "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" => new OfficeWorkflowRouteSettings { EpubManuscript = copy.EpubManuscript },
+            "rtf-epub" => new OfficeWorkflowRouteSettings { EpubManuscript = copy.EpubManuscript, RtfLoad = copy.RtfLoad, RtfWord = copy.RtfWord },
+            "odt-epub" => new OfficeWorkflowRouteSettings { EpubManuscript = copy.EpubManuscript, OpenDocumentLoad = copy.OpenDocumentLoad, WordOpenDocument = copy.WordOpenDocument },
+            "epub-docx" or "epub-html" => new OfficeWorkflowRouteSettings(),
             "markdown-pptx" => new OfficeWorkflowRouteSettings { MarkdownPowerPoint = copy.MarkdownPowerPoint },
             "xlsx-html" => new OfficeWorkflowRouteSettings { ExcelHtml = copy.ExcelHtml },
             "pdf-epub" => new OfficeWorkflowRouteSettings { PdfEpub = copy.PdfEpub },

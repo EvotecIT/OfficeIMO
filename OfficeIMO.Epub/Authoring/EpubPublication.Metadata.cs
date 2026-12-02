@@ -12,12 +12,12 @@ public sealed partial class EpubPublication {
     public string Language { get => GetDc("language"); set => SetDc("language", value); }
     internal bool HasGeneratedIdentifier { get; private set; }
 
-    /// <summary>Selected package identity. Identity changes are rejected for obfuscated/encrypted packages.</summary>
+    /// <summary>Selected package identity. Changing it re-keys supported obfuscated fonts in a single rendition.</summary>
     public string Identifier {
         get => IdentifierElement?.Value ?? string.Empty;
         set {
             RequireText(value, nameof(value));
-            if (_encryption.Count != 0 && value != _originalIdentifier) throw new NotSupportedException("Changing encrypted/obfuscated package identity requires re-keying resources.");
+            if (_encryption.Count != 0 && value != _originalIdentifier) ValidateFontIdentityChange(value);
             XElement element = IdentifierElement ?? throw new InvalidDataException("Selected package identifier is missing.");
             EditPackageElement(element, proposed => proposed.Value = value);
             HasGeneratedIdentifier = false;

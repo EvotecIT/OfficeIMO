@@ -34,6 +34,8 @@ public sealed class EpubSaveOptions {
     public int MaxEntries { get; set; } = 10_000;
     /// <summary>Explicitly permits removing META-INF/signatures.xml when edits invalidate it.</summary>
     public bool RemoveInvalidatedSignatures { get; set; }
+    /// <summary>Applies IDPF obfuscation to clear local manifest fonts. Existing obfuscated fonts keep their algorithm.</summary>
+    public bool ObfuscateFonts { get; set; }
     /// <summary>Optional UTC modification time. Otherwise a stable time is captured when edits begin.</summary>
     public DateTimeOffset? ModifiedAt { get; set; }
 }

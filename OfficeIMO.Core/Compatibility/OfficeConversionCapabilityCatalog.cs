@@ -256,7 +256,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         "notebook-pdf", "notebook-markdown", "notebook-html", "notebook-docx", "notebook-source-ipynb", "notebook-source-pdf", "rtf-pdf", "xps-pdf", "djvu-pdf", "heic-pdf",
         "pdf-docx", "pdf-xlsx", "pdf-pptx", "pdf-html", "pdf-epub", "book-project-epub", "odg-pdf", "visio-pdf", "publisher-pdf", "chm-pdf", "chm-markdown", "chm-epub",
         "odt-pdf", "ods-pdf", "odp-pdf", "email-msg-eml", "email-pdf", "email-tnef-msg", "epub-pdf", "markdown-docx", "html-docx", "rtf-docx",
-        "docx-epub", "markdown-epub", "html-epub", "docx-odt", "odt-docx", "xlsx-ods", "ods-xlsx", "pptx-odp", "odp-pptx",
+        "docx-epub", "markdown-epub", "html-epub", "txt-epub", "rtf-epub", "odt-epub", "epub-docx", "epub-html", "docx-odt", "odt-docx", "xlsx-ods", "ods-xlsx", "pptx-odp", "odp-pptx",
         "csv-xlsx", "xlsx-csv",
         "ebook-cb7-epub", "ebook-cb7-pdf", "ebook-cb7-html", "ebook-cb7-markdown", "ebook-cb7-cbz",
         "ebook-cbr-epub", "ebook-cbr-pdf", "ebook-cbr-html", "ebook-cbr-markdown", "ebook-cbr-cbz",
@@ -447,6 +447,11 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("html-epub", "HTML", "EPUB", OfficeConversionInputKind.File, new[] { ".html", ".htm" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Package a static HTML manuscript and its bounded assets into a reflowable EPUB with chapter navigation.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("markdown-epub", "Markdown", "EPUB", OfficeConversionInputKind.File, new[] { ".md", ".markdown" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Publish Markdown with front matter, headings and bounded assets as a reflowable EPUB.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("docx-epub", "DOCX", "EPUB", OfficeConversionInputKind.File, new[] { ".docx" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Publish the static final view of a DOCX manuscript as a reflowable EPUB with the Word projection's fidelity findings.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport", expandModernOfficeFamily: false),
+        Route("txt-epub", "Plain text", "EPUB", OfficeConversionInputKind.File, new[] { ".txt" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Publish plain text as reflowable EPUB with Unicode detection and inferred paragraphs and chapters.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
+        Route("rtf-epub", "RTF", "EPUB", OfficeConversionInputKind.File, new[] { ".rtf" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Publish an RTF manuscript as reflowable EPUB with source conversion diagnostics.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
+        Route("odt-epub", "ODT", "EPUB", OfficeConversionInputKind.File, new[] { ".odt" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Publish an OpenDocument Text manuscript as reflowable EPUB with source conversion diagnostics.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
+        Route("epub-docx", "EPUB", "DOCX", OfficeConversionInputKind.File, new[] { ".epub" }, ".docx", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Export EPUB chapters, headings, notes, supported images and links to editable Word.", OfficeConversionFidelityKind.Editable, "OfficeConversionReport"),
+        Route("epub-html", "EPUB", "HTML", OfficeConversionInputKind.File, new[] { ".epub" }, ".html", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Export EPUB chapters, linked notes and supported images to one self-contained static HTML document.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("markdown-html", "Markdown", "HTML", OfficeConversionInputKind.Text, new[] { ".md", ".markdown", ".txt" }, ".html", "OfficeIMO.Markdown", "MarkdownDocument.Parse(markdown).SaveAsHtml(output, options)", "Render typed Markdown through an explicit safe HTML profile.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport", browser: true),
         Route("html-markdown", "HTML", "Markdown", OfficeConversionInputKind.Text, new[] { ".html", ".htm", ".txt" }, ".md", "OfficeIMO.Markdown.Html", "HtmlConversionDocument.Parse(html).SaveAsMarkdown(output, options)", "Project HTML into portable Markdown with explicit resource and loss policy.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport", browser: true),
         Route("markdown-pptx", "Markdown", "PowerPoint", OfficeConversionInputKind.Text, new[] { ".md", ".markdown", ".txt" }, ".pptx", "OfficeIMO.Workflows", "MarkdownPowerPointConverterExtensions.SaveAsPowerPoint(markdown, output, options)", "Compose Markdown outlines into editable native slides with notes, front matter and loss diagnostics.", OfficeConversionFidelityKind.Editable, "OfficeConversionReport"),
@@ -769,6 +774,14 @@ public static partial class OfficeConversionCapabilityCatalog {
     private static (OfficeConversionTextFormattingKind Kind, string Contract) GetTextFormattingContract(
         string source,
         string target) {
+        if (source == "Plain text" && target == "EPUB") {
+            return (OfficeConversionTextFormattingKind.DataOnly,
+                "Plain text supplies characters and line breaks. Paragraphs and chapter headings are inferred, and the EPUB applies its default typography.");
+        }
+        if (source == "EPUB" && target is "HTML" or "DOCX") {
+            return (OfficeConversionTextFormattingKind.SyntaxSubset,
+                "Retains supported heading styles and inline emphasis, decoration and script. Publication CSS, fonts and fixed-page layout are omitted with diagnostics.");
+        }
         if (source is "Comic book ZIP" or "Comic book TAR" or "Comic book 7z" or "Comic book RAR 5") {
             return (OfficeConversionTextFormattingKind.FlattenedRaster,
                 "Preserves lettering as part of the raster pages in every output.");

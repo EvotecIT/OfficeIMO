@@ -44,6 +44,7 @@ public sealed partial class BookProject {
         // Copy caller options so imposing the delivery bound does not change subsequent exports.
         var writerOptions = new EpubSaveOptions {
             CompressEntries = options.CompressEntries,
+            ObfuscateFonts = options.ObfuscateFonts,
             MaxOutputBytes = Math.Min(options.MaxOutputBytes, Math.Min(MaximumPublicationBytes, maximumOutputBytes)),
             MaxExpandedBytes = options.MaxExpandedBytes, MaxEntries = options.MaxEntries,
             RemoveInvalidatedSignatures = options.RemoveInvalidatedSignatures, ModifiedAt = options.ModifiedAt
