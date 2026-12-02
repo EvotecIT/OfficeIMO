@@ -1,4 +1,3 @@
-using System.IO.Packaging;
 
 namespace OfficeIMO.Excel.Utilities;
 
@@ -180,9 +179,8 @@ internal static partial class ExcelPackageUtilities {
         if (matches.Length == 0) return true;
         if (matches.Length != 1 || string.Equals(matches[0].Get("TargetMode"), "External", StringComparison.OrdinalIgnoreCase)) return false;
         string? target = matches[0].Get("Target");
-        if (string.IsNullOrEmpty(target) || !Uri.TryCreate(target, UriKind.Relative, out Uri? targetUri)) return false;
-        string resolved = PackUriHelper.ResolvePartUri(new Uri("/", UriKind.Relative), targetUri).OriginalString;
-        if (!splicer.ContainsExact(resolved.TrimStart('/'))) return false;
+        string? resolved = ResolveRootTarget(target);
+        if (resolved == null || !splicer.ContainsExact(resolved.TrimStart('/'))) return false;
         partName = resolved;
         return true;
     }

@@ -427,6 +427,7 @@ namespace OfficeIMO.Excel.OpenXml {
             if (_part == null) throw new InvalidOperationException("There is no part to add a part to.");
             OpenXmlPart added = kind switch {
                 ExcelPartKind.CellMetadata => id == null ? _part.AddNewPart<CellMetadataPart>() : _part.AddNewPart<CellMetadataPart>(id),
+                ExcelPartKind.SharedStrings => id == null ? _part.AddNewPart<SharedStringTablePart>() : _part.AddNewPart<SharedStringTablePart>(id),
                 ExcelPartKind.RichValues => id == null ? _part.AddNewPart<RdRichValuePart>() : _part.AddNewPart<RdRichValuePart>(id),
                 ExcelPartKind.RichValueStructures => id == null ? _part.AddNewPart<RdRichValueStructurePart>() : _part.AddNewPart<RdRichValueStructurePart>(id),
                 ExcelPartKind.ThreadedComments => id == null ? _part.AddNewPart<WorksheetThreadedCommentsPart>() : _part.AddNewPart<WorksheetThreadedCommentsPart>(id),
@@ -521,6 +522,12 @@ namespace OfficeIMO.Excel.OpenXml {
                 case QueryTablePart part: part.QueryTable = (QueryTable)sdk; break;
                 default: throw new InvalidOperationException("The part does not support a root snapshot.");
             }
+        }
+
+        /// <summary>The root of a shared string part, created as an empty table when the part has none.</summary>
+        internal OfficeXmlNode EnsureSharedStringRoot() {
+            var part = (SharedStringTablePart)_part!;
+            return OfficeXmlNode.FromSdk(part.SharedStringTable ??= new SharedStringTable());
         }
 
         internal void AttachSharedStringSnapshot(byte[] xml) =>

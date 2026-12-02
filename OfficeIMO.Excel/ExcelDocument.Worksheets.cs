@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel {
                     EnsureSheetCacheInitialized(_lock);
                 }
                 string name = ValidateOrSanitizeSheetName(worksheetName, validationMode, currentSheetName: null);
-                ExcelSheet excelSheet = new ExcelSheet(this, _workBookPart, _spreadSheetDocument, name);
+                ExcelSheet excelSheet = new ExcelSheet(this, ExcelPartRef.Workbook(this), name);
                 AppendNewSheetToCache(excelSheet);
                 MarkRequiresSavePreflight();
                 return excelSheet;
@@ -75,7 +75,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 EnsureSheetCacheInitialized(_lock);
-                var sheet = new ExcelSheet(this, _workBookPart, _spreadSheetDocument, worksheetName);
+                var sheet = new ExcelSheet(this, ExcelPartRef.Workbook(this), worksheetName);
                 _sheetCacheDirty = true;
                 _cachedSheets = null;
                 return sheet;
