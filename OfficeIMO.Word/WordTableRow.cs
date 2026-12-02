@@ -3,7 +3,6 @@ using System.Globalization;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
-using DocumentFormat.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
