@@ -121,24 +121,6 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal bool TryGetLastBlocks(out OpenXmlElement? lastBlock, out Paragraph? lastParagraph) {
-            bool found = TryGetLastBodyBlocks(out OfficeXmlNode block, out OfficeXmlNode paragraph);
-            lastBlock = (OpenXmlElement?)block.SdkElement;
-            lastParagraph = (Paragraph?)paragraph.SdkElement;
-            return found;
-        }
-
-        internal bool TryGetBlocksAfter(OpenXmlElement? lastBlock, Paragraph? lastParagraph, List<Paragraph> paragraphs, List<Table> tables) {
-            var paragraphNodes = new List<OfficeXmlNode>();
-            var tableNodes = new List<OfficeXmlNode>();
-            bool found = TryGetBodyBlocksAfter(OfficeXmlNode.FromSdk(lastBlock), OfficeXmlNode.FromSdk(lastParagraph), paragraphNodes, tableNodes);
-            paragraphs.Clear();
-            tables.Clear();
-            foreach (OfficeXmlNode paragraph in paragraphNodes) paragraphs.Add((Paragraph)paragraph.SdkElement!);
-            foreach (OfficeXmlNode table in tableNodes) tables.Add((Table)table.SdkElement!);
-            return found;
-        }
-
         internal static IReadOnlyList<WordElement> WrapBlockElements(WordDocument document, IEnumerable<OpenXmlElement> blocks,
             CancellationToken cancellationToken = default) =>
             WrapBlockElements(document, blocks.Select(OfficeXmlNode.FromSdk), cancellationToken);

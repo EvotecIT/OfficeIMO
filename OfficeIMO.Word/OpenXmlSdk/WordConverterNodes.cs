@@ -329,9 +329,8 @@ internal static partial class WordConverterNodes {
         if (element.Tree == null) return element.SdkElement is not OpenXmlUnknownElement;
         for (OfficeXmlNode current = element; !current.IsNone; current = current.Parent) {
             int namespaceId = current.NamespaceId;
+            if (namespaceId != OfficeXmlNamespaces.None && namespaceId < OfficeXmlNamespaces.FirstDynamic) continue;
             // An element with no namespace, such as one whose prefix the part never declares, is foreign markup too.
-            if (namespaceId == OfficeXmlNamespaces.None) return false;
-            if (namespaceId < OfficeXmlNamespaces.FirstDynamic) continue;
             if (!current.NamespaceUri.StartsWith(OfficeExtensionNamespacePrefix, StringComparison.Ordinal)) return false;
         }
         return true;
@@ -1064,29 +1063,16 @@ internal static partial class WordConverterNodes {
         WordSection.WrapBlockElements(document, blocks, cancellationToken);
 
     /// <summary>The last body block and last paragraph of the section, when the body layout matches it cheaply.</summary>
-    internal static bool TryGetLastBlockNodes(this WordSection section, out OfficeXmlNode lastBlock, out OfficeXmlNode lastParagraph) {
-        bool found = section.TryGetLastBlocks(out OpenXmlElement? block, out W.Paragraph? paragraph);
-        lastBlock = Wrap(block);
-        lastParagraph = Wrap(paragraph);
-        return found;
-    }
+    internal static bool TryGetLastBlockNodes(this WordSection section, out OfficeXmlNode lastBlock, out OfficeXmlNode lastParagraph) =>
+        section.TryGetLastBodyBlocks(out lastBlock, out lastParagraph);
 
     /// <summary>
     /// The body paragraphs after <paramref name="lastParagraph"/> and tables after <paramref name="lastBlock"/> in the
-    /// section, as <see cref="WordSection.TryGetBlocksAfter"/> collects them.
+    /// section, as <see cref="WordSection.TryGetBodyBlocksAfter"/> collects them.
     /// </summary>
     internal static bool TryGetBlockNodesAfter(this WordSection section, OfficeXmlNode lastBlock, OfficeXmlNode lastParagraph,
-        List<OfficeXmlNode> paragraphs, List<OfficeXmlNode> tables) {
-        var sdkParagraphs = new List<W.Paragraph>();
-        var sdkTables = new List<W.Table>();
-        bool found = section.TryGetBlocksAfter((OpenXmlElement?)lastBlock.SdkElement, (W.Paragraph?)lastParagraph.SdkElement,
-            sdkParagraphs, sdkTables);
-        paragraphs.Clear();
-        tables.Clear();
-        foreach (W.Paragraph paragraph in sdkParagraphs) paragraphs.Add(Wrap(paragraph));
-        foreach (W.Table table in sdkTables) tables.Add(Wrap(table));
-        return found;
-    }
+        List<OfficeXmlNode> paragraphs, List<OfficeXmlNode> tables) =>
+        section.TryGetBodyBlocksAfter(lastBlock, lastParagraph, paragraphs, tables);
 
 
     /// <summary>The usable content width of a <c>w:tc</c> in twips, or null when it can't be estimated.</summary>
@@ -1113,7 +1099,7 @@ internal static partial class WordConverterNodes {
             addStyle, tooltip, history, moveContent);
 
     /// <summary>The story root (document, header, footer, notes or comments) that holds the paragraph.</summary>
-    internal static OfficeXmlNode LocationNode(this WordParagraph paragraph) => Wrap(paragraph.Location());
+    internal static OfficeXmlNode LocationNode(this WordParagraph paragraph) => paragraph.StoryLocationNode();
 
     /// <summary>The <c>wp:positionH</c> of an anchored image; throws for an inline image, as the model does.</summary>
     internal static OfficeXmlNode HorizontalPositionNode(this WordImage image) => image.PositionNode(horizontal: true, required: true);
