@@ -22,7 +22,7 @@ internal abstract partial class IWorkNativeCreationGraph {
             resource = new ImageResource(dataId, fileName, image, digest);
             _imageResourcesByDigest.Add(key, resource);
             _imageResources.Add(resource);
-        } else if (!resource.Data.EncodedBytes.AsSpan().SequenceEqual(image.EncodedBytes)) {
+        } else if (!resource.Data.EncodedBytes.SequenceEqual(image.EncodedBytes)) {
             throw new InvalidDataException("Distinct iWork image payloads have the same native resource digest.");
         }
         ulong imageId = Allocate();
