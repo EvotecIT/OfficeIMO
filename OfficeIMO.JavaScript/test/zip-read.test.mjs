@@ -58,8 +58,8 @@ function fixture(entries, comment = "") {
 test("ZIP entry reads accept an existing XLSX Blob and independently written stored and deflated members", async () => {
   const workbook = await readFile(new URL("../../OfficeIMO.TestAssets/Documents/BasicExcel.xlsx", import.meta.url));
   const archive = await openZip(new Blob([workbook]));
-  assert.equal(archive.has("XL/WORKBOOK.XML"), true);
-  assert.equal(archive.has("xl/workbook.xml/"), false);
+  assert.equal(archive.entrySize("XL/WORKBOOK.XML"), 2332);
+  assert.equal(archive.entrySize("xl/workbook.xml/"), undefined);
   assert.match(new TextDecoder().decode(await archive.read("xl/sharedStrings.xml")), /<si><t>This is test<\/t><\/si>/);
 
   const bytes = fixture([{ name: "folder/" }, { name: "folder/żółć.txt", content: "żółć" },
@@ -68,8 +68,8 @@ test("ZIP entry reads accept an existing XLSX Blob and independently written sto
   const snapshot = runInNewContext("new Uint8Array(bytes)", { bytes });
   const standard = await openZip(snapshot);
   snapshot.fill(0);
-  assert.equal(standard.has("folder"), false);
-  assert.equal(standard.has("folder/"), false);
+  assert.equal(standard.entrySize("folder"), undefined);
+  assert.equal(standard.entrySize("folder/"), undefined);
   const decoder = new TextDecoder(), stored = await standard.read("folder/żółć.txt");
   assert.equal(decoder.decode(stored), "żółć");
   stored.fill(0);
@@ -90,6 +90,16 @@ test("ZIP entry reads reject inconsistent headers, decoded size and CRC before c
   }
 });
 
+test("a terminal-shaped signature in a ZIP comment cannot replace the real directory record", async () => {
+  const marker = Buffer.alloc(22);
+  marker.writeUInt32LE(0x06054b50, 0);
+  marker.writeUInt16LE(1, 8); marker.writeUInt16LE(1, 10);
+  marker.writeUInt32LE(1, 12);
+  const comment = Buffer.concat([Buffer.from("Comment containing ZIP record bytes "), marker]);
+  const archive = await openZip(fixture([{ name: "part", content: "from the actual member" }], comment));
+  assert.equal(new TextDecoder().decode(await archive.read("part")), "from the actual member");
+});
+
 test("ZIP directory rejects colliding paths, unsupported flags, split archives and ZIP64 descriptors", async () => {
   await assert.rejects(openZip(fixture([{ name: "xl/Book.xml" }, { name: "XL/book.XML" }])), /duplicate entry name/);
   await assert.rejects(openZip(fixture([{ name: "../part" }])), /unsafe entry name/);
@@ -98,6 +108,9 @@ test("ZIP directory rejects colliding paths, unsupported flags, split archives a
   const split = fixture([{ name: "one" }]);
   split.writeUInt16LE(1, split.length - 18);
   await assert.rejects(openZip(split), /Split ZIP archives/);
+  const largeDirectory = fixture([{ name: "one" }]);
+  largeDirectory.writeUInt16LE(65535, largeDirectory.length - 12);
+  await assert.rejects(openZip(largeDirectory), { code: "ZIP64_REQUIRED" });
   const large = await openZip(fixture([{ name: "large", content: "zip64", method: 8, descriptor: "zip64" }]));
   await assert.rejects(large.read("large"), { code: "ZIP64_REQUIRED" });
   const localExtra = Buffer.alloc(20);

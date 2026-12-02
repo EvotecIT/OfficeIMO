@@ -34,9 +34,12 @@ export function spreadsheetNamespace(value: string): boolean {
 }
 
 export function xlsxTokens(zip: ZipArchive, part: string, signal?: AbortSignal): AsyncIterable<XmlReadToken> {
-  if (!zip.has(part.slice(1))) throw new SyntaxError("Missing XLSX part " + part + ".");
+  const name = part.slice(1);
+  const bytes = zip.entrySize(name);
+  if (bytes === undefined) throw new SyntaxError("Missing XLSX part " + part + ".");
   const options = signal === undefined ? {} : { signal };
-  return readXml(zip.chunks(part.slice(1), options), options);
+  // Token count cannot exceed UTF-8 input bytes, even when a short empty element emits two tokens.
+  return readXml(zip.chunks(name, options), { ...options, limits: { maxInputBytes: bytes, maxTokens: bytes } });
 }
 
 function isRelationship(rel: PackageRelationship, localName: string): boolean {
@@ -84,37 +87,51 @@ async function relationships(zip: ZipArchive, source: string, maximum: number, s
 }
 
 async function validateWorkbookType(zip: ZipArchive, workbook: string, signal?: AbortSignal): Promise<void> {
-  let depth = 0, found = false, root = false;
+  const fileName = workbook.slice(workbook.lastIndexOf("/") + 1), dot = fileName.lastIndexOf(".");
+  const extension = dot < 0 ? undefined : fileName.slice(dot + 1).toLowerCase(), normalized = workbook.toLowerCase();
+  let depth = 0, defaultType: string | undefined, overrideType: string | undefined;
   for await (const token of xlsxTokens(zip, "/[Content_Types].xml", signal)) {
     if (token.kind === "end") { depth--; continue; }
     if (token.kind !== "start") continue;
     depth++;
     const { namespaceUri, localName } = token.name;
-    if (depth === 1) {
-      root = namespaceUri === contentTypeNamespace && localName === "Types";
-      if (!root) throw new SyntaxError("Invalid XLSX content types.");
+    if (depth === 1 && (namespaceUri !== contentTypeNamespace || localName !== "Types")) throw new SyntaxError("Invalid XLSX content types.");
+    if (depth !== 2 || namespaceUri !== contentTypeNamespace) continue;
+    if (localName === "Override" && xmlAttribute(token, "PartName")?.toLowerCase() === normalized) {
+      const type = xmlAttribute(token, "ContentType");
+      if (overrideType !== undefined || !type) throw new SyntaxError("The package does not declare one ordinary XLSX workbook.");
+      overrideType = type;
     }
-    if (depth === 2 && namespaceUri === contentTypeNamespace && localName === "Override" &&
-        xmlAttribute(token, "PartName")?.toLowerCase() === workbook.toLowerCase()) {
-      if (found || xmlAttribute(token, "ContentType") !== workbookType)
-        throw new SyntaxError("The package does not declare one ordinary XLSX workbook.");
-      found = true;
+    if (localName === "Default" && extension !== undefined) {
+      const declared = xmlAttribute(token, "Extension");
+      if (!declared || !/^[\x00-\x7f]+$/.test(declared) || declared.toLowerCase() !== extension) continue;
+      const type = xmlAttribute(token, "ContentType");
+      if (defaultType !== undefined || !type) throw new SyntaxError("Malformed or duplicate XLSX default content type.");
+      defaultType = type;
     }
   }
-  if (!found) throw new SyntaxError("Missing XLSX workbook content type.");
+  const type = overrideType ?? defaultType;
+  if (type === undefined) throw new SyntaxError("Missing XLSX workbook content type.");
+  if (type !== workbookType) throw new SyntaxError("The package does not declare one ordinary XLSX workbook.");
 }
 
-function optionalPart(rels: Map<string, PackageRelationship>, workbook: string, name: string): string | undefined {
+function existingPart(zip: ZipArchive, source: string, rel: PackageRelationship): string {
+  const part = resolveTarget(source, rel);
+  if (zip.entrySize(part.slice(1)) === undefined) throw new SyntaxError("Missing XLSX part " + part + ".");
+  return part;
+}
+
+function optionalPart(zip: ZipArchive, rels: Map<string, PackageRelationship>, workbook: string, name: string): string | undefined {
   const found = [...rels.values()].filter(rel => isRelationship(rel, name));
   if (found.length > 1) throw new SyntaxError("Duplicate XLSX " + name + " relationship.");
-  return found[0] === undefined ? undefined : resolveTarget(workbook, found[0]);
+  return found[0] === undefined ? undefined : existingPart(zip, workbook, found[0]);
 }
 
 export async function readWorkbookParts(zip: ZipArchive, maxEntries: number, maxSheets: number, signal?: AbortSignal): Promise<ReadWorkbookParts> {
   const packageRels = await relationships(zip, "/", maxEntries, signal);
   const documents = [...packageRels.values()].filter(rel => isRelationship(rel, "officeDocument"));
   if (documents.length !== 1) throw new SyntaxError("Expected one XLSX workbook relationship.");
-  const workbook = resolveTarget("/", documents[0]!);
+  const workbook = existingPart(zip, "/", documents[0]!);
   await validateWorkbookType(zip, workbook, signal);
   const rels = await relationships(zip, workbook, maxEntries, signal);
   const ids = new Set<string>(), names = new Set<string>(), targets = new Set<string>(), sheets: SheetPart[] = [];
@@ -153,12 +170,12 @@ export async function readWorkbookParts(zip: ZipArchive, maxEntries: number, max
     if (ids.size >= maxSheets) throw new OfficeIMOError("RESOURCE_LIMIT", "maxSheets exceeded.");
     ids.add(id); names.add(name.toUpperCase());
     if (!isRelationship(rel, "worksheet")) continue;
-    const part = resolveTarget(workbook, rel);
+    const part = existingPart(zip, workbook, rel);
     if (targets.has(part.toLowerCase())) throw new SyntaxError("Duplicate XLSX worksheet part.");
     targets.add(part.toLowerCase());
     sheets.push(Object.freeze({ id, name, visibility, part }));
   }
   if (!sheets.length) throw new SyntaxError("The XLSX contains no readable worksheets.");
-  const stringsPart = optionalPart(rels, workbook, "sharedStrings"), stylesPart = optionalPart(rels, workbook, "styles");
+  const stringsPart = optionalPart(zip, rels, workbook, "sharedStrings"), stylesPart = optionalPart(zip, rels, workbook, "styles");
   return { sheets, date1904, ...(stringsPart === undefined ? {} : { stringsPart }), ...(stylesPart === undefined ? {} : { stylesPart }) };
 }

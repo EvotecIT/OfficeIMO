@@ -15,12 +15,13 @@ const relationships = (...items) => `<Relationships xmlns="${packageRelationship
 
 /** Use independently authored XML parts. The ZIP writer supplies only the archive envelope. */
 async function xlsxPackage(sheet, { date1904 = false, sheetRelation = relation("records", "worksheet", "../sheets/RESULTS.XML"),
-  contentType = workbookType, sheetName = "Records &amp; totals" } = {}) {
+  contentType = workbookType, defaultContentType, stylesTarget = "/parts/ArchiveStyles.xml", sheetName = "Records &amp; totals" } = {}) {
   const zip = new ZipWriter(undefined, { compression: "store" });
   const parts = {
     "[Content_Types].xml": `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
       <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-      <Override PartName="/data/wb/Book.xml" ContentType="${contentType}"/>
+      ${defaultContentType === undefined ? "" : `<Default Extension="xMl" ContentType="${defaultContentType}"/>`}
+      ${contentType === null ? "" : `<Override PartName="/data/wb/Book.xml" ContentType="${contentType}"/>`}
       <Override PartName="/data/sheets/Results.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
       <Override PartName="/data/text/Dictionary.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>
       <Override PartName="/parts/ArchiveStyles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
@@ -31,19 +32,20 @@ async function xlsxPackage(sheet, { date1904 = false, sheetRelation = relation("
       <s:sheets><s:sheet name="${sheetName}" sheetId="9" relationship:id="records" state="hidden"/></s:sheets>
       </s:workbook>`,
     "data/wb/_rels/Book.xml.rels": relationships(sheetRelation,
-      relation("styles", "styles", "/parts/ArchiveStyles.xml"), relation("strings", "sharedStrings", "../text/Dictionary.xml")),
+      relation("styles", "styles", stylesTarget), relation("strings", "sharedStrings", "../text/Dictionary.xml")),
     "data/text/Dictionary.xml": `<sst xmlns="${spreadsheet}"><si>
       <r><t xml:space="preserve">A &amp; </t></r><r><t>B</t></r><rPh sb="0" eb="1"><t>phonetic text</t></rPh>
       </si><si><t>literal _x005F_x0041_ and _x0042_</t></si>
       <si><r><t>Ref_x0</t></r><r><t>041_</t></r></si></sst>`,
-    "parts/ArchiveStyles.xml": `<styleSheet xmlns="${spreadsheet}"><numFmts count="6">
+    "parts/ArchiveStyles.xml": `<styleSheet xmlns="${spreadsheet}"><numFmts count="7">
       <numFmt numFmtId="164" formatCode="&quot;day&quot; 0"/>
       <numFmt numFmtId="165" formatCode="yyyy-mm-dd &quot;local&quot; hh:mm"/>
       <numFmt numFmtId="166" formatCode="mmm"/><numFmt numFmtId="167" formatCode="mmmm"/>
       <numFmt numFmtId="168" formatCode="[h]:mm"/><numFmt numFmtId="169" formatCode="mm:ss"/>
-      </numFmts><cellXfs count="8"><xf numFmtId="0"/><xf numFmtId="14"/>
+      <numFmt numFmtId="170" formatCode="mmm hh:mm AM/PM"/>
+      </numFmts><cellXfs count="9"><xf numFmtId="0"/><xf numFmtId="14"/>
       <xf numFmtId="164"/><xf numFmtId="165"/><xf numFmtId="166"/><xf numFmtId="167"/>
-      <xf numFmtId="168"/><xf numFmtId="169"/></cellXfs></styleSheet>`,
+      <xf numFmtId="168"/><xf numFmtId="169"/><xf numFmtId="170"/></cellXfs></styleSheet>`,
     "data/sheets/Results.xml": sheet
   };
   for (const [name, content] of Object.entries(parts)) await zip.add(name, new TextEncoder().encode(content));
@@ -91,6 +93,7 @@ test("openXlsx resolves renamed parts and reads rich text, typed cells and saved
     <c r="I8"><f>40+2</f></c><c r="J8" t="e"><f>1/0</f><v>#DIV/0!</v></c>
     <c r="K8" t="d"><v>2026-12-02T03:04:05.321Z</v></c><c r="M8"/>
     <c r="N8" t="s"><v>2</v></c><c r="O8" t="inlineStr"><is><r><t>Ref_x0</t></r><r><t>041_</t></r></is></c>
+    <c r="P8" t="d"><v>2026-12-02T03:04</v></c>
     </row><row r="10"><c r="B10"><v>-2.5e-2</v></c></row></sheetData>`), { sheetName: namePrefix + "_x005F_x0041_" }));
   assert.deepEqual(book.sheets, [{ id: "9", name: namePrefix + "_x0041_", visibility: "hidden" }]);
   const [first, second] = await Array.fromAsync(book.rows("9"));
@@ -99,7 +102,7 @@ test("openXlsx resolves renamed parts and reads rich text, typed cells and saved
     [1, "A & B", undefined], [3, "literal _x0041_ and B", undefined], [4, "Inline text ", undefined], [5, true, undefined],
     [6, 42.5, undefined], [7, 42, undefined], [8, "saved text", undefined], [9, null, "MISSING_FORMULA_CACHE"],
     [10, null, "EXCEL_ERROR"], [11, new Date("2026-12-02T03:04:05.321Z"), undefined], [13, null, undefined],
-    [14, "Ref_x0041_", undefined], [15, "Ref_x0041_", undefined]
+    [14, "Ref_x0041_", undefined], [15, "Ref_x0041_", undefined], [16, new Date("2026-12-02T03:04:00Z"), undefined]
   ]);
   assert.match(first.cells[8].issue.message, /#DIV\/0!/);
   assert.deepEqual(second, { rowNumber: 10, cells: [{ column: 2, value: -0.025 }] });
@@ -109,7 +112,8 @@ test("openXlsx decodes calendar styles in both date systems and identifies the f
   const numbers = worksheet(`<sheetData><row r="1">
     <c r="A1" s="1"><v>59</v></c><c r="B1" s="1"><v>60.5</v></c><c r="C1" s="1"><v>61</v></c>
     <c r="D1" s="3"><v>1.25</v></c><c r="E1" s="4"><v>32</v></c><c r="F1" s="5"><v>33</v></c>
-    <c r="G1" s="6"><v>2.25</v></c><c r="H1" s="7"><v>0.0625</v></c></row></sheetData>`);
+    <c r="G1" s="6"><v>2.25</v></c><c r="H1" s="7"><v>0.0625</v></c>
+    <c r="I1" s="8"><v>32.25</v></c></row></sheetData>`);
   for (const [date1904, expected, issue] of [
     [false, ["1900-02-28T00:00:00.000Z", "1900-02-28T12:00:00.000Z", "1900-03-01T00:00:00.000Z",
       "1900-01-01T06:00:00.000Z", "1900-02-01T00:00:00.000Z", "1900-02-02T00:00:00.000Z"], "FICTITIOUS_DATE"],
@@ -118,9 +122,20 @@ test("openXlsx decodes calendar styles in both date systems and identifies the f
   ]) {
     const book = await openXlsx(await xlsxPackage(numbers, { date1904 }));
     const [row] = await Array.fromAsync(book.rows("9"));
-    assert.deepEqual(row.cells.map(cell => cell.value), [...expected.map(value => new Date(value)), 2.25, 0.0625]);
-    assert.deepEqual(row.cells.map(cell => cell.issue?.code), [undefined, issue, undefined, undefined, undefined, undefined, undefined, undefined]);
+    const monthAndTime = new Date(date1904 ? "1904-02-02T06:00:00Z" : "1900-02-01T06:00:00Z");
+    assert.deepEqual(row.cells.map(cell => cell.value), [...expected.map(value => new Date(value)), 2.25, 0.0625, monthAndTime]);
+    assert.deepEqual(row.cells.map(cell => cell.issue?.code), [undefined, issue, undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
   }
+});
+
+test("worksheet text limits include decoded text in cells that import as issues", async () => {
+  const source = await xlsxPackage(worksheet(
+    `<sheetData><row><c t="inlineStr"><is><t>${"_x0008_".repeat(65)}</t></is></c></row></sheetData>`));
+  const book = await openXlsx(source, { limits: { maxTextCharacters: 65 } });
+  const [row] = await Array.fromAsync(book.rows("9"));
+  assert.equal(row.cells[0].issue.code, "INVALID_CELL_VALUE");
+  const limited = await openXlsx(source, { limits: { maxTextCharacters: 64 } });
+  await assert.rejects(Array.fromAsync(limited.rows("9")), { code: "RESOURCE_LIMIT", message: /maxTextCharacters/ });
 });
 
 test("openXlsx rejects external, escaping and non-XLSX workbook package targets", async () => {
@@ -131,6 +146,24 @@ test("openXlsx rejects external, escaping and non-XLSX workbook package targets"
   await assert.rejects(openXlsx(await xlsxPackage(empty, { sheetRelation: escaping })), /escapes the package/);
   const macroType = "application/vnd.ms-excel.sheet.macroEnabled.main+xml";
   await assert.rejects(openXlsx(await xlsxPackage(empty, { contentType: macroType })), /ordinary XLSX workbook/);
+});
+
+test("openXlsx uses case-insensitive extension defaults only when the workbook has no override", async () => {
+  const sheet = worksheet('<sheetData><row r="1"><c r="A1"><v>3</v></c></row></sheetData>');
+  const fallback = await openXlsx(await xlsxPackage(sheet, { contentType: null, defaultContentType: workbookType }));
+  assert.deepEqual(await Array.fromAsync(fallback.rows("9")), [{ rowNumber: 1, cells: [{ column: 1, value: 3 }] }]);
+  const override = await openXlsx(await xlsxPackage(sheet, { defaultContentType: "application/xml" }));
+  assert.equal(override.sheets[0].id, "9");
+  await assert.rejects(openXlsx(await xlsxPackage(sheet, { contentType: "application/xml", defaultContentType: workbookType })), /ordinary XLSX workbook/);
+  await assert.rejects(openXlsx(await xlsxPackage(sheet, { contentType: null, defaultContentType: "application/xml" })), /ordinary XLSX workbook/);
+  await assert.rejects(openXlsx(await xlsxPackage(sheet, { contentType: null })), /Missing XLSX workbook content type/);
+});
+
+test("openXlsx rejects missing worksheet and declared styles parts before exposing worksheet metadata", async () => {
+  const empty = worksheet("<sheetData/>");
+  const missingSheet = relation("records", "worksheet", "../sheets/MISSING.XML");
+  await assert.rejects(openXlsx(await xlsxPackage(empty, { sheetRelation: missingSheet })), /Missing XLSX part \/data\/sheets\/MISSING\.XML/);
+  await assert.rejects(openXlsx(await xlsxPackage(empty, { stylesTarget: "/parts/Missing.xml" })), /Missing XLSX part \/parts\/Missing\.xml/);
 });
 
 test("worksheet reading bounds actual rows and coordinates without expanding declared dimensions", async () => {

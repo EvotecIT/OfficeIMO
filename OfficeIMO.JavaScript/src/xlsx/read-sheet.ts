@@ -44,6 +44,10 @@ export async function* readSheet(zip: ZipArchive, part: string, formats: XlsxCel
   let root = "", depth = 0, inData = false, foundData = false, rowNumber = 0, column = 0;
   let row: XlsxReadCell[] | undefined, cell: XlsxCellInput | undefined;
   let rows = 0, cells = 0, characters = 0;
+  const chargeText = (text: string): void => {
+    bounded(text.length, limits.maxCellCharacters, "maxCellCharacters");
+    bounded(characters += text.length, limits.maxTextCharacters, "maxTextCharacters");
+  };
   let inline = false, run = false, textDepth = 0, valueDepth = 0, fragment = "";
   for await (const token of xlsxTokens(zip, part, signal)) {
     if (token.kind === "text") {
@@ -68,12 +72,7 @@ export async function* readSheet(zip: ZipArchive, part: string, formats: XlsxCel
       if (depth === 6 && namespaceUri === root && localName === "r") run = false;
       if (depth === 5 && namespaceUri === root && localName === "is") inline = false;
       if (depth === 4 && cell && row) {
-        const decoded = decodeReadCell(cell, formats);
-        if (typeof decoded.value === "string") {
-          bounded(decoded.value.length, limits.maxCellCharacters, "maxCellCharacters");
-          bounded(characters += decoded.value.length, limits.maxTextCharacters, "maxTextCharacters");
-        }
-        row.push(decoded); cell = undefined;
+        row.push(decodeReadCell(cell, formats, chargeText)); cell = undefined;
       }
       if (depth === 3 && row) {
         const completed = { rowNumber, cells: row };

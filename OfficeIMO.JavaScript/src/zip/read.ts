@@ -24,7 +24,8 @@ interface EntryReadOptions {
 }
 
 export interface ZipArchive {
-  has(name: string): boolean;
+  /** Declared expanded bytes of a regular entry. Directories and missing entries return undefined. */
+  entrySize(name: string): number | undefined;
   read(name: string, options?: EntryReadOptions): Promise<Uint8Array<ArrayBuffer>>;
   /** Entry integrity is checked before the iterator completes. */
   chunks(name: string, options?: EntryReadOptions): AsyncIterable<Uint8Array<ArrayBuffer>>;
@@ -120,8 +121,17 @@ async function readDirectory(source: ZipSource, limits: Readonly<Required<ZipRea
   // The end record is 22 bytes followed by a comment of at most 65,535 bytes.
   const tailOffset = Math.max(0, source.length - 65557);
   const tail = view(await source.read(tailOffset, source.length - tailOffset, signal));
-  let end = tail.byteLength - 22;
-  while (end >= 0 && (u32(tail, end) !== directoryEnd || end + 22 + u16(tail, end + 20) !== tail.byteLength)) end--;
+  const directoryFits = (record: number): boolean => {
+    const length = u32(tail, record + 12), start = u32(tail, record + 16);
+    return start + length === tailOffset + record && length >= u16(tail, record + 10) * 46;
+  };
+  let end = -1;
+  for (let candidate = tail.byteLength - 22; candidate >= 0; candidate--) {
+    if (u32(tail, candidate) !== directoryEnd || candidate + 22 + u16(tail, candidate + 20) !== tail.byteLength) continue;
+    // A real comment can contain the signature. Keep scanning if its directory cannot fit before it.
+    end = candidate;
+    if (directoryFits(candidate)) break;
+  }
   if (end < 0) throw invalid("missing end of central directory");
   const count = u16(tail, end + 10), length = u32(tail, end + 12), start = u32(tail, end + 16);
   if (count === 65535 || length === zipLimit || start === zipLimit ||
@@ -129,7 +139,7 @@ async function readDirectory(source: ZipSource, limits: Readonly<Required<ZipRea
   if (u16(tail, end + 4) || u16(tail, end + 6) || u16(tail, end + 8) !== count) throw new NotSupportedError("Split ZIP archives");
   checkLimit("maxEntries", count, limits.maxEntries);
   checkLimit("maxDirectoryBytes", length, limits.maxDirectoryBytes);
-  if (start + length !== tailOffset + end || length < count * 46) throw invalid("central directory bounds");
+  if (!directoryFits(end)) throw invalid("central directory bounds");
   const bytes = await source.read(start, length, signal), data = view(bytes);
   const entries = new Map<string, DirectoryEntry>(), ordered: DirectoryEntry[] = [];
   let offset = 0;
@@ -274,7 +284,10 @@ export async function openZip(input: Blob | Uint8Array, options: ZipReadOptions 
   }
 
   return Object.freeze({
-    has: (name: string) => entries.get(nameKey(name))?.directory === false,
+    entrySize(name: string) {
+      const entry = entries.get(nameKey(name));
+      return entry && !entry.directory ? entry.size : undefined;
+    },
     async read(name: string, settings: EntryReadOptions = {}) {
       const { entry, active } = prepare(name, settings), start = await locate(source, entry, active);
       const bytes = new Uint8Array(entry.size);

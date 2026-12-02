@@ -78,11 +78,17 @@ const builtInDates = new Set([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 34, 35, 36
 
 /** Ignore quoted literals, escapes, locale/condition markers and time-only formats. */
 function calendarFormat(format: string): boolean {
-  const tokens = format.replace(/"(?:[^"]|"")*"|\\.|[_*].|\[([^\]]*)\]/g,
-    (_, bracket: string | undefined) => bracket && /^(?:h+|m+|s+)$/i.test(bracket) ? "h" : "");
-  const numberSections = tokens.split(";").slice(0, 3).filter(section => section.trim().length > 0);
-  return numberSections.length > 0 && numberSections.every(section => /[yd]/i.test(section) ||
-    (/m/i.test(section) && !/[hs0#?@]/i.test(section)));
+  const codes = format.toLowerCase().replace(/"(?:[^"]|"")*"|\\.|[_*].|\[([^\]]*)\]|am\/pm|a\/p/g,
+    (_, bracket: string | undefined) => bracket && /^(?:h+|m+|s+)$/.test(bracket) ? `[${bracket[0]}]` : "");
+  const numberSections = codes.split(";").slice(0, 3).filter(section => section.trim().length > 0);
+  return numberSections.length > 0 && numberSections.every(section => {
+    if (/[yd]/.test(section)) return true;
+    if (/[0#?@]/.test(section.replace(/s+\.0+/g, "ss"))) return false;
+    const tokens = section.match(/\[[hms]\]|m+|h+|s+/g) ?? [];
+    // One or two m's next to hours or seconds denote minutes in Excel.
+    return tokens.some((token, index) => token[0] === "m" &&
+      (token.length >= 3 || (!tokens[index - 1]?.includes("h") && !tokens[index + 1]?.includes("s"))));
+  });
 }
 
 async function cellStyles(zip: ZipArchive, part: string, limits: XlsxTextLimits, signal?: AbortSignal): Promise<boolean[]> {
@@ -156,7 +162,7 @@ function serialDate(column: number, serial: number, date1904: boolean): XlsxRead
 }
 
 function isoDate(raw: string): Date | undefined {
-  const match = /^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})?)?$/.exec(raw);
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.exec(raw);
   if (!match || match[1]!.startsWith("0000")) return undefined;
   const midnight = new Date(match[1]! + "T00:00:00Z");
   if (!Number.isFinite(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== match[1]) return undefined;
@@ -164,23 +170,25 @@ function isoDate(raw: string): Date | undefined {
   return Number.isFinite(date.getTime()) ? date : undefined;
 }
 
-function textCell(column: number, value: string): XlsxReadCell {
+function textCell(column: number, value: string, chargeText: (text: string) => void): XlsxReadCell {
+  chargeText(value);
   if (cleanXml(value) !== value)
     return issue(column, "INVALID_CELL_VALUE", "The cell contains characters that cannot be exported.");
   return { column, value };
 }
 
-export function decodeReadCell(input: XlsxCellInput, formats: XlsxCellFormats): XlsxReadCell {
+export function decodeReadCell(input: XlsxCellInput, formats: XlsxCellFormats,
+  chargeText: (text: string) => void): XlsxReadCell {
   const { column, type, style, formula, cache, inline } = input;
   if (formula && cache === undefined) return issue(column, "MISSING_FORMULA_CACHE", "Formula has no saved result.");
-  if (type === "inlineStr") return textCell(column, inline);
+  if (type === "inlineStr") return textCell(column, inline, chargeText);
   if (cache === undefined) return { column, value: null };
-  if (type === "str") return textCell(column, decodeSpreadsheetText(cache));
+  if (type === "str") return textCell(column, decodeSpreadsheetText(cache), chargeText);
   const raw = cache.trim();
   if (type === "e") return issue(column, "EXCEL_ERROR", "Excel reports a cell error" + (/^#[A-Z\d/!?._]{1,24}$/.test(raw) ? ": " + raw : "."));
   if (type === "s") {
     const index = unsigned(raw), text = index === undefined ? undefined : formats.sharedStrings[index];
-    return text === undefined ? issue(column, "INVALID_CELL_VALUE", "Missing shared string.") : textCell(column, text);
+    return text === undefined ? issue(column, "INVALID_CELL_VALUE", "Missing shared string.") : textCell(column, text, chargeText);
   }
   if (type === "b" && (raw === "0" || raw === "1")) return { column, value: raw === "1" };
   if (type === "d") {

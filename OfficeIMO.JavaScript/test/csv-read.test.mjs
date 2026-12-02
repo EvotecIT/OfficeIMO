@@ -23,6 +23,13 @@ test("CSV reads lossless string fields across UTF-8, quote and record boundaries
   assert.deepEqual(await collect(readCsv(new Blob([bytes]), options)), expected);
   assert.deepEqual(await collect(readCsv("a\tb\tc\t", { delimiter: "\t" })), [["a", "b", "c", ""]]);
   assert.deepEqual(await collect(readCsv("\uFEFF")), []);
+
+  const spanningPair = "a".repeat(65_535) + "🧪";
+  assert.deepEqual(await collect(readCsv(spanningPair + ",last")), [[spanningPair, "last"]]);
+  for (const malformed of ["A\uD800", "\uDC00B"])
+    await assert.rejects(collect(readCsv(malformed)), {
+      name: "SyntaxError", message: "CSV text contains an unpaired UTF-16 surrogate."
+    });
 });
 
 test("CSV reports malformed quotes in logical record coordinates and rejects malformed UTF-8", async () => {

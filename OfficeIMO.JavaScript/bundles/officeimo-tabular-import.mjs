@@ -240,7 +240,7 @@ const chunkSize = 65536;
 /**
  * Read records as positional strings, retaining ragged rows and empty fields.
  * The first record is data. Consumers decide whether it contains column labels.
- * An initial UTF-8 BOM is ignored, and all later text is preserved.
+ * An initial UTF-8 BOM is ignored. Byte inputs must be valid UTF-8 and JavaScript strings must contain paired surrogates.
  * Early termination cancels an input stream and releases the reader lock.
  */
 function readCsv(source, options = {}) {
@@ -293,7 +293,10 @@ function* textBytes(source) {
         let end = Math.min(first + chunkSize, source.length);
         if (end < source.length && /[\ud800-\udbff]/.test(source[end - 1]))
             end--;
-        yield encoder.encode(source.slice(first, end));
+        const text = source.slice(first, end);
+        if (/[\ud800-\udfff]/u.test(text))
+            throw new SyntaxError("CSV text contains an unpaired UTF-16 surrogate.");
+        yield encoder.encode(text);
         first = end;
     }
 }
@@ -635,9 +638,19 @@ async function readDirectory(source, limits, signal) {
     // The end record is 22 bytes followed by a comment of at most 65,535 bytes.
     const tailOffset = Math.max(0, source.length - 65557);
     const tail = view(await source.read(tailOffset, source.length - tailOffset, signal));
-    let end = tail.byteLength - 22;
-    while (end >= 0 && (u32(tail, end) !== directoryEnd || end + 22 + u16(tail, end + 20) !== tail.byteLength))
-        end--;
+    const directoryFits = (record) => {
+        const length = u32(tail, record + 12), start = u32(tail, record + 16);
+        return start + length === tailOffset + record && length >= u16(tail, record + 10) * 46;
+    };
+    let end = -1;
+    for (let candidate = tail.byteLength - 22; candidate >= 0; candidate--) {
+        if (u32(tail, candidate) !== directoryEnd || candidate + 22 + u16(tail, candidate + 20) !== tail.byteLength)
+            continue;
+        // A real comment can contain the signature. Keep scanning if its directory cannot fit before it.
+        end = candidate;
+        if (directoryFits(candidate))
+            break;
+    }
     if (end < 0)
         throw invalid("missing end of central directory");
     const count = u16(tail, end + 10), length = u32(tail, end + 12), start = u32(tail, end + 16);
@@ -648,7 +661,7 @@ async function readDirectory(source, limits, signal) {
         throw new NotSupportedError("Split ZIP archives");
     checkLimit("maxEntries", count, limits.maxEntries);
     checkLimit("maxDirectoryBytes", length, limits.maxDirectoryBytes);
-    if (start + length !== tailOffset + end || length < count * 46)
+    if (!directoryFits(end))
         throw invalid("central directory bounds");
     const bytes = await source.read(start, length, signal), data = view(bytes);
     const entries = new Map(), ordered = [];
@@ -835,7 +848,10 @@ async function openZip(input, options = {}) {
             throw invalid("entry size or CRC differs for " + entry.name);
     }
     return Object.freeze({
-        has: (name) => entries.get(nameKey(name))?.directory === false,
+        entrySize(name) {
+            const entry = entries.get(nameKey(name));
+            return entry && !entry.directory ? entry.size : undefined;
+        },
         async read(name, settings = {}) {
             const { entry, active } = prepare(name, settings), start = await locate(source, entry, active);
             const bytes = new Uint8Array(entry.size);
@@ -1383,10 +1399,13 @@ function spreadsheetNamespace(value) {
     return value === transitional || value === strict;
 }
 function xlsxTokens(zip, part, signal) {
-    if (!zip.has(part.slice(1)))
+    const name = part.slice(1);
+    const bytes = zip.entrySize(name);
+    if (bytes === undefined)
         throw new SyntaxError("Missing XLSX part " + part + ".");
     const options = signal === undefined ? {} : { signal };
-    return readXml(zip.chunks(part.slice(1), options), options);
+    // Token count cannot exceed UTF-8 input bytes, even when a short empty element emits two tokens.
+    return readXml(zip.chunks(name, options), { ...options, limits: { maxInputBytes: bytes, maxTokens: bytes } });
 }
 function isRelationship(rel, localName) {
     return rel.type === documentRelationship + "/" + localName || rel.type === strictDocumentRelationship + "/" + localName;
@@ -1441,7 +1460,9 @@ async function relationships(zip, source, maximum, signal) {
     return found;
 }
 async function validateWorkbookType(zip, workbook, signal) {
-    let depth = 0, found = false, root = false;
+    const fileName = workbook.slice(workbook.lastIndexOf("/") + 1), dot = fileName.lastIndexOf(".");
+    const extension = dot < 0 ? undefined : fileName.slice(dot + 1).toLowerCase(), normalized = workbook.toLowerCase();
+    let depth = 0, defaultType, overrideType;
     for await (const token of xlsxTokens(zip, "/[Content_Types].xml", signal)) {
         if (token.kind === "end") {
             depth--;
@@ -1451,33 +1472,50 @@ async function validateWorkbookType(zip, workbook, signal) {
             continue;
         depth++;
         const { namespaceUri, localName } = token.name;
-        if (depth === 1) {
-            root = namespaceUri === contentTypeNamespace && localName === "Types";
-            if (!root)
-                throw new SyntaxError("Invalid XLSX content types.");
-        }
-        if (depth === 2 && namespaceUri === contentTypeNamespace && localName === "Override" &&
-            xmlAttribute(token, "PartName")?.toLowerCase() === workbook.toLowerCase()) {
-            if (found || xmlAttribute(token, "ContentType") !== workbookType)
+        if (depth === 1 && (namespaceUri !== contentTypeNamespace || localName !== "Types"))
+            throw new SyntaxError("Invalid XLSX content types.");
+        if (depth !== 2 || namespaceUri !== contentTypeNamespace)
+            continue;
+        if (localName === "Override" && xmlAttribute(token, "PartName")?.toLowerCase() === normalized) {
+            const type = xmlAttribute(token, "ContentType");
+            if (overrideType !== undefined || !type)
                 throw new SyntaxError("The package does not declare one ordinary XLSX workbook.");
-            found = true;
+            overrideType = type;
+        }
+        if (localName === "Default" && extension !== undefined) {
+            const declared = xmlAttribute(token, "Extension");
+            if (!declared || !/^[\x00-\x7f]+$/.test(declared) || declared.toLowerCase() !== extension)
+                continue;
+            const type = xmlAttribute(token, "ContentType");
+            if (defaultType !== undefined || !type)
+                throw new SyntaxError("Malformed or duplicate XLSX default content type.");
+            defaultType = type;
         }
     }
-    if (!found)
+    const type = overrideType ?? defaultType;
+    if (type === undefined)
         throw new SyntaxError("Missing XLSX workbook content type.");
+    if (type !== workbookType)
+        throw new SyntaxError("The package does not declare one ordinary XLSX workbook.");
 }
-function optionalPart(rels, workbook, name) {
+function existingPart(zip, source, rel) {
+    const part = resolveTarget(source, rel);
+    if (zip.entrySize(part.slice(1)) === undefined)
+        throw new SyntaxError("Missing XLSX part " + part + ".");
+    return part;
+}
+function optionalPart(zip, rels, workbook, name) {
     const found = [...rels.values()].filter(rel => isRelationship(rel, name));
     if (found.length > 1)
         throw new SyntaxError("Duplicate XLSX " + name + " relationship.");
-    return found[0] === undefined ? undefined : resolveTarget(workbook, found[0]);
+    return found[0] === undefined ? undefined : existingPart(zip, workbook, found[0]);
 }
 async function readWorkbookParts(zip, maxEntries, maxSheets, signal) {
     const packageRels = await relationships(zip, "/", maxEntries, signal);
     const documents = [...packageRels.values()].filter(rel => isRelationship(rel, "officeDocument"));
     if (documents.length !== 1)
         throw new SyntaxError("Expected one XLSX workbook relationship.");
-    const workbook = resolveTarget("/", documents[0]);
+    const workbook = existingPart(zip, "/", documents[0]);
     await validateWorkbookType(zip, workbook, signal);
     const rels = await relationships(zip, workbook, maxEntries, signal);
     const ids = new Set(), names = new Set(), targets = new Set(), sheets = [];
@@ -1527,7 +1565,7 @@ async function readWorkbookParts(zip, maxEntries, maxSheets, signal) {
         names.add(name.toUpperCase());
         if (!isRelationship(rel, "worksheet"))
             continue;
-        const part = resolveTarget(workbook, rel);
+        const part = existingPart(zip, workbook, rel);
         if (targets.has(part.toLowerCase()))
             throw new SyntaxError("Duplicate XLSX worksheet part.");
         targets.add(part.toLowerCase());
@@ -1535,7 +1573,7 @@ async function readWorkbookParts(zip, maxEntries, maxSheets, signal) {
     }
     if (!sheets.length)
         throw new SyntaxError("The XLSX contains no readable worksheets.");
-    const stringsPart = optionalPart(rels, workbook, "sharedStrings"), stylesPart = optionalPart(rels, workbook, "styles");
+    const stringsPart = optionalPart(zip, rels, workbook, "sharedStrings"), stylesPart = optionalPart(zip, rels, workbook, "styles");
     return { sheets, date1904, ...(stringsPart === undefined ? {} : { stringsPart }), ...(stylesPart === undefined ? {} : { stylesPart }) };
 }
 const _exports = Object.freeze({ spreadsheetNamespace: spreadsheetNamespace, xlsxTokens: xlsxTokens, readWorkbookParts: readWorkbookParts });
@@ -1622,10 +1660,18 @@ async function sharedStrings(zip, part, limits, signal) {
 const builtInDates = new Set([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 34, 35, 36, 50, 51, 52, 53, 54, 57, 58]);
 /** Ignore quoted literals, escapes, locale/condition markers and time-only formats. */
 function calendarFormat(format) {
-    const tokens = format.replace(/"(?:[^"]|"")*"|\\.|[_*].|\[([^\]]*)\]/g, (_, bracket) => bracket && /^(?:h+|m+|s+)$/i.test(bracket) ? "h" : "");
-    const numberSections = tokens.split(";").slice(0, 3).filter(section => section.trim().length > 0);
-    return numberSections.length > 0 && numberSections.every(section => /[yd]/i.test(section) ||
-        (/m/i.test(section) && !/[hs0#?@]/i.test(section)));
+    const codes = format.toLowerCase().replace(/"(?:[^"]|"")*"|\\.|[_*].|\[([^\]]*)\]|am\/pm|a\/p/g, (_, bracket) => bracket && /^(?:h+|m+|s+)$/.test(bracket) ? `[${bracket[0]}]` : "");
+    const numberSections = codes.split(";").slice(0, 3).filter(section => section.trim().length > 0);
+    return numberSections.length > 0 && numberSections.every(section => {
+        if (/[yd]/.test(section))
+            return true;
+        if (/[0#?@]/.test(section.replace(/s+\.0+/g, "ss")))
+            return false;
+        const tokens = section.match(/\[[hms]\]|m+|h+|s+/g) ?? [];
+        // One or two m's next to hours or seconds denote minutes in Excel.
+        return tokens.some((token, index) => token[0] === "m" &&
+            (token.length >= 3 || (!tokens[index - 1]?.includes("h") && !tokens[index + 1]?.includes("s"))));
+    });
 }
 async function cellStyles(zip, part, limits, signal) {
     const formats = new Map(), styles = [];
@@ -1694,7 +1740,7 @@ function serialDate(column, serial, date1904) {
     return { column, value: date };
 }
 function isoDate(raw) {
-    const match = /^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})?)?$/.exec(raw);
+    const match = /^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.exec(raw);
     if (!match || match[1].startsWith("0000"))
         return undefined;
     const midnight = new Date(match[1] + "T00:00:00Z");
@@ -1703,27 +1749,28 @@ function isoDate(raw) {
     const date = new Date(raw.endsWith("Z") || /[+-]\d{2}:\d{2}$/.test(raw) || !raw.includes("T") ? raw : raw + "Z");
     return Number.isFinite(date.getTime()) ? date : undefined;
 }
-function textCell(column, value) {
+function textCell(column, value, chargeText) {
+    chargeText(value);
     if (cleanXml(value) !== value)
         return issue(column, "INVALID_CELL_VALUE", "The cell contains characters that cannot be exported.");
     return { column, value };
 }
-function decodeReadCell(input, formats) {
+function decodeReadCell(input, formats, chargeText) {
     const { column, type, style, formula, cache, inline } = input;
     if (formula && cache === undefined)
         return issue(column, "MISSING_FORMULA_CACHE", "Formula has no saved result.");
     if (type === "inlineStr")
-        return textCell(column, inline);
+        return textCell(column, inline, chargeText);
     if (cache === undefined)
         return { column, value: null };
     if (type === "str")
-        return textCell(column, decodeSpreadsheetText(cache));
+        return textCell(column, decodeSpreadsheetText(cache), chargeText);
     const raw = cache.trim();
     if (type === "e")
         return issue(column, "EXCEL_ERROR", "Excel reports a cell error" + (/^#[A-Z\d/!?._]{1,24}$/.test(raw) ? ": " + raw : "."));
     if (type === "s") {
         const index = unsigned(raw), text = index === undefined ? undefined : formats.sharedStrings[index];
-        return text === undefined ? issue(column, "INVALID_CELL_VALUE", "Missing shared string.") : textCell(column, text);
+        return text === undefined ? issue(column, "INVALID_CELL_VALUE", "Missing shared string.") : textCell(column, text, chargeText);
     }
     if (type === "b" && (raw === "0" || raw === "1"))
         return { column, value: raw === "1" };
@@ -1787,6 +1834,10 @@ async function* readSheet(zip, part, formats, limits, signal) {
     let root = "", depth = 0, inData = false, foundData = false, rowNumber = 0, column = 0;
     let row, cell;
     let rows = 0, cells = 0, characters = 0;
+    const chargeText = (text) => {
+        bounded(text.length, limits.maxCellCharacters, "maxCellCharacters");
+        bounded(characters += text.length, limits.maxTextCharacters, "maxTextCharacters");
+    };
     let inline = false, run = false, textDepth = 0, valueDepth = 0, fragment = "";
     for await (const token of xlsxTokens(zip, part, signal)) {
         if (token.kind === "text") {
@@ -1816,12 +1867,7 @@ async function* readSheet(zip, part, formats, limits, signal) {
             if (depth === 5 && namespaceUri === root && localName === "is")
                 inline = false;
             if (depth === 4 && cell && row) {
-                const decoded = decodeReadCell(cell, formats);
-                if (typeof decoded.value === "string") {
-                    bounded(decoded.value.length, limits.maxCellCharacters, "maxCellCharacters");
-                    bounded(characters += decoded.value.length, limits.maxTextCharacters, "maxTextCharacters");
-                }
-                row.push(decoded);
+                row.push(decodeReadCell(cell, formats, chargeText));
                 cell = undefined;
             }
             if (depth === 3 && row) {

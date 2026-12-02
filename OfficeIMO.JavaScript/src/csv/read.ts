@@ -53,7 +53,7 @@ const chunkSize = 65536;
 /**
  * Read records as positional strings, retaining ragged rows and empty fields.
  * The first record is data. Consumers decide whether it contains column labels.
- * An initial UTF-8 BOM is ignored, and all later text is preserved.
+ * An initial UTF-8 BOM is ignored. Byte inputs must be valid UTF-8 and JavaScript strings must contain paired surrogates.
  * Early termination cancels an input stream and releases the reader lock.
  */
 export function readCsv(source: CsvInputSource, options: CsvReadOptions = {}): AsyncIterable<readonly string[]> {
@@ -97,7 +97,9 @@ function* textBytes(source: string): Iterable<Uint8Array> {
   for (let first = 0; first < source.length;) {
     let end = Math.min(first + chunkSize, source.length);
     if (end < source.length && /[\ud800-\udbff]/.test(source[end - 1]!)) end--;
-    yield encoder.encode(source.slice(first, end));
+    const text = source.slice(first, end);
+    if (/[\ud800-\udfff]/u.test(text)) throw new SyntaxError("CSV text contains an unpaired UTF-16 surrogate.");
+    yield encoder.encode(text);
     first = end;
   }
 }
