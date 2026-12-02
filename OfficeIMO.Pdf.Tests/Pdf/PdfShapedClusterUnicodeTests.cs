@@ -91,7 +91,7 @@ public class PdfShapedClusterUnicodeTests {
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => document.ToBytes());
 
-        Assert.True(exception.Message.Contains("glyph-unicode-mapping", StringComparison.Ordinal), exception.Message);
+        Assert.True(exception.Message.IndexOf("glyph-unicode-mapping", StringComparison.Ordinal) >= 0, exception.Message);
     }
 
     private static PdfDocument CreateDocument(IOfficeTextShapingProvider provider) {
