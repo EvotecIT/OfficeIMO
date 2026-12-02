@@ -355,7 +355,7 @@ internal static partial class IcsCalendarCodec {
     }
 
     private static void WriteOrganizer(EmailContentLineOutput output, EmailAddress? address) {
-        string? mailbox = GetPortableMailtoAddress(address);
+        string? mailbox = EmailSmtpAddress.Normalize(address);
         if (mailbox == null) return;
         string organizer = string.Concat("ORGANIZER");
         if (!string.IsNullOrWhiteSpace(address!.DisplayName)) organizer += string.Concat(";CN=\"",
@@ -366,7 +366,7 @@ internal static partial class IcsCalendarCodec {
     private static void WriteAttendees(EmailContentLineOutput output, EmailDocument document) {
         foreach (EmailRecipient recipient in document.Recipients.Where(recipient =>
             recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.Room or EmailRecipientKind.Resource)) {
-            string? mailbox = GetPortableMailtoAddress(recipient.Address);
+            string? mailbox = GetPortableAttendeeMailbox(recipient.Address);
             if (mailbox == null) continue;
             string role = recipient.Kind == EmailRecipientKind.Cc ? "OPT-PARTICIPANT" :
                 recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource
@@ -519,8 +519,8 @@ internal static partial class IcsCalendarCodec {
         recipient.Kind == EmailRecipientKind.To || recipient.Kind == EmailRecipientKind.Cc ||
         recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource);
 
-    /// <summary>Gets the SMTP mailbox represented in an iCalendar mailto URI, including a resolved native address.</summary>
-    internal static string? GetPortableMailtoAddress(EmailAddress? address) =>
+    /// <summary>Gets the SMTP mailbox represented in an iCalendar attendee URI, including a resolved native address.</summary>
+    internal static string? GetPortableAttendeeMailbox(EmailAddress? address) =>
         EmailSmtpAddress.NormalizeValue(address?.Address);
 
     internal static string GetMethod(EmailDocument document) {
