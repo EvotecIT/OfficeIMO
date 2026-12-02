@@ -444,6 +444,7 @@
 {"File":"OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-table-borders-officeimo-excel-v16.113.3.xlsx"}
 {"File":"OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-table-borders-officeimo.xlsx"}
 {"File":"OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-table-borders-v14.5.xlsx"}
+{"File":"OfficeIMO.TestAssets/Documents/LegacyXlsCorpus/apache-openoffice-testdocs/formula_import_biff4.xlw"}
 {"File":"OfficeIMO.TestAssets/Documents/LegacyXlsCorpus/apache-poi-testdata/3dFormulas.xls"}
 {"File":"OfficeIMO.TestAssets/Documents/LegacyXlsCorpus/apache-poi-testdata/IntersectionPtg.xls"}
 {"File":"OfficeIMO.TestAssets/Documents/LegacyXlsCorpus/apache-poi-testdata/RangePtg.xls"}
@@ -477,10 +478,16 @@
 {"File":"OfficeIMO.TestAssets/Documents/SpreadsheetDateSerialCorpus/serials-1904.xlsx"}
 {"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/excel-financial-coercions.xlsx"}
 {"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/excel-financial-results.xlsx"}
+{"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/excel-financial.xml"}
 {"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/excel-geometry.xlsx"}
+{"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/excel-geometry.xml"}
 {"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/excel-preservation-readback.xlsx","Findings":[{"Id":"Sem_AttributeValueDataTypeDetailed","Type":"Schema","PartUri":"/xl/worksheets/sheet1.xml","NodeName":"pageSetup","Description":"The attribute 'horizontalDpi' has invalid value '0'. The MinInclusive constraint failed. The value must be greater than or equal to 1.","OwnedId":"page-setup-attribute","Count":1,"Match":"'horizontalDpi' has invalid value '0'"},{"Id":"Sem_AttributeValueDataTypeDetailed","Type":"Schema","PartUri":"/xl/worksheets/sheet1.xml","NodeName":"pageSetup","Description":"The attribute 'verticalDpi' has invalid value '0'. The MinInclusive constraint failed. The value must be greater than or equal to 1.","OwnedId":"page-setup-attribute","Count":1,"Match":"'verticalDpi' has invalid value '0'"}]}
+{"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/excel-preservation.xml"}
 {"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/excel-rich-text-readback.xlsx"}
 {"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/libreoffice-readback.xlsx"}
+{"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/officeimo-data.xml"}
+{"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/officeimo-preservation.xml"}
+{"File":"OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/rich-text-control.xml"}
 {"File":"OfficeIMO.TestAssets/Documents/XlsbCorpus/excel-generated/basic-values-formula.xlsb"}
 {"File":"OfficeIMO.TestAssets/Documents/XlsbCorpus/excel-generated/formulas-rich.xlsb"}
 {"File":"OfficeIMO.TestAssets/Documents/XlsbCorpus/excel-generated/hyperlinks.xlsb"}

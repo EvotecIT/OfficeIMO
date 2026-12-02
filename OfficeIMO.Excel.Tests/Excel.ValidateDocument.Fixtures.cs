@@ -8,7 +8,7 @@ public partial class Excel {
     [Fact]
     public void ValidateDocumentRetainsSupportedDiagnosticsAcrossMasterWorkbookFixtures() {
         // Captured once through master 26d00ff1e6's public validation API on each tracked
-        // XLS/XLSB/Open XML workbook. 27 files did not open with the default load settings.
+        // binary or Open XML workbook and SpreadsheetML fixture. 27 files did not open with default settings.
         // Missing OwnedId records document SDK checks outside the owned schema surface.
         string root = RepositoryTestPaths.Find();
         string baseline = Path.Combine(root, "OfficeIMO.Excel.Tests", "Fixtures", "ExcelSchema.Master26d00ff1.jsonl");
@@ -24,26 +24,39 @@ public partial class Excel {
                 continue;
             }
 
-            using ExcelDocument workbook = ExcelDocument.Load(path);
+            using ExcelDocument workbook = Path.GetExtension(path) == ".xml"
+                ? ExcelDocument.ImportSpreadsheetXml(path, new ExcelSpreadsheetXmlOptions {
+                    DefaultFontMaximumDigitWidth = OfficeLength.Pixels(8)
+                }).Value
+                : ExcelDocument.Load(path);
             List<OfficeOpenXmlValidationError> actual = workbook.ValidateDocument();
-            if (!fixture.TryGetProperty("Findings", out JsonElement expected)) continue;
-
-            foreach (JsonElement finding in expected.EnumerateArray()) {
-                string? code = finding.GetProperty("OwnedId").GetString();
-                if (code == null) continue;
-                string part = finding.GetProperty("PartUri").GetString()!;
-                string match = finding.GetProperty("Match").GetString()!;
-                int count = actual.Count(error => error.Id == code && error.PartUri == part
-                    && error.Description.Contains(match, StringComparison.Ordinal));
-                int expectedCount = finding.GetProperty("Count").GetInt32();
-                if (count < expectedCount)
-                    differences.Add($"{relativePath}: {part} expected {expectedCount} {code} findings matching {match}, found {count}.");
+            int expectedAttributeCount = 0;
+            if (fixture.TryGetProperty("Findings", out JsonElement expected)) {
+                foreach (JsonElement finding in expected.EnumerateArray()) {
+                    string? code = finding.GetProperty("OwnedId").GetString();
+                    if (code == null) continue;
+                    string part = finding.GetProperty("PartUri").GetString()!;
+                    string match = finding.GetProperty("Match").GetString()!;
+                    int count = actual.Count(error => error.Id == code && error.PartUri == part
+                        && error.Description.Contains(match, StringComparison.Ordinal));
+                    int expectedCount = finding.GetProperty("Count").GetInt32();
+                    if (IsAttributeFinding(code)) expectedAttributeCount += expectedCount;
+                    if (count < expectedCount)
+                        differences.Add($"{relativePath}: {part} expected {expectedCount} {code} findings matching {match}, found {count}.");
+                }
             }
+
+            int actualAttributeCount = actual.Count(error => IsAttributeFinding(error.Id));
+            if (actualAttributeCount != expectedAttributeCount)
+                differences.Add($"{relativePath}: expected {expectedAttributeCount} attribute findings, found {actualAttributeCount}.");
 
             if (relativePath.EndsWith("/excel-preservation-readback.xlsx", StringComparison.Ordinal) && workbook.DocumentIsValid)
                 differences.Add($"{relativePath}: DocumentIsValid accepted the invalid DPI attributes.");
         }
         Assert.True(differences.Count == 0, string.Join(Environment.NewLine, differences));
+
+        static bool IsAttributeFinding(string code) =>
+            code is "page-setup-attribute" or "table-style-name" or "conditional-format-color";
 
         static ExcelDocument? TryOpenRejectedFixture(string path) {
             try { return ExcelDocument.Load(path); }
@@ -57,6 +70,10 @@ public partial class Excel {
     [InlineData("fitToWidth", "-1", "0")]
     [InlineData("useFirstPageNumber", "yes", "1")]
     [InlineData("orientation", "horizontal", "landscape")]
+    [InlineData("copies", "0", "1")]
+    [InlineData("copies", "32768", "32767")]
+    [InlineData("fitToHeight", "32768", "32767")]
+    [InlineData("fitToWidth", "32768", "32767")]
     public void ValidateDocumentChecksLivePageSetupAttributes(string attribute, string invalid, string valid) {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Print");
@@ -68,5 +85,59 @@ public partial class Excel {
 
         pageSetup.SetAttribute(attribute, valid);
         Assert.DoesNotContain(workbook.ValidateDocument(), error => error.Id == "page-setup-attribute");
+    }
+
+    [Fact]
+    public void ValidateDocumentChecksPrintSettingsInCustomSheetViews() {
+        using ExcelDocument workbook = ExcelDocument.Create();
+        var worksheet = workbook.AddSheet("Print").WorksheetMetadataRoot;
+        var views = ExcelSheet.InsertWorksheetElement(worksheet, "customSheetViews");
+        var view = views.Append(views.CreateElement(views.NamespaceId, "customSheetView"));
+        view.SetAttribute("guid", "{F3A061A9-D5FD-4F9C-A7CD-483AD476BA25}");
+        var pageSetup = view.Append(view.CreateElement(view.NamespaceId, "pageSetup"));
+        pageSetup.SetAttribute("horizontalDpi", "0");
+
+        Assert.Contains(workbook.ValidateDocument(), error => error.Id == "page-setup-attribute"
+            && error.Path == "/worksheet/customSheetViews/customSheetView/pageSetup"
+            && error.Description.Contains("'horizontalDpi' has invalid value '0'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ValidateDocumentChecksArgbInStandardDataBars() {
+        using ExcelDocument workbook = ExcelDocument.Create();
+        var worksheet = workbook.AddSheet("Data").WorksheetMetadataRoot;
+        var format = ExcelSheet.InsertWorksheetElement(worksheet, "conditionalFormatting");
+        format.SetAttribute("sqref", "A1");
+        var rule = format.Append(format.CreateElement(format.NamespaceId, "cfRule"));
+        rule.SetAttribute("type", "dataBar");
+        rule.SetAttribute("priority", "1");
+        var dataBar = rule.Append(rule.CreateElement(rule.NamespaceId, "dataBar"));
+        foreach (string type in new[] { "min", "max" }) {
+            var limit = dataBar.Append(dataBar.CreateElement(dataBar.NamespaceId, "cfvo"));
+            limit.SetAttribute("type", type);
+        }
+        var color = dataBar.Append(dataBar.CreateElement(dataBar.NamespaceId, "color"));
+        color.SetAttribute("rgb", "C9ECD3");
+
+        Assert.Contains(workbook.ValidateDocument(), error => error.Id == "conditional-format-color"
+            && error.Path == "/worksheet/conditionalFormatting/cfRule/dataBar/color");
+        color.SetAttribute("rgb", "FFC9ECD3");
+        Assert.DoesNotContain(workbook.ValidateDocument(), error => error.Id == "conditional-format-color");
+    }
+
+    [Fact]
+    public void ValidateDocumentChecksTableStyleNameLength() {
+        using ExcelDocument workbook = ExcelDocument.Create();
+        ExcelSheet sheet = workbook.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue("Heading");
+        sheet.Cell(2, 1).SetValue(1);
+        sheet.AddTable("A1:A2", true, "DataTable");
+        var style = sheet.WorksheetPart.TableDefinitionParts.Single().Table!.TableStyleInfo!;
+        style.Name = new string('a', 256);
+
+        Assert.Contains(workbook.ValidateDocument(), error => error.Id == "table-style-name"
+            && error.Path == "/table/tableStyleInfo");
+        style.Name = new string('a', 255);
+        Assert.DoesNotContain(workbook.ValidateDocument(), error => error.Id == "table-style-name");
     }
 }
