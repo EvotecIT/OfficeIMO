@@ -34,10 +34,17 @@ def write_cases(source, output):
         (output / f"hand-dense-{location}-sparse-deletion.tar").write_bytes(data)
     extent = [("GNU.sparse.offset", 1), ("GNU.sparse.numbytes", 3)]
     deletions = [("GNU.sparse.offset", ""), ("GNU.sparse.numbytes", "")]
-    for label, fields in (("empty", deletions), ("deleted", extent + deletions), ("competing", extent)):
-        member = sparse_records("0.1", 12, [(4, 3), (12, 0)], b"ABC", extra_pax=fields)
+    extent_cases = (
+        ("0.1", "empty", deletions),
+        ("0.1", "deleted", extent + deletions),
+        ("0.1", "competing", extent),
+        ("1.0", "deleted", extent + deletions),
+        ("1.0", "competing", extent + deletions[:1]),
+    )
+    for version, label, fields in extent_cases:
+        member = sparse_records(version, 12, [(4, 3), (12, 0)], b"ABC", extra_pax=fields)
         data = archive([member, record("tail.txt", b"0", b"tail")])
-        (output / f"hand-0.1-{label}-extent-fields.tar").write_bytes(data)
+        (output / f"hand-{version}-{label}-extent-fields.tar").write_bytes(data)
 
 
 def verify_single_version(source, output, gnu_tar, bsdtar, env):

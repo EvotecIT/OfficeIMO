@@ -16,6 +16,8 @@ TAR has 512-byte logical records. A PAX type `x` header owns a byte-counted payl
 
 0.0's repeat keys represent a list. A dictionary that keeps only the last `offset` and `numbytes` typically leaves only an EOF sentinel. The number of complete ordered pairs must agree with `GNU.sparse.numblocks`. 0.1 has exactly two comma tokens per entry. 1.0 lines can cross a 512-byte record boundary. In `native-1.0-multiblock-map.tar`, 110 nonzero regions and one sentinel occupy 1,320 text bytes and three map records, with a decimal number split at a boundary. The 450,560 data bytes start after all 1,536 map bytes. The next member still follows the physical TAR offset. [GNU tar 1.35, Appendix E.0.2 and E.0.3](https://www.gnu.org/software/tar/manual/tar.html#Sparse-Formats) · [Captured wire offsets](evidence/observations.json)
 
+For 0.1 and 1.0, a nonempty effective `GNU.sparse.offset` or `GNU.sparse.numbytes` conflicts with the declared map. Read the last value for each key. An empty value deletes that key and leaves the other key's effective value intact. [PAX deletion controls](FIXTURES.md)
+
 `GNU.sparse.name` replaces the synthetic fallback name. For 0.0, PAX `path` can carry the real name beyond the short raw name field. The name-conflict controls place a different POSIX `path` before and after `GNU.sparse.name`. Both measured readers list and read the `GNU.sparse.name` in both orderings for versions 0.1 and 1.0. Other combinations of overlapping metadata types are outside the qualified profile. Apply the existing portable name and collision policy to the effective extraction name. A fallback name has no authority to authorize a different destination, select a format by itself or create a synthetic file.
 
 ## Real holes and logical output

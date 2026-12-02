@@ -33,11 +33,12 @@ sparse attribute deletions on dense members. GNU tar emits the same dense
 bytes and reports a malformed sparse attribute.
 
 The 0.1 extent controls cover empty repeated fields, a pair cleared by
-empty records, and a competing pair that still has values. Windows
-bsdtar returns the same sparse member in each case. GNU tar returns
-the same bytes and reports the extra or empty extent fields. The
-managed reader accepts the cleared fields and rejects a conflicting
-active pair.
+empty records, and a competing pair that still has values. The 1.0
+controls use the in-body map with both extra extent fields cleared or
+the offset cleared and the length still set. Windows bsdtar returns
+the same sparse member in each case. GNU tar returns the same bytes
+and reports the extra or empty extent fields. The managed reader
+accepts the cleared fields and rejects a remaining active extent field.
 
 ```bash
 python3 Build/Archives/TarSparse/replay_pax_controls.py \

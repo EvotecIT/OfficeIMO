@@ -72,6 +72,7 @@ public sealed class TarSparseTests {
     [Theory]
     [InlineData("hand-0.1-empty-extent-fields.tar")]
     [InlineData("hand-0.1-deleted-extent-fields.tar")]
+    [InlineData("hand-1.0-deleted-extent-fields.tar")]
     public void InactiveExtentFieldsDoNotCompeteWithTheSparseMap(string fixture) {
         var entries = ArchiveReader.ReadTar(File.ReadAllBytes(Fixture(fixture)));
         Assert.Equal(new[] { "docs/probe.bin", "tail.txt" }, entries.Select(entry => entry.RelativePath));
@@ -128,6 +129,7 @@ public sealed class TarSparseTests {
     [InlineData("hand-0.1-odd-map-fields.tar")]
     [InlineData("hand-0.1-repeated-inconsistent-map.tar")]
     [InlineData("hand-0.1-competing-extent-fields.tar")]
+    [InlineData("hand-1.0-competing-extent-fields.tar")]
     [InlineData("hand-1.0-nonzero-map-padding.tar")]
     [InlineData("hand-1.0-overlap.tar")]
     [InlineData("hand-1.0-sum-undershoots-stored-body.tar")]

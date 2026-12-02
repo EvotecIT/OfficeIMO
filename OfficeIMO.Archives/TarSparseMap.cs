@@ -25,7 +25,7 @@ internal sealed class TarSparsePax {
             case "numbytes":
                 ArchiveLimits.Check(Pairs.Count + 1L, 2L * MaximumRegions, "TAR sparse map fields");
                 Pairs.Add(new KeyValuePair<string, string>(field, value));
-                // Preserve repeated 0.0 pairs and track the effective PAX value for the 0.1 map.
+                // Preserve repeated 0.0 pairs and track the effective PAX value for competing map checks.
                 Fields[field] = value;
                 return;
             case "size":
@@ -45,6 +45,8 @@ internal sealed class TarSparsePax {
 
     internal string Require(string field) => Fields.TryGetValue(field, out string? value) ? value
         : throw new InvalidDataException("A GNU sparse PAX member has no " + Prefix + field + " attribute.");
+
+    internal bool HasActiveExtentFields => HasActiveField("offset") || HasActiveField("numbytes");
 
     internal bool HasActiveField(string field) => Fields.TryGetValue(field, out string? value) && value.Length != 0;
 }
@@ -73,7 +75,7 @@ internal sealed class TarSparseMap {
             string major = attributes.Require("major");
             string minor = attributes.Require("minor");
             if (major != "1" || minor != "0") throw new NotSupportedException("Unsupported GNU sparse PAX version.");
-            if (attributes.Pairs.Any(pair => pair.Value.Length != 0) || attributes.HasActiveField("map")
+            if (attributes.HasActiveExtentFields || attributes.HasActiveField("map")
                 || attributes.HasActiveField("numblocks") || attributes.HasActiveField("size"))
                 throw new InvalidDataException("A GNU sparse PAX 1.0 header contains a second map.");
             name = attributes.Require("name");
@@ -95,8 +97,7 @@ internal sealed class TarSparseMap {
             if (fields.TryGetValue("map", out string? map)
                 && (map.Length != 0 || count == 0 && attributes.HasActiveField("name"))) {
                 name = attributes.Require("name");
-                if (attributes.HasActiveField("offset") || attributes.HasActiveField("numbytes")
-                    || count > (map.Length + 1L) / 4) throw BadMap();
+                if (attributes.HasActiveExtentFields || count > (map.Length + 1L) / 4) throw BadMap();
                 int position = 0;
                 for (int i = 0; i < count; i++) {
                     token.ThrowIfCancellationRequested();
