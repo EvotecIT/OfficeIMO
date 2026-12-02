@@ -1,0 +1,1174 @@
+{
+  "briefSha256": "3664a3e9737bc6e77edaf8eb1371089ec289df649fcf67d44cff1a45ebf650ba",
+  "cases": {
+    "stored-neighbor-00": {
+      "archive": "stored-neighbor-00.rar",
+      "size": 447,
+      "sha256": "2bb1a91ff07ac416fdeb1879bed9618e6b78f6eedc231aa14b8b51e629c62a34",
+      "exact": null,
+      "readers": {
+        "rar723": {
+          "testExit": 0,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ]
+        },
+        "7-Zip": {
+          "testExit": 0,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ]
+        },
+        "libarchive": {
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "readStatus": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "readStatus": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "readStatus": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ],
+          "support": 0,
+          "open": 0,
+          "terminal": 1,
+          "error": "",
+          "free": 0
+        }
+      },
+      "outer": [
+        {
+          "type": 115,
+          "flags": 0,
+          "start": 7,
+          "headerSize": 13,
+          "headerCrcValid": true,
+          "next": 20
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 20,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 61,
+          "packedSize": 120,
+          "packedSha256": "bb45eb288b74e0b080b531528fc195b50919de4662ad0a5a82e61ca277cc947f",
+          "next": 181
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 181,
+          "headerSize": 42,
+          "headerCrcValid": true,
+          "packedStart": 223,
+          "packedSize": 57,
+          "packedSha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+          "next": 280
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 280,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 321,
+          "packedSize": 119,
+          "packedSha256": "4462dd153a3dea315edfed87b1ee56b3f3d7c854fb98ebb8d14c2b044340382a",
+          "next": 440
+        },
+        {
+          "type": 123,
+          "flags": 16384,
+          "start": 440,
+          "headerSize": 7,
+          "headerCrcValid": true,
+          "next": 447
+        }
+      ]
+    },
+    "opaque-neighbor-00": {
+      "archive": "opaque-neighbor-00.rar",
+      "size": 391,
+      "sha256": "3e3b3bf2705a6845492cf00030aeb5299c06cf2ee233ff34721e53484b4a79c3",
+      "exact": null,
+      "readers": {
+        "rar723": {
+          "testExit": 3,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 3,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "\nMIDDLE.BIN           - checksum error\n"
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ]
+        },
+        "7-Zip": {
+          "testExit": 2,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 2,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "ERROR: Data Error : MIDDLE.BIN\n"
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ]
+        },
+        "libarchive": {
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "readStatus": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "readStatus": -30,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "Invalid PPMd sequence"
+            }
+          ],
+          "support": 0,
+          "open": 0,
+          "free": 0
+        },
+        "libarchiveSelected": {
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "readStatus": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "skipped": 0,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "readStatus": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ],
+          "support": 0,
+          "open": 0,
+          "terminal": 1,
+          "error": "",
+          "free": 0
+        }
+      },
+      "outer": [
+        {
+          "type": 115,
+          "flags": 0,
+          "start": 7,
+          "headerSize": 13,
+          "headerCrcValid": true,
+          "next": 20
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 20,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 61,
+          "packedSize": 120,
+          "packedSha256": "bb45eb288b74e0b080b531528fc195b50919de4662ad0a5a82e61ca277cc947f",
+          "next": 181
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 181,
+          "headerSize": 42,
+          "headerCrcValid": true,
+          "packedStart": 223,
+          "packedSize": 1,
+          "packedSha256": "76be8b528d0075f7aae98d6fa57a6d3c83ae480a8469e668d7b0af968995ac71",
+          "next": 224
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 224,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 265,
+          "packedSize": 119,
+          "packedSha256": "4462dd153a3dea315edfed87b1ee56b3f3d7c854fb98ebb8d14c2b044340382a",
+          "next": 384
+        },
+        {
+          "type": 123,
+          "flags": 16384,
+          "start": 384,
+          "headerSize": 7,
+          "headerCrcValid": true,
+          "next": 391
+        }
+      ]
+    },
+    "stored-neighbor-01": {
+      "archive": "stored-neighbor-01.rar",
+      "size": 447,
+      "sha256": "6632a5d4e544265268c08a64284a14bd485dae83e73b18ae6b2583b1a311f4b9",
+      "exact": null,
+      "readers": {
+        "rar723": {
+          "testExit": 0,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ]
+        },
+        "7-Zip": {
+          "testExit": 0,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ]
+        },
+        "libarchive": {
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "readStatus": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "readStatus": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "readStatus": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ],
+          "support": 0,
+          "open": 0,
+          "terminal": 1,
+          "error": "",
+          "free": 0
+        }
+      },
+      "outer": [
+        {
+          "type": 115,
+          "flags": 0,
+          "start": 7,
+          "headerSize": 13,
+          "headerCrcValid": true,
+          "next": 20
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 20,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 61,
+          "packedSize": 120,
+          "packedSha256": "f7b7a915971f0d614fda4f5ace36592745a17d88f5167345923bfc4276d1f275",
+          "next": 181
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 181,
+          "headerSize": 42,
+          "headerCrcValid": true,
+          "packedStart": 223,
+          "packedSize": 57,
+          "packedSha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+          "next": 280
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 280,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 321,
+          "packedSize": 119,
+          "packedSha256": "4462dd153a3dea315edfed87b1ee56b3f3d7c854fb98ebb8d14c2b044340382a",
+          "next": 440
+        },
+        {
+          "type": 123,
+          "flags": 16384,
+          "start": 440,
+          "headerSize": 7,
+          "headerCrcValid": true,
+          "next": 447
+        }
+      ]
+    },
+    "opaque-neighbor-01": {
+      "archive": "opaque-neighbor-01.rar",
+      "size": 391,
+      "sha256": "ae7bf2ecf9483659b2c141954a5b629c3e7125615c1f57987c4c1bf197a10844",
+      "exact": null,
+      "readers": {
+        "rar723": {
+          "testExit": 3,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 3,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "\nMIDDLE.BIN           - checksum error\n"
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ]
+        },
+        "7-Zip": {
+          "testExit": 2,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 2,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "ERROR: Data Error : MIDDLE.BIN\n"
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ]
+        },
+        "libarchive": {
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "readStatus": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "readStatus": -30,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "Invalid PPMd sequence"
+            }
+          ],
+          "support": 0,
+          "open": 0,
+          "free": 0
+        },
+        "libarchiveSelected": {
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "readStatus": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "skipped": 0,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "readStatus": 0,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": ""
+            }
+          ],
+          "support": 0,
+          "open": 0,
+          "terminal": 1,
+          "error": "",
+          "free": 0
+        }
+      },
+      "outer": [
+        {
+          "type": 115,
+          "flags": 0,
+          "start": 7,
+          "headerSize": 13,
+          "headerCrcValid": true,
+          "next": 20
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 20,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 61,
+          "packedSize": 120,
+          "packedSha256": "f7b7a915971f0d614fda4f5ace36592745a17d88f5167345923bfc4276d1f275",
+          "next": 181
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 181,
+          "headerSize": 42,
+          "headerCrcValid": true,
+          "packedStart": 223,
+          "packedSize": 1,
+          "packedSha256": "76be8b528d0075f7aae98d6fa57a6d3c83ae480a8469e668d7b0af968995ac71",
+          "next": 224
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 224,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 265,
+          "packedSize": 119,
+          "packedSha256": "4462dd153a3dea315edfed87b1ee56b3f3d7c854fb98ebb8d14c2b044340382a",
+          "next": 384
+        },
+        {
+          "type": 123,
+          "flags": 16384,
+          "start": 384,
+          "headerSize": 7,
+          "headerCrcValid": true,
+          "next": 391
+        }
+      ]
+    },
+    "bad-middle-header": {
+      "archive": "bad-middle-header.rar",
+      "size": 391,
+      "sha256": "fc87a7204f8eda28e5bf16c356d98509340a08f8d2ccc58fbde2775f95c844bc",
+      "exact": null,
+      "readers": {
+        "rar723": {
+          "testExit": 3,
+          "listExit": 3,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 3,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": "\nMIDDLE.BIN - the file header is corrupt\nMIDDLE.BIN - the file header is corrupt\n"
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 3,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "\nMIDDLE.BIN - the file header is corrupt\nMIDDLE.BIN - the file header is corrupt\nMIDDLE.BIN           - checksum error\n"
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 3,
+              "size": 15,
+              "sha256": "a33123e09a43ef7ba379d6fdcc908603d0116ba4f3ec7152854fcd623af65dbb",
+              "exact": true,
+              "error": "\nMIDDLE.BIN - the file header is corrupt\n"
+            }
+          ]
+        },
+        "7-Zip": {
+          "testExit": 2,
+          "listExit": 2,
+          "list": [
+            "FIRST.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 2,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": "\nERRORS:\nHeaders Error\n\n"
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 2,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "\nERRORS:\nHeaders Error\n\n"
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 2,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "\nERRORS:\nHeaders Error\n\n"
+            }
+          ]
+        },
+        "libarchive": {
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "readStatus": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            }
+          ],
+          "support": 0,
+          "open": 0,
+          "terminal": -30,
+          "error": "Header CRC error",
+          "free": 0
+        },
+        "libarchiveSelected": {
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "readStatus": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            }
+          ],
+          "support": 0,
+          "open": 0,
+          "terminal": -30,
+          "error": "Header CRC error",
+          "free": 0
+        }
+      },
+      "outer": [
+        {
+          "type": 115,
+          "flags": 0,
+          "start": 7,
+          "headerSize": 13,
+          "headerCrcValid": true,
+          "next": 20
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 20,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 61,
+          "packedSize": 120,
+          "packedSha256": "bb45eb288b74e0b080b531528fc195b50919de4662ad0a5a82e61ca277cc947f",
+          "next": 181
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 181,
+          "headerSize": 42,
+          "headerCrcValid": false,
+          "packedStart": 223,
+          "packedSize": 1,
+          "packedSha256": "76be8b528d0075f7aae98d6fa57a6d3c83ae480a8469e668d7b0af968995ac71",
+          "next": 224
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 224,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 265,
+          "packedSize": 119,
+          "packedSha256": "4462dd153a3dea315edfed87b1ee56b3f3d7c854fb98ebb8d14c2b044340382a",
+          "next": 384
+        },
+        {
+          "type": 123,
+          "flags": 16384,
+          "start": 384,
+          "headerSize": 7,
+          "headerCrcValid": true,
+          "next": 391
+        }
+      ]
+    },
+    "stale-previous": {
+      "archive": "stale-previous.rar",
+      "size": 441,
+      "sha256": "686158e0f57b4f4262df99b3b4d26b9b9c981562b06d526ddaea46919fc9c94b",
+      "exact": null,
+      "readers": {
+        "rar723": {
+          "testExit": 3,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 3,
+              "size": 1,
+              "sha256": "bb7208bc9b5d7c04f1236a82a0093a5e33f40423d5ba8d4266f7092c3ba43b62",
+              "exact": false,
+              "error": "\nTHIRD.BIN            - checksum error\n"
+            }
+          ]
+        },
+        "7-Zip": {
+          "testExit": 2,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 2,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "ERROR: Data Error : THIRD.BIN\n"
+            }
+          ]
+        },
+        "libarchive": {
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "readStatus": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "readStatus": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "readStatus": -30,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "File CRC error"
+            }
+          ],
+          "support": 0,
+          "open": 0,
+          "free": 0
+        }
+      },
+      "outer": [
+        {
+          "type": 115,
+          "flags": 0,
+          "start": 7,
+          "headerSize": 13,
+          "headerCrcValid": true,
+          "next": 20
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 20,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 61,
+          "packedSize": 120,
+          "packedSha256": "bb45eb288b74e0b080b531528fc195b50919de4662ad0a5a82e61ca277cc947f",
+          "next": 181
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 181,
+          "headerSize": 42,
+          "headerCrcValid": true,
+          "packedStart": 223,
+          "packedSize": 57,
+          "packedSha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+          "next": 280
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 280,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 321,
+          "packedSize": 113,
+          "packedSha256": "759649eecdef6826e34094b628dbad96e3025d6cc00f11f5b7417819938bf2a9",
+          "next": 434
+        },
+        {
+          "type": 123,
+          "flags": 16384,
+          "start": 434,
+          "headerSize": 7,
+          "headerCrcValid": true,
+          "next": 441
+        }
+      ]
+    },
+    "stale-history": {
+      "archive": "stale-history.rar",
+      "size": 442,
+      "sha256": "9f24fa05c18a6bc6fa7db7c00d6f6c2f2bd45915f59aceec183f6d4594be44ba",
+      "exact": null,
+      "readers": {
+        "rar723": {
+          "testExit": 3,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 3,
+              "size": 3,
+              "sha256": "9394f521bd9d02a11ba533f46b3b09539c27f8989399fd9702215eae9408c5d7",
+              "exact": false,
+              "error": "\nTHIRD.BIN            - checksum error\n"
+            }
+          ]
+        },
+        "7-Zip": {
+          "testExit": 2,
+          "listExit": 0,
+          "list": [
+            "FIRST.BIN",
+            "MIDDLE.BIN",
+            "THIRD.BIN"
+          ],
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "exit": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "exit": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "exit": 2,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "ERROR: Data Error : THIRD.BIN\n"
+            }
+          ]
+        },
+        "libarchive": {
+          "members": [
+            {
+              "name": "FIRST.BIN",
+              "readStatus": 0,
+              "size": 17,
+              "sha256": "4b7ffa581a72e38bee87c45510c9f715e737936af93fc345706ba25ce89ee93c",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "MIDDLE.BIN",
+              "readStatus": 0,
+              "size": 57,
+              "sha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+              "exact": true,
+              "error": ""
+            },
+            {
+              "name": "THIRD.BIN",
+              "readStatus": -30,
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exact": false,
+              "error": "File CRC error"
+            }
+          ],
+          "support": 0,
+          "open": 0,
+          "free": 0
+        }
+      },
+      "outer": [
+        {
+          "type": 115,
+          "flags": 0,
+          "start": 7,
+          "headerSize": 13,
+          "headerCrcValid": true,
+          "next": 20
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 20,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 61,
+          "packedSize": 120,
+          "packedSha256": "bb45eb288b74e0b080b531528fc195b50919de4662ad0a5a82e61ca277cc947f",
+          "next": 181
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 181,
+          "headerSize": 42,
+          "headerCrcValid": true,
+          "packedStart": 223,
+          "packedSize": 57,
+          "packedSha256": "d87b0af4fd31bde21922c5ed750c5d3ee32ed31b25de93a641a6f396af0dfe70",
+          "next": 280
+        },
+        {
+          "type": 116,
+          "flags": 32768,
+          "start": 280,
+          "headerSize": 41,
+          "headerCrcValid": true,
+          "packedStart": 321,
+          "packedSize": 114,
+          "packedSha256": "8fc5a53c652f8274570bc48518012b999b91fe57c4dce334c1f0fbc3d28b0bda",
+          "next": 435
+        },
+        {
+          "type": 123,
+          "flags": 16384,
+          "start": 435,
+          "headerSize": 7,
+          "headerCrcValid": true,
+          "next": 442
+        }
+      ]
+    }
+  }
+}

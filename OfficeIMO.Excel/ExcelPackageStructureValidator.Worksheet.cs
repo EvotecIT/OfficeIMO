@@ -8,6 +8,14 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
+            if (_validateDocumentMarkup) {
+                if (ExcelSheet.FindOutOfOrderWorksheetElement(worksheet) is { } outOfOrder)
+                    Report("worksheet-order", partName, "/worksheet", $"The worksheet contains an out-of-order '{outOfOrder}' element.");
+
+                ValidateWorksheetPrintSettings(worksheet, partName);
+                ValidateConditionalFormatColors(worksheet, partName);
+            }
+
             OfficeXmlNode data = worksheet.Child(Spreadsheet, "sheetData");
             if (data.IsNone || data.NextSiblingNamed(Spreadsheet, "sheetData").Exists) {
                 Report("sheet-data", partName, "/worksheet", "A worksheet must contain one sheetData element.");
@@ -24,7 +32,7 @@ namespace OfficeIMO.Excel {
                 }
                 int priorRow = previousRow;
                 int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(row, ref previousRow);
-                if (rowIndex <= priorRow || rowIndex > ExcelA1.MaxRows) {
+                if ((!_validateDocumentMarkup && rowIndex <= priorRow) || rowIndex > ExcelA1.MaxRows) {
                     Report("row-index", partName, "/worksheet/sheetData/row", $"Row index '{rowIndex}' is repeated or out of order.");
                     continue;
                 }
@@ -53,10 +61,11 @@ namespace OfficeIMO.Excel {
                 Report(code, partName, path, message);
             }
 
-            if (column < expectedColumn) AddIssue("cell-reference", "The cell coordinate is repeated or out of order.");
+            // The public document check accepts coordinate order that the save preflight rejects.
+            if (!_validateDocumentMarkup && column < expectedColumn) AddIssue("cell-reference", "The cell coordinate is repeated or out of order.");
             if (column > ExcelA1.MaxColumns) AddIssue("cell-reference", "The cell lies beyond the worksheet's column limit.");
             if (cell.Attribute("s") is string style && (!TryReadUnsigned(style, out uint styleIndex) || styleIndex != 0 && styleIndex >= styleCount)) {
-                AddIssue("cell-style", $"Cell style index '{style}' does not refer to a cell format.");
+                AddIssue("cell-style", $"Cell style index in attribute 's' ('{style}') does not refer to a cell format.");
             }
 
             int priorRank = -1;

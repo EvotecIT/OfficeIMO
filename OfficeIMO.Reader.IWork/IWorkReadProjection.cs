@@ -56,10 +56,24 @@ internal sealed partial class IWorkReadProjection {
                     case IWorkNumbersDrawableKind.Table:
                         AddTable(page, drawable.Table!);
                         break;
+                    case IWorkNumbersDrawableKind.Chart:
+                        AddNumbersChart(page, drawable.Chart!);
+                        break;
                 }
             }
         }
         AddDiagnostics(source.Diagnostics);
+    }
+
+    private void AddNumbersChart(OfficeDocumentPage page, IWorkNumbersChart chart) {
+        if (chart.Title is { } title) AddPlainText(page, title, "chart-title");
+        _diagnostics.Add(new OfficeDocumentDiagnostic {
+            Category = OfficeDocumentDiagnosticCategory.Content,
+            Code = "IWORK_READER_NUMBERS_CHART_UNREPRESENTED",
+            Message = "The Numbers chart and its worksheet bindings are available on the source projection. Reader retains the title and table content.",
+            Source = "OfficeIMO.Reader.IWork",
+            Location = Location(page, sourceKind: "chart")
+        });
     }
 
     internal void AddKeynote(IWorkKeynoteProjection source) {

@@ -76,6 +76,7 @@ public sealed class OfficeImoToolAppTests {
     }
 
     [Theory]
+    [InlineData("officeimo archive verify", "archive", "verify", "--help")]
     [InlineData("officeimo workflow compare", "workflow", "compare", "--help")]
     [InlineData("officeimo workflow job plan", "workflow", "job", "plan", "--help")]
     [InlineData("officeimo workflow job run", "workflow", "job", "run", "-h")]

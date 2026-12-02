@@ -3,8 +3,15 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Reader.Pdf;
 
 internal static partial class PdfReaderAdapter {
+    private static PdfLoadOptions GetConfiguredPdfReadOptions(ReaderPdfOptions options) =>
+        options.ReadOptions ?? options.LoadOptions ?? PdfLoadOptions.Default;
+
+    private static bool ShouldAssessLeanOcr(ReaderOptions readerOptions, ReaderPdfOptions pdfOptions) =>
+        readerOptions.Projection == ReaderProjection.TextAndMetadata && pdfOptions.IncludeMixedPageOcrCandidates
+        && GetConfiguredPdfReadOptions(pdfOptions).IncludeImages;
+
     private static PdfLoadOptions GetEffectiveReadOptions(ReaderOptions readerOptions, ReaderPdfOptions pdfOptions) {
-        PdfLoadOptions source = pdfOptions.ReadOptions ?? pdfOptions.LoadOptions ?? PdfLoadOptions.Default;
+        PdfLoadOptions source = GetConfiguredPdfReadOptions(pdfOptions);
         long inputLimit = readerOptions.MaxInputBytes.HasValue
             ? Math.Min(readerOptions.MaxInputBytes.Value, source.Limits.MaxInputBytes)
             : source.Limits.MaxInputBytes;
@@ -52,12 +59,23 @@ internal static partial class PdfReaderAdapter {
         IReadOnlyList<PdfLogicalPage> pages = applyPageRanges ? GetReaderPages(document, pdfOptions) : document.Pages;
         ReaderChunk[] chunks = ReadTextAndMetadataChunks(pages, source, options, token, pdfOptions.ChunkByPage)
             .Concat(ReadAttachmentChunks(pdf, document, source, options, pdfOptions, token))
-            .Concat(BuildInspectionWarningChunks(inspection, source)).ToArray();
+            .Concat(BuildInspectionWarningChunks(inspection, source, includeWarningText: !pdfOptions.AllowPartialPageResults)).ToArray();
         var metadata = BuildDocumentMetadata(document, source, preflight, applyPageRanges ? pages : null,
             Array.Empty<ReaderTable>(), Array.Empty<OfficeDocumentOcrCandidate>(), pdfOptions, textAndMetadata: true).ToList();
         AddMetadata(metadata, "pdf-projection-images", "pdf.projection", "Images", "not-requested", "coverage");
         AddMetadata(metadata, "pdf-projection-widgets", "pdf.projection", "LogicalFormWidgets", "not-requested; bounded source field facts and values retained", "coverage");
         AddCountMetadata(metadata, "pdf-source-form-widget-count", "pdf.form", "SourceWidgetCount", document.FormFields.Sum(field => field.Widgets.Count));
+        bool assessOcr = pdfOptions.IncludeMixedPageOcrCandidates &&
+            (source.HasLeanOcrReviewEvidence || pages.Any(static page => page.IncludesImages));
+        if (pdfOptions.IncludeMixedPageOcrCandidates) {
+            AddMetadata(metadata, "pdf-ocr-review-coverage", "pdf.ocr", "ReviewCoverage",
+                assessOcr ? "image-placement-review" : "not-assessed", "coverage");
+        }
+        IReadOnlyList<OfficeDocumentDiagnostic> diagnostics = BuildDocumentDiagnostics(
+            chunks, Array.Empty<OfficeDocumentOcrCandidate>(), preflight);
+        if (assessOcr) {
+            diagnostics = diagnostics.Concat(BuildLeanOcrDiagnostics(pages, source, pdfOptions, token)).ToArray();
+        }
         var result = new OfficeDocumentReadResult {
             Kind = ReaderInputKind.Pdf,
             Source = new OfficeDocumentSource {
@@ -70,7 +88,7 @@ internal static partial class PdfReaderAdapter {
             Chunks = chunks, Metadata = metadata.AsReadOnly(),
             Pages = BuildDocumentPages(pages, source, Array.Empty<OfficeDocumentBlock>(), Array.Empty<ReaderTable>(),
                 Array.Empty<OfficeDocumentAsset>(), Array.Empty<OfficeDocumentLink>(), Array.Empty<OfficeDocumentFormField>(), Array.Empty<OfficeDocumentOcrCandidate>()),
-            Diagnostics = BuildDocumentDiagnostics(chunks, Array.Empty<OfficeDocumentOcrCandidate>(), preflight)
+            Diagnostics = diagnostics
         };
         return AddInspectionEvidence(result, pages, inspection, options, source, token);
     }

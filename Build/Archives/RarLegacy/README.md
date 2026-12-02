@@ -1,5 +1,7 @@
 # Legacy RAR stored envelope and compressed evidence
 
+The [version-29 literal-only profile](LITERAL-V29.md) qualifies one compressed member shape using the same envelope and separate independent replay.
+
 This is a Phase 1 clean-room handoff for a separate implementation owner. The research used RARLAB documentation, producer binaries, independent command-line observations, Python's standard CRC-32, and original synthetic payloads. The Python scripts inventory the envelope and mutate declared fields for negative controls. They contain no legacy compression decoder. No reference codec source was read or used.
 
 ## Tools and authoritative descriptions

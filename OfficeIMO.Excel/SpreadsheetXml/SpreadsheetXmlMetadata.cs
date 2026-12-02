@@ -1,7 +1,6 @@
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
-using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
@@ -34,10 +33,10 @@ internal static class SpreadsheetXmlMetadata {
         }
     }
 
-    internal static void ReadNames(XElement? source, object workbookPart, uint? scope, SpreadsheetXmlContext context) {
+    internal static void ReadNames(XElement? source, OfficeXmlNode workbook, uint? scope, SpreadsheetXmlContext context) {
         if (source == null) return;
         context.Inspect(source, new[] { "NamedRange" }, Array.Empty<string>());
-        OfficeXmlNode names = ExcelDocument.GetOrCreateDefinedNameList(ExcelPartRef.FromSdk(workbookPart).Root);
+        OfficeXmlNode names = ExcelDocument.GetOrCreateDefinedNameList(workbook);
         foreach (XElement element in source.Elements(Ss + "NamedRange")) {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
             context.Inspect(element, Array.Empty<string>(), new[] { "Name", "RefersTo", "Hidden" });

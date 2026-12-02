@@ -48,6 +48,7 @@
     <None Include="..\OfficeIMO.TestAssets\Documents\IWorkCorpus\native-exports\numbers-preserved-scalars-edited-v14.5.numbers" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\Documents\IWorkCorpus\native-exports\numbers-duration-seconds-v14.5.numbers" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\Documents\IWorkCorpus\native-exports\numbers-duration-milliseconds-v14.5.numbers" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\OfficeIMO.TestAssets\Documents\IWorkCorpus\native-exports\numbers-linked-column-chart-v16.numbers" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\Documents\IWorkCorpus\native-exports\numbers-table-borders-v14.5.numbers" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\Documents\IWorkCorpus\native-exports\everyday-v16\inventory.numbers;..\OfficeIMO.TestAssets\Documents\IWorkCorpus\native-exports\everyday-v16\apple-inventory.pdf" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\Documents\IWorkCorpus\native-exports\keynote-created-tables-edited-v15.4.key" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

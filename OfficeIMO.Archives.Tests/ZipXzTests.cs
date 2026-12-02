@@ -1,0 +1,158 @@
+using OfficeIMO.Core.Internal;
+
+namespace OfficeIMO.Archives.Tests;
+
+public sealed class ZipXzTests {
+    [Theory]
+    [InlineData("native-seek")]
+    [InlineData("native-stream-utf8")]
+    [InlineData("authored-classic-unsigned")]
+    [InlineData("authored-member-zip64")]
+    [InlineData("authored-archive-zip64")]
+    [InlineData("authored-zip64-local-sized")]
+    [InlineData("authored-zip64-unsigned")]
+    [InlineData("authored-seek-check-none")]
+    [InlineData("authored-seek-crc64")]
+    [InlineData("authored-seek-sha256")]
+    [InlineData("authored-seek-delta")]
+    [InlineData("authored-seek-x86")]
+    [InlineData("authored-multiblock")]
+    public void VerifiesAndCopiesIndependentXzMembers(string fixture) {
+        using var source = new MemoryStream(Fixture(fixture + ".zip"), writable: false);
+        using var inspection = ArchiveInspector.Open(source);
+        string[] names = fixture switch {
+            "native-seek" => new[] { "following.bin", "member.bin" },
+            "native-stream-utf8" => new[] { "żółć.txt" },
+            _ => new[] { "member.bin" }
+        };
+
+        Assert.Equal(names, inspection.Entries.Select(entry => entry.RawName));
+        Assert.All(inspection.Verify().Members, outcome => {
+            Assert.Equal(ArchiveVerificationStatus.Verified, outcome.Status);
+            Assert.Equal(ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum, outcome.IntegrityChecks);
+        });
+        foreach (var entry in inspection.Entries) {
+            Assert.Equal(ArchiveCompression.Xz, entry.Compression);
+            Assert.Equal((ushort)95, entry.RawCompression);
+            using var output = new MemoryStream();
+            inspection.CopyTo(entry.Ordinal, output);
+            string expected = entry.RawName == "żółć.txt" ? "following.bin" : entry.RawName;
+            Assert.Equal(Fixture(expected), output.ToArray());
+        }
+    }
+
+    [Theory]
+    [InlineData("bad-descriptor-crc")]
+    [InlineData("bad-descriptor-expanded")]
+    [InlineData("bad-descriptor-packed")]
+    [InlineData("bad-outer-crc")]
+    [InlineData("bad-outer-size")]
+    [InlineData("bad-xz-block-crc")]
+    [InlineData("bad-xz-footer-crc")]
+    [InlineData("bad-xz-header-crc")]
+    [InlineData("concatenated-streams")]
+    [InlineData("empty-xz-stream")]
+    [InlineData("inter-stream-padding")]
+    [InlineData("local-method14")]
+    [InlineData("trailing-nonzero")]
+    [InlineData("trailing-one-byte")]
+    [InlineData("trailing-stream-padding")]
+    [InlineData("truncated-xz")]
+    public void ReportsInconsistentZipOrXzFraming(string control) {
+        using var source = new MemoryStream(Fixture("control-" + control + ".zip"), writable: false);
+        using var inspection = ArchiveInspector.Open(source);
+        Assert.Equal(ArchiveVerificationStatus.Invalid, Assert.Single(inspection.Verify().Members).Status);
+    }
+
+    [Fact]
+    public void LzmaFlagsDoNotSelectACompatibleXzMember() {
+        using var source = new MemoryStream(Fixture("control-lzma-flag-bit1.zip"), writable: false);
+        using var inspection = ArchiveInspector.Open(source);
+        var outcome = Assert.Single(inspection.Verify().Members);
+        Assert.Equal(ArchiveVerificationStatus.Unsupported, outcome.Status);
+        Assert.Equal("ZIP_FLAGS", outcome.Code);
+    }
+
+    [Fact]
+    public void LateOuterCrcFailureDoesNotPublishVerifiedCopy() {
+        using var source = new MemoryStream(Fixture("control-bad-outer-crc.zip"), writable: false);
+        using var inspection = ArchiveInspector.Open(source);
+        using var destination = new MemoryStream();
+        destination.WriteByte(0x5b);
+        Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, destination));
+        Assert.Equal(new byte[] { 0x5b }, destination.ToArray());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WritesDeterministicXzAndStoresEmptyMembers(bool descriptors) {
+        byte[] plain = Fixture("member.bin");
+        byte[] archive = Write(descriptors, plain, 17);
+        Assert.Equal(archive, Write(descriptors, plain, 509));
+        Assert.Equal(20, BitConverter.ToUInt16(archive, 4));
+        Assert.Equal(descriptors ? 0x0808 : 0x0800, BitConverter.ToUInt16(archive, 6));
+        Assert.Equal(95, BitConverter.ToUInt16(archive, 8));
+
+        using var source = new MemoryStream(archive, writable: false);
+        using var inspection = ArchiveInspector.Open(source);
+        Assert.Equal(new[] { ArchiveCompression.Xz, ArchiveCompression.Store, ArchiveCompression.Store },
+            inspection.Entries.Select(entry => entry.Compression));
+        Assert.Equal(new[] { (long)plain.Length, 0, 0 }, inspection.Entries.Select(entry => entry.Length));
+        var entries = ArchiveReader.ReadZip(archive);
+        Assert.Collection(entries,
+            empty => { Assert.Equal("known-empty.bin", empty.RelativePath); Assert.Empty(empty.Data); },
+            empty => { Assert.Equal("streamed-empty.bin", empty.RelativePath); Assert.Empty(empty.Data); },
+            content => { Assert.Equal("żółć.txt", content.RelativePath); Assert.Equal(plain, content.Data); });
+    }
+
+    [Fact]
+    public void UnsupportedXzProfileLeavesTheStoredSiblingVerifiable() {
+        using var source = new MemoryStream(Fixture("control-powerpc-profile.zip"), writable: false);
+        using var inspection = ArchiveInspector.Open(source);
+        Assert.Collection(inspection.Verify().Members,
+            unsupported => {
+                Assert.Equal("member.bin", unsupported.Entry.RawName);
+                Assert.Equal(ArchiveVerificationStatus.Unsupported, unsupported.Status);
+                Assert.Equal("XZ_PROFILE", unsupported.Code);
+            },
+            stored => {
+                Assert.Equal("following.bin", stored.Entry.RawName);
+                Assert.Equal(ArchiveVerificationStatus.Verified, stored.Status);
+                Assert.Equal(ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum, stored.IntegrityChecks);
+            });
+    }
+
+    [Fact]
+    public void XzVerificationHonorsTheDecoderWindowLimit() {
+        using var source = new MemoryStream(Fixture("native-seek.zip"), writable: false);
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxWindowBytes = 1 });
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify());
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxWindowBytes), error.LimitName);
+    }
+
+    [Fact]
+    public void NativeEmptyZipMemberUsesStore() {
+        using var source = new MemoryStream(Fixture("native-empty-store.zip"), writable: false);
+        using var inspection = ArchiveInspector.Open(source);
+        Assert.Equal(ArchiveCompression.Store, Assert.Single(inspection.Entries).Compression);
+        Assert.Equal(Fixture("empty.bin"), Assert.Single(ArchiveReader.ReadZip(Fixture("native-empty-store.zip"))).Data);
+    }
+
+    private static byte[] Write(bool descriptors, byte[] plain, int chunkSize) {
+        using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
+        using var writer = new ZipArchiveWriter(output,
+            new ZipArchiveWriterOptions { Compression = ZipCompressionMethod.Xz, UseDataDescriptors = descriptors }, leaveOpen: true);
+        using (Stream entry = writer.CreateEntry("żółć.txt")) {
+            for (int position = 0; position < plain.Length; position += chunkSize)
+                entry.Write(plain, position, Math.Min(chunkSize, plain.Length - position));
+        }
+        writer.AddFile("known-empty.bin", Array.Empty<byte>());
+        using (writer.CreateEntry("streamed-empty.bin")) { }
+        writer.Finish();
+        return output.ToArray();
+    }
+
+    private static byte[] Fixture(string name) =>
+        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentZipXz", name));
+}

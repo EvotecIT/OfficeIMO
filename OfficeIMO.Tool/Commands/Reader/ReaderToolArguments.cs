@@ -30,6 +30,7 @@ internal sealed class ReaderToolArguments {
     internal long MaxInputBytes { get; private set; } = DefaultMaxInputBytes;
     internal bool Recurse { get; private set; } = true;
     internal bool Force { get; private set; }
+    internal bool ContinueOnError { get; private set; }
     private bool ConcurrencySpecified { get; set; }
     private bool FolderLimitSpecified { get; set; }
     private bool InputLimitSpecified { get; set; }
@@ -89,6 +90,9 @@ internal sealed class ReaderToolArguments {
                     parsed.Recurse = true;
                     parsed.RecursionSpecified = true;
                     break;
+                case "--continue-on-error":
+                    parsed.ContinueOnError = true;
+                    break;
                 case "--force":
                     parsed.Force = true;
                     break;
@@ -115,7 +119,7 @@ internal sealed class ReaderToolArguments {
     private void Validate() {
         if (Command == ReaderToolCommand.Capabilities) {
             if (InputPath != null || SourceName != null || AssetsPath != null || OutputPath != null || Force ||
-                ConcurrencySpecified || FolderLimitSpecified || InputLimitSpecified || RecursionSpecified) {
+                ConcurrencySpecified || FolderLimitSpecified || InputLimitSpecified || RecursionSpecified || ContinueOnError) {
                 throw new ReaderToolUsageException("The capabilities command does not accept input or output paths.");
             }
             if (Format == ReaderToolOutputFormat.Markdown) {
@@ -137,7 +141,7 @@ internal sealed class ReaderToolArguments {
             } else if (InputPath != "-" && SourceName != null) {
                 throw new ReaderToolUsageException("--name is only valid when reading standard input.");
             }
-            if (ConcurrencySpecified || FolderLimitSpecified || RecursionSpecified) {
+            if (ConcurrencySpecified || FolderLimitSpecified || RecursionSpecified || ContinueOnError) {
                 throw new ReaderToolUsageException("Folder traversal options are only valid with the folder command.");
             }
             return;

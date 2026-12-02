@@ -1,5 +1,6 @@
 param(
-    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.Word\WordOpenXmlValueTypes.Generated.cs')
+    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.Word\WordOpenXmlValueTypes.Generated.cs'),
+    [string] $SdkOutputPath = (Join-Path (Split-Path -Parent ([IO.Path]::GetFullPath($OutputPath))) 'OpenXmlSdk/WordValueTypes.OpenXmlSdkBridge.Generated.cs')
 )
 
 $types = @(
@@ -86,4 +87,6 @@ $sdkTypeNames = [ordered]@{
     -SdkTypeNames $sdkTypeNames `
     -GeneratorName 'Build/Generate-WordOpenXmlValueTypes.ps1' `
     -TokenOnlyTypes @("WordBibliographySourceType", "WordCharacterSpacing", "WordZoomPreset") `
-    -EmitTokenParsers
+    -EmitTokenParsers `
+    -SdkOutputPath $SdkOutputPath `
+    -MarkupKind 'wordprocessing'

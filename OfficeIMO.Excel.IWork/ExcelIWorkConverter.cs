@@ -72,6 +72,7 @@ public static partial class ExcelIWorkConverter {
                     lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
             }).ToArray();
         }
+        if (editable) destinationDiagnostics = destinationDiagnostics.Concat(ChartDiagnostics(projection)).ToArray();
         if (editable) destinationDiagnostics = destinationDiagnostics.Concat(CurrencyFormatDiagnostics(projection)).ToArray();
         if (editable) destinationDiagnostics = destinationDiagnostics.Concat(FractionFormatDiagnostics(projection)).ToArray();
         if (editable) destinationDiagnostics = destinationDiagnostics.Concat(DurationFormatDiagnostics(projection)).ToArray();
@@ -117,7 +118,7 @@ public static partial class ExcelIWorkConverter {
         if (!editable && mode == IWorkConversionMode.EditableOnly) {
             throw new InvalidDataException(destinationLimitation
                 ?? projection.Diagnostics.FirstOrDefault(diagnostic =>
-                    diagnostic.Code == "IWORK_TABLE_FORMULA_PARTIAL")?.Message
+                    diagnostic.Code is "IWORK_TABLE_FORMULA_PARTIAL" or "IWORK_NUMBERS_CHART_UNSUPPORTED")?.Message
                 ?? "The Numbers source has no supported editable content.");
         }
 
@@ -281,6 +282,7 @@ public static partial class ExcelIWorkConverter {
                         }
                     }
                 }
+                AddLinkedNumbersCharts(projection, preparedTables!, cancellationToken);
             } else {
                 ExcelSheet sheet = document.AddSheet("Preview");
                 IWorkPreviewAsset visualPreview = preview!;

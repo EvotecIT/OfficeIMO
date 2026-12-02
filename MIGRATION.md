@@ -7801,6 +7801,10 @@ Web source IDs include the full final URI query, and Web chunk IDs include the s
 Web identities when upgrading. Query metadata remains redacted. Configure `ReaderWebOptions.SourceKeySelector`
 when rotating signed URLs need one stable identity, retaining every parameter that selects document content.
 
+Mailbox citation paths use the escaped native item ID in place of a selection ordinal such as `item-000000`.
+Replace previously indexed mailbox entries by re-indexing the source store so citations resolve to the new paths.
+Use `ReaderEmailStoreItemResult.Reference.Id` to identify a message within its source store.
+
 Document result schema version 9 adds `nestedDocuments`. Update generated bindings and schema validators
 when consuming ZIP or email results. Versions 5 through 8 remain readable and normalize to the current model;
 writing those versions with nested documents fails. Load schemas through `OfficeDocumentReadResultSchema.GetJsonSchema()`.

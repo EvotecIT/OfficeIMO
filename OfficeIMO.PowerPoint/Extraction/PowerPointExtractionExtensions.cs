@@ -26,6 +26,8 @@ public static class PowerPointExtractionExtensions {
         /// </summary>
         public bool IncludeHiddenShapes { get; set; } = true;
 
+        internal bool IncludeHiddenSlides { get; set; } = true;
+
         /// <summary>When false, projects plain text without building Markdown. Default: true.</summary>
         public bool IncludeMarkdown { get; set; } = true;
     }
@@ -81,6 +83,7 @@ public static class PowerPointExtractionExtensions {
         IncludeNotes = extract?.IncludeNotes ?? true,
         IncludeTables = extract?.IncludeTables ?? true,
         IncludeHiddenShapes = extract?.IncludeHiddenShapes ?? true,
+        IncludeHiddenSlides = extract?.IncludeHiddenSlides ?? true,
         IncludeMarkdown = extract?.IncludeMarkdown ?? true
     };
 
@@ -89,6 +92,7 @@ public static class PowerPointExtractionExtensions {
         for (int i = 0; i < presentation.Slides.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             PowerPointSlide slide = presentation.Slides[i];
+            if (!extract.IncludeHiddenSlides && slide.Hidden) continue;
             IEnumerable<PowerPointShapeContent> shapes =
                 PowerPointSlideContentProjection.ProjectShapes(slide, extract.IncludeHiddenShapes);
             string? notes = extract.IncludeNotes && slide.Notes.TryGetExistingText(out string text) ? text : null;
@@ -99,6 +103,7 @@ public static class PowerPointExtractionExtensions {
     private static IEnumerable<ExtractedSlide> EnumerateStreamedSlides(PowerPointSlideReader reader,
         PowerPointExtractOptions extract, CancellationToken cancellationToken) {
         foreach (PowerPointSlideContent slide in reader.ReadSlides(extract.IncludeNotes, cancellationToken)) {
+            if (!extract.IncludeHiddenSlides && slide.Hidden) continue;
             yield return ToExtractedSlide(slide, extract);
         }
     }

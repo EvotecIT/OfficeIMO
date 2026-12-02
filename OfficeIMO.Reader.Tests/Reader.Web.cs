@@ -47,6 +47,37 @@ public sealed class ReaderWebTests {
     }
 
     [Fact]
+    public async Task WebReader_RoutesExtensionlessDownloadUsingDeclaredMediaType() {
+        var handler = new DelegateHttpHandler((request, _) => {
+            HttpResponseMessage response = TextResponse("<h1>Extensionless guide</h1>", "text/html");
+            response.Content.Headers.ContentType!.CharSet = "utf-8";
+            return Task.FromResult(response);
+        });
+        using var httpClient = new HttpClient(handler);
+        OfficeDocumentWebReader webReader = new OfficeDocumentReaderBuilder().AddHtmlHandler().Build().CreateWebReader(httpClient);
+
+        OfficeDocumentReadResult result = await webReader.ReadDocumentAsync(new Uri("https://example.test/download"));
+
+        Assert.Equal(ReaderInputKind.Html, result.Kind);
+        Assert.Equal("download.html", result.Source.Path);
+        Assert.Contains("Extensionless guide", result.GetText());
+    }
+
+    [Fact]
+    public async Task WebReader_PreservesConventionalSourceNameWhenServerReportsPlainText() {
+        var handler = new DelegateHttpHandler((request, _) =>
+            Task.FromResult(TextResponse("FROM scratch", "text/plain")));
+        using var httpClient = new HttpClient(handler);
+        OfficeDocumentWebReader webReader = new OfficeDocumentReaderBuilder()
+            .AddPlainTextHandlers().AddSourceCodeHandler().Build().CreateWebReader(httpClient);
+
+        OfficeDocumentReadResult result = await webReader.ReadDocumentAsync(new Uri("https://example.test/Dockerfile"));
+
+        Assert.Equal("Dockerfile", result.Source.Path);
+        Assert.Contains(result.Metadata, entry => entry.Id == "source-code-language" && entry.Value == "dockerfile");
+    }
+
+    [Fact]
     public async Task WebReader_DerivesSourceIdentityFromTheFinalUriInsteadOfTheFileName() {
         int responseIndex = 0;
         var handler = new DelegateHttpHandler((request, cancellationToken) => {

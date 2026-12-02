@@ -62,13 +62,15 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
             .AddSourceCodeHandler()
             .AddAsciiDocHandler(configured.AsciiDoc)
             .AddCsvHandler(configured.Csv)
-            .AddHandler(EpubReaderAdapter.CreateImportHandler("cbr", new[] { ".cbr" },
+            .AddHandler(EpubReaderAdapter.CreatePasswordAwareImportHandler("cbr", new[] { ".cbr" },
                 ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe,
-                classifyReadError: static error => error is Rar5EncryptionNotSupportedException ? ReaderErrorCodes.UnsupportedEncryption : null))
-            .AddHandler(EpubReaderAdapter.CreateImportHandler("cb7", new[] { ".cb7" },
-                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe))
-            .AddHandler(EpubReaderAdapter.CreateImportHandler("cbz", new[] { ".cbz" },
-                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe))
+                classifyReadError: ClassifyComicReadError))
+            .AddHandler(EpubReaderAdapter.CreatePasswordAwareImportHandler("cb7", new[] { ".cb7" },
+                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe,
+                classifyReadError: ClassifyComicReadError))
+            .AddHandler(EpubReaderAdapter.CreatePasswordAwareImportHandler("cbz", new[] { ".cbz" },
+                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe,
+                classifyReadError: ClassifyComicReadError))
             .AddHandler(EpubReaderAdapter.CreateImportHandler("cbt", new[] { ".cbt" },
                 ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe))
             .AddChmHandler(configured.Chm)
@@ -117,4 +119,11 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
             .AddYamlHandler(configured.Yaml)
             .AddArchiveHandler(configured.ArchiveTraversal, configured.Archives);
     }
+
+    private static string? ClassifyComicReadError(Exception error) => error switch {
+        ArchivePasswordException password when ComicReader.IsSourcePasswordFailure(password) =>
+            password.PasswordSupplied ? ReaderErrorCodes.InvalidPassword : ReaderErrorCodes.PasswordRequired,
+        Rar5EncryptionNotSupportedException => ReaderErrorCodes.UnsupportedEncryption,
+        _ => null
+    };
 }

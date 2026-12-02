@@ -5,6 +5,25 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
+        public void CompareWorkbookIncludesPendingCellsOnTheFirstCall() {
+            using ExcelDocument left = ExcelDocument.Create();
+            using ExcelDocument right = ExcelDocument.Create();
+            ExcelSheet leftSheet = left.AddSheet("Data");
+            ExcelSheet rightSheet = right.AddSheet("Data");
+            for (int row = 1; row <= 127; row++) {
+                leftSheet.Cell(row, 1).SetValue(row);
+                rightSheet.Cell(row, 1).SetValue(row);
+            }
+            leftSheet.Cell(128, 1).SetValue(99);
+
+            ExcelWorkbookDiffReport report = left.CompareWorkbook(right);
+
+            ExcelWorkbookDifference difference = Assert.Single(report.Differences, item => item.Category == "Cell");
+            Assert.Equal("A128", difference.Address);
+            Assert.Equal("99", difference.LeftValue);
+        }
+
+        [Fact]
         public void Test_ExcelWorkbookIntelligence_ReportsFormulasDoctorDiffAndCompliance() {
             string leftPath = Path.Combine(_directoryWithFiles, "ExcelWorkbookIntelligence.Left.xlsx");
             string rightPath = Path.Combine(_directoryWithFiles, "ExcelWorkbookIntelligence.Right.xlsx");

@@ -10,7 +10,14 @@ internal static class ReaderComparisonScorer {
         string markdown,
         OfficeDocumentReadResult? document,
         IReadOnlyList<ReaderComparisonProbe> probes,
-        bool rejected) => probes.Select(probe => ScoreOfficeProbe(markdown, document, probe, rejected)).ToArray();
+        bool rejected) {
+        var content = new Lazy<IReadOnlyList<OfficeDocumentContentItem>>(
+            () => document?.EnumerateContent().ToArray() ?? Array.Empty<OfficeDocumentContentItem>());
+        var transported = new Lazy<OfficeDocumentReadResult?>(() => document == null
+            ? null
+            : OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(document)));
+        return probes.Select(probe => ScoreOfficeProbe(markdown, document, content, transported, probe, rejected)).ToArray();
+    }
 
     private static ReaderComparisonProbeResult ScoreMarkdownProbe(
         string markdown,
@@ -24,6 +31,8 @@ internal static class ReaderComparisonScorer {
     private static ReaderComparisonProbeResult ScoreOfficeProbe(
         string markdown,
         OfficeDocumentReadResult? document,
+        Lazy<IReadOnlyList<OfficeDocumentContentItem>> content,
+        Lazy<OfficeDocumentReadResult?> transported,
         ReaderComparisonProbe probe,
         bool rejected) {
         if (IsMarkdownProbe(probe.Kind) || probe.Kind == ReaderComparisonProbeKind.RejectsMalformedInput) {
@@ -31,21 +40,17 @@ internal static class ReaderComparisonScorer {
         }
 
         bool passed = document != null && probe.Kind switch {
+            ReaderComparisonProbeKind.ContentOrder => ContainsInOrder(
+                string.Join(" ", content.Value.Select(ObservationText)), probe.OrderedMarkers!),
+            ReaderComparisonProbeKind.TableCell => content.Value.Any(item =>
+                item.Table != null && HasTableCell(item.Table, probe.ExpectedCell!)
+                    && MatchesLocation(item.Location, probe.ExpectedLocation)),
+            ReaderComparisonProbeKind.SourceContent => HasLocatedContent(transported.Value!, probe),
             ReaderComparisonProbeKind.RichTable => document.Tables.Count > 0 || document.Chunks.Any(HasTable),
             ReaderComparisonProbeKind.RichLink => document.Links.Count > 0,
             ReaderComparisonProbeKind.RichAsset => document.Assets.Count > 0,
             ReaderComparisonProbeKind.LocationPath => document.Chunks.Any(chunk =>
                 HasExpectedLocation(chunk.Location.Path, probe.Marker)),
-            ReaderComparisonProbeKind.LocationHeading => document.Chunks.Any(chunk =>
-                HasExpectedLocation(chunk.Location.HeadingPath, probe.Marker)),
-            ReaderComparisonProbeKind.LocationSheet => document.Chunks.Any(chunk =>
-                HasExpectedLocation(chunk.Location.Sheet, probe.Marker)),
-            ReaderComparisonProbeKind.LocationSlide => document.Chunks.Any(chunk =>
-                chunk.Location.Slide.HasValue &&
-                (!probe.ExpectedSlide.HasValue || chunk.Location.Slide == probe.ExpectedSlide)),
-            ReaderComparisonProbeKind.LocationPage => document.Chunks.Any(chunk =>
-                chunk.Location.Page.HasValue &&
-                (!probe.ExpectedPage.HasValue || chunk.Location.Page == probe.ExpectedPage)),
             _ => false
         };
         return Result(probe, true, passed);
@@ -63,6 +68,7 @@ internal static class ReaderComparisonScorer {
                 IsListItem(line.TrimStart()) && Contains(line, probe.Marker)),
             ReaderComparisonProbeKind.MarkdownTable => Lines(markdown).Any(line =>
                 line.Contains('|') && Contains(line, probe.Marker)),
+            ReaderComparisonProbeKind.MarkdownOrder => ContainsInOrder(markdown, probe.OrderedMarkers!),
             ReaderComparisonProbeKind.MarkdownLink => HasMarkdownTarget(markdown, probe, isImage: false),
             ReaderComparisonProbeKind.MarkdownImage => HasMarkdownTarget(markdown, probe, isImage: true),
             _ => false
@@ -75,7 +81,75 @@ internal static class ReaderComparisonScorer {
         ReaderComparisonProbeKind.ListItem or
         ReaderComparisonProbeKind.MarkdownTable or
         ReaderComparisonProbeKind.MarkdownLink or
-        ReaderComparisonProbeKind.MarkdownImage;
+        ReaderComparisonProbeKind.MarkdownImage or
+        ReaderComparisonProbeKind.MarkdownOrder;
+
+    private static bool ContainsInOrder(string text, IReadOnlyList<string> markers) {
+        string normalized = NormalizeWhitespace(text);
+        int nextOffset = 0;
+        foreach (string marker in markers) {
+            string expected = NormalizeWhitespace(marker);
+            int offset = normalized.IndexOf(expected, nextOffset, StringComparison.Ordinal);
+            if (offset < 0) return false;
+            nextOffset = offset + expected.Length;
+        }
+        return true;
+    }
+
+    private static string ObservationText(OfficeDocumentContentItem item) {
+        if (item.Table is { } table) return string.Join(" ", table.Rows.SelectMany(row => row));
+        return item.Block?.Text ?? item.Chunk?.Text ?? string.Empty;
+    }
+
+    private static bool HasTableCell(ReaderTable table, ReaderComparisonCell expected) {
+        for (int column = 0; column < table.Columns.Count; column++) {
+            if (!string.Equals(NormalizeWhitespace(table.Columns[column]), expected.Column, StringComparison.Ordinal)) {
+                continue;
+            }
+
+            return table.Rows.Any(row => row.Count > column
+                && string.Equals(NormalizeWhitespace(row[0]), expected.RowKey, StringComparison.Ordinal)
+                && string.Equals(NormalizeWhitespace(row[column]), expected.Value, StringComparison.Ordinal));
+        }
+        return false;
+    }
+
+    private static bool HasLocatedContent(OfficeDocumentReadResult document, ReaderComparisonProbe probe) {
+        ReaderLocation expected = probe.ExpectedLocation!;
+        if (expected.Page.HasValue) {
+            // Search returns both the source text offset and the page that owns that occurrence.
+            OfficeDocumentSearchResult search = document.Search(probe.Marker, new OfficeDocumentSearchOptions {
+                MatchCase = true
+            });
+            return search.Hits.Any(hit => hit.Block.Text.AsSpan(hit.StartIndex, hit.Length).SequenceEqual(probe.Marker.AsSpan())
+                && hit.Pages.Count == 1
+                && MatchesLocation(hit.Pages[0].Page.GetResolvedLocation(), expected));
+        }
+
+        return document.EnumerateContent().Any(item =>
+            MatchesLocation(item.Location, expected)
+                && Contains(NormalizeWhitespace(ObservationText(item)), probe.Marker));
+    }
+
+    private static bool MatchesLocation(ReaderLocation? actual, ReaderLocation? expected) =>
+        expected == null || actual != null
+            && (expected.Path == null || HasPathSuffix(actual.Path, expected.Path))
+            && (expected.HeadingPath == null || string.Equals(actual.HeadingPath, expected.HeadingPath, StringComparison.Ordinal))
+            && (expected.Sheet == null || string.Equals(actual.Sheet, expected.Sheet, StringComparison.Ordinal))
+            && (expected.A1Range == null || string.Equals(actual.A1Range, expected.A1Range, StringComparison.Ordinal))
+            && (!expected.Slide.HasValue || actual.Slide == expected.Slide)
+            && (!expected.Page.HasValue || actual.Page == expected.Page);
+
+    private static bool HasPathSuffix(string? actual, string expected) {
+        if (actual == null || !actual.EndsWith(expected, StringComparison.Ordinal)) return false;
+        int offset = actual.Length - expected.Length;
+        int firstMemberSeparator = actual.IndexOf("::", StringComparison.Ordinal);
+        return offset == 0 || (firstMemberSeparator < 0 || offset < firstMemberSeparator)
+            && actual[offset - 1] is '/' or '\\';
+    }
+
+    private static string NormalizeWhitespace(string value) =>
+        string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static bool HasTable(ReaderChunk chunk) => chunk.Tables != null && chunk.Tables.Count > 0;
 

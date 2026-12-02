@@ -44,6 +44,10 @@ native slide provenance, links and requested inspection evidence without image
 asset reads, chart JSON visuals or Markdown rendering. Native slide pages retain
 their authored membership; no layout engine or raster renderer runs.
 
+Shape regions are axis-aligned bounds in slide points from the top left and
+include transforms from enclosing groups. Links use the enclosing shape region.
+A region is omitted when the source placement cannot be resolved.
+
 Requested package evidence uses bounded inert payload descriptors. Unknown sizes
 remain explicit without a scan. VBA part/signature-relationship metadata is
 retained; binary module decoding is marked `module-payload-unrequested`.
@@ -74,6 +78,14 @@ string text = reader.ReadDocument("slides.pptx", new ReaderOptions {
     Projection = ReaderProjection.Text
 }).GetText();
 ```
+
+## Read visible slide content
+
+The default includes hidden slides, hidden shapes, and speaker notes. To read
+the visible slide body, configure the handler with
+`new ReaderPowerPointOptions { IncludeHiddenSlides = false, IncludeHiddenShapes = false, IncludeNotes = false }`.
+Locations keep their original slide numbers, including gaps for hidden slides.
+Requested inspection can still report authored visibility for the whole file.
 
 ## Inspect comments and authored visibility
 

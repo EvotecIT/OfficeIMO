@@ -60,9 +60,9 @@ namespace OfficeIMO.Excel {
 
                 var sheets = new List<(DirectDataSetSheetModel, string?)>();
                 var ordinals = new Dictionary<ExcelPartRef, int>();
-                foreach (ExcelPartRef worksheetPart in EnumerateMaterializedSaveParts(model)) {
+                foreach (ExcelPartRef worksheetPart in model.Parts.Select(static part => part.Part)) {
                     if (worksheetPart.Kind != ExcelPartKind.Worksheet
-                        || !TryGetMaterializedDirectWorksheet(model, worksheetPart, out DirectDataSetSheetModel sheet)
+                        || !model.DirectWorksheetModels.TryGetValue(worksheetPart, out DirectDataSetSheetModel? sheet)
                         || sheet.Table.CellValueBuffer is not { } buffer
                         || buffer.CellCount > MaximumPreparedCells) {
                         continue;
@@ -79,8 +79,8 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>Appends the prepared entry for <paramref name="part"/>, or returns false when it was not prepared.</summary>
-            internal bool TryWrite(object part, string path) {
-                if (!_ordinals.TryGetValue(ExcelPartRef.FromSdk(part), out int ordinal) || _tasks[ordinal] is not { } task) {
+            internal bool TryWrite(ExcelPartRef part, string path) {
+                if (!_ordinals.TryGetValue(part, out int ordinal) || _tasks[ordinal] is not { } task) {
                     return false;
                 }
 

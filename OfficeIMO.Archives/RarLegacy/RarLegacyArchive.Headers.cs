@@ -11,15 +11,17 @@ internal sealed partial class RarLegacyArchive {
     private const int HeaderPrefixSize = 7;
     private const int SplitBefore = 1;
     private const int SplitAfter = 2;
+    private const int SolidFile = 0x10;
     private const int VolumeFlag = 1;
+    private const int SolidArchive = 8;
     private const int NewNaming = 0x10;
     private const int FirstVolume = 0x100;
-    private const int MainFlags = VolumeFlag | 8 | NewNaming | FirstVolume;
+    private const int MainFlags = VolumeFlag | SolidArchive | NewNaming | FirstVolume;
     private const int DirectoryDictionary = 0xe0;
     private const int LargeSizes = 0x100;
     private const int ExtendedTime = 0x1000;
     private const int LongBlock = 0x8000;
-    private const int FileFlags = SplitBefore | SplitAfter | 0x10 | DirectoryDictionary | LargeSizes | ExtendedTime | LongBlock;
+    private const int FileFlags = SplitBefore | SplitAfter | SolidFile | DirectoryDictionary | LargeSizes | ExtendedTime | LongBlock;
     private const int EndFlags = 0x400f;
     private long _metadata;
 
@@ -72,6 +74,9 @@ internal sealed partial class RarLegacyArchive {
         int fieldsEnd = (flags & ExtendedTime) != 0 ? ReadExtendedTimeEnd(header, end) : end;
         if (fieldsEnd != header.Length)
             throw new NotSupportedException("The legacy RAR file header has unsupported extra fields.");
+        int independentFlags = flags & ~(SolidFile | SplitBefore | SplitAfter);
+        bool version29Header = independentFlags == LongBlock ||
+            (independentFlags == (LongBlock | ExtendedTime) && U16(header, end) is 0xc000 or 0xf000);
         int depth = 1;
         for (int i = nameStart; i < end; i++) {
             if (header[i] < 0x20 || header[i] > 0x7e)
@@ -102,7 +107,7 @@ internal sealed partial class RarLegacyArchive {
             host <= 2 && (attributes & 0x10) != 0 && !directory)
             throw Invalid("The legacy RAR member kind disagrees with its host attributes.");
         return new FileRecord(name, packed, unpacked, U32(header, 16), U32(header, 20), host,
-            attributes, header[24], method, flags, directory);
+            attributes, header[24], method, flags, directory, version29Header);
     }
 
     private static int ReadExtendedTimeEnd(byte[] header, int cursor) {
@@ -141,7 +146,7 @@ internal sealed partial class RarLegacyArchive {
         }
         for (int i = cursor; i < expected; i++)
             if (header[i] != 0) throw Invalid("The legacy RAR end header has nonzero reserved bytes.");
-        return new Footer(offset, crc, (flags & 1) != 0);
+        return new Footer(offset, crc, flags);
     }
 
     private static long ReadExtent(byte[] header, int low, int? high) {
@@ -172,9 +177,11 @@ internal sealed partial class RarLegacyArchive {
     private static InvalidDataException Invalid(string message) => new(message);
 
     internal readonly record struct FileRecord(string Name, long Packed, long Unpacked, uint Crc, uint Time,
-        byte Host, uint Attributes, byte Version, byte Method, int Flags, bool IsDirectory) {
+        byte Host, uint Attributes, byte Version, byte Method, int Flags, bool IsDirectory, bool Version29Header) {
         internal bool StartsContinuation => (Flags & SplitBefore) != 0;
         internal bool HasContinuation => (Flags & SplitAfter) != 0;
+        internal bool HasSolidDependency => (Flags & SolidFile) != 0;
+        internal bool HasDependency => (Flags & (SplitBefore | SplitAfter | SolidFile)) != 0;
 
         internal bool Matches(FileRecord other) => string.Equals(Name, other.Name, StringComparison.Ordinal) &&
             Unpacked == other.Unpacked && Time == other.Time && Host == other.Host && Attributes == other.Attributes &&
@@ -182,5 +189,7 @@ internal sealed partial class RarLegacyArchive {
             (other.Flags & ~(SplitBefore | SplitAfter));
     }
 
-    private readonly record struct Footer(long Offset, uint? Crc, bool HasNext);
+    private readonly record struct Footer(long Offset, uint? Crc, int Flags) {
+        internal bool HasNext => (Flags & 1) != 0;
+    }
 }

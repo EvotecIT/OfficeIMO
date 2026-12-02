@@ -40,6 +40,10 @@ preference disabled. `StoreOptions.RetainAttachmentContent = false` omits payloa
 Registered store safety limits, including `MaxDirectoryEntryCount`, survive option cloning; `MaxItems` bounds
 the projected selection independently of the store's catalog limits.
 
+Store-item citation paths identify the source store, the logical folder and the escaped native item ID. Whole-store reads,
+filtered enumeration and direct reads of the same item use the same path for a given source name. Reader chunk IDs remain
+scoped to their projected results.
+
 Direct message, mailbox, iCalendar, and vCard handlers expose native asynchronous path and stream entry points.
 `ReadDocumentAsync` uses their owning libraries' async I/O and Reader.Core's asynchronous source hashing.
 Source hashes are computed once by Reader.Core when `ComputeHashes` is enabled, and caller streams remain open

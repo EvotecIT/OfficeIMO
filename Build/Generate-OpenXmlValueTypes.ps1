@@ -17,7 +17,8 @@ param(
     # SDK value type for each OfficeIMO type that still needs ToOpenXml/ToOfficeEnum conversions in an engine bridge.
     # The names are only written into the generated bridge code; the generator does not load the SDK.
     [System.Collections.IDictionary] $SdkTypeNames = @{},
-    [string] $SdkOutputPath
+    [string] $SdkOutputPath,
+    [string] $MarkupKind = 'spreadsheet'
 )
 
 $catalog = Get-Content -LiteralPath $CatalogPath -Raw | ConvertFrom-Json
@@ -77,7 +78,7 @@ foreach ($model in $models) {
     if ($SkipMappings -or ($model.OfficeType -in $TokenOnlyTypes)) {
         [void] $builder.AppendLine("/// <summary>Defines values used in Open XML drawing markup.</summary>")
     } elseif ($SdkOutputPath) {
-        [void] $builder.AppendLine("/// <summary>Defines values used in Open XML spreadsheet markup.</summary>")
+        [void] $builder.AppendLine("/// <summary>Defines values used in Open XML $MarkupKind markup.</summary>")
     } else {
         [void] $builder.AppendLine("/// <summary>Defines OfficeIMO values corresponding to $($model.OpenXmlType).</summary>")
     }

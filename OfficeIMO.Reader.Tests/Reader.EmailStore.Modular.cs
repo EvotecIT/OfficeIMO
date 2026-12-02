@@ -51,7 +51,7 @@ public sealed class ReaderEmailStoreModularTests {
         Assert.Contains("officeimo.email.store", result.CapabilitiesUsed);
         Assert.Contains("officeimo.email.store.emlx", result.CapabilitiesUsed);
         Assert.Contains(result.Chunks, chunk =>
-            chunk.Location.Path == "42.emlx!/Apple Mail/item-000000" &&
+            chunk.Location.Path == "42.emlx!/Apple Mail/item-emlx%3Aitem%3A42.emlx" &&
             chunk.Text.Contains("EMLX Reader contract", StringComparison.Ordinal));
         Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("Portable body", StringComparison.Ordinal));
         Assert.Contains(result.Metadata, item =>
@@ -88,7 +88,7 @@ public sealed class ReaderEmailStoreModularTests {
         OfficeDocumentReadResult result = reader.ReadDocument(archive, "mailbox.olm");
 
         Assert.Contains(result.Chunks, chunk =>
-            chunk.Location.Path == "mailbox.olm!/Local/Account/Inbox/item-000000");
+            chunk.Location.Path == "mailbox.olm!/Local/Account/Inbox/item-olm%3Aitem%3ALocal%2Fcom.microsoft.__Messages%2FAccount%2FInbox%2Fmessage_00000.xml%230");
         Assert.Contains("officeimo.email.store.olm", result.CapabilitiesUsed);
         Assert.Contains(result.Metadata, item =>
             item.Name == "FolderCount" && item.Value == "3");
@@ -360,7 +360,7 @@ public sealed class ReaderEmailStoreModularTests {
     }
 
     [Fact]
-    public void Selected_item_reader_projects_only_the_requested_store_item() {
+    public void Store_item_citations_remain_distinct_and_consistent_across_selection_methods() {
         string folder = Path.Combine(Path.GetTempPath(),
             "officeimo-reader-selected-item-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
@@ -370,8 +370,9 @@ public sealed class ReaderEmailStoreModularTests {
             File.WriteAllText(Path.Combine(folder, "02-second.eml"),
                 "Subject: Second\r\n\r\nSecond unrelated body");
             using EmailStoreSession session = EmailStoreSession.Open(folder);
-            EmailStoreItemReference selected = session.EnumerateItems()
-                .Single(reference => session.ReadSummary(reference).Subject == "First");
+            EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
+            EmailStoreItemReference selected = references.Single(reference => session.ReadSummary(reference).Subject == "First");
+            EmailStoreItemReference other = references.Single(reference => session.ReadSummary(reference).Subject == "Second");
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
                 .AddEmailStoreHandler()
                 .Build();
@@ -384,6 +385,17 @@ public sealed class ReaderEmailStoreModularTests {
                 chunk => chunk.Text.Contains("First selected body", StringComparison.Ordinal));
             Assert.DoesNotContain(result.Chunks,
                 chunk => chunk.Text.Contains("Second unrelated body", StringComparison.Ordinal));
+
+            ReaderEmailStoreItemResult second = reader.ReadEmailStoreItem(folder, other.Id);
+            Assert.NotEqual(result.LogicalPath, second.LogicalPath);
+            ReaderEmailStoreItemResult[] streamed = reader.ReadEmailStoreItems(folder).ToArray();
+            Assert.Equal(result.LogicalPath, streamed.Single(item => item.Reference.Id == selected.Id).LogicalPath);
+            Assert.Equal(second.LogicalPath, streamed.Single(item => item.Reference.Id == other.Id).LogicalPath);
+            ReaderEmailStoreItemResult matched = Assert.Single(reader.ReadEmailStoreItems(folder,
+                emailStoreOptions: new ReaderEmailStoreOptions { Query = new EmailStoreQuery(subjectContains: "Second") }));
+            Assert.Equal(second.LogicalPath, matched.LogicalPath);
+            Assert.All(second.Chunks, chunk => Assert.Equal(second.LogicalPath, chunk.Location.Path));
+            Assert.Contains(second.Chunks, chunk => chunk.Text.Contains("Second unrelated body", StringComparison.Ordinal));
         } finally {
             Directory.Delete(folder, recursive: true);
         }

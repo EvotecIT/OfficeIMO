@@ -18,6 +18,7 @@
     <ProjectReference Include="../OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
     <Using Include="Xunit" />
     <Using Include="System.Text" />
+    <Compile Include="../OfficeIMO.TestAssets/RepositoryTestPaths.cs" Link="Shared/RepositoryTestPaths.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/pronom-visio2003.vsd" Link="Fixtures/Visio/pronom-visio2003.vsd" CopyToOutputDirectory="PreserveNewest" />

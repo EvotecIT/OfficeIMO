@@ -1,6 +1,7 @@
 using OfficeIMO.Email;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Email;
+using OfficeIMO.Reader.Json;
 using System.Text;
 using Xunit;
 
@@ -57,6 +58,25 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
             Assert.Contains(item.ItemDiagnostics, value => value.Code == "EMAIL_ATTACHMENT_READER_EMPTY");
             Assert.Contains(item.ItemDiagnostics, value => value.Code == "EMAIL_ATTACHMENT_READER_SUCCEEDED");
         } finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public void ExtensionlessAttachmentUsesItsDeclaredMediaTypeAndKeepsItsOriginalName() {
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().AddJsonHandler().Build();
+        byte[] source = Encoding.UTF8.GetBytes(string.Join("\r\n", new[] {
+            "MIME-Version: 1.0", "Subject: Data export", "Content-Type: multipart/mixed; boundary=example",
+            "", "--example", "Content-Type: text/plain", "", "Data is attached.", "--example",
+            "Content-Type: application/json; charset=utf-8",
+            "Content-Disposition: attachment; filename=export",
+            "", "{\"region\":\"North\",\"total\":900}", "--example--", ""
+        }));
+
+        OfficeDocumentReadResult result = reader.ReadDocument(source, "source.eml");
+
+        OfficeDocumentNestedResult attachment = Assert.Single(result.NestedDocuments);
+        Assert.Equal("source.eml!/export", attachment.Path);
+        Assert.Equal(ReaderInputKind.Json, attachment.Document.Kind);
+        Assert.Contains("North", attachment.Document.GetText());
     }
 
     [Fact]

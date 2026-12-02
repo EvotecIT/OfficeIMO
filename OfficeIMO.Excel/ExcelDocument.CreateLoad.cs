@@ -3,7 +3,6 @@ using OfficeIMO.Core.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -564,22 +563,6 @@ namespace OfficeIMO.Excel {
 
             var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken);
             return WithSourcePackageInspection(LoadFromByteArray(packageBytes, resolved, filePath: null, captureSourcePackageSecurity: false), encryptedBytes, resolved, "encrypted-source-container");
-        }
-
-        /// <summary>
-        /// Validates the current spreadsheet with Open XML validator and returns error messages (if any).
-        /// Useful for troubleshooting "Repaired Records" issues in Excel.
-        /// </summary>
-        public System.Collections.Generic.IReadOnlyList<string> ValidateOpenXml() {
-            var list = new System.Collections.Generic.List<string>();
-            if (_spreadSheetDocument == null) return list;
-            // Ensure worksheet element order prior to validation so schema checks reflect final layout
-            try {
-                foreach (var sheet in Sheets) {
-                    sheet.EnsureWorksheetElementOrder();
-                }
-            } catch { }
-            return ValidateCurrentPackage(new OpenXmlValidator(), error => $"{error.ErrorType}: {error.Description} at {error.Path}");
         }
 
         /// <summary>

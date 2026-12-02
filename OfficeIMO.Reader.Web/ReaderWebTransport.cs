@@ -36,7 +36,8 @@ internal static class ReaderWebTransport {
                 string logicalSourceName = ResolveSourceName(
                     sourceName,
                     finalUri,
-                    response.Content.Headers.ContentDisposition);
+                    response.Content.Headers.ContentDisposition,
+                    response.Content.Headers.ContentType?.MediaType);
                 long maxResponseBytes = resolveMaxResponseBytes(logicalSourceName);
                 long? declaredLength = response.Content.Headers.ContentLength;
                 if (declaredLength.HasValue && declaredLength.Value > maxResponseBytes) {
@@ -273,7 +274,8 @@ internal static class ReaderWebTransport {
     private static string ResolveSourceName(
         string? sourceName,
         Uri finalUri,
-        ContentDispositionHeaderValue? contentDisposition) {
+        ContentDispositionHeaderValue? contentDisposition,
+        string? mediaType) {
         if (sourceName != null) {
             return sourceName;
         }
@@ -287,7 +289,11 @@ internal static class ReaderWebTransport {
             }
         }
         string derived = SanitizeDerivedSourceName(candidate);
-        return derived.Length == 0 ? "download" : derived;
+        string name = derived.Length == 0 ? "download" : derived;
+        // Generic text is frequently used for mixed downloads. Keep content detection available in that case.
+        return string.Equals(mediaType, "text/plain", StringComparison.OrdinalIgnoreCase)
+            ? name
+            : ReaderMediaTypes.ResolveSourceName(name, mediaType);
     }
 
     private static string SanitizeDerivedSourceName(string? value) {

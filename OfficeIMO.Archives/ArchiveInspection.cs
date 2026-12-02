@@ -71,12 +71,14 @@ public sealed partial class ArchiveInspection : IDisposable {
 
     /// <summary>Takes ownership of an immutable, seekable snapshot without rematerializing its bytes.</summary>
     internal ArchiveInspection(Stream snapshot, ArchiveLimits limits, int directoryRecords, CancellationToken token,
-        ArchiveFormat format = ArchiveFormat.Zip, string? sourceName = null, bool boundDeclaredTarMembers = true) {
+        ArchiveFormat format = ArchiveFormat.Zip, string? sourceName = null, bool boundDeclaredTarMembers = true,
+        IReadOnlyList<long>? zipVolumeStarts = null, int volumeCount = 1) {
         _limits = limits; _directoryRecords = directoryRecords; InputLength = snapshot.Length;
         Format = format; StorageStreams = Array.Empty<ArchiveStorageStream>();
         _snapshot = snapshot;
+        VolumeCount = zipVolumeStarts?.Count ?? volumeCount;
         try {
-            if (format == ArchiveFormat.Zip) Entries = ReadZipInventory(snapshot, token);
+            if (format == ArchiveFormat.Zip) Entries = ReadZipInventory(snapshot, token, zipVolumeStarts);
             else if (format == ArchiveFormat.SevenZip) {
                 _sevenZip = SevenZipArchive.Open(snapshot, limits, token, validatePaths: false);
                 Entries = ReadSevenZipInventory(_sevenZip, token);
@@ -90,7 +92,8 @@ public sealed partial class ArchiveInspection : IDisposable {
                 _package = PackageArchiveIndex.Open(snapshot, limits, format, boundDeclaredTarMembers, token);
                 Entries = _package.Entries;
             } else {
-                _tar = TarSource.OpenContent(snapshot, limits, token);
+                _tar = TarSource.OpenContent(snapshot, limits, token,
+                    format == ArchiveFormat.LzmaAlone ? StreamCodec.LzmaAlone : StreamCodec.None);
                 _tarWorkBytes = _tar.DecodeWork;
                 StreamCodec codec = _tar.Codec;
                 if (codec == StreamCodec.None && !_tar.IsTar) throw new NotSupportedException("A TAR archive is required.");
@@ -135,8 +138,10 @@ public sealed partial class ArchiveInspection : IDisposable {
             ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
             ArchiveInspectionEntry entry = Entries[ordinal];
+            ThrowIfRarLegacyStructureInvalid(entry);
             ThrowIfRar5StructureInvalid(entry);
-            if (entry.Diagnostic != null && entry.Diagnostic.Code is not (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired))
+            if (entry.Diagnostic != null && entry.Diagnostic.Code is not
+                (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired))
                 throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
             if (Format == ArchiveFormat.Zip) return OpenZipMember(ordinal, cancellationToken);
             if (_tar != null) return OpenTarMember(ordinal, cancellationToken);
@@ -191,10 +196,10 @@ public sealed partial class ArchiveInspection : IDisposable {
     public void Dispose() {
         lock (_gate) {
             if (_disposed) return;
-            _limits.ForgetSevenZipPassword();
+            _limits.ForgetPasswords();
             _disposed = true; _database?.Dispose(); _databaseSource?.Dispose();
             _database = null; _databaseSource = null; _cabinets.Clear();
-            _tar?.Dispose(); _tar = null; _tarOffsets = null;
+            _tar?.Dispose(); _tar = null; _tarMembers = null;
             _retiredContainerWork = (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_rarLegacy?.Work ?? 0) + (_package?.Work ?? 0);
             _rarLegacy = null;
             _rarLegacySnapshots?.Dispose();
