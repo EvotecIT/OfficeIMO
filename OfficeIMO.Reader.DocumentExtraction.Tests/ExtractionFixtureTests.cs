@@ -239,6 +239,44 @@ public sealed class ExtractionFixtureTests {
     }
 
     [Fact]
+    public async Task ArchivedEmailAttachmentSummaryAppearsOnceAtItsSourcePath() {
+        string message = string.Join("\r\n", new[] {
+            "MIME-Version: 1.0", "Subject: Report", "Content-Type: multipart/mixed; boundary=example",
+            "", "--example", "Content-Type: text/plain", "", "Quarterly report.", "--example",
+            "Content-Type: application/octet-stream", "Content-Disposition: attachment; filename=invoice.bin",
+            "Content-Transfer-Encoding: base64", "", "AQIDBA==", "--example--", ""
+        });
+        using var buffer = new MemoryStream();
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true)) {
+            Write(archive, "report.eml", message);
+        }
+
+        ExtractionDocument extracted = await ExtractAsync(buffer.ToArray(), "outer.zip");
+
+        ExtractionDocumentTextElement attachment = Assert.Single(extracted.EnumerateContent()
+            .OfType<ExtractionDocumentTextElement>(), element => element.Role == "email-attachment");
+        Assert.Contains("Attachment: invoice.bin", Text(attachment), StringComparison.Ordinal);
+        const string attachmentPath = "outer.zip::report.eml!/invoice.bin";
+        Assert.Equal(attachmentPath, attachment.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+
+        OfficeDocumentReadResult readerResult = Assert.IsType<OfficeDocumentReadResult>(extracted.RawRepresentation);
+        readerResult.Blocks = readerResult.Blocks.Append(new OfficeDocumentBlock {
+            Id = "parent-inventory",
+            Kind = "email-attachment",
+            Text = "Parent inventory records a separate status.",
+            Location = new ReaderLocation { Path = attachmentPath, BlockAnchor = "parent-inventory" }
+        }).ToArray();
+
+        ExtractionDocumentTextElement[] withInventory = readerResult.ToExtractionDocument("outer.zip")
+            .EnumerateContent().OfType<ExtractionDocumentTextElement>()
+            .Where(element => element.Role == "email-attachment").ToArray();
+        Assert.Equal(2, withInventory.Length);
+        Assert.Single(withInventory, element => Text(element).Contains("Attachment: invoice.bin", StringComparison.Ordinal));
+        var inventory = Assert.Single(withInventory, element => Text(element) == "Parent inventory records a separate status.");
+        Assert.Equal(attachmentPath, inventory.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+    }
+
+    [Fact]
     public async Task HtmlKeepsHeadingHierarchyListsAndTableHeaders() {
         const string html = "<html><head><title>Guide</title></head><body>" +
             "<h1>Guide</h1><p>Intro text.</p><h2>Steps</h2><ul><li>Open</li><li>Close</li></ul>" +

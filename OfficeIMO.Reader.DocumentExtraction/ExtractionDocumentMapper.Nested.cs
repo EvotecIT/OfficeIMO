@@ -43,7 +43,8 @@ internal sealed partial class ExtractionDocumentMapper {
         }
     }
 
-    private static HashSet<string> CollectNestedPaths(OfficeDocumentReadResult root, string? memberPath, CancellationToken token) {
+    private static HashSet<string> CollectNestedPaths(OfficeDocumentReadResult root, string? memberPath,
+        CancellationToken token, HashSet<AttachmentSummary> attachmentSummaries) {
         var paths = new HashSet<string>(StringComparer.Ordinal);
         if (root.NestedDocuments.Count == 0) return paths;
 
@@ -62,11 +63,38 @@ internal sealed partial class ExtractionDocumentMapper {
             string? path = RebasePath(nested.Path, scope.Document.Source.Path, scope.MemberPath);
             if (!string.IsNullOrEmpty(path)) paths.Add(path);
             if (ancestors.Add(nested.Document)) {
+                if (nested.Document.Kind == ReaderInputKind.Email) {
+                    CollectAttachmentSummaries(nested.Document, path, token, attachmentSummaries);
+                }
                 pending.Push(new NestedScope(nested.Document, path, null, string.Empty));
             }
         }
         return paths;
     }
+
+    private static void CollectAttachmentSummaries(OfficeDocumentReadResult document, string? memberPath,
+        CancellationToken token, HashSet<AttachmentSummary> summaries) {
+        foreach (OfficeDocumentContentItem item in document.EnumerateContent()) {
+            token.ThrowIfCancellationRequested();
+            if (GetAttachmentSummary(item, document.Source.Path, memberPath) is AttachmentSummary summary &&
+                ReaderNestedContent.IsDescendantPath(summary.Path, memberPath)) {
+                summaries.Add(summary);
+            }
+        }
+    }
+
+    private bool IsFlattenedAttachmentSummary(OfficeDocumentContentItem item) =>
+        _nestedAttachmentSummaries.Count != 0 &&
+        GetAttachmentSummary(item, _result.Source.Path, _memberPath) is AttachmentSummary summary &&
+        _nestedAttachmentSummaries.Contains(summary);
+
+    private static AttachmentSummary? GetAttachmentSummary(OfficeDocumentContentItem item, string? nativeRoot, string? memberPath) {
+        if (item.Block is not { Kind: "email-attachment", Text: { Length: > 0 } text } ||
+            ItemLocation(item) is not { Path: { Length: > 0 } path, BlockAnchor: { Length: > 0 } anchor }) return null;
+        return new AttachmentSummary(RebasePath(path, nativeRoot, memberPath)!, anchor, text);
+    }
+
+    private readonly record struct AttachmentSummary(string Path, string Anchor, string Text);
 
     private bool IsNestedPath(string? path) =>
         RebasePath(path, _result.Source.Path, _memberPath) is string effectivePath && _nestedPaths.Contains(effectivePath);

@@ -17,6 +17,7 @@ internal sealed partial class ExtractionDocumentMapper {
     private readonly string? _memberPath;
     private readonly string _framePrefix;
     private readonly HashSet<string> _nestedPaths;
+    private readonly HashSet<AttachmentSummary> _nestedAttachmentSummaries = new();
     private readonly Dictionary<string, ExtractionDocumentSourcePage> _frames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, OfficeDocumentPage> _pagesByKey = new(StringComparer.Ordinal);
     private readonly List<(int Level, ExtractionDocumentSection Section)> _headings = new();
@@ -40,7 +41,7 @@ internal sealed partial class ExtractionDocumentMapper {
         _hasPdfGeometry = result.Kind == ReaderInputKind.Pdf;
         _memberPath = memberPath;
         _framePrefix = framePrefix;
-        _nestedPaths = CollectNestedPaths(result, memberPath, cancellationToken);
+        _nestedPaths = CollectNestedPaths(result, memberPath, cancellationToken, _nestedAttachmentSummaries);
         _document = new ExtractionDocument(identifier, null) { RawRepresentation = result };
     }
 
@@ -65,7 +66,7 @@ internal sealed partial class ExtractionDocumentMapper {
 
         // Containers also flatten their members into the parent chunks. Use the rich member projection once.
         List<OfficeDocumentContentItem> content = _result.EnumerateContent()
-            .Where(item => !IsNestedPath((item.Location ?? item.Block?.Location ?? item.Table?.Location ?? item.Chunk?.Location)?.Path))
+            .Where(item => !IsNestedPath(ItemLocation(item)?.Path) && !IsFlattenedAttachmentSummary(item))
             .ToList();
         IndexTables(content);
         List<OfficeDocumentAsset>?[] imagesAfter = PlaceImages(content, out List<OfficeDocumentAsset> unplacedImages);
@@ -535,7 +536,10 @@ internal sealed partial class ExtractionDocumentMapper {
     private static string PageKey(int number) => "page-" + number.ToString(CultureInfo.InvariantCulture);
 
     private void AddLocationProperties(AIContent payload, ReaderLocation? location) {
-        string? path = _memberPath ?? location?.Path;
+        string? ownPath = location?.Path;
+        string? canonicalPath = RebasePath(ownPath, _result.Source.Path, _memberPath);
+        string? path = ReaderNestedContent.IsDescendantPath(canonicalPath, _memberPath)
+            ? canonicalPath : _memberPath ?? ownPath;
         if (!string.IsNullOrEmpty(path)) AddProperty(payload, OfficeIMOExtractionPropertyNames.SourcePath, path);
         if (location == null) return;
         if (!string.IsNullOrEmpty(location.Sheet)) AddProperty(payload, OfficeIMOExtractionPropertyNames.Sheet, location.Sheet);

@@ -33,6 +33,31 @@ public sealed class ExtractionMappingTests {
         Assert.Null(chapter.Content);
     }
 
+    [Theory]
+    [InlineData("notes.pdf!/attachments/0000/details.txt", "report.eml!/notes.pdf!/attachments/0000/details.txt")]
+    [InlineData("report.eml!/notes.pdf::details.txt", "report.eml!/notes.pdf::details.txt")]
+    [InlineData("notes.pdf-copy::details.txt", "report.eml!/notes.pdf")]
+    [InlineData("notes.pdf", "report.eml!/notes.pdf")]
+    [InlineData(null, "report.eml!/notes.pdf")]
+    public void NestedContentUsesItsOwnDescendantLocatorWhenAvailable(string? itemPath, string expectedPath) {
+        OfficeDocumentBlock item = Block("paragraph", "Attachment evidence");
+        item.Location.Path = itemPath;
+        OfficeDocumentReadResult member = Result(ReaderInputKind.Pdf, item);
+        member.Source.Path = "notes.pdf";
+        OfficeDocumentReadResult root = Result(ReaderInputKind.Email);
+        root.Source.Path = "report.eml";
+        root.NestedDocuments = new[] {
+            new OfficeDocumentNestedResult { Path = "report.eml!/notes.pdf", Document = member }
+        };
+
+        ExtractionDocument document = root.ToExtractionDocument("report.eml");
+
+        var element = Assert.Single(document.EnumerateContent().OfType<ExtractionDocumentTextElement>());
+        Assert.Equal("Attachment evidence", Text(element));
+        Assert.Equal(expectedPath, element.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+        Assert.Equal(itemPath, item.Location.Path);
+    }
+
     [Fact]
     public void ListItemsKeepTheirRoleLevelMarkerAndIndex() {
         OfficeDocumentBlock item = Block("list-item", "Second step", level: 1);
