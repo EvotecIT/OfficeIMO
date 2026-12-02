@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Archives;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Epub;
 
 namespace OfficeIMO.Comic;
@@ -129,6 +130,9 @@ public static partial class ComicReader {
             }
             return ArchiveReader.ListSevenZip(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
                 entry.Compression != ArchiveCompression.Unknown && OfficeImageReader.IsKnownImageExtension(entry.RelativePath));
+        } catch (ArchivePasswordException error) when (rar) {
+            OfficeUnsupportedEncryption.Mark(error);
+            throw;
         } catch (Exception error) when (error is not Rar5EncryptionNotSupportedException &&
             (error is InvalidDataException or NotSupportedException or IOException)) {
             return false;

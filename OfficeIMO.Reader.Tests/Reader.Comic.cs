@@ -48,7 +48,8 @@ public sealed class ReaderComicTests {
     public void EncryptedRarComicRetainsTheReaderEncryptionErrorCode() {
         string path = Path.Combine(AppContext.BaseDirectory, "EbookFixtures", "encrypted-headers.cbr");
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
-        var error = Assert.Throws<Rar5EncryptionNotSupportedException>(() => reader.ReadDocument(path));
+        var error = Assert.Throws<ArchivePasswordException>(() => reader.ReadDocument(path));
+        Assert.False(error.PasswordSupplied);
         Assert.Equal(ReaderErrorCodes.UnsupportedEncryption, reader.ClassifyReadError(error, path));
     }
 

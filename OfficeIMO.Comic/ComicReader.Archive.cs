@@ -1,4 +1,5 @@
 using OfficeIMO.Archives;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Comic;
@@ -16,7 +17,7 @@ public static partial class ComicReader {
         options.IncludeFile = path => SelectArchiveMember(path, omitted, reportHiddenMembers);
         (ArchiveFormat container, IReadOnlyList<ArchiveEntryData> entries) = IsCbt(sourceName)
             ? (ArchiveFormat.Tar, ArchiveReader.ReadTar(source, options, rejectLinks: true, token))
-            : IsCbr(sourceName) ? ArchiveReader.ReadZipSevenZipOrRar(source, options, token)
+            : IsCbr(sourceName) ? ReadCbr(source, options, token)
             : IsSevenZip(sourceName) ? (ArchiveFormat.SevenZip, ArchiveReader.ReadSevenZip(source, options, token))
             : (ArchiveFormat.Zip, ArchiveReader.ReadZip(source, options, token));
         string format = container switch {
@@ -31,6 +32,17 @@ public static partial class ComicReader {
             .OrderBy(entry => entry.RelativePath, ComicPageOrder.Instance).ToArray();
         ValidatePageCount(format, pages.Length);
         return (format, pages, entries.FirstOrDefault(entry => IsComicInfo(entry.RelativePath)));
+    }
+
+    private static (ArchiveFormat Format, IReadOnlyList<ArchiveEntryData> Entries) ReadCbr(
+        Stream source, ArchiveReadOptions options, CancellationToken token) {
+        try {
+            return ArchiveReader.ReadZipSevenZipOrRar(source, options, token);
+        } catch (ArchivePasswordException error) {
+            // Comic import does not have a credential option. Preserve the Reader's encryption diagnostic.
+            OfficeUnsupportedEncryption.Mark(error);
+            throw;
+        }
     }
 
     private static ArchiveReadOptions ArchiveOptions(long maximumInputBytes) => new() {
