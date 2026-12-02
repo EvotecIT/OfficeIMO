@@ -202,6 +202,25 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_Range_OnAParagraphMergedAwayFollowsItAfterAStyleOpensTheSdkPackage() {
+            string filePath = Path.Combine(_directoryWithFiles, "RangeMergedThenStyle.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                WordParagraph a = document.AddParagraph("a");
+                WordParagraph b = document.AddParagraph("bTWO");
+                WordRange two = b.GetRange(1, 3);
+
+                a.GetRange(1, 0).ExtendTo(b.GetRange(0, 0)).Replace("+");
+                document.Styles.AddParagraphStyle("Added");
+                two.Replace("X");
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                Assert.Equal(new[] { "a+bX" }, document._document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+            }
+        }
+
+        [Fact]
         public void Test_Range_FormatReachesEveryParagraphWhenTheCallbackOpensTheSdkPackage() {
             string filePath = Path.Combine(_directoryWithFiles, "RangeFormatOpensSdk.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {

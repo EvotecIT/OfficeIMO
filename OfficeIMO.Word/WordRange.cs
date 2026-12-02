@@ -29,7 +29,6 @@ namespace OfficeIMO.Word {
 
         private readonly WordDocument _document;
         private OfficeXmlNode _anchor;
-        private WordParagraph? _paragraphView;
         private OfficeXmlNode _startParagraph;
         private int _start;
         private OfficeXmlNode _endParagraph;
@@ -52,7 +51,8 @@ namespace OfficeIMO.Word {
 
         internal WordRange(WordParagraph paragraph, int start, int end) {
             _document = paragraph._document;
-            _paragraphView = paragraph;
+            // The paragraph is recorded now, so edits made through other ranges before this one is used can move it.
+            _startParagraph = _endParagraph = _document.TrackRetainedNode(paragraph.ParagraphNode);
             _start = start;
             _end = end;
             _version = _document.RangeEdits.Count;
@@ -286,11 +286,6 @@ namespace OfficeIMO.Word {
         }
 
         internal void Sync() {
-            if (_paragraphView is { } paragraph) {
-                _startParagraph = _endParagraph = _document.TrackRetainedNode(paragraph.ParagraphNode);
-                _paragraphView = null;
-            }
-
             // Edits compare the paragraphs they recorded, so a paragraph an edit removed keeps its identity even after
             // the SDK package opened; the range reads where its paragraphs stand now once every edit is applied.
             List<WordRangeEdit> edits = _document.RangeEdits;
