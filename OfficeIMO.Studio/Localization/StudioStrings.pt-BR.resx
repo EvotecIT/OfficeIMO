@@ -3123,6 +3123,9 @@
   <data name="Conversion.Job.VisualFidelity" xml:space="preserve">
     <value>Imagens visuais das páginas · revise os limites de renderização e edição</value>
   </data>
+  <data name="Conversion.Job.EpubAutoFidelity" xml:space="preserve">
+    <value>Texto ajustável ou imagens de página com layout fixo</value>
+  </data>
   <data name="Scan.Title" xml:space="preserve">
     <value>Preparação da digitalização</value>
   </data>

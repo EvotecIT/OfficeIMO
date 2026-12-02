@@ -1865,6 +1865,7 @@
   <data name="Conversion.Preview.Failed" xml:space="preserve"><value>Preview unavailable: </value></data>
   <data name="Conversion.Output.OpenFailed" xml:space="preserve"><value>The output could not be opened: </value></data>
   <data name="Conversion.Job.VisualFidelity" xml:space="preserve"><value>Visual page images · review rendering and editability limits</value></data>
+  <data name="Conversion.Job.EpubAutoFidelity" xml:space="preserve"><value>Reflowable text or fixed page images</value></data>
   <data name="Scan.Title" xml:space="preserve"><value>Scan preparation</value></data>
   <data name="Scan.Hint" xml:space="preserve"><value>Preview a page, draw an OCR region, or correct a photographed page before recognition.</value></data>
   <data name="Scan.Page" xml:space="preserve"><value>Preview page</value></data>

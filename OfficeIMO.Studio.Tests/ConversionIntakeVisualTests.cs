@@ -97,6 +97,9 @@ public sealed class ConversionIntakeVisualTests {
                 ComboBox layout = Assert.Single(view.GetVisualDescendants().OfType<ComboBox>(),
                     control => control.IsEffectivelyVisible && control.SelectedItem is PdfEpubLayout);
                 Assert.Equal(PdfEpubLayout.Auto, layout.SelectedItem);
+                Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
+                    label => label.IsEffectivelyVisible && label.Text == "Reflowable text or fixed page images");
+                Capture(window, "conversion-pdf-epub-auto-layout.png");
                 layout.SelectedItem = PdfEpubLayout.FixedLayout;
                 layout.BringIntoView();
                 window.UpdateLayout();
