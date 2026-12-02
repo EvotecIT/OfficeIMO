@@ -361,8 +361,6 @@ namespace OfficeIMO.Excel {
         internal static OfficeXmlNode ReadWorkbookStyles(ExcelPartRef workbook, CancellationToken cancellationToken = default) =>
             workbook.SdkPart is WorkbookPart attached ? ReadAttachedStyles(attached, cancellationToken)?.Root ?? default : default;
 
-        private static byte[]? ReadStylesheetForFastSave(WorkbookPart workbook) => ReadAttachedStyles(workbook)?.Write();
-
         private static byte[] ReadStylesheetBytes(WorkbookStylesPart? part, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             if (part == null) return Array.Empty<byte>();

@@ -138,10 +138,12 @@ internal sealed class OfficeOpcPackage : IDisposable {
     }
 
     /// <summary>Opens a pull reader over a part. Dispose the returned buffer after reading.</summary>
-    internal OfficeXmlPullReader OpenXml(string partName, out OfficePooledBytes content, bool processMarkupCompatibility = true) {
+    internal OfficeXmlPullReader OpenXml(string partName, out OfficePooledBytes content, bool processMarkupCompatibility = true,
+        Func<string, bool>? supportsCompatibilityNamespace = null) {
         content = ReadPart(partName);
         try {
-            return new OfficeXmlPullReader(content.Array, content.Length, Namespaces, processMarkupCompatibility);
+            return new OfficeXmlPullReader(content.Array, content.Length, Namespaces, processMarkupCompatibility,
+                supportsCompatibilityNamespace: supportsCompatibilityNamespace);
         } catch {
             content.Dispose();
             content = default;
