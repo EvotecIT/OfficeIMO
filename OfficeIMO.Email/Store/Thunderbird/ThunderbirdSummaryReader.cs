@@ -25,17 +25,19 @@ public static class ThunderbirdSummaryReader {
         var diagnostics = new List<EmailStoreDiagnostic>();
         var parser = new MorkParser(data, effective, diagnostics);
         parser.Parse(cancellationToken);
-        return Project(parser, diagnostics, effective);
+        return Project(parser, diagnostics, effective, cancellationToken);
     }
 
-    private static ThunderbirdSummary Project(MorkParser parser, List<EmailStoreDiagnostic> diagnostics,
-        ThunderbirdSummaryReaderOptions options) {
+    internal static ThunderbirdSummary Project(MorkParser parser, List<EmailStoreDiagnostic> diagnostics,
+        ThunderbirdSummaryReaderOptions options, CancellationToken cancellationToken) {
         var tables = new List<ThunderbirdSummaryTable>(parser.Tables.Count);
         ThunderbirdSummaryTable? messageTable = null;
         ThunderbirdSummaryTable? folderTable = null;
         foreach (MorkTable table in parser.Tables) {
+            cancellationToken.ThrowIfCancellationRequested();
             var rows = new List<ThunderbirdSummaryRow>();
             foreach (MorkKey key in table.Rows) {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (!parser.Rows.TryGetValue(key, out MorkRow? row)) continue;
                 rows.Add(new ThunderbirdSummaryRow(row.Key.Id, row.Key.Scope,
                     new Dictionary<string, string>(row.Cells, StringComparer.Ordinal)));
@@ -52,6 +54,7 @@ public static class ThunderbirdSummaryReader {
         var messages = new List<ThunderbirdSummaryMessage>();
         var decodeDiagnostics = new List<EmailDiagnostic>();
         foreach (ThunderbirdSummaryRow row in messageRows) {
+            cancellationToken.ThrowIfCancellationRequested();
             if (!uint.TryParse(row.Id, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint key)) {
                 AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_MESSAGE_KEY_INVALID",
                     "A message row identifier is not a 32-bit message key; the row was skipped.",

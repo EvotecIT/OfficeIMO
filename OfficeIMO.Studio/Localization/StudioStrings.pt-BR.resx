@@ -3060,6 +3060,18 @@
   <data name="Conversion.Options.HtmlLayout" xml:space="preserve">
     <value>Layout HTML</value>
   </data>
+  <data name="Conversion.Options.EpubLayout" xml:space="preserve">
+    <value>Layout do EPUB</value>
+  </data>
+  <data name="Conversion.Epub.Layout.Auto" xml:space="preserve">
+    <value>Automático</value>
+  </data>
+  <data name="Conversion.Epub.Layout.Reflowable" xml:space="preserve">
+    <value>Texto ajustável</value>
+  </data>
+  <data name="Conversion.Epub.Layout.FixedLayout" xml:space="preserve">
+    <value>Layout de página fixo</value>
+  </data>
   <data name="Conversion.Options.CompressPdf" xml:space="preserve">
     <value>Compactar PDF após a conversão</value>
   </data>
@@ -3110,6 +3122,9 @@
   </data>
   <data name="Conversion.Job.VisualFidelity" xml:space="preserve">
     <value>Imagens visuais das páginas · revise os limites de renderização e edição</value>
+  </data>
+  <data name="Conversion.Job.EpubAutoFidelity" xml:space="preserve">
+    <value>Texto ajustável ou imagens de página com layout fixo</value>
   </data>
   <data name="Scan.Title" xml:space="preserve">
     <value>Preparação da digitalização</value>

@@ -306,6 +306,10 @@ officeimo convert message.msg archive.pdf --text-only
 officeimo convert book.epub book.pdf
 officeimo convert diagram.vsdx diagram.pdf
 
+# PDF to EPUB, with automatic layout or one image per page
+officeimo convert guide.pdf guide.epub
+officeimo convert scans.pdf scans.epub --epub-layout fixed-layout
+
 # Markdown, HTML, RTF and ODT to Word, and Office to OpenDocument and back
 officeimo convert notes.md notes.docx
 officeimo convert page.html page.docx
@@ -628,6 +632,8 @@ Inspect, search, fetch, and capabilities accept a bounded `--max-output-characte
 Use `OFFICEIMO_MCP_ALLOWED_ROOTS` to set a platform path-separator-delimited list of directories available to agent and MCP operations. The STDIO MCP server requires at least one explicit root and refuses to start when the variable is unset or empty. Include the launch directory only when it should be accessible.
 
 `officeimo_convert` accepts authorized `.pages`, `.numbers` and `.key` directory packages as well as ZIP files for the matching Office format or PDF. The shared iWork workflow bounds capture and rejects linked package members, root replacement, changed membership/content, and destinations inside or aliasing the source package. The returned `sourceSha256` describes the workflow's private transport ZIP, while `workflow.conversionEvidence.facts.packageContentSha256` describes normalized package content. Completed conversion evidence and its directory source ID survive a later publication failure; a failure before capture has no source ID.
+
+For PDF-to-EPUB conversion with `officeimo_convert`, set `format` to `epub`. The optional `epubLayout` accepts `Auto`, `Reflowable`, or `FixedLayout`. Fixed layout keeps each PDF page as an image. The workflow report includes any fidelity diagnostics.
 
 Directory inspection, search, fetch and Markdown/JSON conversion bind their source IDs to the normalized package-content hash from the same bounded Reader capture as the returned content. Fetch reapplies the allowed-root policy and rejects stale IDs after member edits. Semantic export files must be outside the source bundle, including through directory aliases; permissions and package separation are checked again before publication. Native sandbox bookmarks and storage-provider permissions require separate host qualification.
 

@@ -3614,6 +3614,23 @@
       "example": "Convert-OfficeDocument -Path ./in.pdf -OutputPath ./out.docx"
     },
     {
+      "id": "pdf-epub",
+      "source": "PDF",
+      "target": "EPUB",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.pdf -OutputPath ./book.epub"
+    },
+    {
       "id": "pdf-html",
       "source": "PDF",
       "target": "HTML",

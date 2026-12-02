@@ -224,7 +224,7 @@ internal sealed class PowerPointPackageValidator {
     private LegacyPptPartView CheckListedRelationship(OfficeXmlTree tree, int entry,
         Dictionary<string, LegacyPptRelationshipView> relationships, string type, string partName, string path) {
         string? id = tree.GetAttribute(entry, R, "id");
-        if (string.IsNullOrEmpty(id)) {
+        if (id == null || id.Length == 0) {
             Add("required-attribute", OfficeOpenXmlValidationErrorType.Schema, "The required attribute 'r:id' is missing.", partName, path);
             return default;
         }

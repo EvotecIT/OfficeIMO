@@ -46,9 +46,13 @@ public sealed partial class EmailStoreSession {
         bool committed = false;
         try {
             Directory.CreateDirectory(staging);
-            truncated = format == EmailStoreMailboxFormat.Mbox
-                ? ConvertToMboxTree(staging, destination, effective, folders, cancellationToken)
-                : ConvertToMaildirTree(staging, destination, effective, folders, diagnostics, cancellationToken);
+            // One source validation at each end of the scan instead of one per message. Disposing the scope
+            // validates the source again, so a source that changed during conversion is never published.
+            using (BeginBulkRead(cancellationToken)) {
+                truncated = format == EmailStoreMailboxFormat.Mbox
+                    ? ConvertToMboxTree(staging, destination, effective, folders, cancellationToken)
+                    : ConvertToMaildirTree(staging, destination, effective, folders, diagnostics, cancellationToken);
+            }
 
             IReadOnlyList<EmailStoreDiagnostic> candidateDiagnostics = Diagnostics.Concat(diagnostics).ToArray();
             bool hasLoss = EmailStoreMailboxConversionReport.Project(candidateDiagnostics, folders, truncated,

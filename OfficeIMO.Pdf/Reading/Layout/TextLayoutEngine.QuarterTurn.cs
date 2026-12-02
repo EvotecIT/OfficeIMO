@@ -7,34 +7,81 @@ internal static partial class TextLayoutEngine {
     /// sideways. Pages with upright text, or no dominant direction, keep the page-space order.
     /// </summary>
     internal static List<TextLine> OrderByDominantQuarterTurn(List<TextLine> lines) {
+        if (!TryGetQuarterTurnFrame(lines, out PdfTextBaselineCoordinates frame)) return lines;
+        _ = ProjectInFrameOrder(lines, frame, alongOrigin: 0D, out int[] order);
+        var ordered = new List<TextLine>(lines.Count);
+        foreach (int index in order) ordered.Add(lines[index]);
+        return ordered;
+    }
+
+    /// <summary>
+    /// Emits a page whose text mostly runs at a quarter turn with the same column detection as upright text, done
+    /// in the text's own frame: the page's extent along the baseline is the frame width and each line sits at its
+    /// position across the baseline. Returns null for upright pages, which keep the page-space layout.
+    /// </summary>
+    internal static string? EmitQuarterTurnText(List<TextLine> lines, PdfPageBox pageBox, Options options,
+        PdfTextLayoutOptions? layoutOptions) {
+        if (!TryGetQuarterTurnFrame(lines, out PdfTextBaselineCoordinates frame)) return null;
+        double first = frame.Along(pageBox.Left, pageBox.Bottom);
+        double alongMin = first, alongMax = first;
+        foreach (double along in new[] {
+                     frame.Along(pageBox.Right, pageBox.Bottom),
+                     frame.Along(pageBox.Left, pageBox.Top),
+                     frame.Along(pageBox.Right, pageBox.Top) }) {
+            alongMin = Math.Min(alongMin, along);
+            alongMax = Math.Max(alongMax, along);
+        }
+        List<TextLine> projected = ProjectInFrameOrder(lines, frame, alongMin, out _);
+        return EmitText(projected, DetectColumns(projected, alongMax - alongMin, options), layoutOptions);
+    }
+
+    // The frame of the dominant quarter turn, at the text's actual mean angle, so text a degree or two off the
+    // quarter turn does not swap lines that sit far apart along the baseline.
+    private static bool TryGetQuarterTurnFrame(List<TextLine> lines, out PdfTextBaselineCoordinates frame) {
         int angle = DominantQuarterTurn(lines, out double frameAngle);
-        if (angle == 0) return lines;
-        // Order in the text's actual frame, as the lines were grouped, so text a degree or two off the quarter turn
-        // does not swap lines that sit far apart along the baseline.
-        var coordinates = new PdfTextBaselineCoordinates(frameAngle, useLogicalLayoutBaseline: true);
-        var normals = new double[lines.Count];
-        var starts = new double[lines.Count];
-        var order = new int[lines.Count];
+        frame = new PdfTextBaselineCoordinates(frameAngle, useLogicalLayoutBaseline: true);
+        return angle != 0;
+    }
+
+    // Copies of the lines in frame coordinates, in reading order. As for upright lines, Y is the baseline of the
+    // line's first span, here measured across the frame's baseline; XStart and XEnd are the extent along it, from
+    // alongOrigin. Text and logical line breaks are unchanged.
+    private static List<TextLine> ProjectInFrameOrder(List<TextLine> lines, PdfTextBaselineCoordinates frame,
+        double alongOrigin, out int[] order) {
+        var projected = new TextLine[lines.Count];
+        order = new int[lines.Count];
         for (int index = 0; index < lines.Count; index++) {
             TextLine line = lines[index];
             double normal = 0D;
             double start = double.PositiveInfinity;
+            double end = double.NegativeInfinity;
             foreach (PdfTextSpan span in line.Spans) {
-                normal += coordinates.Normal(span);
-                start = Math.Min(start, coordinates.Along(span));
+                double along = frame.Along(span);
+                if (along < start) {
+                    start = along;
+                    normal = frame.Normal(span);
+                }
+                end = Math.Max(end, along + Math.Max(0D, span.LogicalLayoutAdvance));
             }
-            normals[index] = line.Spans.Count == 0 ? 0D : normal / line.Spans.Count;
-            starts[index] = line.Spans.Count == 0 ? 0D : start;
+            bool empty = line.Spans.Count == 0;
+            projected[index] = new TextLine(
+                normal,
+                empty ? 0D : start - alongOrigin,
+                empty ? 0D : end - alongOrigin,
+                line.Text,
+                line.Spans as List<PdfTextSpan> ?? new List<PdfTextSpan>(line.Spans),
+                line.ReadingDirection,
+                line.BaselineNormal);
             order[index] = index;
         }
         Array.Sort(order, (left, right) => {
-            int compare = normals[right].CompareTo(normals[left]);
+            int compare = projected[right].Y.CompareTo(projected[left].Y);
             if (compare != 0) return compare;
-            compare = starts[left].CompareTo(starts[right]);
+            compare = projected[left].XStart.CompareTo(projected[right].XStart);
             return compare != 0 ? compare : left.CompareTo(right);
         });
         var ordered = new List<TextLine>(lines.Count);
-        foreach (int index in order) ordered.Add(lines[index]);
+        foreach (int index in order) ordered.Add(projected[index]);
         return ordered;
     }
 
