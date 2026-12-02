@@ -396,8 +396,8 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, ver
     const walk = (element: SvgNode, at: Context, css: ReadonlyMap<string, string>, first: boolean, adjusted = false, decorated = false): void => {
       charge();
       adjusted ||= attribute(element, "textLength") !== undefined;
-      const decoration = css.get("text-decoration-line") ?? css.get("text-decoration") ?? attribute(element, "text-decoration");
-      decorated ||= decoration !== undefined && /\b(?:underline|overline|line-through|blink)\b/.test(decoration);
+      const decoration = css.get("text-decoration-line") ?? attribute(element, "text-decoration");
+      decorated ||= decoration !== undefined && /\b(?:underline|overline|line-through|blink)\b/i.test(decoration);
       const preserve = at.xmlSpace === "preserve" || /^pre/.test(at.style.get("white-space") ?? "");
       const list = (name: string, reference: number): number[] => (attribute(element, name) ?? "").trim().split(/[\s,]+/).filter(Boolean)
         .map(item => length(item, at.fontSize, reference)).filter((item): item is number => item !== undefined);

@@ -84,6 +84,7 @@ test("strict SVG drawing distinguishes visible losses from ordinary text and res
     ['<text x="2" y="20" style="letter-spacing:2px">Tracked</text>', "TEXT_METRICS_SIMPLIFIED"],
     ['<text x="2" y="20" style="font-family:Georgia">Serif</text>', "TEXT_FONT_FAMILY_UNMAPPED"],
     ['<text x="2" y="20" style="text-decoration-line:underline">Decorated</text>', "TEXT_DECORATION_IGNORED"],
+    ['<text x="2" y="20" text-decoration="underline">Presentation attribute</text>', "TEXT_DECORATION_IGNORED"],
     ['<text x="2" y="20" fill="color(display-p3 1 0 0)">P3 colour</text>', "COLOR_UNSUPPORTED"],
     ['<rect width="20" height="20" style="width:calc(15% + 2px)"/>', "CSS_GEOMETRY_IGNORED"]
   ]) {
@@ -96,6 +97,21 @@ test("strict SVG drawing distinguishes visible losses from ordinary text and res
     '<text x="2" y="20" stroke="#333" stroke-opacity="0" style="font-family:sans-serif;letter-spacing:normal;word-spacing:0px">Default</text>'), { unsupported: "reject" });
   assert.deepEqual(drawing.elements[0].commands.slice(0, 2), [{ op: "move", x: 15, y: 7.5 }, { op: "line", x: 37.5, y: 7.5 }]);
   assert.equal(drawing.elements[1].text, "Default");
+  for (const [style, decorated] of [
+    ["text-decoration-line:none; text-decoration:OVERLINE", true],
+    ["text-decoration:underline; text-decoration-line:none", false],
+    ["text-decoration-line:underline; text-decoration:solid red", false],
+    ["text-decoration-line:underline; text-decoration:none solid red", false],
+    ["text-decoration:underline !important; text-decoration-line:none", true],
+    ["text-decoration-line:none !important; text-decoration:underline", false],
+    ["text-decoration-line:none !important; text-decoration:underline !important", true]
+  ]) {
+    const markup = wrap(`<text x="2" y="20" text-decoration="underline" style="${style}">Label</text>`), reported = [];
+    chartForgeXDrawing(markup, { onDiagnostic: ({ code }) => reported.push(code) });
+    assert.deepEqual(reported, decorated ? ["TEXT_DECORATION_IGNORED"] : [], style);
+    if (decorated) assert.throws(() => chartForgeXDrawing(markup, { unsupported: "reject" }), /TEXT_DECORATION_IGNORED/);
+    else assert.equal(chartForgeXDrawing(markup, { unsupported: "reject" }).elements[0].text, "Label");
+  }
   const negativeCss = chartForgeXDrawing('<svg width="100" height="100" style="width:-5%"><rect width="30" height="20" style="x:-4px; width:-5px; height:-6px"/>' +
     '<circle cx="40" cy="40" r="10" style="r:-4px"/>' +
     '<text x="2 4" y="20" fill="none" stroke="none" textLength="40" style="letter-spacing:2px">Unpainted</text></svg>', { unsupported: "reject" });

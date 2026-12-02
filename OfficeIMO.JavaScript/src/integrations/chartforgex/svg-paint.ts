@@ -111,7 +111,9 @@ export function parseStyle(text: string | undefined): Map<string, string> {
   for (const declaration of text.split(";")) {
     const colon = declaration.indexOf(":");
     if (colon < 0) continue;
-    const name = declaration.slice(0, colon).trim().toLowerCase(), raw = declaration.slice(colon + 1);
+    const property = declaration.slice(0, colon).trim().toLowerCase(), raw = declaration.slice(colon + 1);
+    // Both forms set the line component, the only text decoration property the converter inspects.
+    const name = property === "text-decoration" ? "text-decoration-line" : property;
     const priority = /!\s*important\s*$/i;
     const value = raw.replace(priority, "").trim(), takesPriority = priority.test(raw);
     if (!name || !value || important.has(name) && !takesPriority) continue;

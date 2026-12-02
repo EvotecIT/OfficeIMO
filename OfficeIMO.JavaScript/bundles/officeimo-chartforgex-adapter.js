@@ -11,7 +11,7 @@ const _c2 = _core("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3
 const _c3 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208");
 const _c4 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c5 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
-const _c6 = _core("004f76444abfac6ef638080e0ab82553142f105e8c09d85e068e1a3bf6bf59e7");
+const _c6 = _core("965f16e24c76465f3f2193a56da065fc1e811fb91fe61bb467a21559c5fc2ef1");
 const _c7 = _core("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038");
 const _c8 = _core("d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea");
 const _c9 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
@@ -676,7 +676,7 @@ _modules.set("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0",
 return _exports;
 })();
 
-const _m20 = _modules.get("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5") ?? (() => {
+const _m20 = _modules.get("becca30c7e9e27df78ddbfc4fa7737f4c6565f3d55ed0e6347253b1b0a11f2e7") ?? (() => {
 const named = {
     black: "000000", white: "ffffff", red: "ff0000", green: "008000", blue: "0000ff", yellow: "ffff00", orange: "ffa500", purple: "800080",
     gray: "808080", grey: "808080", silver: "c0c0c0", maroon: "800000", navy: "000080", teal: "008080", olive: "808000", lime: "00ff00",
@@ -799,7 +799,9 @@ function parseStyle(text) {
         const colon = declaration.indexOf(":");
         if (colon < 0)
             continue;
-        const name = declaration.slice(0, colon).trim().toLowerCase(), raw = declaration.slice(colon + 1);
+        const property = declaration.slice(0, colon).trim().toLowerCase(), raw = declaration.slice(colon + 1);
+        // Both forms set the line component, the only text decoration property the converter inspects.
+        const name = property === "text-decoration" ? "text-decoration-line" : property;
         const priority = /!\s*important\s*$/i;
         const value = raw.replace(priority, "").trim(), takesPriority = priority.test(raw);
         if (!name || !value || important.has(name) && !takesPriority)
@@ -824,7 +826,7 @@ function length(text, fontSize, reference = 0) {
     return Number.isFinite(result) ? result : undefined;
 }
 const _exports = Object.freeze({ alpha: alpha, parseColor: parseColor, flatten: flatten, parseStyle: parseStyle, length: length });
-_modules.set("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5", _exports);
+_modules.set("becca30c7e9e27df78ddbfc4fa7737f4c6565f3d55ed0e6347253b1b0a11f2e7", _exports);
 return _exports;
 })();
 
@@ -883,7 +885,7 @@ _modules.set("121725bdf2bbb700556fc2c27134a47be8f7f0314a1bcffdab5bbc886f1ef089",
 return _exports;
 })();
 
-const _m12 = _modules.get("6b34d139b7e0e22b22530fe96a2099fea00c421015a6ce54738d7be8db34d73a") ?? (() => {
+const _m12 = _modules.get("4599d39d61044f4e2130cfd55b65353010326733fd18a04ef77fdc9643d10fb3") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _c8;
 
 const { checkAbort } = _c9;
@@ -1350,8 +1352,8 @@ function svgToPdfDrawing(svg, options, version, signal) {
         const walk = (element, at, css, first, adjusted = false, decorated = false) => {
             charge();
             adjusted ||= attribute(element, "textLength") !== undefined;
-            const decoration = css.get("text-decoration-line") ?? css.get("text-decoration") ?? attribute(element, "text-decoration");
-            decorated ||= decoration !== undefined && /\b(?:underline|overline|line-through|blink)\b/.test(decoration);
+            const decoration = css.get("text-decoration-line") ?? attribute(element, "text-decoration");
+            decorated ||= decoration !== undefined && /\b(?:underline|overline|line-through|blink)\b/i.test(decoration);
             const preserve = at.xmlSpace === "preserve" || /^pre/.test(at.style.get("white-space") ?? "");
             const list = (name, reference) => (attribute(element, name) ?? "").trim().split(/[\s,]+/).filter(Boolean)
                 .map(item => length(item, at.fontSize, reference)).filter((item) => item !== undefined);
@@ -1759,7 +1761,7 @@ function svgToPdfDrawing(svg, options, version, signal) {
     return { version, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }
 const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
-_modules.set("6b34d139b7e0e22b22530fe96a2099fea00c421015a6ce54738d7be8db34d73a", _exports);
+_modules.set("4599d39d61044f4e2130cfd55b65353010326733fd18a04ef77fdc9643d10fb3", _exports);
 return _exports;
 })();
 
@@ -1909,7 +1911,7 @@ _modules.set("d5ae8ac90406463d366d16a6819039566c23d721eeb8bc49cb24602839ac9a11",
 return _exports;
 })();
 
-const _m0 = _modules.get("0bea4b8e5d60f1978210141cb0cde93bb5dfa087c101a6c5cfe947a797c7d7c7") ?? (() => {
+const _m0 = _modules.get("45b7a911889703c4cd36e5e7ceece12ef829f23dc91852a0ea436b4fb51732a6") ?? (() => {
 const { BlobByteSink, checkAbort } = _c0;
 
 const { captureFields } = _c1;
@@ -2010,7 +2012,7 @@ async function exportChartForgeX(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ PdfFont: _c16.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("0bea4b8e5d60f1978210141cb0cde93bb5dfa087c101a6c5cfe947a797c7d7c7", _exports);
+_modules.set("45b7a911889703c4cd36e5e7ceece12ef829f23dc91852a0ea436b4fb51732a6", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

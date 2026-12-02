@@ -80,14 +80,14 @@ test("composed four-level analysis shares raw aggregates, finite coordinates and
   }
 });
 
-test("composed analysis writes resolved custom-type values while ordinary sheets use the registered writer", async () => {
+test("standalone and composed analysis preserve resolved custom-type values while ordinary sheets require a writer", async () => {
   const status = { key: "status", header: "Status", type: "statusLabel" };
   const amount = { key: "amount", header: "Amount", type: "number" };
   const book = new Workbook({ cellValueWriters: { statusLabel: value => "Converted " + value } });
-  const report = createGroupedReport([["Ready", 7]], {
-    columns: [status, amount], groupBy: "status", totals: { amount: "sum" }
+  const resolvedReport = (statusColumn = status) => createGroupedReport([["Ready", 7]], {
+    columns: [statusColumn, amount], groupBy: "status", totals: { amount: "sum" }
   });
-  const result = await addGroupedXlsx(book, report, { ...labels, sheet: { name: "Analysis" } });
+  const result = await addGroupedXlsx(book, resolvedReport(), { ...labels, sheet: { name: "Analysis" } });
   await book.addWorksheet("Ordinary", { columns: [status] }).addRows([["Ready"]]);
 
   const zip = await readZip(await book.toBlob());
@@ -97,6 +97,11 @@ test("composed analysis writes resolved custom-type values while ordinary sheets
   assert.match(cell(analysis, "C", detail), /<v>7<\/v>/);
   assert.match(cell(analysis, "C", subtotal), new RegExp('<f>SUBTOTAL\\(9,C' + detail + ':C' + detail + '\\)</f><v>7</v>'));
   assert.match(cell(zip.get("xl/worksheets/sheet2.xml").content, "A", 2), />Converted Ready<\/t>/);
+
+  const standalone = await readZip(await writeGroupedXlsx(resolvedReport(), labels));
+  assert.match(cell(standalone.get("xl/worksheets/sheet1.xml").content, "B", 3), />Ready<\/t>/);
+  assert.throws(() => new Workbook().addWorksheet("Ordinary", { columns: [status] }), /Invalid column type: statusLabel/);
+  await assert.rejects(writeGroupedXlsx(resolvedReport({ ...status, type: 21 }), labels), /Column type must be a string/);
 });
 
 test("completed grouped data ranges exclude generated rows and reject discontiguous details", async () => {

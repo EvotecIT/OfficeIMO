@@ -7,7 +7,7 @@ const _c2 = _core("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3
 const _c3 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208");
 const _c4 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c5 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
-const _c6 = _core("004f76444abfac6ef638080e0ab82553142f105e8c09d85e068e1a3bf6bf59e7");
+const _c6 = _core("965f16e24c76465f3f2193a56da065fc1e811fb91fe61bb467a21559c5fc2ef1");
 const _c7 = _core("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038");
 const _c8 = _core("d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea");
 const _c9 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
@@ -790,7 +790,9 @@ function parseStyle(text) {
         const colon = declaration.indexOf(":");
         if (colon < 0)
             continue;
-        const name = declaration.slice(0, colon).trim().toLowerCase(), raw = declaration.slice(colon + 1);
+        const property = declaration.slice(0, colon).trim().toLowerCase(), raw = declaration.slice(colon + 1);
+        // Both forms set the line component, the only text decoration property the converter inspects.
+        const name = property === "text-decoration" ? "text-decoration-line" : property;
         const priority = /!\s*important\s*$/i;
         const value = raw.replace(priority, "").trim(), takesPriority = priority.test(raw);
         if (!name || !value || important.has(name) && !takesPriority)
@@ -1339,8 +1341,8 @@ function svgToPdfDrawing(svg, options, version, signal) {
         const walk = (element, at, css, first, adjusted = false, decorated = false) => {
             charge();
             adjusted ||= attribute(element, "textLength") !== undefined;
-            const decoration = css.get("text-decoration-line") ?? css.get("text-decoration") ?? attribute(element, "text-decoration");
-            decorated ||= decoration !== undefined && /\b(?:underline|overline|line-through|blink)\b/.test(decoration);
+            const decoration = css.get("text-decoration-line") ?? attribute(element, "text-decoration");
+            decorated ||= decoration !== undefined && /\b(?:underline|overline|line-through|blink)\b/i.test(decoration);
             const preserve = at.xmlSpace === "preserve" || /^pre/.test(at.style.get("white-space") ?? "");
             const list = (name, reference) => (attribute(element, name) ?? "").trim().split(/[\s,]+/).filter(Boolean)
                 .map(item => length(item, at.fontSize, reference)).filter((item) => item !== undefined);

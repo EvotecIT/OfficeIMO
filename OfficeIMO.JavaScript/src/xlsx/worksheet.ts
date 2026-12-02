@@ -131,7 +131,7 @@ export class Worksheet<T = never> {
     return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, "chart-data");
   }
   /** @internal Validate before allocating native compressor resources or registering the sheet name. */
-  static validate(book: Workbook, options: SheetOptions): { conditional: readonly PreparedRule[]; validations: PreparedValidations } {
+  static validate(book: Workbook, options: SheetOptions, requireCustomWriters: boolean): { conditional: readonly PreparedRule[]; validations: PreparedValidations } {
     const columns = copyColumns(options.columns ?? [], true);
     const validations = prepareDataValidations(options.dataValidation, columns, book.availableDataValidations, book.availableValidationTextCharacters, book.settings.signal);
     book.checkConditionalFormats(options.conditionalFormats?.length ?? 0);
@@ -169,7 +169,9 @@ export class Worksheet<T = never> {
     if (options.defaultColumnWidth !== undefined && (!Number.isFinite(options.defaultColumnWidth) || options.defaultColumnWidth < 0 || options.defaultColumnWidth > 255)) throw new RangeError("Default column width must be from 0 through 255 characters.");
     for (const c of columns) {
       if (c.width !== undefined && (!Number.isFinite(c.width) || c.width < 0 || c.width > 255)) throw new RangeError("Column width must be from 0 through 255 characters.");
-      if (c.type !== undefined && !builtInColumnTypes.has(c.type) && !book.writerFor(c.type)) throw new TypeError("Invalid column type: " + c.type);
+      if (c.type !== undefined && typeof c.type !== "string") throw new TypeError("Column type must be a string.");
+      if (requireCustomWriters && c.type !== undefined && !builtInColumnTypes.has(c.type) && !book.writerFor(c.type))
+        throw new TypeError("Invalid column type: " + c.type);
       if (c.alignment !== undefined && !["left", "center", "right", "fill", "justify", "distributed"].includes(c.alignment)) throw new TypeError("Invalid horizontal alignment.");
       cellText(c.header, book.settings.invalidCharacterPolicy);
       if (c.style !== undefined) book.styles.validateStyle(c.style);
@@ -207,7 +209,7 @@ export class Worksheet<T = never> {
       value = undefined; // An empty string in a covered typed column is an empty cell, not a type mismatch.
     }
     const type = isDate(value) ? "date" : typeof value;
-    // On resolved sheets, a registered custom type is metadata for an already projected scalar.
+    // On resolved sheets, a custom type is metadata for an already projected scalar.
     if (!header && !footer && value != null && columnType && !writer && columnType !== type &&
         (this.kind !== "resolved-report" || builtInColumnTypes.has(columnType)))
       throw new TypeError("Cell " + col.letter + row + " does not match column type " + columnType + ".");

@@ -3975,7 +3975,7 @@ class Worksheet {
         return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, "chart-data");
     }
     /** @internal Validate before allocating native compressor resources or registering the sheet name. */
-    static validate(book, options) {
+    static validate(book, options, requireCustomWriters) {
         const columns = copyColumns(options.columns ?? [], true);
         const validations = prepareDataValidations(options.dataValidation, columns, book.availableDataValidations, book.availableValidationTextCharacters, book.settings.signal);
         book.checkConditionalFormats(options.conditionalFormats?.length ?? 0);
@@ -4031,7 +4031,9 @@ class Worksheet {
         for (const c of columns) {
             if (c.width !== undefined && (!Number.isFinite(c.width) || c.width < 0 || c.width > 255))
                 throw new RangeError("Column width must be from 0 through 255 characters.");
-            if (c.type !== undefined && !builtInColumnTypes.has(c.type) && !book.writerFor(c.type))
+            if (c.type !== undefined && typeof c.type !== "string")
+                throw new TypeError("Column type must be a string.");
+            if (requireCustomWriters && c.type !== undefined && !builtInColumnTypes.has(c.type) && !book.writerFor(c.type))
                 throw new TypeError("Invalid column type: " + c.type);
             if (c.alignment !== undefined && !["left", "center", "right", "fill", "justify", "distributed"].includes(c.alignment))
                 throw new TypeError("Invalid horizontal alignment.");
@@ -4086,7 +4088,7 @@ class Worksheet {
             value = undefined; // An empty string in a covered typed column is an empty cell, not a type mismatch.
         }
         const type = isDate(value) ? "date" : typeof value;
-        // On resolved sheets, a registered custom type is metadata for an already projected scalar.
+        // On resolved sheets, a custom type is metadata for an already projected scalar.
         if (!header && !footer && value != null && columnType && !writer && columnType !== type &&
             (this.kind !== "resolved-report" || builtInColumnTypes.has(columnType)))
             throw new TypeError("Cell " + col.letter + row + " does not match column type " + columnType + ".");
@@ -5362,7 +5364,7 @@ class Workbook {
         return this.registration(() => {
             this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
             const metadata = captureSheet(options, this.settings.invalidCharacterPolicy);
-            const prepared = Worksheet.validate(this, metadata);
+            const prepared = Worksheet.validate(this, metadata, kind === "report");
             let tableOptions = metadata.table;
             if (tableOptions && tableOptions.name === undefined) {
                 let suffix = this.tableCount + 1;
@@ -12475,7 +12477,9 @@ function parseStyle(text) {
         const colon = declaration.indexOf(":");
         if (colon < 0)
             continue;
-        const name = declaration.slice(0, colon).trim().toLowerCase(), raw = declaration.slice(colon + 1);
+        const property = declaration.slice(0, colon).trim().toLowerCase(), raw = declaration.slice(colon + 1);
+        // Both forms set the line component, the only text decoration property the converter inspects.
+        const name = property === "text-decoration" ? "text-decoration-line" : property;
         const priority = /!\s*important\s*$/i;
         const value = raw.replace(priority, "").trim(), takesPriority = priority.test(raw);
         if (!name || !value || important.has(name) && !takesPriority)
@@ -13024,8 +13028,8 @@ function svgToPdfDrawing(svg, options, version, signal) {
         const walk = (element, at, css, first, adjusted = false, decorated = false) => {
             charge();
             adjusted ||= attribute(element, "textLength") !== undefined;
-            const decoration = css.get("text-decoration-line") ?? css.get("text-decoration") ?? attribute(element, "text-decoration");
-            decorated ||= decoration !== undefined && /\b(?:underline|overline|line-through|blink)\b/.test(decoration);
+            const decoration = css.get("text-decoration-line") ?? attribute(element, "text-decoration");
+            decorated ||= decoration !== undefined && /\b(?:underline|overline|line-through|blink)\b/i.test(decoration);
             const preserve = at.xmlSpace === "preserve" || /^pre/.test(at.style.get("white-space") ?? "");
             const list = (name, reference) => (attribute(element, name) ?? "").trim().split(/[\s,]+/).filter(Boolean)
                 .map(item => length(item, at.fontSize, reference)).filter((item) => item !== undefined);
