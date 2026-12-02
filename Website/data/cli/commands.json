@@ -16,8 +16,109 @@
       "usage": [
         "officeimo archive <list|verify|extract> <path> [options]"
       ],
-      "subcommands": [],
-      "keyOptions": [],
+      "subcommands": [
+        {
+          "name": "list",
+          "names": [
+            "list"
+          ],
+          "summary": "Read the archive inventory.",
+          "usage": [
+            "officeimo archive list <path> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>]"
+          ],
+          "options": [
+            {
+              "name": "--volume",
+              "value": "<path>"
+            },
+            {
+              "name": "--volume-format",
+              "value": "<format>"
+            },
+            {
+              "name": "--max-zip-prefix-bytes",
+              "value": "<bytes>"
+            }
+          ]
+        },
+        {
+          "name": "verify",
+          "names": [
+            "verify"
+          ],
+          "summary": "Verify selected members or the full inventory.",
+          "usage": [
+            "officeimo archive verify <path> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>] [--ordinal <number>]..."
+          ],
+          "options": [
+            {
+              "name": "--volume",
+              "value": "<path>"
+            },
+            {
+              "name": "--volume-format",
+              "value": "<format>"
+            },
+            {
+              "name": "--max-zip-prefix-bytes",
+              "value": "<bytes>"
+            },
+            {
+              "name": "--ordinal",
+              "value": "<number>"
+            }
+          ]
+        },
+        {
+          "name": "extract",
+          "names": [
+            "extract"
+          ],
+          "summary": "Extract verified files into an absent or empty directory.",
+          "usage": [
+            "officeimo archive extract <path> --output <directory> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>] [--entry <path>]..."
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<directory>"
+            },
+            {
+              "name": "--volume",
+              "value": "<path>"
+            },
+            {
+              "name": "--volume-format",
+              "value": "<format>"
+            },
+            {
+              "name": "--max-zip-prefix-bytes",
+              "value": "<bytes>"
+            },
+            {
+              "name": "--entry",
+              "value": "<path>"
+            }
+          ]
+        }
+      ],
+      "keyOptions": [
+        {
+          "name": "--volume",
+          "value": "<path>",
+          "description": "Add a later volume in archive order. Multi-path input defaults to RAR5."
+        },
+        {
+          "name": "--volume-format",
+          "value": "<format>",
+          "description": "Select zip, 7z, cab, rar-legacy or rar5 for the supplied paths."
+        },
+        {
+          "name": "--max-zip-prefix-bytes",
+          "value": "<bytes>",
+          "description": "Allow up to this many prepended bytes on a single classic ZIP. Default is zero."
+        }
+      ],
       "inputFormats": [
         "7z",
         "ar",
@@ -27,10 +128,12 @@
         "gz",
         "lz",
         "lz4",
+        "lzma",
         "msi",
         "rar",
         "tar",
         "xz",
+        "z",
         "zip",
         "zst"
       ],
@@ -294,6 +397,7 @@
         "swift",
         "tab",
         "tar",
+        "taz",
         "tbz",
         "tbz2",
         "tex",
@@ -370,6 +474,7 @@
         "xz",
         "yaml",
         "yml",
+        "z",
         "zip",
         "zpln",
         "zsh",
@@ -1865,6 +1970,7 @@
         "svg",
         "swift",
         "tar",
+        "taz",
         "tbz",
         "tbz2",
         "tex",
@@ -1941,6 +2047,7 @@
         "xz",
         "yaml",
         "yml",
+        "z",
         "zip",
         "zsh",
         "zst"
@@ -2154,6 +2261,7 @@
         "svg",
         "swift",
         "tar",
+        "taz",
         "tbz",
         "tbz2",
         "tex",
@@ -2230,6 +2338,7 @@
         "xz",
         "yaml",
         "yml",
+        "z",
         "zip",
         "zsh",
         "zst"
@@ -2859,6 +2968,7 @@
         "svg",
         "swift",
         "tar",
+        "taz",
         "tbz",
         "tbz2",
         "tex",
@@ -2935,6 +3045,7 @@
         "xz",
         "yaml",
         "yml",
+        "z",
         "zip",
         "zsh",
         "zst"
@@ -6032,6 +6143,7 @@
         "svg",
         "swift",
         "tar",
+        "taz",
         "tbz",
         "tbz2",
         "tex",
@@ -6108,6 +6220,7 @@
         "xz",
         "yaml",
         "yml",
+        "z",
         "zip",
         "zsh",
         "zst"
