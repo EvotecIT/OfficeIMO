@@ -25,7 +25,6 @@ public partial class Word {
         replacement.AddParagraph("Replacement header");
         Assert.True(document.IsSdkDeferred);
 
-        _ = document._wordprocessingDocument;
 
         Assert.Empty(oldHeader.Paragraphs);
         Assert.Throws<InvalidOperationException>(() => { _ = oldField.Text; });
@@ -119,7 +118,6 @@ public partial class Word {
         Assert.Equal("First", header.Text);
         Assert.Equal(WordSectionBreakType.Continuous, second.BreakType);
 
-        _ = document._wordprocessingDocument;
 
         Assert.Same(first, document.Sections[0]);
         Assert.Same(second, document.Sections[1]);

@@ -357,7 +357,6 @@ namespace OfficeIMO.Tests {
             using WordDocument loaded = WordDocument.Load(path);
             // The paragraph is edited through the SDK below, so the package is read from the SDK throughout, through one
             // view, as one comparison reads it.
-            _ = loaded._wordprocessingDocument;
             object main = OfficeIMO.Word.OpenXml.WordPackageView.For(loaded).Main!;
             object comparisonWorkBudget = CreateComparisonWorkBudget(styleCount + 8L);
             Type cacheType = typeof(WordDocumentComparer).GetNestedType(

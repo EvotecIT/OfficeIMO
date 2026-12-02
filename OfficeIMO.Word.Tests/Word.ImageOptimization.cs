@@ -156,7 +156,6 @@ public class WordImageOptimizationTests {
         Assert.Single(word._wordprocessingDocument.MainDocumentPart.HeaderParts);
         using var saved = new MemoryStream(word.ToBytes());
         using WordDocument reopened = WordDocument.Load(saved);
-        _ = reopened._wordprocessingDocument;
         Assert.Equal("image/png", reopened.Images[0].ContentType);
         Assert.Single(reopened.AnalyzeImageOptimization().Images);
     }

@@ -71,7 +71,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using WordDocument document = WordDocument.Load(fixture);
         WordStyle style = document.Styles.AddParagraphStyle("Retained");
         style.FontFamily = "Georgia";
-        _ = document._wordprocessingDocument;
         style.Bold = true;
         document.AddParagraph("retained style text").SetStyleId(style.StyleId);
 

@@ -70,7 +70,6 @@ public partial class Word {
         numbering.RemoveAllLevels();
         WordListLevel replacement = numbering.AddLevel(new WordListLevel(WordListLevelKind.Decimal));
         Assert.Equal(removed.LevelIndex, replacement.LevelIndex);
-        _ = edited._wordprocessingDocument;
         replacement.StartNumberingValue = 6;
 
         Exception? staleEdit = Record.Exception(() => { removed.StartNumberingValue = 19; });
