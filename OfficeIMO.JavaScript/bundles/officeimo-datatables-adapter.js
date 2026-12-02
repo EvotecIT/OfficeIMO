@@ -128,7 +128,7 @@ _modules.set("0e5ede7759618ed3ec827d34fbd62b205f3a5241650504807c24e5323a2496a5",
 return _exports;
 })();
 
-const _m11 = _modules.get("f82d490973f002fe3fbc3daa7b5dfd3502ef25fb5c1ba8029ba4f922dc7aa1e0") ?? (() => {
+const _m11 = _modules.get("42a8917271d31c5761c0fab998dc944c83de2dcf5288c3284ccb8fb0e5d7a227") ?? (() => {
 const { checkAbort, pause, rowsFromBatches, taskYieldDue } = _c8;
 
 const { ExportBudget } = _c9;
@@ -191,8 +191,7 @@ function duplicateRows(body, groups, distinct, signal) {
     const originalCount = body.length;
     const duplicates = groups.flat(), tokens = new Map();
     const retained = new WeakMap(), originals = [];
-    const stableFields = new Map(), rowContents = new Map();
-    const orderedContents = new Map();
+    const rowContents = new Map();
     const token = (value) => {
         const existing = tokens.get(value);
         if (existing !== undefined)
@@ -209,54 +208,78 @@ function duplicateRows(body, groups, distinct, signal) {
             ordered.push(members.join(","));
             unordered.push(members.sort((a, b) => a - b).join(","));
         }
-        return { anchor, values, ordered: anchor + "|" + ordered.join("|"), unordered: anchor + "|" + unordered.join("|") };
-    };
-    const remember = (index, key, entry) => {
-        index.set(key, index.has(key) ? null : entry);
+        return { values, order: ordered.join("|"), content: anchor + "|" + unordered.join("|") };
     };
     for (const [index, row] of body.entries()) {
         checkAbort(signal);
         if (!Array.isArray(row))
             continue;
-        const source = signatures(row), entry = { index, values: source.values };
+        const source = signatures(row), entry = { index, values: source.values, order: source.order };
         retained.set(row, entry);
         originals[index] = entry;
-        if (distinct.length)
-            remember(stableFields, source.anchor, entry);
-        remember(rowContents, source.unordered, entry);
-        remember(orderedContents, source.ordered, entry);
+        const group = rowContents.get(source.content);
+        if (group)
+            group.push(entry);
+        else
+            rowContents.set(source.content, [entry]);
     }
     return (after, order, headingsChanged, isPermutation, ambiguous) => {
         const positions = order && new Array(order.length);
         if (positions)
             order.forEach((source, output) => { positions[source] = output; });
+        const reserved = new Set(), counts = new Map();
         const copied = after.map(row => {
             checkAbort(signal);
-            if (!Array.isArray(row) || retained.has(row))
+            if (!Array.isArray(row))
                 return undefined;
+            const original = retained.get(row);
+            if (original) {
+                reserved.add(original.index);
+                return undefined;
+            }
             const current = signatures(row, positions);
-            const source = stableFields.get(current.anchor) ?? rowContents.get(current.unordered);
-            if (source)
-                return { source, identical: false };
-            if (headingsChanged)
-                return ambiguous();
-            // With the column structure unchanged, identical content requires no positional inference.
-            return { source: orderedContents.get(current.ordered), identical: orderedContents.has(current.ordered) };
+            counts.set(current.content, (counts.get(current.content) ?? 0) + 1);
+            return current;
         });
-        const samePositions = !headingsChanged && after.length === originalCount && after.every((row, index) => {
+        // Distinct fields are editable, so only a full content group can provide copied row evidence.
+        // Retained references reserve their sources before copies are considered. If several eligible
+        // rows share the content but disagree on duplicate order, an exact positional match proves nothing.
+        const matches = new Map();
+        for (const [content, count] of counts) {
+            checkAbort(signal);
+            const eligible = rowContents.get(content)?.filter(source => !reserved.has(source.index)) ?? [];
+            const source = eligible[0];
+            if (!source)
+                continue;
+            if (eligible.some(candidate => candidate.order !== source.order))
+                ambiguous();
+            if (count <= eligible.length)
+                matches.set(content, { source, indexes: new Set(eligible.map(candidate => candidate.index)) });
+        }
+        const sameSize = after.length === originalCount;
+        const samePositions = !headingsChanged && sameSize && after.every((row, index) => {
             if (!Array.isArray(row))
                 return true;
-            const original = retained.get(row) ?? copied[index]?.source;
-            return !original || original.index === index;
+            const original = retained.get(row), copy = copied[index];
+            return original ? original.index === index : !copy || (matches.get(copy.content)?.indexes.has(index) ?? true);
         });
         for (const [index, row] of after.entries()) {
             checkAbort(signal);
             if (!Array.isArray(row))
                 continue;
-            const match = copied[index], original = retained.get(row) ?? match?.source ?? (samePositions ? originals[index] : undefined);
-            if (original && !match?.identical && duplicates.some((column, position) => !Object.is(row[column], original.values[position])) &&
-                isPermutation(original.values, duplicates.map(column => row[column])))
+            const copy = copied[index], original = retained.get(row) ?? (copy && matches.get(copy.content)?.source) ??
+                (samePositions && !reserved.has(index) ? originals[index] : undefined);
+            if (original) {
+                const values = copy?.values ?? duplicates.map(column => row[column]);
+                if (values.some((value, position) => !Object.is(value, original.values[position])) &&
+                    isPermutation(original.values, values))
+                    ambiguous();
+            }
+            else if (copy && (headingsChanged || sameSize && !samePositions ||
+                rowContents.get(copy.content)?.some(candidate => candidate.order !== copy.order))) {
+                // Without stable order, a known source-shaped copy cannot silently select a different duplicate order.
                 ambiguous();
+            }
         }
     };
 }
@@ -554,7 +577,7 @@ function captureDataTablesExport(host, table, options = {}, omitted) {
         ...(footerHeading?.structure ? { footerStructure: footerHeading.structure } : {}), rowCount: count, rows });
 }
 const _exports = Object.freeze({ createDataTablesExport: createDataTablesExport, captureDataTablesExport: captureDataTablesExport });
-_modules.set("f82d490973f002fe3fbc3daa7b5dfd3502ef25fb5c1ba8029ba4f922dc7aa1e0", _exports);
+_modules.set("42a8917271d31c5761c0fab998dc944c83de2dcf5288c3284ccb8fb0e5d7a227", _exports);
 return _exports;
 })();
 
@@ -603,7 +626,7 @@ _modules.set("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9",
 return _exports;
 })();
 
-const _m0 = _modules.get("0f0d97b5c1e029758476fbc424e57e059af7e7e32e424084eecc2186ec7a3250") ?? (() => {
+const _m0 = _modules.get("8a7722f7aacc40e7c75131af7b7883c548520cdeafb66bc0ff145e4ee4a36a40") ?? (() => {
 const { BlobByteSink, checkAbort, saveBlob } = _c0;
 
 const { notifyProgress } = _c1;
@@ -786,7 +809,7 @@ function registerDataTablesButtons(host, options = {}) {
     }
 }
 const _exports = Object.freeze({ createDataTablesExport: _m11.createDataTablesExport, ExportCell: _c6.ExportCell, PdfFont: _c15.PdfFont, writeDataTableTo: writeDataTableTo, exportDataTable: exportDataTable, registerDataTablesButtons: registerDataTablesButtons });
-_modules.set("0f0d97b5c1e029758476fbc424e57e059af7e7e32e424084eecc2186ec7a3250", _exports);
+_modules.set("8a7722f7aacc40e7c75131af7b7883c548520cdeafb66bc0ff145e4ee4a36a40", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

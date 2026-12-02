@@ -50,6 +50,7 @@ function reorderedSources(before: readonly unknown[] | undefined, after: readonl
 interface DuplicateRow {
   readonly index: number;
   readonly values: readonly unknown[];
+  readonly order: string;
 }
 
 /** Match copied rows independently of output order before interpreting values under duplicate headings. */
@@ -57,8 +58,7 @@ function duplicateRows(body: readonly unknown[], groups: readonly (readonly numb
   const originalCount = body.length;
   const duplicates = groups.flat(), tokens = new Map<unknown, number>();
   const retained = new WeakMap<readonly unknown[], DuplicateRow>(), originals: (DuplicateRow | undefined)[] = [];
-  const stableFields = new Map<string, DuplicateRow | null>(), rowContents = new Map<string, DuplicateRow | null>();
-  const orderedContents = new Map<string, DuplicateRow | null>();
+  const rowContents = new Map<string, DuplicateRow[]>();
   const token = (value: unknown): number => {
     const existing = tokens.get(value);
     if (existing !== undefined) return existing;
@@ -74,45 +74,63 @@ function duplicateRows(body: readonly unknown[], groups: readonly (readonly numb
       ordered.push(members.join(","));
       unordered.push(members.sort((a, b) => a - b).join(","));
     }
-    return { anchor, values, ordered: anchor + "|" + ordered.join("|"), unordered: anchor + "|" + unordered.join("|") };
-  };
-  const remember = (index: Map<string, DuplicateRow | null>, key: string, entry: DuplicateRow): void => {
-    index.set(key, index.has(key) ? null : entry);
+    return { values, order: ordered.join("|"), content: anchor + "|" + unordered.join("|") };
   };
   for (const [index, row] of body.entries()) {
     checkAbort(signal);
     if (!Array.isArray(row)) continue;
-    const source = signatures(row), entry = { index, values: source.values };
+    const source = signatures(row), entry = { index, values: source.values, order: source.order };
     retained.set(row, entry); originals[index] = entry;
-    if (distinct.length) remember(stableFields, source.anchor, entry);
-    remember(rowContents, source.unordered, entry);
-    remember(orderedContents, source.ordered, entry);
+    const group = rowContents.get(source.content);
+    if (group) group.push(entry);
+    else rowContents.set(source.content, [entry]);
   }
   return (after: readonly unknown[], order: readonly number[] | undefined, headingsChanged: boolean,
     isPermutation: (before: readonly unknown[], after: readonly unknown[]) => boolean, ambiguous: () => never): void => {
     const positions = order && new Array<number>(order.length);
     if (positions) order!.forEach((source, output) => { positions[source] = output; });
+    const reserved = new Set<number>(), counts = new Map<string, number>();
     const copied = after.map(row => {
       checkAbort(signal);
-      if (!Array.isArray(row) || retained.has(row)) return undefined;
+      if (!Array.isArray(row)) return undefined;
+      const original = retained.get(row);
+      if (original) { reserved.add(original.index); return undefined; }
       const current = signatures(row, positions);
-      const source = stableFields.get(current.anchor) ?? rowContents.get(current.unordered);
-      if (source) return { source, identical: false };
-      if (headingsChanged) return ambiguous();
-      // With the column structure unchanged, identical content requires no positional inference.
-      return { source: orderedContents.get(current.ordered), identical: orderedContents.has(current.ordered) };
+      counts.set(current.content, (counts.get(current.content) ?? 0) + 1);
+      return current;
     });
-    const samePositions = !headingsChanged && after.length === originalCount && after.every((row, index) => {
+    // Distinct fields are editable, so only a full content group can provide copied row evidence.
+    // Retained references reserve their sources before copies are considered. If several eligible
+    // rows share the content but disagree on duplicate order, an exact positional match proves nothing.
+    const matches = new Map<string, { readonly source: DuplicateRow; readonly indexes: ReadonlySet<number> }>();
+    for (const [content, count] of counts) {
+      checkAbort(signal);
+      const eligible = rowContents.get(content)?.filter(source => !reserved.has(source.index)) ?? [];
+      const source = eligible[0];
+      if (!source) continue;
+      if (eligible.some(candidate => candidate.order !== source.order)) ambiguous();
+      if (count <= eligible.length) matches.set(content, { source, indexes: new Set(eligible.map(candidate => candidate.index)) });
+    }
+    const sameSize = after.length === originalCount;
+    const samePositions = !headingsChanged && sameSize && after.every((row, index) => {
       if (!Array.isArray(row)) return true;
-      const original = retained.get(row) ?? copied[index]?.source;
-      return !original || original.index === index;
+      const original = retained.get(row), copy = copied[index];
+      return original ? original.index === index : !copy || (matches.get(copy.content)?.indexes.has(index) ?? true);
     });
     for (const [index, row] of after.entries()) {
       checkAbort(signal);
       if (!Array.isArray(row)) continue;
-      const match = copied[index], original = retained.get(row) ?? match?.source ?? (samePositions ? originals[index] : undefined);
-      if (original && !match?.identical && duplicates.some((column, position) => !Object.is(row[column], original.values[position])) &&
-        isPermutation(original.values, duplicates.map(column => row[column]))) ambiguous();
+      const copy = copied[index], original = retained.get(row) ?? (copy && matches.get(copy.content)?.source) ??
+        (samePositions && !reserved.has(index) ? originals[index] : undefined);
+      if (original) {
+        const values = copy?.values ?? duplicates.map(column => row[column]);
+        if (values.some((value, position) => !Object.is(value, original.values[position])) &&
+          isPermutation(original.values, values)) ambiguous();
+      } else if (copy && (headingsChanged || sameSize && !samePositions ||
+        rowContents.get(copy.content)?.some(candidate => candidate.order !== copy.order))) {
+        // Without stable order, a known source-shaped copy cannot silently select a different duplicate order.
+        ambiguous();
+      }
     }
   };
 }

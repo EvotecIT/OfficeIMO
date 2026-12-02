@@ -185,8 +185,7 @@ function duplicateRows(body, groups, distinct, signal) {
     const originalCount = body.length;
     const duplicates = groups.flat(), tokens = new Map();
     const retained = new WeakMap(), originals = [];
-    const stableFields = new Map(), rowContents = new Map();
-    const orderedContents = new Map();
+    const rowContents = new Map();
     const token = (value) => {
         const existing = tokens.get(value);
         if (existing !== undefined)
@@ -203,54 +202,78 @@ function duplicateRows(body, groups, distinct, signal) {
             ordered.push(members.join(","));
             unordered.push(members.sort((a, b) => a - b).join(","));
         }
-        return { anchor, values, ordered: anchor + "|" + ordered.join("|"), unordered: anchor + "|" + unordered.join("|") };
-    };
-    const remember = (index, key, entry) => {
-        index.set(key, index.has(key) ? null : entry);
+        return { values, order: ordered.join("|"), content: anchor + "|" + unordered.join("|") };
     };
     for (const [index, row] of body.entries()) {
         checkAbort(signal);
         if (!Array.isArray(row))
             continue;
-        const source = signatures(row), entry = { index, values: source.values };
+        const source = signatures(row), entry = { index, values: source.values, order: source.order };
         retained.set(row, entry);
         originals[index] = entry;
-        if (distinct.length)
-            remember(stableFields, source.anchor, entry);
-        remember(rowContents, source.unordered, entry);
-        remember(orderedContents, source.ordered, entry);
+        const group = rowContents.get(source.content);
+        if (group)
+            group.push(entry);
+        else
+            rowContents.set(source.content, [entry]);
     }
     return (after, order, headingsChanged, isPermutation, ambiguous) => {
         const positions = order && new Array(order.length);
         if (positions)
             order.forEach((source, output) => { positions[source] = output; });
+        const reserved = new Set(), counts = new Map();
         const copied = after.map(row => {
             checkAbort(signal);
-            if (!Array.isArray(row) || retained.has(row))
+            if (!Array.isArray(row))
                 return undefined;
+            const original = retained.get(row);
+            if (original) {
+                reserved.add(original.index);
+                return undefined;
+            }
             const current = signatures(row, positions);
-            const source = stableFields.get(current.anchor) ?? rowContents.get(current.unordered);
-            if (source)
-                return { source, identical: false };
-            if (headingsChanged)
-                return ambiguous();
-            // With the column structure unchanged, identical content requires no positional inference.
-            return { source: orderedContents.get(current.ordered), identical: orderedContents.has(current.ordered) };
+            counts.set(current.content, (counts.get(current.content) ?? 0) + 1);
+            return current;
         });
-        const samePositions = !headingsChanged && after.length === originalCount && after.every((row, index) => {
+        // Distinct fields are editable, so only a full content group can provide copied row evidence.
+        // Retained references reserve their sources before copies are considered. If several eligible
+        // rows share the content but disagree on duplicate order, an exact positional match proves nothing.
+        const matches = new Map();
+        for (const [content, count] of counts) {
+            checkAbort(signal);
+            const eligible = rowContents.get(content)?.filter(source => !reserved.has(source.index)) ?? [];
+            const source = eligible[0];
+            if (!source)
+                continue;
+            if (eligible.some(candidate => candidate.order !== source.order))
+                ambiguous();
+            if (count <= eligible.length)
+                matches.set(content, { source, indexes: new Set(eligible.map(candidate => candidate.index)) });
+        }
+        const sameSize = after.length === originalCount;
+        const samePositions = !headingsChanged && sameSize && after.every((row, index) => {
             if (!Array.isArray(row))
                 return true;
-            const original = retained.get(row) ?? copied[index]?.source;
-            return !original || original.index === index;
+            const original = retained.get(row), copy = copied[index];
+            return original ? original.index === index : !copy || (matches.get(copy.content)?.indexes.has(index) ?? true);
         });
         for (const [index, row] of after.entries()) {
             checkAbort(signal);
             if (!Array.isArray(row))
                 continue;
-            const match = copied[index], original = retained.get(row) ?? match?.source ?? (samePositions ? originals[index] : undefined);
-            if (original && !match?.identical && duplicates.some((column, position) => !Object.is(row[column], original.values[position])) &&
-                isPermutation(original.values, duplicates.map(column => row[column])))
+            const copy = copied[index], original = retained.get(row) ?? (copy && matches.get(copy.content)?.source) ??
+                (samePositions && !reserved.has(index) ? originals[index] : undefined);
+            if (original) {
+                const values = copy?.values ?? duplicates.map(column => row[column]);
+                if (values.some((value, position) => !Object.is(value, original.values[position])) &&
+                    isPermutation(original.values, values))
+                    ambiguous();
+            }
+            else if (copy && (headingsChanged || sameSize && !samePositions ||
+                rowContents.get(copy.content)?.some(candidate => candidate.order !== copy.order))) {
+                // Without stable order, a known source-shaped copy cannot silently select a different duplicate order.
                 ambiguous();
+            }
         }
     };
 }

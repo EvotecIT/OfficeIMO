@@ -535,7 +535,7 @@ test("DataTables column options follow columns that customizeData reorders", asy
   assert.deepEqual(newFooter.footer, ["Totals", 100]);
 });
 
-test("copied DataTables rows retain source column correspondence through independent row and heading permutations", async () => {
+test("copied DataTables rows retain source column correspondence through independent row and heading permutations", async t => {
   const { host, table } = fixture({ grouped: false, header: ["D", "D", "A", "B"],
     data: [[1, 2, "a1", "b1"], [3, 4, "a2", "b2"]], selected: [0, 1] });
   const options = { mode: "compatibility", headings: "leaf", includeFooter: false,
@@ -560,6 +560,38 @@ test("copied DataTables rows retain source column correspondence through indepen
     data: [[1, 2, "a", "b"], [2, 1, "a", "b"]], selected: [0, 1] });
   assert.throws(() => createDataTablesExport(ambiguous.host, ambiguous.table,
     { ...options, exportOptions: { customizeData: customizeData([0, 1, 3, 2]) } }), /cannot verify the order of duplicate headings/);
+
+  await t.test("symmetric values cannot identify the original duplicate-column order of a copy", async () => {
+    const symmetric = fixture({ grouped: false, header: ["D", "D"], data: [[1, 2], [2, 1]], selected: [0, 1] });
+    for (const edit of [data => { data.body = data.body.map(row => [...row]); },
+      customizeData([0, 1]), customizeData([1, 0])])
+      assert.throws(() => createDataTablesExport(symmetric.host, symmetric.table,
+        { ...options, exportOptions: { customizeData: edit } }), /cannot verify the order of duplicate headings/);
+    const retained = createDataTablesExport(symmetric.host, symmetric.table,
+      { ...options, exportOptions: { customizeData: data => { data.body.reverse(); } } });
+    assert.deepEqual(await collect(retained.rows), [[2, 1], [1, 2]]);
+    const identical = fixture({ grouped: false, header: ["D", "D"], data: [[1, 2], [1, 2]], selected: [0, 1] });
+    const copies = createDataTablesExport(identical.host, identical.table,
+      { ...options, exportOptions: { customizeData: customizeData([0, 1]) } });
+    assert.deepEqual(await collect(copies.rows), [[1, 2], [1, 2]]);
+  });
+
+  await t.test("editing a copied note does not steal correspondence from another source row", async () => {
+    const edited = fixture({ grouped: false, header: ["D", "D", "Note"], data: [[1, 2, "a"], [2, 1, "b"]], selected: [0, 1] });
+    for (const copySecond of [false, true]) {
+      const source = createDataTablesExport(edited.host, edited.table, { ...options, exportOptions: { customizeData: data => {
+        data.body[0] = [...data.body[0]];
+        data.body[0][2] = "b";
+        if (copySecond) data.body[1] = [...data.body[1]];
+      } } });
+      assert.deepEqual(source.columns.map(column => [column.key, column.format]),
+        [["dt:0", "0.00"], ["dt:1", undefined], ["dt:2", undefined]]);
+      assert.deepEqual(await collect(source.rows), [[1, 2, "b"], [2, 1, "b"]]);
+    }
+    assert.throws(() => createDataTablesExport(edited.host, edited.table, { ...options, exportOptions: { customizeData: data => {
+      data.body[0] = [data.body[0][1], data.body[0][0], "b"];
+    } } }), /cannot verify the order of duplicate headings/);
+  });
 });
 
 test("leaf DataTables footers ignore unused structural reorderings while preserving validation and flat values", async () => {
