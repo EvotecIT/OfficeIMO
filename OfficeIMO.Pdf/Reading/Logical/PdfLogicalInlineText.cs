@@ -156,7 +156,7 @@ internal static class PdfLogicalInlineText {
             double[]? paintedCenters = exactLinkBoundaries ? span.SpacedPaintedGlyphCenters : null;
             if (exactLinkBoundaries && paintedCenters is null) {
                 bool singleCharacter = spanText.Length == 1 || spanText.Length == 2 && char.IsSurrogatePair(spanText, 0);
-                if (!span.CanScaleAggregateAdvance || !measured && (!singleCharacter || !(span.Advance > 0D))) continue;
+                if (!span.CanLocateGlyphsByAggregateAdvance || !measured && (!singleCharacter || !(span.Advance > 0D))) continue;
             }
 
             // Approximate the vertical center of horizontal glyphs from their baseline and font size.

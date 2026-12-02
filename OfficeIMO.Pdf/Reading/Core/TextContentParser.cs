@@ -1347,6 +1347,9 @@ internal static partial class TextContentParser {
             bool eachDecodedGlyphIsOneTextElement = true;
             bool usedWholeDecodedText = false;
             bool usedVisualEncoding = false;
+            // Word spacing moves only single-byte code 32, so a run without one paints its glyphs where they would be
+            // without it. Its spans are still drawn and restamped as spaced text.
+            bool wordSpacingApplied = false;
             for (int idx = 0; idx < bytes.Length;) {
                 cancellationCheck?.Invoke();
                 // Predefined CMaps mix one- to four-byte codes; other composite fonts use two bytes.
@@ -1405,7 +1408,9 @@ internal static partial class TextContentParser {
                 double w1000 = hasCompleteMemo ? memo.Width
                     : singleGlyphRun && decodedFromMemo is not null ? singleCidMemo.Width
                     : GetGlyphWidth1000(g);
-                double advGlyph = ((w1000 / 1000.0) * size + charSpacing + (step == 1 && bytes[idx] == 0x20 ? wordSpacing : 0)
+                bool wordSpaced = step == 1 && bytes[idx] == 0x20;
+                wordSpacingApplied |= wordSpaced;
+                double advGlyph = ((w1000 / 1000.0) * size + charSpacing + (wordSpaced ? wordSpacing : 0)
                     + (kerningAfterByte != null ? kerningAfterByte[idx + step - 1] : 0D)) * hScale;
                 if (ch != '\0') {
                     decodedGlyphCount++;
@@ -1693,6 +1698,9 @@ internal static partial class TextContentParser {
                     embeddedLineBreakCounts: GetEmbeddedLineBreakCounts(rawText, normalizedText.Length),
                     adoptEvidenceArrays: true,
                     drawingFontSource: drawingFontForResource?.Invoke(font));
+                if (!wordSpacingApplied && Math.Abs(wordSpacing) > 0.000001D && Math.Abs(charSpacing) <= 0.000001D) {
+                    span.MarkUnusedWordSpacing();
+                }
                 if (actualTextState is null && spanCharacterAdvances is null && transformedCharacterAdvances != null) {
                     span.LeadingTrimmedCharacterBoundaries = PdfTextAdvanceProjection.GetLeadingTrimmedBoundaries(
                         paintedText, spanText, transformedCharacterAdvances, characterAdvanceDirection);
