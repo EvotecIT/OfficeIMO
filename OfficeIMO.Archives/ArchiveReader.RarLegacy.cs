@@ -18,6 +18,11 @@ public static partial class ArchiveReader {
         var limits = (options ?? new ArchiveReadOptions()).Limits();
         using var snapshots = RarLegacyVolumeSources.Snapshot(volumes, limits, cancellationToken);
         var archive = RarLegacyArchive.Open(snapshots.Volumes, limits, cancellationToken);
+        return ReadRarLegacy(archive, limits, cancellationToken);
+    }
+
+    private static IReadOnlyList<ArchiveEntryData> ReadRarLegacy(RarLegacyArchive archive, ArchiveLimits limits,
+        CancellationToken cancellationToken) {
         var results = new List<ArchiveEntryData>();
         var selection = SelectRarLegacy(archive, limits, cancellationToken);
         foreach (int ordinal in selection)

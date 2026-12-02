@@ -5,6 +5,7 @@ public sealed class SevenZipBranchFilterTests {
     [InlineData("x86-copy.7z", "x86.bin", ArchiveCompression.Store)]
     [InlineData("x86-lzma.7z", "x86.bin", ArchiveCompression.Lzma)]
     [InlineData("x86-lzma2.7z", "x86.bin", ArchiveCompression.Lzma2)]
+    [InlineData("x86-bcj2-lzma2.7z", "x86.bin", ArchiveCompression.Bcj2)]
     [InlineData("x86-overlap-copy.7z", "x86-overlap.bin", ArchiveCompression.Store)]
     [InlineData("x86-property-explicit-empty.7z", "x86.bin", ArchiveCompression.Store)]
     [InlineData("x86-state-machine-chunk-3.7z", "x86-state-machine.bin", ArchiveCompression.Lzma2)]
@@ -67,7 +68,6 @@ public sealed class SevenZipBranchFilterTests {
     [InlineData("x86-property-explicit-zero.7z")]
     [InlineData("arm-xz-method-id-in-7z.7z")]
     [InlineData("arm64-property-misaligned-three.7z")]
-    [InlineData("x86-bcj2-lzma2.7z")]
     public void DeclinesUnqualifiedCoderLayouts(string archive) {
         using var stream = new MemoryStream(Fixture(archive), writable: false);
         Assert.Throws<NotSupportedException>(() => ArchiveReader.ListSevenZip(stream));

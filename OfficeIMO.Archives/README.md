@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4 and bzip2 as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4 and bzip2 as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, xz, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -155,6 +155,28 @@ The callback sees the source central-directory order. Use `Remove` or `Replace` 
 
 Set `ZipArchiveWriterOptions.WinZipAesPassword` to create AES-256 AE-2 Stored or Deflate files or to encrypt those files when added or replaced during an update. Directory records remain clear. A fresh salt per file makes encrypted output vary between runs. Set `ZipPassword` on the reader for decryption.
 
+## Read and extract cabinet sets
+
+Pass the complete set in cabinet order, starting with cabinet index zero.
+`OpenCabinetVolumes` inventories each logical member once. Use `PlanRead`,
+`Verify`, `ReadMembers`, `ReadMembersToTemporaryStorage`, or `CopyTo` on the returned inspection. A continued
+folder keeps its decoder history across cabinet boundaries and verifies the
+available checksums on every physical piece.
+
+```csharp
+using var first = File.OpenRead("part1.cab");
+using var second = File.OpenRead("part2.cab");
+using var inspection = ArchiveInspector.OpenCabinetVolumes(new Stream[] { first, second });
+var verification = inspection.Verify();
+```
+
+Use `ArchiveExtractor.ExtractCabinetVolumes` with fresh streams to publish
+selected files into an absent or empty directory. Both APIs consume inputs
+from their current positions and leave them open. Embedded link names are
+inert. Supply every cabinet explicitly. The qualified set profile covers
+Store, MSZIP, and LZX with a 32 KiB window. See the [CAB support matrix](SUPPORT.md)
+for the profile and limits.
+
 ## Write MSZIP cabinets
 
 ```csharp
@@ -174,7 +196,8 @@ The writer stages compressed data in memory and spills to a private temporary fi
 `ArchiveReader.ListSevenZip(stream)` returns file-table order, validated paths and
 folder ordinals. `ReadSevenZip(stream, options)` returns complete verified files.
 `ArchiveExtractor.Extract` publishes the verified files to a fresh directory.
-The managed reader supports Copy, LZMA and LZMA2, including solid folders.
+The managed reader supports Copy, LZMA, LZMA2, BZip2, Deflate, Deflate64, and
+branch filters including BCJ2 in solid folders.
 See [7z limits and codec coverage](SUPPORT.md#7z-reading).
 
 ## Write and read TAR and gzip
@@ -242,10 +265,14 @@ using (var target = File.Create("message.txt"))
 
 `ZstandardArchive` decodes RFC 8878 frames in managed code on every target framework. It reads concatenated frames as one stream, passes over skippable frames, and verifies declared content sizes and XXH64 content checksums. Dictionaries written by `zstd --train` and raw-content dictionaries are supported, and `ZstandardDictionary.LoadRaw` keeps content that starts with the dictionary magic number as raw content; a frame that names a different dictionary ID is rejected. Windows are limited by `MaxWindowBytes` (64 MiB by default, enough for zstd levels up to 19; `--ultra` levels 20 to 22 need up to 128 MiB) and each frame starts with a buffer for its dictionary and two blocks; history grows towards the window only as output is produced. Single-segment frames have no window descriptor, so their declared content size is their window and is held to the same limit, as zstd does; so is the content of a supplied dictionary. Output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. Malformed input raises `ArchiveCorruptionException` with the byte offset and the structure expected there. Output is written block by block, so a failure can leave partial output in the destination.
 
-## Decompress xz and lzip
+## Work with xz and lzip
 
 ```csharp
 using OfficeIMO.Archives;
+
+using (var source = File.OpenRead("report.txt"))
+using (var target = File.Create("report.txt.xz"))
+    XzArchive.Compress(source, target);
 
 using (var source = File.OpenRead("logs.xz"))
 using (var target = File.Create("logs"))
@@ -259,6 +286,8 @@ using (var target = File.Create("notes"))
 `XzArchive` reads concatenated xz streams with stream padding. A block can use up to three Delta, x86, ARM or ARM64 filters before LZMA2. It verifies CRC-32, CRC-64 or SHA-256 block checks on the restored bytes and checks declared block sizes, the index and the footer. PowerPC, IA-64, ARM Thumb, SPARC and RISC-V filters raise `NotSupportedException`. `LzipArchive` reads concatenated lzip members and verifies each member's CRC-32, data size and member size. It rejects data after the last member.
 
 Both readers stream the decoded payload through a sliding dictionary and fixed working buffers. The XZ reader also keeps per-block records and buffers the index for verification. `MaxWindowBytes` defaults to 64 MiB, which fits `xz -9` and `lzip -9`. The output is limited by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. `MaxDecompressionWorkBytes` covers decoded bytes, each block or member, and each xz inverse filter pass. Malformed input raises `ArchiveCorruptionException` with the byte offset. Output is written as it is decoded, so a failure can leave partial output in the destination.
+
+`XzArchive.Compress` and `CreateWriter` write a deterministic xz stream with a CRC-32 Block Check and a 64 KiB LZMA2 dictionary. Nonempty input uses one Block. The writer compresses independent 64 KiB chunks and stores a chunk if compression would make it larger. Empty input produces a valid zero-Block stream. Both APIs support nonseekable destinations. Dispose the stream from `CreateWriter` to append its Index and Footer.
 
 ## Read ZIP content in memory
 
@@ -317,7 +346,7 @@ foreach (var member in verification.Members)
 
 `Verify` reports `Verified`, `Unsupported`, `Invalid`, `PasswordRequired` or `PasswordRejected` for each selected ordinal, with a diagnostic code and an offset when the decoder reports one. Verification decodes each selected CAB, MSI or 7z folder and each required RAR5 solid prefix once, using a discard sink. A RAR5 failure marks the failed member and dependent selections invalid. Earlier verified members retain their outcome. Cancellation and quota exhaustion throw instead of returning an incomplete report.
 
-`ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes)` verifies the entire selection before returning any result. It decodes the same shared groups once and keeps selected bytes in one private file capped by both `maxSelectedBytes` and `MaxTemporaryBytes` (256 MiB by default). The returned batch owns the file and its bounded, read-only member streams. Dispose the batch after use. The streams remain usable after the inspection is disposed. `GetPortablePaths()` validates and maps authored names to portable relative paths by ordinal before filesystem publication.
+`ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes)` verifies the entire selection before returning any result. It decodes each shared group once and keeps selected bytes in one private file capped by `maxSelectedBytes`. `MaxTemporaryBytes` (256 MiB by default) caps the peak combined size of that output file and the active 7z folder's BCJ2 intermediate files. The returned batch owns the file and its bounded, read-only member streams. Dispose the batch after use. The streams remain usable after the inspection is disposed. `GetPortablePaths()` validates and maps authored names to portable relative paths by ordinal before filesystem publication.
 
 For ZIP intake that applies expansion limits to selected members, set
 `ArchiveInspectionOptions.DeferZipExpansionLimitsUntilRead`. Inventory still
@@ -326,7 +355,7 @@ and cumulative expansion. RAR5 inventory exposes `Rar5SolidGroupOrdinal`
 for members that share decoder state. Use `PlanRead` to include required
 predecessors and the actual source cost of a file-copy reference.
 
-`inventory.CopyTo(ordinal, destinationStream, cancellationToken)` writes a verified member at the destination's current position and leaves that stream open. The member is verified before the destination receives bytes. The copy streams bounded chunks into private staging. For CAB, MSI and 7z, it verifies the complete containing folder, including unselected siblings. RAR5 also verifies required solid predecessors and declared split-part checksums. Corrupt content leaves the destination untouched. Cancellation or a destination I/O failure during the final copy can leave a verified prefix; the caller owns output rollback. `MaxTemporaryBytes` limits the decoded staging file for one copy (default 256 MiB; zero permits only empty members). The declared member size is checked before staging or read charges. This limit excludes input snapshots, in-memory reads and filesystem extraction. Temporary files are removed when the operation exits, including cancellation and I/O failure. ZIP input spills above 64 MiB and remains bounded by `MaxInputBytes`; CAB/MSI input and complete in-memory member reads retain managed array limits.
+`inventory.CopyTo(ordinal, destinationStream, cancellationToken)` writes a verified member at the destination's current position and leaves that stream open. The member is verified before the destination receives bytes. The copy streams bounded chunks into private staging. For CAB, MSI and 7z, it verifies the complete containing folder, including unselected siblings. RAR5 also verifies required solid predecessors and declared split-part checksums. Corrupt content leaves the destination untouched. Cancellation or a destination I/O failure during the final copy can leave a verified prefix; the caller owns output rollback. `MaxTemporaryBytes` limits the decoded staging file for one copy and any BCJ2 intermediate files (default 256 MiB). The combined declared size is checked before staging or read charges. Input snapshots, returned in-memory content and filesystem extraction destinations have separate limits. Temporary files are removed when the operation exits, including cancellation and I/O failure. ZIP input spills above 64 MiB and remains bounded by `MaxInputBytes`; CAB/MSI input and complete in-memory member reads retain managed array limits.
 
 Pass the same `ArchiveOperationBudget` to related operations and `CreateNested()` to child containers. It tracks cumulative compressed input, admitted entries, attempted expanded bytes, selected payload admission, processing work and maximum depth across inspection, reading, verification, copying and extraction. MSI File rows and embedded CAB records both count toward the entry limit. A split RAR5 or legacy RAR member counts once across all its volume parts. Repeated and failed attempts keep charges already reserved; disposing results does not refund them. These are logical admission limits, not measurements of live retained memory or process RSS. Existing per-container limits still apply. Without an explicit shared budget, standalone Archives calls retain their existing per-container allowances.
 
@@ -349,7 +378,9 @@ SevenZipArchiveWriter.Create("docs.7z", entries,
 The 7z writer records directories, empty files, UTF-16 names, UTC times
 and CRC-32 for nonempty members. Copy is the default. The opt-in LZMA2 mode
 uses one independent stream per nonempty file and stores chunks when
-compression would make them larger. Use `TarCompression.Lz4` for .tar.lz4.
+compression would make them larger. Use `TarCompression.Lz4` for .tar.lz4
+and `TarCompression.Xz` for .tar.xz. An empty .tar.xz still contains the
+TAR end records and record padding inside one xz Block.
 The Zstandard and LZ4 writers emit bounded, checksummed frames.
 
 ## Read and extract RAR5 archives

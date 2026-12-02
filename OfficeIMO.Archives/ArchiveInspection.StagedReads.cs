@@ -6,6 +6,7 @@ namespace OfficeIMO.Archives;
 public sealed partial class ArchiveInspection {
     /// <summary>Stages complete selected members to a private temporary file and returns them in request order
     /// only after the entire selection verifies. Shared folders and RAR5 predecessors are processed once.
+    /// MaxTemporaryBytes covers the peak combined size of the output file and the active folder's BCJ2 intermediate files.
     /// The batch owns its read-only streams and temporary file independently of this inspection.</summary>
     /// <param name="ordinals">Distinct source ordinals from the inventory.</param>
     /// <param name="maxSelectedBytes">Maximum aggregate selected output. The inspection's MaxTemporaryBytes also applies.</param>
@@ -17,6 +18,9 @@ public sealed partial class ArchiveInspection {
             ArchiveReadPlan plan = PlanRead(ordinals, cancellationToken, out Rar5Archive.ReadSelection? rar5Plan);
             ArchiveLimits.Check(plan.SelectedBytes, maxSelectedBytes, nameof(maxSelectedBytes));
             ArchiveLimits.Check(plan.SelectedBytes, _limits.TemporaryBytes, nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
+            var sevenZipFolders = _sevenZip is { } sevenZip
+                ? PlanSevenZipStaging(sevenZip, plan.Entries, cancellationToken)
+                : null;
             long remainingExpansion = _limits.Expanded - _readBytes;
             ArchiveLimits.Check(_tar != null ? plan.SelectedBytes : plan.DecodedBytes, remainingExpansion,
                 nameof(ArchiveInspectionOptions.MaxExpandedBytes));
@@ -30,7 +34,7 @@ public sealed partial class ArchiveInspection {
             var spool = new ArchiveBatchSpool(plan.Entries, cancellationToken);
             try {
                 if (rar5Plan != null) StageRar5Members(rar5Plan, spool, cancellationToken);
-                else if (_sevenZip != null) StageSevenZipMembers(plan, spool, cancellationToken);
+                else if (sevenZipFolders != null) StageSevenZipMembers(plan, sevenZipFolders, spool, cancellationToken);
                 else if (Format is ArchiveFormat.Cab or ArchiveFormat.Msi) StageCabinetMembers(plan, spool, cancellationToken);
                 else foreach (ArchiveInspectionEntry entry in plan.Entries) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -54,14 +58,52 @@ public sealed partial class ArchiveInspection {
         } finally { _readBytes += archive.Expanded - before; }
     }
 
-    private void StageSevenZipMembers(ArchiveReadPlan plan, ArchiveBatchSpool spool, CancellationToken token) {
+    private List<StagedSevenZipFolder> PlanSevenZipStaging(SevenZip.SevenZipArchive archive,
+        IReadOnlyList<ArchiveInspectionEntry> entries, CancellationToken token) {
+        var folders = new List<StagedSevenZipFolder>();
+        var byOrdinal = new Dictionary<int, StagedSevenZipFolder>();
+        long outputEnd = 0;
+        foreach (ArchiveInspectionEntry entry in entries) {
+            token.ThrowIfCancellationRequested();
+            outputEnd = checked(outputEnd + entry.Length);
+            if (entry.FolderOrdinal is not int ordinal) continue;
+            if (!byOrdinal.TryGetValue(ordinal, out var folder)) {
+                folder = new StagedSevenZipFolder(ordinal);
+                byOrdinal.Add(ordinal, folder);
+                folders.Add(folder);
+            }
+            folder.Members.Add(entry);
+            if (entry.Length != 0) folder.OutputEnd = outputEnd;
+        }
+
+        // The spool grows to the highest written extent, including gaps between members of one folder.
+        // Each folder releases its intermediate files before the next folder starts.
+        long outputExtent = 0;
+        foreach (StagedSevenZipFolder folder in folders) {
+            token.ThrowIfCancellationRequested();
+            outputExtent = Math.Max(outputExtent, folder.OutputEnd);
+            long temporaryBytes = outputExtent;
+            ArchiveLimits.Add(ref temporaryBytes, archive.Folder(folder.Ordinal).TemporaryBytes, _limits.TemporaryBytes,
+                nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
+        }
+        return folders;
+    }
+
+    private sealed class StagedSevenZipFolder(int ordinal) {
+        internal int Ordinal { get; } = ordinal;
+        internal List<ArchiveInspectionEntry> Members { get; } = new();
+        internal long OutputEnd { get; set; }
+    }
+
+    private void StageSevenZipMembers(ArchiveReadPlan plan, List<StagedSevenZipFolder> folders,
+        ArchiveBatchSpool spool, CancellationToken token) {
         SevenZip.SevenZipArchive archive = _sevenZip!;
         _limits.Operation.Select(plan.SelectedBytes);
         long before = archive.Expanded;
         try {
-            foreach (var group in plan.Entries.Where(entry => entry.FolderOrdinal.HasValue).GroupBy(entry => entry.FolderOrdinal!.Value)) {
+            foreach (StagedSevenZipFolder folder in folders) {
                 token.ThrowIfCancellationRequested();
-                archive.CopyVerifiedFolderMembersTo(group.Key, group.ToArray(), spool.Destination,
+                archive.CopyVerifiedFolderMembersTo(folder.Ordinal, folder.Members, spool.Destination,
                     _limits.Expanded - _readBytes - (archive.Expanded - before), token);
             }
         } finally { _readBytes += archive.Expanded - before; }
