@@ -28,6 +28,9 @@ internal static class OfficeConversionSupportAssessments {
         if (routeId.StartsWith("ebook-mobi-", StringComparison.Ordinal)) return Targeted(
             "Calibre-produced PalmDOC, MOBI, AZW3 and dual-format samples exercise decompression, metadata, cover, navigation and links, with encryption rejection controls.",
             "Reads unencrypted PalmDOC, legacy MOBI and reflowable KF8 with stored or PalmDOC-compressed text. Dual-format books use the shared legacy raster resources. Separate Kindle styling and font flows are omitted with a conversion warning. HUFF/CDIC, scripting and Kindle fixed-layout presentation are outside the reader profile. See OfficeIMO.Mobi/SUPPORT.md.");
+        if (routeId is "epub-azw3" or "docx-azw3" or "markdown-azw3" or "html-azw3") return Targeted(
+            "Reopens standalone KF8 and exercises chapter order, metadata, cover, embedded resources and navigation. Calibre can inspect the resulting ebook independently.",
+            "Reflowable standalone KF8 with PalmDOC compression, bounded CSS, raster images and sfnt fonts. Scripts, media overlays, vector SVG and fixed-layout presentation produce fidelity findings. Physical Kindle testing remains open. See OfficeIMO.Mobi/SUPPORT.md.");
         if (routeId == "epub-pdf") return Targeted(
             "Converter fixtures reopen the PDF and verify spine order, linked stylesheets, images, navigation, tags and mixed page sizes. TextOnly exercises the original Reader projection.",
             "Each chapter begins on a new page and uses the supported HTML print or fixed-viewport subset. Unsupported CSS, missing link targets, publication page totals and requested PDF parity padding have diagnostics. Linked resources resolve inside the EPUB package.");

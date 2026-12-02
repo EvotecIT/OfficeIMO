@@ -336,6 +336,30 @@
     "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:101 selects pdf-docx; OfficeIMO/OfficeConverter.Builtins.cs:108 performs the native conversion and writes the target."
   },
   {
+    "route": "epub-azw3",
+    "cmdlet": "Convert-OfficeDocument",
+    "example": "Convert-OfficeDocument -Path ./in.epub -OutputPath ./book.azw3",
+    "evidence": "ConvertOfficeDocumentCommand delegates file conversion to OfficeConverter after registering workflow routes. OfficeWorkflow.Registration.Pairs.cs dispatches epub-azw3 to the standalone KF8 writer."
+  },
+  {
+    "route": "docx-azw3",
+    "cmdlet": "Convert-OfficeDocument",
+    "example": "Convert-OfficeDocument -Path ./in.docx -OutputPath ./book.azw3",
+    "evidence": "ConvertOfficeDocumentCommand delegates file conversion to OfficeConverter after registering workflow routes. OfficeWorkflow.Registration.Pairs.cs dispatches docx-azw3 to the standalone KF8 writer."
+  },
+  {
+    "route": "markdown-azw3",
+    "cmdlet": "Convert-OfficeDocument",
+    "example": "Convert-OfficeDocument -Path ./in.md -OutputPath ./book.azw3",
+    "evidence": "ConvertOfficeDocumentCommand delegates file conversion to OfficeConverter after registering workflow routes. OfficeWorkflow.Registration.Pairs.cs dispatches markdown-azw3 to the standalone KF8 writer."
+  },
+  {
+    "route": "html-azw3",
+    "cmdlet": "Convert-OfficeDocument",
+    "example": "Convert-OfficeDocument -Path ./in.html -OutputPath ./book.azw3",
+    "evidence": "ConvertOfficeDocumentCommand delegates file conversion to OfficeConverter after registering workflow routes. OfficeWorkflow.Registration.Pairs.cs dispatches html-azw3 to the standalone KF8 writer."
+  },
+  {
     "route": "pdf-epub",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pdf -OutputPath ./book.epub",

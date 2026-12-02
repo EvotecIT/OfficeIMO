@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Read unencrypted PalmDOC, Mobipocket and Kindle Format 8 ebooks with bounded EPUB conversion.</Description>
+    <Description>Read unencrypted PalmDOC, Mobipocket and Kindle Format 8 ebooks and write standalone AZW3 from EPUB.</Description>
     <VersionPrefix>3.6.2</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>

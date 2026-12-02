@@ -256,7 +256,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         "notebook-pdf", "notebook-markdown", "notebook-html", "notebook-docx", "notebook-source-ipynb", "notebook-source-pdf", "rtf-pdf", "xps-pdf", "djvu-pdf", "heic-pdf",
         "pdf-docx", "pdf-xlsx", "pdf-pptx", "pdf-html", "pdf-epub", "book-project-epub", "odg-pdf", "visio-pdf", "publisher-pdf", "chm-pdf", "chm-markdown", "chm-epub",
         "odt-pdf", "ods-pdf", "odp-pdf", "email-msg-eml", "email-pdf", "email-tnef-msg", "epub-pdf", "markdown-docx", "html-docx", "rtf-docx",
-        "docx-epub", "markdown-epub", "html-epub", "docx-odt", "odt-docx", "xlsx-ods", "ods-xlsx", "pptx-odp", "odp-pptx",
+        "docx-epub", "markdown-epub", "html-epub", "epub-azw3", "docx-azw3", "markdown-azw3", "html-azw3", "docx-odt", "odt-docx", "xlsx-ods", "ods-xlsx", "pptx-odp", "odp-pptx",
         "csv-xlsx", "xlsx-csv",
         "ebook-cb7-epub", "ebook-cb7-pdf", "ebook-cb7-html", "ebook-cb7-markdown", "ebook-cb7-cbz",
         "ebook-cbr-epub", "ebook-cbr-pdf", "ebook-cbr-html", "ebook-cbr-markdown", "ebook-cbr-cbz",
@@ -405,6 +405,10 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("ebook-mobi-html", "Mobipocket and Kindle", "HTML", OfficeConversionInputKind.File, new[] { ".mobi", ".prc", ".pdb", ".azw", ".azw3" }, ".html", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported Mobipocket and Kindle content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("ebook-mobi-markdown", "Mobipocket and Kindle", "Markdown", OfficeConversionInputKind.File, new[] { ".mobi", ".prc", ".pdb", ".azw", ".azw3" }, ".md", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported Mobipocket and Kindle content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("email-pdf", "Email", "PDF", OfficeConversionInputKind.File, new[] { ".eml", ".msg", ".oft", ".tnef" }, ".pdf", "OfficeIMO", "OfficeConverter.Convert(source, destination, options)", "Render the message header, sanitized body, inline images and attachment list into searchable PDF through the HTML engine; the TextOnly profile writes the Reader text projection.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
+        Route("epub-azw3", "EPUB", "AZW3", OfficeConversionInputKind.File, new[] { ".epub" }, ".azw3", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Write an unencrypted standalone Kindle Format 8 ebook for USB delivery.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
+        Route("docx-azw3", "DOCX", "AZW3", OfficeConversionInputKind.File, new[] { ".docx" }, ".azw3", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Project the static final view of a DOCX manuscript to reflowable Kindle Format 8.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport", expandModernOfficeFamily: false),
+        Route("markdown-azw3", "Markdown", "AZW3", OfficeConversionInputKind.File, new[] { ".md", ".markdown" }, ".azw3", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Publish a Markdown manuscript as reflowable Kindle Format 8.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
+        Route("html-azw3", "HTML", "AZW3", OfficeConversionInputKind.File, new[] { ".html", ".htm" }, ".azw3", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Publish an HTML manuscript as reflowable Kindle Format 8.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("epub-pdf", "EPUB", "PDF", OfficeConversionInputKind.File, new[] { ".epub" }, ".pdf", "OfficeIMO", "OfficeConverter.Convert(source, destination, options)", "Render styled EPUB chapters in spine order into searchable PDF with a navigation outline and chapter diagnostics. The TextOnly profile uses the Reader text projection.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("reader-visio-pdf", "Visio", "PDF", OfficeConversionInputKind.File, new[] { ".vsdx", ".vstx", ".vssx", ".vsdm", ".vstm", ".vssm", ".vdx", ".vsx", ".vtx", ".vsd", ".vss", ".vst" }, ".pdf", "OfficeIMO", "OfficeConverter.Convert(source, destination, options)", "Project Visio semantic content and preview policy into searchable PDF, with explicit fallback evidence.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("doc-pdf", "DOC", "PDF", OfficeConversionInputKind.File, new[] { ".doc", ".dot" }, ".pdf", "OfficeIMO", "OfficeConverter.Convert(sourcePath, destinationPath, options)", "Convert supported binary Word documents to PDF with import and rendering evidence.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
@@ -769,6 +773,10 @@ public static partial class OfficeConversionCapabilityCatalog {
     private static (OfficeConversionTextFormattingKind Kind, string Contract) GetTextFormattingContract(
         string source,
         string target) {
+        if (target == "AZW3") {
+            return (OfficeConversionTextFormattingKind.SyntaxSubset,
+                "Preserves semantic chapter markup, supported reflowable styles, and embedded TrueType and OpenType fonts.");
+        }
         if (source is "Comic book ZIP" or "Comic book TAR" or "Comic book 7z" or "Comic book RAR 5") {
             return (OfficeConversionTextFormattingKind.FlattenedRaster,
                 "Preserves lettering as part of the raster pages in every output.");
