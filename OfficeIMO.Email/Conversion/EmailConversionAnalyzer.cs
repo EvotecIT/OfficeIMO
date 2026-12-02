@@ -121,7 +121,7 @@ internal static class EmailConversionAnalyzer {
             if (recipient.Kind == EmailRecipientKind.Bcc && !options.IncludeBccHeader) continue;
             string location = "recipients/" + index.ToString(CultureInfo.InvariantCulture);
             if (writesCalendarAttendees && recipient.Kind is EmailRecipientKind.Room or EmailRecipientKind.Resource) {
-                if (!IcsCalendarCodec.HasPortableMailtoAddress(recipient.Address)) AddMailboxAddressLoss(location);
+                if (IcsCalendarCodec.GetPortableMailtoAddress(recipient.Address) == null) AddMailboxAddressLoss(location);
             } else if (recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.Bcc or EmailRecipientKind.ReplyTo) {
                 CheckAddress(recipient.Address, location);
             } else {
@@ -442,7 +442,7 @@ internal static class EmailConversionAnalyzer {
     private static bool HasNonPortableCalendarRecipient(EmailDocument document) => document.Recipients.Any(recipient =>
         (recipient.Kind == EmailRecipientKind.To || recipient.Kind == EmailRecipientKind.Cc ||
          recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource) &&
-        !IcsCalendarCodec.HasPortableMailtoAddress(recipient.Address));
+        IcsCalendarCodec.GetPortableMailtoAddress(recipient.Address) == null);
 
     private static bool HasNonPortableCalendarOrganizer(EmailDocument document, string? taskOwner = null) {
         EmailAddress? from = document.From;
@@ -450,6 +450,6 @@ internal static class EmailConversionAnalyzer {
         if (string.IsNullOrWhiteSpace(fromAddress) ||
             document.OutlookItemKind == OutlookItemKind.Task &&
             !string.Equals(fromAddress, taskOwner, StringComparison.OrdinalIgnoreCase)) return false;
-        return !IcsCalendarCodec.HasPortableMailtoAddress(from);
+        return IcsCalendarCodec.GetPortableMailtoAddress(from) == null;
     }
 }

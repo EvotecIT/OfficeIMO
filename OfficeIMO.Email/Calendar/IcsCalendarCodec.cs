@@ -355,18 +355,19 @@ internal static partial class IcsCalendarCodec {
     }
 
     private static void WriteOrganizer(EmailContentLineOutput output, EmailAddress? address) {
-        if (!HasPortableMailtoAddress(address)) return;
+        string? mailbox = GetPortableMailtoAddress(address);
+        if (mailbox == null) return;
         string organizer = string.Concat("ORGANIZER");
         if (!string.IsNullOrWhiteSpace(address!.DisplayName)) organizer += string.Concat(";CN=\"",
             EscapeParameter(address.DisplayName!), "\"");
-        AppendLine(output, string.Concat(organizer, ":mailto:", EscapeUriValue(address.Address!)));
+        AppendLine(output, string.Concat(organizer, ":mailto:", EscapeUriValue(mailbox)));
     }
 
     private static void WriteAttendees(EmailContentLineOutput output, EmailDocument document) {
         foreach (EmailRecipient recipient in document.Recipients.Where(recipient =>
-            (recipient.Kind == EmailRecipientKind.To || recipient.Kind == EmailRecipientKind.Cc ||
-             recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource) &&
-            HasPortableMailtoAddress(recipient.Address))) {
+            recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.Room or EmailRecipientKind.Resource)) {
+            string? mailbox = GetPortableMailtoAddress(recipient.Address);
+            if (mailbox == null) continue;
             string role = recipient.Kind == EmailRecipientKind.Cc ? "OPT-PARTICIPANT" :
                 recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource
                     ? "NON-PARTICIPANT"
@@ -376,7 +377,7 @@ internal static partial class IcsCalendarCodec {
             else if (recipient.Kind == EmailRecipientKind.Resource) attendee += ";CUTYPE=RESOURCE";
             if (!string.IsNullOrWhiteSpace(recipient.Address.DisplayName)) attendee += string.Concat(";CN=\"",
                 EscapeParameter(recipient.Address.DisplayName!), "\"");
-            AppendLine(output, string.Concat(attendee, ":mailto:", EscapeUriValue(recipient.Address.Address!)));
+            AppendLine(output, string.Concat(attendee, ":mailto:", EscapeUriValue(mailbox)));
         }
     }
 
@@ -518,9 +519,9 @@ internal static partial class IcsCalendarCodec {
         recipient.Kind == EmailRecipientKind.To || recipient.Kind == EmailRecipientKind.Cc ||
         recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource);
 
-    /// <summary>Determines whether an address can be represented safely as an iCalendar mailto URI.</summary>
-    internal static bool HasPortableMailtoAddress(EmailAddress? address) =>
-        EmailSmtpAddress.Normalize(address) != null;
+    /// <summary>Gets the SMTP mailbox represented in an iCalendar mailto URI, including a resolved native address.</summary>
+    internal static string? GetPortableMailtoAddress(EmailAddress? address) =>
+        EmailSmtpAddress.NormalizeValue(address?.Address);
 
     internal static string GetMethod(EmailDocument document) {
         string messageClass = document.MessageClass ?? string.Empty;

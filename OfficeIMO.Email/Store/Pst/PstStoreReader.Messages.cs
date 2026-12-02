@@ -342,11 +342,7 @@ internal sealed partial class PstStoreReader {
         var recipients = new List<EmailRecipient>(rows.Count);
         foreach (IReadOnlyList<MapiProperty> row in rows) {
             _namedProperties.Apply(row);
-            int recipientType = row.GetNullableMapiValue(MapiKnownProperties.PidTag.RecipientType) ?? 0;
-            EmailRecipientKind kind = recipientType == 1 ? EmailRecipientKind.To
-                : recipientType == 2 ? EmailRecipientKind.Cc
-                : recipientType == 3 ? EmailRecipientKind.Bcc
-                : EmailRecipientKind.Unknown;
+            EmailRecipientKind kind = MsgAddressProjection.ReadRecipientKind(row);
             string? displayName = row.GetMapiValueOrDefault(MapiKnownProperties.PidTag.DisplayName) ??
                 row.GetMapiValueOrDefault(MapiKnownProperties.PidTag.RecipientDisplayName);
             string? address = row.GetMapiValueOrDefault(MapiKnownProperties.PidTag.SmtpAddress) ??

@@ -271,6 +271,31 @@ public sealed class EmailStoreMailboxMigrationTests {
     }
 
     [Fact]
+    public void MigrationPreservesResolvedRoomAndResourceRecipientsFromPst() {
+        using var fixture = new MailboxFixture(configureFirst: message => {
+            message.MessageClass = "IPM.Appointment";
+            message.OutlookItemKind = OutlookItemKind.Appointment;
+            DateTimeOffset start = message.Date!.Value;
+            message.Appointment = new OutlookAppointment { Start = start, End = start.AddHours(1) };
+            message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Room,
+                new EmailAddress("room@example.test") { AddressType = "EX" }));
+            message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Resource,
+                new EmailAddress("projector@example.test") { AddressType = "EX" }));
+        });
+
+        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options());
+
+        AssertCommittedAndVerified(report);
+        Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code is
+            EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml or EmailArtifactDiagnosticCodes.RecipientRoleNotRepresentedInEml);
+        EmailDocument reopened = new EmailMailboxReader().ReadEntries(FindMailbox(fixture.Destination)).First().Entry.Document;
+        Assert.Contains(reopened.Recipients, recipient =>
+            recipient.Kind == EmailRecipientKind.Room && recipient.Address.Address == "room@example.test");
+        Assert.Contains(reopened.Recipients, recipient =>
+            recipient.Kind == EmailRecipientKind.Resource && recipient.Address.Address == "projector@example.test");
+    }
+
+    [Fact]
     public void StrictMigrationDoesNotPublishWhenTheItemBudgetOmitsAMessage() {
         using var fixture = new MailboxFixture();
 
