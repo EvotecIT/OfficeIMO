@@ -34,7 +34,7 @@ Use a fence with language `drawio`. Add `page=review` to select the page ID or `
 
 SVG is the default. Pass `DrawioMarkdownImageFormat.Png` when the destination requires a raster image. Call `DrawioMarkdownAdapter.ConfigureHtml(options)` for static HTML through `OfficeIMO.MarkdownRenderer`. The draw.io and Mermaid registrations can share the same options.
 
-For standalone `.drawio` files, reference `ChartForgeX.Drawio` for rendering and `OfficeIMO.ChartForgeX` for document placement.
+For a standalone diagram, reference `ChartForgeX.Drawio` to load and render the source and `OfficeIMO.ChartForgeX` to place the rendered page in an Office document. `DrawioDocument.Load` reads native draw.io XML (`.drawio` or `.xml`) and SVG or PNG exports saved with **Include a copy of my diagram** enabled.
 
 ~~~csharp
 using ChartForgeX.Drawio;
@@ -42,8 +42,9 @@ using OfficeIMO.ChartForgeX;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 
-using var source = File.OpenRead("review.drawio");
+using var source = File.OpenRead("review.png");
 var diagram = DrawioDocument.Load(source);
+diagram.Save("review.drawio");
 var page = diagram.Pages.Single(page => page.Id == "review").Render();
 
 using var report = WordDocument.Create("review.docx");
@@ -60,6 +61,8 @@ var visio = page.Topology.ToInterchangeEnvelope().ToOfficeVisio(new OfficeVisioV
 });
 visio.Document.Save("review.vsdx");
 ~~~
+
+Use `diagram.Save(...)` to keep an editable draw.io XML file alongside the Office outputs, or `diagram.ToXml()` to read the editable XML. The Word and PDF examples place the rendered page.
 
 The Visio example produces editable shapes, native groups and glued connectors for the supported topology subset. Inspect `visio.Report` for Visio-specific approximations and omissions. Call `page.ThrowIfLoss()` to reject warnings from draw.io before placement. See the [Office artifact placement guide](../OfficeIMO.ChartForgeX/README.md) for sizing and vector fallback policies.
 

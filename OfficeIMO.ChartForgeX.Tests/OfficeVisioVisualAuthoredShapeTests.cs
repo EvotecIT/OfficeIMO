@@ -1,6 +1,7 @@
 using System.IO.Packaging;
 using System.Xml;
 using System.Xml.Linq;
+using global::ChartForgeX.Primitives;
 using global::ChartForgeX.Topology;
 using OfficeIMO.Visio;
 using Xunit;
@@ -48,6 +49,31 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Contains((1D, 1D), diamond);
         Assert.Contains((0D, .5D), diamond);
         Assert.DoesNotContain((0D, 0D), diamond);
+    }
+
+    [Fact]
+    public void CustomNodeSurfaceReportsLossAndKeepsEditableFallback() {
+        var envelope = PlacementEnvelope();
+        envelope.Nodes[0].Topology!.SurfacePaths.Add(new TopologyPathDecoration(
+            "custom-contour", "M 20 80 L 100 10 L 180 80", fill: ChartColor.Black, close: true));
+        var options = new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve };
+
+        var result = envelope.ToOfficeVisio(options);
+        Assert.True(result.Report.AllProjectedObjectsEditable);
+        var diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
+        Assert.Equal("api", diagnostic.EntityId);
+        Assert.Equal("nodeSurfacePaths", diagnostic.Feature);
+        Assert.Equal(OfficeVisioVisualDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.True(result.Report.HasSemanticLoss);
+
+        var reopened = VisioDocument.Load(new MemoryStream(result.Document.ToBytes()));
+        var page = Assert.Single(reopened.Pages);
+        Assert.Contains(page.Shapes, shape => shape.Id == "api" && shape.MasterNameU == "Process" && shape.Text == "API");
+        Assert.Equal("api", Assert.Single(page.Connectors).From!.Id);
+
+        options.RejectedDiagnostics.Add(OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
+        var error = Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(options));
+        Assert.Contains(error.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.NodeShapeNormalized && item.EntityId == "api");
     }
 
     [Theory]
