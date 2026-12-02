@@ -4,7 +4,7 @@ internal static partial class OfficeCabinetArchiveReader {
     internal sealed partial class Inspection {
         /// <summary>Writes a selected range to caller-owned private staging while verifying its complete folder.
         /// Bytes written before a later failure are unverified; callers must discard staging on every failure.</summary>
-        internal void CopyMemberTo(int ordinal, Stream staging, long maxExpandedBytes,
+        public void CopyMemberTo(int ordinal, Stream staging, long maxExpandedBytes,
             OfficeCabinetWorkBudget workBudget, CancellationToken token) {
             ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Members.Count);
@@ -16,7 +16,7 @@ internal static partial class OfficeCabinetArchiveReader {
         }
 
         /// <summary>Decodes one complete folder by frames, retaining only selected complete members in request order.</summary>
-        internal byte[][] ReadFolderMembers(IReadOnlyList<int> ordinals, long maxExpandedBytes,
+        public byte[][] ReadFolderMembers(IReadOnlyList<int> ordinals, long maxExpandedBytes,
             OfficeCabinetWorkBudget workBudget, CancellationToken token) {
             if (ordinals.Count == 0) return Array.Empty<byte[]>();
             var (folder, files) = GroupFiles(ordinals, token);
@@ -25,7 +25,7 @@ internal static partial class OfficeCabinetArchiveReader {
         }
 
         /// <summary>Copies ranges of a single verified folder to private staging, including overlapping members.</summary>
-        internal void CopyFolderMembers(IReadOnlyList<int> ordinals, IReadOnlyList<Stream> staging, long maxExpandedBytes,
+        public void CopyFolderMembers(IReadOnlyList<int> ordinals, IReadOnlyList<Stream> staging, long maxExpandedBytes,
             OfficeCabinetWorkBudget workBudget, CancellationToken token) {
             var (folder, files) = GroupFiles(ordinals, token);
             CreateReader(maxExpandedBytes, workBudget, token)

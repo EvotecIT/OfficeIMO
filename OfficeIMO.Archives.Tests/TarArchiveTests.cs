@@ -9,6 +9,8 @@ public sealed class TarArchiveTests {
     [InlineData(TarCompression.Zstandard, true)]
     [InlineData(TarCompression.Lz4, false)]
     [InlineData(TarCompression.Lz4, true)]
+    [InlineData(TarCompression.Xz, false)]
+    [InlineData(TarCompression.Xz, true)]
     public void FailedEntrySourceDoesNotFinishTheCompressedTar(TarCompression compression, bool opening) {
         using var destination = new MemoryStream();
         using (var writer = new TarArchiveWriter(destination, new() { Compression = compression }, leaveOpen: true)) {
@@ -28,6 +30,7 @@ public sealed class TarArchiveTests {
     [Theory]
     [InlineData(TarCompression.Zstandard, ArchiveFormat.TarZstandard)]
     [InlineData(TarCompression.Lz4, ArchiveFormat.TarLz4)]
+    [InlineData(TarCompression.Xz, ArchiveFormat.TarXz)]
     public void TarPathIsPublishedAfterTheEntrySourceCompletes(TarCompression compression, ArchiveFormat format) {
         using var fixture = new ArchiveFixtures();
         string destination = fixture.Destination;
@@ -61,6 +64,7 @@ public sealed class TarArchiveTests {
     [InlineData(TarCompression.GZip, ArchiveFormat.TarGZip)]
     [InlineData(TarCompression.Zstandard, ArchiveFormat.TarZstandard)]
     [InlineData(TarCompression.Lz4, ArchiveFormat.TarLz4)]
+    [InlineData(TarCompression.Xz, ArchiveFormat.TarXz)]
     public void WrittenArchivesRoundTripThroughListingReadingAndExtraction(TarCompression compression, ArchiveFormat format) {
         byte[] tar = Write(Entries(), new TarArchiveWriterOptions { Compression = compression });
         if (compression == TarCompression.None) Assert.Equal(0, tar.Length % 10240);
@@ -81,6 +85,35 @@ public sealed class TarArchiveTests {
         Assert.Equal(format, result.Format);
         Assert.Equal(6, result.Files.Count);
         Assert.Equal("Zażółć gęślą jaźń.\n", File.ReadAllText(Path.Combine(fixture.Destination, "docs", "zażółć-gęślą-jaźń.txt")));
+    }
+
+    [Fact]
+    public void EmptyTarXzContainsTheTarEndRecordsInOneXzBlock() {
+        byte[] wrapped = Write(Array.Empty<ArchiveWriteEntry>(), new() { Compression = TarCompression.Xz });
+        using var plainTar = new MemoryStream();
+
+        XzReadResult result = XzArchive.Decompress(new MemoryStream(wrapped), plainTar);
+
+        Assert.Equal(1, result.BlockCount);
+        Assert.Equal(new byte[10240], plainTar.ToArray());
+        Assert.Empty(ArchiveReader.ReadTar(wrapped));
+        using var inspection = ArchiveInspector.Open(new MemoryStream(wrapped));
+        Assert.Equal(ArchiveFormat.TarXz, inspection.Format);
+    }
+
+    [Fact]
+    public void FailedTarXzPathCreationDoesNotPublishOrLeaveStaging() {
+        using var fixture = new ArchiveFixtures();
+        string destination = Path.Combine(fixture.Root, "payload.tar.xz");
+        ArchiveWriteEntry[] entries = {
+            ArchiveWriteEntry.File("complete.bin", new byte[65536]),
+            ArchiveWriteEntry.File("failed.bin", () => throw new IOException("Cannot open source."))
+        };
+
+        Assert.Throws<IOException>(() => TarArchiveWriter.Create(destination, entries, new() { Compression = TarCompression.Xz }));
+
+        Assert.False(File.Exists(destination));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(fixture.Root));
     }
 
     [Fact]

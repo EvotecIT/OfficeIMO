@@ -10,6 +10,7 @@ public sealed class ComicReaderTests {
     [InlineData("harbour.cbt", "harbour.cbt")]
     [InlineData("harbour.cb7", "harbour.cb7")]
     [InlineData("harbour.cbr", "harbour.cbr")]
+    [InlineData("harbour-legacy.cbr", "harbour-legacy.cbr")]
     [InlineData("harbour-compressed.cbr", "harbour-compressed.cbr")]
     [InlineData("harbour-solid.cbr", "harbour-solid.cbr")]
     [InlineData("harbour.cbz", "harbour.cbr")]
@@ -31,19 +32,21 @@ public sealed class ComicReaderTests {
         Assert.Contains(book.Resources, item => item.Path.EndsWith("image-1.png", StringComparison.Ordinal) && item.Properties == "cover-image");
     }
 
-    [Fact]
-    public void ExportsCompressedCbrWithTheOriginalPageAndMetadataBytes() {
+    [Theory]
+    [InlineData("harbour-compressed.cbr")]
+    [InlineData("harbour-legacy.cbr")]
+    public void ExportsCbrWithTheOriginalPageAndMetadataBytes(string fixture) {
         string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures");
-        using Stream source = File.OpenRead(Path.Combine(fixtures, "harbour-compressed.cbr"));
+        using Stream source = File.OpenRead(Path.Combine(fixtures, fixture));
         using var output = new MemoryStream();
-        var report = ComicWriter.ExportCbz(source, "harbour-compressed.cbr", output, failOnLoss: true);
+        var report = ComicWriter.ExportCbz(source, fixture, output, failOnLoss: true);
         Assert.Equal(3, report.ItemsWritten);
 
         using Stream original = File.OpenRead(Path.Combine(fixtures, "harbour.cbz"));
         using var expected = new ZipArchive(original, ZipArchiveMode.Read);
         using var exported = new ZipArchive(output, ZipArchiveMode.Read);
-        Assert.Equal(expected.Entries.Select(entry => entry.FullName).OrderBy(name => name, StringComparer.Ordinal),
-            exported.Entries.Select(entry => entry.FullName).OrderBy(name => name, StringComparer.Ordinal));
+        Assert.Equal(new[] { "cover.png", "page2.png", "page10.png", "ComicInfo.xml" },
+            exported.Entries.Select(entry => entry.FullName));
         foreach (ZipArchiveEntry entry in expected.Entries)
             Assert.Equal(ReadBytes(entry), ReadBytes(exported.GetEntry(entry.FullName)!));
 
@@ -179,10 +182,22 @@ public sealed class ComicReaderTests {
     }
 
     [Fact]
-    public void Rar4NamedCbrRetainsTheUnsupportedVersionDiagnostic() {
-        using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "legacy.rar"));
-        var error = Assert.Throws<NotSupportedException>(() => ComicReader.Import(source, "legacy.cbr"));
-        Assert.Contains("RAR 4 not supported", error.Message, StringComparison.Ordinal);
+    public void CompressedLegacyCbrFailsBeforePublishingOutput() {
+        const string fixture = "harbour-legacy-compressed.cbr";
+        using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
+
+        var error = Assert.Throws<NotSupportedException>(() => ComicReader.Import(source, fixture));
+
+        Assert.Contains("legacy RAR method", error.Message, StringComparison.Ordinal);
+        Assert.Contains(".png", error.Message, StringComparison.Ordinal);
+
+        source.Position = 0;
+        using var output = new MemoryStream();
+        output.WriteByte(42);
+        output.Position = 0;
+        var exportError = Assert.Throws<NotSupportedException>(() => ComicWriter.ExportCbz(source, fixture, output));
+        Assert.Contains("RAR_LEGACY_COMPRESSION", exportError.Message, StringComparison.Ordinal);
+        Assert.Equal(new byte[] { 42 }, output.ToArray());
     }
 
     [Fact]

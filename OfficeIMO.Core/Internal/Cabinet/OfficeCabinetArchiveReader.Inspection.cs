@@ -1,6 +1,15 @@
 namespace OfficeIMO.Core.Internal.Cabinet;
 
 internal static partial class OfficeCabinetArchiveReader {
+    internal interface ICabinetInspection {
+        IReadOnlyList<OfficeCabinetMemberInfo> Members { get; }
+        byte[] ReadMember(int ordinal, long maxExpandedBytes, OfficeCabinetWorkBudget workBudget, CancellationToken token);
+        byte[][] ReadFolderMembers(IReadOnlyList<int> ordinals, long maxExpandedBytes, OfficeCabinetWorkBudget workBudget, CancellationToken token);
+        void CopyFolderMembers(IReadOnlyList<int> ordinals, IReadOnlyList<Stream> staging, long maxExpandedBytes,
+            OfficeCabinetWorkBudget workBudget, CancellationToken token);
+        void CopyMemberTo(int ordinal, Stream staging, long maxExpandedBytes, OfficeCabinetWorkBudget workBudget, CancellationToken token);
+    }
+
     /// <summary>Indexes an immutable bounded CAB buffer without decoding any folder.</summary>
     internal static Inspection Inspect(byte[] data, long maxExpandedBytes, long maxEntryBytes, int maxEntries,
         OfficeCabinetDirectoryBudget directoryBudget, CancellationToken token) {
@@ -10,7 +19,7 @@ internal static partial class OfficeCabinetArchiveReader {
     }
 
     /// <summary>Retains the validated directory; complete member reads use the existing codecs and frame validation.</summary>
-    internal sealed partial class Inspection {
+    internal sealed partial class Inspection : ICabinetInspection {
         private readonly byte[] _data;
         private readonly Directory _directory;
         private readonly long _maxEntryBytes;
@@ -71,9 +80,9 @@ internal static partial class OfficeCabinetArchiveReader {
             }
             Members = members.AsReadOnly(); ExpandedBytes = total;
         }
-        internal IReadOnlyList<OfficeCabinetMemberInfo> Members { get; }
+        public IReadOnlyList<OfficeCabinetMemberInfo> Members { get; }
         internal long ExpandedBytes { get; }
-        internal byte[] ReadMember(int ordinal, long maxExpandedBytes, OfficeCabinetWorkBudget workBudget,
+        public byte[] ReadMember(int ordinal, long maxExpandedBytes, OfficeCabinetWorkBudget workBudget,
             CancellationToken token) {
             ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Members.Count);

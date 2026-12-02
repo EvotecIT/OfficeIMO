@@ -12,6 +12,7 @@ internal sealed class ArchiveBlockBudget {
     internal long Expanded { get; private set; }
     internal long MaximumWindow => _limits.Window;
     internal string? SevenZipPassword => _limits.SevenZipPassword;
+    internal long MaximumTemporary => _limits.TemporaryBytes;
 
     internal ArchiveBlockBudget(ArchiveLimits limits, long previousWork = 0, bool expansionReserved = false) {
         _limits = limits;
