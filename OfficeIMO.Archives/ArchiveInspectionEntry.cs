@@ -27,7 +27,9 @@ public enum ArchiveCompression {
     /// <summary>bzip2 compression, including ZIP method 12 and 7z BZip2.</summary>
     BZip2,
     /// <summary>Deflate64 compression with a 64 KiB history.</summary>
-    Deflate64
+    Deflate64,
+    /// <summary>A 7z BCJ2 folder combines four lanes with optional upstream compression.</summary>
+    Bcj2
 }
 
 /// <summary>A passive inventory diagnostic. Inventory support does not verify payload integrity.</summary>
