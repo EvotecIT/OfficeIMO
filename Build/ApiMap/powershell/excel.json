@@ -14279,6 +14279,18 @@
               "pipeline": "none"
             },
             {
+              "name": "MaxRows",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxCells",
+              "type": "long",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ShowFirstColumn",
               "type": "switch",
               "mandatory": false,
