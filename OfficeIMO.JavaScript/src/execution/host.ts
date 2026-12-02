@@ -25,14 +25,18 @@ export async function executeWorkerExport(endpoint: ExportWorkerEndpoint, rows: 
     const lifetime = new AbortController();
     const job = "export-" + ++sequence, iterator = inputRows(rows, lifetime.signal);
     let settled = false, reading = false, writing = false, exhausted = false, acceptedBytes = 0;
+    let nextRow: Promise<ReturnType<typeof captureRow> | null> | undefined;
     let pending: ReturnType<typeof captureRow> | undefined;
     const post = (payload: Omit<WireMessage, "protocol" | "job">) => endpoint.postMessage({ protocol, job, ...payload });
     function cleanup(): void {
       endpoint.removeEventListener("message", receive); endpoint.removeEventListener("error", broken); endpoint.removeEventListener("messageerror", broken);
       signal?.removeEventListener("abort", aborted);
       // A producer's stuck or rejected cleanup must not replace or delay export completion.
-      if (!exhausted) void iterator.return(undefined).catch(() => {});
-      pending = undefined;
+      if (!exhausted) {
+        lifetime.abort();
+        void iterator.return(undefined).catch(() => {});
+      }
+      pending = undefined; nextRow = undefined;
     }
     function fail(error: unknown): void {
       if (settled) return;
@@ -45,28 +49,46 @@ export async function executeWorkerExport(endpoint: ExportWorkerEndpoint, rows: 
     }
     const aborted = () => { try { checkAbort(signal); } catch (error) { fail(error); } };
     const broken: EventListener = event => fail(new Error((event as ErrorEvent).message || "Worker messaging failed."));
+    async function readRow(): Promise<ReturnType<typeof captureRow> | null> {
+      const item = await withAbort(iterator.next(), lifetime.signal);
+      checkAbort(lifetime.signal);
+      if (item.done) return null;
+      if (!Array.isArray(item.value) || item.value.length > limits.maxBatchCells)
+        throw new OfficeIMOError("RESOURCE_LIMIT", "A worker row exceeds its message cell budget.");
+      const row = captureRow(item.value);
+      if (row.cells.length > limits.maxBatchCells || row.characters > limits.maxBatchCharacters)
+        throw new OfficeIMOError("RESOURCE_LIMIT", "A worker row exceeds its message budget.");
+      return row;
+    }
     async function read(id: number): Promise<void> {
       if (reading) throw new OfficeIMOError("INVALID_STATE", "Only one worker row request may be pending.");
       reading = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let flush: Promise<undefined> | undefined;
       try {
         const batch: (readonly WireCell[])[] = []; let cells = 0, characters = 0;
         while (batch.length < limits.batchRows && !exhausted) {
           let next = pending; pending = undefined;
           if (!next) {
-            const item = await withAbort(iterator.next(), lifetime.signal);
+            if (!nextRow) nextRow = readRow();
+            // Batch readily available rows, then send them at the next task if the source
+            // is still waiting. Keep the one pending read for the next worker request.
+            if (batch.length) flush ??= new Promise(resolve => { timer = setTimeout(() => resolve(undefined), 0); });
+            const ready = flush ? await Promise.race([nextRow, flush]) : await nextRow;
             if (settled) return;
-            if (item.done) { exhausted = true; break; }
-            if (!Array.isArray(item.value) || item.value.length > limits.maxBatchCells)
-              throw new OfficeIMOError("RESOURCE_LIMIT", "A worker row exceeds its message cell budget.");
-            next = captureRow(item.value);
+            if (ready === undefined) break;
+            nextRow = undefined;
+            if (ready === null) { exhausted = true; break; }
+            next = ready;
           }
-          if (next.cells.length > limits.maxBatchCells || next.characters > limits.maxBatchCharacters)
-            throw new OfficeIMOError("RESOURCE_LIMIT", "A worker row exceeds its message budget.");
           if (batch.length && (cells + next.cells.length > limits.maxBatchCells || characters + next.characters > limits.maxBatchCharacters)) { pending = next; break; }
           batch.push(next.cells); cells += next.cells.length; characters += next.characters;
         }
         if (!settled) post({ kind: "rows", id, rows: batch, done: exhausted });
-      } finally { reading = false; }
+      } finally {
+        if (timer !== undefined) clearTimeout(timer);
+        reading = false;
+      }
     }
     async function write(data: WireMessage): Promise<void> {
       if (writing || !(data.bytes instanceof Uint8Array) || data.bytes.length > limits.maxChunkBytes)

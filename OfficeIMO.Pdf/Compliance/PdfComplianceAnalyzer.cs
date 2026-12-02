@@ -67,7 +67,7 @@ internal static partial class PdfComplianceAnalyzer {
         }
 
         if (RequiresUnicodeMapping(profile) || IsElectronicInvoice(profile)) {
-            AddUnicodeRequirements(requirements, options, generatedFontUsageSnapshot);
+            AddUnicodeRequirements(requirements, options, generatedFontUsageSnapshot, generatedEvidence);
         }
 
         if (RequiresAccessibility(profile)) {
@@ -92,7 +92,7 @@ internal static partial class PdfComplianceAnalyzer {
             "Set PdfOptions.FileVersion or PdfDocument.FileVersion(...) to PdfFileVersion.Pdf17 for PDF/A-2, PDF/A-3, PDF/UA-1, and e-invoice profile groundwork.");
     }
 
-    private static void AddUnicodeRequirements(List<PdfComplianceRequirement> requirements, PdfCreateOptions options, PdfGeneratedFontComplianceEvidence[]? generatedFontUsages) {
+    private static void AddUnicodeRequirements(List<PdfComplianceRequirement> requirements, PdfCreateOptions options, PdfGeneratedFontComplianceEvidence[]? generatedFontUsages, PdfGeneratedDocumentComplianceEvidence? generatedEvidence) {
         bool hasEmbeddedUnicodeCoverage = HasEmbeddedGeneratedFontUnicodeCoverage(generatedFontUsages);
         Add(requirements, "standard-font-to-unicode", "Standard-font ToUnicode maps",
             options.IncludeStandardFontToUnicodeMaps || hasEmbeddedUnicodeCoverage,
@@ -102,6 +102,27 @@ internal static partial class PdfComplianceAnalyzer {
                 : "Enable PdfOptions.IncludeStandardFontToUnicodeMaps for non-embedded Type1 standard-font resources, or embed every generated font slot.");
 
         requirements.Add(BuildFullUnicodeMappingRequirement(generatedFontUsages, hasEmbeddedUnicodeCoverage));
+        if (generatedEvidence != null) requirements.Add(BuildGlyphUnicodeMappingRequirement(generatedEvidence));
+    }
+
+    // PDF/UA-1 7.21.7, PDF/UA-2 8.4.5.8 and PDF/A-2u/3u/4 6.2.11.7.2: every painted glyph maps to Unicode.
+    private static PdfComplianceRequirement BuildGlyphUnicodeMappingRequirement(PdfGeneratedDocumentComplianceEvidence evidence) {
+        if (evidence.UnmappedGlyphs.Count == 0) {
+            return new PdfComplianceRequirement(
+                "glyph-unicode-mapping",
+                "Unicode mapping for every painted glyph",
+                PdfComplianceRequirementStatus.Satisfied,
+                "Every glyph painted from an embedded font has a ToUnicode entry.");
+        }
+
+        string details = string.Join(", ", evidence.UnmappedGlyphs.Select(static font =>
+            font.FontName + " (glyph " + string.Join(", ", font.GlyphIds.Take(10).Select(static id => id.ToString(System.Globalization.CultureInfo.InvariantCulture))) +
+            (font.GlyphIds.Count > 10 ? ", ..." : string.Empty) + ")"));
+        return new PdfComplianceRequirement(
+            "glyph-unicode-mapping",
+            "Unicode mapping for every painted glyph",
+            PdfComplianceRequirementStatus.Missing,
+            "Painted glyphs have no Unicode mapping in " + details + "; the text shaper reported no source text for their clusters.");
     }
 
     private static PdfComplianceRequirement BuildFullUnicodeMappingRequirement(PdfGeneratedFontComplianceEvidence[]? generatedFontUsages, bool hasEmbeddedUnicodeCoverage) {

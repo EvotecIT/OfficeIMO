@@ -1,9 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
 
@@ -34,7 +31,7 @@ namespace OfficeIMO.Word {
     /// Provides helper methods for modifying hyperlink text,
     /// formatting, and target information.
     /// </summary>
-    public class WordHyperLink : WordElement {
+    public partial class WordHyperLink : WordElement {
         private WordParagraph? _authoringParagraph;
         private readonly WordDocument _document;
         private readonly OfficeXmlNode _paragraphNode;
@@ -44,9 +41,6 @@ namespace OfficeIMO.Word {
         internal OfficeXmlNode ElementNode => _document.ReadRetainedNode(_elementNode);
         private OfficeXmlNode ParagraphElement => _document.ReadRetainedNode(_paragraphNode);
 
-        internal Hyperlink _hyperlink => (Hyperlink)ElementNode.SdkElement!;
-        internal Run? _run => RunNode.SdkElement as Run;
-        internal RunProperties? _runProperties => PropertiesNode.SdkElement as RunProperties;
         internal OfficeXmlNode PropertiesNode => RunNode.WChild("rPr");
 
         /// <summary>Gets the paragraph containing this hyperlink.</summary>
@@ -95,49 +89,6 @@ namespace OfficeIMO.Word {
         private void SetValue(string name, string? value) {
             ElementNode.SetAttribute(WordXml.W, name, value);
             MarkChanged();
-        }
-
-        // Relationship ids are unique within their owner, which indexes them, so a lookup doesn't
-        // walk every hyperlink relationship of the part as searching HyperlinkRelationships does.
-        internal static HyperlinkRelationship? FindHyperlinkRelationship(OpenXmlPartContainer? owner, string? id) {
-            if (owner == null || string.IsNullOrEmpty(id)) return null;
-            try {
-                return owner.GetReferenceRelationship(id!) as HyperlinkRelationship;
-            } catch (KeyNotFoundException) {
-                return null;
-            }
-        }
-
-        internal static OpenXmlPart? ResolveRelationshipPart(WordDocument document, OpenXmlElement paragraph) {
-            OpenXmlElement? parent = paragraph.Parent;
-            while (parent != null && parent is not Body && parent is not Header && parent is not Footer && parent is not Footnote && parent is not Endnote && parent is not Comment) {
-                parent = parent.Parent;
-            }
-
-            HeaderPart? headerPart = (parent as Header)?.HeaderPart;
-            if (headerPart != null) {
-                return headerPart;
-            }
-
-            FooterPart? footerPart = (parent as Footer)?.FooterPart;
-            if (footerPart != null) {
-                return footerPart;
-            }
-
-            MainDocumentPart? mainPart = document._wordprocessingDocument?.MainDocumentPart;
-            if (parent is Footnote) {
-                return mainPart?.FootnotesPart;
-            }
-
-            if (parent is Endnote) {
-                return mainPart?.EndnotesPart;
-            }
-
-            if (parent is Comment) {
-                return mainPart?.WordprocessingCommentsPart;
-            }
-
-            return mainPart;
         }
 
         /// <summary>
@@ -258,10 +209,6 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>Wraps a hyperlink from a package already held by the SDK.</summary>
-        internal WordHyperLink(WordDocument document, Paragraph paragraph, Hyperlink hyperlink, Run? activeRun = null)
-            : this(document, OfficeXmlNode.FromSdk(paragraph), OfficeXmlNode.FromSdk(hyperlink), OfficeXmlNode.FromSdk(activeRun)) { }
-
         internal WordHyperLink(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode hyperlink, OfficeXmlNode activeRun = default) {
             _document = document;
             _paragraphNode = paragraph;
@@ -296,8 +243,8 @@ namespace OfficeIMO.Word {
             ElementNode.Remove();
             // Relationships belong to an entire part. Retained compatibility markup can share the same ID.
             if (part != null && !part.Root.DescendantElements().Any(node => node.Attribute(WordXml.R, "id") == id)) {
-                if (part.SdkPart is OpenXmlPart sdkPart) {
-                    if (FindHyperlinkRelationship(sdkPart, id) is { } relationship) sdkPart.DeleteReferenceRelationship(relationship);
+                if (part.SdkPart is { } sdkPart) {
+                    DeleteSdkHyperlinkRelationship(sdkPart, id);
                 } else if (part.HyperlinkTarget(id) != null) {
                     OfficeXmlTree tree = part.Package.OwnedPackage.GetRelationships(part.PartName);
                     var root = new OfficeXmlNode(tree, tree.Root);

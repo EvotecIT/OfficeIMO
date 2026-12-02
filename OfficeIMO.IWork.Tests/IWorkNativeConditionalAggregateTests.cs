@@ -17,10 +17,11 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(input.GetProperty("sha256").GetString(), Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
         }
         using var result = IWorkSourceDocument.Load(CorpusFixture(
-            "native-exports/" + evidence.GetProperty("source").GetString()), IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+            "native-exports/" + evidence.GetProperty("source").GetString()), IWorkDocumentKind.Numbers).ToExcelResult(
+                new() { Mode = IWorkConversionMode.EditableOnly });
         Assert.False(result.IsVisualFallback);
-        Assert.True(result.Report.IsPartialEditableReconstruction);
-        Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_CELL_PADDING_OMITTED");
+        result.Report.RequireCompleteEditableReconstruction();
+        Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED");
         Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == "IWORK_TABLE_FORMULA_PARTIAL");
         var table = Assert.Single(Assert.Single(result.Projection.Sheets).Tables);
         Assert.Equal(20, table.Cells.Count(c => c.Kind == IWorkCellKind.Formula));

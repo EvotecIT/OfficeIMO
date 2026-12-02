@@ -1,8 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -183,9 +181,9 @@ namespace OfficeIMO.Excel {
                     .Where(item => item.Row >= r1 && item.Row <= r2)
                     .Select(item => item.Column).DefaultIfEmpty().Max();
                 int maxDrawing = InspectMutationPlanElements(
-                        _worksheetPart.DrawingsPart?.WorksheetDrawing?.Descendants<Xdr.MarkerType>() ?? Enumerable.Empty<Xdr.MarkerType>(),
+                        ReadStructuralDrawingMarkers(ExcelPartRef.WorksheetForMetadata(this).Drawings.Root),
                         budget)
-                    .Where(marker => ExcelDocument.DrawingMarkerMovesWithPlacement(marker, candidate =>
+                    .Where(marker => DrawingMarkerMovesWithPlacement(marker, candidate =>
                         TryGetDrawingMarkerCoordinates(candidate, out int row, out int column)
                         && row >= r1 && row <= r2 && column >= c1))
                     .Select(marker => TryGetDrawingMarkerCoordinates(marker, out _, out int column) ? column : 0)
@@ -197,9 +195,9 @@ namespace OfficeIMO.Excel {
                     .Where(item => item.Column >= c1 && item.Column <= c2)
                     .Select(item => item.Row).DefaultIfEmpty().Max();
                 int maxDrawing = InspectMutationPlanElements(
-                        _worksheetPart.DrawingsPart?.WorksheetDrawing?.Descendants<Xdr.MarkerType>() ?? Enumerable.Empty<Xdr.MarkerType>(),
+                        ReadStructuralDrawingMarkers(ExcelPartRef.WorksheetForMetadata(this).Drawings.Root),
                         budget)
-                    .Where(marker => ExcelDocument.DrawingMarkerMovesWithPlacement(marker, candidate =>
+                    .Where(marker => DrawingMarkerMovesWithPlacement(marker, candidate =>
                         TryGetDrawingMarkerCoordinates(candidate, out int row, out int column)
                         && column >= c1 && column <= c2 && row >= r1))
                     .Select(marker => TryGetDrawingMarkerCoordinates(marker, out int row, out _) ? row : 0)
@@ -250,13 +248,15 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            bool conflict = InspectMutationPlanElements(WorksheetRoot.MetadataDescendants<MergeCell>(), budget)
-                .Any(merge => ExcelReference.TryParse(merge.Reference?.Value, out ExcelReference? merged) && merged!.Intersects(range))
+            bool conflict = InspectMutationPlanElements(
+                    SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "mergeCells")
+                        .SelectMany(group => SelectedWorksheetMetadataChildren(group, "mergeCell")), budget)
+                .Any(merge => ExcelReference.TryParse(merge.Attribute("ref"), out ExcelReference? merged) && merged!.Intersects(range))
                 || InspectMutationPlanElements(EnumerateFormulaCells(), budget).Any(formula =>
                     formula.FormulaKind is ExcelFormulaKind.Array or ExcelFormulaKind.DataTable
                     && ExcelReference.TryParse(formula.FormulaReference, out ExcelReference? formulaRange) && formulaRange!.Intersects(range))
-                || InspectMutationPlanElements(_worksheetPart.PivotTableParts, budget)
-                    .Any(part => ExcelReference.TryParse(part.ReadPivotTableDefinitionXml()?.Location?.Reference, out ExcelReference? pivot) && pivot!.Intersects(range));
+                || InspectMutationPlanElements(ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot), budget)
+                    .Any(part => ExcelReference.TryParse(part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Location?.Reference, out ExcelReference? pivot) && pivot!.Intersects(range));
             if (conflict) throw new InvalidOperationException(message);
         }
 
@@ -475,12 +475,11 @@ namespace OfficeIMO.Excel {
 
         private string AllocateCopiedDrawingName(string sourceName) {
             var used = new HashSet<string>(
-                _worksheetPart.DrawingsPart?.WorksheetDrawing?
-                    .Descendants<DocumentFormat.OpenXml.Drawing.Spreadsheet.NonVisualDrawingProperties>()
-                    .Select(properties => properties.Name?.Value)
+                ReadSelectedStructuralMarkup(ExcelPartRef.WorksheetForMetadata(this).Drawings.Root)
+                    .Where(node => node.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "cNvPr"))
+                    .Select(node => node.Attribute("name"))
                     .Where(name => !string.IsNullOrWhiteSpace(name))
-                    .Select(name => name!)
-                    ?? Enumerable.Empty<string>(),
+                    .Select(name => name!),
                 StringComparer.OrdinalIgnoreCase);
             string root = string.IsNullOrWhiteSpace(sourceName) ? "Picture" : sourceName.Trim();
             string candidate = root + " Copy";
@@ -626,7 +625,7 @@ namespace OfficeIMO.Excel {
             int destinationRow,
             int destinationColumn,
             bool transpose) {
-            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
+            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this));
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 bool changed = false;
                 foreach (OfficeXmlNode connection in root.Connections) {
@@ -651,7 +650,7 @@ namespace OfficeIMO.Excel {
             ExcelCellShiftDirection direction,
             bool inserting,
             MutationPlanScanBudget? budget) {
-            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart, budget);
+            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this), budget);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots(budget)) {
                 foreach (OfficeXmlNode connection in InspectMutationPlanElements(root.Connections, budget)) {
                     foreach (OfficeXmlNode parameter in InspectMutationPlanElements(EnumerateConnectionParameters(connection), budget)) {
@@ -679,7 +678,7 @@ namespace OfficeIMO.Excel {
             ExcelReference affected,
             ExcelCellShiftDirection direction,
             bool inserting) {
-            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
+            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this));
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 bool changed = false;
                 foreach (OfficeXmlNode connection in root.Connections) {
@@ -758,21 +757,15 @@ namespace OfficeIMO.Excel {
             return row > 0 && column > 0;
         }
 
-        private static bool TryGetDrawingMarkerCoordinates(Xdr.MarkerType marker, out int row, out int column) {
-            row = column = 0;
-            if (!int.TryParse(marker.RowId?.Text, out int zeroBasedRow)
-                || !int.TryParse(marker.ColumnId?.Text, out int zeroBasedColumn)) return false;
-            row = zeroBasedRow + 1;
-            column = zeroBasedColumn + 1;
-            return row > 0 && column > 0;
-        }
+        private static bool TryGetDrawingMarkerCoordinates(OfficeXmlNode marker, out int row, out int column) =>
+            ExcelDocument.TryGetDrawingMarkerPoint(marker, out row, out column) && row > 0 && column > 0;
 
         private void RewriteDrawingCellShift(ExcelReference affected, ExcelCellShiftDirection direction, bool inserting) {
             affected.GetBounds(out int r1, out int c1, out int r2, out int c2);
             int rows = r2 - r1 + 1;
             int columns = c2 - c1 + 1;
             ExcelDocument.RewriteDrawingAnchors(
-                _worksheetPart.DrawingsPart?.WorksheetDrawing,
+                ExcelPartRef.WorksheetForMetadata(this).Drawings,
                 (row, column) => {
                     if (direction == ExcelCellShiftDirection.Right && row >= r1 && row <= r2 && column >= c1) column += columns;
                     else if (direction == ExcelCellShiftDirection.Down && column >= c1 && column <= c2 && row >= r1) row += rows;

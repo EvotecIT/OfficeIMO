@@ -36,7 +36,7 @@ internal static partial class PdfWriter {
             IReadOnlyList<double>? widths = null, PdfStandardFont? baselineFont = null,
             OfficeTransform? localTransform = null, TableCellContentFrame? secondClip = null,
             double? firstLineX = null, double? firstLineWidth = null, List<double>? topGaps = null,
-            bool hasFollowingParagraphLines = false) {
+            bool hasFollowingParagraphLines = false, IReadOnlyList<int?>? bidiLevels = null) {
             if (!currentOpts.HasDiagnosticsReport || _diagnosticPaintHidden) return;
             // Match WriteRichParagraph's fragment top before expanding rows or
             // applying any later line's gap, baseline or orientation placement.
@@ -68,7 +68,7 @@ internal static partial class PdfWriter {
             bool clipped = false, outsidePage = false, overflow = false, outerClipped = false;
             string? unmeasuredReason = null;
             double baseline = firstBaseline;
-            int? bidiLevel = ResolveRichParagraphBidiLevel(lines);
+            IReadOnlyList<int?> lineBidiLevels = MapBidiLevelsToPaintRows(bidiLevels, paintRows) ?? ResolveRichParagraphBidiLevels(lines);
             try {
                 // Ink inspection consumes clips synchronously; keep separate scratch builders for its prefix comparisons.
                 List<OfficeTextInkClip>? intrinsicClipBuilder = null;
@@ -85,10 +85,11 @@ internal static partial class PdfWriter {
                 for (int index = 0; index < lines.Count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     List<RichSeg> line = lines[index];
+                    int? bidiLevel = lineBidiLevels[index];
                     double lineY = AdjustRichLineBaseline(baseline - (topGaps?[index] ?? 0D), line, currentOpts, fontSize, baselineFont);
                     double available = ResolveRichLineWidth(textWidth, firstLineWidth, widths, index);
                     double origin = ResolveRichLineXOrigin(textX, firstLineX, offsets, index);
-                    OfficeAlignment alignment = ResolveRichLineAlignment(block.Align, alignments, index);
+                    OfficeAlignment alignment = ResolveRichLineAlignment(ResolveParagraphAlignment(block), alignments, index);
                     RichLineJustification justification = PlanRichLineJustification(line, alignment,
                         block.Style ?? currentOpts.DefaultParagraphStyleSnapshot, available,
                         index == lines.Count - 1 && !hasFollowingParagraphLines, currentOpts);

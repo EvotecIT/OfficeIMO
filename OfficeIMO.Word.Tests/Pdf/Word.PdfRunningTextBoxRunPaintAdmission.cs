@@ -15,7 +15,7 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_RunningTextBoxBodyThreeDimensionalPaintRetainsWarnedContent(bool scene) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         Wps.TextBodyProperties body = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().SdkTextBoxAnchor()
             .Descendants<Wps.TextBodyProperties>().Single();
         if (scene) body.AddChild(new A.Scene3DType(

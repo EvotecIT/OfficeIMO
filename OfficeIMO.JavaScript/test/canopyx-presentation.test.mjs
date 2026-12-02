@@ -95,13 +95,22 @@ test("Canopy text cells keep their captured label when every badge is left out",
   }
 });
 
-test("Canopy badge labels never push a cell past the Excel text limit", async () => {
+test("Canopy badge labels honor the Excel text limit and the opt-in overflow sheet", async () => {
   const text = "x".repeat(32760);
   const long = capture([{ id: "r", cells: { Name: cell(text, text, { badges: ["Kept", "Dropped"] }) } }]);
   const diagnostics = [];
   const book = await workbook(await exportCanopy(long, "xlsx", { onDiagnostic: item => diagnostics.push(item.code) }));
   assert.equal(book.style("A2").text, text + " · Kept");
   assert.deepEqual(diagnostics, ["BADGES_TRUNCATED:1"]);
+  diagnostics.length = 0;
+  const options = { xlsx: { oversizedText: "preserve" }, onDiagnostic: item => diagnostics.push(item.code) };
+  const zip = await readZip(await exportCanopy(long, "xlsx", options));
+  assert.match(zip.get("xl/worksheets/sheet1.xml").content, /location="&apos;Text overflow&apos;!D2"/);
+  const overflow = zip.get("xl/worksheets/sheet2.xml").content;
+  assert.match(overflow, /Dropped/);
+  assert.deepEqual(diagnostics, []);
+  await assert.rejects(exportCanopy(long, "xlsx", { xlsx: { ...options.xlsx, limits: { maxOverflowCharacters: 32767 } } }),
+    /maxOverflowCharacters exceeded/);
 });
 
 const linkRows = count => Array.from({ length: count }, (_, index) => ({ id: "r" + index, cells: { Name: cell("n" + index, "n" + index, { link: { target: "https://example.com/" + index } }) } }));

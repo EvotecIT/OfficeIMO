@@ -1,0 +1,35 @@
+{
+  "producer": "Apple Pages Creator Studio",
+  "producerVersion": "16.0",
+  "producerBuild": "7052.0.68",
+  "host": "macOS 27.2.1 (26B131), arm64",
+  "license": "MIT (OfficeIMO-owned fixture)",
+  "source": "native-exports/pages-positioned-running-stories-v16.pages",
+  "sourceSha256": "2f9035224f0cec3e1f5da6bf0e773cb0bce48e597cb189d54b7418c236f4e473",
+  "sourceConstruction": "New blank A4 word-processing document. Entered three header slots, center and right footer slots with the left footer empty, and one body paragraph. Saved from Pages.",
+  "artifacts": [
+    {
+      "path": "native-exports/pages-positioned-running-stories-v16.docx",
+      "sha256": "e77a894adc37314f10203d3dc5ba555e2b3b14918d7226793d3ec41ea851ffbd",
+      "producer": "Pages native export"
+    },
+    {
+      "path": "native-exports/pages-positioned-running-stories-v16.pdf",
+      "sha256": "20a30ea945ce82e0dd4b3a8abdb0dd956fc98e4e49a340f390e4310e0cdc5d64",
+      "producer": "Pages native export"
+    }
+  ],
+  "qualification": {
+    "docxTabPositionsTwips": {
+      "center": 4819,
+      "right": 9638
+    },
+    "pdfPageCount": 1,
+    "pdfHorizontalAnchorsPoints": {
+      "left": 56.69292,
+      "center": 297.64,
+      "right": 538.5871
+    },
+    "note": "Short left-to-right text and populated or empty running-story slots. Exact font and baseline equivalence, separate field wrapping, inherited sections and other variants are unqualified."
+  }
+}

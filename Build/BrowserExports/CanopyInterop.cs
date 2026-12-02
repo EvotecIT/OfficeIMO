@@ -13,6 +13,9 @@ internal static class CanopyInterop {
         var inputs = new Dictionary<string, string>();
         foreach (string name in new[] { "canopyx-reporting.js", "canopyx-reporting.css", "canopyx-grid.js", "canopyx-grid.css", "canopyx-filter-editor.js", "canopyx-filter-editor.css", "canopyx-export.js" })
             inputs.Add(name, File.ReadAllText(Path.Combine(assets, name)));
+        const string presenters = "canopyx-presenters.js";
+        string presenterFile = Path.Combine(assets, presenters);
+        if (File.Exists(presenterFile)) inputs.Add(presenters, File.ReadAllText(presenterFile));
         var hashes = inputs.ToDictionary(pair => pair.Key, pair => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(pair.Value))).ToLowerInvariant());
         string regular = Convert.ToBase64String(File.ReadAllBytes(Path.Combine(repository, "Website", "Apps", "OfficeIMO.Web.Converter", "Assets", "Fonts", "Carlito-Regular.ttf")));
         string bold = Convert.ToBase64String(File.ReadAllBytes(Path.Combine(repository, "Website", "Apps", "OfficeIMO.Web.Converter", "Assets", "Fonts", "Carlito-Bold.ttf")));
@@ -67,7 +70,9 @@ internal static class CanopyInterop {
             });
             await session.Page.AddStyleTagAsync(new() { Content = inputs["canopyx-reporting.css"] + inputs["canopyx-filter-editor.css"] + "body{padding:16px;box-sizing:border-box}h1{font-size:22px;font-weight:400}#fixture{height:620px}.cx-host{height:100%}" });
             await session.Page.AddScriptTagAsync(new() { Content = inputs["canopyx-reporting.js"] + "\n" + inputs["canopyx-filter-editor.js"] });
-            // Inline native scripts cannot resolve their optional sibling from the evidence file URL.
+            // Inline native scripts cannot resolve their optional siblings from the evidence file URL.
+            if (inputs.TryGetValue(presenters, out string? presenterScript))
+                await session.Page.AddScriptTagAsync(new() { Content = presenterScript });
             await session.Page.AddScriptTagAsync(new() { Content = inputs["canopyx-export.js"] });
             await session.Page.AddScriptTagAsync(new() { Content = JavaScriptAssets.CanopyXScript.Content });
             await session.Page.AddScriptTagAsync(new() { Content = script });

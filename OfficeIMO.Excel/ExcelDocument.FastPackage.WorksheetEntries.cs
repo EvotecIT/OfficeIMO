@@ -1,6 +1,7 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 using System.IO.Compression;
 using System.Xml;
 
@@ -79,7 +80,9 @@ namespace OfficeIMO.Excel {
             WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "printOptions"));
             WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "pageMargins"));
             WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "pageSetup"));
-            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "headerFooter"));
+            OfficeXmlNode printText = worksheet.Child(FastWorksheetNamespace, "headerFooter");
+            if (printText.Exists)
+                writer.Write(ExcelXmlPartWriter.SerializePreservingLineEndings(xml => ExcelPartRef.WriteMarkup(printText, xml)));
             WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "rowBreaks"));
             WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "colBreaks"));
             WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "cellWatches"));

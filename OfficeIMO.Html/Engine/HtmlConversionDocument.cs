@@ -225,6 +225,9 @@ public sealed partial class HtmlConversionDocument {
     /// <summary>Resource policy snapshot supplied at the shared input boundary.</summary>
     internal HtmlUrlPolicy ResourceUrlPolicy => _options.ResourceUrlPolicy.Clone();
 
+    /// <summary>True when the resource policy is the trust default rather than one the caller supplied.</summary>
+    internal bool UsesDefaultResourceUrlPolicy => _options.UsesDefaultResourceUrlPolicy;
+
     /// <summary>Profile contract advertised to target adapters and galleries.</summary>
     public HtmlConversionProfileContract ProfileContract { get; }
 
@@ -265,6 +268,10 @@ public sealed partial class HtmlConversionDocument {
 
     /// <summary>Caller-provided page URI before a document <c>base</c> element is applied.</summary>
     internal Uri? FallbackBaseUri { get; }
+
+    // Local file resources are bounded by the directory of the file the document was loaded from, or by the
+    // caller's base URI for a document parsed from text. A <base> element never moves it.
+    internal Uri? LocalResourceBoundaryUri => _options.SourceFileUri ?? FallbackBaseUri;
 
     /// <summary>Policy-aware normalized HTML, or an empty string when normalization was disabled.</summary>
     public string NormalizedHtml => _normalizedHtml.Value;

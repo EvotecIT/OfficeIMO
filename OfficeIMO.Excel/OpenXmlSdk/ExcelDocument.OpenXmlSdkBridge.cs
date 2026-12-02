@@ -265,7 +265,7 @@ namespace OfficeIMO.Excel {
         private static byte[]? ReadStylesForFastSave(ExcelPartRef workbook) =>
             workbook.SdkPart is WorkbookPart attached ? ReadAttachedStyles(attached)?.Write() : null;
 
-        private static bool HasMaterializedCarriageReturnText(OfficeXmlNode root) =>
+        internal static bool HasMaterializedCarriageReturnText(OfficeXmlNode root) =>
             root.SdkElement is OpenXmlElement element && ExcelWorksheetMetadataScan.HasCarriageReturnText(element);
 
         // The schema validation callers still take SDK roots until they move to the owned package validator.
@@ -307,7 +307,14 @@ namespace OfficeIMO.Excel {
         }
 
         private void BindWorksheetAfterPackageReload(ExcelSheet wrapper, OfficeXmlNode sheet, ExcelPartRef part, bool packageWasSaved) =>
-            wrapper.RebindAfterPackageReload(_spreadSheetDocument!, (Sheet)sheet.SdkElement!, (WorksheetPart)part.SdkPart!, packageWasSaved);
+            wrapper.RebindAfterPackageReload(sheet, part, packageWasSaved);
+
+        internal uint GetNextBoundWorksheetId() => id.Max(value => value.Value) + 1U;
+
+        internal void RecordBoundWorksheetId(uint sheetId) => id.Add(sheetId);
+
+        internal static OfficeXmlNode SeedWorksheetWorkbookPart(ExcelPartRef workbook, string namespaceUri) =>
+            ExcelDocument.CreateWorksheetPartRoot(workbook, namespaceUri, "workbook", "x");
 
         internal ExcelSheet GetWorksheetForPart(ExcelPartRef part) =>
             GetWorksheetForPart((WorksheetPart)part.SdkPart!);
@@ -417,7 +424,7 @@ namespace OfficeIMO.Excel {
 
         private bool HasLoadedCarriageReturnParts() => CollectLoadedCarriageReturnParts(ExcelPartRef.Workbook(this)).Count > 0;
 
-        private void CommitMaterializedPivotXml() => ExcelPivotParts.CommitLoadedXml(WorkbookPartRoot);
+        internal void CommitMaterializedPivotXml() => ExcelPivotParts.CommitLoadedXml(WorkbookPartRoot);
 
         private void FlushMaterializedPackage() => _spreadSheetDocument.Save();
 
@@ -430,6 +437,7 @@ namespace OfficeIMO.Excel {
 
         internal static void WritePackagePartRoot(OpenXml.ExcelPartRef part, Stream destination) =>
             ((OpenXmlPart)part.SdkPart!).RootElement!.Save(destination);
+
 
         // The settings a deferred load opens the SDK package with; set while the SDK has not been opened.
         private OpenSettings? _deferredOpenSettings;

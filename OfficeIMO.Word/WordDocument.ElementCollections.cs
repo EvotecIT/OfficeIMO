@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Word.OpenXml;
@@ -93,28 +92,23 @@ namespace OfficeIMO.Word {
         public List<WordFootNote> FootNotes {
             get {
                 if (_ownedModel is { } model && !WordOwnedParagraphs.HasFootnotes(model)) return new List<WordFootNote>();
-                List<WordFootNote> list = new List<WordFootNote>();
+                List<WordFootNote> list;
                 using (UseBodySectionSnapshot()) {
-                    foreach (var section in this.Sections) {
-                        list.AddRange(section.FootNotes);
-                    }
+                    list = Sections.SelectMany(section => section.FootNotes).ToList();
                 }
-                if (list.Count == 0 &&
-                    _wordprocessingDocument.MainDocumentPart?.Document?.Body?.Descendants<FootnoteReference>().Any() != true) {
+                if (list.Count == 0 && !WordInlineCollections.Body(this).DescendantElements(excludeUnknownContent: true)
+                        .Any(node => node.Is(WordXml.W, "footnoteReference"))) {
                     // Preserve orphan-definition access only when the body stores no references,
                     // including references excluded from the final view by tracked revisions.
-                    var footnotes = _wordprocessingDocument.MainDocumentPart?.FootnotesPart?.Footnotes;
-                    if (footnotes != null) {
-                        foreach (var fn in footnotes.ChildElements.OfType<DocumentFormat.OpenXml.Wordprocessing.Footnote>()) {
-                            if (fn.Type != null) continue; // skip separators
-                            // create a lightweight run containing a reference to this id so WordFootNote can resolve paragraphs
-                            var p = new DocumentFormat.OpenXml.Wordprocessing.Paragraph();
-                            var r = new DocumentFormat.OpenXml.Wordprocessing.Run();
-                            r.Append(new DocumentFormat.OpenXml.Wordprocessing.RunProperties());
-                            r.Append(new DocumentFormat.OpenXml.Wordprocessing.FootnoteReference() { Id = fn.Id });
-                            p.Append(r);
-                            list.Add(new WordFootNote(this, p, r));
-                        }
+                    OfficeXmlNode footnotes = WordPackageView.For(this).Main?.FirstPart(WordPackageView.FootnotesRelationshipType)?.Root ?? default;
+                    foreach (OfficeXmlNode note in footnotes.ModelChildren("footnote")) {
+                        if (note.HasAttribute(WordXml.W, "type")) continue;
+                        OfficeXmlNode paragraph = WordConverterNodes.CreateDetachedParagraph();
+                        OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(WordXml.W, "r"));
+                        run.Append(run.CreateElement(WordXml.W, "rPr"));
+                        OfficeXmlNode reference = run.Append(run.CreateElement(WordXml.W, "footnoteReference"));
+                        reference.SetAttribute(WordXml.W, "id", note.WAttr("id"));
+                        list.Add(new WordFootNote(this, paragraph, run, reference));
                     }
                 }
                 return list;
@@ -175,15 +169,8 @@ namespace OfficeIMO.Word {
         /// Provides a list of all embedded documents within the document.
         /// </summary>
         public List<WordEmbeddedDocument> EmbeddedDocuments {
-            get {
-                List<WordEmbeddedDocument> list = new List<WordEmbeddedDocument>();
-                using (UseBodySectionSnapshot()) {
-                    foreach (var section in this.Sections) {
-                        list.AddRange(section.EmbeddedDocuments);
-                    }
-                }
-                return list;
-            }
+            get => WordInlineCollections.Body(this).ModelChildren("altChunk")
+                .Select(block => new WordEmbeddedDocument(this, block)).ToList();
         }
 
         /// <summary>

@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.IWork;
 
 /// <summary>Page dimensions and margins recovered from a Pages document.</summary>
@@ -77,7 +79,8 @@ public sealed class IWorkImageAsset {
 
     internal IWorkImageAsset(string fileName, string packagePath, string mediaType,
         byte[] bytes, int? pixelWidth, int? pixelHeight, IWorkGeometry? geometry,
-        bool hasMask, string? hyperlink, string? accessibilityDescription, IWorkObjectIdentity? sourceIdentity = null) {
+        bool hasMask, string? hyperlink, string? accessibilityDescription, IWorkObjectIdentity? sourceIdentity = null,
+        OfficeImageSourceCrop sourceCrop = default) {
         FileName = fileName;
         PackagePath = packagePath;
         MediaType = mediaType;
@@ -86,6 +89,7 @@ public sealed class IWorkImageAsset {
         PixelHeight = pixelHeight;
         Geometry = geometry;
         HasMask = hasMask;
+        SourceCrop = sourceCrop;
         Hyperlink = hyperlink;
         AccessibilityDescription = accessibilityDescription;
         SourceIdentity = sourceIdentity;
@@ -105,10 +109,11 @@ public sealed class IWorkImageAsset {
     public int? PixelWidth { get; }
     /// <summary>Gets validated raster height, when available.</summary>
     public int? PixelHeight { get; }
-    /// <summary>Gets source drawable geometry.</summary>
+    /// <summary>Gets the visible source frame, including a supported rectangular mask.</summary>
     public IWorkGeometry? Geometry { get; }
     /// <summary>Gets whether the source image has a mask/crop object.</summary>
     public bool HasMask { get; }
+    internal OfficeImageSourceCrop SourceCrop { get; }
     /// <summary>Gets a drawable hyperlink target.</summary>
     public string? Hyperlink { get; }
     /// <summary>Gets source accessibility description text.</summary>
@@ -117,17 +122,34 @@ public sealed class IWorkImageAsset {
     public byte[] GetBytes() => _bytes.ToArray();
 }
 
+/// <summary>The native anchor of a Keynote text box whose height depends on text layout.</summary>
+public sealed class IWorkTextBoxAutoHeightAnchor {
+    internal IWorkTextBoxAutoHeightAnchor(double leftPoints, double centerYPoints, double widthPoints) {
+        LeftPoints = leftPoints;
+        CenterYPoints = centerYPoints;
+        WidthPoints = widthPoints;
+    }
+
+    /// <summary>Gets the horizontal position in points.</summary>
+    public double LeftPoints { get; }
+    /// <summary>Gets the vertical center of the text box in points.</summary>
+    public double CenterYPoints { get; }
+    /// <summary>Gets the fixed width in points.</summary>
+    public double WidthPoints { get; }
+}
+
 /// <summary>A positioned rich-text box recovered from an iWork canvas.</summary>
 public sealed class IWorkTextBox {
     internal IWorkTextBox(IWorkTextContent content, IWorkGeometry? geometry,
         string? hyperlink, string? accessibilityDescription, IWorkObjectIdentity? sourceIdentity = null,
-        IWorkTextBoxLayout? layout = null) {
+        IWorkTextBoxLayout? layout = null, IWorkTextBoxAutoHeightAnchor? autoHeightAnchor = null) {
         Content = content;
         Geometry = geometry;
         Hyperlink = hyperlink;
         AccessibilityDescription = accessibilityDescription;
         SourceIdentity = sourceIdentity;
         Layout = layout;
+        AutoHeightAnchor = autoHeightAnchor;
     }
 
     /// <summary>Gets the rich text content.</summary>
@@ -138,6 +160,8 @@ public sealed class IWorkTextBox {
     public IWorkObjectIdentity? SourceIdentity { get; }
     /// <summary>Gets source drawable geometry.</summary>
     public IWorkGeometry? Geometry { get; }
+    /// <summary>Gets the native anchor when the box has a fixed width and no stored height.</summary>
+    public IWorkTextBoxAutoHeightAnchor? AutoHeightAnchor { get; }
     /// <summary>Gets a drawable hyperlink target.</summary>
     public string? Hyperlink { get; }
     /// <summary>Gets source accessibility description text.</summary>

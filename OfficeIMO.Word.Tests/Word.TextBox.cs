@@ -451,7 +451,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void TextBoxSolidFillReplacesEveryAlternateDrawingFill() {
             using WordDocument document = WordDocument.Create();
-            _ = document.OpenXmlDocument;
+            _ = document._wordprocessingDocument;
             WordTextBox textBox = document.AddTextBox("Fill choice");
             DocumentFormat.OpenXml.Office2010.Word.DrawingShape.ShapeProperties properties =
                 Assert.IsType<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.ShapeProperties>(

@@ -47,11 +47,11 @@ public sealed class WordOdtNotesConversionTests {
     public void ParagraphStyleRunFormattingOnWordNoteAnchorReportsLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Styles styles = source.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+        W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         styles.Append(new W.Style(new W.StyleRunProperties(new W.Bold())) {
             Type = W.StyleValues.Paragraph, StyleId = "StyledNoteAnchor"
         });
-        W.Paragraph anchor = source.OpenXmlDocument.MainDocumentPart.Document!.Body!
+        W.Paragraph anchor = source._wordprocessingDocument.MainDocumentPart.Document!.Body!
             .Descendants<W.Paragraph>().First(paragraph => paragraph.Descendants<W.FootnoteReference>().Any());
         anchor.ParagraphProperties ??= new W.ParagraphProperties();
         anchor.ParagraphProperties.ParagraphStyleId = new W.ParagraphStyleId { Val = "StyledNoteAnchor" };
@@ -71,11 +71,11 @@ public sealed class WordOdtNotesConversionTests {
         WordParagraph paragraph = source.AddParagraph("Anchor");
         if (endnote) {
             paragraph.AddEndNote("Unreferenced");
-            source.OpenXmlDocument.MainDocumentPart!.Document!.Body!
+            source._wordprocessingDocument.MainDocumentPart!.Document!.Body!
                 .Descendants<W.EndnoteReference>().Single().Remove();
         } else {
             paragraph.AddFootNote("Referenced");
-            source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Append(
+            source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Append(
                 new W.Footnote(new W.Paragraph(new W.Run(new W.Text("Unreferenced")))) { Id = 99 });
         }
 
@@ -91,11 +91,11 @@ public sealed class WordOdtNotesConversionTests {
     public void RepeatedReferenceDoesNotHideAnUnreferencedFootnoteDefinition() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Referenced");
-        W.Paragraph paragraph = source.OpenXmlDocument.MainDocumentPart!.Document!.Body!
+        W.Paragraph paragraph = source._wordprocessingDocument.MainDocumentPart!.Document!.Body!
             .Descendants<W.Paragraph>().First(item => item.Descendants<W.FootnoteReference>().Any());
         W.FootnoteReference reference = paragraph.Descendants<W.FootnoteReference>().Single();
         paragraph.Append(new W.Run((W.FootnoteReference)reference.CloneNode(true)));
-        source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Append(
+        source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Append(
             new W.Footnote(new W.Paragraph(new W.Run(new W.Text("Unreferenced")))) { Id = 99 });
 
         OdfConversionResult<OdtDocument> result = source.ConvertToOpenDocumentWithEvidence();
@@ -108,7 +108,7 @@ public sealed class WordOdtNotesConversionTests {
     public void RepeatedReferenceDoesNotHideADanglingFootnoteReference() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Referenced");
-        W.Paragraph paragraph = source.OpenXmlDocument.MainDocumentPart!.Document!.Body!
+        W.Paragraph paragraph = source._wordprocessingDocument.MainDocumentPart!.Document!.Body!
             .Descendants<W.Paragraph>().First(item => item.Descendants<W.FootnoteReference>().Any());
         W.FootnoteReference reference = paragraph.Descendants<W.FootnoteReference>().Single();
         paragraph.Append(new W.Run((W.FootnoteReference)reference.CloneNode(true)));
@@ -126,9 +126,9 @@ public sealed class WordOdtNotesConversionTests {
     public void DuplicateWordFootnoteDefinitionRemainsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("First");
-        W.Footnote original = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Footnote original = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(note => note.Type == null);
-        source.OpenXmlDocument.MainDocumentPart.FootnotesPart.Footnotes.Append(
+        source._wordprocessingDocument.MainDocumentPart.FootnotesPart.Footnotes.Append(
             new W.Footnote(new W.Paragraph(new W.Run(new W.Text("Second")))) { Id = original.Id!.Value });
 
         OdfConversionResult<OdtDocument> result = source.ConvertToOpenDocumentWithEvidence();
@@ -145,7 +145,7 @@ public sealed class WordOdtNotesConversionTests {
         WordParagraph paragraph = source.AddParagraph("Anchor");
         if (endnote) paragraph.AddEndNote("Note body");
         else paragraph.AddFootNote("Note body");
-        W.Run anchor = source.OpenXmlDocument.MainDocumentPart!.Document!.Body!
+        W.Run anchor = source._wordprocessingDocument.MainDocumentPart!.Document!.Body!
             .Descendants<W.Run>().Single(run => endnote
                 ? run.GetFirstChild<W.EndnoteReference>() != null
                 : run.GetFirstChild<W.FootnoteReference>() != null);
@@ -161,7 +161,7 @@ public sealed class WordOdtNotesConversionTests {
     public void WordNoteInlineSymbolIsExplicitContentLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Footnote note = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Footnote note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Id?.Value == source.FootNotes[0].ReferenceId);
         note.Elements<W.Paragraph>().Single().Append(new W.Run(new W.SymbolChar {
             Font = "Wingdings", Char = "F0A7"
@@ -178,7 +178,7 @@ public sealed class WordOdtNotesConversionTests {
     public void WordNoteInlineFieldWrapperIsExplicitContentLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Footnote note = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Footnote note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Id?.Value == source.FootNotes[0].ReferenceId);
         note.Elements<W.Paragraph>().Single().Append(new W.SimpleField(
             new W.Run(new W.Text("Field result"))) { Instruction = "DATE" });
@@ -194,7 +194,7 @@ public sealed class WordOdtNotesConversionTests {
     public void WordDocumentDefaultNoteFormattingIsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        source.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
+        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
             .RunPropertiesDefault!.RunPropertiesBaseStyle!.Append(new W.Bold());
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
@@ -210,7 +210,7 @@ public sealed class WordOdtNotesConversionTests {
     public void CharacterStyleOnWordNoteBodyIsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Footnote note = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Footnote note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Id?.Value == source.FootNotes[0].ReferenceId);
         W.Run body = note.Descendants<W.Run>().First(run => run.Descendants<W.Text>().Any());
         body.RunProperties ??= new W.RunProperties();
@@ -229,7 +229,7 @@ public sealed class WordOdtNotesConversionTests {
     public void MissingOrRepeatedWordNoteReferenceMarkIsExplicitLoss(bool repeated) {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Footnote note = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Footnote note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Id?.Value == source.FootNotes[0].ReferenceId);
         W.FootnoteReferenceMark mark = note.Descendants<W.FootnoteReferenceMark>().Single();
         if (repeated) mark.Parent!.Append((W.FootnoteReferenceMark)mark.CloneNode(true));
@@ -246,7 +246,7 @@ public sealed class WordOdtNotesConversionTests {
     public void WordNoteReferenceMarkAfterBodyTextIsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Footnote note = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Footnote note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Id?.Value == source.FootNotes[0].ReferenceId);
         W.Run markRun = note.Descendants<W.Run>().Single(run => run.Descendants<W.FootnoteReferenceMark>().Any());
         markRun.Remove();
@@ -263,7 +263,7 @@ public sealed class WordOdtNotesConversionTests {
     public void StyledTextSharingWordNoteReferenceRunIsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Footnote note = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Footnote note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Id?.Value == source.FootNotes[0].ReferenceId);
         W.Run markRun = note.Descendants<W.Run>().Single(run => run.Descendants<W.FootnoteReferenceMark>().Any());
         markRun.Append(new W.Text("Styled text"));
@@ -277,7 +277,7 @@ public sealed class WordOdtNotesConversionTests {
     public void ChangedWordDocumentDefaultSizeIsExplicitNoteLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        source.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
+        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
             .RunPropertiesDefault!.RunPropertiesBaseStyle!.GetFirstChild<W.FontSize>()!.Val = "30";
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
@@ -291,7 +291,7 @@ public sealed class WordOdtNotesConversionTests {
     public void WordNoteTabAndWrappingBreakRemainSupportedText() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Before");
-        W.Footnote note = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Footnote note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Id?.Value == source.FootNotes[0].ReferenceId);
         note.Elements<W.Paragraph>().Single().Append(new W.Run(new W.TabChar(),
             new W.Text("Middle"), new W.Break(), new W.Text("After")));
@@ -320,9 +320,9 @@ public sealed class WordOdtNotesConversionTests {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("First body");
         source.AddParagraph("Other").AddFootNote("Second body");
-        W.FootnoteReference second = source.OpenXmlDocument.MainDocumentPart!.Document!.Body!
+        W.FootnoteReference second = source._wordprocessingDocument.MainDocumentPart!.Document!.Body!
             .Descendants<W.FootnoteReference>().Last();
-        W.Run firstRun = source.OpenXmlDocument.MainDocumentPart.Document.Body
+        W.Run firstRun = source._wordprocessingDocument.MainDocumentPart.Document.Body
             .Descendants<W.Run>().First(run => run.GetFirstChild<W.FootnoteReference>() != null);
         firstRun.Append((W.FootnoteReference)second.CloneNode(true));
         second.Remove();
@@ -339,7 +339,7 @@ public sealed class WordOdtNotesConversionTests {
     public void EmptyWordNoteBodyParagraphIsPreserved() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("First paragraph");
-        W.Footnote note = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Footnote note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Id?.Value == source.FootNotes[0].ReferenceId);
         note.Append(new W.Paragraph());
 
@@ -392,7 +392,7 @@ public sealed class WordOdtNotesConversionTests {
     public void WordNoteRunSemanticsAndPageBreaksAreExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Paragraph noteParagraph = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Paragraph noteParagraph = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Id?.Value == source.FootNotes[0].ReferenceId)
             .Elements<W.Paragraph>().Single();
         W.Run run = noteParagraph.Descendants<W.Run>().First(item => item.GetFirstChild<W.Text>() != null);
@@ -413,7 +413,7 @@ public sealed class WordOdtNotesConversionTests {
     public void StyledWordNoteReferenceMarkIsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Footnote note = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Footnote note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Id?.Value == source.FootNotes[0].ReferenceId);
         W.Run mark = note.Descendants<W.Run>().Single(run => run.GetFirstChild<W.FootnoteReferenceMark>() != null);
         mark.RunProperties!.Append(new W.Color { Val = "AA0000" });
@@ -430,7 +430,7 @@ public sealed class WordOdtNotesConversionTests {
     public void StyledWordNoteAnchorIsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Run anchor = source.OpenXmlDocument.MainDocumentPart!.Document!.Body!
+        W.Run anchor = source._wordprocessingDocument.MainDocumentPart!.Document!.Body!
             .Descendants<W.Run>().Single(run => run.GetFirstChild<W.FootnoteReference>() != null);
         anchor.RunProperties ??= new W.RunProperties();
         anchor.RunProperties.Append(new W.Color { Val = "AA0000" });
@@ -480,10 +480,10 @@ public sealed class WordOdtNotesConversionTests {
     public void WordCustomMarkAndCustomizedSeparatorAreExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.FootnoteReference reference = source.OpenXmlDocument.MainDocumentPart!.Document!.Body!
+        W.FootnoteReference reference = source._wordprocessingDocument.MainDocumentPart!.Document!.Body!
             .Descendants<W.FootnoteReference>().Single();
         reference.CustomMarkFollows = true;
-        W.Footnote separator = source.OpenXmlDocument.MainDocumentPart.FootnotesPart!.Footnotes!
+        W.Footnote separator = source._wordprocessingDocument.MainDocumentPart.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(note => note.Type?.Value == W.FootnoteEndnoteValues.Separator);
         separator.Descendants<W.Run>().Single().Append(new W.Text("custom rule"));
 
@@ -500,7 +500,7 @@ public sealed class WordOdtNotesConversionTests {
     public void WordContinuationNoticeIsSeparatorLossRatherThanUnreferencedNote() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("No note reference");
-        source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Append(
+        source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Append(
             new W.Footnote(new W.Paragraph(new W.Run(new W.Text("continued")))) {
                 Type = W.FootnoteEndnoteValues.ContinuationNotice, Id = -3
             });
@@ -516,11 +516,11 @@ public sealed class WordOdtNotesConversionTests {
     public void AlternateWordSeparatorReferenceIsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Append(
+        source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Append(
             new W.Footnote(new W.Paragraph(new W.Run(new W.SeparatorMark()))) {
                 Type = W.FootnoteEndnoteValues.Separator, Id = -2
             });
-        W.Settings settings = source.OpenXmlDocument.MainDocumentPart.DocumentSettingsPart!.Settings!;
+        W.Settings settings = source._wordprocessingDocument.MainDocumentPart.DocumentSettingsPart!.Settings!;
         settings.AddChild(new W.FootnoteDocumentWideProperties(
             new W.NumberingFormat { Val = W.NumberFormatValues.UpperRoman },
             new W.FootnoteSpecialReference { Id = -2 }), true);
@@ -632,9 +632,9 @@ public sealed class WordOdtNotesConversionTests {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Note paragraph");
         source.AddTable(1, 1);
-        W.Table table = source.OpenXmlDocument.MainDocumentPart!.Document!.Body!.Elements<W.Table>().Last();
+        W.Table table = source._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Elements<W.Table>().Last();
         table.Remove();
-        W.Footnote note = source.OpenXmlDocument.MainDocumentPart.FootnotesPart!.Footnotes!
+        W.Footnote note = source._wordprocessingDocument.MainDocumentPart.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Id?.Value == source.FootNotes[0].ReferenceId);
         note.Append(table);
         Assert.Empty(source.ValidateDocument());
@@ -709,7 +709,7 @@ public sealed class WordOdtNotesConversionTests {
     public void WordSeparatorReferenceWithoutNotesRemainsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("No note references");
-        source.OpenXmlDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!.AddChild(
+        source._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!.AddChild(
             new W.FootnoteDocumentWideProperties(new W.FootnoteSpecialReference { Id = -2 }), true);
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
@@ -740,7 +740,7 @@ public sealed class WordOdtNotesConversionTests {
     public void InheritedWordReferenceStyleFormattingRemainsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Style baseStyle = source.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        W.Style baseStyle = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
             .Elements<W.Style>().Single(candidate => candidate.StyleId?.Value == "DefaultParagraphFont");
         baseStyle.Append(new W.StyleRunProperties(new W.Color { Val = "AA0000" }));
 
@@ -755,7 +755,7 @@ public sealed class WordOdtNotesConversionTests {
     public void HyperlinkWrappedWordNoteReferenceReportsContextLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Run anchor = source.OpenXmlDocument.MainDocumentPart!.Document!.Body!
+        W.Run anchor = source._wordprocessingDocument.MainDocumentPart!.Document!.Body!
             .Descendants<W.Run>().Single(run => run.GetFirstChild<W.FootnoteReference>() != null);
         anchor.Parent!.ReplaceChild(new W.Hyperlink((W.Run)anchor.CloneNode(true)) {
             Anchor = "Destination"
@@ -772,7 +772,7 @@ public sealed class WordOdtNotesConversionTests {
     public void CustomizedWordReferenceStyleIsReportedAsReferenceFormattingLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Body");
-        W.Style style = source.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        W.Style style = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
             .Elements<W.Style>().Single(candidate => candidate.StyleId?.Value == "FootnoteReference");
         style.StyleRunProperties!.Append(new W.Color { Val = "AA0000" });
 
@@ -787,7 +787,7 @@ public sealed class WordOdtNotesConversionTests {
     public void WordNoteReferenceSharingARunWithBreakReportsOrderLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Note body");
-        W.Run noteRun = source.OpenXmlDocument.MainDocumentPart!.Document!.Body!
+        W.Run noteRun = source._wordprocessingDocument.MainDocumentPart!.Document!.Body!
             .Descendants<W.Run>().Single(run => run.GetFirstChild<W.FootnoteReference>() != null);
         noteRun.Append(new W.Break());
 
@@ -832,7 +832,7 @@ public sealed class WordOdtNotesConversionTests {
     public void CustomizedBuiltInWordNoteStyleIsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Note body");
-        W.Style style = source.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        W.Style style = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
             .Elements<W.Style>().Single(candidate => candidate.StyleId?.Value == "FootnoteText");
         style.StyleRunProperties!.GetFirstChild<W.FontSize>()!.Val = "28";
 
@@ -847,7 +847,7 @@ public sealed class WordOdtNotesConversionTests {
     public void InheritedNormalWordNoteFormattingIsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Note body");
-        W.Style normal = source.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        W.Style normal = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
             .Elements<W.Style>().Single(candidate => candidate.StyleId?.Value == "Normal");
         normal.Append(new W.StyleRunProperties(new W.Bold()));
 
@@ -862,7 +862,7 @@ public sealed class WordOdtNotesConversionTests {
     public void InheritedNormalBaseStyleFormattingIsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Note body");
-        W.Styles styles = source.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+        W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         W.Style normal = styles.Elements<W.Style>().Single(candidate => candidate.StyleId?.Value == "Normal");
         normal.BasedOn = new W.BasedOn { Val = "IntermediateNoteBase" };
         styles.Append(new W.Style(new W.BasedOn { Val = "InheritedNoteBase" }) {
@@ -1032,7 +1032,7 @@ public sealed class WordOdtNotesConversionTests {
 
         OdfConversionResult<WordDocument> conversion = loaded.ConvertToWordWithEvidence();
         using WordDocument word = conversion.Value;
-        W.Footnote note = word.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        W.Footnote note = word._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<W.Footnote>().Single(item => item.Type == null ||
                 item.Type.Value == W.FootnoteEndnoteValues.Normal);
         string text = string.Concat(note.Descendants<W.Text>().Select(item => item.Text));
@@ -1075,10 +1075,10 @@ public sealed class WordOdtNotesConversionTests {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("First").AddFootNote("Shared note");
         source.AddParagraph("Second");
-        long? id = source.OpenXmlDocument.MainDocumentPart!.Document!.Body!
+        long? id = source._wordprocessingDocument.MainDocumentPart!.Document!.Body!
             .Descendants<W.FootnoteReference>().Single().Id?.Value;
         Assert.NotNull(id);
-        source.OpenXmlDocument.MainDocumentPart.Document.Body.Elements<W.Paragraph>().Last()
+        source._wordprocessingDocument.MainDocumentPart.Document.Body.Elements<W.Paragraph>().Last()
             .Append(new W.Run(new W.FootnoteReference { Id = id.Value }));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();

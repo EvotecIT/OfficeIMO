@@ -1,4 +1,5 @@
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -14,11 +15,10 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.Background.SetImage(imagePath, OfficeLength.Pixels(600), OfficeLength.Pixels(800));
 
-                var background = document._wordprocessingDocument!.MainDocumentPart!.Document.DocumentBackground;
-                Assert.NotNull(background);
-                var originalExtent = background!.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.Drawing>()!.Anchor!.Extent!;
-                Assert.Equal(5715000L, originalExtent.Cx!.Value);
-                Assert.Equal(7620000L, originalExtent.Cy!.Value);
+                var background = document.SettingsDocumentRoot.WChild("background");
+                var originalExtent = background.WChild("drawing").Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "extent");
+                Assert.Equal("5715000", originalExtent.Attribute("cx"));
+                Assert.Equal("7620000", originalExtent.Attribute("cy"));
 
                 using var imageStream = File.OpenRead(imagePath);
                 document.Background.SetImage(imageStream, "BackgroundImage.png", OfficeLength.Inches(6.25), OfficeLength.Points(600));

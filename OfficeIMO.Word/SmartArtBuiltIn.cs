@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -10,7 +12,7 @@ namespace OfficeIMO.Word {
     internal static class SmartArtBuiltIn {
         private static readonly ConcurrentDictionary<string, string> Templates = new(StringComparer.Ordinal);
 
-        internal static (string relLayout, string relColors, string relStyle, string relData) AddParts(object owner, WordSmartArtType type) {
+        internal static (string relLayout, string relColors, string relStyle, string relData) AddParts(WordPartView owner, WordSmartArtType type) {
             string name = type switch {
                 WordSmartArtType.Cycle => "Cycle",
                 WordSmartArtType.CustomSmartArt1 => "Custom1",
@@ -24,13 +26,16 @@ namespace OfficeIMO.Word {
             string styleSet = custom ? name : "Common";
             var ids = new Dictionary<string, string>(StringComparer.Ordinal);
 
-            string relLayout = WordPartOwnership.AddDiagramPart(owner, WordDiagramPartKind.Layout, Fill(name + ".layout.xml", ids, null));
-            string relColors = WordPartOwnership.AddDiagramPart(owner, WordDiagramPartKind.Colors, Fill(styleSet + ".colors.xml", ids, null));
-            string relStyle = WordPartOwnership.AddDiagramPart(owner, WordDiagramPartKind.Style, Fill(styleSet + ".quickStyle.xml", ids, null));
+            using OfficeOpcEditablePackage.Edit? edit = owner.Package.IsSdk ? null : owner.Package.OwnedPackage.BeginEdit();
+            string relLayout = owner.AddDiagramPart(WordDiagramPartKind.Layout, Fill(name + ".layout.xml", ids, null));
+            string relColors = owner.AddDiagramPart(WordDiagramPartKind.Colors, Fill(styleSet + ".colors.xml", ids, null));
+            string relStyle = owner.AddDiagramPart(WordDiagramPartKind.Style, Fill(styleSet + ".quickStyle.xml", ids, null));
             string? persist = custom
-                ? WordPartOwnership.AddDiagramPart(owner, WordDiagramPartKind.PersistLayout, Fill(name + ".drawing.xml", ids, null))
+                ? owner.AddDiagramPart(WordDiagramPartKind.PersistLayout, Fill(name + ".drawing.xml", ids, null))
                 : null;
-            string relData = WordPartOwnership.AddDiagramPart(owner, WordDiagramPartKind.Data, Fill(name + ".data.xml", ids, persist));
+            string relData = owner.AddDiagramPart(WordDiagramPartKind.Data, Fill(name + ".data.xml", ids, persist));
+            edit?.Commit();
+            owner.Package.Document?._ownedModel?.MarkChanged();
             return (relLayout, relColors, relStyle, relData);
         }
 

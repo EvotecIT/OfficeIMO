@@ -15,14 +15,14 @@ public partial class Word {
             AccessMode = DocumentAccessMode.ReadOnly,
             OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 1024 }
         });
-        ExtendedFilePropertiesPart properties = document.OpenXmlDocument.ExtendedFilePropertiesPart!;
+        ExtendedFilePropertiesPart properties = document._wordprocessingDocument.ExtendedFilePropertiesPart!;
         Assert.False(properties.IsRootElementLoaded);
 
         Exception failure = Assert.ThrowsAny<Exception>(() => document.AssessLegacyDocWrite());
 
         Assert.Contains("MaxCharacters", failure.ToString());
         Assert.False(properties.IsRootElementLoaded);
-        AssertSharedData(document.OpenXmlDocument);
+        AssertSharedData(document._wordprocessingDocument);
     }
 
     [Fact]
@@ -43,13 +43,13 @@ public partial class Word {
             AccessMode = DocumentAccessMode.ReadOnly,
             OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 1024 }
         });
-        FootnotesPart lazy = target.OpenXmlDocument.MainDocumentPart!.FootnotesPart!;
+        FootnotesPart lazy = target._wordprocessingDocument.MainDocumentPart!.FootnotesPart!;
         Assert.False(lazy.IsRootElementLoaded);
         Exception failure = Assert.ThrowsAny<Exception>(() => target.AssessLegacyDocWrite());
 
         Assert.Contains("MaxCharacters", failure.ToString());
         Assert.False(lazy.IsRootElementLoaded);
-        AssertSharedData(target.OpenXmlDocument);
+        AssertSharedData(target._wordprocessingDocument);
     }
 
     [Theory]

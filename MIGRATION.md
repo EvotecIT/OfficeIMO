@@ -1,5 +1,13 @@
 # Upgrading OfficeIMO
 
+## OfficeIMO 4.0
+
+- **Word package access.** Replace `WordDocument.OpenXmlDocument` with the Word object model for live edits. Use `document.AddParagraphFromXml(xml)` to insert a WordprocessingML paragraph or `document.ExportFlatOpc()` to inspect the package XML. For operations that still require an SDK package, save with `document.ToBytes()`, open those bytes independently with `WordprocessingDocument.Open`, and load the edited result as a new `WordDocument`.
+
+- **`WordDocument.ValidateDocument(...)`.** Move schema checks to your test or build project. Save the document, reopen the saved package with `WordprocessingDocument.Open`, and pass it to the SDK's `OpenXmlValidator` for the Office version you target.
+- **`WordDocument.DocumentValidationErrors`.** Enumerate the schema errors from that test or build validator.
+- **`WordDocument.DocumentIsValid`.** Check that the schema validator returns no errors in your test or build. To check a document generated at runtime, pass the saved package to a separate schema validation tool. Word schema checks report that they are unavailable. For package admission, use `OfficeDocument.Validate(path, new[] { OfficeDocumentCheck.Security })` or `Test-OfficeDocument -Path $path -Check Security`.
+
 <!-- officeimo-api-map:begin -->
 ## OfficeIMO and PSWriteOffice 3.6
 
@@ -6576,7 +6584,7 @@ Regenerate Numbers files created by the earlier scalar-table codec when native f
 
 ## Numbers table-cell padding
 
-Numbers conversion reads padding from applicable body, header and footer cell styles, including empty cells. XLSX has no equivalent four-sided cell padding setting, so these tables produce `IWORK_NUMBERS_CELL_PADDING_OMITTED`. A conversion previously reported as complete can now require explicit partial acceptance.
+Numbers conversion reads padding from applicable body, header and footer cell styles, including empty cells. XLSX uses its own cell spacing. Explicit zero and the qualified native padding profiles produce `IWORK_NUMBERS_CELL_PADDING_APPROXIMATED`. Other insets produce `IWORK_NUMBERS_CELL_PADDING_OMITTED` and require explicit partial acceptance.
 
 To retain the editable values, formulas and supported styles while accepting this omission, use the result API and inspect its report:
 
@@ -7279,7 +7287,7 @@ Missing or unbraced required arguments, graphics options, counter-based referenc
 
 ## iWork destination omissions and Reader identity
 
-Editable iWork output with known destination omissions requires `AllowPartialEditableReconstruction = true`. This includes Numbers cell padding, unsupported rich text and table paragraph styles, along with assessed Pages and Keynote destination omissions. Automatic conversion otherwise uses an available permitted visual preview; `EditableOnly` rejects the omission. Inspect `Report.IsPartialEditableReconstruction` and use `RequireCompleteEditableReconstruction()` when partial output is unacceptable. The shared workflow defaults reject these results before publication. Accepted approximation diagnostics and conservative unassessed source records retain their separate fidelity categories.
+Editable iWork output with known destination omissions requires `AllowPartialEditableReconstruction = true`. This includes unrecovered Numbers formula expressions and nonstandard cell padding, unsupported rich text and table paragraph styles, and known Pages and Keynote destination omissions. Automatic conversion otherwise uses an available permitted visual preview; `EditableOnly` rejects the omission. Inspect `Report.IsPartialEditableReconstruction` and use `RequireCompleteEditableReconstruction()` when partial output is unacceptable. The shared workflow defaults reject these results before publication. Accepted approximation diagnostics and conservative unassessed source records retain their separate fidelity categories.
 
 Reader file and stream hashes and byte lengths now describe the captured bytes used for extraction. Reingest sources whose stored content and hash could have come from different file versions. Directory bundles retain their logical package-content hashes. Nested `Index.zip` detection accepts both supported document paths. Recovered Keynote slides retain their source positions after missing or malformed earlier references; refresh stored slide citations that depended on compacted indices.
 
@@ -8074,7 +8082,7 @@ and keeps static fence materialization and document placement in their owners.
 
 `ToWord`, `ToExcel` and `ToPowerPoint` can return partial or preview output when explicitly permitted by the conversion options. Retain their common report or use the typed result API to inspect that output. `result.RequireCompleteEditableReconstruction()` checks assessed completeness, returns the destination on success and disposes rejected output. Record-level fidelity and identical appearance remain separate checks.
 
-Use `source.WithCancellation(newToken)` for another independently cancellable operation on an already loaded source. It replaces the old token while sharing source bytes and parsed messages. Empty shared line-spacing/tab-stop declarations now resolve to single spacing and no custom tabs; sources previously incomplete solely for these defaults can convert strictly. Numbers Natural alignment maps to General rather than forcing numeric cells left. Apple epoch timestamps use tick arithmetic consistently across runtimes, retaining submillisecond root-comment times on legacy consumers.
+Pass an operation token to the adapter to override the token captured at load. Use `source.WithCancellation(newToken)` to retain that independent source view. Give direct `SaveAs*` conversions a path separate from the source file or bundle. Sources opened by path or through an identifiable file stream retain their file identity. Direct replacement briefly frees the destination name while validating the displaced file, then publishes completed output with an exclusive install. If another save claims the path, the error reports where to recover the displaced file. A caller-owned output stream can contain partial bytes if cancellation occurs during copying. Empty shared line-spacing/tab-stop declarations now resolve to single spacing and no custom tabs; sources previously incomplete solely for these defaults can convert strictly. Numbers Natural alignment maps to General rather than forcing numeric cells left. Apple epoch timestamps use tick arithmetic consistently across runtimes, retaining submillisecond root-comment times on legacy consumers.
 
 ### iWork cell decoding evidence
 

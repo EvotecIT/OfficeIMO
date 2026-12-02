@@ -81,6 +81,9 @@ public sealed class PdfHtmlExportOptions {
     /// </summary>
     public bool UseSharedPageReadingOrder { get; set; } = true;
 
+    // Review HTML retains classified running content. Reflowable publication adapters can omit it.
+    internal bool IncludeRunningContent { get; set; } = true;
+
     /// <summary>
     /// Emit document metadata into the HTML head and body where useful.
     /// </summary>
@@ -165,6 +168,7 @@ public sealed class PdfHtmlExportOptions {
         DocumentOutput = DocumentOutput.Clone(),
         PageRanges = PageRanges?.ToArray(),
         UseSharedPageReadingOrder = UseSharedPageReadingOrder,
+        IncludeRunningContent = IncludeRunningContent,
         IncludeMetadata = IncludeMetadata,
         IncludeOutlines = IncludeOutlines,
         IncludePageContainers = IncludePageContainers,

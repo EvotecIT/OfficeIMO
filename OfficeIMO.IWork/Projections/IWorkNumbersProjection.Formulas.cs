@@ -28,7 +28,8 @@ internal static partial class IWorkNumbersReader {
                 }
             }
             if (table.ModelRecord != null)
-                IWorkTableReader.AssessFormulas(cells, table.Name, table.ModelRecord, diagnostics, ref supportsEditableReconstruction);
+                IWorkTableReader.AssessFormulas(cells, table.Name, table.ModelRecord, diagnostics,
+                    ref supportsEditableReconstruction, requireEditableExpressions: true);
             resolved.Add(table, table.Cells.Any(cell => cell.FormulaDefinition != null) ? table.WithCells(cells) : table);
         }
         for (int index = 0; index < sheets.Count; index++) {

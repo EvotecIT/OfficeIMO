@@ -83,7 +83,7 @@ public partial class Word {
         WordParagraph retained = box.Paragraphs[0];
         Assert.Empty(document.OpenXmlSdkFallbacks);
 
-        WordprocessingDocument package = document.OpenXmlDocument;
+        WordprocessingDocument package = document._wordprocessingDocument;
         retained.Text = "Deepest edit";
 
         Assert.Contains(package.MainDocumentPart!.Document.Descendants<Text>(), t => t.Text == "Deepest edit");
@@ -92,7 +92,7 @@ public partial class Word {
     [Fact]
     public void InlineEditing_VisibleRunTextSkipsVendorMarkupAndInactiveBranches() {
         using var fixture = WordDocument.Create();
-        MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         var run = new Run {
             InnerXml = """
                 <w:t xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">Before</w:t>
@@ -126,7 +126,7 @@ public partial class Word {
         var paragraph = document.AddParagraph("Kept");
         WordBreak pageBreak = paragraph.AddBreak(WordBreakType.Page).Break!;
         WordTabChar tab = paragraph.AddTab().Tab!;
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
 
         equation.Text = "after";
         pageBreak.Remove();
@@ -172,7 +172,7 @@ public partial class Word {
     [InlineData(true)]
     public void InlineEditing_RemoveSelectedControlKeepsRunsAndTerminalExtension(bool openSdk) {
         using var fixture = WordDocument.Create();
-        MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         const string w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
         var paragraph = new Paragraph {
             InnerXml = $"""
@@ -187,7 +187,7 @@ public partial class Word {
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         WordParagraph selected = document.Paragraphs.SelectMany(p => new[] {p}.Concat(p.GetRuns()))
             .First(p => p.StructuredDocumentTag?.Tag == "remove");
-        if (openSdk) _ = document.OpenXmlDocument;
+        if (openSdk) _ = document._wordprocessingDocument;
         selected.Remove();
 
         using var zip = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
@@ -204,7 +204,7 @@ public partial class Word {
         fixture.AddSection();
         var header = later.PageSetup.Header;
         header.AddParagraph("TOKEN header");
-        MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         var section = main.Document.Descendants<SectionProperties>().ToArray();
         var reference = Assert.Single(section[1].Elements<HeaderReference>());
         section[2].PrependChild(reference.CloneNode(true));
@@ -230,7 +230,7 @@ public partial class Word {
         var chartData = new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Series", new[] { 3d }) });
         fixture.AddChart(OfficeChartType.ColumnClustered, chartData);
         fixture.AddChart(OfficeChartType.ColumnClustered, chartData);
-        MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         var drawings = main.Document.Descendants<ChartReference>().ToArray();
         drawings[0].Ancestors<Run>().First().PrependChild(new Text("Remove chart"));
         var removed = (ChartPart)main.GetPartById(drawings[0].Id!.Value!);
@@ -243,7 +243,7 @@ public partial class Word {
         string workbookPath = workbook.Uri.OriginalString.TrimStart('/');
         string sharedPath = shared.Uri.OriginalString.TrimStart('/');
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
-        if (openSdk) _ = document.OpenXmlDocument;
+        if (openSdk) _ = document._wordprocessingDocument;
         document.Paragraphs.First(p => p.Text == "Remove chart").Remove();
 
         byte[] bytes = document.ToBytes();
@@ -263,7 +263,7 @@ public partial class Word {
     [InlineData("package")]
     public void InlineEditing_RemovingParagraphPrunesItsDirectAssets(string kind) {
         using var fixture = WordDocument.Create();
-        MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         OpenXmlPart asset = kind switch {
             "image" => main.AddImagePart(ImagePartType.Png),
             "diagram" => main.AddNewPart<DiagramDataPart>(),
@@ -307,7 +307,7 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         fixture.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(24), OfficeLength.Points(24))
             .FillColor = OfficeColor.Accent1;
-        MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         if (main.ThemePart is { } theme) main.DeletePart(theme);
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
 
@@ -321,7 +321,7 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8APRAwQCgAhVgQ5cqX/DQAAAABJRU5ErkJggg==");
         fixture.AddParagraph().AddImage(new MemoryStream(png), "fallback.png");
-        MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         var svg = main.AddImagePart(ImagePartType.Svg);
         byte[] vector = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>");
         svg.FeedData(new MemoryStream(vector));
@@ -349,7 +349,7 @@ public partial class Word {
     public void InlineEditing_WatermarkGeometryKeepsColonsInOtherStyleValues() {
         using var fixture = WordDocument.Create();
         fixture.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Draft");
-        MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         var vml = main.Document.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single();
         vml.Style = vml.Style?.Value + ";vendor-setting:urn:officeimo:watermark";
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));

@@ -66,7 +66,8 @@ public sealed class HtmlRenderMetadata {
             creator);
     }
 
-    private static string? ResolveLanguage(AngleSharp.Html.Dom.IHtmlDocument document) {
+    // The root language the renderer declares: lang, then xml:lang.
+    internal static string? ResolveLanguage(AngleSharp.Html.Dom.IHtmlDocument document) {
         AngleSharp.Dom.IElement? root = document.DocumentElement;
         string? language = root?.GetAttribute("lang");
         return string.IsNullOrWhiteSpace(language)

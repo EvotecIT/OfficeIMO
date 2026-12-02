@@ -7,7 +7,7 @@ namespace OfficeIMO.Word {
     public partial class WordDocument {
         private const string RelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-        internal void RemoveContentWithOwnedParts(OfficeXmlNode element) {
+        internal void RemoveContentWithOwnedParts(OfficeXmlNode element, bool keepLeadingMarkup = false) {
             if (element.SdkElement is OpenXmlElement sdk) {
                 RemoveWithOwnedParts(sdk);
                 return;
@@ -19,7 +19,8 @@ namespace OfficeIMO.Word {
                 WordOwnedEdits.PrepareBodyEdit(model);
                 model.MarkChanged();
             }
-            element.Remove();
+            if (keepLeadingMarkup) element.RemoveKeepingLeadingMarkup();
+            else element.Remove();
             if (part == null) return;
 
             // Opaque and inactive markup can still reference a part.

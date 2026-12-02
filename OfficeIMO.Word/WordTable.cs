@@ -199,31 +199,35 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal Table _table => (Table)TableNode.SdkElement!;
+        internal Table _table {
+            get {
+                if (TableNode.Tree != null) {
+                    if (_document.IsDisposed) _document.OpenSdkPackageAfterDispose();
+                    else _ = _document._wordprocessingDocument;
+                }
+                return (Table)TableNode.SdkElement!;
+            }
+        }
         private readonly OfficeXmlNode _tableNode;
         internal OfficeXmlNode TableNode => _document.ReadRetainedNode(_tableNode);
         // Conversion views read valid omitted properties without provisioning the
         // editing defaults used by ordinary public table wrappers.
         internal bool IsReadOnlyView { get; }
-        private readonly ConditionalWeakTable<object, WordTableRow> _rowCache = new();
+        private readonly WordNodeWrapperCache<WordTableRow> _rowCache = new(static row => row.RowNode);
         // Multiple wrappers can point to the same table. Share the index so edits through any
         // wrapper invalidate it. Direct package access makes structural edits unobservable.
         private static readonly ConditionalWeakTable<Table, List<OfficeXmlNode>> IndexedRows = new();
 
-        internal void TrackRow(WordTableRow row) {
-            if (row.RowNode.SdkElement is { } element && !_rowCache.TryGetValue(element, out _))
-                _rowCache.Add(element, row);
-        }
+        internal void TrackRow(WordTableRow row) => _rowCache.Remember(row);
 
         private IEnumerable<WordTableRow> EnumerateRows() {
             foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode)) yield return GetOrCreateRow(row);
         }
 
         private WordTableRow GetOrCreateRow(OfficeXmlNode row) {
-            if (row.SdkElement is not { } element) return new WordTableRow(this, row, _document);
-            if (_rowCache.TryGetValue(element, out WordTableRow? existing)) return existing;
+            if (_rowCache.Find(row) is { } existing) return existing;
             var wordRow = new WordTableRow(this, row, _document);
-            _rowCache.Add(element, wordRow);
+            _rowCache.Remember(wordRow);
             return wordRow;
         }
 
@@ -275,41 +279,50 @@ namespace OfficeIMO.Word {
         private static int GetDefaultColumnWidthTwips(int textWidthTwips, int columns) =>
             Math.Max(MinimumDefaultColumnWidthTwips, textWidthTwips / Math.Max(1, columns));
 
-        private Table GenerateTable(WordDocument document, int rows, int columns, WordTableStyle tableStyle) =>
-            GenerateTable(document, rows, columns, tableStyle, GetSectionTextWidthTwips(document));
-
-        private Table GenerateTable(WordDocument document, int rows, int columns, WordTableStyle tableStyle, int textWidthTwips) {
+        private static OfficeXmlNode GenerateTable(WordDocument document, OfficeXmlNode parent,
+            int rows, int columns, WordTableStyle tableStyle, int textWidthTwips) {
+            ArgumentOutOfRangeException.ThrowIfNegative(rows);
             string columnWidth = GetDefaultColumnWidthTwips(textWidthTwips, columns).ToString(CultureInfo.InvariantCulture);
             string styleId = WordTableStyles.GetStyleId(tableStyle);
             document.MarkTableNormalizationRequired();
-            document.EnsureStyleDefinition(styleId);
-            var table = new Table();
-            SetDerivedGridState(OfficeXmlNode.FromSdk(table), true);
+            WordInlineStyles.Ensure(document, styleId);
+            OfficeXmlNode table = parent.IsNone ? OfficeXmlNode.FromSdk(new Table()) : parent.CreateElement(W, "tbl");
+            SetDerivedGridState(table, true);
 
-            table.Append(new TableProperties(
-                new TableStyle { Val = styleId },
-                new TableWidth { Width = "0", Type = TableWidthUnitValues.Auto },
-                new TableLook { Val = NativeDefaultTableLook.ToString("X4", CultureInfo.InvariantCulture) }));
-            var grid = table.AppendChild(new TableGrid());
-            for (int column = 0; column < columns; column++) grid.Append(new GridColumn { Width = columnWidth });
+            OfficeXmlNode properties = WordTableXml.AppendContent(table, "tblPr");
+            WordTableXml.AppendContent(properties, "tblStyle").SetAttribute(W, "val", styleId);
+            OfficeXmlNode width = WordTableXml.AppendContent(properties, "tblW");
+            width.SetAttribute(W, "w", "0");
+            width.SetAttribute(W, "type", "auto");
+            WordTableXml.AppendContent(properties, "tblLook").SetAttribute(W, "val",
+                NativeDefaultTableLook.ToString("X4", CultureInfo.InvariantCulture));
+            OfficeXmlNode grid = WordTableXml.AppendContent(table, "tblGrid");
+            for (int column = 0; column < columns; column++)
+                WordTableXml.AppendContent(grid, "gridCol").SetAttribute(W, "w", columnWidth);
 
-            var generatedRows = new List<OfficeXmlNode>(rows);
+            List<OfficeXmlNode>? generatedRows = table.SdkElement is Table ? new List<OfficeXmlNode>(rows) : null;
             for (int index = 0; index < rows; index++) {
-                var row = new TableRow();
+                OfficeXmlNode row = WordTableXml.AppendContent(table, "tr");
                 if (index == 0 && tableStyle == WordTableStyle.OfficeIMOModern) {
-                    row.Append(new TableRowProperties(new TableHeader()));
+                    OfficeXmlNode rowProperties = WordTableXml.AppendContent(row, "trPr");
+                    WordTableXml.AppendContent(rowProperties, "tblHeader");
                 }
-                table.Append(row);
-                generatedRows.Add(OfficeXmlNode.FromSdk(row));
-                for (int column = 0; column < columns; column++) {
-                    row.Append(new TableCell(
-                        new TableCellProperties(
-                            new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = columnWidth }),
-                        new Paragraph(new ParagraphProperties(), new Run())));
-                }
+                generatedRows?.Add(row);
+                for (int column = 0; column < columns; column++)
+                    AddAuthoredCellContent(WordTableXml.AppendContent(row, "tc"), columnWidth, initializeParagraph: true);
             }
-            IndexedRows.Add(table, generatedRows);
+            if (generatedRows != null) IndexedRows.Add((Table)table.SdkElement!, generatedRows);
             return table;
+        }
+
+        internal static WordTable InsertAuthoredTable(WordDocument document, OfficeXmlNode parent, OfficeXmlNode boundary,
+            int rows, int columns, WordTableStyle tableStyle) {
+            int width = parent.Is(W, "tc") ? GetCellTextWidthTwips(document, parent) : GetSectionTextWidthTwips(document);
+            OfficeXmlNode generated = GenerateTable(document, parent, rows, columns, tableStyle, width);
+            OfficeXmlNode table = parent.InsertBefore(generated, boundary);
+            if (table != generated) SetDerivedGridState(table, true);
+            document._ownedModel?.MarkChanged();
+            return new WordTable(document, table);
         }
 
         internal static void AddAuthoredCellContent(OfficeXmlNode cell, string width, bool initializeParagraph) {
@@ -363,83 +376,30 @@ namespace OfficeIMO.Word {
             return new WordTable(document, rows, columns, tableStyle, insert: false);
         }
 
-        internal WordTable(WordDocument document, WordParagraph wordParagraph, int rows, int columns, WordTableStyle tableStyle, string location) {
+        internal WordTable(WordDocument document, WordParagraph paragraph, int rows, int columns, WordTableStyle tableStyle, bool after) {
             _document = document;
-            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
-
-            // Establish Position property
+            if (document._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
+            OfficeXmlNode anchor = paragraph.ParagraphNode;
+            OfficeXmlNode parent = anchor.Parent;
+            if (parent.IsNone) throw new InvalidOperationException("The paragraph has no parent.");
+            OfficeXmlNode table = GenerateTable(document, parent, rows, columns, tableStyle, GetSectionTextWidthTwips(document));
+            _tableNode = document.TrackRetainedNode(parent.InsertBefore(table, after ? anchor.NextSibling : anchor));
+            document._ownedModel?.MarkChanged();
             Position = new WordTablePosition(this);
-
-            if (location == "After") {
-                // Append the table to the document after given paragraph
-                wordParagraph._paragraph.InsertAfterSelf(_table);
-            } else {
-                // Append the table to the document before given paragraph
-                wordParagraph._paragraph.InsertBeforeSelf(_table);
-            }
         }
 
-        /// <summary>
-        /// Initializes a new instance of <see cref="WordTable"/> and optionally inserts it into the document.
-        /// </summary>
-        /// <param name="document">Parent document.</param>
-        /// <param name="rows">Number of rows.</param>
-        /// <param name="columns">Number of columns.</param>
-        /// <param name="tableStyle">Style applied to the table.</param>
-        /// <param name="insert">If set to <c>true</c> the table is appended to the document immediately.</param>
+        /// <summary>Creates a detached table or adds a table to the end of the document body.</summary>
         internal WordTable(WordDocument document, int rows, int columns, WordTableStyle tableStyle, bool insert = true) {
             _document = document;
-            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
-
-            // Establish Position property
-            Position = new WordTablePosition(this);
-
+            OfficeXmlNode body = default;
             if (insert) {
-                // Append the table to the document.
-                document.AppendBlockToBody(_table);
+                if (document._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
+                body = WordInlineCollections.Body(document);
+                if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
             }
-        }
-
-        /// <summary>
-        /// Initializes a new instance of <see cref="WordTable"/> inside the specified cell.
-        /// </summary>
-        /// <param name="document">Parent document.</param>
-        /// <param name="cell">XML node of the table cell that will host the table.</param>
-        /// <param name="rows">Number of rows.</param>
-        /// <param name="columns">Number of columns.</param>
-        /// <param name="tableStyle">Style applied to the table.</param>
-        internal WordTable(WordDocument document, OfficeXmlNode cell, int rows, int columns, WordTableStyle tableStyle) {
-            _document = document;
-
-            cell = document.TrackRetainedNode(cell);
-            OfficeXmlNode generated = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle,
-                GetCellTextWidthTwips(document, cell)));
-            cell = document.ReadRetainedNode(cell);
-            _tableNode = document.TrackRetainedNode(cell.InsertBefore(generated, WordTableXml.TerminalExtension(cell)));
-            if (_tableNode != generated) SetDerivedGridState(_tableNode, true);
-
+            OfficeXmlNode table = GenerateTable(document, body, rows, columns, tableStyle, GetSectionTextWidthTwips(document));
+            _tableNode = insert ? document.TrackRetainedNode(document.InsertAuthoredBodyBlock(body, table)) : table;
             Position = new WordTablePosition(this);
-        }
-
-        internal WordTable(WordDocument document, Footer footer, int rows, int columns, WordTableStyle tableStyle) {
-            _document = document;
-            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
-
-            // Establish Position property
-            Position = new WordTablePosition(this);
-
-            OfficeXmlNode story = OfficeXmlNode.FromSdk(footer);
-            story.InsertBefore(TableNode, WordTableXml.TerminalExtension(story));
-        }
-        internal WordTable(WordDocument document, Header header, int rows, int columns, WordTableStyle tableStyle) {
-            _document = document;
-            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
-
-            // Establish Position property
-            Position = new WordTablePosition(this);
-
-            OfficeXmlNode story = OfficeXmlNode.FromSdk(header);
-            story.InsertBefore(TableNode, WordTableXml.TerminalExtension(story));
         }
 
         /// <summary>
@@ -514,7 +474,7 @@ namespace OfficeIMO.Word {
         private OfficeIMO.OpenXml.Internal.OfficeXmlNode GetIndexedRowNode(int rowIndex) {
             ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
             OfficeXmlNode row;
-            if (TableNode.SdkElement is not Table sdkTable || _document._openXmlDocumentAccessed) {
+            if (TableNode.SdkElement is not Table sdkTable) {
                 row = WordTableXml.Rows(TableNode).ElementAtOrDefault(rowIndex);
             } else {
                 List<OfficeXmlNode> rows = IndexedRows.GetValue(sdkTable, static table =>

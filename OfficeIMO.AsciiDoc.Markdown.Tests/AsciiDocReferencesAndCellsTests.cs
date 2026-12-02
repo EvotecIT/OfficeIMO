@@ -58,7 +58,7 @@ public sealed class AsciiDocReferencesAndCellsTests {
 
     [Theory]
     [InlineData("<4> Four\n<5> Five\n", "4. Four", "5. Five")]
-    [InlineData("<4> Four\n<8> Eight\n", "\\(4\\) Four", "\\(8\\) Eight")]
+    [InlineData("<4> Four\n<8> Eight\n", "(4) Four", "(8) Eight")]
     public void CalloutExplanationsKeepTheirNumbers(string source, string first, string second) {
         var converted = AsciiDocDocument.Parse(source).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport6);
         var convertedReport = (AsciiDocToMarkdownReport)conversionReport6;

@@ -60,9 +60,9 @@ public sealed class MarkdownHtmlExportOptions {
         || SyntaxBlockRenderExtensionsIfAny != null
         || SyntaxInlineRenderExtensionsIfAny != null;
 
-    internal void RecordRawHtmlChange(string original, string rendered, string location) {
+    internal void RecordRawHtmlChange(string original, string rendered, string location, bool sourceTagFilter = false) {
         if (RawHtmlHandling == MarkdownRawHtmlHandling.Allow) {
-            if (!GitHubHtmlTagFilter || string.Equals(original, OfficeIMO.Markdown.GitHubHtmlTagFilter.Apply(original), StringComparison.Ordinal)) return;
+            if (!(GitHubHtmlTagFilter || sourceTagFilter) || string.Equals(original, OfficeIMO.Markdown.GitHubHtmlTagFilter.Apply(original), StringComparison.Ordinal)) return;
         } else if (string.Equals(original, rendered, StringComparison.Ordinal)) return;
         bool asText = RawHtmlHandling is MarkdownRawHtmlHandling.Escape or MarkdownRawHtmlHandling.Allow;
         DiagnosticSink?.Invoke(new OfficeDiagnostic(

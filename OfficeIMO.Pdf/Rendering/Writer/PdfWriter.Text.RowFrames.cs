@@ -111,7 +111,11 @@ internal static partial class PdfWriter {
     }
 
     private sealed record RichPaintRows(List<List<RichSeg>> Lines, List<double> Heights,
-        List<double> Offsets, List<double> Widths, List<double> Gaps);
+        List<double> Offsets, List<double> Widths, List<double> Gaps, List<int> SourceLines);
+
+    // Fragments of one wrapped line share that line's paragraph level.
+    private static IReadOnlyList<int?>? MapBidiLevelsToPaintRows(IReadOnlyList<int?>? levels, RichPaintRows? rows) =>
+        levels == null || rows == null ? levels : rows.SourceLines.Select(index => levels[index]).ToArray();
 
     /// <summary>
     /// Adapts retained row plans to the ordinary painter without another layout or glyph pass.
@@ -127,6 +131,7 @@ internal static partial class PdfWriter {
         var paintedOffsets = new List<double>();
         var paintedWidths = new List<double>();
         var paintedGaps = new List<double>();
+        var sourceLines = new List<int>();
         for (int index = 0; index < lines.Count; index++) {
             double advance = GetRichLineHeight(heights, index, fallbackLeading);
             if (lines[index] is RichLine { Fragments: { } fragments } row) {
@@ -143,6 +148,7 @@ internal static partial class PdfWriter {
                     paintedOffsets.Add(fragment.Origin);
                     paintedWidths.Add(fragment.Width);
                     paintedGaps.Add(row.FragmentTopGap);
+                    sourceLines.Add(index);
                 }
             } else {
                 painted.Add(lines[index]);
@@ -150,8 +156,9 @@ internal static partial class PdfWriter {
                 paintedOffsets.Add(ResolveRichLineXOrigin(origin, firstX, offsets, index) - origin);
                 paintedWidths.Add(ResolveRichLineWidth(width, firstWidth, widths, index));
                 paintedGaps.Add(gaps?[index] ?? 0D);
+                sourceLines.Add(index);
             }
         }
-        return new RichPaintRows(painted, advances, paintedOffsets, paintedWidths, paintedGaps);
+        return new RichPaintRows(painted, advances, paintedOffsets, paintedWidths, paintedGaps, sourceLines);
     }
 }

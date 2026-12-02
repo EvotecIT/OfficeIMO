@@ -289,7 +289,7 @@ namespace OfficeIMO.Excel {
                         DatabaseField = false
                     };
                     if (!string.IsNullOrWhiteSpace(calculatedField.Caption)) cacheField.Caption = calculatedField.Caption;
-                    uint? numberFormatId = ResolveNumberFormatId(WorkbookPartRoot, calculatedField.NumberFormatId, calculatedField.NumberFormat);
+                    uint? numberFormatId = ResolveNumberFormatId(calculatedField.NumberFormatId, calculatedField.NumberFormat);
                     if (numberFormatId.HasValue) cacheField.NumberFormatId = numberFormatId.Value;
                     cacheDef.CacheFields.Append(cacheField);
                 }
@@ -356,7 +356,7 @@ namespace OfficeIMO.Excel {
                     if (columnFieldIndices.Contains(i)) pivotField.Axis = PivotXml.PivotTableAxisValues.AxisColumn;
                     if (dataFieldIndices.Contains(i)) pivotField.DataField = true;
                     IReadOnlyList<string> values = options != null ? allFieldValueMap[i] : Array.Empty<string>();
-                    ApplyPivotFieldOptions(pivotField, options, WorkbookPartRoot, values);
+                    ApplyPivotFieldOptions(pivotField, options, values);
                     EnsurePivotAxisItems(pivotField, cacheFieldsForItems[i]);
                     pivotFields.Append(pivotField);
                 }
@@ -405,7 +405,7 @@ namespace OfficeIMO.Excel {
                         Field = (uint)idx,
                         Subtotal = df.Function.ToOpenXmlToken()
                     };
-                    uint? numberFormatId = ResolveNumberFormatId(WorkbookPartRoot, df.NumberFormatId, df.NumberFormat);
+                    uint? numberFormatId = ResolveNumberFormatId(df.NumberFormatId, df.NumberFormat);
                     if (numberFormatId.HasValue) dataField.NumberFormatId = numberFormatId.Value;
                     if (df.ShowDataAs.HasValue) dataField.ShowDataAs = df.ShowDataAs.Value.ToOpenXmlToken();
                     if (df.BaseField.HasValue) dataField.BaseField = df.BaseField.Value;

@@ -667,7 +667,7 @@ namespace OfficeIMO.Examples {
             // Word.CustomAndBuiltinProperties.Example_Load(false);
             // Word.CustomAndBuiltinProperties.Example_LoadDocumentWithProperties(false);
             // Word.CustomAndBuiltinProperties.Example_ReadWord(false);
-            // Word.CustomAndBuiltinProperties.Example_ValidateDocument(folderPath);
+            // Word.CustomAndBuiltinProperties.Example_SaveDocumentWithProperties(folderPath);
             // Word.CustomAndBuiltinProperties.Example_ValidateDocument_BeforeSave();
             // // Word/DatePickers
             // Word.DatePickers.Example_BasicDatePicker(folderPath, false);

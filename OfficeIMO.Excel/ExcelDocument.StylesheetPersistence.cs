@@ -57,8 +57,8 @@ namespace OfficeIMO.Excel {
         internal T EditCellStyles<T>(Func<ExcelStylesheet, T> edit) =>
             Locking.ExecuteWrite(EnsureLock(), () => EditCellStyles(WorkbookPartRoot, edit, ExcelSheet.OwnsStyleBatch(this)));
 
-        internal static uint DeclarePivotNumberFormat(WorkbookPart workbook, string code) =>
-            EditCellStyles(workbook, styles => styles.DeclareCustomNumberFormat(code, 164U), deferExposed: false);
+        internal uint DeclarePivotNumberFormat(string code) =>
+            EditCellStyles(WorkbookPartRoot, styles => styles.DeclareCustomNumberFormat(code, 164U), deferExposed: false);
 
         private static T EditCellStyles<T>(WorkbookPart workbook, Func<ExcelStylesheet, T> edit, bool deferExposed) {
             WorkbookStylesState state = StylesState(workbook);
@@ -102,6 +102,9 @@ namespace OfficeIMO.Excel {
                     return result;
                 }
             });
+
+        internal OfficeXmlNode ReadConditionalDifferentialFormat(uint id, out OfficeXmlNode root) =>
+            ReadDifferentialFormat(WorkbookPartRoot, id, out root);
 
         internal static OfficeXmlNode ReadDifferentialFormat(WorkbookPart workbook, uint id, out OfficeXmlNode root) {
             WorkbookStylesState state = StylesState(workbook);
@@ -185,8 +188,9 @@ namespace OfficeIMO.Excel {
 
         internal object? GetWorkbookStyleIdentity() => ReadAttachedStyles(WorkbookPartRoot);
 
-        internal static Action CaptureWorkbookStylesForRollback(WorkbookPart workbook, long remainingCharacters,
+        internal Action CaptureWorkbookStylesForRollback(long remainingCharacters,
             long maximumCharacters, out long characters) {
+            WorkbookPart workbook = WorkbookPartRoot;
             WorkbookStylesPart? part = workbook.WorkbookStylesPart;
             string? relationshipId = part == null ? null : workbook.GetIdOfPart(part);
             ExcelStylesheet? styles = ReadAttachedStyles(workbook);
@@ -406,7 +410,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Writes the stylesheet and note drawings kept in memory, before something copies or reads the package streams.</summary>
         internal void CommitPendingPartStreams() {
             CommitPendingStylesheet();
-            if (_workBookPartValue != null) ExcelSheet.CommitPendingCommentDrawings(_workBookPartValue);
+            if (_workBookPartValue != null) ExcelSheet.CommitPendingCommentDrawings(ExcelPartRef.FromSdk(_workBookPartValue));
         }
     }
 }

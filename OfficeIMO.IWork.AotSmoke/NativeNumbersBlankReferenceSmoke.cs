@@ -17,10 +17,12 @@ internal static class NativeNumbersBlankReferenceSmoke {
         for (int state = 0; state < 2; state++) {
             string path = Path.Combine(AppContext.BaseDirectory, names[state]);
             Require(Hash(path) == hashes[state], "Native blank-reference source changed.");
-            using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+            using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(new() {
+                Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = state == 0
+            });
             IWorkTable checks = result.Projection.Sheets[1].Tables.Single();
             int qualified = state == 0 ? 10 : 14;
-            Require(!result.IsVisualFallback && result.Report.IsPartialEditableReconstruction
+            Require(!result.IsVisualFallback && result.Report.IsPartialEditableReconstruction == (state == 0)
                 && checks.Cells.Count(c => c.Kind == IWorkCellKind.Formula && c.FormulaIsComplete) == qualified,
                 "Blank-reference qualification or explicit partial boundary changed.");
             using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;

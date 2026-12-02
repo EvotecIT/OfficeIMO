@@ -368,6 +368,58 @@ public partial class PdfFontFamilyTests {
         Assert.Contains("A\u2713B", PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PdfOptions_UseTextFallbacksKeepsTheChosenDocumentFamilyInEitherOrder(bool fallbacksFirst) {
+        string? fontPath = PdfComplianceTestFonts.FindBundledTrueTypeFont();
+        Assert.NotNull(fontPath);
+        var family = new PdfEmbeddedFontFamily("Chosen Family", File.ReadAllBytes(fontPath!));
+        var options = new PdfCreateOptions { CompressContentStreams = false };
+        if (fallbacksFirst) options.UseTextFallbacks();
+        options.UseFontFamily(family);
+        if (!fallbacksFirst) options.UseTextFallbacks();
+
+        byte[] bytes = PdfDocument.Create(options)
+            .Paragraph(paragraph => paragraph.AddText("Latin body text."))
+            .ToBytes();
+
+        string raw = Encoding.ASCII.GetString(bytes);
+        Assert.Matches(PdfTestContentText.BaseFontPattern("ChosenFamily-Regular"), raw);
+        Assert.Single(Regex.Matches(raw, "/BaseFont /(?:[A-Z]{6}\\+)?[^/\\s]+-Regular\\b").Cast<Match>()
+            .Select(static match => PdfTestContentText.WithoutSubsetTag(match.Value.Substring("/BaseFont /".Length)))
+            .Distinct());
+    }
+
+    [Fact]
+    public void PdfOptions_DocumentFontFallbackCoversCharactersTheChosenFamilyCannotDraw() {
+        if (!new PdfCreateOptions().TryUseDefaultDocumentFontFallback(requireEmbeddedFont: true)) {
+            return; // No installed document fallback font on this machine.
+        }
+        var report = new PdfConversionReport();
+        var options = new PdfCreateOptions { CompressContentStreams = false };
+        // The chosen face covers A and B. Ł needs the fallback without requiring complex-script shaping.
+        byte[] chosenFont = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
+        options.UseFontFamily(new PdfEmbeddedFontFamily("Chosen Family", chosenFont));
+        options.UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+        options.ReportDiagnosticsTo(report);
+
+        // The chosen family stays the document font, and the installed document family is kept as a run fallback.
+        PdfEmbeddedFontFallbackSet fallbacks = Assert.IsType<PdfEmbeddedFontFallbackSet>(options.EmbeddedFontFallbacksSnapshot);
+        string[] documentFamilies = PdfCreateOptions.DefaultDocumentFontFamilyFallback.Split(',').Select(static name => name.Trim()).ToArray();
+        Assert.Contains(fallbacks.Candidates, candidate => documentFamilies.Any(family =>
+            candidate.FontName.Replace(" ", string.Empty).StartsWith(family.Replace(" ", string.Empty), StringComparison.OrdinalIgnoreCase)));
+
+        const string text = "A\u0141B";
+        byte[] bytes = PdfDocument.Create(options)
+            .Paragraph(paragraph => paragraph.AddText(text))
+            .ToBytes();
+
+        Assert.Matches(PdfTestContentText.BaseFontPattern("ChosenFamily-Regular"), Encoding.ASCII.GetString(bytes));
+        Assert.False(report.HasLoss, string.Join("; ", report.Diagnostics.Select(static diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
+        Assert.Contains(text, PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void PdfOptions_TryUseDefaultDocumentFontFallbackEmbedsUnicodeCapableGeneratedText() {
         var options = new PdfCreateOptions {

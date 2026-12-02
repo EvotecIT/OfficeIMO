@@ -37,10 +37,12 @@ public static partial class WordIWorkConverter {
             ? Array.Empty<IWorkDiagnostic>()
             : new[] { new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
                 "IWORK_PAGES_WORD_DESTINATION_UNSUPPORTED", destinationLimitation) };
-        if (editable && settings.AllowPartialEditableReconstruction && RequiresWordRounding(projection, inlineDrawables, cancellationToken)) {
+        if (editable && (RequiresWordPageRounding(projection.PageLayout)
+                || settings.AllowPartialEditableReconstruction && RequiresWordRounding(projection, inlineDrawables, cancellationToken))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
                 new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_DOCX_PRECISION",
-                    "Source geometry, spacing, or font sizes were rounded to the nearest supported DOCX measurement unit; original values remain available on the projection.")
+                    "Source geometry, spacing, or font sizes were rounded to the nearest supported DOCX measurement unit; original values remain available on the projection.",
+                    lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
             }).ToArray();
         }
         if (editable && settings.AllowPartialEditableReconstruction && projection.Tables.Any(table =>
@@ -55,6 +57,7 @@ public static partial class WordIWorkConverter {
         int reconstructedSectionCount = 1 + projection.Body.Paragraphs.Count(paragraph =>
             paragraph.BreakKind == IWorkParagraphBreakKind.Section);
         if (editable) {
+            destinationDiagnostics = destinationDiagnostics.Concat(PageLayoutOmissions(projection)).ToArray();
             if (projection.Tables.Any(table => table.ResolveMergedBorders(cancellationToken).Any(merge => !merge.IsUniform))) {
                 destinationDiagnostics = destinationDiagnostics.Concat(new[] {
                     new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_MERGED_TABLE_BORDERS_APPROXIMATED",
@@ -114,7 +117,7 @@ public static partial class WordIWorkConverter {
 
         WordDocument document = WordDocument.Create();
         try {
-            if (projection.PageLayout is { } pageLayout && CanApplyPageLayout(pageLayout, settings.AllowPartialEditableReconstruction)) {
+            if (projection.PageLayout is { } pageLayout && CanApplyPageLayout(pageLayout)) {
                 ApplyPageLayout(document.Sections[0], pageLayout);
             }
             if (editable) {
@@ -196,8 +199,8 @@ public static partial class WordIWorkConverter {
                     IWorkPagesSection sourceSection = projection.Sections[sectionIndex];
                     if (sectionIndex >= semanticSections.Count) break;
                     WordSection targetSection = semanticSections[sectionIndex];
-                    AddSectionHeadersAndFooters(targetSection, sourceSection, nativeLists,
-                        hasAnyEvenPageTemplate, cancellationToken);
+                    AddSectionHeadersAndFooters(targetSection, sourceSection, projection.PageLayout,
+                        nativeLists, hasAnyEvenPageTemplate, cancellationToken);
                 }
             } else {
                 byte[] bytes = preview!.GetBytes();
@@ -268,49 +271,6 @@ public static partial class WordIWorkConverter {
             target.VerticalPositionOffset = OfficeLength.Emus(ToEmusInt32(geometry.TopPoints));
         }
         return target;
-    }
-
-    private static void AddSectionHeadersAndFooters(WordSection target,
-        IWorkPagesSection source, IWorkNativeListCatalog nativeLists,
-        bool hasAnyEvenPageTemplate, CancellationToken cancellationToken) {
-        if (source.HasDefaultPageTemplate) {
-            WordHeader header = target.PageSetup.Header;
-            WordFooter footer = target.PageSetup.Footer;
-            foreach (IWorkTextContent content in source.DefaultPageHeaderContents) {
-                AddRichText(content, header.AddParagraph, nativeLists, cancellationToken: cancellationToken);
-            }
-            foreach (IWorkTextContent content in source.DefaultPageFooterContents) {
-                AddRichText(content, footer.AddParagraph, nativeLists, cancellationToken: cancellationToken);
-            }
-        }
-        if (source.DifferentFirstPage || source.HideFirstPageHeadersAndFooters) {
-            WordHeader header = target.PageSetup.FirstPageHeader;
-            WordFooter footer = target.PageSetup.FirstPageFooter;
-            foreach (IWorkTextContent content in source.HideFirstPageHeadersAndFooters
-                         ? Array.Empty<IWorkTextContent>() : source.FirstPageHeaderContents) {
-                AddRichText(content, header.AddParagraph, nativeLists, cancellationToken: cancellationToken);
-            }
-            foreach (IWorkTextContent content in source.HideFirstPageHeadersAndFooters
-                         ? Array.Empty<IWorkTextContent>() : source.FirstPageFooterContents) {
-                AddRichText(content, footer.AddParagraph, nativeLists, cancellationToken: cancellationToken);
-            }
-        }
-        if (hasAnyEvenPageTemplate) {
-            WordHeader header = target.PageSetup.EvenPageHeader;
-            WordFooter footer = target.PageSetup.EvenPageFooter;
-            IReadOnlyList<IWorkTextContent> headerContents = source.DifferentOddAndEvenPages
-                ? source.EvenPageHeaderContents
-                : source.DefaultPageHeaderContents;
-            IReadOnlyList<IWorkTextContent> footerContents = source.DifferentOddAndEvenPages
-                ? source.EvenPageFooterContents
-                : source.DefaultPageFooterContents;
-            foreach (IWorkTextContent content in headerContents) {
-                AddRichText(content, header.AddParagraph, nativeLists, cancellationToken: cancellationToken);
-            }
-            foreach (IWorkTextContent content in footerContents) {
-                AddRichText(content, footer.AddParagraph, nativeLists, cancellationToken: cancellationToken);
-            }
-        }
     }
 
     private static WordTextBox AddRichTextBox(WordDocument document, IWorkTextBox source,

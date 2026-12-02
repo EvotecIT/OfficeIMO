@@ -119,7 +119,7 @@ public sealed class PdfWrappedPictureShapeTests {
     [InlineData("tight")]
     public void SaveAsPdf_WrappedPictureWithBehindDocPaintsByZOrder(string kind) {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordParagraph paragraph = document.AddParagraph("Text");
         AddPagePicture(paragraph, OfficeColor.Red, WordImageTextWrapping.InFrontOfText, 100D, 200D, 1U);
         DW.Anchor wrapped = AddPagePicture(paragraph, OfficeColor.Parse("00FF00"), WordImageTextWrapping.Square, 150D, 250D, 2U);
@@ -138,7 +138,7 @@ public sealed class PdfWrappedPictureShapeTests {
     private static WordDocument AddPicture(string? wrap, long effect = 0L, long[]? polygon = null,
         double width = Size, double height = Size, string word = "word") {
         WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         string text = string.Join(" ", Enumerable.Range(1, 120).Select(index => word + index));
         WordParagraph paragraph = document.AddParagraph(text);
         using var stream = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(20, 20, OfficeColor.Parse("1E5AC8")), OfficeImageExportFormat.Png));

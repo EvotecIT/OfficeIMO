@@ -60,7 +60,7 @@ public partial class Word {
     [InlineData(6350L, 48.1D)]
     public void SaveAsPdf_InlinePictureUnderMultipleSpacingKeepsTheNextLinePitch(long bottomExtent, double pictureLineGap) {
         using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         paragraph.AddText("Beta ");
         byte[] png = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
             new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Black), OfficeIMO.Drawing.OfficeImageExportFormat.Png);

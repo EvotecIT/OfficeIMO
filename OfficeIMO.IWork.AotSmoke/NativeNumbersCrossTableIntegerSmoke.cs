@@ -7,7 +7,7 @@ internal static class NativeNumbersCrossTableIntegerSmoke {
     internal static void Run() {
         Check("integer-cross-table.numbers", false);
         Check("integer-cross-table-changed.numbers", true);
-        Console.WriteLine("PASS | native Numbers cross-table integer calls | two tables/two sheets, 8 numeric GCD/LCM calls, arithmetic control, native caches, saved operand recalculation and explicit padding loss");
+        Console.WriteLine("PASS | native Numbers cross-table integer calls | two tables/two sheets, 8 numeric GCD/LCM calls, arithmetic control, native caches, saved operand recalculation and reported padding approximation");
     }
 
     private static void Check(string name, bool changed) {
@@ -16,13 +16,13 @@ internal static class NativeNumbersCrossTableIntegerSmoke {
         Require(hash == (changed ? "0DBFFD11551FFF2D830A671F04E0E7FE0F6E071156F50E2E98F2D31C4E1835BD"
             : "5551AAD4E3BA7E2B918681C39282499A6E409FDE7139C268DE32C63367DF68FD"),
             "Native cross-table integer fixture changed.");
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly });
         var tables = result.Projection.Sheets.SelectMany(sheet => sheet.Tables).ToArray();
         Require(tables.Select(table => table.Name).SequenceEqual(new[] { "Data", "Totals", "Empty" })
             && tables.Sum(table => table.Cells.Count(cell => cell.Kind == IWorkCellKind.Formula && cell.FormulaIsComplete)) == 9,
             "Native cross-table formulas or table order changed.");
-        Require(result.Report.IsPartialEditableReconstruction
-            && result.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_OMITTED")
+        Require(!result.Report.IsPartialEditableReconstruction
+            && result.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED")
             && !result.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_TABLE_FORMULA_PARTIAL"),
             "Native cross-table formula or padding diagnostics changed.");
         using var bytes = new MemoryStream(); result.Value.Save(bytes); bytes.Position = 0;

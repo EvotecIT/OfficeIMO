@@ -24,7 +24,7 @@ public partial class Word {
             broken.AddFootNote("DELETEDFOOTNOTEBODY").Paragraph.AddText("DANGLINGTAIL");
             source.AddParagraph("ENDNOTEPREFIX").AddEndNote("KEPTENDNOTEBODY").Paragraph.AddText("ENDNOTETAIL");
             source.AddParagraph("FOLLOWINGBODY");
-            var main = source.OpenXmlDocument.MainDocumentPart!;
+            var main = source._wordprocessingDocument.MainDocumentPart!;
             long id = Assert.Single(broken._paragraph.Descendants<W.FootnoteReference>()).Id!.Value;
             if (missingBody == "missing-part") main.DeletePart(main.FootnotesPart!);
             else Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), note => note.Id?.Value == id).Remove();
@@ -57,7 +57,7 @@ public partial class Word {
     public void SaveAsPdf_UnresolvedBodyFootnoteDoesNotSuppressLaterOrdinaryZero(bool columnFallback, bool tableCell) {
         string path = Path.Combine(_directoryWithFiles, $"UnresolvedBeforeOrdinaryZero-{columnFallback}-{tableCell}.docx");
         using (WordDocument source = CreateOrdinaryZeroNoteDocument(endnote: false, explicitNormal: false)) {
-            var main = source.OpenXmlDocument.MainDocumentPart!;
+            var main = source._wordprocessingDocument.MainDocumentPart!;
             if (columnFallback) source.Sections[0].ColumnCount = 2;
             if (tableCell) {
                 W.Paragraph owner = main.Document.Body!.Elements<W.Paragraph>().First();
@@ -114,7 +114,7 @@ public partial class Word {
             broken.AddFootNote("DELETEDFOOTNOTEBODY").Paragraph.AddText("DANGLINGTAIL");
             source.AddParagraph(ZeroNotePrefix).AddFootNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
             source.AddParagraph(ZeroNoteFollowingBody);
-            var main = source.OpenXmlDocument.MainDocumentPart!;
+            var main = source._wordprocessingDocument.MainDocumentPart!;
             W.FootnoteReference reference = Assert.Single(broken._paragraph.Descendants<W.FootnoteReference>());
             Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), note => note.Id?.Value == reference.Id!.Value).Remove();
             reference.Id = 0L;
@@ -128,7 +128,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(path);
         string[] validationBefore = FootnoteValidationBaseline(document);
         string[] xmlBefore = UnresolvedFootnoteSourceXml(document);
-        var mainAfterLoad = document.OpenXmlDocument.MainDocumentPart!;
+        var mainAfterLoad = document._wordprocessingDocument.MainDocumentPart!;
         W.Footnote target = Assert.Single(mainAfterLoad.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), note => note.Id?.Value == 0);
         Assert.Equal(W.FootnoteEndnoteValues.ContinuationSeparator, target.Type?.Value);
         Assert.Single(mainAfterLoad.Document.Descendants<W.FootnoteReference>(), reference => reference.Id?.Value == 0);
@@ -162,7 +162,7 @@ public partial class Word {
         .OrderBy(value => value, StringComparer.Ordinal).ToArray();
 
     private static string[] UnresolvedFootnoteSourceXml(WordDocument document) {
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         return new[] { main.Document.OuterXml, main.FootnotesPart?.Footnotes?.OuterXml ?? "<absent>",
             main.EndnotesPart?.Endnotes?.OuterXml ?? "<absent>", main.DocumentSettingsPart!.Settings!.OuterXml,
             main.StyleDefinitionsPart!.Styles!.OuterXml };

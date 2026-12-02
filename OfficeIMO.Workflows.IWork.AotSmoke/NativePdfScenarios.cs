@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using OfficeIMO;
+using OfficeIMO.Excel.Pdf;
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
 using OfficeIMO.Workflows.IWork;
@@ -11,7 +12,7 @@ internal static class NativePdfScenarios {
     private static OfficeWorkflowRunner Runner() => OfficeWorkflowRunner.ForRegisteredConversions(IWorkWorkflow.CreateRegistrations());
 
     internal static async Task RunAsync(string root) {
-        foreach (Source source in new[] { Body, List, Slides, UnpaddedControl }) {
+        foreach (Source source in new[] { Body, List, Slides, NativeNumbers, UnpaddedControl }) {
             OfficeWorkflowRequest request = Request(root, source, "complete-" + Path.GetFileNameWithoutExtension(source.Name), PortableSettings());
             OfficeWorkflowResult result = await Runner().RunAsync(request);
             Require(result.Succeeded, source.Name + ": " + result.Summary);
@@ -23,7 +24,9 @@ internal static class NativePdfScenarios {
             Console.WriteLine($"PASS | {source.Name} | {source.Pages} PDF pages | {Hash(request.OutputPath!)} | complete stages, saved/reopened content and source preservation");
         }
 
-        await RejectAsync(root, NativeNumbers, "native-padding", PortableSettings(), "padding");
+        IWorkWorkflowSettings flow = PortableSettings();
+        flow.NumbersPdfOptions.WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable;
+        await RejectAsync(root, NativeNumbers, "native-padding-flow", flow, "padding");
         var missingFont = new IWorkWorkflowSettings();
         missingFont.PagesPdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         missingFont.PagesPdfOptions.TextFallbacks = PdfTextFallbackFeatures.None;
@@ -109,6 +112,13 @@ internal static class NativePdfScenarios {
             Require(images.Count == 3 && images.All(image => image.Width == 96 && image.Height == 64)
                 && images.Count(image => image.HasTransparencyMask && image.TransparencyMaskResolved) == 1,
                 "Keynote raster data or transparency changed.");
+        } else if (source == NativeNumbers) {
+            Require(pages[0].Contains("20.75", StringComparison.Ordinal)
+                && pages[1].Contains("Zażółć 😀", StringComparison.Ordinal)
+                && pages[1].Contains("=literal", StringComparison.Ordinal)
+                && pages[2].Contains("Totals", StringComparison.Ordinal)
+                && string.IsNullOrWhiteSpace(pages[3]),
+                "The padded source lost a typed value, Unicode, table ordering or its empty grid.");
         } else Require(pages[0].Contains("42", StringComparison.Ordinal), "The synthetic Numbers scalar was lost.");
     }
 

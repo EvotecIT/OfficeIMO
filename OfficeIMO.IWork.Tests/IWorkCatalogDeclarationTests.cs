@@ -230,7 +230,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(expected, reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
         } else if (kind == IWorkDocumentKind.Numbers) {
             using var automatic = source.ToExcelResult(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
-            Assert.Equal(field == 4, automatic.IsVisualFallback);
+            Assert.True(automatic.IsVisualFallback);
             using var partial = source.ToExcelResult(options);
             Assert.True(partial.Report.IsPartialEditableReconstruction);
             partial.Value.Save(saved); saved.Position = 0;

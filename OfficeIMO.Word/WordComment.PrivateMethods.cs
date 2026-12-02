@@ -10,7 +10,7 @@ namespace OfficeIMO.Word {
     // A wrapper for Word document comments.
     public partial class WordComment {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
-        private const string ExtendedRelationship = "http://schemas.microsoft.com/office/2011/relationships/commentsExtended";
+        internal const string ExtendedRelationship = "http://schemas.microsoft.com/office/2011/relationships/commentsExtended";
 
         private WordComment(WordDocument document, OfficeXmlNode comment, OfficeXmlNode extension) {
             _document = document;

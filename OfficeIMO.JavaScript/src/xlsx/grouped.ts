@@ -47,7 +47,7 @@ async function append(book: Workbook, report: GroupedReportSource, options: Grou
   const { name = "Data", ...sheetSettings } = sheetOptions ?? {};
   const columns = [{ ...labelColumn, type: "string" }, ...report.columns] as readonly XlsxColumn[];
   const styles = { groupStart: groupStyle ?? { font: { bold: true } }, groupEnd: subtotalStyle ?? { font: { bold: true } }, complete: grandTotalStyle ?? { font: { bold: true } } };
-  const sheet = book.addWorksheet(name, { boldHeader: true, autoSize: { minWidth: 6, maxWidth: 54 }, ...sheetSettings, columns,
+  const sheet = book.addResolvedWorksheet(name, { boldHeader: true, autoSize: { minWidth: 6, maxWidth: 54 }, ...sheetSettings, columns,
     ...(conditionalFormats === undefined ? {} : { conditionalFormats }), ...(dataValidation === undefined ? {} : { dataValidation }),
     maxOutlineLevel: report.groupBy.length,
     rowStyle: () => current && current.kind !== "row" ? styles[current.kind] : undefined,

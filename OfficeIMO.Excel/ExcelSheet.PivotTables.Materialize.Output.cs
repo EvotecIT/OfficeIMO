@@ -1,6 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -269,16 +268,21 @@ namespace OfficeIMO.Excel {
             _ => PivotMaterializedText(key.Text)
         };
 
-        private void ValidatePivotMaterializationDestination(PivotTablePart part, ExcelSheet source, int r1, int c1, int r2, int c2,
+        private void ValidatePivotMaterializationDestination(ExcelPartRef part, ExcelSheet source, int r1, int c1, int r2, int c2,
             int top, int left, int bottom, int right, int oldBottom, int oldRight, CancellationToken token) {
             bool Intersects(string? range) => range != null && ExcelA1.TryParseRange(range, out int rr1, out int cc1, out int rr2, out int cc2)
                 && rr1 <= bottom && rr2 >= top && cc1 <= right && cc2 >= left;
-            if (ReferenceEquals(_worksheetPart, source._worksheetPart) && r1 <= bottom && r2 >= top && c1 <= right && c2 >= left)
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            if (worksheet == ExcelPartRef.WorksheetForMetadata(source) && r1 <= bottom && r2 >= top && c1 <= right && c2 >= left)
                 throw new InvalidOperationException("The pivot output overlaps its source range.");
-            if (_worksheetPart.PivotTableParts.Any(p => !ReferenceEquals(p, part) && Intersects(p.ReadPivotTableDefinitionXml()?.Location?.Reference))
-                || _worksheetPart.TableDefinitionParts.Any(p => Intersects(p.Table?.Reference?.Value))
-                || WorksheetRoot.GetFirstChild<MergeCells>()?.Elements<MergeCell>().Any(m => Intersects(m.Reference?.Value)) == true)
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            if (worksheet.PartsOfKind(ExcelPartKind.Pivot).Any(p => p != part && Intersects(p.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Location?.Reference))
+                || worksheet.PartsOfKind(ExcelPartKind.Table).Any(p => Intersects(p.Root.Attribute("ref"))))
                 throw new InvalidOperationException("The pivot output overlaps another pivot, table or merged range.");
+            foreach (OfficeXmlNode merge in WorksheetMetadataRoot.Child(spreadsheet, "mergeCells").Children(spreadsheet, "mergeCell")) {
+                if (Intersects(merge.Attribute("ref")))
+                    throw new InvalidOperationException("The pivot output overlaps another pivot, table or merged range.");
+            }
             for (int row = top; row <= bottom; row++) {
                 token.ThrowIfCancellationRequested();
                 for (int column = left; column <= right; column++) {

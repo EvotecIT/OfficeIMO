@@ -1,6 +1,3 @@
-#if !OFFICEIMO_OWNED_CHARTS
-using DocumentFormat.OpenXml.Packaging;
-#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
@@ -29,11 +26,5 @@ namespace OfficeIMO.OpenXml.Internal {
                 throw new NotSupportedException("Shared chart data updates require an XLSX embedded workbook; the existing package format is preserved.");
             return package;
         }
-
-#if !OFFICEIMO_OWNED_CHARTS
-        // SDK callers
-        internal static EmbeddedPackagePart? GetSharedEmbeddedWorkbook(ChartPart part) =>
-            GetSharedEmbeddedWorkbook(new OfficeSdkChartPart(part)) is { } package ? (EmbeddedPackagePart)part.GetPartById(package.RelationshipId) : null;
-#endif
     }
 }

@@ -28,7 +28,7 @@ public class PdfTextQualityTests {
         const string later = "123 - abc";
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs("אבג".Concat(later).Select(character => (int)character).Distinct().ToArray());
         byte[] Create(string text) => PdfDocument.Create(new PdfCreateOptions().UseFontFamily(new PdfEmbeddedFontFamily("Bidi", font)))
-            .Paragraph(paragraph => paragraph.AddText(text)).ToBytes();
+            .Paragraph(paragraph => paragraph.AddText(text), OfficeAlignment.Left).ToBytes();
         var combined = PdfReadDocument.Open(Create("אבג\n" + later)).Pages[0].GetTextSpans();
         var standalone = PdfReadDocument.Open(Create(later)).Pages[0].GetTextSpans();
         PdfTextSpan word = Assert.Single(combined, span => span.Text.Contains("abc", StringComparison.Ordinal));

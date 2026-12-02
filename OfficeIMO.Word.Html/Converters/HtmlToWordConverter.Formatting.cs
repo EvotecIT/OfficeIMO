@@ -595,7 +595,7 @@ namespace OfficeIMO.Word.Html {
 
         private static OfficeXmlNode GetReusableInitialRun(WordParagraph paragraph) {
             OfficeXmlNode initialRun = paragraph.RunNode();
-            OfficeXmlNode paragraphNode = paragraph.Node();
+            OfficeXmlNode paragraphNode = paragraph.ParagraphNode;
             return initialRun.Exists && initialRun.Parent == paragraphNode && !initialRun.HasAttributes &&
                 initialRun.Children().ToList().All(child => child.IsW("rPr")) &&
                 paragraphNode.Children().ToList().All(child => child.IsW("pPr") || child == initialRun)
@@ -604,11 +604,14 @@ namespace OfficeIMO.Word.Html {
 
         // Semantic wrappers capture this before processing children. The first text may reuse
         // the formatting-only run instead of adding a run, so count it only after it receives content.
-        private static (int Count, OfficeXmlNode InitialRun) CaptureTextRunStart(WordParagraph paragraph) =>
-            (paragraph.GetRuns().Count(), GetReusableInitialRun(paragraph));
+        private static (int Count, bool HadReusableRun) CaptureTextRunStart(WordParagraph paragraph) =>
+            (paragraph.GetRuns().Count(), GetReusableInitialRun(paragraph).Exists);
 
-        private static int FirstEmittedTextRunIndex((int Count, OfficeXmlNode InitialRun) start) =>
-            start.InitialRun.Exists && start.InitialRun.Children().ToList().Any(child => !child.IsW("rPr")) ? start.Count - 1 : start.Count;
+        private static int FirstEmittedTextRunIndex((int Count, bool HadReusableRun) start, IReadOnlyList<WordParagraph> runs) {
+            int initialIndex = start.Count - 1;
+            if (!start.HadReusableRun || initialIndex < 0 || initialIndex >= runs.Count) return start.Count;
+            return runs[initialIndex].RunNode().Children().ToList().Any(child => !child.IsW("rPr")) ? initialIndex : start.Count;
+        }
 
         private static string ApplyWhiteSpace(string text, WhiteSpaceMode? mode) {
             if (!mode.HasValue) {

@@ -1,7 +1,8 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
-using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
+using OfficeIMO.OpenXml.Internal;
+using System.Xml;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -83,51 +84,33 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("Threaded comment author cannot be empty.", nameof(options));
             }
 
+            if (options.Text != null) XmlConvert.VerifyXmlChars(options.Text);
+            if (options.Author != null) XmlConvert.VerifyXmlChars(options.Author.Trim());
+
             ExcelThreadedCommentResult? result = null;
             WriteLock(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
                     result = UpdateOwnedThreadedComment(package, worksheet, id, options);
                     return true;
                 })) return;
-                if (!TryFindWorkbookThreadedComment(id, out WorksheetPart? worksheetPart, out WorksheetThreadedCommentsPart? commentsPart, out Threaded.ThreadedComment? comment)
-                    || !ReferenceEquals(worksheetPart, _worksheetPart)
-                    || commentsPart?.ThreadedComments == null
-                    || comment == null) {
-                    throw new KeyNotFoundException($"Threaded comment '{id}' was not found on worksheet '{Name}'.");
+                var worksheet = ExcelPartRef.WorksheetForMetadata(this);
+                ExcelPartRef commentsPart = ExcelPartRef.None;
+                OfficeXmlNode comment = default;
+                foreach (ExcelPartRef part in worksheet.PartsOfKind(ExcelPartKind.ThreadedComments)) {
+                    comment = ThreadedChildren(part.Root, "threadedComment")
+                        .FirstOrDefault(candidate => string.Equals(candidate.Attribute("id"), id, StringComparison.OrdinalIgnoreCase));
+                    if (comment.IsNone) continue;
+                    commentsPart = part;
+                    break;
                 }
-
-                string personId = comment.PersonId?.Value ?? string.Empty;
-                string author;
-                if (options.Author != null) {
-                    author = options.Author.Trim();
-                    personId = EnsureWorkbookPerson(author);
-                    comment.PersonId = personId;
-                } else {
-                    author = ResolveWorkbookPersonName(personId) ?? string.Empty;
-                }
-
-                if (options.Text != null) {
-                    if (comment.ThreadedCommentText is { } existingText) existingText.Text = options.Text;
-                    else comment.PrependChild(new Threaded.ThreadedCommentText(options.Text));
-                }
-                if (options.Date.HasValue) {
-                    comment.DT = NormalizeThreadedTimestamp(options.Date);
-                }
-                if (options.Done.HasValue) {
-                    comment.Done = options.Done.Value;
-                }
-
-                commentsPart.ThreadedComments.Save();
+                ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+                var people = ThreadedPartRoots(workbook, PersonRelationship).SelectMany(root => ThreadedChildren(root, "person"));
+                ExcelPartRef peoplePart = ExcelPartRef.None;
+                result = UpdateThreadedCommentMarkup(Name, comment, people,
+                    () => (peoplePart = GetOrCreateBoundPersonPart(workbook)).Root, id, options,
+                    () => peoplePart.SaveRoot());
+                commentsPart.SaveRoot();
                 _excelDocument.MarkPackageDirty();
-                string cellReference = comment.Ref?.Value ?? string.Empty;
-                result = new ExcelThreadedCommentResult(
-                    Name,
-                    cellReference,
-                    id,
-                    personId,
-                    author,
-                    !string.IsNullOrWhiteSpace(comment.ParentId?.Value),
-                    comment.Done?.Value == true);
             });
 
             return result!;
@@ -156,59 +139,7 @@ namespace OfficeIMO.Excel {
                     removed = RemoveOwnedThreadedComments(package, worksheet, normalizedId, null, removeReplies) != 0;
                     return removed;
                 })) return;
-                if (!TryFindWorkbookThreadedComment(normalizedId, out WorksheetPart? worksheetPart, out _, out _)
-                    || !ReferenceEquals(worksheetPart, _worksheetPart)) {
-                    return;
-                }
-
-                List<Threaded.ThreadedComment> comments = _worksheetPart.WorksheetThreadedCommentsParts
-                    .SelectMany(part => part.ThreadedComments?.Elements<Threaded.ThreadedComment>() ?? Enumerable.Empty<Threaded.ThreadedComment>())
-                    .ToList();
-                var idsToRemove = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { normalizedId };
-                bool changed;
-                do {
-                    changed = false;
-                    foreach (Threaded.ThreadedComment comment in comments) {
-                        string? commentId = comment.Id?.Value;
-                        string? parentId = comment.ParentId?.Value;
-                        if (!string.IsNullOrWhiteSpace(commentId)
-                            && !string.IsNullOrWhiteSpace(parentId)
-                            && idsToRemove.Contains(parentId!)
-                            && idsToRemove.Add(commentId!)) {
-                            changed = true;
-                        }
-                    }
-                } while (changed);
-
-                if (!removeReplies && idsToRemove.Count > 1) {
-                    throw new InvalidOperationException("The threaded comment has replies. Remove the complete thread or remove the replies first.");
-                }
-
-                foreach (WorksheetThreadedCommentsPart part in _worksheetPart.WorksheetThreadedCommentsParts.ToList()) {
-                    Threaded.ThreadedComments? root = part.ThreadedComments;
-                    if (root == null) {
-                        continue;
-                    }
-
-                    int partRemoved = 0;
-                    foreach (Threaded.ThreadedComment comment in root.Elements<Threaded.ThreadedComment>().ToList()) {
-                        if (!string.IsNullOrWhiteSpace(comment.Id?.Value) && idsToRemove.Contains(comment.Id!.Value!)) {
-                            comment.Remove();
-                            partRemoved++;
-                            removed = true;
-                        }
-                    }
-
-                    if (!root.Elements<Threaded.ThreadedComment>().Any()) {
-                        _worksheetPart.DeletePart(part);
-                    } else if (partRemoved > 0) {
-                        root.Save();
-                    }
-                }
-
-                if (removed) {
-                    _excelDocument.MarkPackageDirty();
-                }
+                removed = RemoveBoundThreadedComments(normalizedId, null, removeReplies) != 0;
             });
 
             return removed;
@@ -225,40 +156,33 @@ namespace OfficeIMO.Excel {
                     removed = RemoveOwnedThreadedComments(package, worksheet, null, cellReference, removeReplies: false);
                     return removed != 0;
                 })) return;
-                foreach (WorksheetThreadedCommentsPart part in _worksheetPart.WorksheetThreadedCommentsParts.ToList()) {
-                    Threaded.ThreadedComments? root = part.ThreadedComments;
-                    if (root == null) {
-                        continue;
-                    }
-
-                    int partRemoved = 0;
-                    foreach (Threaded.ThreadedComment comment in root.Elements<Threaded.ThreadedComment>().ToList()) {
-                        if (string.Equals(comment.Ref?.Value, cellReference, StringComparison.OrdinalIgnoreCase)) {
-                            comment.Remove();
-                            partRemoved++;
-                        }
-                    }
-
-                    removed += partRemoved;
-                    if (!root.Elements<Threaded.ThreadedComment>().Any()) {
-                        _worksheetPart.DeletePart(part);
-                    } else if (partRemoved > 0) {
-                        root.Save();
-                    }
-                }
-
-                if (removed > 0) {
-                    _excelDocument.MarkPackageDirty();
-                }
+                removed = RemoveBoundThreadedComments(null, cellReference, removeReplies: false);
             });
 
             return removed;
         }
 
-        private string? ResolveWorkbookPersonName(string personId) {
-            WorkbookPart workbookPart = _spreadSheetDocument.WorkbookPart ?? throw new InvalidOperationException("Workbook part is missing.");
-            IReadOnlyDictionary<string, string> people = ExcelWorksheetCommentResolver.BuildThreadedCommentPersonMap(workbookPart);
-            return people.TryGetValue(personId, out string? author) ? author : null;
+        private int RemoveBoundThreadedComments(string? id, string? reference, bool removeReplies) {
+            var worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            ExcelPartRef[] parts = worksheet.PartsOfKind(ExcelPartKind.ThreadedComments).ToArray();
+            int removed = RemoveThreadedCommentMarkup(parts, part => part.Root, (part, root) => {
+                if (root.FirstChild.IsNone) {
+                    byte[] markup = root.OuterXml();
+                    if (!OfficeXmlTree.HasCommentsOrInstructions(markup, 0, markup.Length)) {
+                        worksheet.DeletePart(part);
+                        return;
+                    }
+                }
+                part.SaveRoot();
+            }, id, reference, removeReplies);
+            if (removed != 0) _excelDocument.MarkPackageDirty();
+            return removed;
         }
+
+        private static ExcelPartRef GetOrCreateBoundThreadedCommentsPart(ExcelPartRef worksheet) =>
+            ExcelDocument.GetOrCreateMarkupPart(worksheet, ExcelPartKind.ThreadedComments, ThreadedNamespace, "ThreadedComments", "xltc");
+
+        private static ExcelPartRef GetOrCreateBoundPersonPart(ExcelPartRef workbook) =>
+            ExcelDocument.GetOrCreateMarkupPart(workbook, ExcelPartKind.WorkbookPeople, ThreadedNamespace, "personList", "xltc");
     }
 }

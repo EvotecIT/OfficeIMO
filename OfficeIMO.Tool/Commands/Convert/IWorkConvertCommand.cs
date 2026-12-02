@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OfficeIMO.IWork;
+using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.Workflows;
 using OfficeIMO.Workflows.IWork;
 
@@ -13,6 +14,7 @@ internal static class IWorkConvertCommand {
             string? input = null, destination = null;
             var limits = new OfficeOperationLimits();
             var policy = new IWorkConversionOptions { RequireCompleteVisualCoverage = true };
+            PowerPointPdfPageLayout? keynotePdfLayout = null;
             bool force = false;
             for (int index = 0; index < args.Length; index++) {
                 string option = args[index];
@@ -25,6 +27,11 @@ internal static class IWorkConvertCommand {
                     case "--allow-partial": policy.AllowPartialEditableReconstruction = true; break;
                     case "--allow-incomplete-preview": policy.RequireCompleteVisualCoverage = false; break;
                     case "--normalize-worksheet-names": policy.NormalizeWorksheetNames = true; break;
+                    case "--keynote-pdf-layout": keynotePdfLayout = Value() switch {
+                        "slides" => PowerPointPdfPageLayout.Slides,
+                        "notes" => PowerPointPdfPageLayout.NotesPages,
+                        _ => throw new ConvertUsageException("Choose a Keynote PDF layout: notes or slides.")
+                    }; break;
                     case "--iwork-mode": policy.Mode = Value() switch {
                         "auto" => IWorkConversionMode.Auto, "editable" => IWorkConversionMode.EditableOnly,
                         "visual" => IWorkConversionMode.VisualOnly,
@@ -49,9 +56,17 @@ internal static class IWorkConvertCommand {
             string route = runner.ConversionRoutes.SingleOrDefault(item => item.SourceExtensions.Contains(sourceExtension)
                 && item.TargetExtension == targetExtension)?.Id
                 ?? throw new ConvertUsageException("Choose the matching DOCX, XLSX, PPTX, or PDF destination for this Apple document.");
+            IWorkWorkflowSettings? settings = null;
+            if (keynotePdfLayout is { } layout) {
+                if (route != "keynote-pdf") throw new ConvertUsageException("--keynote-pdf-layout requires Keynote-to-PDF conversion.");
+                settings = new IWorkWorkflowSettings { ConversionOptions = policy };
+                settings.KeynotePdfOptions.PageLayout = layout;
+                settings.KeynotePdfOptions.IncludeSpeakerNotes = layout == PowerPointPdfPageLayout.NotesPages;
+            }
             OfficeWorkflowResult result = await runner.RunAsync(new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = Path.GetFullPath(input!),
                 OutputPath = destination is null ? null : Path.GetFullPath(destination), ConversionRouteId = route,
+                RegisteredConversionSettings = settings,
                 ConflictPolicy = force ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail, Limits = limits
             }, cancellationToken: token).ConfigureAwait(false);
             await JsonSerializer.SerializeAsync(output, result, IWorkConvertJsonContext.Default.OfficeWorkflowResult, token).ConfigureAwait(false);

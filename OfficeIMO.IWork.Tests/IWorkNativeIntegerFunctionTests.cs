@@ -12,10 +12,11 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(58, new double[] { 1000000000000000, 1 }, false, 42d)]
     [InlineData(75, new double[] { 999999999999999, 1 }, true, 999999999999999d)]
     [InlineData(75, new double[] { 1000000000000000, 1 }, false, 42d)]
-    [InlineData(75, new double[] { 100000000, 10000000 }, false, 42d)]
+    [InlineData(75, new double[] { 100000000, 10000000 }, true, 100000000d)]
+    [InlineData(75, new double[] { 100000000, 99999999 }, false, 42d)]
     [InlineData(75, new double[] { 99999999, 10000000 }, true, 999999990000000d)]
-    [InlineData(75, new double[] { 100000000, 10000000, 0 }, true, 0d)]
-    [InlineData(75, new double[] { 0, 100000000, 10000000 }, true, 0d)]
+    [InlineData(75, new double[] { 100000000, 99999999, 0 }, true, 0d)]
+    [InlineData(75, new double[] { 0, 100000000, 99999999 }, true, 0d)]
     public void Native_integer_function_literal_bounds_control_editability_after_saved_conversion(
         int index, double[] operands, bool qualified, double expected) {
         var nodes = operands.Select(number => BytesField(1,

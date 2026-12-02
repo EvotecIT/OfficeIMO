@@ -706,6 +706,51 @@ Attachment streams remain bounded and operation-scoped. A requested verification
 ordinals, outcomes, and difference-path tokens without subjects, addresses, message content, filenames, or store IDs.
 Use `DiscardIncompleteState` when an interrupted migration must not retain its writer-owned staging files.
 
+### Converting whole mailboxes
+
+`EmailStoreConverter.ConvertMailbox` turns a PST, OST, mbox file or Maildir tree into an mbox tree or a Maildir
+tree. Messages stream one at a time through the same mbox and Maildir writers the export APIs use, so memory stays
+bounded for large stores. The output is built in a staging directory beside the destination and moved into place at
+the end; the destination must not exist yet or must be an empty directory.
+
+```csharp
+EmailStoreMailboxConversionReport converted = EmailStoreConverter.ConvertMailbox(
+    "archive.pst", "archive-mbox", EmailStoreMailboxFormat.Mbox,
+    options: new EmailStoreMailboxConversionOptions(EmailConversionLossPolicy.Warn));
+
+foreach (EmailStoreMailboxConversionFolder folder in converted.Folders) {
+    Console.WriteLine($"{folder.Name}: {folder.SucceededCount} written, {folder.FailedCount} failed");
+}
+Console.WriteLine($"Committed: {converted.Committed}; loss reported: {converted.HasLoss}");
+```
+
+Mbox output writes one `mbox` file per folder inside nested `Name.mbox` directories, which keeps the folder tree
+(empty folders included) and can be reopened with `EmailStoreSession.Open`. Read, answered, flagged and deleted
+state is written as `Status` and `X-Status` headers in mbox and as `:2,` suffixes in Maildir, and dates travel with
+the messages. With `EmailConversionLossPolicy.Block`, messages that would lose content are refused and any reported
+loss discards the staged output; `Warn` and `Allow` commit what the destination can hold and list every loss in the
+report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
+invalid.
+
+### Thunderbird summaries
+
+Thunderbird keeps a Mork summary (`.msf`) beside each mbox folder. `ThunderbirdSummaryReader` reads it without
+Thunderbird and returns the folder info and one typed row per message:
+
+```csharp
+ThunderbirdSummary summary = ThunderbirdSummaryReader.Read("Inbox.msf");
+Console.WriteLine($"{summary.FolderInfo?.Name}: {summary.FolderInfo?.MessageCount} messages");
+foreach (ThunderbirdSummaryMessage message in summary.Messages) {
+    Console.WriteLine($"{message.Key} {message.Date:u} {message.Sender} {message.Subject} read={message.IsRead}");
+}
+```
+
+Every table and row is also available through `summary.Tables` with raw cells. Parsing is bounded by
+`ThunderbirdSummaryReaderOptions`; malformed data raises `ThunderbirdSummaryFormatException` with the byte offset
+and line. A trailing transaction group without an end marker, left by an interrupted write, is ignored and reported
+as a `THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE` warning in `summary.Diagnostics`, so check the diagnostics when a
+complete summary matters. The summary is an index only: message bodies stay in the sibling mbox file.
+
 Use `EmailDataArtifact.Open` from the included `OfficeIMO.Email.Data` namespace when an application wants one discovery entry point across individual artifacts, stores, and OAB files. No additional package is required.
 
 ### Outlook Express DBX

@@ -26,8 +26,8 @@ public sealed class WordPdfBarTabTests {
         ConfigureParagraph(paragraph, story == "empty" ? string.Empty : "FIRST\nSECOND");
         SetTabs(paragraph, Tab(W.TabStopValues.Bar));
         string paragraphXml = paragraph._paragraph.OuterXml;
-        string bodyXml = document.OpenXmlDocument.MainDocumentPart!.Document.Body!.OuterXml;
-        string stylesXml = document.OpenXmlDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!.OuterXml;
+        string bodyXml = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.OuterXml;
+        string stylesXml = document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!.OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
         PdfConversionWarning warning = Assert.Single(result.Warnings,
@@ -48,8 +48,8 @@ public sealed class WordPdfBarTabTests {
             Assert.Contains("SECOND", string.Join("", pdf.GetPages().Select(page => page.Text)), StringComparison.Ordinal);
         }
         Assert.Equal(paragraphXml, paragraph._paragraph.OuterXml);
-        Assert.Equal(bodyXml, document.OpenXmlDocument.MainDocumentPart.Document.Body!.OuterXml);
-        Assert.Equal(stylesXml, document.OpenXmlDocument.MainDocumentPart.StyleDefinitionsPart.Styles!.OuterXml);
+        Assert.Equal(bodyXml, document._wordprocessingDocument.MainDocumentPart.Document.Body!.OuterXml);
+        Assert.Equal(stylesXml, document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart.Styles!.OuterXml);
     }
 
     [Theory]
@@ -76,7 +76,7 @@ public sealed class WordPdfBarTabTests {
             var style = new W.Style(new W.StyleName { Val = "BarTabs" }, styleProperties) {
                 Type = W.StyleValues.Paragraph, StyleId = "BarTabs"
             };
-            document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
             paragraph.SetStyleId("BarTabs");
             if (origin == "style-inherited") {
                 W.NumberingProperties numbering = paragraph._paragraph.ParagraphProperties!.NumberingProperties!;
@@ -106,7 +106,7 @@ public sealed class WordPdfBarTabTests {
         WordParagraph cell = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         ConfigureParagraph(cell, "CELL");
         SetTabs(cell, Tab(W.TabStopValues.Clear));
-        W.Body body = document.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+        W.Body body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
         Assert.DoesNotContain(body.ChildElements, element => element is W.Paragraph);
         string bodyXml = body.OuterXml;
 
@@ -457,7 +457,7 @@ public sealed class WordPdfBarTabTests {
                 WordParagraph reference = document.AddParagraph("REFERENCE");
                 if (story == "endnote") reference.AddEndNote("NOTE");
                 else reference.AddFootNote("NOTE");
-                var main = document.OpenXmlDocument.MainDocumentPart!;
+                var main = document._wordprocessingDocument.MainDocumentPart!;
                 W.FootnoteEndnoteType note = story == "endnote"
                     ? Assert.Single(main.EndnotesPart!.Endnotes!.Elements<W.Endnote>(), item => item.Id?.Value ==
                         Assert.Single(reference._paragraph.Descendants<W.EndnoteReference>()).Id!.Value)
@@ -484,7 +484,7 @@ public sealed class WordPdfBarTabTests {
     }
 
     private static void SetDefaultBar(WordDocument document) {
-        W.Styles styles = document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         W.DocDefaults defaults = styles.DocDefaults ?? styles.PrependChild(new W.DocDefaults());
         W.ParagraphPropertiesDefault paragraph = defaults.ParagraphPropertiesDefault ?? defaults.AppendChild(new W.ParagraphPropertiesDefault());
         W.ParagraphPropertiesBaseStyle properties = paragraph.ParagraphPropertiesBaseStyle ?? paragraph.AppendChild(new W.ParagraphPropertiesBaseStyle());

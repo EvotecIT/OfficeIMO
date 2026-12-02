@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using System.Xml.Linq;
 
 namespace OfficeIMO.Word.OpenXml;
 
@@ -11,11 +12,32 @@ namespace OfficeIMO.Word.OpenXml;
 internal sealed partial class WordPackageView {
     private static object SdkPackageOf(WordDocument document) => document._wordprocessingDocument;
 
+    private static IEnumerable<object> SdkPackageRootParts(object document) =>
+        ((WordprocessingDocument)document).Parts.Select(pair => (object)pair.OpenXmlPart);
+
     private static object? SdkMainPart(object document) => ((WordprocessingDocument)document).MainDocumentPart;
 
     internal static string SdkPartName(object part) => ((OpenXmlPart)part).Uri.ToString();
 
     internal static string? SdkContentType(object part) => ((OpenXmlPart)part).ContentType;
+
+    internal static bool SdkIsImagePart(object part) => part is ImagePart;
+
+    internal static string SdkAddDiagramPart(object owner, WordDiagramPartKind kind, byte[] content) {
+        var part = (OpenXmlPart)owner;
+        OpenXmlPart added = kind switch {
+            WordDiagramPartKind.Layout => part.AddNewPart<DiagramLayoutDefinitionPart>(),
+            WordDiagramPartKind.Colors => part.AddNewPart<DiagramColorsPart>(),
+            WordDiagramPartKind.Style => part.AddNewPart<DiagramStylePart>(),
+            WordDiagramPartKind.Data => part.AddNewPart<DiagramDataPart>(),
+            _ => part.AddNewPart<DiagramPersistLayoutPart>()
+        };
+        using (var stream = new MemoryStream(content, writable: false)) added.FeedData(stream);
+        return part.GetIdOfPart(added);
+    }
+
+    internal static XDocument SdkReadEmptyDiagramData(object dataPart) => ((DiagramDataPart)dataPart).DataModelRoot is { } root
+        ? XDocument.Parse(root.OuterXml) : throw new InvalidOperationException("SmartArt data part is empty.");
 
     internal static object? SdkRootElement(object part, bool onlyIfLoaded = false) {
         var openXmlPart = (OpenXmlPart)part;
@@ -55,6 +77,89 @@ internal sealed partial class WordPackageView {
     internal static void SdkReplaceContent(object part, byte[] bytes) {
         using Stream stream = ((OpenXmlPart)part).GetStream(FileMode.Create, FileAccess.Write);
         stream.Write(bytes, 0, bytes.Length);
+    }
+
+    internal static string SdkAddBibliographyPart(object part, byte[] content) {
+        var main = (MainDocumentPart)part;
+        CustomXmlPart bibliography = main.AddCustomXmlPart(CustomXmlPartType.Bibliography);
+        try {
+            SdkReplaceContent(bibliography, content);
+            return bibliography.Uri.ToString();
+        } catch {
+            main.DeletePart(bibliography);
+            throw;
+        }
+    }
+
+    internal static object SdkAddCoverPageDataPart(object part, byte[] content, byte[] properties) {
+        var main = (MainDocumentPart)part;
+        CustomXmlPart data = main.AddCustomXmlPart(CustomXmlPartType.CustomXml);
+        try {
+            SdkReplaceContent(data, content);
+            SdkReplaceContent(data.AddNewPart<CustomXmlPropertiesPart>(), properties);
+            return data;
+        } catch {
+            main.DeletePart(data);
+            throw;
+        }
+    }
+
+    internal static string SdkAddAlternativeFormatPart(object part, WordAlternativeFormatImportPartType type, byte[] content) {
+        var main = (MainDocumentPart)part;
+        PartTypeInfo format = type switch {
+            WordAlternativeFormatImportPartType.Html => AlternativeFormatImportPartType.Html,
+            WordAlternativeFormatImportPartType.Rtf => AlternativeFormatImportPartType.Rtf,
+            WordAlternativeFormatImportPartType.TextPlain => AlternativeFormatImportPartType.TextPlain,
+            _ => throw new InvalidOperationException("Unsupported format type")
+        };
+        AlternativeFormatImportPart target = main.AddAlternativeFormatImportPart(format);
+        try {
+            SdkReplaceContent(target, content);
+            return main.GetIdOfPart(target);
+        } catch {
+            main.DeletePart(target);
+            throw;
+        }
+    }
+
+    internal static object SdkAddNotesPart(object part, string name, Stream content) {
+        var main = (MainDocumentPart)part;
+        OpenXmlPart notes = name == "footnotes" ? main.AddNewPart<FootnotesPart>() : main.AddNewPart<EndnotesPart>();
+        try {
+            notes.FeedData(content);
+            return notes;
+        } catch {
+            main.DeletePart(notes);
+            throw;
+        }
+    }
+
+    internal static void SdkDeletePart(object part, string id) => ((OpenXmlPart)part).DeletePart(id);
+
+    internal static void SdkDeleteHyperlinks(object part, HashSet<string> ids) {
+        var owner = (OpenXmlPart)part;
+        foreach (HyperlinkRelationship link in owner.HyperlinkRelationships.ToArray()) {
+            if (ids.Contains(link.Id)) owner.DeleteReferenceRelationship(link);
+        }
+    }
+
+    internal static object SdkEnsureFontTablePart(object part) {
+        var main = (MainDocumentPart)part;
+        FontTablePart fontTable = main.FontTablePart ?? main.AddNewPart<FontTablePart>();
+        fontTable.Fonts ??= new Fonts();
+        return fontTable;
+    }
+
+    internal static string SdkAddTrueTypeFont(object part, byte[] content) {
+        var fontTable = (FontTablePart)part;
+        FontPart font = fontTable.AddFontPart(FontPartType.FontTtf);
+        try {
+            SdkReplaceContent(font, content);
+            return fontTable.GetIdOfPart(font);
+        } catch {
+            fontTable.DeletePart(font);
+            throw;
+        }
     }
 
     internal static string SdkAddImagePart(object part, string contentType, Stream content) {
@@ -229,24 +334,6 @@ internal sealed partial class WordPackageView {
     /// <summary>Gives drawings under <paramref name="element"/> identifiers unused in the SDK package.</summary>
     internal static void ReassignDrawingIds(object sdkDocument, OfficeXmlNode element) =>
         WordDrawingIdAllocator.Reassign((WordprocessingDocument)sdkDocument, (DocumentFormat.OpenXml.OpenXmlElement)element.SdkElement!);
-
-    /// <summary>
-    /// Copies <paramref name="target"/>'s package into a new document for an in-place redline, as the target stands,
-    /// with its table grid normalization state.
-    /// </summary>
-    internal static WordDocument CloneForRedline(WordDocument target) {
-        using var snapshot = new MemoryStream();
-        using (WordPackageSnapshot.Clone(target._wordprocessingDocument, snapshot)) { }
-        snapshot.Position = 0;
-        WordDocument document = WordDocument.LoadPackageSnapshot(snapshot, target._wordprocessingDocument);
-        try {
-            WordTable.CopyPackageGridNormalizationState(For(target), For(document));
-            return document;
-        } catch {
-            document.Dispose();
-            throw;
-        }
-    }
 
     // ---- Elements behind engine objects --------------------------------------------------------------------
 

@@ -1328,8 +1328,11 @@ internal static partial class PdfWriter {
         ReplaceObject(objects, pagesId, PdfPageTreeBuilder.BuildPagesDictionary(pageIds));
         IReadOnlyList<PdfEmbeddedFile> embeddedFiles = opts.EmbeddedFileSnapshots;
         List<(string FileName, int FileSpecId)> structureFileEntries = BuildStructureAssociatedFiles(objects, layout.Pages, embeddedFiles, cancellationToken);
+        // Tagged output carries the basics assistive technology reads first, with or without a PDF/UA profile:
+        // the document language, XMP metadata and the title shown in the window.
+        string? catalogLanguage = opts.Language ?? (markInfo ? PdfCreateOptions.DefaultTaggedLanguage : null);
         if (markInfo) {
-            BuildGeneratedStructTree(objects, layout.Pages, pageIds, structTreeRootId, opts.Language, pdf20: serializationFileVersion >= PdfFileVersion.Pdf20);
+            BuildGeneratedStructTree(objects, layout.Pages, pageIds, structTreeRootId, catalogLanguage, pdf20: serializationFileVersion >= PdfFileVersion.Pdf20);
         }
 
         bool requireStructureDestinations = opts.ComplianceProfile == PdfComplianceProfile.PdfUa2;
@@ -1347,7 +1350,7 @@ internal static partial class PdfWriter {
         PdfXIdentification? pdfXIdentification = opts.PdfXIdentificationSnapshot;
         PdfXProductionMetadata? pdfXProductionMetadata = opts.PdfXProductionMetadataSnapshot;
         PdfElectronicInvoiceMetadata? electronicInvoiceMetadata = opts.ElectronicInvoiceMetadataSnapshot;
-        if (opts.IncludeXmpMetadata || pdfAIdentification != null || pdfUaIdentification != null || electronicInvoiceMetadata != null || pdfXIdentification != null || pdfXProductionMetadata != null) {
+        if (opts.IncludeXmpMetadata || markInfo || pdfAIdentification != null || pdfUaIdentification != null || electronicInvoiceMetadata != null || pdfXIdentification != null || pdfXProductionMetadata != null) {
             byte[] xmpMetadata = PdfXmpMetadataBuilder.Build(title, author, subject, keywords, pdfAIdentification, pdfUaIdentification, electronicInvoiceMetadata, pdfXIdentification, pdfXProductionMetadata, opts.TrappingStatus);
             metadataId = AddStreamObject(
                 objects,
@@ -1419,6 +1422,10 @@ internal static partial class PdfWriter {
 
         int viewerPreferencesId = 0;
         PdfViewerPreferencesOptions? viewerPreferences = opts.ViewerPreferencesSnapshot;
+        if (markInfo && viewerPreferences?.DisplayDocTitle == null) {
+            viewerPreferences ??= new PdfViewerPreferencesOptions();
+            viewerPreferences.DisplayDocTitle = true;
+        }
         if (viewerPreferences != null && viewerPreferences.HasAny) {
             viewerPreferencesId = AddObject(objects, PdfViewerPreferenceDictionaryBuilder.BuildGeneratedViewerPreferencesDictionary(viewerPreferences, layout.Pages.Count));
         }
@@ -1460,7 +1467,7 @@ internal static partial class PdfWriter {
             acroFormId,
             metadataId,
             outputIntentId,
-            opts.Language,
+            catalogLanguage,
             embeddedFilesNameTreeId,
             associatedFileIds,
             pageLabelsId,
@@ -1477,6 +1484,14 @@ internal static partial class PdfWriter {
         // PDF/A-4 keeps descriptive metadata exclusively in XMP (ISO 19005-4, 6.1.3).
         if (pdfAIdentification?.Part != 4) {
             infoId = AddObject(objects, PdfInfoDictionaryBuilder.Build(title, author, subject, keywords, opts.TrappingStatus, pdfXIdentification, pdfXProductionMetadata));
+        }
+        // Header, footer and watermark text records its glyphs while pages are written, after the first check.
+        if (complianceEvidence.UnmappedGlyphs.Count == 0) {
+            var unmappedGlyphs = CollectUnmappedGlyphs(complianceEvidence.FontUsages);
+            if (unmappedGlyphs.Length > 0) {
+                complianceEvidence.UnmappedGlyphs = unmappedGlyphs;
+                PdfComplianceValidator.ValidateGeneratedDocument(opts, title, complianceEvidence);
+            }
         }
         MaterializePendingFontObjects();
 

@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
 
 namespace OfficeIMO.Word {
     /// <summary>Identifies how DrawingML content is persisted in the Word package.</summary>
@@ -115,10 +114,7 @@ namespace OfficeIMO.Word {
         public bool IsGroup { get; }
     }
 
-    internal static class WordDrawingLayoutReader {
-        internal static bool TryRead(WordDrawing? drawing, out WordDrawingLayoutInfo snapshot) =>
-            TryRead(OfficeXmlNode.FromSdk(drawing), out snapshot);
-
+    internal static partial class WordDrawingLayoutReader {
         /// <summary>
         /// Reads the persisted frame of a <c>w:drawing</c>. Values are read as the SDK's typed members read them, so a
         /// malformed number throws <see cref="FormatException"/>.
@@ -185,9 +181,6 @@ namespace OfficeIMO.Word {
             snapshot = null!;
             return false;
         }
-
-        internal static void SetExtent(WordDrawing drawing, long? widthEmu, long? heightEmu) =>
-            SetExtent(OfficeXmlNode.FromSdk(drawing), widthEmu, heightEmu);
 
         /// <summary>
         /// Sets the extent of the drawing's frame, the inline frame first, looking through <c>mc:AlternateContent</c>. An

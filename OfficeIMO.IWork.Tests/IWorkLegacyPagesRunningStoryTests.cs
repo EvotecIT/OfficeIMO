@@ -89,7 +89,7 @@ public sealed class IWorkLegacyPagesRunningStoryTests {
         Assert.Single(result.Report.Diagnostics, diagnostic => diagnostic.Code == StoryLoss
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Equal(projection.Body.Paragraphs.Select(paragraph => paragraph.Text),
-            result.Value.OpenXmlDocument.MainDocumentPart!.Document!.Body!.Elements<W.Paragraph>()
+            result.Value._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Elements<W.Paragraph>()
                 .Select(paragraph => paragraph.InnerText));
     }
 

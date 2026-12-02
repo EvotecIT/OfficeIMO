@@ -1,4 +1,7 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -68,12 +71,12 @@ namespace OfficeIMO.Word {
     /// </summary>
     public partial class WordCoverPage : WordElement {
         private readonly WordDocument _document;
-        private readonly SdtBlock _sdtBlock;
+        private readonly OfficeXmlNode _control;
 
         /// <summary>
         /// Gets the underlying structured document tag block for internal converters.
         /// </summary>
-        internal SdtBlock SdtBlock => _sdtBlock;
+        internal OfficeXmlNode SdtNode => _document.ReadRetainedNode(_control);
 
         /// <summary>
         /// Gets the parent document for internal converters.
@@ -84,10 +87,11 @@ namespace OfficeIMO.Word {
         /// Initializes a new instance from an existing structured document tag block.
         /// </summary>
         /// <param name="wordDocument">Parent document.</param>
-        /// <param name="sdtBlock">Structured document tag to wrap.</param>
-        internal WordCoverPage(WordDocument wordDocument, SdtBlock sdtBlock) {
+        /// <param name="control">Structured document tag to wrap.</param>
+        internal WordCoverPage(WordDocument wordDocument, OfficeXmlNode control) {
             _document = wordDocument;
-            _sdtBlock = sdtBlock;
+            _control = control;
+            if (wordDocument._ownedModel is { } model) model.ParagraphsHandedOut = true;
         }
 
         /// <summary>
@@ -96,15 +100,24 @@ namespace OfficeIMO.Word {
         /// <param name="wordDocument">Parent document.</param>
         /// <param name="coverPageTemplate">Template to insert.</param>
         public WordCoverPage(WordDocument wordDocument, WordCoverPageTemplate coverPageTemplate) {
-            _document = wordDocument;
-            _sdtBlock = GetStyle(coverPageTemplate);
-            _document.AssignNewSdtIds(_sdtBlock);
-            var body = _document._wordprocessingDocument?.MainDocumentPart?.Document?.Body
-                ?? throw new InvalidOperationException("Document body is missing.");
-            body.Append(_sdtBlock);
+            _document = wordDocument ?? throw new ArgumentNullException(nameof(wordDocument));
+            byte[] markup = WordEmbeddedMarkup.GetBuildingBlockMarkup(WordEmbeddedMarkup.CoverPages,
+                coverPageTemplate.ToString(), nameof(coverPageTemplate));
+            OfficeXmlNode body = WordInlineCollections.Body(wordDocument);
+            if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
+            var fragment = OfficeXmlTree.Parse(markup, markup.Length, body.Tree?.Namespaces ?? new OfficeXmlNamespaces.Table());
+            _document.AssignNewSdtIds(new OfficeXmlNode(fragment, fragment.Root));
+            if (wordDocument._ownedModel is { } owned) WordOwnedEdits.PrepareBodyEdit(owned);
+            OfficeXmlNode boundary = WordDocument.GetBodyInsertionBoundary(body);
+            _control = body.InsertFragment(fragment, boundary, boundary.IsNone ? body.LastChild : boundary.PreviousSibling);
+            if (wordDocument._ownedModel is { } model) {
+                model.ParagraphsHandedOut = true;
+                model.NoteBodyFieldAdded();
+                model.MarkChanged();
+            }
         }
 
-        private static SdtBlock GetStyle(WordCoverPageTemplate template) =>
-            WordEmbeddedMarkup.CreateBuildingBlock(WordEmbeddedMarkup.CoverPages, template.ToString(), nameof(template));
+        internal static bool IsCoverPageControl(OfficeXmlNode control) => control.Is(W, "sdt") &&
+            control.WChild("sdtPr").WChild("docPartObj").WChild("docPartGallery").WVal() == "Cover Pages";
     }
 }

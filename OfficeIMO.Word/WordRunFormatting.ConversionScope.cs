@@ -43,7 +43,7 @@ internal static partial class WordRunFormatting {
         OfficeXmlNode Read() => WordPackageView.For(document).Main?.FirstPart(WordPackageView.StylesRelationshipType)?.Root ?? default;
     }
 
-    private static IEnumerable<OfficeXmlNode> GetStyleChain(OfficeXmlNode styles, string? styleId, string expectedType) {
+    internal static IEnumerable<OfficeXmlNode> GetStyleChain(OfficeXmlNode styles, string? styleId, string expectedType) {
         RunPaintConversion? conversion = RunPaintConversions.Value;
         if (conversion == null) return ReadStyleChain(styles, styleId, expectedType);
         lock (conversion.StyleChains) {

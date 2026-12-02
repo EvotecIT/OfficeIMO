@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel {
         private Dictionary<uint, uint>? _cellValueDateStyleIndexes;
         private Dictionary<uint, uint>? _cellValueDurationStyleIndexes;
         private Dictionary<string, CellValueSharedStringIndexCacheEntry>? _cellValueSharedStringIndexCache;
-        private WeakReference<SharedStringTable>? _cellValueSharedStringTable;
+        private OfficeXmlNode _cellValueSharedStringTable;
         private uint? _cellValueDefaultDateStyleIndex;
         private uint? _cellValueDefaultDurationStyleIndex;
         private ExcelCellValueBuffer? _pendingCellValueDirectSaveBuffer;

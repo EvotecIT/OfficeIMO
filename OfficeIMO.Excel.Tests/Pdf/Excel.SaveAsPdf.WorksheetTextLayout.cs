@@ -92,6 +92,36 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_NumericDisplaysFitBetweenTheSuppliedCellInsetsAndReportTheChange() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Inset numbers");
+        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(13));
+        sheet.Cell(1, 1).SetValue(Math.PI);
+        sheet.Cell(2, 1).SetValue(new DateTime(2026, 10, 27));
+        sheet.Cell(2, 1).SetNumberFormat("yyyy-mm-dd");
+        sheet.Cell(3, 1).SetValue(Math.PI);
+        ExcelPdfExportOptions options = CreateDeterministicFontOptions();
+        options.WorksheetCellInsets = (_, row, _) => row <= 2 ? (14D, 0D, 27D, 0D) : null;
+
+        using var output = new MemoryStream();
+        OfficeConversionReport report = document.SaveAsPdf(output, options);
+        using var pdf = PdfPigDocument.Open(output.ToArray());
+        var words = pdf.GetPage(1).GetWords().ToArray();
+
+        const string fullNumber = "3.141592654";
+        Assert.Single(words, word => word.Text == fullNumber);
+        Assert.Single(words, word => word.Text.StartsWith("3.14", StringComparison.Ordinal) && word.Text.Length < fullNumber.Length);
+        Assert.Single(words, word => word.Text.All(character => character == '#'));
+        Assert.DoesNotContain(words, word => word.Text.Contains("2026", StringComparison.Ordinal));
+        Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "table-cell-content-clipped");
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "worksheet-inset-number-display-approximated"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "worksheet-inset-number-display-omitted"
+            && diagnostic.LossKind == OfficeConversionLossKind.Omission);
+        Assert.Equal(Math.PI, sheet.Cell(1, 1).GetValue<double>());
+    }
+
+    [Fact]
     public void SaveAsPdf_GeneralNumbersRoundToElevenCharacters() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("General");

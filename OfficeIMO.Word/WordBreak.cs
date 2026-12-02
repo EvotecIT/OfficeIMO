@@ -26,6 +26,13 @@ namespace OfficeIMO.Word {
             string token => throw new FormatException($"Invalid Word break type '{token}'.")
         };
 
+        internal static string TokenFor(WordBreakType breakType) => breakType switch {
+            WordBreakType.Page => "page",
+            WordBreakType.Column => "column",
+            WordBreakType.TextWrapping => "textWrapping",
+            _ => throw new ArgumentOutOfRangeException(nameof(breakType))
+        };
+
         /// <summary>Removes the break and, when requested, the containing paragraph.</summary>
         /// <param name="includingParagraph">Whether to remove the containing paragraph.</param>
         public void Remove(bool includingParagraph = false) {

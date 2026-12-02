@@ -20,7 +20,7 @@ public sealed class WordPdfJustificationPolicyTests {
     [InlineData("true", "footnote", false)]
     public void SaveAsPdf_JustifiedSoftBreakRespectsSourceExpansionSetting(string sourceValue, string container, bool expands) {
         using WordDocument document = WordDocument.Create();
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         W.Compatibility compatibility = main.DocumentSettingsPart!.Settings!.GetFirstChild<W.Compatibility>()!;
         if (sourceValue != "absent") {
             W.DoNotExpandShiftReturn suppression = new();
@@ -58,7 +58,7 @@ public sealed class WordPdfJustificationPolicyTests {
     public void SaveAsPdf_DistributedParagraphExpandsWithinWordsOnExplicitAndFinalLines(bool suppressShiftReturn) {
         using WordDocument document = WordDocument.Create();
         if (suppressShiftReturn)
-            document.OpenXmlDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!
+            document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!
                 .GetFirstChild<W.Compatibility>()!.PrependChild(new W.DoNotExpandShiftReturn { Val = true });
         WordParagraph target = document.AddParagraph();
         W.Paragraph paragraph = CreateJustificationPolicyParagraph(W.JustificationValues.Distribute);
@@ -118,7 +118,7 @@ public sealed class WordPdfJustificationPolicyTests {
     }
 
     private static byte[] ConvertJustificationPolicyDocument(WordDocument document) {
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         Assert.Empty(document.ValidateDocument());
         string body = main.Document.OuterXml;
         string settings = main.DocumentSettingsPart!.Settings!.OuterXml;

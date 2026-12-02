@@ -247,7 +247,7 @@ namespace OfficeIMO.Excel {
             skipReason = null;
             rootElement = part.Kind is ExcelPartKind.Workbook or ExcelPartKind.Worksheet or ExcelPartKind.SharedStrings
                 or ExcelPartKind.CustomProperties or ExcelPartKind.Theme or ExcelPartKind.Drawings or ExcelPartKind.Chart
-                or ExcelPartKind.Table or ExcelPartKind.ThreadedComments or ExcelPartKind.WorkbookPersons
+                or ExcelPartKind.Table or ExcelPartKind.ThreadedComments or ExcelPartKind.WorkbookPeople
                 ? part.Root : default;
 
             if (rootElement.IsNone) {

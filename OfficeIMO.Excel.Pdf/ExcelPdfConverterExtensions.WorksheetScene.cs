@@ -67,11 +67,12 @@ namespace OfficeIMO.Excel.Pdf {
             bool firstPageForSheet,
             ExcelDateSystem dateSystem,
             double tileOffsetX = 0D,
-            double tileOffsetY = 0D, double tileWidth = double.PositiveInfinity, double tileHeight = double.PositiveInfinity) {
-            double sceneX = margins.Left.ToPoints();
-            double sceneY = margins.Top.ToPoints() + headingHeight;
+            double tileOffsetY = 0D, double tileWidth = double.PositiveInfinity, double tileHeight = double.PositiveInfinity,
+            PositionedWorksheetGrid? positioned = null) {
+            double sceneX = margins.Left.ToPoints() + (positioned?.Left ?? 0D);
+            double sceneY = margins.Top.ToPoints() + headingHeight + (positioned?.Top ?? 0D);
             if (firstPageForSheet) {
-                canvas.Outline(plan.SheetName, 1, margins.Top);
+                canvas.Outline(plan.SheetName, 1, positioned == null ? margins.Top : OfficeLength.Points(sceneY));
             }
 
             if (headingHeight > 0D) {
@@ -85,9 +86,9 @@ namespace OfficeIMO.Excel.Pdf {
                     fontSize: global::OfficeIMO.OfficeLength.Points(15D));
             }
 
-            List<double> columnWidths = CreateWorksheetSceneColumnWidths(plan, chunk);
+            IReadOnlyList<double> columnWidths = positioned == null ? CreateWorksheetSceneColumnWidths(plan, chunk) : positioned.ColumnWidths;
             IReadOnlyList<double> paintColumnWidths = plan.RightToLeft ? columnWidths.AsEnumerable().Reverse().ToArray() : columnWidths;
-            List<double> rowHeights = CreateWorksheetSceneRowHeights(plan, chunk);
+            IReadOnlyList<double> rowHeights = positioned == null ? CreateWorksheetSceneRowHeights(plan, chunk) : positioned.RowHeights;
             double tableWidth = Math.Max(1D, columnWidths.Sum());
             double tableHeight = Math.Max(1D, rowHeights.Sum());
             WorksheetSceneBounds objectBounds = MeasureWorksheetObjects(plan, chunk, columnWidths, rowHeights);
@@ -115,11 +116,11 @@ namespace OfficeIMO.Excel.Pdf {
                 // Without a print area Excel lets text on the last printed column run on to
                 // the page edge; an explicit area or a later column page clips it.
                 bool lastColumnPage = chunk.StartColumn + chunk.ColumnCount >= plan.ExportData.Values.GetLength(1);
-                double pageRight = margins.Left.ToPoints() + availableWidth;
+                double pageRight = positioned == null ? margins.Left.ToPoints() + availableWidth : sceneX + positioned.Width;
                 double virtualRoom = lastColumnPage && !plan.ClipToExportRange
                     ? Math.Max(0D, (pageRight - (tableX + tableWidth * scale)) / Math.Max(0.0001D, scale))
                     : 0D;
-                textPlan = CreateWorksheetSceneTextPlan(plan, chunk, pageData, paintColumnWidths, virtualRoom, dateSystem, options.EmptyCellText);
+                textPlan = CreateWorksheetSceneTextPlan(plan, chunk, pageData, paintColumnWidths, virtualRoom, dateSystem, options);
                 if (textPlan.OverflowRight > tableWidth) {
                     clipWidth = Math.Min(pageRight - sceneX, Math.Max(clipWidth, tableX - sceneX + textPlan.OverflowRight * scale));
                 }
@@ -134,12 +135,22 @@ namespace OfficeIMO.Excel.Pdf {
                 tableX < sceneX + clipWidth - 0.5D &&
                 tableY + tableHeight * scale > sceneY + 0.5D &&
                 tableY < sceneY + clipHeight - 0.5D;
-            canvas.Clip(OfficeLength.Points(sceneX), OfficeLength.Points(sceneY), OfficeLength.Points(Math.Max(1D, clipWidth)), OfficeLength.Points(Math.Max(1D, clipHeight)), clipped => {
+            if (positioned == null) {
+                canvas.Clip(OfficeLength.Points(sceneX), OfficeLength.Points(sceneY),
+                    OfficeLength.Points(Math.Max(1D, clipWidth)), OfficeLength.Points(Math.Max(1D, clipHeight)), PaintScene);
+            } else {
+                // A positioned grid already fits and clips content in its individual cell viewports.
+                // Its outer strokes extend beyond the grid's centre-line bounds.
+                PaintScene(canvas);
+            }
+
+            void PaintScene(PdfCore.PdfPageCanvas target) {
                 if (pageData != null && cellsVisible) {
                     SheetExportData data = pageData;
                     int[] pageRows = Enumerable.Range(0, chunk.RowIndexes.Count).ToArray();
                     PdfCore.PdfTableStyle tableStyle = CreateWorksheetSceneTableStyle(plan, data, chunk, options, paintColumnWidths, rowHeights, scale);
-                    clipped.Table(
+                    if (positioned != null) tableStyle.ClipTextToCellBounds = true;
+                    target.Table(
                         CreatePdfRows(
                             data.Values,
                             data.Styles,
@@ -166,12 +177,13 @@ namespace OfficeIMO.Excel.Pdf {
                         OfficeLength.Points(tableHeight * scale),
                         tableStyle);
                     if (textPlan != null) {
-                        AddWorksheetSceneTextOverflows(clipped, plan, data, textPlan, tableStyle, rowHeights, options,
+                        AddWorksheetSceneTextOverflows(target, plan, data, textPlan, tableStyle, rowHeights, options,
                             sheetDestinations, cellDestinations, defaultFontFamily, tableX, tableY, scale, dateSystem);
                     }
-                    AddWorksheetSceneConditionalIcons(clipped, data, paintColumnWidths, rowHeights, tableX, tableY, scale);
+                    AddWorksheetSceneConditionalIcons(target, data, paintColumnWidths, rowHeights, tableX, tableY, scale);
                 }
 
+                if (positioned != null) return;
                 // Objects continued from an earlier page stay below repeated title rows
                 // and outside repeated title columns on the sheet's starting edge.
                 double titleWidth = chunk.StartColumn > 0 ? GetChunkTitleColumnWidth(chunk, columnWidths) * scale : 0D;
@@ -179,7 +191,7 @@ namespace OfficeIMO.Excel.Pdf {
                 double objectClipRight = titleWidth > 0D && plan.RightToLeft
                     ? Math.Min(sceneX + clipWidth, tableX + tableWidth * scale - titleWidth) : sceneX + clipWidth;
                 double objectClipY = !IsInitialWorksheetRowChunk(plan, chunk) ? Math.Max(sceneY, tableY + GetChunkHeaderRowHeight(chunk, rowHeights) * scale) : sceneY;
-                clipped.Clip(OfficeLength.Points(objectClipX), OfficeLength.Points(objectClipY),
+                target.Clip(OfficeLength.Points(objectClipX), OfficeLength.Points(objectClipY),
                     OfficeLength.Points(Math.Max(1D, objectClipRight - objectClipX)), OfficeLength.Points(Math.Max(1D, sceneY + clipHeight - objectClipY)), objects => {
                         double windowRight = objectClipRight;
                         double windowBottom = sceneY + clipHeight;
@@ -190,7 +202,7 @@ namespace OfficeIMO.Excel.Pdf {
                         AddWorksheetSceneCharts(objects, plan, chunk, options, columnWidths, rowHeights, tableX, tableY, scale, Visible);
                         AddWorksheetSceneDrawingObjects(objects, plan, chunk, columnWidths, rowHeights, tableX, tableY, scale, Visible);
                     });
-            });
+            }
         }
 
         private static PdfCore.PdfTableStyle CreateWorksheetSceneTableStyle(
@@ -232,6 +244,7 @@ namespace OfficeIMO.Excel.Pdf {
             style.CellPaddingRight = null;
             style.CellPaddingTop = null;
             style.CellPaddingBottom = null;
+            ApplyWorksheetCellInsets(style, plan.SheetName, data, options, scale);
             style.FontSize = global::OfficeIMO.OfficeLength.Points(GetDefaultTableFontSize(options) * scale);
             style.HeaderFontSize = style.FontSize;
             style.FooterFontSize = style.FontSize;

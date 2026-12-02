@@ -242,12 +242,20 @@ internal static partial class IWorkKeynoteReader {
                 }
                 if (text.PlainText.Length == 0 && hyperlink == null
                     && accessibilityDescription == null) continue;
-                if (!geometryComplete || !isBodyPlaceholder
-                    && !IWorkDrawingReader.HasPositiveSize(geometry)) {
+                IWorkTextBoxAutoHeightAnchor? autoHeightAnchor = null;
+                if (!geometryComplete && !isBodyPlaceholder && drawable.MessageType == TextShapeArchive
+                    && drawableComplete && layoutComplete
+                    && layout is { SupportsFixedFramePagination: true, ShrinkToFit: false }
+                    && text.PlainText.Length > 0) {
+                    autoHeightAnchor = ReadAutoHeightAnchor(drawableMessage!, layout);
+                }
+                if (autoHeightAnchor == null && (!geometryComplete || !isBodyPlaceholder
+                    && !IWorkDrawingReader.HasPositiveSize(geometry))) {
                     MarkDrawableIncomplete(drawable, diagnostics, ref supportsEditableReconstruction);
                 }
                 if (text.Paragraphs.Count == 0) projectionBudget.AddTextItem();
-                var textBox = new IWorkTextBox(text, geometry, hyperlink, accessibilityDescription, new IWorkObjectIdentity(drawable), layout);
+                var textBox = new IWorkTextBox(text, geometry, hyperlink, accessibilityDescription,
+                    new IWorkObjectIdentity(drawable), layout, autoHeightAnchor);
                 textBoxes.Add(textBox);
                 drawables.Add(new IWorkKeynoteDrawable(textBox, isTitlePlaceholder: false));
             }
@@ -324,6 +332,24 @@ internal static partial class IWorkKeynoteReader {
         }
         return new IWorkKeynoteSlide(position, slideName ?? string.Empty,
             title, textBoxes, notes, images, tables, drawables, skipped, new IWorkObjectIdentity(slide), background);
+    }
+
+    private static IWorkTextBoxAutoHeightAnchor? ReadAutoHeightAnchor(IWorkWireMessage drawable,
+        IWorkTextBoxLayout layout) {
+        IWorkWireMessage? native = IWorkObjectIndex.TryGetMessage(drawable, 1);
+        if (native == null || native.FieldCount(3) != 1
+            || native.HasUnexpectedWireKind(3, IWorkWireKind.Varint) || native.GetUnsigned(3) != 1
+            || IWorkObjectIndex.TryGetMessage(native, 1) == null
+            || IWorkObjectIndex.TryGetMessage(native, 2) is not { } size || size.FieldCount(1) != 1) {
+            return null;
+        }
+        IWorkGeometry? geometry = IWorkDrawingReader.ReadGeometryArchive(native, out bool complete);
+        if (!complete || geometry == null || geometry.HeightPoints != 0 || geometry.RotationDegrees != 0
+            || geometry.WidthPoints <= layout.LeftInsetPoints.GetValueOrDefault() + layout.RightInsetPoints.GetValueOrDefault()) {
+            return null;
+        }
+        // Keynote stores the vertical center here, independently of the resolved height.
+        return new IWorkTextBoxAutoHeightAnchor(geometry.LeftPoints, geometry.TopPoints, geometry.WidthPoints);
     }
 
 }

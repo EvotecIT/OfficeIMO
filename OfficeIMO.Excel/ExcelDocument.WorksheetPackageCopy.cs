@@ -181,8 +181,8 @@ namespace OfficeIMO.Excel {
             private readonly int _maximumImages;
             private readonly long _maximumImageBytes;
             private readonly long _maximumTotalBytes;
-            private readonly Dictionary<OpenXmlPart, byte[]> _sourcePayloads = new Dictionary<OpenXmlPart, byte[]>();
-            private readonly Dictionary<OpenXmlPart, OpenXmlPart> _copiedAssets = new Dictionary<OpenXmlPart, OpenXmlPart>();
+            private readonly Dictionary<ExcelPartRef, byte[]> _sourcePayloads = new Dictionary<ExcelPartRef, byte[]>();
+            private readonly Dictionary<ExcelPartRef, ExcelPartRef> _copiedAssets = new Dictionary<ExcelPartRef, ExcelPartRef>();
             private int _copiedImages;
             private long _copiedBytes;
 
@@ -228,16 +228,16 @@ namespace OfficeIMO.Excel {
                 _copiedBytes = totalBytes;
             }
 
-            internal bool TryGetSourcePayload(OpenXmlPart sourcePart, out byte[] payload) =>
+            internal bool TryGetSourcePayload(ExcelPartRef sourcePart, out byte[] payload) =>
                 _sourcePayloads.TryGetValue(sourcePart, out payload!);
 
-            internal void AddSourcePayload(OpenXmlPart sourcePart, byte[] payload) =>
+            internal void AddSourcePayload(ExcelPartRef sourcePart, byte[] payload) =>
                 _sourcePayloads.Add(sourcePart, payload);
 
-            internal bool TryGetCopiedAsset(OpenXmlPart sourcePart, out OpenXmlPart targetPart) =>
-                _copiedAssets.TryGetValue(sourcePart, out targetPart!);
+            internal bool TryGetCopiedAsset(ExcelPartRef sourcePart, out ExcelPartRef targetPart) =>
+                _copiedAssets.TryGetValue(sourcePart, out targetPart);
 
-            internal void AddCopiedAsset(OpenXmlPart sourcePart, OpenXmlPart targetPart) =>
+            internal void AddCopiedAsset(ExcelPartRef sourcePart, ExcelPartRef targetPart) =>
                 _copiedAssets.Add(sourcePart, targetPart);
         }
 

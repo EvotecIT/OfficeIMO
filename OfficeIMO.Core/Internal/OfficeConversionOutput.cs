@@ -18,16 +18,19 @@ internal static class OfficeConversionOutput {
 
     internal static byte[] Text(string text, Encoding? encoding = null) => (encoding ?? Utf8NoBom).GetBytes(text);
 
-    internal static OfficeConversionReport Save(OfficeConversionReport report, string path, byte[] bytes) {
+    internal static OfficeConversionReport Save(OfficeConversionReport report, string path, byte[] bytes,
+        CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string fullPath = Path.GetFullPath(path);
-        OfficeConversionFailures.Run(report, () => OfficeFileCommit.WriteAllBytes(fullPath, bytes));
+        OfficeConversionFailures.Run(report, () => OfficeFileCommit.Write(fullPath,
+            stream => OfficeStreamWriter.CopyBytes(stream, bytes, cancellationToken), cancellationToken));
         return WithPath(report, fullPath);
     }
 
-    internal static OfficeConversionReport Save(OfficeConversionReport report, Stream stream, byte[] bytes) {
+    internal static OfficeConversionReport Save(OfficeConversionReport report, Stream stream, byte[] bytes,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytes(stream, bytes));
+        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytesWithCancellation(stream, bytes, cancellationToken));
         return report;
     }
 

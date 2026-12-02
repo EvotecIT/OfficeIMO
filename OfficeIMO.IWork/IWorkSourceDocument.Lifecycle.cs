@@ -6,6 +6,9 @@ public sealed partial class IWorkSourceDocument : IDisposable {
 
     /// <summary>Completes this captured snapshot's lifetime. Captured data and views do not own input streams.</summary>
     public void Dispose() { }
+
+    internal CancellationToken GetConversionCancellation(CancellationToken operationToken) =>
+        operationToken.CanBeCanceled ? operationToken : _cancellationToken;
 }
 
 public sealed partial class IWorkNativeEditSession : IDisposable {

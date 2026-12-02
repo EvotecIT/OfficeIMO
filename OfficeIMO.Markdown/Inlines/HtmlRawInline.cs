@@ -12,18 +12,21 @@ public sealed class HtmlRawInline : MarkdownInline, IRenderableMarkdownInline, I
         Html = html ?? string.Empty;
     }
 
+    // Set when the inline was read under a profile that applies the GitHub tag filter.
+    internal bool AppliesGitHubHtmlTagFilter { get; set; }
+
     internal string RenderMarkdown() => Html;
 
     internal string RenderHtml() {
         var options = HtmlRenderContext.Options;
         var handling = options?.RawHtmlHandling ?? MarkdownRawHtmlHandling.Allow;
         string rendered = handling switch {
-            MarkdownRawHtmlHandling.Allow => options?.GitHubHtmlTagFilter == true ? GitHubHtmlTagFilter.Apply(Html) : Html,
+            MarkdownRawHtmlHandling.Allow => options?.GitHubHtmlTagFilter == true || AppliesGitHubHtmlTagFilter ? GitHubHtmlTagFilter.Apply(Html) : Html,
             MarkdownRawHtmlHandling.Escape => HtmlTextEncoder.Encode(Html, options),
             MarkdownRawHtmlHandling.Sanitize => RawHtmlSanitizer.Sanitize(Html, options),
             _ => string.Empty
         };
-        options?.RecordRawHtmlChange(Html, rendered, "RawHtmlInline");
+        options?.RecordRawHtmlChange(Html, rendered, "RawHtmlInline", AppliesGitHubHtmlTagFilter);
         return rendered;
     }
 

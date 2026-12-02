@@ -23,7 +23,7 @@ public partial class Word {
         WordComment replacement = Assert.Single(document.Comments);
         Assert.Equal(removed.Id, replacement.Id);
 
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         Assert.Throws<InvalidOperationException>(() => stale.Author = "Wrong author");
         replacement.Author = "Edited author";
         replacement.MarkResolved();
@@ -38,7 +38,7 @@ public partial class Word {
     [Fact]
     public void InlineEditingRoundTrip_ParagraphProjectionIncludesAFieldResultAcrossParagraphs() {
         using var fixture = WordDocument.Create();
-        Body body = fixture.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+        Body body = fixture._wordprocessingDocument.MainDocumentPart!.Document.Body!;
         var first = new Paragraph(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new Run(new FieldCode(" TOC ")),
@@ -60,7 +60,7 @@ public partial class Word {
     [Fact]
     public void InlineEditingRoundTrip_ProjectedFieldRunsKeepLinkOrderAndStayOnTheVisibleSideOfMarkers() {
         using var fixture = WordDocument.Create();
-        Body body = fixture.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+        Body body = fixture._wordprocessingDocument.MainDocumentPart!.Document.Body!;
         var first = new Paragraph(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new Run(new FieldCode(" TOC ")),
@@ -96,7 +96,7 @@ public partial class Word {
         fixture.AddParagraph("Second");
         fixture.AddSection();
         fixture.AddParagraph("Third");
-        Body body = fixture.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+        Body body = fixture._wordprocessingDocument.MainDocumentPart!.Document.Body!;
         var paragraphs = body.Elements<Paragraph>().Where(p => !string.IsNullOrEmpty(p.InnerText)).ToArray();
         paragraphs[0].InsertAfterSelf(Extension("mid-body"));
         body.Append(Extension("terminal"));
@@ -130,7 +130,7 @@ public partial class Word {
     [Fact]
     public void InlineEditingRoundTrip_EquationTextChangesOnlyTheOuterFieldResult() {
         using var fixture = WordDocument.Create();
-        fixture.OpenXmlDocument.MainDocumentPart!.Document.Body!.PrependChild(new Paragraph(
+        fixture._wordprocessingDocument.MainDocumentPart!.Document.Body!.PrependChild(new Paragraph(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new Run(new FieldCode(" EQ ")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
@@ -163,7 +163,7 @@ public partial class Word {
         var rgb = new A.RgbColorModelHex { Val = "304050" };
         var duotone = new A.Duotone();
         duotone.Append(schemeFirst ? new OpenXmlElement[] { scheme, rgb } : new OpenXmlElement[] { rgb, scheme });
-        Assert.Single(fixture.OpenXmlDocument.MainDocumentPart!.Document.Descendants<A.Blip>()).PrependChild(duotone);
+        Assert.Single(fixture._wordprocessingDocument.MainDocumentPart!.Document.Descendants<A.Blip>()).PrependChild(duotone);
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         WordImage image = Assert.Single(document.Images);
@@ -228,7 +228,7 @@ public partial class Word {
                 </w:sdt>
                 """
         };
-        fixture.OpenXmlDocument.MainDocumentPart!.Document.Body!.PrependChild(paragraph);
+        fixture._wordprocessingDocument.MainDocumentPart!.Document.Body!.PrependChild(paragraph);
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         WordParagraph control = Assert.Single(document.Paragraphs, p => p.StructuredDocumentTag?.Tag == "subject");
         Assert.Equal("Original", control.Text);
@@ -266,7 +266,7 @@ public partial class Word {
         WordTabStop retained = paragraph.AddTabStop(OfficeLength.Points(72));
         Assert.Single(paragraph.TabStops).Position = OfficeLength.Points(90);
 
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         retained.Leader = WordTabLeader.Dot;
 
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -303,7 +303,7 @@ public partial class Word {
         fixture.AddParagraph("Second section");
         WordParagraph host = fixture.AddParagraph();
         host.AddTextBox("Remove", WordImageTextWrapping.Square);
-        Body body = fixture.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+        Body body = fixture._wordprocessingDocument.MainDocumentPart!.Document.Body!;
         Paragraph closing = Assert.Single(body.Elements<Paragraph>(), p => p.ParagraphProperties?.SectionProperties != null);
         Paragraph boxHost = host._paragraph;
         foreach (Run run in boxHost.Elements<Run>().ToArray()) {
@@ -323,7 +323,7 @@ public partial class Word {
     [Fact]
     public void InlineEditingRoundTrip_ExportReopenedCodeBlockKeepsTextTabsAndLineBreaks() {
         using var fixture = WordDocument.Create();
-        fixture.OpenXmlDocument.MainDocumentPart!.Document.Body!.PrependChild(new Paragraph(
+        fixture._wordprocessingDocument.MainDocumentPart!.Document.Body!.PrependChild(new Paragraph(
             new ParagraphProperties(new ParagraphStyleId { Val = "HTMLPreformatted" }),
             new Run(new Text("alpha"), new TabChar(), new Text("beta"), new Break(),
                 new Text("gamma"), new Break { Type = BreakValues.Page }, new CarriageReturn(), new Text("delta"))));
@@ -390,7 +390,7 @@ public partial class Word {
         WordTextBox box = textBoxHost.AddTextBox("Keep this box", WordImageTextWrapping.Square);
         box.Paragraphs[0].AddImage(textBoxImage, OfficeLength.Pixels(24), OfficeLength.Pixels(24));
         fixture.AddParagraph().AddPictureControl(originalPath, OfficeLength.Pixels(24), OfficeLength.Pixels(24), tag: "logo");
-        MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         SdtContentRun content = Assert.Single(main.Document.Descendants<SdtContentRun>());
         Run old = Assert.Single(content.Elements<Run>());
         var choice = new AlternateContentChoice { Requires = "w14" };
@@ -433,7 +433,7 @@ public partial class Word {
         fixture.AddParagraph("Source").AddImage(imagePath, OfficeLength.Pixels(24), OfficeLength.Pixels(24));
         fixture.AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Series", new[] { 3d }) }));
-        MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         var attachment = new OpenXmlUnknownElement("x", "chartAttachment", "urn:officeimo:image-review");
         attachment.SetAttribute(new OpenXmlAttribute("r", "id",
             "http://schemas.openxmlformats.org/officeDocument/2006/relationships", main.GetIdOfPart(Assert.Single(main.ChartParts))));

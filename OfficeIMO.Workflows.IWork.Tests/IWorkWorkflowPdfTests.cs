@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using OfficeIMO.IWork;
 using OfficeIMO.Pdf;
+using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.Workflows.IWork;
 using Xunit;
 
@@ -55,6 +56,58 @@ public sealed partial class IWorkWorkflowTests {
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "SourceSnapshot");
         Assert.Equal("keep existing", File.ReadAllText(files.Output));
         Assert.Empty(Directory.GetFiles(files.Root, "*.tmp"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Keynote_pdf_honors_the_explicit_speaker_notes_choice(bool includeSpeakerNotes) {
+        using var files = new Files("key", "pdf");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Corpus", "simple.key"), files.Input, true);
+        using var source = IWorkSourceDocument.Load(files.Input);
+        string note = source.ReadKeynote().Slides.Select(slide => slide.PresenterNotes)
+            .First(notes => !string.IsNullOrWhiteSpace(notes))!;
+        var settings = new IWorkWorkflowSettings();
+        settings.KeynotePdfOptions.PageLayout = includeSpeakerNotes
+            ? PowerPointPdfPageLayout.NotesPages : PowerPointPdfPageLayout.Slides;
+        settings.KeynotePdfOptions.IncludeSpeakerNotes = includeSpeakerNotes;
+        OfficeWorkflowRequest request = files.Request("keynote-pdf");
+        request.RegisteredConversionSettings = settings;
+
+        OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
+
+        Assert.True(result.Succeeded, result.Summary + "; " + string.Join("; ",
+            result.ConversionEvidence?.Diagnostics.Select(diagnostic => diagnostic.Code) ?? []));
+        using PdfDocument pdf = PdfDocument.Load(files.Output);
+        Assert.Equal(2, pdf.Pages.Count);
+        string text = string.Concat(pdf.ExtractText().Where(character => !char.IsWhiteSpace(character)));
+        Assert.Contains("hellokeynote", text);
+        Assert.Equal(includeSpeakerNotes, text.Contains(string.Concat(note.Where(character => !char.IsWhiteSpace(character))),
+            StringComparison.Ordinal));
+        Assert.Equal(!includeSpeakerNotes, result.ConversionEvidence!.Diagnostics.Any(diagnostic =>
+            diagnostic.Code == "speaker-notes-omitted" && diagnostic.LossKind == OfficeConversionLossKind.Omission));
+    }
+
+    [Fact]
+    public async Task Keynote_notes_page_keeps_a_portrait_slide_and_notes_area_inside_the_page() {
+        using var files = new Files("key", "pdf");
+        using var source = IWorkKeynoteDocument.Create(widthPoints: 768, heightPoints: 1024);
+        source.AddSlide().AddText("Portrait inventory", 120, 144, 440, 72);
+        source.Save(files.Input, overwrite: true);
+        var settings = new IWorkWorkflowSettings();
+        settings.KeynotePdfOptions.PageLayout = PowerPointPdfPageLayout.NotesPages;
+        OfficeWorkflowRequest request = files.Request("keynote-pdf");
+        request.RegisteredConversionSettings = settings;
+
+        OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
+
+        Assert.True(result.Succeeded, result.Summary + " " + string.Join(" ",
+            result.ConversionEvidence?.Diagnostics.Select(diagnostic => diagnostic.Message) ?? []));
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "conversion-output-reopened");
+        using PdfDocument pdf = PdfDocument.Load(files.Output);
+        string text = Assert.Single(pdf.Pages).ExtractText();
+        Assert.Contains("Portrait inventory", text);
+        Assert.Contains("No speaker notes.", text);
     }
 
     [Fact]

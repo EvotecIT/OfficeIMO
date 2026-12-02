@@ -20,13 +20,19 @@ public sealed partial class EmailStoreSession {
         var emlxWriter = new EmailStoreEmlxWriter(options.EmlxOptions);
         var enumeration = new EmailStoreEnumerationOptions(options.FolderId, options.IncludeDescendants,
             options.IncludeAssociatedItems, options.IncludeOrphanedItems,
-            options.MaxItems == int.MaxValue ? int.MaxValue : options.MaxItems + 1);
+            // Skipped search-folder references must not use up the one-past-the-limit probe that detects truncation.
+            options.SkipSearchFolders || options.MaxItems == int.MaxValue ? int.MaxValue : options.MaxItems + 1);
         bool truncated = false;
         bool maildirFlagsCouldNotBeWritten = false;
         var maildirInfoSuffixSupport = new Dictionary<string, bool>(StringComparer.Ordinal);
         int attempted = 0;
+        HashSet<string>? searchFolders = options.SkipSearchFolders
+            ? new HashSet<string>(Folders.Where(static folder => folder.IsSearchFolder)
+                .Select(static folder => folder.Id), StringComparer.Ordinal)
+            : null;
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (searchFolders != null && searchFolders.Contains(reference.FolderId)) continue;
             if (attempted >= options.MaxItems) { truncated = true; break; }
             attempted++;
             EmailStoreExportEntry entry = options.Format == EmailStoreNativeDirectoryFormat.Maildir
@@ -223,7 +229,8 @@ public sealed partial class EmailStoreSession {
     private static string GetMaildirFlags(EmailDocument document) {
         var flags = new StringBuilder();
         if (document.MessageMetadata.IsDraft) flags.Append('D');
-        if (PropertyFlag(document, "Emlx:Flag:Flagged")) flags.Append('F');
+        if (PropertyFlag(document, "Emlx:Flag:Flagged") ||
+            document.MessageMetadata.FollowUp.Status == OutlookFollowUpStatus.Flagged) flags.Append('F');
         if (PropertyFlag(document, "Emlx:Flag:Forwarded")) flags.Append('P');
         if (PropertyFlag(document, "Emlx:Flag:Answered")) flags.Append('R');
         if (document.MessageMetadata.IsRead == true) flags.Append('S');

@@ -745,7 +745,7 @@ _modules.set("597d152d20a2a28ee5cd6d4243a79a71ce8b83769a77441bfc944aadc0a6efbd",
 return _exports;
 })();
 
-const _m13 = _modules.get("699a019e0c3f317a62bf3a6e59b76b6cf1645908b0f1b1f157c18f4d4f368dfb") ?? (() => {
+const _m13 = _modules.get("95ad9353bc249780b7f03aa7abd6151ef6747ff44dde4565d4300269385e3f27") ?? (() => {
 
 
 const { EntryWriter, zipSize } = _m14;
@@ -806,14 +806,17 @@ class ZipWriter {
         this.owned = sink ? undefined : new BlobByteSink();
         this.sink = sink ?? this.owned;
     }
+    checkAbort() {
+        checkAbort(this.lifetime.signal);
+        checkAbort(this.options.signal);
+    }
     /** Pending header/directory writes and source reads must also stop on explicit discard. */
     async acceptance(operation) {
         const signal = this.options.signal;
         const abort = () => this.lifetime.abort(signal?.reason);
         signal?.addEventListener("abort", abort, { once: true });
         try {
-            checkAbort(signal);
-            checkAbort(this.lifetime.signal);
+            this.checkAbort();
             return await withAbort(Promise.resolve(operation()), this.lifetime.signal);
         }
         finally {
@@ -868,16 +871,30 @@ class ZipWriter {
         try {
             entry = new EntryWriter(this.options.compression ?? "auto", { write: bytes => this.emit(bytes) }, this.options.signal);
             await this.emit(this.local(encoded, entry, true));
+            this.checkAbort();
             const writer = entry;
-            let busy = false, closed = false, completion;
-            const discard = async (error) => { closed = true; this.state = "failed"; this.lifetime.abort(error); await writer.discard(error); this.owned?.discard(); this.active = undefined; };
-            return this.active = {
+            let busy = false, closed = false, completion, disposal;
+            const discard = (error) => {
+                if (disposal)
+                    return disposal;
+                if (this.active !== opened)
+                    return Promise.resolve();
+                closed = true;
+                this.state = "failed";
+                this.lifetime.abort(error);
+                return disposal = writer.discard(error).finally(() => {
+                    this.owned?.discard();
+                    this.active = undefined;
+                });
+            };
+            const opened = {
                 write: async (bytes) => {
                     if (busy || closed || this.state !== "writing")
                         throw new OfficeIMOError("INVALID_STATE", "Await the current ZIP entry operation.");
                     busy = true;
                     try {
                         await writer.write(bytes);
+                        this.checkAbort();
                     }
                     catch (error) {
                         await discard(error);
@@ -900,6 +917,7 @@ class ZipWriter {
                             descriptor.data.setUint32(8, info.compressedSize, true);
                             descriptor.data.setUint32(12, info.size, true);
                             await this.emit(descriptor.bytes);
+                            this.checkAbort();
                             this.record(encoded, info, offset, true);
                             this.state = "open";
                             this.active = undefined;
@@ -913,6 +931,7 @@ class ZipWriter {
                     return completion;
                 }, discard
             };
+            return this.active = opened;
         }
         catch (error) {
             this.state = "failed";
@@ -928,7 +947,9 @@ class ZipWriter {
                 await this.acceptance(() => source(entry));
             else
                 await this.acceptance(() => writeBytes(source, entry, this.lifetime.signal));
+            this.checkAbort();
             await entry.close();
+            this.checkAbort();
         }
         catch (error) {
             await entry.discard(error);
@@ -955,6 +976,7 @@ class ZipWriter {
                 checkAbort(this.options.signal);
                 await this.emit(bytes);
             }
+            this.checkAbort();
             this.record(encoded, entry, offset, false);
             this.state = "open";
         }
@@ -983,7 +1005,7 @@ class ZipWriter {
             end.data.setUint32(12, this.offset - offset, true);
             end.data.setUint32(16, offset, true);
             await this.emit(end.bytes);
-            checkAbort(this.options.signal);
+            this.checkAbort();
             this.state = "finished";
         }
         catch (error) {
@@ -1001,11 +1023,11 @@ class ZipWriter {
     }
 }
 const _exports = Object.freeze({ Crc32: _m14.Crc32, validateEntryName: validateEntryName, ZipWriter: ZipWriter });
-_modules.set("699a019e0c3f317a62bf3a6e59b76b6cf1645908b0f1b1f157c18f4d4f368dfb", _exports);
+_modules.set("95ad9353bc249780b7f03aa7abd6151ef6747ff44dde4565d4300269385e3f27", _exports);
 return _exports;
 })();
 
-const _m8 = _modules.get("945379594834125fea38bc00f02ef077409dd15f6ed67279e63e89afe0bb944b") ?? (() => {
+const _m8 = _modules.get("14e61a00251ebf08bfd97b502454db324f6cf94de8664df2c03acd7b7204cc59") ?? (() => {
 
 
 
@@ -1139,6 +1161,16 @@ class OpcPackage {
         }
     }
     addRelationship(source, relationship) {
+        this.prepareRelationship(source, relationship)();
+    }
+    /** @internal Register a related part without retaining it if the relationship is rejected. */
+    addRelatedPart(part, source, relationship) {
+        const { uri, contentType, data } = part;
+        const commit = this.prepareRelationship(source, { ...relationship, target: uri });
+        this.addPart({ uri, contentType, data });
+        commit();
+    }
+    prepareRelationship(source, relationship) {
         checkAbort(this.options.signal);
         this.open();
         source = source === "/" ? source : partUri(source);
@@ -1154,8 +1186,10 @@ class OpcPackage {
         const key = source.toLowerCase(), list = this.relationships.get(key) ?? new Map();
         if (list.has(id))
             throw new TypeError("Duplicate relationship id: " + id);
-        list.set(id, { id, type, target, ...(external === undefined ? {} : { external }) });
-        this.relationships.set(key, list);
+        return () => {
+            list.set(id, { id, type, target, ...(external === undefined ? {} : { external }) });
+            this.relationships.set(key, list);
+        };
     }
     setProperties(core = {}, app = {}) {
         // Build and validate both documents before reserving any parts.
@@ -1264,7 +1298,7 @@ class OpcPackage {
     }
 }
 const _exports = Object.freeze({ partUri: _m9.partUri, relationshipPartUri: _m9.relationshipPartUri, relativePartTarget: _m9.relativePartTarget, corePropertiesXml: _m10.corePropertiesXml, appPropertiesXml: _m10.appPropertiesXml, relationshipsNamespace: relationshipsNamespace, officeRelationshipsNamespace: officeRelationshipsNamespace, contentTypesNamespace: contentTypesNamespace, relationshipTypes: relationshipTypes, ContentTypes: ContentTypes, OpcPackage: OpcPackage });
-_modules.set("945379594834125fea38bc00f02ef077409dd15f6ed67279e63e89afe0bb944b", _exports);
+_modules.set("14e61a00251ebf08bfd97b502454db324f6cf94de8664df2c03acd7b7204cc59", _exports);
 return _exports;
 })();
 
@@ -1391,10 +1425,12 @@ _modules.set("6ae88f25e1c09d00fbb828917498569f883fae88ec25d37caebaf8a2b802b148",
 return _exports;
 })();
 
-const _m16 = _modules.get("8d96d0024443ac9aeaea70e9324b53aacef098c2385d4e6a89a76d184e28556a") ?? (() => {
+const _m16 = _modules.get("bac9e86e33dd48467fefc1427e1ea95e482cda23f874726b571fdd2f89e782bd") ?? (() => {
 const { escapeOoxmlAttribute, cleanXml, xmlDeclaration } = _m11;
 
 const { OfficeIMOError } = _m3;
+
+const { captureFields } = _m7;
 
 const { colorArgb } = _m17;
 
@@ -1438,6 +1474,10 @@ function deduplicate(items, indexes, item, maximum) {
     indexes.set(key, id);
     return id;
 }
+function truncateComponents(items, indexes, count) {
+    while (items.length > count)
+        indexes.delete(JSON.stringify(items.pop()));
+}
 /** @internal Observe unsupported promises immediately, even when cell precedence skips the patch. */
 function validateStylePatch(patch) {
     if (!patch || typeof patch !== "object" || Array.isArray(patch))
@@ -1450,10 +1490,12 @@ function validateStylePatch(patch) {
 /** @internal Capture reusable option patches without retaining caller-owned nested components. */
 function copyStylePatch(patch) {
     validateStylePatch(patch);
-    return Object.freeze({ ...patch,
-        ...(typeof patch.font === "object" ? { font: Object.freeze({ ...patch.font }) } : {}),
-        ...(typeof patch.fill === "object" ? { fill: Object.freeze({ ...patch.fill }) } : {}),
-        ...(typeof patch.border === "object" ? { border: Object.freeze(Object.fromEntries(Object.entries(patch.border).map(([side, edge]) => [side, Object.freeze({ ...edge })]))) } : {})
+    const captured = captureFields(patch, ["font", "fill", "border", "numberFormat", "wrapText", "alignment", "verticalAlignment"]);
+    const { font, fill, border } = captured;
+    return Object.freeze({ ...captured,
+        ...(font && typeof font === "object" ? { font: Object.freeze(captureFields(font, ["name", "size", "bold", "italic", "underline", "strike", "color"])) } : {}),
+        ...(fill && typeof fill === "object" ? { fill: Object.freeze(captureFields(fill, ["pattern", "color"])) } : {}),
+        ...(border && typeof border === "object" ? { border: Object.freeze(normalizeBorder(border)) } : {})
     });
 }
 /** Workbook-owned indexes. Definition inputs are normalized and copied, never retained by reference. */
@@ -1480,6 +1522,25 @@ class StyleRegistry {
         this.differential = new DifferentialStyles(policy, maximumDifferential, format => this.addNumberFormat(format));
         cleanXml("", policy);
         this.add();
+    }
+    /** @internal Register a worksheet's captured styles as one batch. */
+    registerWorksheetStyles(register) {
+        const fonts = this.fonts.length, fills = this.fills.length, borders = this.borders.length;
+        const formats = this.formats.size, styles = this.styles.length;
+        try {
+            return register();
+        }
+        catch (error) {
+            truncateComponents(this.fonts, this.fontIndexes, fonts);
+            truncateComponents(this.fills, this.fillIndexes, fills);
+            truncateComponents(this.borders, this.borderIndexes, borders);
+            truncateComponents(this.styles, this.indexes, styles);
+            if (this.formats.size > formats)
+                for (const [format, id] of this.formats)
+                    if (id >= formats + 164)
+                        this.formats.delete(format);
+            throw error;
+        }
     }
     /** @internal */
     checkDifferentials(styles) {
@@ -1611,7 +1672,7 @@ class StyleRegistry {
     }
 }
 const _exports = Object.freeze({ colorArgb: _m17.colorArgb, spreadsheetNamespace: spreadsheetNamespace, normalizeBorder: normalizeBorder, NumberFormats: NumberFormats, validateStylePatch: validateStylePatch, copyStylePatch: copyStylePatch, StyleRegistry: StyleRegistry });
-_modules.set("8d96d0024443ac9aeaea70e9324b53aacef098c2385d4e6a89a76d184e28556a", _exports);
+_modules.set("bac9e86e33dd48467fefc1427e1ea95e482cda23f874726b571fdd2f89e782bd", _exports);
 return _exports;
 })();
 
@@ -2141,7 +2202,7 @@ _modules.set("d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da",
 return _exports;
 })();
 
-const _m29 = _modules.get("aaf6808e1812a251687fd513480fe845b5677ffa493bccf519409807fe4d250c") ?? (() => {
+const _m29 = _modules.get("ebd31907db58e2f92d0699d26f0514c0e0e9eaa22c6dd6c2e6b109cb0c9a2955") ?? (() => {
 const { ChunkedTextSink } = _m5;
 
 const { escapeXml, xmlDeclaration } = _m11;
@@ -2250,11 +2311,11 @@ async function writeChartXml(chart, destination, policy, signal) {
     await text.close();
 }
 const _exports = Object.freeze({ chartNamespace: chartNamespace, chartContentType: chartContentType, chartAnchorXml: chartAnchorXml, writeChartXml: writeChartXml });
-_modules.set("aaf6808e1812a251687fd513480fe845b5677ffa493bccf519409807fe4d250c", _exports);
+_modules.set("ebd31907db58e2f92d0699d26f0514c0e0e9eaa22c6dd6c2e6b109cb0c9a2955", _exports);
 return _exports;
 })();
 
-const _m28 = _modules.get("d599dca57105b9cc787ba2498051ed0193cbdb1e5f23116e35bc77cd67a233f1") ?? (() => {
+const _m28 = _modules.get("0b20fd607dd758571a131224878c49e8c3371756abe0c80cde8fc59e099977e1") ?? (() => {
 const { cleanXml, escapeXml, escapeOoxmlAttribute, xmlDeclaration } = _m11;
 
 const { copyExportLink } = _m21;
@@ -2328,11 +2389,11 @@ function drawingXml(images, policy, charts = []) {
 }
 const drawingContentType = "application/vnd.openxmlformats-officedocument.drawing+xml";
 const _exports = Object.freeze({ copyDrawingAnchor: copyDrawingAnchor, cellPosition: cellPosition, copyHyperlink: copyHyperlink, copyImage: copyImage, hyperlinksXml: hyperlinksXml, drawingXml: drawingXml, drawingContentType: drawingContentType });
-_modules.set("d599dca57105b9cc787ba2498051ed0193cbdb1e5f23116e35bc77cd67a233f1", _exports);
+_modules.set("0b20fd607dd758571a131224878c49e8c3371756abe0c80cde8fc59e099977e1", _exports);
 return _exports;
 })();
 
-const _m31 = _modules.get("39155eb25a58694b2caf100529b6c13dbe91f583741807b46232a2a567e19ecb") ?? (() => {
+const _m31 = _modules.get("75bde28a8f02ad5406161b3b0cecfb5513af29a9cc4c9419436165645ae8e3c0") ?? (() => {
 const { OfficeIMOError } = _m3;
 
 const { cellPosition } = _m28;
@@ -2433,7 +2494,7 @@ class MergeRegions {
         throw new RangeError("Merged ranges must stay within exported rows."); }
 }
 const _exports = Object.freeze({ MergeRegions: MergeRegions });
-_modules.set("39155eb25a58694b2caf100529b6c13dbe91f583741807b46232a2a567e19ecb", _exports);
+_modules.set("75bde28a8f02ad5406161b3b0cecfb5513af29a9cc4c9419436165645ae8e3c0", _exports);
 return _exports;
 })();
 
@@ -2522,7 +2583,7 @@ _modules.set("2a51a034ac74f5a0656731f46740bb80adee48101e7a4b51253d9399df11d238",
 return _exports;
 })();
 
-const _m30 = _modules.get("b732883d8635c0adf27cef2a3900f08374d02c9ce1b005d02af6853c8be627cc") ?? (() => {
+const _m30 = _modules.get("997d25ee2eda68f602460481a7a776d74f2d97f6f76584cd9141b0222408ba86") ?? (() => {
 const { ExportCell } = _m20;
 
 const { isDate } = _m12;
@@ -2719,7 +2780,7 @@ function printXml(options, policy) {
             (options.footer === undefined ? "" : '<oddFooter>' + escapeOoxmlAttribute("&C" + options.footer.replace(/&/g, "&&"), policy) + '</oddFooter>') + '</headerFooter>' : "");
 }
 const _exports = Object.freeze({ ComputedTotal: ComputedTotal, ReportLayout: ReportLayout, totalFormula: totalFormula, printXml: printXml });
-_modules.set("b732883d8635c0adf27cef2a3900f08374d02c9ce1b005d02af6853c8be627cc", _exports);
+_modules.set("997d25ee2eda68f602460481a7a776d74f2d97f6f76584cd9141b0222408ba86", _exports);
 return _exports;
 })();
 
@@ -2801,7 +2862,7 @@ _modules.set("55a9bd1fb59ea19bf98a03859769a119fdc71a44075e560937e7184720e53514",
 return _exports;
 })();
 
-const _m34 = _modules.get("a1b616256344317787b0b102f35d062009d6a2e9c873b9f106c99c095c92ace3") ?? (() => {
+const _m34 = _modules.get("03cd23b8e8d3f6442227e99887883712f5f27ff5105401c05ff32971f9eea9be") ?? (() => {
 const { cleanXml, escapeXml, escapeOoxmlAttribute } = _m11;
 
 const { cellPosition } = _m28;
@@ -2967,7 +3028,7 @@ class ConditionalFormats {
     }
 }
 const _exports = Object.freeze({ prepareConditionalFormats: prepareConditionalFormats, ConditionalFormats: ConditionalFormats });
-_modules.set("a1b616256344317787b0b102f35d062009d6a2e9c873b9f106c99c095c92ace3", _exports);
+_modules.set("03cd23b8e8d3f6442227e99887883712f5f27ff5105401c05ff32971f9eea9be", _exports);
 return _exports;
 })();
 
@@ -3075,7 +3136,7 @@ _modules.set("13fa96d976e4dec7343dd3a392829567f1fcb574324a98f5a5d3a61c9a0dc27d",
 return _exports;
 })();
 
-const _m27 = _modules.get("d5957683aa1945575924c89c63b427878e6e6e47ef5c229dc524b1879d146499") ?? (() => {
+const _m27 = _modules.get("8efe50314d904e1759775c96aed8962d7923d4c5fcaa84a767d90646b2d2e2b9") ?? (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m2;
 
 const { ChunkedTextSink, BlobByteSink } = _m5;
@@ -3119,6 +3180,7 @@ const { dataRowRanges, dataRowCount } = _m36;
 const { captureColumnOutlines, columnOutlineMap, validateOutlinePositions } = _m25;
 
 const maximumHyperlinks = 65530;
+const builtInColumnTypes = new Set(["string", "number", "boolean", "date"]);
 function checkHyperlinkCount(count) {
     if (count > maximumHyperlinks)
         throw new RangeError("Excel supports at most 65,530 hyperlinks per worksheet; split the sheet.");
@@ -3127,8 +3189,7 @@ function checkHyperlinkCount(count) {
 class Worksheet {
     book;
     table;
-    preserved;
-    chartData;
+    kind;
     validations;
     columns;
     project;
@@ -3167,11 +3228,10 @@ class Worksheet {
     conditional;
     completed = false;
     chartSources = [];
-    constructor(book, name, options, table, preserved = false, conditional = [], chartData = false, validations = { rules: [], count: 0, textCharacters: 0 }) {
+    constructor(book, name, options, table, kind = "report", conditional = [], validations = { rules: [], count: 0, textCharacters: 0 }) {
         this.book = book;
         this.table = table;
-        this.preserved = preserved;
-        this.chartData = chartData;
+        this.kind = kind;
         this.validations = validations;
         this.columns = copyColumns(options.columns ?? [], true).map(c => Object.freeze(c));
         const alternate = options.alternatingRowStyle;
@@ -3182,7 +3242,6 @@ class Worksheet {
             ...(options.footer ? { footer: { ...options.footer, ...(options.footer.values ? { values: options.footer.values.map(copyValue) } : {}), ...(options.footer.totals ? { totals: { ...options.footer.totals } } : {}), ...(options.footer.style ? { style: copyStylePatch(options.footer.style) } : {}) } } : {}),
             ...(alternate ? { alternatingRowStyle: copyStylePatch(alternate) } : {}) };
         this.layout = new ReportLayout(this.columns, this.options, book.settings.invalidCharacterPolicy, book.settings.limits?.maxMergedRanges ?? 10000, book.settings.limits?.maxBufferedCells ?? 100000);
-        this.titleStyle = options.title ? book.styles.compose(book.styles.compose(0, { font: { bold: true, size: 18 } }), this.options.title.style ?? {}) : 0;
         this.headerRows = this.layout.headerRows;
         for (const link of options.hyperlinks ?? []) {
             const copied = copyHyperlink(link, book.settings.invalidCharacterPolicy);
@@ -3190,28 +3249,41 @@ class Worksheet {
             this.linkedCells.add(copied.cell);
         }
         book.checkLinks(this.links.length);
-        this.declared = this.columns.map((column, i) => ({ column, letter: columnName(i + 1),
-            style: book.styles.forColumn(column), dateStyle: book.styles.forColumn(column, false, undefined, true),
-            headerStyle: this.headerRows ? options.headerStyle ?? book.styles.forColumn({ header: column.header,
-                ...((options.headerWrap ?? column.wrapText) === undefined ? {} : { wrapText: options.headerWrap ?? column.wrapText }),
-                ...(column.alignment === undefined ? {} : { alignment: column.alignment }) }, options.boldHeader !== false, options.headerFill, false, options.headerBorder) : 0
-        }));
-        // Register conditional styles only after worksheet construction can no longer reject its options.
-        this.conditional = new ConditionalFormats(conditional, book.styles);
-        book.retainLink(this.links.length);
         // Application getters may allocate an overflow sheet while metadata is captured.
         // Resolve the name only after those callbacks, before binding any row context.
         this.name = typeof name === "function" ? name() : name;
         this.project = createRowProjector(this.columns, { sheetName: this.name, firstDataRow: this.headerRows + 1 }, book.settings.signal, book.valueValidator);
+        const styles = book.styles, { title, footer, alternatingRowStyle, headerStyle, headerWrap, boldHeader, headerFill, headerBorder } = this.options;
+        const registered = styles.registerWorksheetStyles(() => {
+            const titleStyle = title ? styles.compose(styles.compose(0, { font: { bold: true, size: 18 } }), title.style ?? {}) : 0;
+            if (footer?.style)
+                styles.compose(0, footer.style);
+            if (alternatingRowStyle !== undefined)
+                styles.compose(0, alternatingRowStyle);
+            const declared = this.columns.map((column, i) => ({ column, letter: columnName(i + 1),
+                style: styles.forColumn(column), dateStyle: styles.forColumn(column, false, undefined, true),
+                headerStyle: this.headerRows ? headerStyle ?? styles.forColumn({ header: column.header,
+                    ...((headerWrap ?? column.wrapText) === undefined ? {} : { wrapText: headerWrap ?? column.wrapText }),
+                    ...(column.alignment === undefined ? {} : { alignment: column.alignment }) }, boldHeader !== false, headerFill, false, headerBorder) : 0
+            }));
+            // Differential registration preflights its entire batch and runs after all ordinary styles.
+            return { titleStyle, declared, conditional: new ConditionalFormats(conditional, styles) };
+        });
+        this.titleStyle = registered.titleStyle;
+        this.declared = registered.declared;
+        this.conditional = registered.conditional;
+        book.retainLink(this.links.length);
     }
     /** @internal */
-    static create(book, name, options, table, preserved = false, conditional, validations) { return new Worksheet(book, name, options, table, preserved, conditional, false, validations); }
+    static create(book, name, options, table, kind, conditional, validations) {
+        return new Worksheet(book, name, options, table, kind, conditional, validations);
+    }
     /** @internal Generated source cells use the normal worksheet serializer and budgets. */
     static createChartData(book, chart) {
-        return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, false, [], true);
+        return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, "chart-data");
     }
     /** @internal Validate before allocating native compressor resources or registering the sheet name. */
-    static validate(book, options) {
+    static validate(book, options, requireCustomWriters) {
         const columns = copyColumns(options.columns ?? [], true);
         const validations = prepareDataValidations(options.dataValidation, columns, book.availableDataValidations, book.availableValidationTextCharacters, book.settings.signal);
         book.checkConditionalFormats(options.conditionalFormats?.length ?? 0);
@@ -3219,12 +3291,6 @@ class Worksheet {
         book.styles.checkDifferentials(conditional.flatMap(rule => rule.style ? [rule.style] : []));
         const layout = new ReportLayout(columns, options, book.settings.invalidCharacterPolicy, book.settings.limits?.maxMergedRanges ?? 10000, book.settings.limits?.maxBufferedCells ?? 100000);
         book.checkMerges(layout.mergeCount);
-        if (options.title?.style)
-            validateStylePatch(options.title.style);
-        if (options.title)
-            book.styles.compose(book.styles.compose(0, { font: { bold: true, size: 18 } }), options.title.style ?? {});
-        if (options.footer?.style)
-            book.styles.compose(0, options.footer.style);
         if (options.hyperlinks !== undefined) {
             if (!Array.isArray(options.hyperlinks))
                 throw new TypeError("Hyperlinks must be an array.");
@@ -3250,8 +3316,6 @@ class Worksheet {
             throw new TypeError("headerWrap must be boolean.");
         if (options.headerStyle !== undefined)
             book.styles.validateStyle(options.headerStyle);
-        if (options.alternatingRowStyle !== undefined)
-            book.styles.compose(0, options.alternatingRowStyle);
         for (const callback of [options.rowStyle, options.cellStyle, options.rowOutline])
             if (callback !== undefined && typeof callback !== "function")
                 throw new TypeError("Row and style callbacks must be functions.");
@@ -3275,7 +3339,9 @@ class Worksheet {
         for (const c of columns) {
             if (c.width !== undefined && (!Number.isFinite(c.width) || c.width < 0 || c.width > 255))
                 throw new RangeError("Column width must be from 0 through 255 characters.");
-            if (c.type !== undefined && !["string", "number", "boolean", "date"].includes(c.type) && !book.writerFor(c.type))
+            if (c.type !== undefined && typeof c.type !== "string")
+                throw new TypeError("Column type must be a string.");
+            if (requireCustomWriters && c.type !== undefined && !builtInColumnTypes.has(c.type) && !book.writerFor(c.type))
                 throw new TypeError("Invalid column type: " + c.type);
             if (c.alignment !== undefined && !["left", "center", "right", "fill", "justify", "distributed"].includes(c.alignment))
                 throw new TypeError("Invalid horizontal alignment.");
@@ -3302,13 +3368,12 @@ class Worksheet {
         const suppliedStyle = formula?.style ?? (value instanceof Cell ? value.style : undefined);
         const covered = (this.completedRegions ?? this.layout.regions).covered(i + 1, row);
         const input = value instanceof Cell ? value.value : value, emptyCovered = covered && (input == null || input === "");
-        if (!header && !footer && col.column.type && !emptyCovered) {
-            const writer = this.book.writerFor(col.column.type);
-            if (writer) {
-                if (formula)
-                    throw new TypeError("An explicit FormulaCell cannot also pass through a custom cell value writer; return it from the writer instead.");
-                value = writer(value instanceof Cell ? value.value : value, { column: col.column, rowIndex: row - this.headerRows - 1, worksheetRow: row, columnIndex: i, sheetName: this.name });
-            }
+        const columnType = col.column.type;
+        const writer = !header && !footer && this.kind === "report" && columnType ? this.book.writerFor(columnType) : undefined;
+        if (writer && !emptyCovered) {
+            if (formula)
+                throw new TypeError("An explicit FormulaCell cannot also pass through a custom cell value writer; return it from the writer instead.");
+            value = writer(value instanceof Cell ? value.value : value, { column: col.column, rowIndex: row - this.headerRows - 1, worksheetRow: row, columnIndex: i, sheetName: this.name });
         }
         if (value instanceof FormulaCell) {
             formula = value;
@@ -3331,8 +3396,10 @@ class Worksheet {
             value = undefined; // An empty string in a covered typed column is an empty cell, not a type mismatch.
         }
         const type = isDate(value) ? "date" : typeof value;
-        if (!header && !footer && value != null && col.column.type && !this.book.writerFor(col.column.type) && col.column.type !== type)
-            throw new TypeError("Cell " + col.letter + row + " does not match column type " + col.column.type + ".");
+        // On resolved sheets, a custom type is metadata for an already projected scalar.
+        if (!header && !footer && value != null && columnType && !writer && columnType !== type &&
+            (this.kind !== "resolved-report" || builtInColumnTypes.has(columnType)))
+            throw new TypeError("Cell " + col.letter + row + " does not match column type " + columnType + ".");
         let style = explicitStyle === undefined ? header ? col.headerStyle : total?.operation === "count" ? 0 : type === "date" ? col.dateStyle : col.style : this.book.styles.validateStyle(explicitStyle);
         if (header && type === "date" && explicitStyle === undefined && this.options.headerStyle === undefined)
             style = this.book.styles.dateHeader(style, col.dateStyle);
@@ -3367,7 +3434,7 @@ class Worksheet {
                 ...(presentation.numberFormat === undefined ? {} : { numberFormat: presentation.numberFormat })
             });
         const originalCharacters = typeof value === "string" ? value.length : 0;
-        let reservedCharacters = this.preserved || header || footer ? originalCharacters : undefined;
+        let reservedCharacters = this.kind === "text-overflow" || header || footer ? originalCharacters : undefined;
         // Cleaning removes characters; ordinary strings cannot cross Excel's limit.
         if (type === "string" && originalCharacters > 32767 && cleanXml(value, this.book.settings.invalidCharacterPolicy).length > 32767) {
             const cell = col.letter + row;
@@ -3502,7 +3569,7 @@ class Worksheet {
     reserveLayout() {
         if (this.reservedLayout)
             return;
-        if (!this.preserved) {
+        if (this.kind !== "text-overflow") {
             let characters = 0;
             if (this.options.title)
                 characters += this.options.title.text.length;
@@ -3628,7 +3695,7 @@ class Worksheet {
             this.busy = false;
         }
     }
-    progress() { if (!this.preserved && !this.chartData)
+    progress() { if (this.kind !== "text-overflow" && !this.hidden)
         notifyProgress(this.book.settings.onProgress, { phase: "rows", rows: this.book.rowCount, sheetRows: this.reportRowCount, sheetName: this.name }); }
     get rowCount() { return this.count; }
     /** A finite formula reference to a completed data column, excluding report decorations.
@@ -3661,9 +3728,9 @@ class Worksheet {
     /** @internal Only the workbook may attach a preflighted, bounded source observer. */
     retainChartBinding(binding) { this.chartSources.push(binding); }
     /** @internal Preservation records are metadata, not report data rows. */
-    get reportRowCount() { return this.preserved || this.chartData ? 0 : dataRowCount(this, this.headerRows, this.count); }
+    get reportRowCount() { return this.kind === "text-overflow" || this.hidden ? 0 : dataRowCount(this, this.headerRows, this.count); }
     /** @internal Chart data is editable through Excel's Unhide worksheet command. */
-    get hidden() { return this.chartData; }
+    get hidden() { return this.kind === "chart-data"; }
     /** Capture a bounded native chart. Source cells and caches remain independent of later caller mutations. */
     addChart(chart) {
         this.book.assertOpen();
@@ -3861,11 +3928,11 @@ class Worksheet {
     async discard(error) { this.failed = true; this.error = error; this.pending = []; this.pendingCharacters = 0; this.prepared = undefined; this.buffer = undefined; this.nativeCharts.length = 0; this.chartSources.length = 0; this.output.discard(); await this.entry?.discard(error); }
 }
 const _exports = Object.freeze({ Worksheet: Worksheet });
-_modules.set("d5957683aa1945575924c89c63b427878e6e6e47ef5c229dc524b1879d146499", _exports);
+_modules.set("8efe50314d904e1759775c96aed8962d7923d4c5fcaa84a767d90646b2d2e2b9", _exports);
 return _exports;
 })();
 
-const _m38 = _modules.get("c84eae41cd3066f5463d88a1f467117b37dd9e9c9ccd8c0f8a106aa41631fea0") ?? (() => {
+const _m38 = _modules.get("a74e6adabd23d592bc1e756178230b4c781687afa7907cddcf228f8a571a8cf2") ?? (() => {
 const { escapeOoxmlAttribute, escapeXml, xmlDeclaration } = _m11;
 
 const { cellText, columnName } = _m19;
@@ -3908,7 +3975,7 @@ function tableXml(table, rowCount, policy, headerRow = 1, footer) {
         '" showColumnStripes="' + (options.bandedColumns ? 1 : 0) + '"/></table>';
 }
 const _exports = Object.freeze({ defineTable: defineTable, tableXml: tableXml });
-_modules.set("c84eae41cd3066f5463d88a1f467117b37dd9e9c9ccd8c0f8a106aa41631fea0", _exports);
+_modules.set("a74e6adabd23d592bc1e756178230b4c781687afa7907cddcf228f8a571a8cf2", _exports);
 return _exports;
 })();
 
@@ -4135,7 +4202,7 @@ _modules.set("35db01801a6b2e3e0c5acd7493e56f04b5b41b1d57afa8be28b8358378ad6494",
 return _exports;
 })();
 
-const _m41 = _modules.get("24f1417c3c320a8a41137c28f70b72091256c63010be0c88b684dce85f54950c") ?? (() => {
+const _m41 = _modules.get("1a1aa13274f085f67c5ec241a1405aeffd79e72b0c8d6d2c5866d24b7ce40d94") ?? (() => {
 const { checkAbort } = _m2;
 
 const { NotSupportedError, OfficeIMOError } = _m3;
@@ -4302,11 +4369,11 @@ function prepareChart(input, policy, availablePoints, availableText, signal, res
         points, textCharacters });
 }
 const _exports = Object.freeze({ prepareChart: prepareChart });
-_modules.set("24f1417c3c320a8a41137c28f70b72091256c63010be0c88b684dce85f54950c", _exports);
+_modules.set("1a1aa13274f085f67c5ec241a1405aeffd79e72b0c8d6d2c5866d24b7ce40d94", _exports);
 return _exports;
 })();
 
-const _m1 = _modules.get("a34a46ed9564c388d5f3ca087c70819f8aa897e469ca50f8547233c264a8e8af") ?? (() => {
+const _m1 = _modules.get("66edfd333bc286e945b8e85b26e62a910ec92442fea4367fe4f4f40cd312a0a4") ?? (() => {
 const { beginTask, checkAbort, pause, taskYieldDue } = _m2;
 
 const { OfficeIMOError } = _m3;
@@ -4623,11 +4690,17 @@ class Workbook {
     /** Total report data rows; excludes title/header/footer and preservation records. */
     get rowCount() { return this.sheets.reduce((sum, sheet) => sum + sheet.reportRowCount, 0); }
     addWorksheet(name, options = {}) {
+        return this.registerWorksheet(name, options, "report");
+    }
+    /** @internal Grouped details and summary cells already carry their final values. */
+    addResolvedWorksheet(name, options) {
+        return this.registerWorksheet(name, options, "resolved-report");
+    }
+    registerWorksheet(name, options, kind) {
         return this.registration(() => {
             this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
-            // Validation/serialization use erased column metadata; projection later receives T rows.
             const metadata = captureSheet(options, this.settings.invalidCharacterPolicy);
-            const prepared = Worksheet.validate(this, metadata);
+            const prepared = Worksheet.validate(this, metadata, kind === "report");
             let tableOptions = metadata.table;
             if (tableOptions && tableOptions.name === undefined) {
                 let suffix = this.tableCount + 1;
@@ -4639,9 +4712,11 @@ class Workbook {
             if (table && this.tableNames.has(table.name.toLowerCase()))
                 throw new TypeError("Duplicate Excel table name: " + table.name);
             sheetName(name, this.names, this.settings.invalidCharacterPolicy, false);
-            const sheet = Worksheet.create(this, () => sheetName(name, this.names, this.settings.invalidCharacterPolicy, false), metadata, table, false, prepared.conditional, prepared.validations);
-            this.assertOpen();
-            this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
+            const sheet = Worksheet.create(this, () => {
+                this.assertOpen();
+                this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
+                return sheetName(name, this.names, this.settings.invalidCharacterPolicy, false);
+            }, metadata, table, kind, prepared.conditional, prepared.validations);
             this.names.add(sheet.name.toLowerCase());
             this.mergedRanges += sheet.mergeCount;
             this.conditionalFormats += sheet.conditionalFormatCount;
@@ -4660,12 +4735,13 @@ class Workbook {
         const { uri, contentType, data, relationship } = part;
         const capturedRelationship = relationship && { id: relationship.id, type: relationship.type, source: relationship.source };
         this.assertOpen();
-        // Reserve now so collisions and invalid names fail at the call site.
-        this.package.addPart({ uri, contentType, data });
+        const definition = { uri, contentType, data };
         if (capturedRelationship) {
             const { source, id, type } = capturedRelationship;
-            this.package.addRelationship(source ?? "/xl/workbook.xml", { id, type, target: uri });
+            this.package.addRelatedPart(definition, source ?? "/xl/workbook.xml", { id, type });
         }
+        else
+            this.package.addPart(definition);
     }
     /** Complete the archive and return counts. Does not close or dispose a caller-owned sink. */
     finish() {
@@ -4731,7 +4807,7 @@ class Workbook {
                     }
                 }
                 if (this.overflow) {
-                    const sheet = Worksheet.create(this, this.overflow.sheetName, { columns: [{ header: "Sheet" }, { header: "Cell" }, { header: "Part" }, { header: "Text", width: 80, wrapText: true }, { header: "Parts" }], freezeHeader: true }, undefined, true);
+                    const sheet = Worksheet.create(this, this.overflow.sheetName, { columns: [{ header: "Sheet" }, { header: "Cell" }, { header: "Part" }, { header: "Text", width: 80, wrapText: true }, { header: "Parts" }], freezeHeader: true }, undefined, "text-overflow");
                     this.sheets.push(sheet);
                     await sheet.finish(this.overflow.values());
                     const prepared = sheet.takePrepared();
@@ -4795,7 +4871,7 @@ class Workbook {
     }
 }
 const _exports = Object.freeze({ Workbook: Workbook });
-_modules.set("a34a46ed9564c388d5f3ca087c70819f8aa897e469ca50f8547233c264a8e8af", _exports);
+_modules.set("66edfd333bc286e945b8e85b26e62a910ec92442fea4367fe4f4f40cd312a0a4", _exports);
 return _exports;
 })();
 
@@ -4852,7 +4928,7 @@ _modules.set("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2",
 return _exports;
 })();
 
-const _m43 = _modules.get("b9b1793c41e466048fe823422088a6fcc1fd8393c67293df3f0cd83a5d5ec7e1") ?? (() => {
+const _m43 = _modules.get("d8c28c08c715415eeb9435996d6830e5420bf0efb46aa7bad1d93ea732720c2a") ?? (() => {
 const { withDestination } = _m5;
 
 const { copyColumns } = _m24;
@@ -4907,7 +4983,7 @@ async function writeXlsxTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo });
-_modules.set("b9b1793c41e466048fe823422088a6fcc1fd8393c67293df3f0cd83a5d5ec7e1", _exports);
+_modules.set("d8c28c08c715415eeb9435996d6830e5420bf0efb46aa7bad1d93ea732720c2a", _exports);
 return _exports;
 })();
 
@@ -5177,7 +5253,7 @@ _modules.set("046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0",
 return _exports;
 })();
 
-const _m47 = _modules.get("ba0e1f29c8de5d46b966b7b097260529e42b80f662e92a7f9e8add22df747a50") ?? (() => {
+const _m47 = _modules.get("62098257593d030d260d1ed81147529e1b428e88812e5217f06d58fdc7ce17a4") ?? (() => {
 const { assertGroupedReportSource } = _m46;
 
 const { captureFields } = _m7;
@@ -5266,11 +5342,11 @@ function prepareGroupedSheet(report, configuration, maxConditionalFormats = 1000
         ...(options.grandTotalStyle ? { grandTotalStyle: copyStylePatch(options.grandTotalStyle) } : {}) };
 }
 const _exports = Object.freeze({ groupedOptionFields: groupedOptionFields, prepareGroupedSheet: prepareGroupedSheet });
-_modules.set("ba0e1f29c8de5d46b966b7b097260529e42b80f662e92a7f9e8add22df747a50", _exports);
+_modules.set("62098257593d030d260d1ed81147529e1b428e88812e5217f06d58fdc7ce17a4", _exports);
 return _exports;
 })();
 
-const _m45 = _modules.get("d7cfa6a7b1be9758925a4ccb860a80a33eb0de2c88c80cc55e438213595f2b71") ?? (() => {
+const _m45 = _modules.get("ff5701aef9db4480e837c758ecc7738a260e65d108d9ffcbb421960be1bd4abc") ?? (() => {
 const { groupedReportOperation } = _m46;
 
 const { checkAbort, withAbort } = _m2;
@@ -5316,7 +5392,7 @@ async function append(book, report, options, operation, accepted) {
     const { name = "Data", ...sheetSettings } = sheetOptions ?? {};
     const columns = [{ ...labelColumn, type: "string" }, ...report.columns];
     const styles = { groupStart: groupStyle ?? { font: { bold: true } }, groupEnd: subtotalStyle ?? { font: { bold: true } }, complete: grandTotalStyle ?? { font: { bold: true } } };
-    const sheet = book.addWorksheet(name, { boldHeader: true, autoSize: { minWidth: 6, maxWidth: 54 }, ...sheetSettings, columns,
+    const sheet = book.addResolvedWorksheet(name, { boldHeader: true, autoSize: { minWidth: 6, maxWidth: 54 }, ...sheetSettings, columns,
         ...(conditionalFormats === undefined ? {} : { conditionalFormats }), ...(dataValidation === undefined ? {} : { dataValidation }),
         maxOutlineLevel: report.groupBy.length,
         rowStyle: () => current && current.kind !== "row" ? styles[current.kind] : undefined,
@@ -5443,7 +5519,7 @@ async function writeGroupedXlsxTo(report, destination, options) {
     return withDestination(destination, async (sink) => (await write(report, prepared, sink)).result);
 }
 const _exports = Object.freeze({ addGroupedXlsx: addGroupedXlsx, writeGroupedXlsx: writeGroupedXlsx, writeGroupedXlsxTo: writeGroupedXlsxTo });
-_modules.set("d7cfa6a7b1be9758925a4ccb860a80a33eb0de2c88c80cc55e438213595f2b71", _exports);
+_modules.set("ff5701aef9db4480e837c758ecc7738a260e65d108d9ffcbb421960be1bd4abc", _exports);
 return _exports;
 })();
 
@@ -5496,10 +5572,10 @@ _modules.set("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00",
 return _exports;
 })();
 
-const _m0 = _modules.get("edf1bf5cb6d749de0e6823397df6610a6c1cc88768898c1b4d7083ee96ef6759") ?? (() => {
+const _m0 = _modules.get("965f16e24c76465f3f2193a56da065fc1e811fb91fe61bb467a21559c5fc2ef1") ?? (() => {
 
 const _exports = Object.freeze({ Workbook: _m1.Workbook, writeXlsx: _m43.writeXlsx, writeXlsxTo: _m43.writeXlsxTo, writeGroupedXlsx: _m45.writeGroupedXlsx, writeGroupedXlsxTo: _m45.writeGroupedXlsxTo, addGroupedXlsx: _m45.addGroupedXlsx, createGroupedReport: _m46.createGroupedReport, Worksheet: _m27.Worksheet, Cell: _m19.Cell, FormulaCell: _m22.FormulaCell, StyleRegistry: _m16.StyleRegistry, NumberFormats: _m16.NumberFormats, saveBlob: _m48.saveBlob, ExportCell: _m20.ExportCell });
-_modules.set("edf1bf5cb6d749de0e6823397df6610a6c1cc88768898c1b4d7083ee96ef6759", _exports);
+_modules.set("965f16e24c76465f3f2193a56da065fc1e811fb91fe61bb467a21559c5fc2ef1", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0, { core: _m48, zip: _m13, xml: _m11, opc: _m8, xlsx: _m0 });

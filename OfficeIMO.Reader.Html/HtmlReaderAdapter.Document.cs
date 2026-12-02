@@ -150,7 +150,7 @@ internal static partial class HtmlReaderAdapter {
         int linkIndex = 0;
         int assetIndex = 0;
         int formIndex = 0;
-        TraverseHtml(document.Root, null, 0, false, path, maxTableRows, htmlOptions, projection, ref blockIndex, ref tableIndex, ref linkIndex, ref assetIndex, ref formIndex, cancellationToken);
+        TraverseHtml(document.Root, null, 0, false, null, path, maxTableRows, htmlOptions, projection, ref blockIndex, ref tableIndex, ref linkIndex, ref assetIndex, ref formIndex, cancellationToken);
         return projection;
     }
 
@@ -159,6 +159,7 @@ internal static partial class HtmlReaderAdapter {
         HtmlListProjectionContext? listContext,
         int listLevel,
         bool suppressBlockEmission,
+        int? ownerBlockIndex,
         string? path,
         int maxTableRows,
         HtmlMarkdownExportOptions htmlOptions,
@@ -181,6 +182,7 @@ internal static partial class HtmlReaderAdapter {
             && !suppressBlockEmission) {
             string kind = NormalizeHtmlBlockKind(node.Kind);
             string anchor = "html-" + kind + "-" + blockIndex.ToString("D4", CultureInfo.InvariantCulture);
+            ownerBlockIndex = blockIndex;
             projection.Blocks.Add(new OfficeDocumentBlock {
                 Id = anchor,
                 Kind = kind,
@@ -197,13 +199,17 @@ internal static partial class HtmlReaderAdapter {
             && node.Attributes.TryGetValue("href", out string? href)) {
             string resolvedHref = HtmlUrlPolicyEvaluator.ResolveUrl(href, htmlOptions.BaseUri, htmlOptions.UrlPolicy);
             if (!string.IsNullOrWhiteSpace(resolvedHref)) {
+                string linkText = GetHtmlLinkText(node);
                 projection.Links.Add(new OfficeDocumentLink {
                     Id = "html-link-" + linkIndex.ToString("D4", CultureInfo.InvariantCulture),
                     Kind = resolvedHref.StartsWith("#", StringComparison.Ordinal) ? "internal" : "uri",
                     Uri = resolvedHref.StartsWith("#", StringComparison.Ordinal) ? null : resolvedHref,
                     DestinationName = resolvedHref.StartsWith("#", StringComparison.Ordinal) ? resolvedHref.Substring(1) : null,
-                    Text = GetHtmlLinkText(node),
-                    Location = BuildHtmlLocation(path, null, "hyperlink", "html-link-" + linkIndex.ToString("D4", CultureInfo.InvariantCulture))
+                    Text = linkText,
+                    // The containing block's index ties the link to the text it appears in. A link named by aria-label
+                    // or title has a text that is not in the block, so it is not tied to the block.
+                    Location = BuildHtmlLocation(path,
+                        string.Equals(linkText, GetHtmlNodeText(node), StringComparison.Ordinal) ? ownerBlockIndex : null, "hyperlink", "html-link-" + linkIndex.ToString("D4", CultureInfo.InvariantCulture))
                 });
                 linkIndex++;
             }
@@ -232,7 +238,7 @@ internal static partial class HtmlReaderAdapter {
             || node.Kind == HtmlLogicalNodeKind.Quote
             || node.Kind == HtmlLogicalNodeKind.Footnote;
         foreach (HtmlLogicalNode child in node.Children) {
-            TraverseHtml(child, nextListContext, nextListLevel, suppressChildBlocks, path, maxTableRows, htmlOptions, projection, ref blockIndex, ref tableIndex, ref linkIndex, ref assetIndex, ref formIndex, cancellationToken);
+            TraverseHtml(child, nextListContext, nextListLevel, suppressChildBlocks, ownerBlockIndex, path, maxTableRows, htmlOptions, projection, ref blockIndex, ref tableIndex, ref linkIndex, ref assetIndex, ref formIndex, cancellationToken);
         }
     }
 

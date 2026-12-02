@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.IWork.Internal;
 
@@ -10,12 +11,12 @@ internal static partial class IWorkFormulaReader {
     /// </summary>
     private static bool HasQualifiedIntegerOperands(string name, IReadOnlyList<Operand> arguments,
         IWorkProjectionBudget? budget, CancellationToken cancellationToken, ref int remainingReferenceCells) {
-        ulong productBound = 1;
-        bool productExceedsBound = false, hasZero = false, hasNumericOperand = false;
+        ulong multiple = 1;
+        bool multipleExceedsBound = false, hasZero = false, hasNumericOperand = false;
         foreach (Operand argument in arguments) {
             if (argument.IntegerReference is not IntegerReference reference) {
-                if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(argument.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
-                    || !AccumulateInteger(number, name, ref productBound, ref productExceedsBound, ref hasZero)) return false;
+                if (!OfficeRoundTripText.TryParse(argument.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
+                    || !AccumulateInteger(number, name, ref multiple, ref multipleExceedsBound, ref hasZero)) return false;
                 hasNumericOperand = true;
                 continue;
             }
@@ -49,12 +50,12 @@ internal static partial class IWorkFormulaReader {
                         && cell.ValueKind == IWorkCellKind.Text && cell.Value is string text
                         && TryCanonicalIntegerText(text, out ulong integer)) number = integer;
                     else return false;
-                    if (!AccumulateInteger(number, name, ref productBound, ref productExceedsBound, ref hasZero)) return false;
+                    if (!AccumulateInteger(number, name, ref multiple, ref multipleExceedsBound, ref hasZero)) return false;
                     hasNumericOperand = true;
                 }
             }
         }
-        return hasNumericOperand && (hasZero || !productExceedsBound);
+        return hasNumericOperand && (hasZero || !multipleExceedsBound);
     }
 
     private const ulong MaximumNativeInteger = 999999999999999UL;
@@ -68,16 +69,14 @@ internal static partial class IWorkFormulaReader {
             && value <= MaximumNativeInteger && text == value.ToString(CultureInfo.InvariantCulture);
     }
 
-    private static bool AccumulateInteger(double number, string name, ref ulong productBound,
-        ref bool productExceedsBound, ref bool hasZero) {
+    private static bool AccumulateInteger(double number, string name, ref ulong multiple,
+        ref bool multipleExceedsBound, ref bool hasZero) {
         if (double.IsNaN(number) || double.IsInfinity(number) || number < 0 || number > MaximumNativeInteger) return false;
         if (name != "LCM") return true;
         ulong integer = (ulong)Math.Truncate(number);
         if (integer == 0) hasZero = true;
-        else if (!productExceedsBound) {
-            if (integer > MaximumNativeInteger / productBound) productExceedsBound = true;
-            else productBound *= integer;
-        }
+        else if (!multipleExceedsBound)
+            multipleExceedsBound = !OfficeIntegerMath.TryLeastCommonMultiple(multiple, integer, MaximumNativeInteger, out multiple);
         return true;
     }
 

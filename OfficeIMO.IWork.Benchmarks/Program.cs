@@ -27,7 +27,7 @@ try {
             workload.Prepare(operation);
             workload.Execute(operation);
             workload.Validate();
-            Console.WriteLine($"{kind}/{operation}: verified {workload.VerifiedUnits}; I/O before cancellation {workload.CancellationProcessedBytes} bytes; accepted padding omissions {workload.KnownPaddingOmissionCount}; known Numbers approximations {workload.KnownNumbersApproximationCount}");
+            Console.WriteLine($"{kind}/{operation}: verified {workload.VerifiedUnits}; I/O before cancellation {workload.CancellationProcessedBytes} bytes; padding approximations {workload.KnownPaddingApproximationCount}; other Numbers approximations {workload.KnownNumbersApproximationCount}");
             workload.ReleaseResults();
         }
         if (kind == "Keynote") {

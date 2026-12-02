@@ -1,35 +1,26 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Drawing;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.OpenXml.Internal;
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
-using System.Text;
-using Break = DocumentFormat.OpenXml.Wordprocessing.Break;
-using Hyperlink = DocumentFormat.OpenXml.Wordprocessing.Hyperlink;
-using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
-using Ovml = DocumentFormat.OpenXml.Vml.Office;
-using Paragraph = DocumentFormat.OpenXml.Wordprocessing.Paragraph;
-using ParagraphProperties = DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties;
-using Run = DocumentFormat.OpenXml.Wordprocessing.Run;
-using RunProperties = DocumentFormat.OpenXml.Wordprocessing.RunProperties;
-using SdtContentPicture = DocumentFormat.OpenXml.Wordprocessing.SdtContentPicture;
-using TabStop = DocumentFormat.OpenXml.Wordprocessing.TabStop;
-using Text = DocumentFormat.OpenXml.Wordprocessing.Text;
-using V = DocumentFormat.OpenXml.Vml;
-using W15 = DocumentFormat.OpenXml.Office2013.Word;
-using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 
 namespace OfficeIMO.Word {
     public partial class WordParagraph {
         /// <summary>
         /// Gets the bookmark associated with this paragraph, if present.
         /// </summary>
-        public WordBookmark? Bookmark =>
-            _bookmarkStart is not null ? new WordBookmark(_document, _paragraph, _bookmarkStart) : null;
+        public WordBookmark? Bookmark {
+            get {
+                if (OwnedModel == null) return SdkBookmark;
+                var start = new OfficeXmlNode(_ownedTree!, _ownedBookmarkNode);
+                return start.Exists ? new WordBookmark(_document, ParagraphNode, start) : null;
+            }
+        }
+
+        internal void RememberBookmark(OfficeXmlNode start) {
+            if (start.Tree != null) _ownedBookmarkNode = start.Node;
+            else SdkRememberBookmark(start);
+        }
 
         private OfficeXmlNode InlineEquationNode => !_ownedEquation.IsNone
             ? _document.ReadRetainedNode(_ownedEquation)
-            : OfficeXmlNode.FromSdk((OpenXmlElement?)_officeMath ?? _mathParagraph);
+            : OfficeXmlNode.FromSdk(SdkEquationElement);
 
         /// <summary>
         /// Gets the mathematical equation contained in this paragraph, if any.
@@ -37,7 +28,7 @@ namespace OfficeIMO.Word {
         public WordEquation? Equation {
             get {
                 OfficeXmlNode math = InlineEquationNode;
-                OfficeXmlNode mathContainer = math.IsSdk ? OfficeXmlNode.FromSdk(_mathParagraph) : default;
+                OfficeXmlNode mathContainer = math.IsSdk ? OfficeXmlNode.FromSdk(SdkMathParagraphElement) : default;
                 if (!math.IsNone) return new WordEquation(this, math, mathContainer);
                 if (Field is { FieldType: WordFieldType.EQ } eqField) return new WordEquation(this, eqField);
                 OfficeXmlNode wrapper = InlineHyperlinkNode;
@@ -49,8 +40,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the field contained in this paragraph, if any.
         /// </summary>
-        public WordField? Field => _authoredField ??
-            (_simpleField is not null || _runs is not null ? WrapSdkField(_document, _paragraph, _simpleField, _runs) : null);
+        public WordField? Field => _authoredField ?? SdkField;
         /// <summary>
         /// Gets the hyperlink contained in this paragraph, if present.
         /// </summary>
@@ -66,13 +56,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordFootNote? FootNote {
             get {
-                if (_run is not null) {
-                    var footReference = _run.ChildElements.OfType<FootnoteReference>().FirstOrDefault();
-                    if (footReference is not null) {
-                        return new WordFootNote(_document, _paragraph, _run);
-                    }
-                }
-                return null;
+                OfficeXmlNode run = InlineRunNode;
+                OfficeXmlNode reference = run.ModelChild("footnoteReference");
+                return reference.Exists ? new WordFootNote(_document, ParagraphNode, run, reference) : null;
             }
         }
 
@@ -81,13 +67,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordEndNote? EndNote {
             get {
-                if (_run is not null) {
-                    var endNoteReference = _run.ChildElements.OfType<EndnoteReference>().FirstOrDefault();
-                    if (endNoteReference is not null) {
-                        return new WordEndNote(_document, _paragraph, _run);
-                    }
-                }
-                return null;
+                OfficeXmlNode run = InlineRunNode;
+                OfficeXmlNode reference = run.ModelChild("endnoteReference");
+                return reference.Exists ? new WordEndNote(_document, ParagraphNode, run, reference) : null;
             }
         }
 

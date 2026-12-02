@@ -18,7 +18,8 @@ public sealed class IWorkWorkflowSettings : IOfficeConversionSettings {
         RespectWorkbookSheetVisibility = false, RespectWorksheetHiddenRowsAndColumns = false,
         UseWorksheetPrintAreas = false
     };
-    /// <summary>Keynote PDF layout and font options. Complete routes render all slides.</summary>
+    /// <summary>Keynote PDF layout and font options. Both layouts render every slide.</summary>
+    /// <remarks>Select notes pages to include speaker notes, or explicitly disable speaker notes to publish slide pages without them.</remarks>
     public PowerPointPdfExportOptions KeynotePdfOptions { get; set; } = new() { IncludeHiddenSlides = true };
 
     /// <summary>Validates and copies all mutable options for one request.</summary>

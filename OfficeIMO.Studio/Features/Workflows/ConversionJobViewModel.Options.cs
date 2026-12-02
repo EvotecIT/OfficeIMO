@@ -17,6 +17,7 @@ public sealed partial class ConversionJobViewModel {
     public bool IsPowerPointImport => Route.Route.Id == "pdf-pptx";
     public bool IsWorksheetExport => Route.Route.Id == "xlsx-pdf";
     public bool IsHtmlExport => Route.Route.Id == "pdf-html";
+    public bool IsPdfEpubExport => Route.Route.Id == "pdf-epub";
     public bool IsLegacyWordExport => Route.Route.Id == "doc-pdf";
     public bool IsPlainTextExport => Route.Route.Id == "txt-pdf";
     public bool CanEditOptions => State == ConversionJobState.Queued || CanRetry;
@@ -28,6 +29,7 @@ public sealed partial class ConversionJobViewModel {
         PowerPointPdfImportMode.HybridVisualAndEditableTables, PowerPointPdfImportMode.EditableTables];
     public IReadOnlyList<ExcelPdfWorksheetLayoutMode> WorksheetLayouts { get; } = Enum.GetValues<ExcelPdfWorksheetLayoutMode>();
     public IReadOnlyList<PdfHtmlProfile> HtmlProfiles { get; } = Enum.GetValues<PdfHtmlProfile>();
+    public IReadOnlyList<PdfEpubLayout> EpubLayouts { get; } = Enum.GetValues<PdfEpubLayout>();
 
     [ObservableProperty] private string _pageRanges = string.Empty;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(UsesRasterPages)), NotifyPropertyChangedFor(nameof(Fidelity))]
@@ -36,6 +38,8 @@ public sealed partial class ConversionJobViewModel {
     private PowerPointPdfImportMode _powerPointMode = PowerPointPdfImportMode.EditableContent;
     [ObservableProperty] private ExcelPdfWorksheetLayoutMode _worksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas;
     [ObservableProperty] private PdfHtmlProfile _htmlProfile = PdfHtmlProfile.PositionedReview;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Fidelity))]
+    private PdfEpubLayout _epubLayout = PdfEpubLayout.Auto;
     [ObservableProperty] private decimal _rasterDpi = 144;
     [ObservableProperty] private bool _compressPdfOutput;
     [ObservableProperty] private bool _allowLegacyImportLoss;
@@ -57,6 +61,9 @@ public sealed partial class ConversionJobViewModel {
             PdfWord = IsWordImport ? new PdfWordExportOptions { Mode = WordMode, Dpi = (double)RasterDpi } : null,
             PdfPowerPoint = IsPowerPointImport ? new PdfPowerPointExportOptions { Mode = PowerPointMode, Dpi = (double)RasterDpi } : null,
             PdfHtml = IsHtmlExport ? new PdfHtmlExportOptions { Profile = HtmlProfile } : null,
+            RegisteredSettings = IsPdfEpubExport ? new OfficeWorkflowRouteSettings {
+                PdfEpub = new PdfEpubOptions { Layout = EpubLayout }
+            } : null,
             CompressPdfOutput = SupportsPdfCompression && CompressPdfOutput,
             WordLoad = IsLegacyWordExport ? new OfficeIMO.Word.WordLoadOptions { FailOnLoss = !AllowLegacyImportLoss } : null,
             PlainText = IsPlainTextExport ? new PdfTextImportOptions { EncodingName = string.IsNullOrWhiteSpace(TextEncoding) ? null : TextEncoding, TabSize = (int)TabSize } : null

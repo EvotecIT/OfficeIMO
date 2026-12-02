@@ -1,4 +1,6 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel;
 
@@ -23,17 +25,14 @@ public partial class ExcelSheet {
                 return indexes;
             });
 
-            Worksheet worksheet = WorksheetRoot;
-            worksheet.GetFirstChild<Columns>()?.Remove();
-            var columns = new Columns(new Column {
-                Min = 1U,
-                Max = (uint)width,
-                Width = 0.42D,
-                CustomWidth = true
-            });
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode columns = GetWorksheetColumns(insertAtStart: false);
+            foreach (OfficeXmlNode previous in columns.Children(spreadsheet, "col").ToList()) previous.Remove();
+            OfficeXmlNode columnLayout = AppendColumn(columns, NewColumn(columns, 1U, (uint)width));
+            columnLayout.SetDoubleAttribute("width", 0.42D);
+            columnLayout.SetBooleanAttribute("customWidth", true);
             ExcelWorksheetGrid grid = GetOrCreateSheetData();
             grid.ClearRows();
-            worksheet.InsertBefore(columns, worksheet.GetFirstChild<SheetData>());
 
             for (int rowIndex = 0; rowIndex < height; rowIndex++) {
                 ExcelGridRow row = grid.AppendRow();
@@ -48,9 +47,9 @@ public partial class ExcelSheet {
                 }
             }
 
-            SheetView? view = worksheet.GetFirstChild<SheetViews>()?.Elements<SheetView>().FirstOrDefault();
-            if (view != null) view.ShowGridLines = false;
-            worksheet.Save();
+            OfficeXmlNode view = WorksheetMetadataRoot.Child(spreadsheet, "sheetViews").Child(spreadsheet, "sheetView");
+            if (view.Exists) view.SetBooleanAttribute("showGridLines", false);
+            SaveWorksheetMetadata();
         });
     }
 }

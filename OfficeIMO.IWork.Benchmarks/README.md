@@ -120,14 +120,12 @@ Use `-Scale Native` for `nim-iwork/simple.pages`, `nim-iwork/simple.numbers` and
 Their SHA-256 hashes are checked before execution. Pages validates all three body
 paragraphs, including the empty paragraph; Numbers validates the complete 3×3 grid,
 coordinates, value types and contents. These cases use the same reader and
-editable-conversion owners as the synthetic cases. Pages and Keynote require complete
-editable reconstruction. The pinned Numbers conversion explicitly accepts its
-reported cell-padding omission, rejects other omissions or unresolved selected content,
-and verifies every saved typed cell. `KnownPaddingOmissionCount` retains that acceptance
-in the metrics. The existing automatic-decimal and border-width approximations remain
-explicit in `KnownNumbersApproximationCount` and suite metadata. All conversions reject
-preview fallback. The policy is recorded in case variables so these runs
-are not compared with earlier strict-policy samples. Saved packages are reopened
+editable-conversion owners as the synthetic cases. All three require complete editable
+reconstruction and reject preview fallback. The pinned Numbers case verifies all nine
+saved typed cells and reports its standard cell-padding approximation in
+`KnownPaddingApproximationCount`. The automatic-decimal, border-width and worksheet
+layout approximations appear in `KnownNumbersApproximationCount` and suite metadata.
+The recorded policy distinguishes these runs from earlier partial-policy samples. Saved packages are reopened
 before a sample succeeds. Keynote validates both slides, their 1024×768-point canvas,
 all title/body text drawables in order and the two opaque background colors against
 the controlled Apple export. These small native inputs complement the scale matrix;

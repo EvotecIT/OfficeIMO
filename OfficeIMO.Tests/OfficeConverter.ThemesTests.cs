@@ -69,7 +69,8 @@ public sealed class OfficeConverterThemesTests {
         byte[] word = await Convert(markdown, OfficeDocumentFormat.Markdown, OfficeDocumentFormat.Word, settings);
         using var model = WordDocument.Load(new MemoryStream(word));
         Assert.Contains(model.Paragraphs, paragraph => paragraph.Text == "Markup marker");
-        var normal = model.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(word), false);
+        var normal = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!
             .Elements<DocumentFormat.OpenXml.Wordprocessing.Style>().Single(style => style.StyleId?.Value == "Normal");
         Assert.Equal("42", normal.StyleRunProperties!.FontSize!.Val!.Value);
         settings.Markdown = new MarkdownPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None };

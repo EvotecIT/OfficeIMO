@@ -37,12 +37,14 @@ internal sealed class OfficeXmlWorkload : MigrationWorkload {
                 Require(paragraphs[index].Runs.Count == 1 && paragraphs[index].Runs[0].Text == RowText(index), "public inspection runs " + index);
             }
         }
-        Inspect(_document.OpenXmlDocument);
+        using (var projected = WordprocessingDocument.Open(new MemoryStream(_document.ToBytes()), false))
+            Inspect(projected);
         if (Output != null) {
             using var bytes = new MemoryStream(Output, writable: false);
             using WordDocument reopened = WordDocument.Load(bytes, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport reopenedReport);
             if (reopenedReport.Diagnostics.Count != 0) throw new InvalidDataException("Saved formatting workload reported an unexpected diagnostic.");
-            Inspect(reopened.OpenXmlDocument);
+            using var package = WordprocessingDocument.Open(new MemoryStream(Output, writable: false), false);
+            Inspect(package);
         }
         VerifiedUnits = Units;
     }

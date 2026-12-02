@@ -109,7 +109,7 @@ public sealed class IWorkCorpusTests {
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = WordDocument.Load(saved);
             var errors = reopened.ValidateDocument();
-            Assert.True(errors.Count == 0, string.Join("\n", errors.Select(error => error.PartUri + ": " + error.Description)));
+            Assert.True(errors.Count == 0, string.Join("\n", errors.Select(error => error.Part?.Uri + ": " + error.Description)));
         } else if (kind == IWorkDocumentKind.Numbers) {
             using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(options);
             Assert.False(result.IsVisualFallback);
@@ -217,7 +217,7 @@ public sealed class IWorkCorpusTests {
         using var result = IWorkSourceDocument.Load(Fixture("numbers-parser/test-10-formulas.numbers"), IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
 
         Assert.False(result.IsVisualFallback);
-        IWorkTestPolicy.AssertCellPaddingOmission(result.Report);
+        IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
         ExcelSheet first = result.Value.Sheets[0];
         Assert.Equal("A1+A2", first.GetFormulaText(2, 2));
         Assert.Equal("SUM(A1:A2)", first.GetFormulaText(6, 2));
@@ -325,7 +325,7 @@ public sealed class IWorkCorpusTests {
         Assert.Equal(26d, savedTitle.FontSize?.ToPoints());
         Assert.Equal("SimSun", savedTitle.FontFamily);
         var validation = reopened.ValidateDocument();
-        Assert.True(validation.Count == 0, string.Join("\n", validation.Select(error => error.PartUri + ": " + error.Description)));
+        Assert.True(validation.Count == 0, string.Join("\n", validation.Select(error => error.Part?.Uri + ": " + error.Description)));
     }
 
     [Fact]

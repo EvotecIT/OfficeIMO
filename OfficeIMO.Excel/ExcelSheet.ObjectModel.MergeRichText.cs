@@ -1,7 +1,7 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -197,28 +197,18 @@ namespace OfficeIMO.Excel {
             if (cell == null) return Array.Empty<ExcelRichTextRun>();
             if (cell.InlineString.Exists) return ReadInlineRichText(cell.InlineString, decode: true);
 
-            IEnumerable<Run>? openXmlRuns = null;
-            if (cell.ValueType == ExcelCellValueType.SharedString
-                && int.TryParse(cell.ValueText, NumberStyles.None, CultureInfo.InvariantCulture, out int sharedStringIndex)
-                && sharedStringIndex >= 0) {
-                SharedStringItem? item = _spreadSheetDocument.WorkbookPart?.SharedStringTablePart?.SharedStringTable
-                    ?.Elements<SharedStringItem>().ElementAtOrDefault(sharedStringIndex);
-                openXmlRuns = item?.Elements<Run>();
-            }
-
-            if (openXmlRuns == null) {
+            if (cell.ValueType != ExcelCellValueType.SharedString
+                || !int.TryParse(cell.ValueText, NumberStyles.None, CultureInfo.InvariantCulture, out int sharedStringIndex)) {
                 return Array.Empty<ExcelRichTextRun>();
             }
 
-            var runs = new List<ExcelRichTextRun>();
-            foreach (var run in openXmlRuns) {
-                var properties = run.RunProperties;
-                var text = Utilities.ExcelSanitizer.DecodeXString(run.Text?.Text ?? string.Empty);
-                runs.Add(ExcelRichTextRun.FromOpenXml(text, properties));
+            OfficeXmlNode table = ExcelPartRef.Workbook(_excelDocument).WorkbookSharedStrings.Root;
+            foreach (OfficeXmlNode item in table.Children(OfficeXmlNamespaces.SpreadsheetML, "si")) {
+                if (sharedStringIndex-- == 0) return ReadInlineRichText(item, decode: true);
             }
-
-            return runs;
+            return Array.Empty<ExcelRichTextRun>();
         }
+
         internal static IReadOnlyList<ExcelRichTextRun> ReadInlineRichText(OfficeXmlNode inline, bool decode) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             var runs = new List<ExcelRichTextRun>();
@@ -230,7 +220,7 @@ namespace OfficeIMO.Excel {
             return runs;
         }
 
-        private void AppendRichInlineRun(OfficeXmlNode inline, string text, ExcelRichTextRun run) {
+        private void AppendRichInlineRun(OfficeXmlNode inline, string text, ExcelRichTextRun run, bool encodeText = true) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode node = inline.Append(inline.CreateElement(spreadsheet, "r"));
             OfficeXmlNode properties = node.CreateElement(spreadsheet, "rPr");
@@ -259,7 +249,13 @@ namespace OfficeIMO.Excel {
             if (run.FontFamilyClassification is byte family) Add("family").SetUInt32Attribute("val", family);
             if (run.FontCharacterSet is byte characterSet) Add("charset").SetUInt32Attribute("val", characterSet);
             if (properties.FirstChild.Exists) node.Append(properties);
-            ExcelGridMarkup.AppendInlineText(node, text);
+            if (encodeText) {
+                ExcelGridMarkup.AppendInlineText(node, text);
+            } else {
+                OfficeXmlNode value = node.Append(node.CreateElement(spreadsheet, "t"));
+                value.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+                value.SetInnerText(text);
+            }
         }
     }
 }

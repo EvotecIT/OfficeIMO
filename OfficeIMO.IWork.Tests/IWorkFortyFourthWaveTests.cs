@@ -13,7 +13,7 @@ public sealed partial class IWorkBoundaryTests {
                 completeFormula: true, mixedFormulaTypeWire: true)
         }, includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult(new() { AllowPartialEditableReconstruction = true });
         IWorkTableCell cell = Assert.Single(Assert.Single(
             Assert.Single(result.Projection.Sheets).Tables).Cells);
 
@@ -36,7 +36,7 @@ public sealed partial class IWorkBoundaryTests {
     }
 
     [Fact]
-    public void Pages_layout_measurements_finer_than_one_twip_use_visual_fallback() {
+    public void Pages_layout_rounds_a_measurement_just_above_half_a_twip_without_losing_content() {
         byte[] layout = Message(
             FloatField(30, 612.025f), FloatField(31, 792f),
             FloatField(32, 72f), FloatField(33, 72f),
@@ -46,10 +46,12 @@ public sealed partial class IWorkBoundaryTests {
             includeBody: true, textBox: null, includePreview: true,
             documentLayoutFields: layout);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult();
 
-        Assert.True(result.Projection.HasEditableContent);
-        Assert.True(result.IsVisualFallback);
+        result.Report.RequireCompleteEditableReconstruction();
+        Assert.Equal(12_241L, Assert.Single(result.Value.Sections).PageSetup.Size.Width!.Value.ToTwips());
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_PAGES_DOCX_PRECISION"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
     }
 
     [Fact]

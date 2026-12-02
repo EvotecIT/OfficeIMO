@@ -1,0 +1,126 @@
+namespace OfficeIMO.Pdf;
+
+internal static partial class TextLayoutEngine {
+    /// <summary>
+    /// Orders lines for pages whose text mostly runs at a quarter turn (90°, 180° or 270°). Lines are then read
+    /// top to bottom in the text's own frame rather than by page-space Y, which would read them in reverse or
+    /// sideways. Pages with upright text, or no dominant direction, keep the page-space order.
+    /// </summary>
+    internal static List<TextLine> OrderByDominantQuarterTurn(List<TextLine> lines) {
+        if (!TryGetQuarterTurnFrame(lines, out PdfTextBaselineCoordinates frame)) return lines;
+        _ = ProjectInFrameOrder(lines, frame, alongOrigin: 0D, out int[] order);
+        var ordered = new List<TextLine>(lines.Count);
+        foreach (int index in order) ordered.Add(lines[index]);
+        return ordered;
+    }
+
+    /// <summary>
+    /// Emits a page whose text mostly runs at a quarter turn with the same column detection as upright text, done
+    /// in the text's own frame: the page's extent along the baseline is the frame width and each line sits at its
+    /// position across the baseline. Returns null for upright pages, which keep the page-space layout.
+    /// </summary>
+    internal static string? EmitQuarterTurnText(List<TextLine> lines, PdfPageBox pageBox, Options options,
+        PdfTextLayoutOptions? layoutOptions) {
+        if (!TryGetQuarterTurnFrame(lines, out PdfTextBaselineCoordinates frame)) return null;
+        double first = frame.Along(pageBox.Left, pageBox.Bottom);
+        double alongMin = first, alongMax = first;
+        foreach (double along in new[] {
+                     frame.Along(pageBox.Right, pageBox.Bottom),
+                     frame.Along(pageBox.Left, pageBox.Top),
+                     frame.Along(pageBox.Right, pageBox.Top) }) {
+            alongMin = Math.Min(alongMin, along);
+            alongMax = Math.Max(alongMax, along);
+        }
+        List<TextLine> projected = ProjectInFrameOrder(lines, frame, alongMin, out _);
+        return EmitText(projected, DetectColumns(projected, alongMax - alongMin, options), layoutOptions);
+    }
+
+    // The frame of the dominant quarter turn, at the text's actual mean angle, so text a degree or two off the
+    // quarter turn does not swap lines that sit far apart along the baseline.
+    private static bool TryGetQuarterTurnFrame(List<TextLine> lines, out PdfTextBaselineCoordinates frame) {
+        int angle = DominantQuarterTurn(lines, out double frameAngle);
+        frame = new PdfTextBaselineCoordinates(frameAngle, useLogicalLayoutBaseline: true);
+        return angle != 0;
+    }
+
+    // Copies of the lines in frame coordinates, in reading order. As for upright lines, Y is the baseline of the
+    // line's first span, here measured across the frame's baseline; XStart and XEnd are the extent along it, from
+    // alongOrigin. Text and logical line breaks are unchanged.
+    private static List<TextLine> ProjectInFrameOrder(List<TextLine> lines, PdfTextBaselineCoordinates frame,
+        double alongOrigin, out int[] order) {
+        var projected = new TextLine[lines.Count];
+        order = new int[lines.Count];
+        for (int index = 0; index < lines.Count; index++) {
+            TextLine line = lines[index];
+            double normal = 0D;
+            double start = double.PositiveInfinity;
+            double end = double.NegativeInfinity;
+            foreach (PdfTextSpan span in line.Spans) {
+                double along = frame.Along(span);
+                if (along < start) {
+                    start = along;
+                    normal = frame.Normal(span);
+                }
+                end = Math.Max(end, along + Math.Max(0D, span.LogicalLayoutAdvance));
+            }
+            bool empty = line.Spans.Count == 0;
+            projected[index] = new TextLine(
+                normal,
+                empty ? 0D : start - alongOrigin,
+                empty ? 0D : end - alongOrigin,
+                line.Text,
+                line.Spans as List<PdfTextSpan> ?? new List<PdfTextSpan>(line.Spans),
+                line.ReadingDirection,
+                line.BaselineNormal);
+            order[index] = index;
+        }
+        Array.Sort(order, (left, right) => {
+            int compare = projected[right].Y.CompareTo(projected[left].Y);
+            if (compare != 0) return compare;
+            compare = projected[left].XStart.CompareTo(projected[right].XStart);
+            return compare != 0 ? compare : left.CompareTo(right);
+        });
+        var ordered = new List<TextLine>(lines.Count);
+        foreach (int index in order) ordered.Add(projected[index]);
+        return ordered;
+    }
+
+    /// <summary>Emits lines in the given order, one per line, keeping logical blank lines.</summary>
+    internal static string EmitOrderedText(List<TextLine> lines) {
+        var builder = new System.Text.StringBuilder();
+        bool first = true;
+        foreach (TextLine line in lines) AppendLine(builder, line, ref first);
+        return builder.ToString();
+    }
+
+    // The quarter turn that carries at least 70% of the visible characters, or 0. The frame angle is the
+    // character-weighted mean angle of the text within that quarter turn.
+    private static int DominantQuarterTurn(List<TextLine> lines, out double frameAngle) {
+        frameAngle = 0D;
+        var weights = new long[4];
+        var offsets = new double[4];
+        long total = 0;
+        foreach (TextLine line in lines) {
+            foreach (PdfTextSpan span in line.Spans) {
+                int weight = span.Text.Length;
+                if (weight == 0) continue;
+                total += weight;
+                double angle = (span.RotationDegrees % 360D + 360D) % 360D;
+                if (double.IsNaN(angle) || double.IsInfinity(angle)) continue;
+                int quarter = (int)Math.Round(angle / 90D) % 4;
+                double offset = angle - quarter * 90D;
+                if (offset > 180D) offset -= 360D;
+                if (Math.Abs(offset) <= 2D) {
+                    weights[quarter] += weight;
+                    offsets[quarter] += offset * weight;
+                }
+            }
+        }
+        if (total == 0) return 0;
+        int dominant = 0;
+        for (int quarter = 1; quarter < 4; quarter++) if (weights[quarter] > weights[dominant]) dominant = quarter;
+        if (dominant == 0 || weights[dominant] < total * 0.7D) return 0;
+        frameAngle = dominant * 90D + offsets[dominant] / weights[dominant];
+        return dominant * 90;
+    }
+}

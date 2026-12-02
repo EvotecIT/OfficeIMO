@@ -1,9 +1,8 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -47,7 +46,7 @@ namespace OfficeIMO.Excel {
             int count,
             MutationPlanScanBudget? budget = null) {
             XNamespace x = "urn:schemas-microsoft-com:office:excel";
-            foreach (VmlDrawingPart vmlPart in InspectMutationPlanElements(_worksheetPart.VmlDrawingParts, budget)) {
+            foreach (ExcelPartRef vmlPart in InspectMutationPlanElements(ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.VmlDrawing), budget)) {
                 XDocument document = LoadOrCreateVmlDocument(vmlPart);
                 foreach (XElement clientData in InspectMutationPlanElements(document.Descendants(), budget)
                     .Where(element => element.Name == x + "ClientData"
@@ -97,7 +96,7 @@ namespace OfficeIMO.Excel {
             int count,
             bool deleting,
             MutationPlanScanBudget? budget = null) {
-            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart, budget);
+            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this), budget);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots(budget)) {
                 foreach (OfficeXmlNode connection in InspectMutationPlanElements(root.Connections, budget)) {
                     foreach (OfficeXmlNode parameter in InspectMutationPlanElements(EnumerateConnectionParameters(connection), budget)) {
@@ -130,7 +129,7 @@ namespace OfficeIMO.Excel {
             int count,
             bool deleting,
             CancellationToken cancellationToken) {
-            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
+            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this));
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 bool changed = false;
                 foreach (OfficeXmlNode connection in root.Connections) {
@@ -163,8 +162,8 @@ namespace OfficeIMO.Excel {
             int firstColumn,
             int count,
             bool deleting) {
-            VmlDrawingPart? vmlPart = TryGetCommentVmlPart();
-            if (vmlPart == null) {
+            ExcelPartRef vmlPart = TryGetCommentVmlPart();
+            if (vmlPart.IsNone) {
                 CleanupCommentArtifacts();
                 return;
             }

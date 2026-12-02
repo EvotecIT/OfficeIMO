@@ -306,6 +306,10 @@ officeimo convert message.msg archive.pdf --text-only
 officeimo convert book.epub book.pdf
 officeimo convert diagram.vsdx diagram.pdf
 
+# PDF to EPUB, with automatic layout or one image per page
+officeimo convert guide.pdf guide.epub
+officeimo convert scans.pdf scans.epub --epub-layout fixed-layout
+
 # Markdown, HTML, RTF and ODT to Word, and Office to OpenDocument and back
 officeimo convert notes.md notes.docx
 officeimo convert page.html page.docx
@@ -418,7 +422,7 @@ Markdown destinations, and JSON destinations for sources without a data route, a
 
 `officeimo reader read` accepts iWork directory bundles with `.pages`, `.numbers`, or `.key` extensions as individual documents. Folder discovery also keeps each bundle intact. Export files and asset directories must be outside the source bundle; reported size and content hashes describe the bounded captured package. These Reader outputs are semantic extraction, with the same rendering limits as other Reader routes.
 
-Apple-to-OOXML and Apple-to-PDF conversion accept ZIP files and local directory packages and returns JSON with typed fidelity diagnostics, producer/projection facts, source snapshot SHA-256, coverage, and publication status. Defaults reject partial editable reconstruction and previews without known complete coverage. Use `--iwork-mode auto|editable|visual`, `--allow-partial`, `--allow-incomplete-preview`, and `--normalize-worksheet-names` only when those acceptance choices fit the task. `--max-input-bytes` and `--max-output-bytes` bound conversion. Directory-package checksums describe a private transport ZIP, identified by `snapshotKind = DirectoryPackage`. Root replacement and changes to file membership or content prevent publication. The destination must be outside the source package and separate from its members. Native permission-scoped directory intake remains outside this local-filesystem contract. PDF requires complete editable reconstruction and retains both source and PDF-stage evidence; partial output, previews, content exclusion and PDF-stage omissions or failures are rejected.
+Apple-to-OOXML and Apple-to-PDF conversion accept ZIP files and local directory packages and returns JSON with typed fidelity diagnostics, producer/projection facts, source snapshot SHA-256, coverage, and publication status. Defaults reject partial editable reconstruction and previews without known complete coverage. Use `--iwork-mode auto|editable|visual`, `--allow-partial`, `--allow-incomplete-preview`, and `--normalize-worksheet-names` only when those acceptance choices fit the task. `--max-input-bytes` and `--max-output-bytes` bound conversion. Directory-package checksums describe a private transport ZIP, identified by `snapshotKind = DirectoryPackage`. Root replacement and changes to file membership or content prevent publication. The destination must be outside the source package and separate from its members. Native permission-scoped directory intake remains outside this local-filesystem contract. PDF requires complete editable reconstruction and retains both source and PDF-stage evidence. To choose a Keynote PDF layout, pass `--keynote-pdf-layout notes` for notes pages or `--keynote-pdf-layout slides` to omit speaker notes with a diagnostic. Previews, partial editable output, and other unaccepted PDF omissions prevent publication.
 
 All `convert`, `read`, `extract`, `reader` and `agent convert` destinations are protected from accidental replacement. Pass `--force` explicitly when an existing output file should be replaced.
 
@@ -628,6 +632,8 @@ Inspect, search, fetch, and capabilities accept a bounded `--max-output-characte
 Use `OFFICEIMO_MCP_ALLOWED_ROOTS` to set a platform path-separator-delimited list of directories available to agent and MCP operations. The STDIO MCP server requires at least one explicit root and refuses to start when the variable is unset or empty. Include the launch directory only when it should be accessible.
 
 `officeimo_convert` accepts authorized `.pages`, `.numbers` and `.key` directory packages as well as ZIP files for the matching Office format or PDF. The shared iWork workflow bounds capture and rejects linked package members, root replacement, changed membership/content, and destinations inside or aliasing the source package. The returned `sourceSha256` describes the workflow's private transport ZIP, while `workflow.conversionEvidence.facts.packageContentSha256` describes normalized package content. Completed conversion evidence and its directory source ID survive a later publication failure; a failure before capture has no source ID.
+
+For PDF-to-EPUB conversion with `officeimo_convert`, set `format` to `epub`. The optional `epubLayout` accepts `Auto`, `Reflowable`, or `FixedLayout`. Fixed layout keeps each PDF page as an image. The workflow report includes any fidelity diagnostics.
 
 Directory inspection, search, fetch and Markdown/JSON conversion bind their source IDs to the normalized package-content hash from the same bounded Reader capture as the returned content. Fetch reapplies the allowed-root policy and rejects stale IDs after member edits. Semantic export files must be outside the source bundle, including through directory aliases; permissions and package separation are checked again before publication. Native sandbox bookmarks and storage-provider permissions require separate host qualification.
 

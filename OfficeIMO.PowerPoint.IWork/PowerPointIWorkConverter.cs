@@ -184,6 +184,9 @@ public static partial class PowerPointIWorkConverter {
             source.MediaType == "image/png" ? OfficeImageFormat.Png : OfficeImageFormat.Jpeg,
             OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
         picture.Bounds = new PowerPointLayoutBox(OfficeLength.Points(left), OfficeLength.Points(top), OfficeLength.Points(width), OfficeLength.Points(height));
+        if (source.SourceCrop is { HasCrop: true } crop) {
+            picture.Crop(crop.Left * 100, crop.Top * 100, crop.Right * 100, crop.Bottom * 100);
+        }
         picture.Rotation = source.Geometry?.RotationDegrees;
         picture.AltText = source.AccessibilityDescription;
         if (source.Hyperlink != null
@@ -224,6 +227,16 @@ public static partial class PowerPointIWorkConverter {
                     || !FitsTextCoordinateRange(box.Layout.TopInsetPoints) || !FitsTextCoordinateRange(box.Layout.RightInsetPoints)
                     || !FitsTextCoordinateRange(box.Layout.BottomInsetPoints))) {
                 return $"Keynote slide {slide.Index} contains text-frame padding outside the PPTX measurement range.";
+            }
+            if (slide.TextBoxes.Any(box => box.AutoHeightAnchor is { } anchor
+                && (!FitsTextCoordinateRange(anchor.LeftPoints)
+                    || !FitsTextCoordinateRange(anchor.CenterYPoints)
+                    // Reserve room on the negative axis for half a supported frame height.
+                    || anchor.CenterYPoints < -MaximumPointMeasurement / 2D
+                    || !FitsPositiveMeasurement(anchor.WidthPoints, MaximumPointMeasurement)
+                    || OfficeLength.Points(anchor.WidthPoints) <= OfficeLength.Points(box.Layout!.LeftInsetPoints.GetValueOrDefault())
+                        + OfficeLength.Points(box.Layout.RightInsetPoints.GetValueOrDefault())))) {
+                return $"Keynote slide {slide.Index} contains an auto-height anchor outside the bounded PPTX measurement range.";
             }
             IEnumerable<IWorkGeometry> geometries = slide.TextBoxes
                 .Select(textBox => textBox.Geometry)
@@ -402,6 +415,12 @@ public static partial class PowerPointIWorkConverter {
                     box.Layout.TopInsetPoints, box.Layout.RightInsetPoints, box.Layout.BottomInsetPoints }
                     .Any(points => points.HasValue && !IsExactEmu(points.Value)));
         var diagnostics = new List<IWorkDiagnostic>();
+        if (projection.Slides.SelectMany(slide => slide.TextBoxes).Any(box => box.AutoHeightAnchor != null)) {
+            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                "IWORK_KEYNOTE_AUTO_HEIGHT_APPROXIMATED",
+                "PowerPoint text layout estimates the height of Keynote text boxes. Their source center and width are retained.",
+                lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation));
+        }
         if (projection.Slides.SelectMany(slide => slide.TextBoxes.Select(box => box.Content)
                 .Concat(slide.TitleBox == null ? Array.Empty<IWorkTextContent>() : new[] { slide.TitleBox.Content })
                 .Append(slide.PresenterNoteContent))

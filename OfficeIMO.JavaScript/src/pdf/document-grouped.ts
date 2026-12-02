@@ -3,8 +3,8 @@ import type { GroupedReportEvent, GroupedReportSummary } from "../core/grouped-r
 import { consumeRows } from "../core/iteration.js";
 import { ExportCell } from "../core/presentation.js";
 import type { Column, ColumnValueContext, ExportValue } from "../core/index.js";
-import type { PdfGroupedTableBlock } from "./document-types.js";
-import { captureGroupedPdfTableOptions } from "./grouped-table.js";
+import { captureGroupedPdfTableOptions, verifiedGroupedPdfTotals } from "./grouped-table.js";
+import type { PdfGroupedTableWithTotals } from "./grouped-table.js";
 import type { PdfSettings } from "./settings.js";
 import { settings } from "./settings.js";
 import { PdfTableLayout } from "./table-layout.js";
@@ -28,9 +28,14 @@ interface GroupedPdfContext {
 
 /** @internal Render one analytical source in the existing document session. Retain one detail row and
  * at most four closing subtotals. All captions, rows, pages, bytes and fonts use the document owners. */
-export async function renderGroupedPdfTable(block: PdfGroupedTableBlock, context: GroupedPdfContext): Promise<void> {
-  const { report } = block, { pages, fonts, prepared, controller } = context;
+export async function renderGroupedPdfTable(block: PdfGroupedTableWithTotals, context: GroupedPdfContext): Promise<void> {
+  const { report, [verifiedGroupedPdfTotals]: resolveTotals } = block, { pages, fonts, prepared, controller } = context;
   assertGroupedReportSource(report);
+  const resolveSummary = <Event extends Extract<GroupedReportEvent, { kind: "groupEnd" | "complete" }>>(event: Event): Event => {
+    if (resolveTotals === undefined) return event;
+    const summary: Event = { ...event, totals: Object.freeze([...resolveTotals(event)]) };
+    return Object.freeze(summary);
+  };
   const semantic = prepared.options.tagged !== undefined;
   const captured = captureGroupedPdfTableOptions(block.options);
   const { labelColumn, subtotalLabel, grandTotalLabel, includeGrandTotal = true, continuationLabel, groupHeadingLevel = 2, ...input } = captured;
@@ -73,16 +78,18 @@ export async function renderGroupedPdfTable(block: PdfGroupedTableBlock, context
         const columnIndex = positions[position.columnIndex]!;
         return { ...position, columnIndex, column: columns[columnIndex]! };
       };
-      const repeatColumns = positions.flatMap((position, index) => position === 0 || table.repeatedColumns.includes(position) ? [index] : []);
       const wideTable = table.options.wideTable;
+      const repeatColumns = positions.flatMap((position, index) => table.repeatedColumns.includes(position) ? [index] : []);
+      const sourceWidths = table.options.columnWidths;
       const projectedSettings: PdfSettings = { ...sharedTable,
         repeatedColumns: Object.freeze(repeatColumns), options: { ...table.options, columns: projected,
-          ...(table.options.columnWidths === undefined ? {} : { columnWidths: positions.map(position => table.options.columnWidths![position]!) }),
+          ...(sourceWidths === undefined ? {} : { columnWidths: positions.map(position => sourceWidths[position]!) }),
           ...(typeof wideTable !== "object" ? {} : { wideTable: { ...wideTable, repeatColumns } }),
           ...(table.options.formatValue === undefined ? {} : { formatValue: (value, position) => table.options.formatValue!(value, originalPosition(position)) }),
           ...(table.options.formatRuns === undefined ? {} : { formatRuns: (value, position) => table.options.formatRuns!(value, originalPosition(position)) })
         } };
-      const projectedLayout = new PdfTableLayout(projectedSettings, fonts); summaryLayouts.set(grand, projectedLayout);
+      const detailWidths = typeof wideTable === "object" ? positions.map(position => layout.widths[position]!) : undefined;
+      const projectedLayout = new PdfTableLayout(projectedSettings, fonts, detailWidths); summaryLayouts.set(grand, projectedLayout);
       return projectedLayout;
     };
     const prepareGroupContext = async () => {
@@ -198,13 +205,13 @@ export async function renderGroupedPdfTable(block: PdfGroupedTableBlock, context
         }
         case "groupEnd": {
           rowIndex = -1; context.acceptRow(false);
-          const separate = semantic && event.level !== report.groupBy.length - 1;
-          const values = summaryValues(synchronousText(subtotalLabel(event), "subtotalLabel"), event.totals, separate ? aggregatePositions : undefined);
+          const separate = semantic && event.level !== report.groupBy.length - 1, summary = resolveSummary(event);
+          const values = summaryValues(synchronousText(subtotalLabel(summary), "subtotalLabel"), summary.totals, separate ? aggregatePositions : undefined);
           const row = separate ? undefined : await layout.data(values, 0, true);
           if (semantic) await semanticSubtotal(row, event.level, values); else closing.push(row!);
           break;
         }
-        case "complete": await complete(event); break;
+        case "complete": await complete(resolveSummary(event)); break;
       }
     });
   } finally {

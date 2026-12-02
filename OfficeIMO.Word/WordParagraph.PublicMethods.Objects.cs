@@ -1,14 +1,7 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word.OpenXml;
 using System.Reflection;
 using System.Xml.Linq;
-using MathParagraph = DocumentFormat.OpenXml.Math.Paragraph;
-using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
-using V = DocumentFormat.OpenXml.Vml;
-using W14 = DocumentFormat.OpenXml.Office2010.Word;
 
 namespace OfficeIMO.Word {
     // Contains public methods for editing paragraphs.
@@ -21,7 +14,7 @@ namespace OfficeIMO.Word {
         /// <param name="tableStyle">The optional style to be applied to the new table, defaults to TableGrid.</param>
         /// <returns>The new added table.</returns>
         public WordTable AddTableAfter(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
-            WordTable wordTable = new WordTable(this._document, this, rows, columns, tableStyle, "After");
+            WordTable wordTable = new WordTable(this._document, this, rows, columns, tableStyle, after: true);
             return wordTable;
         }
 
@@ -33,7 +26,7 @@ namespace OfficeIMO.Word {
         /// <param name="tableStyle">The style of the table being added.</param>
         /// <returns>The new added table.</returns>
         public WordTable AddTableBefore(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
-            WordTable wordTable = new WordTable(this._document, this, rows, columns, tableStyle, "Before");
+            WordTable wordTable = new WordTable(this._document, this, rows, columns, tableStyle, after: false);
             return wordTable;
         }
         /// <summary>

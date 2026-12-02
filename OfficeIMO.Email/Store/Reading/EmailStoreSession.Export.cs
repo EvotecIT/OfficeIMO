@@ -270,6 +270,10 @@ public sealed partial class EmailStoreSession {
         long initialLength = output.Length;
         try {
             EmailStoreItem item = ReadItem(reference, cancellationToken);
+            // mbox has no preservation manifest, so a received time the MIME headers do not carry is lost.
+            AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, writeManifest: false,
+                reference.Id, diagnostics, operation: "export-mbox");
+            MboxStatusFlags.WriteToHeaders(item.Document);
             var mailboxEntry = new EmailMailboxEntry(item.Document) {
                 EnvelopeSender = GetMboxEnvelopeSender(item.Document),
                 EnvelopeDate = GetMboxEnvelopeDate(item.Document),
@@ -361,7 +365,21 @@ public sealed partial class EmailStoreSession {
                     : EmailStoreDiagnosticSeverity.Warning,
             diagnostic.Location == null
                 ? string.Concat("item/", itemId)
-                : string.Concat("item/", itemId, "/", diagnostic.Location));
+                : string.Concat("item/", itemId, "/", diagnostic.Location),
+            diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue,
+            diagnostic.MaximumValue, diagnostic.Disposition, ResolveDataLossRisk(diagnostic),
+            diagnostic.SuggestedAction, diagnostic.IsRetryable);
+
+    // Loss accepted under the Allow policy arrives as information; keep its loss evidence so reports still show it.
+    private static EmailDataLossRisk ResolveDataLossRisk(EmailDiagnostic diagnostic) {
+        if (diagnostic.DataLossRisk != EmailDataLossRisk.None) return diagnostic.DataLossRisk;
+        return diagnostic.LossKind switch {
+            OfficeConversionLossKind.None => EmailDataLossRisk.None,
+            OfficeConversionLossKind.Approximation => EmailDataLossRisk.Possible,
+            OfficeConversionLossKind.Unassessed => EmailDataLossRisk.Unknown,
+            _ => EmailDataLossRisk.Confirmed
+        };
+    }
 
     private static void WriteExportManifest(string path, string root,
         IEnumerable<EmailStoreExportEntry> entries, bool overwriteExisting) {
@@ -425,7 +443,7 @@ public sealed partial class EmailStoreSession {
 
     private static void AddReceivedDateExportDiagnostic(EmailDocument document, EmailFileFormat format,
         bool writeManifest, string itemId, ICollection<EmailStoreDiagnostic> diagnostics,
-        bool includeEmlxMetadata = false) {
+        bool includeEmlxMetadata = false, string? operation = null) {
         if (writeManifest || !document.ReceivedDate.HasValue) return;
         bool hasEmlxMetadata = format == EmailFileFormat.Emlx && includeEmlxMetadata;
         if (hasEmlxMetadata && document.ReceivedDate.Value.UtcDateTime.Ticks % TimeSpan.TicksPerSecond == 0) return;
@@ -439,7 +457,7 @@ public sealed partial class EmailStoreSession {
             : "The received time has no MIME Received timestamp and the preservation manifest is disabled.";
         diagnostics.Add(new EmailStoreDiagnostic(code, message,
             EmailStoreDiagnosticSeverity.Warning, string.Concat("item/", itemId),
-            format == EmailFileFormat.Emlx ? "export-emlx" : "export-eml", null,
+            operation ?? (format == EmailFileFormat.Emlx ? "export-emlx" : "export-eml"), null,
             null, null, null, hasEmlxMetadata ? EmailDiagnosticDisposition.Observed : EmailDiagnosticDisposition.Skipped,
             EmailDataLossRisk.Possible,
             "Enable the preservation manifest to retain the received time beside the exported artifact."));

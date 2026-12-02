@@ -1,6 +1,37 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ZipWriter } from "../dist/zip/index.js";
+import { readZip } from "./zip-reader.mjs";
+
+test("discarding a completed ZIP entry leaves the current entry and archive usable", async () => {
+  const zip = new ZipWriter(undefined, { compression: "store" });
+  const first = await zip.openEntry("first.txt");
+  await first.write(Buffer.from("first"));
+  await first.close();
+  const second = await zip.openEntry("second.txt");
+  await first.discard(new Error("late cleanup"));
+  await second.write(Buffer.from("second"));
+  await second.close();
+  const entries = await readZip(await zip.toBlob());
+  assert.equal(entries.get("first.txt").content, "first");
+  assert.equal(entries.get("second.txt").content, "second");
+});
+
+test("ZIP cancellation after sink acceptance still prevents publishing a header or a finished archive", async () => {
+  for (const phase of ["header", "end"]) for (const owner of ["discard", "signal"]) {
+    const controller = new AbortController(), reason = new Error(owner + " after accepting " + phase);
+    const zip = new ZipWriter({ write() {
+      // Queue cancellation after the fulfilled sink promise is observed.
+      queueMicrotask(() => queueMicrotask(() => {
+        if (owner === "signal") controller.abort(reason);
+        else void zip.discard(reason);
+      }));
+      return Promise.resolve();
+    } }, { compression: "store", signal: controller.signal });
+    await assert.rejects(phase === "header" ? zip.openEntry("entry") : zip.finish(), error => error === reason);
+    await zip.discard(reason);
+  }
+});
 
 for (const phase of ["header", "data", "descriptor", "directory", "end"]) {
   test("discard and configured cancellation release a pending ZIP " + phase + " acceptance", { timeout: 5000 }, async () => {

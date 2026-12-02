@@ -3,8 +3,8 @@ using DocumentFormat.OpenXml.Packaging;
 namespace OfficeIMO.Excel.OpenXml;
 
 internal readonly partial struct ExcelPartRef {
-    internal T? ReadPivotXml<T>() where T : PivotXml.Element, new() =>
-        _part == null ? null : ExcelPivotParts.Read<T>(_part);
+    internal T? ReadPivotXml<T>(bool cacheLoad = true) where T : PivotXml.Element, new() =>
+        _part == null ? null : ExcelPivotParts.Read<T>(_part, cacheLoad);
 
     internal void WritePivotXml(PivotXml.Element root) => _part!.WritePivotXml(root);
 

@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Data;
 using System.Globalization;
 using DocumentFormat.OpenXml.Packaging;
@@ -244,8 +245,8 @@ public class ExcelTextEscapingTests {
         var inline = changedCell.GetOrCreateInlineString();
         inline.Append(inline.CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "t")).SetInnerText("after\rvalue");
         changed.MarkRequiresSavePreparation();
-        Assert.True(ExcelSheet.TryGetLoadedGrid(changed.WorksheetPart, out _));
-        Assert.False(ExcelSheet.TryGetLoadedGrid(untouchedPart, out _));
+        Assert.True(ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(changed.WorksheetPart), out _));
+        Assert.False(ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(untouchedPart), out _));
         Assert.False(untouchedPart.IsRootElementLoaded);
     }
 

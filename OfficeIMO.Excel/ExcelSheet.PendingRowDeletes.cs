@@ -1,6 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
@@ -38,12 +37,12 @@ namespace OfficeIMO.Excel {
         /// and nothing else may hold references into the grid: drawings, charts, connections or the exposed package.
         /// </summary>
         private bool CanDeferRowDeletions() {
-            WorkbookPart workbookPart = WorkbookPartRoot;
+            ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             if (_excelDocument.IsOpenXmlDocumentExposed
-                || workbookPart.ChartsheetParts.Any()
-                || workbookPart.DialogsheetParts.Any()
-                || workbookPart.PivotTableCacheDefinitionParts.Any()
-                || workbookPart.ConnectionsPart != null) {
+                || workbook.FirstPartOfKind(ExcelPartKind.Chartsheet).Exists
+                || workbook.FirstPartOfKind(ExcelPartKind.DialogSheet).Exists
+                || workbook.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition).Exists
+                || workbook.FirstPartOfKind(ExcelPartKind.Connections).Exists) {
                 return false;
             }
 
@@ -53,13 +52,12 @@ namespace OfficeIMO.Excel {
                         or "cols" or "sheetData" or "pageMargins" or "pageSetup" or "printOptions" or "headerFooter" or "tableParts")) return false;
             }
 
-            WorksheetPart edited = _worksheetPart;
-            foreach (WorksheetPart part in workbookPart.WorksheetParts) {
-                if (part.DrawingsPart != null
-                    || part.TableDefinitionParts.Any()
-                    || part.PivotTableParts.Any()) return false;
-                bool isEdited = ReferenceEquals(part, edited);
-                ExcelWorksheetGrid grid = isEdited ? GetOrCreateSheetData() : _excelDocument.GetWorksheetForPart(part).GetOrCreateSheetData();
+            ExcelPartRef edited = ExcelPartRef.WorksheetForMetadata(this);
+            foreach (ExcelPartRef part in workbook.PartsOfKind(ExcelPartKind.Worksheet)) {
+                if (part.Drawings.Exists || part.FirstPartOfKind(ExcelPartKind.Table).Exists
+                    || part.FirstPartOfKind(ExcelPartKind.Pivot).Exists) return false;
+                bool isEdited = part == edited;
+                ExcelWorksheetGrid grid = isEdited ? GetOrCreateSheetData() : _excelDocument.GetWorksheetGridForPendingRowDelete(part);
                 foreach (var existing in ExcelWorksheetScan.CellFormulas(grid)) {
                     OfficeXmlNode formula = existing.Markup;
                     if (formula.Attribute("t") != null) return false;
@@ -104,5 +102,10 @@ namespace OfficeIMO.Excel {
             InvalidateStructuralFormulaResults();
             ResetStructuralMutationCaches();
         }
+    }
+
+    public partial class ExcelDocument {
+        internal ExcelWorksheetGrid GetWorksheetGridForPendingRowDelete(ExcelPartRef part) =>
+            GetWorksheetForPart(part).GetOrCreateSheetData();
     }
 }

@@ -44,6 +44,11 @@ public partial class WordTableOfContent {
         block.Child(TocNamespace, "sdtPr").Child(TocNamespace, "docPartObj")
             .Child(TocNamespace, "docPartGallery").Attribute(TocNamespace, "val") == "Table of Contents";
 
+    internal static WordTableOfContent? WrapGalleryControl(WordDocument document, OfficeXmlNode block) {
+        if (!IsTocGallery(block)) return null;
+        return block.Tree != null ? new WordTableOfContent(document, block) : WrapSdkControl(document, block);
+    }
+
     private static bool IsBlockTocControl(OfficeXmlNode control) {
         const int W = TocNamespace;
         for (OfficeXmlNode parent = control.Parent; parent.Exists; parent = parent.Parent) {
@@ -68,27 +73,19 @@ public partial class WordTableOfContent {
                 partName = "/word/glossary/document" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
             _ = model.Package.GetRelationships(model.MainPartName);
             tree = model.Package.CreateXmlPart(partName, contentType, TocNamespace, "glossaryDocument");
-            model.Package.AddRelationship(model.MainPartName, relationshipType, partName.Substring("/word/".Length),
+            model.Package.AddRelationship(model.MainPartName, relationshipType, OfficeOpcPartNames.GetRelativeTarget(model.MainPartName, partName),
                 id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
             model.MarkChanged();
         }
         return new OfficeXmlNode(tree, tree.Root);
     }
 
-    private static OfficeXmlNode GetOwnedSettingsRoot(WordPackageModel model) {
-        const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings";
-        string? name = WordOwnedSave.RelatedParts(model, relationship).FirstOrDefault();
-        if (name == null) return default;
-        OfficeXmlTree tree = model.Package.GetXml(name);
-        return new OfficeXmlNode(tree, tree.Root);
-    }
-
     internal static bool ReadOwnedUpdateSetting(WordPackageModel model) =>
-        WordFieldInventory.ReadFlag(GetOwnedSettingsRoot(model).Child(TocNamespace, "updateFields"), "val");
+        WordFieldInventory.ReadFlag(model.SettingsRoot(create: false).Child(TocNamespace, "updateFields"), "val");
 
     internal static bool TrySetOwnedUpdateSetting(WordPackageModel model, bool value) {
         const int W = TocNamespace;
-        OfficeXmlNode settings = GetOwnedSettingsRoot(model);
+        OfficeXmlNode settings = model.SettingsRoot(create: true);
         if (settings.IsNone) return false;
         OfficeXmlNode update = settings.Child(W, "updateFields");
         if (update.IsNone) {
@@ -121,24 +118,25 @@ public partial class WordTableOfContent {
     }
 
     private bool TryAppendOwnedTemplate(WordTableOfContentsStyle style) {
-        if (_document._ownedModel is not { } model || !model.HasSettings ||
-            _document.TryUseBuiltInStyleWithoutSdk(model, "TOCHeading") == null) return false;
+        if (_document._ownedModel is not { } model) return false;
         const int W = TocNamespace;
-        OfficeXmlNode styles = GetTocStylesRoot();
-        if (styles.IsNone) return false;
         OfficeXmlNode template = Templates.GetOrAdd(style, value => new Lazy<OfficeXmlNode>(() => {
             byte[] markup = WordEmbeddedMarkup.GetBuildingBlockMarkup(WordEmbeddedMarkup.TablesOfContents, value.ToString(), nameof(style));
             OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
             return new OfficeXmlNode(tree, tree.Root);
         })).Value;
 
+        OfficeXmlNode styles = model.StylesRoot(create: true);
+        if (styles.IsNone) return false;
         WordOwnedEdits.PrepareBodyEdit(model);
         OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
         _ownedSdt = new OfficeXmlNode(model.Document, model.Document.ImportElement(template.Tree!, template.Node));
         _document.AssignNewSdtIds(_ownedSdt);
-        LocalizeOwnedTocStyles(_ownedSdt, model);
         body.InsertBefore(_ownedSdt, body.Child(W, "sectPr"));
         if (WordTableOfContentStyles.EnsureDefined(styles, body)) model.InvalidateOwnedStyles();
+        if (model.Styles.FindBuiltInStyleId("TOCHeading") is null or "TOCHeading")
+            WordInlineStyles.Ensure(_document, "TOCHeading");
+        LocalizeOwnedTocStyles(_ownedSdt, model);
         model.ParagraphsHandedOut = true;
         model.NoteBodyFieldAdded();
         model.MarkChanged();
@@ -157,40 +155,30 @@ public partial class WordTableOfContent {
 
     internal bool BelongsToBody(OfficeXmlNode body) => body.Exists && SdtNode.AncestorOrSelf(TocNamespace, "body") == body;
 
-    internal bool TryPositionOwnedTable(int? targetIndex, out int index) {
-        index = -1;
-        if (_document._ownedModel == null || _ownedSdt.IsNone || _removed) return false;
-        OfficeXmlNode body = _ownedSdt.Parent;
-        if (targetIndex is int requested && requested >= 0) {
-            OfficeXmlNode reference = GetBodyChild(body, requested);
-            if (reference.Exists && reference.NextSibling.Exists && reference != _ownedSdt) {
-                _ownedSdt.Remove();
-                reference = GetBodyChild(body, requested);
-                body.InsertBefore(_ownedSdt, reference);
-                RecordOwnedTocEdit();
-            }
-        }
-        foreach (OfficeXmlNode child in body.Children()) {
-            index++;
-            if (child == _ownedSdt) break;
-        }
-        return true;
-    }
+    internal int PositionInBody(int? targetIndex) {
+        OfficeXmlNode control = SdtNode;
+        OfficeXmlNode body = control.Parent;
+        if (_removed || !body.Is(TocNamespace, "body")) return -1;
+        List<OfficeXmlNode> children = WordConverterNodes.ChildNodesIncludingMarkup(body);
+        int current = children.IndexOf(control);
+        if (current < 0 || targetIndex is not int requested || requested < 0 || requested >= children.Count - 1 || requested == current)
+            return current;
 
-    private static OfficeXmlNode GetBodyChild(OfficeXmlNode body, int index) {
-        foreach (OfficeXmlNode child in body.Children()) {
-            if (index-- == 0) return child;
-        }
-        return default;
+        // The requested position counts comments and processing instructions when the package exposes them as DOM children.
+        OfficeXmlNode reference = children[requested < current ? requested : requested + 1];
+        control.RemoveKeepingLeadingMarkup();
+        body.InsertBefore(control, reference);
+        RecordOwnedTocEdit();
+        return requested;
     }
 
     internal WordTableOfContent? CopyToOwnedSnapshot(WordDocument snapshot) {
         OfficeXmlNode current = SdtNode;
         if (!current.Parent.Is(TocNamespace, "body")) return null;
-        int index = 0;
-        for (OfficeXmlNode sibling = current.PreviousSibling; sibling.Exists; sibling = sibling.PreviousSibling) index++;
-
-        OfficeXmlNode copy = GetBodyChild(WordFieldInventory.BodyNode(snapshot), index);
+        int index = PositionInBody(targetIndex: null);
+        List<OfficeXmlNode> siblings = WordConverterNodes.ChildNodesIncludingMarkup(WordFieldInventory.BodyNode(snapshot));
+        if (index < 0 || index >= siblings.Count) return null;
+        OfficeXmlNode copy = siblings[index];
         if (!copy.Is(TocNamespace, "sdt")) return null;
         WordTableOfContent? table = copy.Tree != null ? new WordTableOfContent(snapshot, copy)
             : WrapSdkControl(snapshot, copy);
@@ -201,7 +189,7 @@ public partial class WordTableOfContent {
     internal bool TryRemoveOwnedTable() {
         if (_ownedSdt.IsNone || _document._ownedModel == null) return false;
         if (!_removed) {
-            _ownedSdt.Remove();
+            _ownedSdt.RemoveKeepingLeadingMarkup();
             _removed = true;
             RecordOwnedTocEdit();
         }

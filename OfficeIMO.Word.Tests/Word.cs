@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
         /// <returns></returns>
         public bool HasUnexpectedElements(WordDocument document) {
             bool found = false;
-            foreach (var e in document.DocumentValidationErrors) {
+            foreach (var e in document.ValidateDocument()) {
                 if (e.Description.StartsWith("The element has unexpected child element")) {
                     found = true;
                     break;

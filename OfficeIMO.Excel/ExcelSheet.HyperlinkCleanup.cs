@@ -4,30 +4,28 @@ using OfficeIMO.Excel.OpenXml;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal void CleanupHyperlinkArtifacts() {
-            OfficeXmlNode hyperlinks = WorksheetMetadataRoot.Child(WorksheetMarkup, "hyperlinks");
-            if (hyperlinks.IsNone) {
-                CleanupUnreferencedHyperlinkRelationships(new HashSet<string>(StringComparer.OrdinalIgnoreCase));
-                return;
-            }
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
+            OfficeXmlNode hyperlinks = SelectedWorksheetMetadataChildren(worksheet, "hyperlinks").FirstOrDefault();
+            if (hyperlinks.Exists) {
+                RemoveDuplicateHyperlinkReferences(hyperlinks);
+                var relationshipIds = new HashSet<string>(ExcelPartRef.WorksheetForMetadata(this).Hyperlinks()
+                    .Select(relationship => relationship.Id), StringComparer.OrdinalIgnoreCase);
 
-            RemoveDuplicateHyperlinkReferences(hyperlinks);
-            var relationshipIds = new HashSet<string>(ExcelPartRef.WorksheetForMetadata(this).Hyperlinks()
-                .Select(relationship => relationship.Id), StringComparer.OrdinalIgnoreCase);
-
-            foreach (OfficeXmlNode hyperlink in hyperlinks.Children(WorksheetMarkup, "hyperlink").ToList()) {
-                if (!IsValidHyperlinkReference(hyperlink.Attribute("ref")) || !IsValidHyperlinkTarget(hyperlink, relationshipIds)) {
-                    hyperlink.Remove();
+                foreach (OfficeXmlNode hyperlink in SelectedWorksheetMetadataChildren(hyperlinks, "hyperlink").ToList()) {
+                    if (!IsValidHyperlinkReference(hyperlink.Attribute("ref")) || !IsValidHyperlinkTarget(hyperlink, relationshipIds)) {
+                        hyperlink.Remove();
+                    }
                 }
             }
 
-            CleanupUnreferencedHyperlinkRelationships(BuildReferencedRelationshipIdSet(hyperlinks));
+            KeepReferencedHyperlinkRelationships(worksheet);
         }
 
         private void RemoveDuplicateHyperlinkReferences(OfficeXmlNode hyperlinks) {
             var byReference = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
             List<OfficeXmlNode>? duplicates = null;
 
-            foreach (var hyperlink in hyperlinks.Children(WorksheetMarkup, "hyperlink")) {
+            foreach (OfficeXmlNode hyperlink in SelectedWorksheetMetadataChildren(hyperlinks, "hyperlink")) {
                 string? reference = hyperlink.Attribute("ref");
                 if (string.IsNullOrWhiteSpace(reference)) {
                     continue;
@@ -49,16 +47,17 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static HashSet<string> BuildReferencedRelationshipIdSet(OfficeXmlNode hyperlinks) {
+        private void KeepReferencedHyperlinkRelationships(OfficeXmlNode worksheet) {
             var referencedRelationshipIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var hyperlink in hyperlinks.Children(WorksheetMarkup, "hyperlink")) {
+            // Preserve relationships used by untouched fallback branches or extension markup.
+            foreach (OfficeXmlNode hyperlink in worksheet.Descendants(WorksheetMarkup, "hyperlink")) {
                 string? id = hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id");
                 if (!string.IsNullOrWhiteSpace(id)) {
                     referencedRelationshipIds.Add(id!);
                 }
             }
 
-            return referencedRelationshipIds;
+            ExcelPartRef.WorksheetForMetadata(this).RemoveUnreferencedHyperlinks(referencedRelationshipIds);
         }
 
         private static bool IsValidHyperlinkReference(string? reference) {
@@ -83,8 +82,5 @@ namespace OfficeIMO.Excel {
 
             return !string.IsNullOrWhiteSpace(hyperlink.Attribute("location"));
         }
-
-        private void CleanupUnreferencedHyperlinkRelationships(HashSet<string> referencedRelationshipIds) =>
-            ExcelPartRef.WorksheetForMetadata(this).RemoveUnreferencedHyperlinks(referencedRelationshipIds);
     }
 }

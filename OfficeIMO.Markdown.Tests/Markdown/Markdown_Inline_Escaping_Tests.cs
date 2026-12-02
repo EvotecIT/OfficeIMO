@@ -3,13 +3,37 @@ using Xunit;
 
 namespace OfficeIMO.Tests.MarkdownSuite {
     public class Markdown_Inline_Escaping_Tests {
+        [Theory]
+        [InlineData("Step\r1) Run")]
+        [InlineData("Step\r\n1) Run")]
+        [InlineData("Step\n1) Run")]
+        public void TextWithAnOrderedListMarkerAfterALineBreakStaysOneParagraph(string text) {
+            var document = MarkdownDocument.Create();
+            document.Add(new ParagraphBlock(new InlineSequence().Text(text)));
+
+            MarkdownDocument reread = MarkdownReader.Parse(document.ToMarkdown());
+
+            Assert.IsType<ParagraphBlock>(Assert.Single(reread.Blocks));
+        }
+
+        [Fact]
+        public void LinkTitleInParenthesesKeepsTheLinkWhenTheTitleHasBothQuotesAndAParenthesis() {
+            var document = MarkdownDocument.Create();
+            document.Add(new ParagraphBlock(new InlineSequence().AddRaw(new LinkInline("label", "https://example.com", "a \"b\" 'c' (d"))));
+
+            MarkdownDocument reread = MarkdownReader.Parse(document.ToMarkdown());
+
+            LinkInline link = Assert.IsType<LinkInline>(Assert.Single(Assert.IsType<ParagraphBlock>(Assert.Single(reread.Blocks)).Inlines.Nodes));
+            Assert.Equal("a \"b\" 'c' (d", link.Title);
+        }
+
         [Fact]
         public void TextRun_EscapesReservedCharacters() {
             var run = new MarkdownTextRun("[demo](test)|back\\slash");
 
             var markdown = run.RenderMarkdown();
 
-            Assert.Equal("\\[demo\\]\\(test\\)\\|back\\\\slash", markdown);
+            Assert.Equal("\\[demo\\](test)\\|back\\\\slash", markdown);
         }
 
         [Fact]
@@ -66,8 +90,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var bold = new BoldInline("[bold] (text) | back\\slash");
             var strike = new StrikethroughInline("[strike](target)|pipe\\");
 
-            Assert.Equal("**\\[bold\\] \\(text\\) \\| back\\\\slash**", bold.RenderMarkdown());
-            Assert.Equal("~~\\[strike\\]\\(target\\)\\|pipe\\\\~~", strike.RenderMarkdown());
+            Assert.Equal("**\\[bold\\] (text) \\| back\\\\slash**", bold.RenderMarkdown());
+            Assert.Equal("~~\\[strike\\](target)\\|pipe\\\\~~", strike.RenderMarkdown());
         }
     }
 }
