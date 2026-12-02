@@ -8,7 +8,7 @@ internal static partial class IWorkKeynoteReader {
         ref int materializedCellCount,
         List<IWorkDiagnostic> diagnostics,
         ref bool supportsEditableReconstruction, IWorkOmittedSourceUnits omittedUnits,
-        HashSet<ulong> incompleteTextStorages,
+        HashSet<ulong> incompleteTextStorages, HashSet<ulong> incompleteLayoutOwners,
         IWorkSourceReferenceIssueCollector references) {
         IWorkWireMessage message;
         try {
@@ -22,7 +22,8 @@ internal static partial class IWorkKeynoteReader {
                 slide.EntryPath, slide.Identifier));
             return null;
         }
-        AssessTemplateReference(source, slide, message, references, diagnostics, ref supportsEditableReconstruction);
+        IWorkArchiveRecord? layoutTemplate = ResolveTemplate(source, slide, message, references, diagnostics,
+            ref supportsEditableReconstruction);
         IWorkCellFill? background = ReadBackground(source, slide, message, projectionBudget, references, diagnostics, ref supportsEditableReconstruction);
         AssessBuildDeclarations(message, slide, references, diagnostics, ref supportsEditableReconstruction);
         AssessTransition(message, slide, references, diagnostics, ref supportsEditableReconstruction);
@@ -92,12 +93,40 @@ internal static partial class IWorkKeynoteReader {
         var tables = new List<IWorkTable>();
         var drawables = new List<IWorkKeynoteDrawable>();
         var textCache = new Dictionary<ulong, IWorkTextContent>();
-        foreach (IWorkArchiveRecord drawable in candidates) {
+        IEnumerable<(IWorkArchiveRecord Record, bool Inherited)> slideDrawables =
+            candidates.Select(candidate => (candidate, false));
+        if (layoutTemplate != null) {
+            IReadOnlyList<IWorkArchiveRecord> layoutDrawables = ReadLayoutDrawables(source, slide, message,
+                layoutTemplate, projectionBudget, references, diagnostics, omittedUnits, out HashSet<ulong> layoutObjectIds,
+                incompleteLayoutOwners, ref supportsEditableReconstruction);
+            foreach ((int field, IWorkArchiveRecord? role) in new[] { (5, titlePlaceholder), (6, bodyPlaceholder) }) {
+                if (role == null || !layoutObjectIds.Contains(role.Identifier)) continue;
+                references.Declarations.Record(slide, field.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    message.FieldCount(field), IWorkSourceDeclarationIssueKind.InvalidSelectionMetadata);
+                MarkLayoutIncomplete(slide, "A slide placeholder role refers to a layout-owned background object.",
+                    diagnostics, incompleteLayoutOwners, ref supportsEditableReconstruction);
+            }
+            slideDrawables = layoutDrawables.Select(drawable => (drawable, true)).Concat(
+                candidates.Where(candidate => !layoutObjectIds.Contains(candidate.Identifier))
+                    .Select(candidate => (candidate, false)));
+        }
+        foreach ((IWorkArchiveRecord drawable, bool inherited) in slideDrawables) {
             try {
                 index.Message(drawable);
             } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
                 references.Declarations.Record(drawable, "$", null);
-                MarkDrawableIncomplete(drawable, diagnostics, ref supportsEditableReconstruction);
+                if (inherited) {
+                    MarkLayoutIncomplete(drawable, "A visible Keynote layout drawable is malformed.",
+                        diagnostics, incompleteLayoutOwners, ref supportsEditableReconstruction);
+                } else {
+                    MarkDrawableIncomplete(drawable, diagnostics, ref supportsEditableReconstruction);
+                }
+                omittedUnits.Add(new IWorkObjectIdentity(drawable));
+                continue;
+            }
+            if (inherited && !IsStaticLayoutDrawable(index, layoutTemplate!, drawable)) {
+                MarkLayoutIncomplete(drawable, "A visible Keynote layout drawable is outside the supported static image and text profile.",
+                    diagnostics, incompleteLayoutOwners, ref supportsEditableReconstruction);
                 omittedUnits.Add(new IWorkObjectIdentity(drawable));
                 continue;
             }
@@ -114,13 +143,18 @@ internal static partial class IWorkKeynoteReader {
             if (drawable.MessageType == 3005) {
                 projectionBudget.AddImage();
                 IWorkImageAsset? image = IWorkDrawingReader.ReadImage(source, drawable,
-                    projectionBudget, out bool imageComplete);
+                    projectionBudget, out bool imageComplete, requirePlainLayoutImage: inherited);
                 if (!imageComplete || image == null) {
-                    supportsEditableReconstruction = false;
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
-                        "IWORK_KEYNOTE_IMAGE_UNSUPPORTED",
-                        "A Keynote slide image could not be resolved completely; editable reconstruction is incomplete.",
-                        drawable.EntryPath, drawable.Identifier));
+                    if (inherited) {
+                        MarkLayoutIncomplete(drawable, "A visible Keynote layout image could not be resolved as a plain picture.",
+                            diagnostics, incompleteLayoutOwners, ref supportsEditableReconstruction);
+                    } else {
+                        supportsEditableReconstruction = false;
+                        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                            "IWORK_KEYNOTE_IMAGE_UNSUPPORTED",
+                            "A Keynote slide image could not be resolved completely; editable reconstruction is incomplete.",
+                            drawable.EntryPath, drawable.Identifier));
+                    }
                     omittedUnits.Add(new IWorkObjectIdentity(drawable));
                 } else {
                     projectionBudget.AddProjectedImageBytes(image.Length);
@@ -190,7 +224,7 @@ internal static partial class IWorkKeynoteReader {
                 ? null
                 : IWorkDrawingReader.ReadGeometry(drawableMessage, out geometryComplete,
                     requirePositiveSize: hasDeclaredGeometry);
-            if (titlePlaceholder != null && drawable.Identifier == titlePlaceholder.Identifier && title == null) {
+            if (!inherited && titlePlaceholder != null && drawable.Identifier == titlePlaceholder.Identifier && title == null) {
                 if (IWorkObjectIndex.TryGetMessage(message, 11, out bool malformedTitleGeometry)
                     is IWorkWireMessage titleGeometry) {
                     IWorkGeometry? placeholderGeometry = IWorkDrawingReader.ReadGeometryArchive(
@@ -218,7 +252,7 @@ internal static partial class IWorkKeynoteReader {
                 title = new IWorkTextBox(text, geometry, hyperlink, accessibilityDescription, new IWorkObjectIdentity(drawable), layout);
                 drawables.Add(new IWorkKeynoteDrawable(title, isTitlePlaceholder: true));
             } else {
-                bool isBodyPlaceholder = bodyPlaceholder?.Identifier == drawable.Identifier;
+                bool isBodyPlaceholder = !inherited && bodyPlaceholder?.Identifier == drawable.Identifier;
                 if (isBodyPlaceholder) {
                     IWorkWireMessage? bodyGeometry = IWorkObjectIndex.TryGetMessage(
                         message, 14, out bool malformedBodyGeometry);
