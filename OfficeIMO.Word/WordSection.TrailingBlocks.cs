@@ -115,7 +115,7 @@ namespace OfficeIMO.Word {
         /// added before that paragraph and every other paragraph of the section precedes it.
         /// </summary>
         private bool TryGetBodyRegion(out OfficeXmlNode body, out OfficeXmlNode regionStart, out OfficeXmlNode regionEnd) {
-            body = _document._ownedModel != null ? _document.BodyNode() : SdkDocumentBody(_document);
+            body = CurrentBody(_document);
             regionStart = default;
             regionEnd = default;
             List<WordSection> sections = _document.Sections;

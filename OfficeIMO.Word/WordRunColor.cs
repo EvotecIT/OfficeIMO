@@ -6,7 +6,9 @@ namespace OfficeIMO.Word;
 internal static class WordRunColor {
     internal static OfficeColor Resolve(OfficeColor color, WordDocument? document) {
         if (!color.IsThemeRole) return color;
-        OfficeXmlNode scheme = document == null ? default : document.ReadColorSchemeNode;
+        OfficeXmlNode scheme = document == null ? default
+            : document._ownedModel != null ? WordRunFormatting.ReadColorScheme(document)
+            : document.ReadColorSchemeNode;
         return Resolve(color, scheme, document?.EffectiveCreationTheme ?? OfficeTheme.Default);
     }
 

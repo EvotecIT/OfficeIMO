@@ -137,13 +137,21 @@ namespace OfficeIMO.Word {
         private void SetDrawingExtent(long widthEmus, long? heightEmus) => WordDrawingLayoutReader.SetExtent(DrawingNode, widthEmus, heightEmus);
 
         /// <summary>The paragraph's own element, for building and inserting runs.</summary>
-        private static OfficeXmlNode ParagraphNode(WordParagraph paragraph) => OfficeXmlNode.FromSdk(paragraph._paragraph);
+        private static OfficeXmlNode ParagraphNode(WordParagraph paragraph) => paragraph.ParagraphNode;
 
         /// <summary>
         /// Adds an empty chart part under the story part that holds <paramref name="paragraph"/> and returns its relationship
         /// id and new <c>c:chartSpace</c>.
         /// </summary>
         private (string RelationshipId, OfficeXmlNode ChartSpace) AddChartPart(WordParagraph paragraph) {
+            OfficeXmlNode paragraphNode = paragraph.ParagraphNode;
+            if (paragraphNode.Tree != null) {
+                WordPartView ownerPart = WordPackageView.PartContaining(_document, paragraphNode)
+                    ?? throw new InvalidOperationException("The paragraph is not part of a document story.");
+                SeedOwnedAxisIds(_document);
+                (string id, WordOwnedChartPart created) = WordOwnedChartPart.Create(_document, ownerPart);
+                return (id, created.ChartSpace);
+            }
             OpenXmlPart owner = WordPartOwnership.Resolve(_document, paragraph._paragraph);
             ChartPart part = owner.AddNewPart<ChartPart>();
             SetNewChartSpace(part);
@@ -160,16 +168,31 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Replaces the chart part's root with a new, empty one, as the shared chart writer fills a fresh root.</summary>
-        private void ReplaceChartSpaceRoot() => SetNewChartSpace(ChartPart ?? throw new InvalidOperationException("The chart has no native drawing part."));
+        private void ReplaceChartSpaceRoot() {
+            if (DrawingNode.Tree != null) {
+                (OwnedChartPart ?? throw new InvalidOperationException("The chart has no native drawing part.")).ResetChartSpace();
+                return;
+            }
+            SetNewChartSpace(ChartPart ?? throw new InvalidOperationException("The chart has no native drawing part."));
+        }
 
         /// <summary>Adds an embedded workbook package to the chart part and returns its relationship id.</summary>
         private string AddEmbeddedWorkbook() {
+            if (DrawingNode.Tree != null) {
+                return (OwnedChartPart ?? throw new InvalidOperationException("The chart has no native drawing part."))
+                    .AddEmbeddedPackage(OfficeOpenXmlChartWriter.SharedWorkbookContentType, ".xlsx");
+            }
             ChartPart part = ChartPart ?? throw new InvalidOperationException("The chart has no native drawing part.");
             return part.GetIdOfPart(part.AddEmbeddedPackagePart(OfficeOpenXmlChartWriter.SharedWorkbookContentType));
         }
 
         /// <summary>Replaces the bytes of the embedded package <paramref name="relationshipId"/> names.</summary>
         private void WriteEmbeddedPackage(string relationshipId, byte[] data) {
+            if (DrawingNode.Tree != null) {
+                (OwnedChartPart ?? throw new InvalidOperationException("The chart has no native drawing part."))
+                    .WriteEmbeddedPackage(relationshipId, data);
+                return;
+            }
             var package = (EmbeddedPackagePart)(ChartPart ?? throw new InvalidOperationException("The chart has no native drawing part."))
                 .GetPartById(relationshipId);
             using var stream = new MemoryStream(data, writable: false);
@@ -180,10 +203,24 @@ namespace OfficeIMO.Word {
         /// Raises the shared axis id seed above every axis id in the document's charts, so charts added later don't reuse
         /// one. Axis ids in extension markup are not chart axes and are skipped.
         /// </summary>
-        internal static void InitializeAxisIdSeed(WordprocessingDocument document) {
+        internal static void InitializeAxisIdSeed(WordprocessingDocument document) =>
+            RaiseAxisIdSeedAbove((document.MainDocumentPart?.ChartParts ?? Enumerable.Empty<ChartPart>())
+                .Select(part => OfficeXmlNode.FromSdk(part.ChartSpace)));
+
+        /// <summary>Raises the axis id seed above the charts of a document read without the SDK, once per document.</summary>
+        private static void SeedOwnedAxisIds(WordDocument document) {
+            if (document._ownedAxisIdsSeeded) return;
+            document._ownedAxisIdsSeeded = true;
+            WordPartView? main = WordPackageView.For(document).Main;
+            if (main == null) return;
+            RaiseAxisIdSeedAbove(main.Parts(WordOwnedChartPart.ChartRelationshipType)
+                .Select(part => part.RootNamed(NsC, "chartSpace")));
+        }
+
+        private static void RaiseAxisIdSeedAbove(IEnumerable<OfficeXmlNode> chartSpaces) {
             uint max = (uint)System.Threading.Volatile.Read(ref _axisIdSeed);
-            foreach (var part in document.MainDocumentPart?.ChartParts ?? Enumerable.Empty<ChartPart>()) {
-                OfficeXmlNode chart = OfficeXmlNode.FromSdk(part.ChartSpace).Child(NsC, "chart");
+            foreach (OfficeXmlNode space in chartSpaces) {
+                OfficeXmlNode chart = space.Child(NsC, "chart");
                 if (chart.IsNone) continue;
                 OfficeXmlNode plot = chart.Child(NsC, "plotArea");
                 if (plot.IsNone) continue;

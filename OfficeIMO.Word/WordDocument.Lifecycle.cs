@@ -261,6 +261,7 @@ namespace OfficeIMO.Word {
 
         internal void EnsureStyleDefinitionsInitialized() {
             if (FileOpenAccess == FileAccess.Read) return;
+            if (_ownedModel != null && this.StylesNode().Exists) return;
             var mainPart = _wordprocessingDocument.MainDocumentPart;
             if (mainPart == null) return;
             var part = mainPart.StyleDefinitionsPart ?? mainPart.AddNewPart<StyleDefinitionsPart>();

@@ -104,9 +104,6 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal List<OpenXmlElement> GetSectionBodyChildren() =>
-            GetSectionBodyChildNodes().Select(node => (OpenXmlElement)node.SdkElement!).ToList();
-
         internal static List<List<OpenXmlElement>> SplitBodyBySection(Body body, int sectionCount) =>
             SplitBodyBySection(OfficeXmlNode.FromSdk(body), sectionCount)
                 .Select(section => section.Select(node => (OpenXmlElement)node.SdkElement!).ToList()).ToList();

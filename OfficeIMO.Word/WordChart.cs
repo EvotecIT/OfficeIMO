@@ -161,6 +161,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode drawing = CreateChartDrawing(run, id, width, height);
             run.Append(drawing);
             run = paragraphNode.Append(run);
+            paragraph.MarkInlineEdit(run);
             DrawingNode = run.Child(OfficeXmlNamespaces.WordprocessingML, "drawing");
         }
 

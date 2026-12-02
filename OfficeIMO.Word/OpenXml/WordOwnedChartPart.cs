@@ -30,7 +30,65 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
         return chartPart;
     }
 
+    /// <summary>
+    /// Adds an empty chart part under <paramref name="owner"/>, the story part that will reference it, and returns the
+    /// relationship id and the part.
+    /// </summary>
+    internal static (string RelationshipId, WordOwnedChartPart Part) Create(WordDocument document, WordPartView owner) {
+        OfficeOpcEditablePackage package = owner.Package.OwnedPackage;
+        string partName = NextPartName(package, "/word/charts/chart", ".xml");
+        OfficeXmlTree tree = package.CreateXmlPart(partName, ChartContentType, OfficeXmlNamespaces.Chart, "chartSpace");
+        DeclareChartNamespaces(new OfficeXmlNode(tree, tree.Root));
+        string id = package.AddRelationship(owner.PartName, ChartRelationshipType, partName);
+        document._ownedModel?.MarkChanged();
+        var chartPart = new WordOwnedChartPart(owner.Package.OwnedPart(partName), document);
+        OfficeOpenXmlChartTextReader.AttachChartPart(tree, chartPart);
+        return (id, chartPart);
+    }
+
     internal string PartName => _part.PartName;
+
+    /// <summary>Empties the chart space, as the shared chart writer fills a fresh root. Its relationships stay.</summary>
+    internal void ResetChartSpace() {
+        OfficeXmlNode space = ChartSpace;
+        if (space.IsNone) throw new InvalidOperationException("The chart has no native chart space.");
+        while (!space.FirstChild.IsNone) space.FirstChild.Remove();
+        DeclareChartNamespaces(space);
+        MarkEdited();
+    }
+
+    /// <summary>Adds an empty embedded package of <paramref name="contentType"/> to the chart part and returns its relationship id.</summary>
+    internal string AddEmbeddedPackage(string contentType, string extension) {
+        OfficeOpcEditablePackage package = _part.Package.OwnedPackage;
+        string partName = NextPartName(package, "/word/embeddings/Microsoft_Excel_Worksheet", extension);
+        package.CreateBinaryPart(partName, contentType, Array.Empty<byte>());
+        string id = package.AddRelationship(PartName, PackageRelationshipType, partName);
+        MarkEdited();
+        return id;
+    }
+
+    /// <summary>Replaces the bytes of the embedded package <paramref name="relationshipId"/> names.</summary>
+    internal void WriteEmbeddedPackage(string relationshipId, byte[] data) {
+        WordPartView package = _part.GetPartById(relationshipId)
+            ?? throw new InvalidOperationException("The chart has no embedded package '" + relationshipId + "'.");
+        package.ReplaceContent(data);
+        MarkEdited();
+    }
+
+    private const string ChartContentType = "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
+
+    private static void DeclareChartNamespaces(OfficeXmlNode space) {
+        space.DeclareNamespace("c", "http://schemas.openxmlformats.org/drawingml/2006/chart");
+        space.DeclareNamespace("a", "http://schemas.openxmlformats.org/drawingml/2006/main");
+        space.DeclareNamespace("r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
+    }
+
+    private static string NextPartName(OfficeOpcEditablePackage package, string stem, string extension) {
+        for (int index = 1; ; index++) {
+            string partName = stem + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
+            if (!package.PartExists(partName)) return partName;
+        }
+    }
 
     public OfficeXmlNode ChartSpace => _part.RootNamed(OfficeXmlNamespaces.Chart, "chartSpace");
 
