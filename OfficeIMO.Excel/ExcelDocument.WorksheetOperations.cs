@@ -377,7 +377,7 @@ namespace OfficeIMO.Excel {
             var workbook = WorkbookRoot;
             Sheets sheets = workbook.Sheets ?? workbook.AppendChild(new Sheets());
             uint sheetId = ReadSheetElements()
-                .Select(sheet => sheet.SheetId?.Value ?? 0U)
+                .Select(sheet => ReadSheetId(sheet) ?? 0U)
                 .DefaultIfEmpty(0U)
                 .Max() + 1U;
             id.Add(sheetId);
