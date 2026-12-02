@@ -142,7 +142,7 @@ public class WordImageOptimizationTests {
         ImagePart originalPart = (ImagePart)word._wordprocessingDocument.MainDocumentPart.GetPartById(id);
         headerPart.AddPart(originalPart, "rIdShared");
         // A second story refers to the same image. It retains its own relationship ID after conversion.
-        var drawing = (DocumentFormat.OpenXml.Wordprocessing.Drawing)image.SdkDrawing().CloneNode(true);
+        var drawing = (DocumentFormat.OpenXml.Wordprocessing.Drawing)WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(image.ImageDrawingNode).CloneNode(true);
         drawing.Descendants<A.Blip>().Single().Embed = "rIdShared";
         headerPart.Header.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Paragraph(new DocumentFormat.OpenXml.Wordprocessing.Run(drawing)));
         string xml = word._wordprocessingDocument.MainDocumentPart.Document.OuterXml;
@@ -267,28 +267,31 @@ public class WordImageOptimizationTests {
     public void NestedGroupUsesOuterDrawingScaleAndPreservesXml() {
         using WordDocument word = WordDocument.Create();
         var image = Insert(word.AddParagraph(), 96, 48);
-        var picture = image.SdkDrawing().Descendants<DocumentFormat.OpenXml.Drawing.Pictures.Picture>().Single();
-        var data = picture.Parent!;
-        picture.Remove();
-        var group = new DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.WordprocessingGroup(
-            new DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.GroupShapeProperties(new A.TransformGroup(
-                new A.Offset { X = 0, Y = 0 }, new A.Extents { Cx = 914400, Cy = 457200 },
-                new A.ChildOffset { X = 0, Y = 0 }, new A.ChildExtents { Cx = 914400, Cy = 457200 })), picture);
-        data.AppendChild(group);
-        image.SdkDrawing().Inline!.Extent!.Cx = 2 * 914400L;
-        image.SdkDrawing().Inline.Extent.Cy = 914400L;
-        string before = image.SdkDrawing().OuterXml;
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(word, image.ImageDrawingNode, drawing => {
+            var picture = drawing.Descendants<DocumentFormat.OpenXml.Drawing.Pictures.Picture>().Single();
+            var data = picture.Parent!;
+            picture.Remove();
+            var group = new DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.WordprocessingGroup(
+                new DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.GroupShapeProperties(new A.TransformGroup(
+                    new A.Offset { X = 0, Y = 0 }, new A.Extents { Cx = 914400, Cy = 457200 },
+                    new A.ChildOffset { X = 0, Y = 0 }, new A.ChildExtents { Cx = 914400, Cy = 457200 })), picture);
+            data.AppendChild(group);
+            drawing.Inline!.Extent!.Cx = 2 * 914400L;
+            drawing.Inline.Extent.Cy = 914400L;
+        });
+        string before = WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(image.ImageDrawingNode).OuterXml;
         var item = Assert.Single(word.OptimizeImages(new() { TargetDpi = 96, KeepOriginalWhenNotSmaller = false }).Images);
         Assert.Equal(192, item.Final.Width);
         Assert.Equal(96, item.Final.Height);
-        Assert.Equal(before, image.SdkDrawing().OuterXml);
+        Assert.Equal(before, WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(image.ImageDrawingNode).OuterXml);
     }
 
     [Fact]
     public void UnknownPlacementPreservesDownsamplingButAllowsExplicitRecompression() {
         using WordDocument word = WordDocument.Create();
         var image = Insert(word.AddParagraph(), 96, 48);
-        image.SdkDrawing().Descendants<A.FillRectangle>().Single().Left = 25000;
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(word, image.ImageDrawingNode,
+            drawing => drawing.Descendants<A.FillRectangle>().Single().Left = 25000);
         byte[] before = image.ToBytes();
         Assert.Equal(WordImageOptimizationStatus.UnknownPlacement, Assert.Single(word.OptimizeImages().Images).Status);
         Assert.Equal(before, image.ToBytes());
@@ -331,8 +334,8 @@ public class WordImageOptimizationTests {
         var second = Insert(word.AddParagraph(), 192, 96);
         MainDocumentPart part = word._wordprocessingDocument.MainDocumentPart!;
         string obsoleteId = second.RelationshipId!;
-        var secondBlip = second.SdkDrawing().Descendants<A.Blip>().Single();
-        secondBlip.Embed = first.RelationshipId;
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(word, second.ImageDrawingNode,
+            drawing => drawing.Descendants<A.Blip>().Single().Embed = first.RelationshipId);
         part.DeletePart(obsoleteId);
         string before = part.Document.OuterXml;
         var report = word.OptimizeImages(new WordImageOptimizationOptions {

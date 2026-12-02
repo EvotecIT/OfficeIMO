@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using OpenMcdf;
 using Xunit;
@@ -44,18 +46,16 @@ public partial class Word {
             }
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(package.ToArray()));
-        _ = loaded._wordprocessingDocument;
         AssertTextbox(loaded);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(loaded.ToBytes()));
-        _ = reopened._wordprocessingDocument;
         AssertTextbox(reopened);
 
         void AssertTextbox(WordDocument document) {
             WordTextBox box = Assert.Single(document.TextBoxes);
-            Paragraph[] paragraphs = box.SdkTextBoxContent().Elements<Paragraph>().ToArray();
+            OfficeXmlNode[] paragraphs = box.BoxContentNode.Children(WordXml.W, "p").ToList().ToArray();
             Assert.Equal(2, paragraphs.Length);
-            var styled = new WordParagraph(document, paragraphs[0], newRun: false);
-            var normal = new WordParagraph(document, paragraphs[1], newRun: false);
+            WordParagraph styled = WordParagraph.Wrap(document, paragraphs[0]);
+            WordParagraph normal = WordParagraph.Wrap(document, paragraphs[1]);
             WordParagraph styledRun = Assert.Single(styled.GetRuns());
             WordParagraph normalRun = Assert.Single(normal.GetRuns());
             Assert.Equal("StyledTextboxMarker", styledRun.Text);

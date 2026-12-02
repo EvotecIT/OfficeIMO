@@ -181,17 +181,18 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_PreflightKeepsOuterFieldSeparateFromNestedTextBoxParagraph() {
             using WordDocument document = WordDocument.Create();
-            _ = document._wordprocessingDocument;
             WordParagraph outerParagraph = document.AddParagraph();
             WordTextBox textBox = outerParagraph.AddTextBoxVml("nested placeholder");
-            Paragraph nestedParagraph = textBox.SdkTextBoxContent().Descendants<Paragraph>().Single();
-            nestedParagraph.RemoveAllChildren();
-            nestedParagraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" MERGEFIELD Inner ")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("inner placeholder")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            WordNodeXml.Edit<TextBoxContent>(document, textBox.BoxContentNode, content => {
+                Paragraph nestedParagraph = content.Descendants<Paragraph>().Single();
+                nestedParagraph.RemoveAllChildren();
+                nestedParagraph.Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" MERGEFIELD Inner ")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("inner placeholder")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
 
             outerParagraph.Edit(p => {
                 Run textBoxRun = p.Elements<Run>().Single();
