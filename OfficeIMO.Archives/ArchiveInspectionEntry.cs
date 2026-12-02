@@ -31,7 +31,9 @@ public enum ArchiveCompression {
     /// <summary>A 7z BCJ2 folder combines four lanes with optional upstream compression.</summary>
     Bcj2,
     /// <summary>ZIP XZ compression (method 95).</summary>
-    Xz
+    Xz,
+    /// <summary>Legacy RAR version 29, method 0x33, using a supported single-block literal-only profile.</summary>
+    RarLegacy
 }
 
 /// <summary>A passive inventory diagnostic. Inventory support does not verify payload integrity.</summary>

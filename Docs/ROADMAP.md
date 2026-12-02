@@ -643,7 +643,7 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
 - [ ] Report corruption in the existing ZIP, 7z, CAB, MSI, TAR and gzip readers through `ArchiveCorruptionException` with offsets, and add one public checksum set (CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32, xxHash64) that replaces the private CRC-32 copies in Core, Email, OneNote and Png.
-- [ ] Read Brotli-wrapped TAR and write `.tar.xz`, `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
+- [ ] Read Brotli-wrapped TAR and write `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
 - [ ] Read additional 7z branch filters. Reuse verified simple filters in xz with its own start offsets and reset rules.
 - [ ] Add 7z PPMd data coders.
 - [ ] Read legacy RAR generations with version-specific codecs, solid state and both volume naming schemes. Qualify RAR4 and RAR5 encryption, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.

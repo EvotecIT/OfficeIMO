@@ -1,4 +1,5 @@
 using OfficeIMO.Archives.Compression;
+using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
@@ -26,7 +27,7 @@ namespace OfficeIMO.Archives {
                     // Verify stored 7z pack integrity before requiring a password.
                     if (entry.Diagnostic is { } issue && issue.Code != SevenZipAes.PasswordRequired) {
                         var status = issue.Code switch {
-                            Rar5StructuralDiagnostic => ArchiveVerificationStatus.Invalid,
+                            Rar5StructuralDiagnostic or RarLegacyArchive.StructuralDiagnostic => ArchiveVerificationStatus.Invalid,
                             ZipArchiveContent.PasswordRequired => ArchiveVerificationStatus.PasswordRequired,
                             _ => ArchiveVerificationStatus.Unsupported
                         };
@@ -58,9 +59,13 @@ namespace OfficeIMO.Archives {
                                 outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid,
                                     "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as ArchiveCorruptionException)?.Offset));
                         }
-                    } catch (NotSupportedException error) when (error is BZip2RandomizedBlockException or XzUnsupportedProfileException) {
-                        string code = error is XzUnsupportedProfileException
-                            ? XzUnsupportedProfileException.DiagnosticCode : BZip2RandomizedBlockException.DiagnosticCode;
+                    } catch (NotSupportedException error) when (error is BZip2RandomizedBlockException or XzUnsupportedProfileException
+                        or Rar29LiteralDecoder.UnsupportedProfileException) {
+                        string code = error switch {
+                            XzUnsupportedProfileException => XzUnsupportedProfileException.DiagnosticCode,
+                            Rar29LiteralDecoder.UnsupportedProfileException => RarLegacyArchive.CompressionDiagnostic,
+                            _ => BZip2RandomizedBlockException.DiagnosticCode
+                        };
                         foreach (var entry in group)
                             outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, code, error.Message));
                     } catch (ArchivePasswordException error) {

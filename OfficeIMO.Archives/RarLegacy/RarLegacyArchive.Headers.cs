@@ -141,7 +141,7 @@ internal sealed partial class RarLegacyArchive {
         }
         for (int i = cursor; i < expected; i++)
             if (header[i] != 0) throw Invalid("The legacy RAR end header has nonzero reserved bytes.");
-        return new Footer(offset, crc, (flags & 1) != 0);
+        return new Footer(offset, crc, flags);
     }
 
     private static long ReadExtent(byte[] header, int low, int? high) {
@@ -182,5 +182,7 @@ internal sealed partial class RarLegacyArchive {
             (other.Flags & ~(SplitBefore | SplitAfter));
     }
 
-    private readonly record struct Footer(long Offset, uint? Crc, bool HasNext);
+    private readonly record struct Footer(long Offset, uint? Crc, int Flags) {
+        internal bool HasNext => (Flags & 1) != 0;
+    }
 }

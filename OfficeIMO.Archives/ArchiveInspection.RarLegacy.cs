@@ -31,12 +31,15 @@ public sealed partial class ArchiveInspection {
             token.ThrowIfCancellationRequested();
             ArchiveInspectionDiagnostic? diagnostic = member.IsDirectory
                 ? new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "This legacy RAR directory has no regular file payload.")
+                : member.StructuralIssue is { } problem ? new ArchiveInspectionDiagnostic(RarLegacyArchive.StructuralDiagnostic, problem)
                 : member.CanRead ? null
                 : member.Method != RarLegacyArchive.Stored
-                    ? new ArchiveInspectionDiagnostic("RAR_LEGACY_COMPRESSION", $"Legacy RAR method 0x{member.Method:x2} is unsupported.")
+                    ? new ArchiveInspectionDiagnostic(RarLegacyArchive.CompressionDiagnostic, $"Legacy RAR method 0x{member.Method:x2} is unsupported.")
                     : new ArchiveInspectionDiagnostic("RAR_LEGACY_STORED_VERSION", "The legacy RAR stored-member version is unsupported.");
+            ArchiveCompression compression = member.Method == RarLegacyArchive.Stored ? ArchiveCompression.Store
+                : member.CanRead ? ArchiveCompression.RarLegacy : ArchiveCompression.Unknown;
             entries.Add(new ArchiveInspectionEntry(entries.Count, member.Name, null, member.RelativePath, member.Length,
-                null, null, null, member.Method == RarLegacyArchive.Stored ? ArchiveCompression.Store : ArchiveCompression.Unknown,
+                null, null, null, compression,
                 member.Method, null, null, null, null, null, diagnostic, isDirectory: member.IsDirectory,
                 compressedLength: member.PackedLength));
         }

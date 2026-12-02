@@ -12,7 +12,7 @@
 | `ArchiveInspector.ReadMsiMetadata` | Ordinary Windows Installer database | Authored properties, optional selected summary fields and optional inert CustomAction rows. The metadata read leaves embedded and external payloads unopened. |
 | `ArchiveReader.ListSevenZip` / `ReadSevenZip` | 7z | Validated file table and portable paths. Selected reads verify each complete containing folder and return caller-owned arrays. |
 | RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. | Compressed members require a known unpacked size and dictionaries of at most 64 MiB. Encryption and writing are unsupported. |
-| Legacy RAR | RAR 4 marker at byte zero, ASCII stored members with unpack version 20, directories, passive compressed inventory, explicitly ordered volume sets. | Compressed payloads, legacy name encodings, encryption, comment and service records, links, SFX and writing are unsupported. |
+| Legacy RAR | RAR 4 marker at byte zero, ASCII stored members with unpack version 20, directories, explicitly ordered stored volume sets, and a standalone version-29 literal-only method-`0x33` profile. | Other compressed members can be listed where their headers are supported. Legacy name encodings, encryption, comment and service records, links, SFX and writing are unsupported. |
 | `ArchiveReader.InspectRar5` / `ReadRar5` | RAR5 | Stored and supported compressed entries, verified CRC-32 or BLAKE2sp, stored comments and primary file headers in archive order. |
 | `InspectRar5Volumes` / `ReadRar5Volumes` / `ExtractRar5Volumes` | RAR5 volume sets | Join stored and supported compressed members across explicitly supplied volumes. Extraction uses the same staging and path policy. |
 | `ArchiveExtractor.Extract` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, ar, cpio, TAR (plain, .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2, .tar.Z), single gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone and Unix compress files | Verified extraction through a sibling staging directory and completed-directory publication. Selecting a TAR or cpio link or device record fails extraction. |
@@ -245,6 +245,12 @@ read as data. Recovery of damaged or zero-placeholder headers is unsupported.
   The header check validates the extent of optional extended-time fields.
   On supported Unix runtimes, `RestoreUnixExecutePermissions` applies only the three execute
   bits from regular files authored by a Unix host.
+- The version-29 profile reads one known-size, unencrypted, non-solid regular
+  member in a standalone archive. Inventory probes the bounded Huffman table
+  prefix. Selected reads verify literal-only coding, terminal bits, padding,
+  packed EOF, decoded length and CRC-32. Literal-table and payload work count
+  toward the operation budget. Match commands and other compression profiles
+  remain unsupported. See the [version-29 wire evidence](../Build/Archives/RarLegacy/LITERAL-V29.md).
 - Compressed member payloads return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
   The [independent fixture provenance](../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)
   records producer files and separately checked checksum cases.

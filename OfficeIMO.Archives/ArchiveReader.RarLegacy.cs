@@ -38,8 +38,7 @@ public static partial class ArchiveReader {
             token.ThrowIfCancellationRequested();
             var member = archive.Members[ordinal];
             if (member.IsDirectory || !limits.Select(member.RelativePath)) continue;
-            if (!member.CanRead)
-                throw new NotSupportedException($"The legacy RAR method or unpack version is unsupported for member '{member.Name}'.");
+            member.EnsureReadable();
             ArchiveLimits.Add(ref total, member.Length, limits.Expanded, nameof(ArchiveReadOptions.MaxExpandedBytes));
             selection.Add(ordinal);
         }

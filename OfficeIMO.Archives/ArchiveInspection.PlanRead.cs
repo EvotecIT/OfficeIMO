@@ -33,7 +33,7 @@ namespace OfficeIMO.Archives {
                     if (ordinal < 0 || ordinal >= Entries.Count) throw new ArgumentOutOfRangeException(nameof(ordinals));
                     if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                     var entry = Entries[ordinal];
-                    ThrowIfRar5StructureInvalid(entry);
+                    ThrowIfMemberStructureInvalid(entry);
                     if (entry.Diagnostic?.Code == SevenZipAes.PasswordRequired) throw SevenZipAes.MissingPassword(entry.RawName);
                     if (entry.Diagnostic is { Code: ZipArchiveContent.PasswordRequired } password)
                         throw new ArchivePasswordException(entry.RawName, false, password.Message);
@@ -60,7 +60,7 @@ namespace OfficeIMO.Archives {
                         _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + entry.CompressedLength!.Value);
-                        work = checked(work + entry.CompressedLength.Value);
+                        work = checked(work + _rarLegacy.MemberWork(ordinal));
                         if (index == 0) work = checked(work + _rarLegacy.PendingFooterWork);
                     } else if (_sevenZip != null) {
                         _limits.CheckEntry(entry.Length);
