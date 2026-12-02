@@ -12,7 +12,7 @@ Use `MarkdownLoadOptions.CreateCommonMarkProfile()` when standards grammar and H
 
 ### GitHub Flavored Markdown
 
-Use `MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()` for tables, task lists, strikethrough, autolinks, and the repository's tracked GFM behavior. Pair it with `MarkdownHtmlExportOptions.CreateGitHubFlavoredMarkdownProfile()` when GitHub-oriented HTML details and dangerous-tag filtering are required.
+Use `MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()` for tables, task lists, strikethrough, autolinks, and the repository's tracked GFM behavior. The profile also sets `GitHubHtmlTagFilter`, so raw `title`, `textarea`, `style`, `xmp`, `iframe`, `noembed`, `noframes`, `script` and `plaintext` tags read from the document are escaped whenever raw HTML is rendered. Pair it with `MarkdownHtmlExportOptions.CreateGitHubFlavoredMarkdownProfile()` for GitHub-oriented task-list and footnote HTML.
 
 ### Portable
 

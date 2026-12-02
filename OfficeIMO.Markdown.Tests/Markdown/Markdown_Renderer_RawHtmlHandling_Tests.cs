@@ -217,6 +217,27 @@ Inline <xmp>bad</xmp>.
     }
 
     [Fact]
+    public void GitHubFlavoredMarkdown_Load_Profile_Applies_Tag_Filter_To_Allowed_RawHtml() {
+        const string markdown = "Inline <title>bad</title> and <em>ok</em>.\n\n<style>p{}</style>\n\n<div>kept</div>";
+        var allowRaw = new MarkdownHtmlExportOptions {
+            Style = MarkdownHtmlStyle.Plain,
+            CssDelivery = MarkdownCssDelivery.None,
+            BodyClass = null,
+            RawHtmlHandling = MarkdownRawHtmlHandling.Allow
+        };
+
+        string gfm = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()).ToHtml(allowRaw);
+        string commonMark = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile()).ToHtml(allowRaw);
+
+        Assert.Contains("&lt;title>bad&lt;/title>", gfm, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("&lt;style>p{}&lt;/style>", gfm, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("<em>ok</em>", gfm, StringComparison.Ordinal);
+        Assert.Contains("<div>kept</div>", gfm, StringComparison.Ordinal);
+        Assert.Contains("<title>bad</title>", commonMark, StringComparison.Ordinal);
+        Assert.Contains("<style>p{}</style>", commonMark, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GitHubFlavoredMarkdown_Html_Profile_Does_Not_Change_Strict_Renderer_Security_Defaults() {
         var strict = MarkdownRendererPresets.CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile.GitHubFlavoredMarkdown);
 

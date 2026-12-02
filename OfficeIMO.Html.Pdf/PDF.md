@@ -533,13 +533,10 @@ foreach (var diagnostic in svgResult.Diagnostics) {
 
 Resource resolution is opt-in. `PdfResourcePolicy` is the host-access gate for local files, remote resolver calls, data URIs, embedded package resources, and installed fonts. `HtmlUrlPolicy` independently validates URL syntax and schemes; timeouts, byte limits, count limits, and stylesheet-depth limits inherited from `HtmlRenderOptions` bound resources after access is granted. HTML defaults to `PdfResourcePolicy.CreateLibraryFontDefault()`: library-selected installed fonts, bounded data URIs and MHTML package parts are allowed; document-selected host fonts and local or remote resolver calls are disabled. Set `AllowDocumentFontEmbedding` explicitly to use installed families named by the document. Portable deterministic mode disables installed-font discovery explicitly.
 
-Local files need no resolver. When `AllowLocalFileAccess` is true, as in `CreateTrustedHost()`, `file:` images, stylesheets and fonts load in synchronous and asynchronous conversions; relative references resolve against the document's `BaseUri`, and each file is bounded by `MaxResourceBytes`. A configured `ResourceResolver` is asked first.
+Local files need no resolver. When `AllowLocalFileAccess` is true, as in `CreateTrustedHost()`, `file:` images, stylesheets and fonts load in synchronous and asynchronous conversions; relative references resolve against the document's `BaseUri`, and each file is bounded by `MaxResourceBytes`. A configured `ResourceResolver` is asked first. A document loaded from a file with its default URL policies reads only files in its own directory and below. The boundary comes from the path the document was loaded from, so a `<base>` element cannot move it, and a path that passes through a symbolic link or junction below that directory is rejected. Files elsewhere are rejected with `image-resource-rejected-by-policy` or `stylesheet-resource-rejected-by-policy`. A `UrlPolicy` or `ResourceUrlPolicy` set on `HtmlConversionDocumentOptions` (or `Trust = HtmlInputTrust.Trusted`) replaces that boundary.
 
 ```csharp
-HtmlConversionDocument page = HtmlConversionDocument.Load("site/index.html", new HtmlConversionDocumentOptions {
-    Trust = HtmlInputTrust.Trusted,
-    BaseUri = new Uri(Path.GetFullPath("site") + Path.DirectorySeparatorChar)
-});
+HtmlConversionDocument page = HtmlConversionDocument.Load("site/index.html");
 page.SaveAsPdf("index.pdf", new HtmlPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() });
 ```
 
