@@ -53,6 +53,12 @@ public static partial class WordIWorkConverter {
         WordParagraph paragraph = addParagraph(string.Empty);
         InitializeParagraphSpacing(paragraph);
         paragraph.ParagraphAlignment = WordParagraphAlignment.Left;
+        // The shared line has one paragraph mark. Use the leading field's effective size.
+        IWorkTextParagraph leading = stories[0].Content.Paragraphs[0];
+        if ((leading.Runs.FirstOrDefault()?.Style.FontSizePoints ?? leading.Style.TextStyle.FontSizePoints) is double size) {
+            paragraph.FontSize = OfficeLength.Points(size);
+            paragraph.CopyRunFormattingToParagraphMark();
+        }
         paragraph.AddTabStop(OfficeLength.Points(((width + 1) / 2) / 20d), WordTabAlignment.Center);
         paragraph.AddTabStop(OfficeLength.Points(width / 20d), WordTabAlignment.Right);
 

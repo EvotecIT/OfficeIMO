@@ -19,21 +19,28 @@ public sealed partial class IWorkEverydayNativeExportTests {
         output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false);
         using var apple = WordprocessingDocument.Open(Corpus("native-exports/" + fixture + ".docx"), false);
+        W.Styles appleStyles = apple.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
 
         AssertStory(saved.MainDocumentPart!.HeaderParts.Single().Header!.Elements<W.Paragraph>(),
-            apple.MainDocumentPart!.HeaderParts.Single().Header!.Elements<W.Paragraph>(),
+            apple.MainDocumentPart.HeaderParts.Single().Header!.Elements<W.Paragraph>(), appleStyles,
             ["HeaderLeft", "\t", "HeaderCenter", "\t", "HeaderRight"]);
         AssertStory(saved.MainDocumentPart.FooterParts.Single().Footer!.Elements<W.Paragraph>(),
-            apple.MainDocumentPart.FooterParts.Single().Footer!.Elements<W.Paragraph>(),
+            apple.MainDocumentPart.FooterParts.Single().Footer!.Elements<W.Paragraph>(), appleStyles,
             ["\t", "FooterCenter", "\t", "FooterRight"]);
     }
 
-    private static void AssertStory(IEnumerable<W.Paragraph> saved, IEnumerable<W.Paragraph> apple, string[] expected) {
+    private static void AssertStory(IEnumerable<W.Paragraph> saved, IEnumerable<W.Paragraph> apple,
+        W.Styles appleStyles, string[] expected) {
         W.Paragraph nativeLine = Assert.Single(apple, line => line.Descendants<W.Text>().Any(text => text.Text.Length > 0));
         W.Paragraph savedLine = Assert.Single(saved, line => line.Descendants<W.Text>().Any(text => text.Text.Length > 0));
         Assert.Equal(expected, StoryFragments(nativeLine));
         Assert.Equal(expected, StoryFragments(savedLine));
         Assert.Equal(StoryTabs(nativeLine), StoryTabs(savedLine));
+        string sourceStyle = nativeLine.ParagraphProperties!.ParagraphStyleId!.Val!.Value!;
+        W.Style nativeStyle = Assert.Single(appleStyles.Elements<W.Style>(), style => style.StyleId?.Value == sourceStyle);
+        string? nativeSize = nativeStyle.StyleRunProperties!.GetFirstChild<W.FontSize>()!.Val!.Value;
+        Assert.Equal("24", nativeSize);
+        Assert.Equal(nativeSize, savedLine.ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<W.FontSize>()?.Val?.Value);
     }
 
     private static string[] StoryFragments(W.Paragraph line) => line.Descendants()
