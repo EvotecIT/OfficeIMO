@@ -25,13 +25,37 @@ public sealed partial class PdfCreateOptions {
     public PdfCreateOptions UseTextFallbacks(PdfTextFallbackFeatures features = PdfTextFallbackFeatures.Default) {
         PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
         bool keepDocumentFamily = HasEmbeddedStandardFontFamily(documentSlot);
-        return UseTextFallbacks(
+        UseTextFallbacks(
             features,
             keepDocumentFamily
                 ? new[] { PdfStandardFont.TimesRoman, documentSlot }
                 : new[] { PdfStandardFont.TimesRoman },
             allowSystemFontEmbedding: true,
             keepDocumentFamily: keepDocumentFamily);
+        _textFallbacksBeforeFontFamily = keepDocumentFamily ? null : new TextFallbacksBeforeFontFamily(features, _embeddedFontFallbacks);
+        return this;
+    }
+
+    // Fallbacks chosen before the document family know nothing about it. Choosing the family afterwards
+    // replaces them with the ones the family-first order produces, unless the caller changed them in between.
+    private TextFallbacksBeforeFontFamily? _textFallbacksBeforeFontFamily;
+
+    private void ReapplyTextFallbacksForChosenFontFamily() {
+        TextFallbacksBeforeFontFamily? pending = _textFallbacksBeforeFontFamily;
+        _textFallbacksBeforeFontFamily = null;
+        if (pending is null || !ReferenceEquals(pending.Fallbacks, _embeddedFontFallbacks)) return;
+        if (_embeddedFontFallbacks != null) EmbeddedFontFallbacks = null;
+        UseTextFallbacks(pending.Features);
+    }
+
+    private sealed class TextFallbacksBeforeFontFamily {
+        internal TextFallbacksBeforeFontFamily(PdfTextFallbackFeatures features, PdfEmbeddedFontFallbackSet? fallbacks) {
+            Features = features;
+            Fallbacks = fallbacks;
+        }
+
+        internal PdfTextFallbackFeatures Features { get; }
+        internal PdfEmbeddedFontFallbackSet? Fallbacks { get; }
     }
 
     internal PdfCreateOptions UseTextFallbacks(

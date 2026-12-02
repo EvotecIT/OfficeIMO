@@ -45,6 +45,23 @@ public sealed class HtmlPdfLocalResourceTests : IDisposable {
     }
 
     [Fact]
+    public void EscapedLookingFolderNameKeepsTheDocumentDirectory() {
+        // A file URI built from this path would decode %41 to A and look for the page in "reportA".
+        string directory = Path.Combine(_root, "report%41");
+        Directory.CreateDirectory(directory);
+        File.WriteAllBytes(Path.Combine(directory, "inside.png"), PdfPngTestImages.CreateRgbPng(4, 4));
+        string page = Path.Combine(directory, "index.html");
+        File.WriteAllText(page, "<html><body><p>Marker</p><img src='inside.png' width='20' height='20' alt='inside'></body></html>");
+        var options = new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() };
+
+        HtmlConversionDocument document = HtmlConversionDocument.Load(page);
+        byte[] pdf = document.ToPdf(options, out _).ToBytes();
+
+        Assert.Equal(Path.GetFullPath(page), document.BaseUri!.LocalPath);
+        Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(pdf));
+    }
+
+    [Fact]
     public void DocumentResourcePolicyStillLimitsTrustedHost() {
         var documentOptions = new HtmlConversionDocumentOptions { ResourceUrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() };
         var options = new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() };

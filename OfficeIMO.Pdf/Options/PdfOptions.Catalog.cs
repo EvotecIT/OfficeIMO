@@ -388,6 +388,7 @@ public sealed partial class PdfCreateOptions {
         HeaderFontFamily = null;
         FooterFont = PdfStandardFont.Helvetica;
         FooterFontFamily = null;
+        ReapplyTextFallbacksForChosenFontFamily();
         return this;
     }
 
