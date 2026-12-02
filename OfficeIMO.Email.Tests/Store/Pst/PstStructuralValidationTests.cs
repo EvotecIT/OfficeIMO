@@ -76,6 +76,22 @@ public sealed class PstStructuralValidationTests {
     }
 
     [Fact]
+    public void Reports_truncation_at_the_declared_unicode_pst_length_even_when_btrees_survive() {
+        byte[] sourceBytes = PstTestFileBuilder.Create();
+        PstBinary.WriteUInt64(sourceBytes, 184, 0x7C004A00);
+        using var source = new MemoryStream(sourceBytes);
+        using EmailStoreSession session = EmailStoreSession.Open(source, "truncated.pst");
+
+        EmailStoreValidationReport report = session.Validate(new EmailStoreValidationOptions(
+            mode: EmailStoreValidationMode.Shallow, verifyStructuralIntegrity: true));
+
+        Assert.Equal(2, report.StructuralPagesExamined);
+        Assert.Equal(1, report.StructuralFailures);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_DECLARED_EOF");
+        Assert.False(report.IsValid);
+    }
+
+    [Fact]
     public void ReportsUnsignedChildOffsetsOutsideTheSupportedStreamRange() {
         const int nbtOffset = 1536;
         const int pageDataLength = 496;

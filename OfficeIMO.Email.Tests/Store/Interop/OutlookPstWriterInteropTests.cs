@@ -10,7 +10,7 @@ using System.Runtime.Versioning;
 
 namespace OfficeIMO.Email.Store.Tests;
 
-public sealed class OutlookPstWriterInteropTests {
+public sealed partial class OutlookPstWriterInteropTests {
     [ScanPstInteropFact(allowOutlookOptIn: true)]
     public void Generated_unicode_pst_passes_scanpst_without_repair_or_byte_changes() {
         ScanWithoutRepair("basic", path => WriteInteropStore(path, empty: false));
@@ -117,7 +117,10 @@ public sealed class OutlookPstWriterInteropTests {
             using (Process? process = Process.Start(start)) {
                 Assert.NotNull(process);
                 if (!process!.WaitForExit(scanTimeoutMilliseconds)) {
-                    try { process.Kill(); }
+                    try {
+                        process.Kill();
+                        process.WaitForExit(5_000);
+                    }
                     catch (InvalidOperationException) { }
                     Assert.Fail($"SCANPST did not finish within {scanTimeoutMilliseconds / 1000} seconds.");
                 }
@@ -139,17 +142,17 @@ public sealed class OutlookPstWriterInteropTests {
 
             Assert.NotNull(log);
             Assert.Contains("Finished Scanning", log, StringComparison.Ordinal);
-            string[] findings = log.Split('\n').Where(line => line.Contains("!!") ||
+            string[] findings = log.Split('\n').Where(line => line.Contains("!!") || line.Contains("??") ||
                 line.IndexOf("Fatal Error", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 line.IndexOf("Start Repairing", StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
             Assert.True(findings.Length == 0,
                 $"SCANPST {version} reported {findings.Length} findings. {logPath}\n" +
                 string.Join("\n", findings.Take(12)));
         } finally {
+            TryDelete(scanPath);
+            TryDelete(path);
             if (string.IsNullOrWhiteSpace(retainedRoot)) {
                 TryDelete(logPath);
-                TryDelete(scanPath);
-                TryDelete(path);
                 Directory.Delete(directory);
             }
         }

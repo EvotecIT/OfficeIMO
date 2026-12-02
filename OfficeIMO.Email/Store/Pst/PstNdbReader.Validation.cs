@@ -1,3 +1,5 @@
+using static OfficeIMO.Email.Store.PstAllocationMapLayout;
+
 namespace OfficeIMO.Email.Store;
 
 internal sealed partial class PstNdbReader {
@@ -38,6 +40,7 @@ internal sealed partial class PstNdbReader {
                 isBlockTree: true, depth: 0);
             TraversePage(_header.NbtRootOffset, _header.NbtRootBid, 0x81,
                 isBlockTree: false, depth: 0);
+            ValidateUnicodePstAllocationMaps();
             foreach (PstBlockReference block in _blocks) {
                 if (!TryReserveBlock(block)) break;
                 ValidateBlock(block);
@@ -45,6 +48,39 @@ internal sealed partial class PstNdbReader {
             return new EmailStoreStructuralValidationResult(
                 supported: true, _pagesExamined, _blocksExamined, _bytesExamined,
                 _failures, _wasTruncated, _diagnostics.ToArray());
+        }
+
+        private void ValidateUnicodePstAllocationMaps() {
+            ulong declaredLength = _header.DeclaredUnicodePstLength;
+            if (declaredLength == 0) return; // Other variants use different map layouts.
+
+            long sourceLength = _stream.Length;
+            if (declaredLength > (ulong)sourceLength) {
+                AddPageFailure("EMAIL_STORE_PST_DECLARED_EOF",
+                    "The declared length of this PST exceeds the available source bytes.", sourceLength);
+            }
+
+            long readableLength = (long)Math.Min(declaredLength, (ulong)sourceLength);
+            ValidateFreeMapPages(FirstFmapOffset, FmapInterval, 0x82, readableLength);
+            ValidateFreeMapPages(FirstFpmapOffset, FpmapInterval, 0x85, readableLength);
+        }
+
+        private void ValidateFreeMapPages(long offset, long interval, byte expectedType, long readableLength) {
+            for (; offset < readableLength; offset += interval) {
+                _cancellationToken.ThrowIfCancellationRequested();
+                if (offset > readableLength - _header.PageSize) {
+                    AddPageFailure("EMAIL_STORE_PST_PAGE_BOUNDS",
+                        "A PST allocation map page extends beyond the end of the store.", offset);
+                    return;
+                }
+                if (!TryReservePage()) return;
+                try {
+                    byte[] page = PstBinary.ReadAt(_stream, offset, _header.PageSize);
+                    if (!ValidatePageTrailer(page, offset, (ulong)offset, expectedType)) _failures++;
+                } catch (Exception exception) when (exception is InvalidDataException || exception is EndOfStreamException) {
+                    AddPageFailure("EMAIL_STORE_PST_PAGE_BOUNDS", exception.Message, offset);
+                }
+            }
         }
 
         private void TraversePage(long offset, ulong expectedBid, byte expectedType,
@@ -164,7 +200,7 @@ internal sealed partial class PstNdbReader {
             if (page[trailerOffset] != expectedType ||
                 page[trailerOffset + 1] != expectedType) {
                 AddPageDiagnostic("EMAIL_STORE_PST_PAGE_TYPE",
-                    "A PST B-tree page has an unexpected or non-repeated page type.", offset);
+                    "A PST page has an unexpected or non-repeated page type.", offset);
                 valid = false;
             }
             ushort actualSignature = PstBinary.UInt16(page, trailerOffset + 2);
@@ -181,17 +217,18 @@ internal sealed partial class PstNdbReader {
             uint expectedCrc = PstCrc32.Compute(page, trailerOffset);
             if (actualCrc != expectedCrc) {
                 AddPageDiagnostic("EMAIL_STORE_PST_PAGE_CRC",
-                    "A PST B-tree page CRC does not match its page data.", offset);
+                    "A PST page CRC does not match its page data.", offset);
                 valid = false;
             }
             if (actualBid != expectedBid) {
                 AddPageDiagnostic("EMAIL_STORE_PST_PAGE_BID",
-                    "A PST B-tree page trailer BID does not match its parent reference.", offset);
+                    "A PST page trailer BID does not match its expected identifier.", offset);
                 valid = false;
             }
-            if (actualSignature != PstSignature.Compute(offset, actualBid)) {
+            ushort expectedSignature = expectedType is 0x82 or 0x85 ? (ushort)0 : PstSignature.Compute(offset, actualBid);
+            if (actualSignature != expectedSignature) {
                 AddPageDiagnostic("EMAIL_STORE_PST_PAGE_SIGNATURE",
-                    "A PST B-tree page signature does not match its offset and BID.", offset);
+                    "A PST page signature does not match its expected value.", offset);
                 valid = false;
             }
             return valid;

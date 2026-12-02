@@ -1,3 +1,5 @@
+using static OfficeIMO.Email.Store.PstAllocationMapLayout;
+
 namespace OfficeIMO.Email.Store;
 
 internal sealed class PstWriterFile : IDisposable {
@@ -6,13 +8,7 @@ internal sealed class PstWriterFile : IDisposable {
     private const int PageDataLength = 496;
     private const int BlockTrailerLength = 16;
     private const int MaximumBlockPayload = 8176;
-    private const long FirstAmapOffset = 0x4400;
-    private const long FirstPmapOffset = 0x4600;
-    private const long FirstDataOffset = 0x4800;
-    private const long AmapInterval = 0x3E000;
-    private const long PmapInterval = AmapInterval * 8;
-    private const long FirstFmapOffset = FirstDataOffset + AmapInterval * 128;
-    private const long FmapInterval = AmapInterval * 496;
+    private const long FirstDataOffset = FirstPmapOffset + PageSize;
 
     private readonly FileStream _stream;
     private readonly PstWriterBlockJournal _blocks;
@@ -24,6 +20,7 @@ internal sealed class PstWriterFile : IDisposable {
     private long _nextAmapOffset = FirstAmapOffset;
     private long _nextPmapOffset = FirstPmapOffset;
     private long _nextFmapOffset = FirstFmapOffset;
+    private long _nextFpmapOffset = FirstFpmapOffset;
     private ulong _nextBlockBid = 0x100;
     private ulong _nextPageBid = 0x100;
     private bool _finalized;
@@ -87,19 +84,28 @@ internal sealed class PstWriterFile : IDisposable {
             _nextBlockBid, _nextPageBid, _blocks.Count, (uint[])_maximumSubnodeNidIndexes.Clone());
     }
 
+    /// <summary>Rejects an older checkpoint before opening its working files for write.</summary>
     internal static void ValidateCheckpointFreeMapReservation(string path, PstWriterFileCheckpoint state) {
-        if (state.MaximumSubnodeNidIndexes != null || state.NextOffset <= FirstFmapOffset) return;
+        bool checkFreeMap = state.MaximumSubnodeNidIndexes == null && state.NextOffset > FirstFmapOffset;
+        bool checkFreePageMap = state.NextOffset > FirstFpmapOffset;
+        if (!checkFreeMap && !checkFreePageMap) return;
 
         foreach (PstWriterBlock block in PstWriterBlockJournal.ReadCheckpoint(
             string.Concat(path, ".blocks"), state.BlockCount)) {
             int length = PstBinary.Align(block.Length + BlockTrailerLength, 64);
-            if (FindMapPageOverlap(block.Offset, checked(block.Offset + length),
-                FirstFmapOffset, FmapInterval).HasValue) {
-                throw new NotSupportedException(
-                    "This PST checkpoint uses space reserved for the Free Map. Resume it with its original writer or restart the write from the source.");
+            long end = checked(block.Offset + length);
+            if (checkFreeMap && FindMapPageOverlap(block.Offset, end, FirstFmapOffset, FmapInterval).HasValue) {
+                throw CheckpointMapOverlap("Free Map");
+            }
+            if (checkFreePageMap && FindMapPageOverlap(block.Offset, end, FirstFpmapOffset, FpmapInterval).HasValue) {
+                throw CheckpointMapOverlap("Free Page Map");
             }
         }
     }
+
+    private static NotSupportedException CheckpointMapOverlap(string mapName) =>
+        new NotSupportedException(
+            $"This PST checkpoint uses space reserved for the {mapName}. Resume it with its original writer or restart the write from the source.");
 
     internal void RecordSubnodeNid(uint nid) {
         int type = (int)(nid & 0x1F);
@@ -589,7 +595,8 @@ internal sealed class PstWriterFile : IDisposable {
         long end = checked(offset + length);
         return FindMapPageOverlap(offset, end, FirstAmapOffset, AmapInterval) ??
             FindMapPageOverlap(offset, end, FirstPmapOffset, PmapInterval) ??
-            FindMapPageOverlap(offset, end, FirstFmapOffset, FmapInterval);
+            FindMapPageOverlap(offset, end, FirstFmapOffset, FmapInterval) ??
+            FindMapPageOverlap(offset, end, FirstFpmapOffset, FpmapInterval);
     }
 
     private static long? FindMapPageOverlap(long offset, long end, long firstPage, long interval) {
@@ -611,6 +618,10 @@ internal sealed class PstWriterFile : IDisposable {
             RegisterAllocation(_nextFmapOffset, PageSize);
             _nextFmapOffset = checked(_nextFmapOffset + FmapInterval);
         }
+        while (_nextFpmapOffset < end) {
+            RegisterAllocation(_nextFpmapOffset, PageSize);
+            _nextFpmapOffset = checked(_nextFpmapOffset + FpmapInterval);
+        }
     }
 
     private void RegisterAllocation(long offset, int length) {
@@ -631,6 +642,7 @@ internal sealed class PstWriterFile : IDisposable {
         }
         WriteDeprecatedMapPages(FirstPmapOffset, PmapInterval, finalLength, 0x83);
         WriteDeprecatedMapPages(FirstFmapOffset, FmapInterval, finalLength, 0x82);
+        WriteDeprecatedMapPages(FirstFpmapOffset, FpmapInterval, finalLength, 0x85);
         return freeBytes;
     }
 

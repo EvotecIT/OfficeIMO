@@ -21,6 +21,8 @@ internal sealed class PstHeader {
     internal ulong BbtRootBid { get; private set; }
     internal long BbtRootOffset { get; private set; }
     internal byte CryptMethod { get; private set; }
+    /// <summary>Declared end of the standard Unicode PST for structural validation.</summary>
+    internal ulong DeclaredUnicodePstLength { get; private set; }
     internal bool IsUnicode => Variant != PstVariant.Ansi;
     internal int BidSize => IsUnicode ? 8 : 4;
 
@@ -62,6 +64,7 @@ internal sealed class PstHeader {
             header.BbtRootBid = PstBinary.UInt64(bytes, 232);
             header.BbtRootOffset = checked((long)PstBinary.UInt64(bytes, 240));
             header.CryptMethod = bytes[513];
+            if (isPst) header.DeclaredUnicodePstLength = PstBinary.UInt64(bytes, 184);
         } else if (version == 36) {
             header.Variant = PstVariant.Unicode4K;
             header.PageSize = 4096;
