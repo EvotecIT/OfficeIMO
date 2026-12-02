@@ -14,9 +14,7 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 /// </example>
 /// <example>
 ///   <summary>Convert a PDF to an EPUB that preserves each page as an image.</summary>
-///   <code>$options = [OfficeIMO.Workflows.PdfEpubOptions]::new()
-/// $options.Layout = 'FixedLayout'
-/// Convert-OfficeDocument -Path ./report.pdf -OutputPath ./report.epub -Options $options</code>
+///   <code>Convert-OfficeDocument -Path ./report.pdf -OutputPath ./report.epub -Options @{ Layout = 'FixedLayout' }</code>
 /// </example>
 /// <example>
 ///   <summary>Convert a file pipeline and retain complete batch counts.</summary>
