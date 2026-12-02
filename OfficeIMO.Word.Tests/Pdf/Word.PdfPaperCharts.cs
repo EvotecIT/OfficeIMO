@@ -40,7 +40,7 @@ public sealed class WordPdfPaperChartsTests {
         WordChart chart = document.AddChart("Evidence counts");
         chart.AddCategories(new[] { "Passed", "Failed" }.ToList());
         chart.AddBar("Checks", new[] { 4, 1 }, OfficeColor.Blue);
-        chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!.AddChild(new C.DataTable(), true);
+        WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.Chart>()!.PlotArea!.AddChild(new C.DataTable(), true));
         if (countAxis) chart.SetCountAxis();
         else chart.SetPaperStyle();
         Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out var snapshot, out string? warning), warning);
@@ -67,15 +67,15 @@ public sealed class WordPdfPaperChartsTests {
         else if (kind == "area") chart.AddArea("Checks", new[] { 4, 1 }.ToList(), OfficeColor.Blue);
         else {
             chart.AddBar("Checks", new[] { 4, 1 }, OfficeColor.Blue);
-            chart.ChartPart!.ChartSpace!.Descendants<C.BarGrouping>().Single().Val = kind switch {
+            WordChartXml.Edit(document, chart, space => space.Descendants<C.BarGrouping>().Single().Val = kind switch {
                 "stacked" => C.BarGroupingValues.Stacked,
                 "percentStacked" => C.BarGroupingValues.PercentStacked,
                 _ => C.BarGroupingValues.Clustered
-            };
+            });
         }
         chart.SetPaperStyle().SetPaperStyle();
-        Assert.NotEmpty(chart.ChartPart!.ChartSpace!.Descendants<C.DataLabels>());
-        Assert.All(chart.ChartPart.ChartSpace.Descendants<C.DataLabels>(), labels => {
+        Assert.NotEmpty(WordChartXml.Read(chart).Descendants<C.DataLabels>());
+        Assert.All(WordChartXml.Read(chart).Descendants<C.DataLabels>(), labels => {
             if (outsideEnd) Assert.Equal(C.DataLabelPositionValues.OutsideEnd, labels.GetFirstChild<C.DataLabelPosition>()!.Val!.Value);
             else Assert.Null(labels.GetFirstChild<C.DataLabelPosition>());
             Assert.True(labels.GetFirstChild<C.ShowValue>()!.Val!.Value);

@@ -69,12 +69,11 @@ internal static partial class EpubReader {
                 ciphers[0].Elements().Single().Name != XName.Get("CipherReference", XmlEncryptionNamespaceUri))
                 throw new InvalidDataException("Editing requires one encryption algorithm and resource reference per declaration.");
             XElement reference = ciphers[0].Elements().Single();
-            EpubReference target = EpubReference.Resolve("package.opf", GetUnqualifiedAttribute(reference, "URI"));
-            if (reference.HasElements || target.Kind != EpubReferenceKind.Container || target.ContainerPath == null ||
-                target.Query != null || target.Fragment != null || !index.ContainsKey(target.ContainerPath) || !paths.Add(target.ContainerPath))
+            string path = ResolveContainerRootPath(GetUnqualifiedAttribute(reference, "URI"));
+            if (reference.HasElements || path.Length == 0 || !index.ContainsKey(path) || !paths.Add(path))
                 throw new InvalidDataException("Editing requires distinct, existing container encryption targets without transforms.");
             string? algorithm = NullIfWhiteSpace(GetUnqualifiedAttribute(methods[0], "Algorithm"));
-            results.Add(new EpubEncryptionInfo { Path = target.ContainerPath, Algorithm = algorithm, Kind = ClassifyEncryption(algorithm) });
+            results.Add(new EpubEncryptionInfo { Path = path, Algorithm = algorithm, Kind = ClassifyEncryption(algorithm) });
         }
         return results;
     }

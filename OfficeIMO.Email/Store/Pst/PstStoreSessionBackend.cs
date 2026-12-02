@@ -22,6 +22,9 @@ internal sealed class PstStoreSessionBackend : IEmailStoreSessionBackend {
         EmailStoreEnumerationOptions options, CancellationToken cancellationToken) =>
         _reader.EnumerateItemReferences(options, cancellationToken);
 
+    internal void SetMailboxMigrationFolders(IEnumerable<EmailStoreFolderId> folders, CancellationToken cancellationToken) =>
+        _reader.SetMailboxMigrationFolders(folders, cancellationToken);
+
     /// <summary>Requires the folder contents tables written by the managed PST writer.</summary>
     internal IEnumerable<EmailStoreItemReference> EnumerateVerificationItems(
         EmailStoreEnumerationOptions options, CancellationToken cancellationToken) =>

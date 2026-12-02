@@ -22,13 +22,15 @@ public sealed class WordChartOfficeSnapshotTests {
             }));
         chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         Assert.True(chart.TryGetOfficeSnapshot(out _));
-        var title = chart.ChartPart!.ChartSpace!.Descendants<C.ValueAxis>()
-            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).GetFirstChild<C.Title>()!;
-        var run = title.Descendants<A.Run>().First();
-        var properties = run.RunProperties ?? new A.RunProperties();
-        if (properties.Parent == null) run.PrependChild(properties);
-        if (eastAsian) properties.Append(new A.EastAsianFont { Typeface = "SimSun" });
-        else properties.Append(new A.ComplexScriptFont { Typeface = "Arial" });
+        WordChartXml.Edit(document, chart, space => {
+            var title = space.Descendants<C.ValueAxis>()
+                .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).GetFirstChild<C.Title>()!;
+            var run = title.Descendants<A.Run>().First();
+            var properties = run.RunProperties ?? new A.RunProperties();
+            if (properties.Parent == null) run.PrependChild(properties);
+            if (eastAsian) properties.Append(new A.EastAsianFont { Typeface = "SimSun" });
+            else properties.Append(new A.ComplexScriptFont { Typeface = "Arial" });
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -41,9 +43,11 @@ public sealed class WordChartOfficeSnapshotTests {
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
         chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
-        var primary = chart.ChartPart!.ChartSpace!.Descendants<C.ValueAxis>()
-            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Left);
-        primary.AddChild(new C.Delete { Val = true }, true);
+        WordChartXml.Edit(document, chart, space => {
+            var primary = space.Descendants<C.ValueAxis>()
+                .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Left);
+            primary.AddChild(new C.Delete { Val = true }, true);
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -56,11 +60,13 @@ public sealed class WordChartOfficeSnapshotTests {
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
         chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
-        var secondary = chart.ChartPart!.ChartSpace!.Descendants<C.ValueAxis>()
-            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
-        var text = secondary.GetFirstChild<C.Title>()!.GetFirstChild<C.ChartText>()!;
-        text.RemoveAllChildren();
-        text.Append(new C.StringReference(new C.Formula("Sheet1!$A$1")));
+        WordChartXml.Edit(document, chart, space => {
+            var secondary = space.Descendants<C.ValueAxis>()
+                .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
+            var text = secondary.GetFirstChild<C.Title>()!.GetFirstChild<C.ChartText>()!;
+            text.RemoveAllChildren();
+            text.Append(new C.StringReference(new C.Formula("Sheet1!$A$1")));
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -73,14 +79,16 @@ public sealed class WordChartOfficeSnapshotTests {
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
         chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
-        var secondary = chart.ChartPart!.ChartSpace!.Descendants<C.ValueAxis>()
-            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
-        var title = secondary.GetFirstChild<C.Title>()!;
-        title.RemoveAllChildren<C.ChartText>();
-        title.AddChild(new C.ChartText(new C.StringReference(new C.Formula("Sheet1!$A$1:$A$2"),
-            new C.StringCache(new C.PointCount { Val = 2 },
-                new C.StringPoint(new C.NumericValue("Revenue")) { Index = 0 },
-                new C.StringPoint(new C.NumericValue("Percent")) { Index = 1 }))), true);
+        WordChartXml.Edit(document, chart, space => {
+            var secondary = space.Descendants<C.ValueAxis>()
+                .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
+            var title = secondary.GetFirstChild<C.Title>()!;
+            title.RemoveAllChildren<C.ChartText>();
+            title.AddChild(new C.ChartText(new C.StringReference(new C.Formula("Sheet1!$A$1:$A$2"),
+                new C.StringCache(new C.PointCount { Val = 2 },
+                    new C.StringPoint(new C.NumericValue("Revenue")) { Index = 0 },
+                    new C.StringPoint(new C.NumericValue("Percent")) { Index = 1 }))), true);
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -126,10 +134,12 @@ public sealed class WordChartOfficeSnapshotTests {
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
         chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
-        var secondary = chart.ChartPart!.ChartSpace!.Descendants<C.ValueAxis>()
-            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
-        secondary.GetFirstChild<C.Title>()!.GetFirstChild<C.Layout>()!
-            .Append(new C.ManualLayout(new C.Left { Val = .3 }));
+        WordChartXml.Edit(document, chart, space => {
+            var secondary = space.Descendants<C.ValueAxis>()
+                .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
+            secondary.GetFirstChild<C.Title>()!.GetFirstChild<C.Layout>()!
+                .Append(new C.ManualLayout(new C.Left { Val = .3 }));
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -139,9 +149,11 @@ public sealed class WordChartOfficeSnapshotTests {
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 12d }) }));
         Assert.True(chart.TryGetOfficeSnapshot(out var authored));
         Assert.Equal(OfficeChartStyle.Default.GetSeriesColor(0), authored.Data.Series.Single().Color);
-        var nativeSeries = chart.ChartPart!.ChartSpace!.Descendants<C.BarChartSeries>().Single();
-        nativeSeries.GetFirstChild<C.ChartShapeProperties>()!.Remove();
-        nativeSeries.GetFirstChild<C.Index>()!.Val = 5;
+        WordChartXml.Edit(document, chart, space => {
+            var nativeSeries = space.Descendants<C.BarChartSeries>().Single();
+            nativeSeries.GetFirstChild<C.ChartShapeProperties>()!.Remove();
+            nativeSeries.GetFirstChild<C.Index>()!.Val = 5;
+        });
         // Office colours a series without a stored fill by its c:idx: index 5 is accent 6.
         Assert.True(chart.TryGetOfficeSnapshot(out var automatic));
         DocumentFormat.OpenXml.Drawing.ColorScheme scheme = document.MainDocumentPartRoot.ThemePart!.Theme!.ThemeElements!.ColorScheme!;
@@ -154,14 +166,16 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 1d }) }));
         chart.SetXAxisTitle("Units");
-        var title = chart.ChartPart!.ChartSpace!.Descendants<C.CategoryAxis>().Single().GetFirstChild<C.Title>()!;
-        title.RemoveAllChildren<C.ChartText>();
-        title.AddChild(new C.ChartText(new C.StringReference(new C.Formula("Sheet1!$A$1"),
-            new C.StringCache(new C.PointCount { Val = 1 }, new C.StringPoint(new C.NumericValue("Units")) { Index = 0 }))), true);
-        title.AddChild(new C.TextProperties(new DocumentFormat.OpenXml.Drawing.BodyProperties(),
-            new DocumentFormat.OpenXml.Drawing.ListStyle(), new DocumentFormat.OpenXml.Drawing.Paragraph(
-                new DocumentFormat.OpenXml.Drawing.ParagraphProperties(new DocumentFormat.OpenXml.Drawing.DefaultRunProperties(
-                    new DocumentFormat.OpenXml.Drawing.LatinFont { Typeface = "Georgia" })))), true);
+        WordChartXml.Edit(document, chart, space => {
+            var title = space.Descendants<C.CategoryAxis>().Single().GetFirstChild<C.Title>()!;
+            title.RemoveAllChildren<C.ChartText>();
+            title.AddChild(new C.ChartText(new C.StringReference(new C.Formula("Sheet1!$A$1"),
+                new C.StringCache(new C.PointCount { Val = 1 }, new C.StringPoint(new C.NumericValue("Units")) { Index = 0 }))), true);
+            title.AddChild(new C.TextProperties(new DocumentFormat.OpenXml.Drawing.BodyProperties(),
+                new DocumentFormat.OpenXml.Drawing.ListStyle(), new DocumentFormat.OpenXml.Drawing.Paragraph(
+                    new DocumentFormat.OpenXml.Drawing.ParagraphProperties(new DocumentFormat.OpenXml.Drawing.DefaultRunProperties(
+                        new DocumentFormat.OpenXml.Drawing.LatinFont { Typeface = "Georgia" })))), true);
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal("Units", snapshot.Layout.CategoryAxisTitle);
         Assert.Equal("Georgia", snapshot.Layout.AxisTitleFontFamily);
@@ -173,11 +187,11 @@ public sealed class WordChartOfficeSnapshotTests {
             new OfficeSeries("Volume", new[] { 100d }),
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
-        var secondary = chart.ChartPart!.ChartSpace!.Descendants<C.ValueAxis>()
-            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
         chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout(
             majorTickMark: OfficeChartAxisTickMark.Cross,
             minorTickMark: OfficeChartAxisTickMark.Outside));
+        var secondary = WordChartXml.Read(chart).Descendants<C.ValueAxis>()
+            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
         Assert.Single(secondary.Elements<C.MajorTickMark>());
         Assert.Single(secondary.Elements<C.MinorTickMark>());
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
@@ -192,11 +206,11 @@ public sealed class WordChartOfficeSnapshotTests {
             new OfficeSeries("Volume", new[] { 100d }),
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
         Assert.True(chart.TryGetOfficeSnapshot(out _));
-        var secondary = chart.ChartPart!.ChartSpace!.Descendants<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
         chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 2,
             majorUnit: 0.5, minorUnit: 0.25, numberFormat: "0%",
             majorTickMark: OfficeChartAxisTickMark.Cross, minorTickMark: OfficeChartAxisTickMark.Outside)
             .WithTitle("Secondary percentage"));
+        var secondary = WordChartXml.Read(chart).Descendants<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(2, snapshot.Layout.SecondaryValueAxis!.Maximum);
         Assert.Equal(0.5, snapshot.Layout.SecondaryValueAxis.MajorUnit);
@@ -240,17 +254,19 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" },
             new[] { new OfficeSeries("Values", new[] { 1d }) }));
-        var space = chart.ChartPart!.ChartSpace!;
-        var native = space.GetFirstChild<C.Chart>()!;
-        foreach (var font in native.Descendants<DocumentFormat.OpenXml.Drawing.LatinFont>().ToArray()) font.Remove();
-        space.AddChild(new C.TextProperties(new DocumentFormat.OpenXml.Drawing.BodyProperties(), new DocumentFormat.OpenXml.Drawing.ListStyle(),
-            new DocumentFormat.OpenXml.Drawing.Paragraph(new DocumentFormat.OpenXml.Drawing.ParagraphProperties(
-                new DocumentFormat.OpenXml.Drawing.DefaultRunProperties(new DocumentFormat.OpenXml.Drawing.LatinFont { Typeface = "Arial" })))), true);
+        WordChartXml.Edit(document, chart, space => {
+            var native = space.GetFirstChild<C.Chart>()!;
+            foreach (var font in native.Descendants<DocumentFormat.OpenXml.Drawing.LatinFont>().ToArray()) font.Remove();
+            space.AddChild(new C.TextProperties(new DocumentFormat.OpenXml.Drawing.BodyProperties(), new DocumentFormat.OpenXml.Drawing.ListStyle(),
+                new DocumentFormat.OpenXml.Drawing.Paragraph(new DocumentFormat.OpenXml.Drawing.ParagraphProperties(
+                    new DocumentFormat.OpenXml.Drawing.DefaultRunProperties(new DocumentFormat.OpenXml.Drawing.LatinFont { Typeface = "Arial" })))), true);
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal("Arial", snapshot.Style.FontFamily);
-        native.GetFirstChild<C.Legend>()!.AddChild(new C.TextProperties(new DocumentFormat.OpenXml.Drawing.BodyProperties(), new DocumentFormat.OpenXml.Drawing.ListStyle(),
-            new DocumentFormat.OpenXml.Drawing.Paragraph(new DocumentFormat.OpenXml.Drawing.ParagraphProperties(
-                new DocumentFormat.OpenXml.Drawing.DefaultRunProperties(new DocumentFormat.OpenXml.Drawing.LatinFont { Typeface = "Georgia" })))), true);
+        WordChartXml.Edit(document, chart, space =>
+            space.GetFirstChild<C.Chart>()!.GetFirstChild<C.Legend>()!.AddChild(new C.TextProperties(new DocumentFormat.OpenXml.Drawing.BodyProperties(), new DocumentFormat.OpenXml.Drawing.ListStyle(),
+                new DocumentFormat.OpenXml.Drawing.Paragraph(new DocumentFormat.OpenXml.Drawing.ParagraphProperties(
+                    new DocumentFormat.OpenXml.Drawing.DefaultRunProperties(new DocumentFormat.OpenXml.Drawing.LatinFont { Typeface = "Georgia" })))), true));
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -258,9 +274,9 @@ public sealed class WordChartOfficeSnapshotTests {
     public void OfficeSnapshot_RejectsCompoundSurfaceOutlines() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Pie,new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 1d }) }));
-        chart.ChartPart!.ChartSpace!.AddChild(new C.ShapeProperties(new DocumentFormat.OpenXml.Drawing.Outline(
+        WordChartXml.Edit(document, chart, space => space.AddChild(new C.ShapeProperties(new DocumentFormat.OpenXml.Drawing.Outline(
             new DocumentFormat.OpenXml.Drawing.SolidFill(new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "112233" })) {
-                CompoundLineType = DocumentFormat.OpenXml.Drawing.CompoundLineValues.Double }), true);
+                CompoundLineType = DocumentFormat.OpenXml.Drawing.CompoundLineValues.Double }), true));
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -269,10 +285,12 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Pie,new OfficeChartData(new[] { "A", "B" },
             new[] { new OfficeSeries("Share", new[] { 3d, 1d }) }));
-        var labels = chart.ChartPart!.ChartSpace!.Descendants<C.DataLabels>().Single();
-        labels.GetFirstChild<C.ShowPercent>()!.Val = true;
-        labels.GetFirstChild<C.ShowCategoryName>()!.Val = true;
-        labels.AddChild(new C.Separator(" / "), true);
+        WordChartXml.Edit(document, chart, space => {
+            var labels = space.Descendants<C.DataLabels>().Single();
+            labels.GetFirstChild<C.ShowPercent>()!.Val = true;
+            labels.GetFirstChild<C.ShowCategoryName>()!.Val = true;
+            labels.AddChild(new C.Separator(" / "), true);
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.True(snapshot.Layout!.ShowDataLabels);
         Assert.True(snapshot.Layout.ShowDataLabelPercentages);
@@ -280,8 +298,8 @@ public sealed class WordChartOfficeSnapshotTests {
         Assert.Equal(" / ", snapshot.Layout.DataLabelSeparator);
         var drawing = OfficeChartDrawingRenderer.Render(snapshot);
         Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text.Contains("A / 75%"));
-        labels.AddChild(new C.DataLabel(new C.Index { Val = 0 }, new C.ChartText(new C.RichText(new A.BodyProperties(), new A.ListStyle(),
-            new A.Paragraph(new A.Run(new A.Text("Custom")))))), true);
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.DataLabels>().Single().AddChild(new C.DataLabel(new C.Index { Val = 0 }, new C.ChartText(new C.RichText(new A.BodyProperties(), new A.ListStyle(),
+            new A.Paragraph(new A.Run(new A.Text("Custom")))))), true));
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
     [Theory]
@@ -291,9 +309,11 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" },
             new[] { new OfficeSeries("Values", new[] { 3d }) }));
-        var labels = chart.ChartPart!.ChartSpace!.Descendants<C.DataLabels>().Single();
-        labels.GetFirstChild<C.ShowPercent>()!.Val = true;
-        labels.GetFirstChild<C.ShowValue>()!.Val = showValue;
+        WordChartXml.Edit(document, chart, space => {
+            var labels = space.Descendants<C.DataLabels>().Single();
+            labels.GetFirstChild<C.ShowPercent>()!.Val = true;
+            labels.GetFirstChild<C.ShowValue>()!.Val = showValue;
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.False(snapshot.Layout.ShowDataLabelPercentages);
         Assert.Equal(showValue, snapshot.Layout.ShowDataLabels);
@@ -306,8 +326,10 @@ public sealed class WordChartOfficeSnapshotTests {
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Volume", new[] { 100d }),
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true, renderKind: OfficeChartType.Line) }));
-        var orders = chart.ChartPart!.ChartSpace!.Descendants<C.Order>().ToArray();
-        orders[0].Val = 1; orders[1].Val = 0;
+        WordChartXml.Edit(document, chart, space => {
+            var orders = space.Descendants<C.Order>().ToArray();
+            orders[0].Val = 1; orders[1].Val = 0;
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(new[] { "Ratio", "Volume" }, snapshot.Data.Series.Select(item => item.Name));
     }
@@ -317,7 +339,7 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Radar,new OfficeChartData(new[] { "A", "B" },
             new[] { new OfficeSeries("Values", new[] { 1d, 2d }) }));
-        chart.ChartPart!.ChartSpace!.Descendants<C.RadarStyle>().Single().Val = C.RadarStyleValues.Standard;
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.RadarStyle>().Single().Val = C.RadarStyleValues.Standard);
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.False(snapshot.Layout!.FillRadarSeries);
     }
@@ -325,13 +347,14 @@ public sealed class WordChartOfficeSnapshotTests {
     public void OfficeSnapshot_PreservesSurfaceAndGridAppearance() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) }));
-        var space = chart.ChartPart!.ChartSpace!;
-        space.AddChild(new C.ShapeProperties(new DocumentFormat.OpenXml.Drawing.SolidFill(
-            new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "112233" }), new DocumentFormat.OpenXml.Drawing.Outline(new DocumentFormat.OpenXml.Drawing.NoFill())), true);
-        var axis = space.GetFirstChild<C.Chart>()!.PlotArea!.GetFirstChild<C.ValueAxis>()!;
-        axis.GetFirstChild<C.MajorGridlines>()!.AddChild(new C.ChartShapeProperties(new DocumentFormat.OpenXml.Drawing.Outline(
-            new DocumentFormat.OpenXml.Drawing.SolidFill(new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "445566" }),
-            new DocumentFormat.OpenXml.Drawing.PresetDash { Val = DocumentFormat.OpenXml.Drawing.PresetLineDashValues.Dash }) { Width = 25400 }), true);
+        WordChartXml.Edit(document, chart, space => {
+            space.AddChild(new C.ShapeProperties(new DocumentFormat.OpenXml.Drawing.SolidFill(
+                new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "112233" }), new DocumentFormat.OpenXml.Drawing.Outline(new DocumentFormat.OpenXml.Drawing.NoFill())), true);
+            var axis = space.GetFirstChild<C.Chart>()!.PlotArea!.GetFirstChild<C.ValueAxis>()!;
+            axis.GetFirstChild<C.MajorGridlines>()!.AddChild(new C.ChartShapeProperties(new DocumentFormat.OpenXml.Drawing.Outline(
+                new DocumentFormat.OpenXml.Drawing.SolidFill(new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "445566" }),
+                new DocumentFormat.OpenXml.Drawing.PresetDash { Val = DocumentFormat.OpenXml.Drawing.PresetLineDashValues.Dash }) { Width = 25400 }), true);
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(OfficeColor.Parse("#112233"), snapshot.Style.BackgroundColor);
         Assert.False(snapshot.Style.ShowBorder);
@@ -353,10 +376,9 @@ public sealed class WordChartOfficeSnapshotTests {
         string[] categories = Enumerable.Range(1, 10).Select(index => "C" + index).ToArray();
         var chart = document.AddChart(kind,new OfficeChartData(categories,
             new[] { new OfficeSeries("Values", Enumerable.Range(1, 10).Select(index => (double)index)) }));
-        var axis = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!.GetFirstChild<C.CategoryAxis>()!;
-        axis.AddChild(new C.MajorGridlines(new C.ChartShapeProperties(
+        WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.Chart>()!.PlotArea!.GetFirstChild<C.CategoryAxis>()!.AddChild(new C.MajorGridlines(new C.ChartShapeProperties(
             new DocumentFormat.OpenXml.Drawing.Outline(new DocumentFormat.OpenXml.Drawing.SolidFill(
-                new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "143C82" })))), true);
+                new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "143C82" })))), true));
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         var gridlines = OfficeChartDrawingRenderer.Render(snapshot).Shapes
             .Where(shape => shape.Shape.StrokeColor == OfficeColor.Parse("#143C82"))
@@ -377,30 +399,32 @@ public sealed class WordChartOfficeSnapshotTests {
             .GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.ColorSchemeMapping>()!;
         Assert.True(chart.TryGetOfficeSnapshot(out _));
         mapping.Accent1 = DocumentFormat.OpenXml.Wordprocessing.ColorSchemeIndexValues.Accent2;
-        string before = chart.ChartPart!.ChartSpace!.OuterXml;
+        string before = WordChartXml.Read(chart).OuterXml;
         Assert.False(chart.TryGetOfficeSnapshot(out _));
-        Assert.Equal(before, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
     }
 
     [Fact]
     public void OfficeSnapshot_RejectsAnUnqualifiedSurfaceInsteadOfDroppingItsAppearance() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Pie,new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }));
-        chart.ChartPart!.ChartSpace!.AddChild(new C.ShapeProperties(new DocumentFormat.OpenXml.Drawing.GradientFill()), true);
-        string before = chart.ChartPart.ChartSpace.OuterXml;
+        WordChartXml.Edit(document, chart, space => space.AddChild(new C.ShapeProperties(new DocumentFormat.OpenXml.Drawing.GradientFill()), true));
+        string before = WordChartXml.Read(chart).OuterXml;
         Assert.False(chart.TryGetOfficeSnapshot(out _));
-        Assert.Equal(before, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
     }
     [Fact]
     public void OfficeSnapshot_PreservesReferencedAxisFormatsAndLimitsAfterResize() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) }));
-        var plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        var axis = plot.GetFirstChild<C.ValueAxis>()!;
-        axis.Scaling!.AddChild(new C.MinAxisValue { Val = 0 }, true);
-        axis.Scaling.AddChild(new C.MaxAxisValue { Val = 10 }, true);
-        axis.NumberingFormat!.FormatCode = "0.00";
-        axis.AddChild(new C.MajorUnit { Val = 2 }, true);
+        WordChartXml.Edit(document, chart, space => {
+            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            var axis = plot.GetFirstChild<C.ValueAxis>()!;
+            axis.Scaling!.AddChild(new C.MinAxisValue { Val = 0 }, true);
+            axis.Scaling.AddChild(new C.MaxAxisValue { Val = 10 }, true);
+            axis.NumberingFormat!.FormatCode = "0.00";
+            axis.AddChild(new C.MajorUnit { Val = 2 }, true);
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         var resized = snapshot.WithSize(OfficeLength.Points(200), OfficeLength.Points(150));
         Assert.Same(snapshot.Data, resized.Data);
@@ -484,8 +508,8 @@ public sealed class WordChartOfficeSnapshotTests {
     public void OfficeSnapshot_UsesCategoryLegendIndexesForRadialCharts() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Doughnut,new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }) }));
-        chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.GetFirstChild<C.Legend>()!.AddChild(
-            new C.LegendEntry(new C.Index { Val = 0 }, new C.Delete { Val = true }), true);
+        WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.Chart>()!.GetFirstChild<C.Legend>()!.AddChild(
+            new C.LegendEntry(new C.Index { Val = 0 }, new C.Delete { Val = true }), true));
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.True(snapshot.Data.Series.Single().ShowInLegend);
         Assert.Equal(new[] { 0 }, snapshot.Layout!.HiddenCategoryLegendIndexes);

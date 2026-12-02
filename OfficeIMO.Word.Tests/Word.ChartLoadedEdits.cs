@@ -12,26 +12,28 @@ public sealed class WordChartLoadedEditTests {
             var chart = CreateBarChart(document);
             chart.SetXAxisTitle("Quarter");
             chart.SetYAxisTitle("Revenue");
-            var plot = chart.ChartPart!.ChartSpace!.Descendants<C.PlotArea>().Single();
-            plot.GetFirstChild<C.CategoryAxis>()!.AddChild(new C.MajorGridlines(), true);
-            plot.GetFirstChild<C.ValueAxis>()!.AddChild(new C.MinorGridlines(), true);
-            var savedTitle = plot.GetFirstChild<C.ValueAxis>()!.GetFirstChild<C.Title>()!;
-            var rich = savedTitle.ChartText!.RichText!;
-            var run = rich.Descendants<A.Run>().Single();
-            (run.RunProperties ?? run.PrependChild(new A.RunProperties())).Bold = true;
-            rich.Append(new A.Paragraph(new A.Run(new A.Text("(EUR)"))));
+            WordChartXml.Edit(document, chart, space => {
+                var plot = space.Descendants<C.PlotArea>().Single();
+                plot.GetFirstChild<C.CategoryAxis>()!.AddChild(new C.MajorGridlines(), true);
+                plot.GetFirstChild<C.ValueAxis>()!.AddChild(new C.MinorGridlines(), true);
+                var savedTitle = plot.GetFirstChild<C.ValueAxis>()!.GetFirstChild<C.Title>()!;
+                var rich = savedTitle.ChartText!.RichText!;
+                var run = rich.Descendants<A.Run>().Single();
+                (run.RunProperties ?? run.PrependChild(new A.RunProperties())).Bold = true;
+                rich.Append(new A.Paragraph(new A.Run(new A.Text("(EUR)"))));
+            });
         });
         WordChart chart = Assert.Single(reloaded.Charts);
 
         chart.SetXAxisTitle("Period");
         Assert.Equal(("Period", "Revenue(EUR)"), ReadAxisTitles(chart));
-        var categoryAxis = chart.ChartPart!.ChartSpace!.Descendants<C.CategoryAxis>().Single();
+        var categoryAxis = WordChartXml.Read(chart).Descendants<C.CategoryAxis>().Single();
         Assert.True(categoryAxis.ChildElements.ToList().IndexOf(categoryAxis.GetFirstChild<C.Title>()!) >
             categoryAxis.ChildElements.ToList().IndexOf(categoryAxis.GetFirstChild<C.MajorGridlines>()!));
 
         chart.SetAxisTitleFormat("Arial", OfficeLength.Points(14), OfficeColor.Parse("#C0392B"));
         Assert.Equal(("Period", "Revenue(EUR)"), ReadAxisTitles(chart));
-        var valueTitle = chart.ChartPart.ChartSpace.Descendants<C.ValueAxis>().Single().GetFirstChild<C.Title>()!;
+        var valueTitle = WordChartXml.Read(chart).Descendants<C.ValueAxis>().Single().GetFirstChild<C.Title>()!;
         Assert.Equal(2, valueTitle.ChartText!.RichText!.Elements<A.Paragraph>().Count());
         var runs = valueTitle.Descendants<A.Run>().ToList();
         Assert.True(runs[0].RunProperties!.Bold!.Value);
@@ -49,22 +51,24 @@ public sealed class WordChartLoadedEditTests {
             var chart = CreateBarChart(document);
             chart.SetXAxisTitle("Quarter");
             chart.SetYAxisTitle("Revenue");
-            var plot = chart.ChartPart!.ChartSpace!.Descendants<C.PlotArea>().Single();
-            var categoryTitle = plot.GetFirstChild<C.CategoryAxis>()!.GetFirstChild<C.Title>()!;
-            categoryTitle.ChartText!.Remove();
-            categoryTitle.GetFirstChild<C.TextProperties>()?.Remove();
-            categoryTitle.PrependChild(new C.ChartText(new C.StringReference(new C.Formula("Sheet1!$A$1"),
-                new C.StringCache(new C.PointCount { Val = 1U }, new C.StringPoint(new C.NumericValue("Quarter")) { Index = 0U }))));
-            var valueRun = plot.GetFirstChild<C.ValueAxis>()!.GetFirstChild<C.Title>()!.Descendants<A.Run>().Single();
-            valueRun.InsertAfterSelf(new A.Field(new A.RunProperties(new A.LatinFont { Typeface = "Calibri" }), new A.Text(" 2026")) {
-                Id = "{2C3D4E5F-0000-4000-8000-000000000001}", Type = "datetime"
+            WordChartXml.Edit(document, chart, space => {
+                var plot = space.Descendants<C.PlotArea>().Single();
+                var categoryTitle = plot.GetFirstChild<C.CategoryAxis>()!.GetFirstChild<C.Title>()!;
+                categoryTitle.ChartText!.Remove();
+                categoryTitle.GetFirstChild<C.TextProperties>()?.Remove();
+                categoryTitle.PrependChild(new C.ChartText(new C.StringReference(new C.Formula("Sheet1!$A$1"),
+                    new C.StringCache(new C.PointCount { Val = 1U }, new C.StringPoint(new C.NumericValue("Quarter")) { Index = 0U }))));
+                var valueRun = plot.GetFirstChild<C.ValueAxis>()!.GetFirstChild<C.Title>()!.Descendants<A.Run>().Single();
+                valueRun.InsertAfterSelf(new A.Field(new A.RunProperties(new A.LatinFont { Typeface = "Calibri" }), new A.Text(" 2026")) {
+                    Id = "{2C3D4E5F-0000-4000-8000-000000000001}", Type = "datetime"
+                });
             });
         });
         WordChart chart = Assert.Single(reloaded.Charts);
 
         chart.SetAxisTitleFormat("Arial", OfficeLength.Points(14), OfficeColor.Parse("#C0392B"));
 
-        var plotArea = chart.ChartPart!.ChartSpace!.Descendants<C.PlotArea>().Single();
+        var plotArea = WordChartXml.Read(chart).Descendants<C.PlotArea>().Single();
         var referenceDefaults = plotArea.GetFirstChild<C.CategoryAxis>()!.GetFirstChild<C.Title>()!
             .GetFirstChild<C.TextProperties>()!.Descendants<A.DefaultRunProperties>().Single();
         Assert.Equal("Arial", referenceDefaults.GetFirstChild<A.LatinFont>()!.Typeface!.Value);
@@ -79,10 +83,12 @@ public sealed class WordChartLoadedEditTests {
     public void SetTitleReplacesSavedReferenceAndMultiRunTitles() {
         using var reloaded = SaveAndLoad(document => {
             var reference = CreateBarChart(document);
-            var title = reference.ChartPart!.ChartSpace!.Descendants<C.Title>().First();
-            title.ChartText!.Remove();
-            title.PrependChild(new C.ChartText(new C.StringReference(new C.Formula("Sheet1!$A$1"),
-                new C.StringCache(new C.PointCount { Val = 1U }, new C.StringPoint(new C.NumericValue("Old")) { Index = 0U })))) ;
+            WordChartXml.Edit(document, reference, space => {
+                var title = space.Descendants<C.Title>().First();
+                title.ChartText!.Remove();
+                title.PrependChild(new C.ChartText(new C.StringReference(new C.Formula("Sheet1!$A$1"),
+                    new C.StringCache(new C.PointCount { Val = 1U }, new C.StringPoint(new C.NumericValue("Old")) { Index = 0U })))) ;
+            });
             var runs = CreateBarChart(document).ChartPart!.ChartSpace!.Descendants<C.Title>().First();
             runs.Descendants<A.Run>().Single().InsertAfterSelf(new A.Run(new A.Text(" by region")));
         });
@@ -91,12 +97,12 @@ public sealed class WordChartLoadedEditTests {
         Assert.Equal("Old", referenceChart.Title);
         referenceChart.SetTitle("From reference");
         Assert.Equal("From reference", referenceChart.Title);
-        Assert.Null(referenceChart.ChartPart!.ChartSpace!.Descendants<C.StringReference>().FirstOrDefault());
+        Assert.Null(WordChartXml.Read(referenceChart).Descendants<C.StringReference>().FirstOrDefault());
 
         WordChart multiRunChart = reloaded.Charts[1];
         multiRunChart.SetTitle("Sales by quarter");
         Assert.Equal("Sales by quarter", multiRunChart.Title);
-        Assert.Single(multiRunChart.ChartPart!.ChartSpace!.Descendants<C.Title>().First().Descendants<A.Run>());
+        Assert.Single(WordChartXml.Read(multiRunChart).Descendants<C.Title>().First().Descendants<A.Run>());
         Assert.Empty(reloaded.ValidateDocument());
     }
 
@@ -107,7 +113,7 @@ public sealed class WordChartLoadedEditTests {
 
         chart.AddArea("Range", new List<int> { 2, 3 }, OfficeColor.Parse("#16A085"));
         chart.AddLine("Trend", new List<int> { 1, 3 }, OfficeColor.Parse("#C0392B"));
-        var plot = chart.ChartPart!.ChartSpace!.Descendants<C.PlotArea>().Single();
+        var plot = WordChartXml.Read(chart).Descendants<C.PlotArea>().Single();
         Assert.NotNull(plot.GetFirstChild<C.AreaChart>());
         Assert.NotNull(plot.GetFirstChild<C.LineChart>());
         Assert.Single(plot.Elements<C.CategoryAxis>());
@@ -123,21 +129,21 @@ public sealed class WordChartLoadedEditTests {
     public void LoadedChartReadsSavedTitleAndCategoriesForLaterEdits() {
         using var reloaded = SaveAndLoad(document => CreateBarChart(document));
         WordChart chart = Assert.Single(reloaded.Charts);
-        var title = chart.ChartPart!.ChartSpace!.Descendants<C.Title>().First();
-        title.Descendants<A.Run>().Single().InsertAfterSelf(new A.Run(new A.Text(" by region")));
+        WordChartXml.Edit(reloaded, chart, space =>
+            space.Descendants<C.Title>().First().Descendants<A.Run>().Single().InsertAfterSelf(new A.Run(new A.Text(" by region"))));
         Assert.Equal("Sales by region", chart.Title);
 
         chart.AddBar("Target", new List<int> { 3, 4 }, OfficeColor.Parse("#16A085"));
-        var added = chart.ChartPart.ChartSpace.Descendants<C.BarChartSeries>().Last();
+        var added = WordChartXml.Read(chart).Descendants<C.BarChartSeries>().Last();
         Assert.Equal(new[] { "a", "b" }, added.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.StringPoint>()
             .Select(point => point.NumericValue!.Text));
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(new[] { 3D, 4D }, snapshot.Data.Series[1].Values);
 
-        chart.ChartPart.ChartSpace.GetFirstChild<C.RoundedCorners>()?.Remove();
+        WordChartXml.Edit(reloaded, chart, space => space.GetFirstChild<C.RoundedCorners>()?.Remove());
         chart.RoundedCorners = false;
         Assert.False(chart.RoundedCorners);
-        Assert.False(chart.ChartPart.ChartSpace.GetFirstChild<C.RoundedCorners>()!.Val!.Value);
+        Assert.False(WordChartXml.Read(chart).GetFirstChild<C.RoundedCorners>()!.Val!.Value);
     }
 
     private static WordChart CreateBarChart(WordDocument document) {
@@ -157,7 +163,7 @@ public sealed class WordChartLoadedEditTests {
     }
 
     private static (string? X, string? Y) ReadAxisTitles(WordChart chart) {
-        var plot = chart.ChartPart!.ChartSpace!.Descendants<C.PlotArea>().Single();
+        var plot = WordChartXml.Read(chart).Descendants<C.PlotArea>().Single();
         static string? Text(C.Title? title) => title == null ? null
             : string.Concat(title.Descendants<A.Text>().Select(text => text.Text));
         return (Text(plot.GetFirstChild<C.CategoryAxis>()?.GetFirstChild<C.Title>()),

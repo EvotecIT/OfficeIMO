@@ -66,9 +66,11 @@ namespace OfficeIMO.Word {
     }
 
     internal static partial class WordFieldInventory {
-        // Existing SDK consumers, including PDF field diagnostics, keep their original element identity.
+        // PDF field diagnostics key fields by the nodes the converter reads: owned while the owned layer holds the
+        // document, the SDK elements once the SDK does.
         internal static IReadOnlyList<FieldInfoCandidate> InspectWithSource(WordDocument document) =>
-            InspectStories(WordPackageView.ForSdkPackage(document._wordprocessingDocument).Main is { } main
+            InspectStories((document._ownedModel != null ? WordPackageView.For(document)
+                : WordPackageView.ForSdkPackage(document._wordprocessingDocument)).Main is { } main
                 ? EnumerateFieldRoots(main) : Enumerable.Empty<NodeFieldRoot>());
 
         internal static OfficeXmlNode BodyNode(WordDocument document) =>

@@ -168,16 +168,16 @@ jobs:
           $config.Output.Verbosity = 'Detailed'
           Invoke-Pester -Configuration $config
 
-      - name: Test packaged notebooks on PowerShell 7
+      - name: Test packaged commands on PowerShell 7
         env:
           PSWRITEOFFICE_MODULE_MANIFEST: ${{ github.workspace }}/PowerShell/PSWriteOffice/Artefacts/Unpacked/Modules/PSWriteOffice/PSWriteOffice.psd1
           PSWRITEOFFICE_USE_DEVELOPMENT_BINARIES: 'false'
         shell: pwsh
         run: |
           Import-Module Pester -RequiredVersion $env:PESTER_VERSION -Force
-          Invoke-Pester -Path 'Tests/Notebook.Tests.ps1', 'Tests/ConversionRoutes.Tests.ps1' -CI
+          Invoke-Pester -Path 'Tests/Notebook.Tests.ps1', 'Tests/ConversionRoutes.Tests.ps1', 'Tests/EmailMailboxMigration.Tests.ps1' -CI
 
-      - name: Test packaged notebooks on Windows PowerShell 5.1
+      - name: Test packaged commands on Windows PowerShell 5.1
         env:
           PSWRITEOFFICE_MODULE_MANIFEST: ${{ github.workspace }}/PowerShell/PSWriteOffice/Artefacts/Unpacked/Modules/PSWriteOffice/PSWriteOffice.psd1
           PSWRITEOFFICE_USE_DEVELOPMENT_BINARIES: 'false'
@@ -190,7 +190,7 @@ jobs:
           $moduleRoot = Join-Path $env:RUNNER_TEMP 'officeimo-ci-modules'
           $env:PSModulePath = $moduleRoot + [IO.Path]::PathSeparator + (Join-Path $PSHOME 'Modules')
           Import-Module Pester -RequiredVersion $env:PESTER_VERSION -Force
-          Invoke-Pester -Path 'Tests/Notebook.Tests.ps1', 'Tests/ConversionRoutes.Tests.ps1' -CI
+          Invoke-Pester -Path 'Tests/Notebook.Tests.ps1', 'Tests/ConversionRoutes.Tests.ps1', 'Tests/EmailMailboxMigration.Tests.ps1' -CI
 
   test-ubuntu:
     needs: changes

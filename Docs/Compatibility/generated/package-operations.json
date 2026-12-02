@@ -4102,7 +4102,7 @@
       "evidence":"OfficeIMO.Shared.Tests EPUB reading/writing contracts and independent EPUBCheck validation::Create",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".epub"],
-      "limitation":"EPUB 2/3 authoring covers non-scripted XHTML/SVG content, metadata, resources, spine and navigation. HTML manuscripts import as reflowable EPUB 3 with bounded resource collection and explicit conversion reports. Unedited imports retain exact package bytes; edits retain unknown XML and unchanged entry payloads. Save preflight checks structural references, linked CSS dependencies and bounds, not full EPUB conformance. Unsupported encrypted-resource edits are rejected; signature invalidation requires explicit removal. Fixed-layout geometry and media-overlay timing authoring are outside this contract."
+      "limitation":"EPUB 2/3 authoring covers non-scripted XHTML/SVG content, metadata, resources, spine and navigation. HTML manuscripts import as reflowable EPUB 3 with bounded resource collection and explicit conversion reports. Unedited imports retain exact package bytes; edits retain unknown XML and unchanged entry payloads. Save preflight checks structural references, linked CSS dependencies and bounds, not full EPUB conformance. Writes can apply IDPF font obfuscation. Recognized obfuscated fonts in a single rendition can be replaced and re-keyed. Unsupported encrypted-resource edits are rejected; signature invalidation requires explicit removal. Fixed-layout geometry and media-overlay timing authoring are outside this contract."
     },
     {
       "id":"native:epub-native:read",
@@ -4130,7 +4130,7 @@
       "evidence":"OfficeIMO.Shared.Tests EPUB reading/writing contracts and independent EPUBCheck validation::Edit",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".epub"],
-      "limitation":"EPUB 2/3 authoring covers non-scripted XHTML/SVG content, metadata, resources, spine and navigation. HTML manuscripts import as reflowable EPUB 3 with bounded resource collection and explicit conversion reports. Unedited imports retain exact package bytes; edits retain unknown XML and unchanged entry payloads. Save preflight checks structural references, linked CSS dependencies and bounds, not full EPUB conformance. Unsupported encrypted-resource edits are rejected; signature invalidation requires explicit removal. Fixed-layout geometry and media-overlay timing authoring are outside this contract."
+      "limitation":"EPUB 2/3 authoring covers non-scripted XHTML/SVG content, metadata, resources, spine and navigation. HTML manuscripts import as reflowable EPUB 3 with bounded resource collection and explicit conversion reports. Unedited imports retain exact package bytes; edits retain unknown XML and unchanged entry payloads. Save preflight checks structural references, linked CSS dependencies and bounds, not full EPUB conformance. Writes can apply IDPF font obfuscation. Recognized obfuscated fonts in a single rendition can be replaced and re-keyed. Unsupported encrypted-resource edits are rejected; signature invalidation requires explicit removal. Fixed-layout geometry and media-overlay timing authoring are outside this contract."
     },
     {
       "id":"native:epub-native:preserve",
@@ -4144,7 +4144,7 @@
       "evidence":"OfficeIMO.Shared.Tests EPUB reading/writing contracts and independent EPUBCheck validation::Preserve",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".epub"],
-      "limitation":"EPUB 2/3 authoring covers non-scripted XHTML/SVG content, metadata, resources, spine and navigation. HTML manuscripts import as reflowable EPUB 3 with bounded resource collection and explicit conversion reports. Unedited imports retain exact package bytes; edits retain unknown XML and unchanged entry payloads. Save preflight checks structural references, linked CSS dependencies and bounds, not full EPUB conformance. Unsupported encrypted-resource edits are rejected; signature invalidation requires explicit removal. Fixed-layout geometry and media-overlay timing authoring are outside this contract."
+      "limitation":"EPUB 2/3 authoring covers non-scripted XHTML/SVG content, metadata, resources, spine and navigation. HTML manuscripts import as reflowable EPUB 3 with bounded resource collection and explicit conversion reports. Unedited imports retain exact package bytes; edits retain unknown XML and unchanged entry payloads. Save preflight checks structural references, linked CSS dependencies and bounds, not full EPUB conformance. Writes can apply IDPF font obfuscation. Recognized obfuscated fonts in a single rendition can be replaced and re-keyed. Unsupported encrypted-resource edits are rejected; signature invalidation requires explicit removal. Fixed-layout geometry and media-overlay timing authoring are outside this contract."
     },
     {
       "id":"native:epub-native:inspect",
@@ -4172,7 +4172,7 @@
       "evidence":"OfficeIMO.Shared.Tests EPUB reading/writing contracts and independent EPUBCheck validation::Validate",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".epub"],
-      "limitation":"EPUB 2/3 authoring covers non-scripted XHTML/SVG content, metadata, resources, spine and navigation. HTML manuscripts import as reflowable EPUB 3 with bounded resource collection and explicit conversion reports. Unedited imports retain exact package bytes; edits retain unknown XML and unchanged entry payloads. Save preflight checks structural references, linked CSS dependencies and bounds, not full EPUB conformance. Unsupported encrypted-resource edits are rejected; signature invalidation requires explicit removal. Fixed-layout geometry and media-overlay timing authoring are outside this contract."
+      "limitation":"EPUB 2/3 authoring covers non-scripted XHTML/SVG content, metadata, resources, spine and navigation. HTML manuscripts import as reflowable EPUB 3 with bounded resource collection and explicit conversion reports. Unedited imports retain exact package bytes; edits retain unknown XML and unchanged entry payloads. Save preflight checks structural references, linked CSS dependencies and bounds, not full EPUB conformance. Writes can apply IDPF font obfuscation. Recognized obfuscated fonts in a single rendition can be replaced and re-keyed. Unsupported encrypted-resource edits are rejected; signature invalidation requires explicit removal. Fixed-layout geometry and media-overlay timing authoring are outside this contract."
     },
     {
       "id":"conversion:epub-jpeg",
@@ -22417,6 +22417,34 @@
       "limitation":"Produces reflowable EPUB 3. Source layout, live fields, revisions, comments and controls can require reported approximations or omissions. Missing assets and unnamed images block export. Accessibility and reader presentation require their own review. The file routes use OfficeIMO.Workflows on .NET 8 or newer."
     },
     {
+      "id":"conversion:epub-docx",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"EPUB",
+      "targetFormatId":"DOCX",
+      "capabilityId":"epub-docx",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"Catalog fixtures check chapter order, headings, note references, cross-chapter links, embedded images, metadata and loss diagnostics.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".epub"],
+      "limitation":"Exports one rendition as static, reflowable content. CSS, embedded fonts, vector images, scripting and narration are omitted. DOCX keeps supported metadata and projects rich notes as native note text."
+    },
+    {
+      "id":"conversion:epub-html",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"EPUB",
+      "targetFormatId":"HTML",
+      "capabilityId":"epub-html",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"Catalog fixtures check chapter order, headings, note references, cross-chapter links, embedded images, metadata and loss diagnostics.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".epub"],
+      "limitation":"Exports one rendition as static, reflowable content. CSS, embedded fonts, vector images, scripting and narration are omitted. DOCX keeps supported metadata and projects rich notes as native note text."
+    },
+    {
       "id":"conversion:ebook-fb2-epub",
       "packageId":"OfficeIMO.Workflows",
       "formatId":"FictionBook 2",
@@ -22571,6 +22599,20 @@
       "limitation":"Reads unencrypted PalmDOC, legacy MOBI and reflowable KF8 with stored or PalmDOC-compressed text. Dual-format books use the shared legacy raster resources. Separate Kindle styling and font flows are omitted with a conversion warning. HUFF/CDIC, scripting and Kindle fixed-layout presentation are outside the reader profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
+      "id":"conversion:odt-epub",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"ODT",
+      "targetFormatId":"EPUB",
+      "capabilityId":"odt-epub",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"Catalog fixtures reopen reflowable output and verify source text and structure. Representative conversions run in the EPUBCheck evidence suite.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".odt"],
+      "limitation":"TXT detects Unicode BOMs, uses UTF-8 by default and infers paragraphs and chapter headings. RTF and ODT use their native editable projections and report layout and feature loss."
+    },
+    {
       "id":"conversion:pdf-epub",
       "packageId":"OfficeIMO.Workflows",
       "formatId":"PDF",
@@ -22583,6 +22625,20 @@
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".pdf"],
       "limitation":"Reflow depends on recovered body text and reconstructs source layout. Auto uses fixed layout when a selected page has no recoverable body text. Fixed layout contains page images and does not retain selectable text or interactive PDF features. OCR requires a configured provider."
+    },
+    {
+      "id":"conversion:txt-epub",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Plain text",
+      "targetFormatId":"EPUB",
+      "capabilityId":"txt-epub",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"Catalog fixtures reopen reflowable output and verify source text and structure. Representative conversions run in the EPUBCheck evidence suite.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".txt"],
+      "limitation":"TXT detects Unicode BOMs, uses UTF-8 by default and infers paragraphs and chapter headings. RTF and ODT use their native editable projections and report layout and feature loss."
     },
     {
       "id":"conversion:project-jpeg",
@@ -22653,6 +22709,20 @@
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".mpp",".mpt",".xml"],
       "limitation":"Requires an explicit ProjectView. Scheduling requires a project calendar; portable reports do not reproduce native Project saved-view styling or filters."
+    },
+    {
+      "id":"conversion:rtf-epub",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"RTF",
+      "targetFormatId":"EPUB",
+      "capabilityId":"rtf-epub",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"Catalog fixtures reopen reflowable output and verify source text and structure. Representative conversions run in the EPUBCheck evidence suite.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".rtf"],
+      "limitation":"TXT detects Unicode BOMs, uses UTF-8 by default and infers paragraphs and chapter headings. RTF and ODT use their native editable projections and report layout and feature loss."
     },
     {
       "id":"conversion:keynote-pdf",

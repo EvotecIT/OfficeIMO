@@ -13,23 +13,23 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_RejectsUnrepresentedChartTextColorTransform() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }));
-        var space = chart.ChartPart!.ChartSpace!;
-        space.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
-            new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
-                new A.SolidFill(new A.RgbColorModelHex(new A.Gamma()) { Val = "112233" }))))), true);
-        string before = space.OuterXml;
+        WordChartXml.Edit(document, chart, space =>
+            space.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
+                new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
+                    new A.SolidFill(new A.RgbColorModelHex(new A.Gamma()) { Val = "112233" }))))), true));
+        string before = WordChartXml.Read(chart).OuterXml;
         Assert.False(chart.TryGetOfficeSnapshot(out _));
-        Assert.Equal(before, space.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
     }
 
     [Fact]
     public void Snapshot_RejectsDifferentChartScriptTypeface() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }));
-        var space = chart.ChartPart!.ChartSpace!;
-        space.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
-            new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
-                new A.LatinFont { Typeface = "Arial" }, new A.EastAsianFont { Typeface = "Yu Gothic" })))), true);
+        WordChartXml.Edit(document, chart, space =>
+            space.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
+                new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
+                    new A.LatinFont { Typeface = "Arial" }, new A.EastAsianFont { Typeface = "Yu Gothic" })))), true));
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -37,7 +37,8 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_RejectsEmptyNativeLabelSeparator() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Pie,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }));
-        chart.ChartPart!.ChartSpace!.Descendants<C.DataLabels>().Single().AddChild(new C.Separator(string.Empty), true);
+        WordChartXml.Edit(document, chart, space =>
+            space.Descendants<C.DataLabels>().Single().AddChild(new C.Separator(string.Empty), true));
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -45,8 +46,10 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_RejectsUnresolvedFormulaBasedSeriesName() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }));
-        var text = chart.ChartPart!.ChartSpace!.Descendants<C.BarChartSeries>().Single().GetFirstChild<C.SeriesText>()!;
-        text.GetFirstChild<C.StringReference>()!.StringCache!.Remove();
+        WordChartXml.Edit(document, chart, space => {
+            var text = space.Descendants<C.BarChartSeries>().Single().GetFirstChild<C.SeriesText>()!;
+            text.GetFirstChild<C.StringReference>()!.StringCache!.Remove();
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -54,9 +57,11 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_TreatsOmittedBarGroupingAsClusteredForOverlap() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }));
-        var bars = chart.ChartPart!.ChartSpace!.Descendants<C.BarChart>().Single();
-        bars.GetFirstChild<C.BarGrouping>()!.Remove();
-        bars.AddChild(new C.Overlap { Val = 0 }, true);
+        WordChartXml.Edit(document, chart, space => {
+            var bars = space.Descendants<C.BarChart>().Single();
+            bars.GetFirstChild<C.BarGrouping>()!.Remove();
+            bars.AddChild(new C.Overlap { Val = 0 }, true);
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(OfficeChartType.ColumnClustered, snapshot.ChartKind);
     }
@@ -65,9 +70,11 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_BoundsBubbleOverridesSeparatelyFromCachedPoints() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Bubble,            new OfficeChartData(new[] { "1" }, new[] { OfficeSeries.CreateBubble("Values", new[] { 1d }, new[] { 3d }, new[] { 5d }) }));
-        var series = chart.ChartPart!.ChartSpace!.Descendants<C.BubbleChartSeries>().Single();
-        for (int index = 0; index < 10001; index++)
-            series.InsertBefore(new C.DataPoint(new C.Index { Val = 99 }), series.GetFirstChild<C.XValues>());
+        WordChartXml.Edit(document, chart, space => {
+            var series = space.Descendants<C.BubbleChartSeries>().Single();
+            for (int index = 0; index < 10001; index++)
+                series.InsertBefore(new C.DataPoint(new C.Index { Val = 99 }), series.GetFirstChild<C.XValues>());
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -78,13 +85,14 @@ public sealed class WordChartProjectionQualificationTests {
         chart.BarDirection = WordChartBarDirection.Column;
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(OfficeChartType.ColumnClustered, snapshot.ChartKind);
-        var plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
+        var plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.Equal(C.AxisPositionValues.Bottom, plot.GetFirstChild<C.CategoryAxis>()!.AxisPosition!.Val!.Value);
         Assert.Equal(C.AxisPositionValues.Left, plot.GetFirstChild<C.ValueAxis>()!.AxisPosition!.Val!.Value);
         chart.BarDirection = WordChartBarDirection.Bar;
         chart.BarDirection = null;
         Assert.True(chart.TryGetOfficeSnapshot(out var omitted));
         Assert.Equal(OfficeChartType.ColumnClustered, omitted.ChartKind);
+        plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.Equal(C.AxisPositionValues.Bottom, plot.GetFirstChild<C.CategoryAxis>()!.AxisPosition!.Val!.Value);
         Assert.Equal(C.AxisPositionValues.Left, plot.GetFirstChild<C.ValueAxis>()!.AxisPosition!.Val!.Value);
     }
@@ -96,11 +104,13 @@ public sealed class WordChartProjectionQualificationTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }), new OfficeIMO.Word.WordChartOptions { Title = "Results" });
         if (axisTitle) chart.SetXAxisTitle("Units");
-        C.Title title = axisTitle
-            ? chart.ChartPart!.ChartSpace!.Descendants<C.CategoryAxis>().Single().GetFirstChild<C.Title>()!
-            : chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.GetFirstChild<C.Title>()!;
-        title.RemoveAllChildren<C.ChartText>();
-        title.AddChild(new C.ChartText(new C.StringReference(new C.Formula("Sheet1!$A$1"))), true);
+        WordChartXml.Edit(document, chart, space => {
+            C.Title title = axisTitle
+                ? space.Descendants<C.CategoryAxis>().Single().GetFirstChild<C.Title>()!
+                : space.GetFirstChild<C.Chart>()!.GetFirstChild<C.Title>()!;
+            title.RemoveAllChildren<C.ChartText>();
+            title.AddChild(new C.ChartText(new C.StringReference(new C.Formula("Sheet1!$A$1"))), true);
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -108,13 +118,15 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_RejectsSeparateStackedLayersSharingAnAxisPair() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnStacked,            new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("First", new[] { 2d, 3d }) }));
-        C.PlotArea plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        C.BarChart second = (C.BarChart)plot.GetFirstChild<C.BarChart>()!.CloneNode(true);
-        C.BarChartSeries series = second.Elements<C.BarChartSeries>().Single();
-        series.GetFirstChild<C.Index>()!.Val = 1U;
-        series.GetFirstChild<C.Order>()!.Val = 1U;
-        plot.InsertAfter(second, plot.GetFirstChild<C.BarChart>());
-        Assert.Equal(2, plot.Elements<C.BarChart>().Count());
+        WordChartXml.Edit(document, chart, space => {
+            C.PlotArea plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            C.BarChart second = (C.BarChart)plot.GetFirstChild<C.BarChart>()!.CloneNode(true);
+            C.BarChartSeries series = second.Elements<C.BarChartSeries>().Single();
+            series.GetFirstChild<C.Index>()!.Val = 1U;
+            series.GetFirstChild<C.Order>()!.Val = 1U;
+            plot.InsertAfter(second, plot.GetFirstChild<C.BarChart>());
+        });
+        Assert.Equal(2, WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!.Elements<C.BarChart>().Count());
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -125,10 +137,12 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_LeavesOutHiddenWorkbookRowsUnlessTheChartShowsHiddenCells(bool? visibleOnly) {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
-        C.Chart native = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!;
-        // Office plots visible cells only when c:plotVisOnly is absent.
-        if (visibleOnly.HasValue) native.GetFirstChild<C.PlotVisibleOnly>()!.Val = visibleOnly.Value;
-        else native.GetFirstChild<C.PlotVisibleOnly>()!.Remove();
+        WordChartXml.Edit(document, chart, space => {
+            C.Chart native = space.GetFirstChild<C.Chart>()!;
+            // Office plots visible cells only when c:plotVisOnly is absent.
+            if (visibleOnly.HasValue) native.GetFirstChild<C.PlotVisibleOnly>()!.Val = visibleOnly.Value;
+            else native.GetFirstChild<C.PlotVisibleOnly>()!.Remove();
+        });
         EditEmbeddedWorksheet(chart, worksheet => Row(worksheet, 3).Hidden = true);
 
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
@@ -196,8 +210,10 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_IgnoresAHiddenSeriesWhenZeroBlanksCompareSeriesLengths() {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
-        C.Chart native = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!;
-        native.GetFirstChild<C.DisplayBlanksAs>()!.Val = C.DisplayBlanksAsValues.Zero;
+        WordChartXml.Edit(document, chart, space => {
+            C.Chart native = space.GetFirstChild<C.Chart>()!;
+            native.GetFirstChild<C.DisplayBlanksAs>()!.Val = C.DisplayBlanksAsValues.Zero;
+        });
         EditEmbeddedWorksheet(chart, worksheet => {
             var columns = worksheet.GetFirstChild<S.Columns>() ?? worksheet.InsertBefore(new S.Columns(), worksheet.GetFirstChild<S.SheetData>());
             columns.Append(new S.Column { Min = 2U, Max = 2U, Hidden = true });
@@ -212,11 +228,13 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_RejectsZeroBlanksWhenASeriesIsShorterThanItsCategories() {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
-        C.Chart native = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!;
-        native.GetFirstChild<C.DisplayBlanksAs>()!.Val = C.DisplayBlanksAsValues.Zero;
-        // The categories read rows that stay visible, so they keep three labels while the remaining series has two.
-        foreach (C.Formula categories in native.Descendants<C.CategoryAxisData>().SelectMany(data => data.Descendants<C.Formula>()))
-            categories.Text = categories.Text.Replace("$2:", "$6:").Replace("$4", "$8");
+        WordChartXml.Edit(document, chart, space => {
+            C.Chart native = space.GetFirstChild<C.Chart>()!;
+            native.GetFirstChild<C.DisplayBlanksAs>()!.Val = C.DisplayBlanksAsValues.Zero;
+            // The categories read rows that stay visible, so they keep three labels while the remaining series has two.
+            foreach (C.Formula categories in native.Descendants<C.CategoryAxisData>().SelectMany(data => data.Descendants<C.Formula>()))
+                categories.Text = categories.Text.Replace("$2:", "$6:").Replace("$4", "$8");
+        });
         EditEmbeddedWorksheet(chart, worksheet => {
             var columns = worksheet.GetFirstChild<S.Columns>() ?? worksheet.InsertBefore(new S.Columns(), worksheet.GetFirstChild<S.SheetData>());
             columns.Append(new S.Column { Min = 2U, Max = 2U, Hidden = true });
@@ -231,7 +249,7 @@ public sealed class WordChartProjectionQualificationTests {
     public void SourceVisibility_IgnoresTheCategoriesOfAHiddenSeriesWhenZeroBlanksCompareLengths() {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
-        C.Chart native = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!;
+        C.Chart native = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!;
         native.GetFirstChild<C.DisplayBlanksAs>()!.Val = C.DisplayBlanksAsValues.Zero;
         // The first series, whose values are hidden, labels a fourth category the remaining series never reaches.
         C.CategoryAxisData first = native.Descendants<C.BarChartSeries>().First().GetFirstChild<C.CategoryAxisData>()!;
@@ -255,9 +273,11 @@ public sealed class WordChartProjectionQualificationTests {
     public void LegacySnapshot_RejectsASeriesShortenedByHiddenCells() {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
-        // The second series reads rows below the hidden one, so only the first loses a point.
-        C.Formula second = chart.ChartPart!.ChartSpace!.Descendants<C.Values>().ElementAt(1).Descendants<C.Formula>().Single();
-        second.Text = second.Text.Replace("$2:", "$6:").Replace("$4", "$8");
+        WordChartXml.Edit(document, chart, space => {
+            // The second series reads rows below the hidden one, so only the first loses a point.
+            C.Formula second = space.Descendants<C.Values>().ElementAt(1).Descendants<C.Formula>().Single();
+            second.Text = second.Text.Replace("$2:", "$6:").Replace("$4", "$8");
+        });
         EditEmbeddedWorksheet(chart, worksheet => Row(worksheet, 3).Hidden = true);
 
         Assert.True(chart.TryGetOfficeSnapshot(out var shared));
@@ -270,10 +290,12 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_RejectsHiddenWorkbookCellsItCannotMatchToCachedPoints() {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
-        // The cache covers fewer points than the hidden range has cells.
-        var cache = chart.ChartPart!.ChartSpace!.Descendants<C.Values>().First().Descendants<C.NumberingCache>().Single();
-        cache.GetFirstChild<C.PointCount>()!.Val = 2U;
-        cache.Elements<C.NumericPoint>().Last().Remove();
+        WordChartXml.Edit(document, chart, space => {
+            // The cache covers fewer points than the hidden range has cells.
+            var cache = space.Descendants<C.Values>().First().Descendants<C.NumberingCache>().Single();
+            cache.GetFirstChild<C.PointCount>()!.Val = 2U;
+            cache.Elements<C.NumericPoint>().Last().Remove();
+        });
         EditEmbeddedWorksheet(chart, worksheet => Row(worksheet, 3).Hidden = true);
 
         Assert.False(chart.TryGetOfficeSnapshot(out _));
@@ -283,16 +305,18 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_KeepsCustomErrorAmountsWithTheVisiblePointsTheyBelongTo() {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
-        C.BarChartSeries series = chart.ChartPart!.ChartSpace!.Descendants<C.BarChartSeries>().First();
-        string sheet = series.GetFirstChild<C.Values>()!.Descendants<C.Formula>().Single().Text!.Split('!')[0];
-        series.InsertBefore(new C.ErrorBars(new C.ErrorBarType { Val = C.ErrorBarValues.Plus },
-                new C.ErrorBarValueType { Val = C.ErrorValues.Custom }, new C.NoEndCap { Val = false },
-                new C.Plus(new C.NumberReference(new C.Formula(sheet + "!$D$2:$D$4"), new C.NumberingCache(new C.FormatCode("General"),
-                    new C.PointCount { Val = 3U },
-                    new C.NumericPoint(new C.NumericValue("1")) { Index = 0U },
-                    new C.NumericPoint(new C.NumericValue("2")) { Index = 1U },
-                    new C.NumericPoint(new C.NumericValue("3")) { Index = 2U })))),
-            series.GetFirstChild<C.CategoryAxisData>());
+        WordChartXml.Edit(document, chart, space => {
+            C.BarChartSeries series = space.Descendants<C.BarChartSeries>().First();
+            string sheet = series.GetFirstChild<C.Values>()!.Descendants<C.Formula>().Single().Text!.Split('!')[0];
+            series.InsertBefore(new C.ErrorBars(new C.ErrorBarType { Val = C.ErrorBarValues.Plus },
+                    new C.ErrorBarValueType { Val = C.ErrorValues.Custom }, new C.NoEndCap { Val = false },
+                    new C.Plus(new C.NumberReference(new C.Formula(sheet + "!$D$2:$D$4"), new C.NumberingCache(new C.FormatCode("General"),
+                        new C.PointCount { Val = 3U },
+                        new C.NumericPoint(new C.NumericValue("1")) { Index = 0U },
+                        new C.NumericPoint(new C.NumericValue("2")) { Index = 1U },
+                        new C.NumericPoint(new C.NumericValue("3")) { Index = 2U })))),
+                series.GetFirstChild<C.CategoryAxisData>());
+        });
         EditEmbeddedWorksheet(chart, worksheet => Row(worksheet, 3).Hidden = true);
 
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
@@ -379,60 +403,66 @@ public sealed class WordChartProjectionQualificationTests {
         if (feature == "secondaryCategory") chart.SetData(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Values", new[] { 3d, -4d }),
             new OfficeSeries("Secondary", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
-        var space = chart.ChartPart!.ChartSpace!;
-        var native = space.GetFirstChild<C.Chart>()!;
-        var plot = native.PlotArea!;
-        var layer = plot.ChildElements.OfType<OpenXmlCompositeElement>().First(item => item.LocalName.EndsWith("Chart", StringComparison.Ordinal));
-        var series = layer.ChildElements.OfType<OpenXmlCompositeElement>().First(item => item.LocalName == "ser");
-        if (feature == "dropLines") layer.AddChild(new C.DropLines(), true);
-        else if (feature == "negative") series.AddChild(new C.InvertIfNegative { Val = true }, true);
-        else if (feature == "legendEntry") native.GetFirstChild<C.Legend>()!.AddChild(new C.LegendEntry(new C.Index { Val = 0 }, new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties { FontSize = 2400 })))), true);
-        else if (feature == "rotation") space.AddChild(new C.TextProperties(new A.BodyProperties { Rotation = 5400000 }, new A.ListStyle(), new A.Paragraph()), true);
-        else if (feature == "labelSkip") plot.GetFirstChild<C.CategoryAxis>()!.AddChild(new C.TickLabelSkip { Val = 2 }, true);
-        else if (feature == "unequal") { var cache = series.Descendants<C.Values>().Single(); cache.Descendants<C.NumericPoint>().Last().Remove(); cache.Descendants<C.PointCount>().Single().Val = 1; }
-        else if (feature == "emptyValues") series.GetFirstChild<C.Values>()!.Remove();
-        else if (feature == "unequalSeries" || feature == "differentCategories") {
-            var sibling = (OpenXmlCompositeElement)series.CloneNode(true);
-            sibling.GetFirstChild<C.Index>()!.Val = 1;
-            sibling.GetFirstChild<C.Order>()!.Val = 1;
-            if (feature == "unequalSeries") {
-                sibling.Descendants<C.NumericPoint>().Last().Remove();
-                sibling.Descendants<C.Values>().Single().Descendants<C.PointCount>().Single().Val = 1;
-            } else sibling.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.StringPoint>().Last().NumericValue!.Text = "Different category";
-            layer.InsertAfter(sibling, series);
-        }
-        else if (feature == "titleParagraphs") native.GetFirstChild<C.Title>()!.Descendants<C.RichText>().Single().Append(new A.Paragraph(new A.Run(new A.Text("2026"))));
-        else if (feature == "titleBreak") native.GetFirstChild<C.Title>()!.GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!.Descendants<A.Paragraph>().Single().Append(new A.Break(), new A.Run(new A.Text("2026")));
-        else if (feature == "dataTable") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }), true);
-        else if (feature == "hierarchy") series.GetFirstChild<C.CategoryAxisData>()!.Append(new C.MultiLevelStringReference());
-        else if (feature == "secondaryCategory") plot.Elements<C.CategoryAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Top).GetFirstChild<C.Delete>()!.Val = false;
-        else if (feature == "labelOffset") plot.GetFirstChild<C.CategoryAxis>()!.GetFirstChild<C.LabelOffset>()!.Val = 200;
-        else if (feature == "rounded") space.GetFirstChild<C.RoundedCorners>()!.Val = true;
-        else if (feature == "labelAlignment") plot.GetFirstChild<C.CategoryAxis>()!.AddChild(new C.LabelAlignment { Val = C.LabelAlignmentValues.Left }, true);
-        else if (feature == "barShape" || feature == "barSeriesShape") {
-            var shape = new OpenXmlUnknownElement("c", "shape", "http://schemas.openxmlformats.org/drawingml/2006/chart");
-            shape.SetAttribute(new OpenXmlAttribute("val", "", "cylinder"));
-            (feature == "barShape" ? layer : series).Append(shape);
-        }
-        else if (feature == "seriesLines") layer.Append(new C.SeriesLines());
-        else if (feature == "userShapes") {
+        // The drawing part goes in first: adding a part works on the package, not on the chart markup.
+        string? userShapesId = null;
+        if (feature == "userShapes") {
             var drawingPart = chart.ChartPart.AddNewPart<DocumentFormat.OpenXml.Packaging.ChartDrawingPart>();
-            var shapes = new OpenXmlUnknownElement("c", "userShapes", "http://schemas.openxmlformats.org/drawingml/2006/chart");
-            shapes.SetAttribute(new OpenXmlAttribute("r", "id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships", chart.ChartPart.GetIdOfPart(drawingPart)));
-            space.Append(shapes);
+            userShapesId = chart.ChartPart.GetIdOfPart(drawingPart);
         }
-        else if (feature == "radialOutside" || feature == "radialInsideEnd") layer.AddChild(new C.DataLabels(
-            new C.DataLabelPosition { Val = feature == "radialOutside" ? C.DataLabelPositionValues.OutsideEnd : C.DataLabelPositionValues.InsideEnd },
-            new C.ShowValue { Val = true }), true);
-        else if (feature == "radialNoVary") layer.RemoveAllChildren<C.VaryColors>();
-        else if (feature == "dateAxis") {
-            var category = plot.GetFirstChild<C.CategoryAxis>()!;
-            var replacement = new C.DateAxis();
-            foreach (var child in category.ChildElements) replacement.Append(child.CloneNode(true));
-            plot.ReplaceChild(replacement, category);
-        }
-        string before = space.OuterXml;
+        WordChartXml.Edit(document, chart, space => {
+            var native = space.GetFirstChild<C.Chart>()!;
+            var plot = native.PlotArea!;
+            var layer = plot.ChildElements.OfType<OpenXmlCompositeElement>().First(item => item.LocalName.EndsWith("Chart", StringComparison.Ordinal));
+            var series = layer.ChildElements.OfType<OpenXmlCompositeElement>().First(item => item.LocalName == "ser");
+            if (feature == "dropLines") layer.AddChild(new C.DropLines(), true);
+            else if (feature == "negative") series.AddChild(new C.InvertIfNegative { Val = true }, true);
+            else if (feature == "legendEntry") native.GetFirstChild<C.Legend>()!.AddChild(new C.LegendEntry(new C.Index { Val = 0 }, new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties { FontSize = 2400 })))), true);
+            else if (feature == "rotation") space.AddChild(new C.TextProperties(new A.BodyProperties { Rotation = 5400000 }, new A.ListStyle(), new A.Paragraph()), true);
+            else if (feature == "labelSkip") plot.GetFirstChild<C.CategoryAxis>()!.AddChild(new C.TickLabelSkip { Val = 2 }, true);
+            else if (feature == "unequal") { var cache = series.Descendants<C.Values>().Single(); cache.Descendants<C.NumericPoint>().Last().Remove(); cache.Descendants<C.PointCount>().Single().Val = 1; }
+            else if (feature == "emptyValues") series.GetFirstChild<C.Values>()!.Remove();
+            else if (feature == "unequalSeries" || feature == "differentCategories") {
+                var sibling = (OpenXmlCompositeElement)series.CloneNode(true);
+                sibling.GetFirstChild<C.Index>()!.Val = 1;
+                sibling.GetFirstChild<C.Order>()!.Val = 1;
+                if (feature == "unequalSeries") {
+                    sibling.Descendants<C.NumericPoint>().Last().Remove();
+                    sibling.Descendants<C.Values>().Single().Descendants<C.PointCount>().Single().Val = 1;
+                } else sibling.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.StringPoint>().Last().NumericValue!.Text = "Different category";
+                layer.InsertAfter(sibling, series);
+            }
+            else if (feature == "titleParagraphs") native.GetFirstChild<C.Title>()!.Descendants<C.RichText>().Single().Append(new A.Paragraph(new A.Run(new A.Text("2026"))));
+            else if (feature == "titleBreak") native.GetFirstChild<C.Title>()!.GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!.Descendants<A.Paragraph>().Single().Append(new A.Break(), new A.Run(new A.Text("2026")));
+            else if (feature == "dataTable") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }), true);
+            else if (feature == "hierarchy") series.GetFirstChild<C.CategoryAxisData>()!.Append(new C.MultiLevelStringReference());
+            else if (feature == "secondaryCategory") plot.Elements<C.CategoryAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Top).GetFirstChild<C.Delete>()!.Val = false;
+            else if (feature == "labelOffset") plot.GetFirstChild<C.CategoryAxis>()!.GetFirstChild<C.LabelOffset>()!.Val = 200;
+            else if (feature == "rounded") space.GetFirstChild<C.RoundedCorners>()!.Val = true;
+            else if (feature == "labelAlignment") plot.GetFirstChild<C.CategoryAxis>()!.AddChild(new C.LabelAlignment { Val = C.LabelAlignmentValues.Left }, true);
+            else if (feature == "barShape" || feature == "barSeriesShape") {
+                var shape = new OpenXmlUnknownElement("c", "shape", "http://schemas.openxmlformats.org/drawingml/2006/chart");
+                shape.SetAttribute(new OpenXmlAttribute("val", "", "cylinder"));
+                (feature == "barShape" ? layer : series).Append(shape);
+            }
+            else if (feature == "seriesLines") layer.Append(new C.SeriesLines());
+            else if (feature == "userShapes") {
+                var shapes = new OpenXmlUnknownElement("c", "userShapes", "http://schemas.openxmlformats.org/drawingml/2006/chart");
+                shapes.SetAttribute(new OpenXmlAttribute("r", "id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships", userShapesId!));
+                space.Append(shapes);
+            }
+            else if (feature == "radialOutside" || feature == "radialInsideEnd") layer.AddChild(new C.DataLabels(
+                new C.DataLabelPosition { Val = feature == "radialOutside" ? C.DataLabelPositionValues.OutsideEnd : C.DataLabelPositionValues.InsideEnd },
+                new C.ShowValue { Val = true }), true);
+            else if (feature == "radialNoVary") layer.RemoveAllChildren<C.VaryColors>();
+            else if (feature == "dateAxis") {
+                var category = plot.GetFirstChild<C.CategoryAxis>()!;
+                var replacement = new C.DateAxis();
+                foreach (var child in category.ChildElements) replacement.Append(child.CloneNode(true));
+                plot.ReplaceChild(replacement, category);
+            }
+        });
+        string before = WordChartXml.Read(chart).OuterXml;
         Assert.False(chart.TryGetOfficeSnapshot(out _));
-        Assert.Equal(before, space.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
     }
 }

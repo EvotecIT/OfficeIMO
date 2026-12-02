@@ -162,6 +162,18 @@
     "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads TNEF through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookTemplate to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
+    "route": "epub-docx",
+    "cmdlet": "Convert-OfficeDocument",
+    "example": "Convert-OfficeDocument -Path ./in.epub -OutputPath ./out.docx",
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
+  },
+  {
+    "route": "epub-html",
+    "cmdlet": "Convert-OfficeDocument",
+    "example": "Convert-OfficeDocument -Path ./in.epub -OutputPath ./out.html",
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
+  },
+  {
     "route": "html-confluence",
     "cmdlet": "Publish-OfficeConfluencePage",
     "example": "Publish-OfficeConfluencePage -SpaceId 42 -Title Status -Content (Get-Content -LiteralPath ./in.html -Raw) -ContentFormat Html -PlanOnly",
@@ -304,6 +316,12 @@
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.odt -OutputPath ./out.docx",
     "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers odt-docx; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:55 performs the native ODT to DOCX conversion."
+  },
+  {
+    "route": "odt-epub",
+    "cmdlet": "Convert-OfficeDocument",
+    "example": "Convert-OfficeDocument -Path ./in.odt -OutputPath ./out.epub",
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
   },
   {
     "route": "onenote-html",
@@ -456,6 +474,12 @@
     "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers rtf-docx; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:34 performs the native RTF to DOCX conversion."
   },
   {
+    "route": "rtf-epub",
+    "cmdlet": "Convert-OfficeDocument",
+    "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.epub",
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
+  },
+  {
     "route": "rtf-html",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.html",
@@ -472,6 +496,12 @@
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.pdf",
     "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflowRunner.Conversions.cs:156 executes rtf-pdf; OfficeIMO.Workflows/OfficeWorkflowRunner.Conversions.cs:164 creates native PDF output with conversion evidence."
+  },
+  {
+    "route": "txt-epub",
+    "cmdlet": "Convert-OfficeDocument",
+    "example": "Convert-OfficeDocument -Path ./in.txt -OutputPath ./out.epub",
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
   },
   {
     "route": "visio-jpeg",

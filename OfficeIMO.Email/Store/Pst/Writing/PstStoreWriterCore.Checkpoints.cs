@@ -6,7 +6,7 @@ namespace OfficeIMO.Email.Store;
 internal sealed partial class PstStoreWriterCore {
     private static readonly byte[] CheckpointMagic = Encoding.ASCII.GetBytes("OIMOPSTC");
     private const int MinimumCheckpointVersion = 1;
-    private const int CheckpointVersion = 3;
+    private const int CheckpointVersion = 4;
     private const long MaxCheckpointPayloadBytes = 128L * 1024 * 1024;
     private const int MaxApplicationStateBytes = 16 * 1024 * 1024;
 
@@ -17,6 +17,7 @@ internal sealed partial class PstStoreWriterCore {
         string fullCheckpointPath = Path.GetFullPath(checkpointPath);
         WriterCheckpointState state = ReadCheckpointFile(fullCheckpointPath);
         state.ValidateOwnership(fullCheckpointPath);
+        PstWriterFile.ValidateCheckpointFreeMapReservation(state.TemporaryPath, state.File);
         CleanupCheckpointCommitFiles(fullCheckpointPath);
         EmailStorePstWriterOptions options = state.CreateOptions(
             fullCheckpointPath, progress);
@@ -150,6 +151,7 @@ internal sealed partial class PstStoreWriterCore {
         writer.Write(file.NextBlockBid);
         writer.Write(file.NextPageBid);
         writer.Write(file.BlockCount);
+        foreach (uint index in file.MaximumSubnodeNidIndexes!) writer.Write(index);
         writer.Write((long)_nodes.Count);
         writer.Write((long)_items.Count);
         writer.Write(_items.PayloadLength);
@@ -262,8 +264,24 @@ internal sealed partial class PstStoreWriterCore {
         state.NextMessageIndex = reader.ReadUInt32();
         state.UserFolderCount = reader.ReadInt32();
         state.ItemCount = reader.ReadInt32();
-        state.File = new PstWriterFileCheckpoint(reader.ReadInt64(), reader.ReadInt64(),
-            reader.ReadUInt64(), reader.ReadUInt64(), reader.ReadInt64());
+        long streamLength = reader.ReadInt64();
+        long nextOffset = reader.ReadInt64();
+        ulong nextBlockBid = reader.ReadUInt64();
+        ulong nextPageBid = reader.ReadUInt64();
+        long blockCount = reader.ReadInt64();
+        uint[]? maximumSubnodeNidIndexes = null;
+        if (version >= 4) {
+            maximumSubnodeNidIndexes = new uint[32];
+            for (int index = 0; index < maximumSubnodeNidIndexes.Length; index++) {
+                uint maximumNidIndex = reader.ReadUInt32();
+                if (maximumNidIndex > uint.MaxValue >> 5) {
+                    throw new InvalidDataException("A PST checkpoint contains an invalid subnode NID index.");
+                }
+                maximumSubnodeNidIndexes[index] = maximumNidIndex;
+            }
+        }
+        state.File = new PstWriterFileCheckpoint(streamLength, nextOffset,
+            nextBlockBid, nextPageBid, blockCount, maximumSubnodeNidIndexes);
         state.NodeCount = reader.ReadInt64();
         state.ItemJournalCount = reader.ReadInt64();
         state.ItemPayloadLength = reader.ReadInt64();
@@ -421,7 +439,7 @@ internal sealed partial class PstStoreWriterCore {
             suffix == ".item-data" || suffix == ".amap") return true;
         return HasGuidSuffix(suffix, ".nodes.sort.") || HasGuidSuffix(suffix, ".items.sort.") ||
             HasGuidSuffix(suffix, ".btree.") || HasGuidSuffix(suffix, ".datatree.") ||
-            HasGuidSuffix(suffix, ".table-matrix.") ||
+            HasGuidSuffix(suffix, ".table-matrix.") || HasGuidSuffix(suffix, ".table-heap.") ||
             HasGuidSuffix(suffix, ".table-row-index.") ||
             HasGuidSuffix(suffix, ".table-subnodes.");
     }

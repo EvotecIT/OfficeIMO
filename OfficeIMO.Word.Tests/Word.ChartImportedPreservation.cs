@@ -21,7 +21,7 @@ public sealed class WordChartImportedPreservationTests {
             new OfficeSeries("Trend", new[] { 5d, 6d }, null, null, null, true,
                 renderKind: OfficeChartType.Line)
         }));
-        C.PlotArea plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
+        C.PlotArea plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.Equal(new[] { "areaChart", "lineChart" }, plot.ChildElements
             .Where(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal))
             .Select(element => element.LocalName));
@@ -33,15 +33,17 @@ public sealed class WordChartImportedPreservationTests {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) });
         var chart = document.AddChart(OfficeChartType.Line,data);
-        var plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        var ids = plot.GetFirstChild<C.LineChart>()!.Elements<C.AxisId>().ToArray();
-        uint first = ids[0].Val!.Value; ids[0].Val = ids[1].Val; ids[1].Val = first;
-        var value = plot.GetFirstChild<C.ValueAxis>()!;
-        value.AddChild(Title("Imported scale"), true);
-        value.Scaling!.AddChild(new C.MaxAxisValue { Val = 123 }, true);
+        WordChartXml.Edit(document, chart, space => {
+            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            var ids = plot.GetFirstChild<C.LineChart>()!.Elements<C.AxisId>().ToArray();
+            uint first = ids[0].Val!.Value; ids[0].Val = ids[1].Val; ids[1].Val = first;
+            var imported = plot.GetFirstChild<C.ValueAxis>()!;
+            imported.AddChild(Title("Imported scale"), true);
+            imported.Scaling!.AddChild(new C.MaxAxisValue { Val = 123 }, true);
+        });
         Assert.Empty(document.ValidateDocument());
         chart.SetData(OfficeChartType.Line, data);
-        value = chart.ChartPart.ChartSpace.Descendants<C.ValueAxis>().Single();
+        var value = WordChartXml.Read(chart).Descendants<C.ValueAxis>().Single();
         Assert.Equal("Imported scale", value.GetFirstChild<C.Title>()!.InnerText);
         Assert.Equal(123d, value.Scaling!.GetFirstChild<C.MaxAxisValue>()!.Val!.Value);
         Assert.Empty(document.ValidateDocument());
@@ -55,11 +57,13 @@ public sealed class WordChartImportedPreservationTests {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) });
         var chart = document.AddChart(OfficeChartType.Line,data);
-        var plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        plot.GetFirstChild<C.LineChart>()!.AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
-        plot.GetFirstChild<C.ValueAxis>()!.AxisPosition!.Val = position;
+        WordChartXml.Edit(document, chart, space => {
+            var edited = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            edited.GetFirstChild<C.LineChart>()!.AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
+            edited.GetFirstChild<C.ValueAxis>()!.AxisPosition!.Val = position;
+        });
         chart.SetData(OfficeChartType.Line, data);
-        plot = chart.ChartPart.ChartSpace.GetFirstChild<C.Chart>()!.PlotArea!;
+        var plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.True(plot.GetFirstChild<C.LineChart>()!.GetFirstChild<C.DataLabels>()?.GetFirstChild<C.ShowValue>()?.Val?.Value);
         Assert.Equal(position, plot.GetFirstChild<C.ValueAxis>()!.AxisPosition!.Val!.Value);
         Assert.Empty(document.ValidateDocument());
@@ -138,13 +142,15 @@ public sealed class WordChartImportedPreservationTests {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { OfficeSeries.CreateBubble("Bubbles", new[] { 1d, 2d }, new[] { 3d, 4d }, new[] { 5d, 6d }) });
         var chart = document.AddChart(OfficeChartType.Bubble,data);
-        var plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        var bubble = plot.GetFirstChild<C.BubbleChart>()!;
-        bubble.GetFirstChild<C.BubbleScale>()!.Val = 150;
-        foreach (var axis in plot.Elements<C.ValueAxis>()) axis.AxisPosition!.Val = axis.AxisPosition.Val!.Value == C.AxisPositionValues.Bottom ? C.AxisPositionValues.Top : C.AxisPositionValues.Right;
+        WordChartXml.Edit(document, chart, space => {
+            var edited = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            var bubble = edited.GetFirstChild<C.BubbleChart>()!;
+            bubble.GetFirstChild<C.BubbleScale>()!.Val = 150;
+            foreach (var axis in edited.Elements<C.ValueAxis>()) axis.AxisPosition!.Val = axis.AxisPosition.Val!.Value == C.AxisPositionValues.Bottom ? C.AxisPositionValues.Top : C.AxisPositionValues.Right;
+        });
         Assert.Empty(document.ValidateDocument());
         chart.SetData(OfficeChartType.Bubble, data);
-        plot = chart.ChartPart.ChartSpace.GetFirstChild<C.Chart>()!.PlotArea!;
+        var plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.Equal(150, (int)plot.GetFirstChild<C.BubbleChart>()!.GetFirstChild<C.BubbleScale>()!.Val!.Value);
         Assert.Contains(plot.Elements<C.ValueAxis>(), axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Top);
         Assert.Contains(plot.Elements<C.ValueAxis>(), axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
@@ -159,19 +165,21 @@ public sealed class WordChartImportedPreservationTests {
         var data = new OfficeChartData(new[] { "1", "2" }, Enumerable.Range(0, 4).Select(index =>
             new OfficeSeries("Series " + index, new[] { index + 1d, index + 2d }, kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null)));
         var chart = document.AddChart(kind,data);
-        var plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        var first = (DocumentFormat.OpenXml.OpenXmlCompositeElement)plot.ChildElements.Single(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal));
-        var second = (DocumentFormat.OpenXml.OpenXmlCompositeElement)first.CloneNode(true);
-        var firstSeries = first.ChildElements.Where(element => element.LocalName == "ser").ToArray();
-        firstSeries.Last().Remove();
-        foreach (var item in second.ChildElements.Where(element => element.LocalName == "ser").Take(3).ToList()) item.Remove();
-        ((DocumentFormat.OpenXml.OpenXmlCompositeElement)firstSeries[1]).AddChild(new C.DataLabels(new C.ShowSeriesName { Val = true }), true);
-        first.AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
-        second.AddChild(new C.DataLabels(new C.ShowValue { Val = false }), true);
-        plot.InsertAfter(second, first);
+        WordChartXml.Edit(document, chart, space => {
+            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            var first = (DocumentFormat.OpenXml.OpenXmlCompositeElement)plot.ChildElements.Single(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal));
+            var second = (DocumentFormat.OpenXml.OpenXmlCompositeElement)first.CloneNode(true);
+            var firstSeries = first.ChildElements.Where(element => element.LocalName == "ser").ToArray();
+            firstSeries.Last().Remove();
+            foreach (var item in second.ChildElements.Where(element => element.LocalName == "ser").Take(3).ToList()) item.Remove();
+            ((DocumentFormat.OpenXml.OpenXmlCompositeElement)firstSeries[1]).AddChild(new C.DataLabels(new C.ShowSeriesName { Val = true }), true);
+            first.AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
+            second.AddChild(new C.DataLabels(new C.ShowValue { Val = false }), true);
+            plot.InsertAfter(second, first);
+        });
         Assert.Empty(document.ValidateDocument());
         chart.SetData(kind, new OfficeChartData(data.Categories, data.Series.Take(2)));
-        var layers = chart.ChartPart.ChartSpace.GetFirstChild<C.Chart>()!.PlotArea!.ChildElements.Where(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal)).ToArray();
+        var layers = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!.ChildElements.Where(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal)).ToArray();
         Assert.Equal(2, layers.Length);
         Assert.Single(layers[0].ChildElements, element => element.LocalName == "ser");
         Assert.Single(layers[1].ChildElements, element => element.LocalName == "ser");
@@ -184,20 +192,22 @@ public sealed class WordChartImportedPreservationTests {
     public void SharedUpdate_PreservesAxesByTheirChartReferencesWhenXmlOrderChanges() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,Combo());
-        var plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        var primary = plot.Elements<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Left);
-        var secondary = plot.Elements<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
-        primary.AddChild(Title("Primary"), true); secondary.AddChild(Title("Secondary"), true);
-        primary.Scaling!.AddChild(new C.MaxAxisValue { Val = 10 }, true);
-        secondary.Scaling!.AddChild(new C.MaxAxisValue { Val = 100 }, true);
-        secondary.Remove(); plot.InsertBefore(secondary, primary);
-        var categories = plot.Elements<C.CategoryAxis>().ToArray();
-        categories[1].Remove(); plot.InsertBefore(categories[1], categories[0]);
+        WordChartXml.Edit(document, chart, space => {
+            var edited = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            var primary = edited.Elements<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Left);
+            var right = edited.Elements<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
+            primary.AddChild(Title("Primary"), true); right.AddChild(Title("Secondary"), true);
+            primary.Scaling!.AddChild(new C.MaxAxisValue { Val = 10 }, true);
+            right.Scaling!.AddChild(new C.MaxAxisValue { Val = 100 }, true);
+            right.Remove(); edited.InsertBefore(right, primary);
+            var categories = edited.Elements<C.CategoryAxis>().ToArray();
+            categories[1].Remove(); edited.InsertBefore(categories[1], categories[0]);
+        });
         Assert.Empty(document.ValidateDocument());
         chart.SetData(OfficeChartType.ColumnClustered, Combo());
-        plot = chart.ChartPart.ChartSpace.GetFirstChild<C.Chart>()!.PlotArea!;
+        var plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         uint secondaryId = plot.GetFirstChild<C.LineChart>()!.Elements<C.AxisId>().Last().Val!.Value;
-        secondary = plot.Elements<C.ValueAxis>().Single(axis => axis.AxisId!.Val!.Value == secondaryId);
+        var secondary = plot.Elements<C.ValueAxis>().Single(axis => axis.AxisId!.Val!.Value == secondaryId);
         Assert.Equal("Secondary", secondary.GetFirstChild<C.Title>()!.InnerText);
         Assert.Equal(100d, secondary.Scaling!.GetFirstChild<C.MaxAxisValue>()!.Val!.Value);
         Assert.Equal(C.AxisPositionValues.Right, secondary.AxisPosition!.Val!.Value);
@@ -208,11 +218,13 @@ public sealed class WordChartImportedPreservationTests {
     public void SharedUpdate_PreservesSecondaryLayerWhenItsCategoryAxisIsVisible() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,Combo());
-        var plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        plot.Elements<C.CategoryAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Top).Delete!.Val = false;
-        plot.GetFirstChild<C.LineChart>()!.AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
+        WordChartXml.Edit(document, chart, space => {
+            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            plot.Elements<C.CategoryAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Top).Delete!.Val = false;
+            plot.GetFirstChild<C.LineChart>()!.AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
+        });
         chart.SetData(OfficeChartType.ColumnClustered, Combo());
-        Assert.True(chart.ChartPart.ChartSpace.Descendants<C.LineChart>().Single().GetFirstChild<C.DataLabels>()!.GetFirstChild<C.ShowValue>()!.Val!.Value);
+        Assert.True(WordChartXml.Read(chart).Descendants<C.LineChart>().Single().GetFirstChild<C.DataLabels>()!.GetFirstChild<C.ShowValue>()!.Val!.Value);
         Assert.Empty(document.ValidateDocument());
     }
 
@@ -225,18 +237,20 @@ public sealed class WordChartImportedPreservationTests {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("First", new[] { 1d, 2d }), new OfficeSeries("Second", new[] { 3d, 4d }) });
         var chart = document.AddChart(OfficeChartType.Line,data);
-        var plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        var first = plot.GetFirstChild<C.LineChart>()!;
-        var second = (C.LineChart)first.CloneNode(true);
-        first.Elements<C.LineChartSeries>().Last().Remove(); second.Elements<C.LineChartSeries>().First().Remove();
-        first.AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
-        second.AddChild(new C.DataLabels(new C.ShowValue { Val = false }), true);
-        plot.InsertAfter(second, first);
+        WordChartXml.Edit(document, chart, space => {
+            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            var first = plot.GetFirstChild<C.LineChart>()!;
+            var second = (C.LineChart)first.CloneNode(true);
+            first.Elements<C.LineChartSeries>().Last().Remove(); second.Elements<C.LineChartSeries>().First().Remove();
+            first.AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
+            second.AddChild(new C.DataLabels(new C.ShowValue { Val = false }), true);
+            plot.InsertAfter(second, first);
+        });
         Assert.Empty(document.ValidateDocument());
         var updated = new OfficeChartData(data.Categories, Enumerable.Range(0, updatedSeriesCount).Select(index =>
             new OfficeSeries(index == 1 ? "Second" : "Series " + index, new[] { index + 10d, index + 20d })));
         chart.SetData(OfficeChartType.Line, updated);
-        var layers = chart.ChartPart.ChartSpace.Descendants<C.LineChart>().ToArray();
+        var layers = WordChartXml.Read(chart).Descendants<C.LineChart>().ToArray();
         Assert.Equal(Math.Min(2, updatedSeriesCount), layers.Length);
         Assert.True(layers[0].GetFirstChild<C.DataLabels>()!.GetFirstChild<C.ShowValue>()!.Val!.Value);
         if (updatedSeriesCount > 1) {
@@ -258,9 +272,10 @@ public sealed class WordChartImportedPreservationTests {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Series", new[] { 1d, 2d }) });
         var chart = document.AddChart(OfficeChartType.Radar,data);
-        chart.ChartPart!.ChartSpace!.Descendants<C.RadarStyle>().Single().Val = style == "filled" ? C.RadarStyleValues.Filled : C.RadarStyleValues.Standard;
+        WordChartXml.Edit(document, chart, space =>
+            space.Descendants<C.RadarStyle>().Single().Val = style == "filled" ? C.RadarStyleValues.Filled : C.RadarStyleValues.Standard);
         chart.SetData(OfficeChartType.Radar, data);
-        Assert.Equal(style, chart.ChartPart.ChartSpace.Descendants<C.RadarStyle>().Single().Val!.InnerText);
+        Assert.Equal(style, WordChartXml.Read(chart).Descendants<C.RadarStyle>().Single().Val!.InnerText);
         Assert.Empty(document.ValidateDocument());
     }
 
@@ -285,12 +300,12 @@ public sealed class WordChartImportedPreservationTests {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Series", new[] { 1d, 2d }) });
         var chart = document.AddChart(OfficeChartType.Line,data);
-        var legend = chart.ChartPart!.ChartSpace!.Descendants<C.Legend>().Single();
         var text = new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties { FontSize = 1800 })));
-        legend.AddChild(new C.LegendEntry(new C.Index { Val = 0 }, text), true);
+        WordChartXml.Edit(document, chart, space =>
+            space.Descendants<C.Legend>().Single().AddChild(new C.LegendEntry(new C.Index { Val = 0 }, text), true));
         Assert.Empty(document.ValidateDocument());
         chart.SetData(OfficeChartType.Line, data);
-        var entry = chart.ChartPart.ChartSpace.Descendants<C.LegendEntry>().Single();
+        var entry = WordChartXml.Read(chart).Descendants<C.LegendEntry>().Single();
         Assert.Equal(text.OuterXml, entry.GetFirstChild<C.TextProperties>()!.OuterXml);
         Assert.Empty(document.ValidateDocument());
     }
@@ -304,14 +319,14 @@ public sealed class WordChartImportedPreservationTests {
         var data = new OfficeChartData(new[] { "A", "B" },
             new[] { new OfficeSeries("Series", new[] { 1d, 2d }) });
         WordChart chart = document.AddChart(originalKind,data);
-        C.Legend legend = chart.ChartPart!.ChartSpace!.Descendants<C.Legend>().Single();
         var text = new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
             new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties { FontSize = 1800 })));
-        legend.AddChild(new C.LegendEntry(new C.Index { Val = 0 }, text), true);
+        WordChartXml.Edit(document, chart, space =>
+            space.Descendants<C.Legend>().Single().AddChild(new C.LegendEntry(new C.Index { Val = 0 }, text), true));
 
         chart.SetData(updatedKind, data);
 
-        Assert.DoesNotContain(chart.ChartPart.ChartSpace.Descendants<C.LegendEntry>(),
+        Assert.DoesNotContain(WordChartXml.Read(chart).Descendants<C.LegendEntry>(),
             entry => entry.GetFirstChild<C.TextProperties>() != null);
         Assert.Empty(document.ValidateDocument());
     }

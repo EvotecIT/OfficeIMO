@@ -14,15 +14,17 @@ public sealed class WordChartRadialOutsideLabelsTests {
         WordChart chart = document.AddChart(OfficeChartType.Pie,            new OfficeChartData(new[] { "A", "B", "C" }, new[] {
                 new OfficeSeries("Status", new[] { 3d, 4d, 5d })
             }));
-        C.PieChart native = chart.ChartPart!.ChartSpace!.Descendants<C.PieChart>().Single();
-        C.DataLabels labels = native.GetFirstChild<C.DataLabels>()!;
-        labels.GetFirstChild<C.DataLabelPosition>()?.Remove();
-        labels.AddChild(new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd }, true);
-        labels.GetFirstChild<C.ShowCategoryName>()?.Remove();
-        labels.AddChild(new C.ShowCategoryName { Val = true }, true);
-        labels.GetFirstChild<C.ShowLeaderLines>()?.Remove();
-        labels.AddChild(new C.ShowLeaderLines { Val = showLeaderLines }, true);
-        string nativeXml = chart.ChartPart.ChartSpace.OuterXml;
+        WordChartXml.Edit(document, chart, space => {
+            C.PieChart native = space.Descendants<C.PieChart>().Single();
+            C.DataLabels labels = native.GetFirstChild<C.DataLabels>()!;
+            labels.GetFirstChild<C.DataLabelPosition>()?.Remove();
+            labels.AddChild(new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd }, true);
+            labels.GetFirstChild<C.ShowCategoryName>()?.Remove();
+            labels.AddChild(new C.ShowCategoryName { Val = true }, true);
+            labels.GetFirstChild<C.ShowLeaderLines>()?.Remove();
+            labels.AddChild(new C.ShowLeaderLines { Val = showLeaderLines }, true);
+        });
+        string nativeXml = WordChartXml.Read(chart).OuterXml;
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(OfficeChartDataLabelPosition.OutsideEnd, snapshot.Layout.DataLabelPosition);
@@ -30,6 +32,6 @@ public sealed class WordChartRadialOutsideLabelsTests {
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
         Assert.Equal(showLeaderLines ? 6 : 0,
             drawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Line));
-        Assert.Equal(nativeXml, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(nativeXml, WordChartXml.Read(chart).OuterXml);
     }
 }

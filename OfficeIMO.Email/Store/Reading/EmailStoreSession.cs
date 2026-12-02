@@ -120,6 +120,14 @@ public sealed partial class EmailStoreSession : IDisposable {
         EnumerateItems(EmailStoreEnumerationOptions.ForFolder(folderId, includeDescendants,
             includeAssociatedItems, maxItems), cancellationToken);
 
+    internal void SetPstMailboxMigrationFolders(IEnumerable<EmailStoreFolderId> folders, CancellationToken cancellationToken) {
+        ThrowIfDisposed();
+        if (_backend is not PstStoreSessionBackend pst) {
+            throw new InvalidOperationException("Mailbox migration folder indexing requires a PST session.");
+        }
+        pst.SetMailboxMigrationFolders(folders, cancellationToken);
+    }
+
     /// <summary>Reads and projects one explicitly selected item.</summary>
     public EmailStoreItem ReadItem(EmailStoreItemReference reference,
         CancellationToken cancellationToken = default) {

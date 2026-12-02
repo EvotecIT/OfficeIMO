@@ -5,6 +5,8 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -49,6 +51,25 @@ internal static class WordStyleDefinitionsReader {
             IsPrimary = style.PrimaryStyle != null;
         }
 
+        /// <summary>Reads the facts of a style in the owned package; <see cref="Node"/> is that element.</summary>
+        internal StyleDefinition(OfficeXmlNode style) {
+            _node = style;
+            StyleId = style.WAttr("styleId");
+            Type = style.WAttr("type");
+            IsDefault = WordXml.ParseOnOff(style.WAttr("default")) == true;
+            Name = style.WChild("name").WVal();
+            BasedOn = style.WChild("basedOn").WVal();
+            LinkedStyle = style.WChild("link").WVal();
+            NextStyle = style.WChild("next").WVal();
+            IsCustom = WordXml.ParseOnOff(style.WAttr("customStyle")) == true;
+            IsPrimary = style.WChild("qFormat").Exists;
+        }
+
+        private readonly OfficeXmlNode _node;
+
+        /// <summary>The style element as a node: the owned element, or the SDK element of a loaded or streamed style.</summary>
+        internal OfficeXmlNode Node => _node.Exists ? _node : OfficeXmlNode.FromSdk(Element);
+
         internal string? StyleId { get; }
         internal string? Type { get; }
         internal bool IsDefault { get; }
@@ -72,7 +93,8 @@ internal static class WordStyleDefinitionsReader {
         /// The style element. A streamed definition is parsed once, on first use, into a detached element that
         /// callers must treat as read-only.
         /// </summary>
-        internal Style Element => Volatile.Read(ref _element) ?? _set!.Materialize(this);
+        internal Style Element => Volatile.Read(ref _element) ??
+            (_set ?? throw new InvalidOperationException("A style read from the owned package has no SDK element; use Node.")).Materialize(this);
 
         internal bool IsMaterialized => Volatile.Read(ref _element) != null;
 

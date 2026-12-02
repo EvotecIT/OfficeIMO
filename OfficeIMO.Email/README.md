@@ -738,6 +738,13 @@ loss discards the staged output; `Warn` and `Allow` commit what the destination 
 report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.
 
+### Verified migration to Thunderbird
+
+The [Outlook PST to Thunderbird workflow](Store/README.md#migrate-an-outlook-pst-to-thunderbird)
+creates a Thunderbird Local Folders archive with source-bound checkpoints, a
+loss policy, and a verification manifest. The same workflow is available in
+the .NET API, the OfficeIMO CLI, and PSWriteOffice.
+
 ### Thunderbird summaries
 
 Thunderbird keeps a Mork summary (`.msf`) beside each mbox folder. `ThunderbirdSummaryReader` reads it without

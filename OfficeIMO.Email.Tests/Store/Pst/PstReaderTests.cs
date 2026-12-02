@@ -73,6 +73,27 @@ public sealed class PstReaderTests {
         Assert.Equal("Body from the PST property context", message.Document.Body.Text);
     }
 
+    [Theory]
+    [InlineData(932, 65001)]
+    [InlineData(null, 932)]
+    public void ReadsAnsiSubjectAfterTheBinaryPrefixLengthUsingTheMessageCodePageWhenPresent(
+        int? messageCodePage, int internetCodePage) {
+        string prefix = new string('A', 126) + ": ";
+        // CP932 decodes the length byte 0x81 and the first 'A' (0x41) together if given the whole property.
+        byte[] storedSubject = new byte[] { 0x01, 0x81 }.Concat(Encoding.ASCII.GetBytes(prefix))
+            .Concat(new byte[] { 0x93, 0xFA, 0x96, 0x7B, 0x00 }).ToArray();
+        using var stream = new MemoryStream(PstTestFileBuilder.Create(
+            ansi: true, ansiSubject: (storedSubject, internetCodePage, messageCodePage)));
+        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst");
+        EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+
+        string expected = prefix + "日本";
+        Assert.Equal(expected, session.ReadSummary(reference).Subject);
+        EmailDocument document = session.ReadItem(reference).Document;
+        Assert.Equal(expected, document.Subject);
+        Assert.Equal(storedSubject, document.MapiProperties.GetMapiProperty(MapiKnownProperties.PidTag.Subject)?.RawData);
+    }
+
     [Fact]
     public void ReadsCyclicEncodedPstDataBlocks() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(cryptMethod: 2));
@@ -302,6 +323,56 @@ public sealed class PstReaderTests {
             using var copy = new MemoryStream();
             payload.CopyTo(copy);
             Assert.Equal(content, copy.ToArray());
+        }
+    }
+
+    [Fact]
+    public void MigrationAttachmentBudgetLimitsEachMessageIndependently() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-pst-budget-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string path = Path.Combine(directory, "mailbox.pst");
+            byte[] content = { 1, 2, 3, 4 };
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                string folder = writer.AddFolder("Inbox");
+                writer.AddItem(folder, Message("First", 1, content));
+                writer.AddItem(folder, Message("Over limit", 2, content));
+                writer.AddItem(folder, Message("Last", 1, content));
+                writer.Complete();
+            }
+
+            var limits = new EmailStoreReaderOptions(maxTotalAttachmentBytes: 6);
+            var readOptions = new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true) {
+                UsePerItemAttachmentBudget = true
+            };
+            using EmailStoreSession session = EmailStoreSession.Open(path, limits);
+            EmailStoreItem[] messages = session.EnumerateItems()
+                .Select(reference => session.ReadItem(reference, readOptions)).ToArray();
+            Assert.Equal(new[] { "First", "Over limit", "Last" }, messages.Select(item => item.Document.Subject));
+
+            Assert.Equal(content, ReadPayload(Assert.Single(messages[0].Document.Attachments)));
+            Assert.Equal(content, ReadPayload(messages[1].Document.Attachments[0]));
+            EmailStoreLimitExceededException limit = Assert.Throws<EmailStoreLimitExceededException>(
+                () => ReadPayload(messages[1].Document.Attachments[1]));
+            Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), limit.LimitName);
+            Assert.Equal(content, ReadPayload(Assert.Single(messages[2].Document.Attachments)));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+
+        static EmailDocument Message(string subject, int attachmentCount, byte[] content) {
+            var message = new EmailDocument { Subject = subject };
+            for (int index = 0; index < attachmentCount; index++) {
+                message.Attachments.Add(new EmailAttachment { FileName = $"attachment-{index}.bin", Content = content });
+            }
+            return message;
+        }
+
+        static byte[] ReadPayload(EmailAttachment attachment) {
+            using Stream payload = attachment.OpenContentStream();
+            using var copy = new MemoryStream();
+            payload.CopyTo(copy);
+            return copy.ToArray();
         }
     }
 

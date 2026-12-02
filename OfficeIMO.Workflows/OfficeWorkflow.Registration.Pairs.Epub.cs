@@ -7,7 +7,7 @@ namespace OfficeIMO.Workflows;
 
 public static partial class OfficeWorkflow {
     internal static bool IsPublicationEpubRoute(string? routeId) =>
-        routeId is "docx-epub" or "markdown-epub" or "html-epub" or "pdf-epub";
+        routeId is "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "rtf-epub" or "odt-epub" or "pdf-epub";
 
     internal static async Task ValidateManuscriptArtifactAsync(Stream output, long maximumOutputBytes,
         EpubPublicationLoadOptions? retentionLimits, CancellationToken token) {
@@ -45,7 +45,8 @@ public static partial class OfficeWorkflow {
             }
             EpubManuscriptResult imported = await BookManuscriptImporter.ImportStreamAsync(input, Path.GetExtension(sourceName), options,
                 htmlOptions, Path.GetFileNameWithoutExtension(sourceName), forWrite: true, token,
-                maximumXmlCharactersInPart: conversion.MaximumXmlCharactersInPart).ConfigureAwait(false);
+                maximumXmlCharactersInPart: conversion.MaximumXmlCharactersInPart,
+                routeSettings: settings, sourcePassword: conversion.SourcePassword).ConfigureAwait(false);
             if (!imported.Succeeded || conversion.FailOnLoss) imported.Report.ThrowIfLoss();
 
             EpubWriteReport write;

@@ -90,7 +90,8 @@ public partial class WordSection {
 
     internal bool TrySetOwnedOddEvenStories(bool value) {
         const string name = "evenAndOddHeaders";
-        if (!TryGetOwnedStorySettings(out OfficeXmlNode settings) || value && settings.IsNone) return false;
+        if (!TryGetOwnedStorySettings(out OfficeXmlNode settings)) return false;
+        if (value && settings.IsNone) settings = _document.GetSettingsRoot(create: true);
 
         OfficeXmlNode setting = settings.Child(WStory, name);
         if (value) {
