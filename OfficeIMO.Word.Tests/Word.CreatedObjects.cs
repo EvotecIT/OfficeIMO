@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
@@ -23,7 +22,7 @@ public sealed class WordCreatedObjectTests {
         using var loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Contains(loaded.Sections[0].PageSetup.Header.Paragraphs, paragraph => paragraph.Text == "First header");
         Assert.Contains(loaded.Sections[1].PageSetup.Footer.Paragraphs, paragraph => paragraph.Text == "Second footer");
-        Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(loaded._wordprocessingDocument));
+        Assert.Empty(loaded.ValidateDocument());
     }
 
     [Fact]
@@ -60,7 +59,7 @@ public sealed class WordCreatedObjectTests {
         tableComment.Text = "Edited table";
         using var loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(new[] { "Edited", "Edited table" }, loaded.Comments.Select(item => item.Text));
-        Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(loaded._wordprocessingDocument));
+        Assert.Empty(loaded.ValidateDocument());
     }
 
     [Fact]

@@ -162,14 +162,14 @@ public sealed class WordBorderTabPhysicalLengthTests {
         };
         // Exercise both absent containers and existing authored values.
         for (int pass = 0; pass < 2; pass++) {
-            string sectionBefore = section._sectionProperties.OuterXml;
+            string sectionBefore = WordPartXml.SectionProperties(section).OuterXml;
             string paragraphBefore = paragraph._paragraph.OuterXml;
             string cellBefore = cell.SdkCell().OuterXml;
             foreach (Action<OfficeLength?> set in setters) {
                 Assert.Throws<ArgumentOutOfRangeException>(() => set(OfficeLength.Emus(-1)));
                 Assert.Throws<OverflowException>(() => set(OfficeLength.Emus(long.MaxValue)));
                 Assert.Equal(cellBefore, cell.SdkCell().OuterXml);
-                Assert.Equal(sectionBefore, section._sectionProperties.OuterXml);
+                Assert.Equal(sectionBefore, WordPartXml.SectionProperties(section).OuterXml);
                 Assert.Equal(paragraphBefore, paragraph._paragraph.OuterXml);
             }
             foreach (WordParagraphBorderType side in new[] { WordParagraphBorderType.Left,

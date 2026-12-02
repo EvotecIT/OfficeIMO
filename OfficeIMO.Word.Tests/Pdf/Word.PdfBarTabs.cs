@@ -26,8 +26,8 @@ public sealed class WordPdfBarTabTests {
         ConfigureParagraph(paragraph, story == "empty" ? string.Empty : "FIRST\nSECOND");
         SetTabs(paragraph, Tab(W.TabStopValues.Bar));
         string paragraphXml = paragraph._paragraph.OuterXml;
-        string bodyXml = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.OuterXml;
-        string stylesXml = document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!.OuterXml;
+        string bodyXml = WordPartXml.Body(document).OuterXml;
+        string stylesXml = WordPartXml.Styles(document).OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
         PdfConversionWarning warning = Assert.Single(result.Warnings,
@@ -48,8 +48,8 @@ public sealed class WordPdfBarTabTests {
             Assert.Contains("SECOND", string.Join("", pdf.GetPages().Select(page => page.Text)), StringComparison.Ordinal);
         }
         Assert.Equal(paragraphXml, paragraph._paragraph.OuterXml);
-        Assert.Equal(bodyXml, document._wordprocessingDocument.MainDocumentPart.Document.Body!.OuterXml);
-        Assert.Equal(stylesXml, document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart.Styles!.OuterXml);
+        Assert.Equal(bodyXml, WordPartXml.Body(document).OuterXml);
+        Assert.Equal(stylesXml, WordPartXml.Styles(document).OuterXml);
     }
 
     [Theory]
@@ -76,7 +76,7 @@ public sealed class WordPdfBarTabTests {
             var style = new W.Style(new W.StyleName { Val = "BarTabs" }, styleProperties) {
                 Type = W.StyleValues.Paragraph, StyleId = "BarTabs"
             };
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+            WordPartXml.EditStyles(document, styles => styles.Append(style));
             paragraph.SetStyleId("BarTabs");
             if (origin == "style-inherited") {
                 W.NumberingProperties numbering = paragraph._paragraph.ParagraphProperties!.NumberingProperties!;
@@ -106,7 +106,7 @@ public sealed class WordPdfBarTabTests {
         WordParagraph cell = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         ConfigureParagraph(cell, "CELL");
         SetTabs(cell, Tab(W.TabStopValues.Clear));
-        W.Body body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
+        W.Body body = WordPartXml.Body(document);
         Assert.DoesNotContain(body.ChildElements, element => element is W.Paragraph);
         string bodyXml = body.OuterXml;
 
@@ -118,7 +118,7 @@ public sealed class WordPdfBarTabTests {
             "The implicit paragraph's rule belongs below the table, not on its cell text line.");
         Assert.Equal(108D, bar.Left, 2);
         Assert.Single(result.Warnings, item => item.Code == "native-paragraph-bar-tab-approximated");
-        Assert.Equal(bodyXml, body.OuterXml);
+        Assert.Equal(bodyXml, WordPartXml.Body(document).OuterXml);
     }
 
     [Fact]
@@ -457,12 +457,14 @@ public sealed class WordPdfBarTabTests {
                 WordParagraph reference = document.AddParagraph("REFERENCE");
                 if (story == "endnote") reference.AddEndNote("NOTE");
                 else reference.AddFootNote("NOTE");
-                var main = document._wordprocessingDocument.MainDocumentPart!;
+                // Reading the reference's SDK paragraph first moves the document onto the SDK, so the notes read below
+                // are the live elements the returned paragraph wraps.
+                long id = story == "endnote"
+                    ? Assert.Single(reference._paragraph.Descendants<W.EndnoteReference>()).Id!.Value
+                    : Assert.Single(reference._paragraph.Descendants<W.FootnoteReference>()).Id!.Value;
                 W.FootnoteEndnoteType note = story == "endnote"
-                    ? Assert.Single(main.EndnotesPart!.Endnotes!.Elements<W.Endnote>(), item => item.Id?.Value ==
-                        Assert.Single(reference._paragraph.Descendants<W.EndnoteReference>()).Id!.Value)
-                    : Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), item => item.Id?.Value ==
-                        Assert.Single(reference._paragraph.Descendants<W.FootnoteReference>()).Id!.Value);
+                    ? Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(), item => item.Id?.Value == id)
+                    : Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), item => item.Id?.Value == id);
                 return new WordParagraph(document, Assert.Single(note.Elements<W.Paragraph>()));
         }
     }
@@ -484,11 +486,12 @@ public sealed class WordPdfBarTabTests {
     }
 
     private static void SetDefaultBar(WordDocument document) {
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        W.DocDefaults defaults = styles.DocDefaults ?? styles.PrependChild(new W.DocDefaults());
-        W.ParagraphPropertiesDefault paragraph = defaults.ParagraphPropertiesDefault ?? defaults.AppendChild(new W.ParagraphPropertiesDefault());
-        W.ParagraphPropertiesBaseStyle properties = paragraph.ParagraphPropertiesBaseStyle ?? paragraph.AppendChild(new W.ParagraphPropertiesBaseStyle());
-        properties.AddChild(new W.Tabs(Tab(W.TabStopValues.Bar)), true);
+        WordPartXml.EditStyles(document, styles => {
+            W.DocDefaults defaults = styles.DocDefaults ?? styles.PrependChild(new W.DocDefaults());
+            W.ParagraphPropertiesDefault paragraph = defaults.ParagraphPropertiesDefault ?? defaults.AppendChild(new W.ParagraphPropertiesDefault());
+            W.ParagraphPropertiesBaseStyle properties = paragraph.ParagraphPropertiesBaseStyle ?? paragraph.AppendChild(new W.ParagraphPropertiesBaseStyle());
+            properties.AddChild(new W.Tabs(Tab(W.TabStopValues.Bar)), true);
+        });
     }
 
     private static UglyToad.PdfPig.Core.PdfRectangle[] BarBounds(PdfPigDocument pdf) => pdf.GetPages()

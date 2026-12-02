@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml.Packaging;
 using HeaderFooterValues = DocumentFormat.OpenXml.Wordprocessing.HeaderFooterValues;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -13,11 +13,11 @@ namespace OfficeIMO.Tests {
             var paragraph = document.AddParagraph();
             paragraph.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
 
-            var mainPart = document._wordprocessingDocument.MainDocumentPart!;
+            var mainPart = WordPartXml.MainPart(document);
 
-            Assert.Single(mainPart.ImageParts);
-            Assert.Empty(mainPart.HeaderParts.SelectMany(h => h.ImageParts));
-            Assert.Empty(mainPart.FooterParts.SelectMany(f => f.ImageParts));
+            Assert.Single(LocatedImageParts(mainPart));
+            Assert.Empty(mainPart.Parts(WordPackageView.HeaderRelationshipType).SelectMany(LocatedImageParts));
+            Assert.Empty(mainPart.Parts(WordPackageView.FooterRelationshipType).SelectMany(LocatedImageParts));
 
             document.Save();
         }
@@ -33,13 +33,13 @@ namespace OfficeIMO.Tests {
             var paragraph = defaultHeader.AddParagraph();
             paragraph.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
 
-            var mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            var headerPart = mainPart.HeaderParts.First();
+            var mainPart = WordPartXml.MainPart(document);
+            var headerPart = mainPart.Parts(WordPackageView.HeaderRelationshipType).First();
 
-            Assert.Single(headerPart.ImageParts);
-            Assert.Empty(mainPart.ImageParts);
+            Assert.Single(LocatedImageParts(headerPart));
+            Assert.Empty(LocatedImageParts(mainPart));
             Assert.Empty(defaultFooter.Images);
-            Assert.Empty(mainPart.FooterParts.First().ImageParts);
+            Assert.Empty(LocatedImageParts(mainPart.Parts(WordPackageView.FooterRelationshipType).First()));
 
             document.Save();
         }
@@ -55,15 +55,17 @@ namespace OfficeIMO.Tests {
             var paragraph = defaultFooter.AddParagraph();
             paragraph.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
 
-            var mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            var footerPart = mainPart.FooterParts.First();
+            var mainPart = WordPartXml.MainPart(document);
+            var footerPart = mainPart.Parts(WordPackageView.FooterRelationshipType).First();
 
-            Assert.Single(footerPart.ImageParts);
-            Assert.Empty(mainPart.ImageParts);
+            Assert.Single(LocatedImageParts(footerPart));
+            Assert.Empty(LocatedImageParts(mainPart));
             Assert.Empty(defaultHeader.Images);
-            Assert.Empty(mainPart.HeaderParts.First().ImageParts);
+            Assert.Empty(LocatedImageParts(mainPart.Parts(WordPackageView.HeaderRelationshipType).First()));
 
             document.Save();
         }
+
+        private static IEnumerable<WordPartView> LocatedImageParts(WordPartView part) => part.Parts(WordPackageView.ImageRelationshipType);
     }
 }

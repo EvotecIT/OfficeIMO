@@ -24,11 +24,11 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddTableOfContent();
             document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
-            string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+            string before = WordPartXml.Document(document).OuterXml;
             Assert.Throws<InvalidOperationException>(() => document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
                 UpdateTablesOfContents = true, UseLayoutPagination = true
             }));
-            Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+            Assert.Equal(before, WordPartXml.Document(document).OuterXml);
         }
 
         [Theory]
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
             }
             document.AddParagraph("This is page ").AddField(WordFieldType.Page);
             document.AddParagraph("Pages: ").AddField(WordFieldType.NumPages);
-            string bookmarksBefore = string.Join(",", document._document.Body!.Descendants<BookmarkStart>().Select(_ => _.Name?.Value));
+            string bookmarksBefore = string.Join(",", WordPartXml.Body(document).Descendants<BookmarkStart>().Select(_ => _.Name?.Value));
 
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions().WithPdfLayoutPagination());
 
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(WordFieldEvaluationBasis.LayoutPagination, page.EvaluationBasis);
             Assert.NotEqual("1", page.ResultText);
             Assert.Equal(pages.ResultText, page.ResultText);
-            Assert.Equal(bookmarksBefore, string.Join(",", document._document.Body!.Descendants<BookmarkStart>().Select(_ => _.Name?.Value)));
+            Assert.Equal(bookmarksBefore, string.Join(",", WordPartXml.Body(document).Descendants<BookmarkStart>().Select(_ => _.Name?.Value)));
         }
 
         [Fact]
@@ -133,11 +133,11 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsLayoutDoesNotNormalizeOriginalTables() {
             using WordDocument document = WordDocument.Create();
             document.AddTable(1, 2);
-            Table table = document._document.Body!.Descendants<Table>().First();
-            table.GetFirstChild<TableGrid>()!.Elements<GridColumn>().First().Width = "3500";
-            string before = table.OuterXml;
+            WordPartXml.EditBody(document, body => body.Descendants<Table>().First()
+                .GetFirstChild<TableGrid>()!.Elements<GridColumn>().First().Width = "3500");
+            string before = WordPartXml.Body(document).Descendants<Table>().First().OuterXml;
             document.UpdateFields(new WordFieldUpdateOptions { UseLayoutPagination = true }.WithPdfLayoutPagination());
-            Assert.Equal(before, table.OuterXml);
+            Assert.Equal(before, WordPartXml.Body(document).Descendants<Table>().First().OuterXml);
         }
 
         [Theory]

@@ -270,8 +270,10 @@ public partial class Word {
             anchor.Descendants<Wps.ShapeProperties>().Single().RemoveAllChildren<A.Outline>();
         }
         paragraph.AddText("SUFFIX");
-        foreach (var reference in later._sectionProperties.Elements<W.HeaderReference>()
-            .Where(reference => reference.Type?.Value == W.HeaderFooterValues.Default).ToArray()) reference.Remove();
+        WordPartXml.EditSectionProperties(later, properties => {
+            foreach (var reference in properties.Elements<W.HeaderReference>()
+                .Where(reference => reference.Type?.Value == W.HeaderFooterValues.Default).ToArray()) reference.Remove();
+        });
         SetInheritedRunningControlStyle(source.AddParagraph("S2"));
         source.Paragraphs.Last().AddBreak(WordBreakType.Page);
         SetInheritedRunningControlStyle(source.AddParagraph("S3"));
@@ -287,9 +289,8 @@ public partial class Word {
     }
 
     private static string[] AnchoredRunningStoryXml(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        return new[] { main.Document.OuterXml }
-            .Concat(main.HeaderParts.OrderBy(part => part.Uri.ToString()).Select(part => part.Header.OuterXml))
-            .Concat(main.FooterParts.OrderBy(part => part.Uri.ToString()).Select(part => part.Footer.OuterXml)).ToArray();
+        return new[] { WordPartXml.Document(document).OuterXml }
+            .Concat(WordPartXml.Headers(document).Select(header => header.OuterXml))
+            .Concat(WordPartXml.Footers(document).Select(footer => footer.OuterXml)).ToArray();
     }
 }

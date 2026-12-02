@@ -86,9 +86,9 @@ public partial class Word {
                     new W.FontSize { Val = (fontSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) }),
                     new W.Text(text) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
         }
-        string xml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(document).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
         var words = pdf.GetPage(1).GetWords().ToArray();
         if (string.IsNullOrWhiteSpace(text)) Assert.DoesNotContain(words, word => word.Text == "X");
         return Assert.Single(words, word => word.Text == "TopMarker").Letters[0].StartBaseLine.Y -

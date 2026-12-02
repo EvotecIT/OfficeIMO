@@ -60,16 +60,13 @@ namespace OfficeIMO.Tests {
         }
 
         private static IReadOnlyList<SdtBlock> FindDocPartBlocks(WordDocument document, string galleryPrefix) {
-            var mainPart = document._wordprocessingDocument!.MainDocumentPart
-                ?? throw new InvalidOperationException("Main document part is missing.");
-
             IEnumerable<SdtBlock> Enumerate(OpenXmlElement? root) {
                 return root?.Descendants<SdtBlock>() ?? Enumerable.Empty<SdtBlock>();
             }
 
-            return Enumerate(mainPart.Document.Body)
-                .Concat(mainPart.HeaderParts.SelectMany(part => Enumerate(part.RootElement)))
-                .Concat(mainPart.FooterParts.SelectMany(part => Enumerate(part.RootElement)))
+            return Enumerate(WordPartXml.Body(document))
+                .Concat(WordPartXml.Headers(document).SelectMany(Enumerate))
+                .Concat(WordPartXml.Footers(document).SelectMany(Enumerate))
                 .Where(block => HasDocPartGallery(block, galleryPrefix))
                 .ToList();
         }
@@ -83,16 +80,13 @@ namespace OfficeIMO.Tests {
         }
 
         private static IReadOnlyList<int> GetAllSdtIds(WordDocument document) {
-            var mainPart = document._wordprocessingDocument!.MainDocumentPart
-                ?? throw new InvalidOperationException("Main document part is missing.");
-
             IEnumerable<SdtId> EnumerateIds(OpenXmlElement? root) {
                 return root?.Descendants<SdtId>() ?? Enumerable.Empty<SdtId>();
             }
 
-            return EnumerateIds(mainPart.Document.Body)
-                .Concat(mainPart.HeaderParts.SelectMany(part => EnumerateIds(part.RootElement)))
-                .Concat(mainPart.FooterParts.SelectMany(part => EnumerateIds(part.RootElement)))
+            return EnumerateIds(WordPartXml.Body(document))
+                .Concat(WordPartXml.Headers(document).SelectMany(EnumerateIds))
+                .Concat(WordPartXml.Footers(document).SelectMany(EnumerateIds))
                 .Where(id => id.Val?.HasValue == true)
                 .Select(id => id.Val!.Value)
                 .ToList();

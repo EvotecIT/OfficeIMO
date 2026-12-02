@@ -71,10 +71,9 @@ public partial class Word {
                 outer._table, after._paragraph);
         }
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string OriginalXml() => main.Document.OuterXml + main.StyleDefinitionsPart?.Styles?.OuterXml +
-            main.DocumentSettingsPart?.Settings?.OuterXml + main.FootnotesPart?.Footnotes?.OuterXml +
-            main.EndnotesPart?.Endnotes?.OuterXml;
+        string OriginalXml() => WordPartXml.Document(document).OuterXml + WordPartXml.StylesOrNull(document)?.OuterXml +
+            WordPartXml.Settings(document)?.OuterXml + WordPartXml.Footnotes(document)?.OuterXml +
+            WordPartXml.Endnotes(document)?.OuterXml;
         string original = OriginalXml();
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(noteKind == 0
             ? new WordPdfExportOptions {

@@ -496,7 +496,7 @@ namespace OfficeIMO.Tests {
 
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
-            Paragraph paragraph = Assert.Single(result.Document._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+            Paragraph paragraph = Assert.Single(WordPartXml.Body(result.Document).Elements<Paragraph>());
             Assert.Single(paragraph.Descendants<TabChar>());
             Assert.DoesNotContain(paragraph.Descendants<Text>(), text => text.Text.Contains('\t'));
             Assert.Equal(new[] { "Left", "Right" }, paragraph.Descendants<Text>().Select(text => text.Text).ToArray());
@@ -510,7 +510,7 @@ namespace OfficeIMO.Tests {
 
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
-            Paragraph paragraph = Assert.Single(result.Document._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+            Paragraph paragraph = Assert.Single(WordPartXml.Body(result.Document).Elements<Paragraph>());
             Break[] breaks = paragraph.Descendants<Break>().ToArray();
             Assert.Equal(3, breaks.Length);
             Assert.Null(breaks[0].Type);
@@ -722,7 +722,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(VerticalPositionValues.Baseline, runProperties.GetFirstChild<VerticalTextAlignment>()?.Val?.Value);
 
             Style style = Assert.Single(
-                result.Document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>(),
+                WordPartXml.Styles(result.Document).Elements<Style>(),
                 styleDefinition => styleDefinition.StyleId == "LegacyDocInheritedRunStyle");
             StyleRunProperties styleRunProperties = Assert.IsType<StyleRunProperties>(style.StyleRunProperties);
             Assert.NotNull(styleRunProperties.GetFirstChild<Bold>());
@@ -916,7 +916,7 @@ namespace OfficeIMO.Tests {
             Assert.True(paragraphs[2].IsListItem);
             Assert.Equal(1, paragraphs[2].ListItemLevel);
 
-            Numbering numbering = result.Document._wordprocessingDocument!.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+            Numbering numbering = WordPartXml.Numbering(result.Document)!;
             Assert.Contains(numbering.Elements<NumberingInstance>(), instance => instance.NumberID?.Value == 1);
         }
 
@@ -931,14 +931,14 @@ namespace OfficeIMO.Tests {
             Assert.Equal("style numbered", paragraph.Text);
             Assert.Equal("LegacyDocStyleNumbered", paragraph.StyleId);
 
-            Styles styles = result.Document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            Styles styles = WordPartXml.Styles(result.Document);
             Style style = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == "LegacyDocStyleNumbered");
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(style.StyleParagraphProperties);
             NumberingProperties numberingProperties = Assert.IsType<NumberingProperties>(paragraphProperties.GetFirstChild<NumberingProperties>());
             Assert.Equal(2, numberingProperties.NumberingLevelReference!.Val!.Value);
             Assert.Equal(4, numberingProperties.NumberingId!.Val!.Value);
 
-            Numbering numbering = result.Document._wordprocessingDocument!.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+            Numbering numbering = WordPartXml.Numbering(result.Document)!;
             Assert.Contains(numbering.Elements<NumberingInstance>(), instance => instance.NumberID?.Value == 4);
         }
 
@@ -954,14 +954,14 @@ namespace OfficeIMO.Tests {
             Assert.Equal("built-in style numbered", paragraph.Text);
             Assert.Equal(WordParagraphStyles.Heading1, paragraph.Style);
 
-            Styles styles = result.Document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            Styles styles = WordPartXml.Styles(result.Document);
             Style style = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == headingStyleId);
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(style.StyleParagraphProperties);
             NumberingProperties numberingProperties = Assert.IsType<NumberingProperties>(paragraphProperties.GetFirstChild<NumberingProperties>());
             Assert.Equal(1, numberingProperties.NumberingLevelReference!.Val!.Value);
             Assert.Equal(5, numberingProperties.NumberingId!.Val!.Value);
 
-            Numbering numbering = result.Document._wordprocessingDocument!.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+            Numbering numbering = WordPartXml.Numbering(result.Document)!;
             Assert.Contains(numbering.Elements<NumberingInstance>(), instance => instance.NumberID?.Value == 5);
         }
 
@@ -1098,7 +1098,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("style tabs", paragraph.Text);
             Assert.Equal("LegacyDocTabStyle", paragraph.StyleId);
 
-            Styles styles = result.Document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            Styles styles = WordPartXml.Styles(result.Document);
             Style tabStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == "LegacyDocTabStyle");
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(tabStyle.StyleParagraphProperties);
             Tabs tabs = Assert.IsType<Tabs>(paragraphProperties.GetFirstChild<Tabs>());
@@ -1122,7 +1122,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("style outline level", paragraph.Text);
             Assert.Equal("LegacyDocOutlineLevel", paragraph.StyleId);
 
-            Styles styles = result.Document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            Styles styles = WordPartXml.Styles(result.Document);
             Style outlineStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == "LegacyDocOutlineLevel");
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(outlineStyle.StyleParagraphProperties);
             OutlineLevel outlineLevel = Assert.IsType<OutlineLevel>(paragraphProperties.GetFirstChild<OutlineLevel>());
@@ -1140,7 +1140,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("style layout flags", paragraph.Text);
             Assert.Equal("LegacyDocParagraphLayoutFlags", paragraph.StyleId);
 
-            Styles styles = result.Document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            Styles styles = WordPartXml.Styles(result.Document);
             Style layoutStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == "LegacyDocParagraphLayoutFlags");
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(layoutStyle.StyleParagraphProperties);
             Assert.NotNull(paragraphProperties.GetFirstChild<SuppressAutoHyphens>());
@@ -1166,7 +1166,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("custom frame style", paragraph.Text);
             Assert.Equal("LegacyDocParagraphFrame", paragraph.StyleId);
 
-            Styles styles = result.Document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            Styles styles = WordPartXml.Styles(result.Document);
             Style frameStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == "LegacyDocParagraphFrame");
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(frameStyle.StyleParagraphProperties);
             Shading shading = Assert.IsType<Shading>(paragraphProperties.GetFirstChild<Shading>());
@@ -1201,7 +1201,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("LegacyDocSuper", paragraphs[2].StyleId);
             Assert.Equal("LegacyDocSub", paragraphs[3].StyleId);
 
-            Styles styles = result.Document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            Styles styles = WordPartXml.Styles(result.Document);
             Style capsStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == "LegacyDocCapsDouble");
             StyleRunProperties capsProperties = Assert.IsType<StyleRunProperties>(capsStyle.StyleRunProperties);
             Assert.NotNull(capsProperties.GetFirstChild<Caps>());
@@ -1239,7 +1239,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("style underline spacing", paragraph.Text);
             Assert.Equal("LegacyDocUnderlineSpacing", paragraph.StyleId);
 
-            Styles styles = result.Document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            Styles styles = WordPartXml.Styles(result.Document);
             Style style = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == "LegacyDocUnderlineSpacing");
             StyleRunProperties runProperties = Assert.IsType<StyleRunProperties>(style.StyleRunProperties);
             Underline underline = Assert.IsType<Underline>(runProperties.GetFirstChild<Underline>());
@@ -1259,7 +1259,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("built in heading", paragraph.Text);
             Assert.Equal(WordParagraphStyles.Heading1.ToStringStyle(), paragraph.StyleId);
 
-            Styles styles = result.Document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            Styles styles = WordPartXml.Styles(result.Document);
             Style headingStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == WordParagraphStyles.Heading1.ToStringStyle());
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(headingStyle.StyleParagraphProperties);
             Justification justification = Assert.IsType<Justification>(paragraphProperties.GetFirstChild<Justification>());
@@ -1312,7 +1312,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("inherited heading", paragraph.Text);
             Assert.Equal("LegacyDocInheritedHeading", paragraph.StyleId);
 
-            Styles styles = result.Document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            Styles styles = WordPartXml.Styles(result.Document);
             Style headingStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == WordParagraphStyles.Heading1.ToStringStyle());
             BasedOn headingBasedOn = Assert.IsType<BasedOn>(headingStyle.GetFirstChild<BasedOn>());
             Assert.Equal(WordParagraphStyles.Normal.ToStringStyle(), headingBasedOn.Val!.Value);
@@ -2741,14 +2741,14 @@ namespace OfficeIMO.Tests {
                 WordDocument document = result.Document;
                 Assert.True(document.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Vertically centered section", Assert.Single(document.Paragraphs).Text);
-                VerticalTextAlignmentOnPage verticalAlignment = document.Sections[0]._sectionProperties.GetFirstChild<VerticalTextAlignmentOnPage>()!;
+                VerticalTextAlignmentOnPage verticalAlignment = WordPartXml.SectionProperties(document.Sections[0]).GetFirstChild<VerticalTextAlignmentOnPage>()!;
                 Assert.NotNull(verticalAlignment);
                 Assert.Equal(VerticalJustificationValues.Center, verticalAlignment.Val?.Value);
 
                 document.Save(docPath);
 
                 using WordDocument reloaded = WordDocument.Load(docPath);
-                VerticalTextAlignmentOnPage reloadedVerticalAlignment = reloaded.Sections[0]._sectionProperties.GetFirstChild<VerticalTextAlignmentOnPage>()!;
+                VerticalTextAlignmentOnPage reloadedVerticalAlignment = WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<VerticalTextAlignmentOnPage>()!;
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.NotNull(reloadedVerticalAlignment);
                 Assert.Equal(VerticalJustificationValues.Center, reloadedVerticalAlignment.Val?.Value);
@@ -2771,7 +2771,7 @@ namespace OfficeIMO.Tests {
                 WordDocument document = result.Document;
                 Assert.True(document.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Line-numbered section", Assert.Single(document.Paragraphs).Text);
-                LineNumberType lineNumbering = document.Sections[0]._sectionProperties.GetFirstChild<LineNumberType>()!;
+                LineNumberType lineNumbering = WordPartXml.SectionProperties(document.Sections[0]).GetFirstChild<LineNumberType>()!;
                 Assert.NotNull(lineNumbering);
                 Assert.Equal(2, (int?)lineNumbering.CountBy?.Value);
                 Assert.Equal("360", lineNumbering.Distance?.Value);
@@ -2781,7 +2781,7 @@ namespace OfficeIMO.Tests {
                 document.Save(docPath);
 
                 using WordDocument reloaded = WordDocument.Load(docPath);
-                LineNumberType reloadedLineNumbering = reloaded.Sections[0]._sectionProperties.GetFirstChild<LineNumberType>()!;
+                LineNumberType reloadedLineNumbering = WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<LineNumberType>()!;
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.NotNull(reloadedLineNumbering);
                 Assert.Equal(2, (int?)reloadedLineNumbering.CountBy?.Value);
@@ -3204,7 +3204,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "RangeBookmark");
 
-                Paragraph reloadedParagraph = Assert.Single(reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+                Paragraph reloadedParagraph = Assert.Single(WordPartXml.Body(reloaded).Elements<Paragraph>());
                 Assert.Equal("Marked tail", reloadedParagraph.InnerText);
                 OpenXmlElement[] content = reloadedParagraph.ChildElements
                     .Where(element => element is not ParagraphProperties)
@@ -3246,7 +3246,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "CrossParagraphBookmark");
 
-                Paragraph[] paragraphs = reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToArray();
+                Paragraph[] paragraphs = WordPartXml.Body(reloaded).Elements<Paragraph>().ToArray();
                 Assert.Equal(2, paragraphs.Length);
                 OpenXmlElement[] firstContent = paragraphs[0].ChildElements
                     .Where(element => element is not ParagraphProperties)
@@ -3277,10 +3277,10 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph firstParagraph = document.AddParagraph("First");
                     WordParagraph secondParagraph = document.AddParagraph("Second");
-                    Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
-
-                    body.InsertBefore(new BookmarkStart { Id = "44", Name = "BodyLevelBookmark" }, firstParagraph._paragraph);
-                    body.InsertBefore(new BookmarkEnd { Id = "44" }, secondParagraph._paragraph);
+                    WordPartXml.EditBody(document, body => {
+                        body.InsertBefore(new BookmarkStart { Id = "44", Name = "BodyLevelBookmark" }, body.Elements<Paragraph>().Single(item => item.InnerText == firstParagraph.Text));
+                        body.InsertBefore(new BookmarkEnd { Id = "44" }, body.Elements<Paragraph>().Single(item => item.InnerText == secondParagraph.Text));
+                    });
 
                     document.Save(docPath);
                 }
@@ -3291,7 +3291,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "BodyLevelBookmark");
 
-                Paragraph[] paragraphs = reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToArray();
+                Paragraph[] paragraphs = WordPartXml.Body(reloaded).Elements<Paragraph>().ToArray();
                 Assert.Collection(
                     paragraphs,
                     paragraph => Assert.Equal("First", paragraph.InnerText),
@@ -3351,7 +3351,7 @@ namespace OfficeIMO.Tests {
                     paragraph => paragraph.Bookmark?.Name == "TableCellBookmark");
                 Assert.Equal("Marked", reloadedParagraph._paragraph.InnerText);
 
-                TableCell reloadedCell = Assert.Single(reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Descendants<TableCell>());
+                TableCell reloadedCell = Assert.Single(WordPartXml.Body(reloaded).Descendants<TableCell>());
                 Paragraph openXmlParagraph = Assert.Single(
                     reloadedCell.Elements<Paragraph>(),
                     paragraph => paragraph.ChildElements.OfType<BookmarkStart>().Any());
@@ -3423,9 +3423,11 @@ namespace OfficeIMO.Tests {
                     table.Rows[0].Cells[0].AddParagraph("TableBookmarkCell", removeExistingParagraphs: true);
                     document.AddParagraph("After table bookmark");
 
-                    Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
-                    body.InsertBefore(new BookmarkStart { Id = "52", Name = "TableLevelBookmark" }, table._table);
-                    body.InsertAfter(new BookmarkEnd { Id = "52" }, table._table);
+                    WordPartXml.EditBody(document, body => {
+                        Table sdkTable = body.Elements<Table>().Single();
+                        body.InsertBefore(new BookmarkStart { Id = "52", Name = "TableLevelBookmark" }, sdkTable);
+                        body.InsertAfter(new BookmarkEnd { Id = "52" }, sdkTable);
+                    });
 
                     document.Save(docPath);
                 }
@@ -3439,7 +3441,7 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Contains(reloadedTable.Rows[0].Cells[0].Paragraphs, paragraph => paragraph.Text == "TableBookmarkCell");
 
-                Body reloadedBody = reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
+                Body reloadedBody = WordPartXml.Body(reloaded);
                 Table tableElement = Assert.Single(reloadedBody.Elements<Table>());
                 BookmarkStart bookmarkStart = Assert.IsType<BookmarkStart>(tableElement.PreviousSibling());
                 Assert.Equal("TableLevelBookmark", bookmarkStart.Name?.Value);
@@ -3477,7 +3479,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "TableChildBoundaryBookmark");
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "AfterTableChildZeroLengthBookmark");
 
-                Body reloadedBody = reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
+                Body reloadedBody = WordPartXml.Body(reloaded);
                 Table tableElement = Assert.Single(reloadedBody.Elements<Table>());
                 BookmarkStart bookmarkStart = Assert.IsType<BookmarkStart>(tableElement.PreviousSibling());
                 Assert.Equal("TableChildBoundaryBookmark", bookmarkStart.Name?.Value);
@@ -3502,9 +3504,11 @@ namespace OfficeIMO.Tests {
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("BeforeBookmarkCell", removeExistingParagraphs: true);
 
-                    Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
-                    body.InsertBefore(new BookmarkStart { Id = "54", Name = "BeforeTableBookmark" }, table._table);
-                    body.InsertBefore(new BookmarkEnd { Id = "54" }, table._table);
+                    WordPartXml.EditBody(document, body => {
+                        Table sdkTable = body.Elements<Table>().Single();
+                        body.InsertBefore(new BookmarkStart { Id = "54", Name = "BeforeTableBookmark" }, sdkTable);
+                        body.InsertBefore(new BookmarkEnd { Id = "54" }, sdkTable);
+                    });
 
                     document.Save(docPath);
                 }
@@ -3515,7 +3519,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "BeforeTableBookmark");
 
-                Body reloadedBody = reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
+                Body reloadedBody = WordPartXml.Body(reloaded);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Contains(reloadedTable.Rows[0].Cells[0].Paragraphs, paragraph => paragraph.Text == "BeforeBookmarkCell");
                 BookmarkStart bookmarkStart = Assert.Single(
@@ -3541,9 +3545,10 @@ namespace OfficeIMO.Tests {
                     table.Rows[0].Cells[0].AddParagraph("AfterBookmarkCell", removeExistingParagraphs: true);
                     document.AddParagraph("After table marker");
 
-                    Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
-                    OpenXmlElement afterAnchor = body.InsertAfter(new BookmarkStart { Id = "53", Name = "AfterTableBookmark" }, table._table)!;
-                    body.InsertAfter(new BookmarkEnd { Id = "53" }, afterAnchor);
+                    WordPartXml.EditBody(document, body => {
+                        OpenXmlElement afterAnchor = body.InsertAfter(new BookmarkStart { Id = "53", Name = "AfterTableBookmark" }, body.Elements<Table>().Single())!;
+                        body.InsertAfter(new BookmarkEnd { Id = "53" }, afterAnchor);
+                    });
 
                     document.Save(docPath);
                 }
@@ -3554,7 +3559,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "AfterTableBookmark");
 
-                Body reloadedBody = reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
+                Body reloadedBody = WordPartXml.Body(reloaded);
                 Table tableElement = Assert.Single(reloadedBody.Elements<Table>());
                 BookmarkStart bookmarkStart = Assert.IsType<BookmarkStart>(tableElement.NextSibling());
                 Assert.Equal("AfterTableBookmark", bookmarkStart.Name?.Value);
@@ -3578,8 +3583,7 @@ namespace OfficeIMO.Tests {
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("ParagraphToTableCell", removeExistingParagraphs: true);
 
-                    Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
-                    body.InsertAfter(new BookmarkEnd { Id = "55" }, table._table);
+                    WordPartXml.EditBody(document, body => body.InsertAfter(new BookmarkEnd { Id = "55" }, body.Elements<Table>().Single()));
 
                     document.Save(docPath);
                 }
@@ -3590,7 +3594,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "ParagraphToTableBookmark");
 
-                Body reloadedBody = reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
+                Body reloadedBody = WordPartXml.Body(reloaded);
                 Paragraph reloadedParagraph = Assert.Single(reloadedBody.Elements<Paragraph>(), paragraph => paragraph.InnerText == "Before table range");
                 BookmarkStart bookmarkStart = Assert.Single(reloadedParagraph.ChildElements.OfType<BookmarkStart>());
                 Assert.Equal("ParagraphToTableBookmark", bookmarkStart.Name?.Value);
@@ -3616,8 +3620,7 @@ namespace OfficeIMO.Tests {
                         new BookmarkEnd { Id = "56" },
                         new Run(new Text("After table range") { Space = SpaceProcessingModeValues.Preserve }));
 
-                    Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
-                    body.InsertBefore(new BookmarkStart { Id = "56", Name = "TableToParagraphBookmark" }, table._table);
+                    WordPartXml.EditBody(document, body => body.InsertBefore(new BookmarkStart { Id = "56", Name = "TableToParagraphBookmark" }, body.Elements<Table>().Single()));
 
                     document.Save(docPath);
                 }
@@ -3628,7 +3631,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "TableToParagraphBookmark");
 
-                Body reloadedBody = reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
+                Body reloadedBody = WordPartXml.Body(reloaded);
                 Table tableElement = Assert.Single(reloadedBody.Elements<Table>());
                 BookmarkStart bookmarkStart = Assert.IsType<BookmarkStart>(tableElement.PreviousSibling());
                 Assert.Equal("TableToParagraphBookmark", bookmarkStart.Name?.Value);
@@ -3758,12 +3761,11 @@ namespace OfficeIMO.Tests {
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "EndnoteLinkOneEndnoteLinkNestedEndnoteLinkTwo")!;
                 Assert.Equal("mailto:endnote@example.org", endnoteLink.Uri?.ToString());
 
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                Assert.Empty(mainPart.Document.Descendants<SdtRun>());
-                Assert.Empty(mainPart.HeaderParts.SelectMany(part => part.Header.Descendants<SdtRun>()));
-                Assert.Empty(mainPart.FooterParts.SelectMany(part => part.Footer.Descendants<SdtRun>()));
-                Assert.Empty(mainPart.FootnotesPart!.Footnotes!.Descendants<SdtRun>());
-                Assert.Empty(mainPart.EndnotesPart!.Endnotes!.Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Document(reloaded).Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Headers(reloaded).SelectMany(part => part.Descendants<SdtRun>()));
+                Assert.Empty(WordPartXml.Footers(reloaded).SelectMany(part => part.Descendants<SdtRun>()));
+                Assert.Empty(WordPartXml.Footnotes(reloaded)!.Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Endnotes(reloaded)!.Descendants<SdtRun>());
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -4381,8 +4383,8 @@ namespace OfficeIMO.Tests {
                 IReadOnlyList<WordParagraph> footerParagraphs = reloadedSection.PageSetup.Footer.Paragraphs;
                 Assert.Contains(footerParagraphs, paragraph => paragraph.Text == "FooterControlledOne");
                 Assert.Contains(footerParagraphs, paragraph => paragraph.Text == "FooterControlledTwo");
-                Assert.Empty(reloaded._wordprocessingDocument!.MainDocumentPart!.HeaderParts.SelectMany(part => part.Header.Descendants<SdtBlock>()));
-                Assert.Empty(reloaded._wordprocessingDocument!.MainDocumentPart!.FooterParts.SelectMany(part => part.Footer.Descendants<SdtBlock>()));
+                Assert.Empty(WordPartXml.Headers(reloaded).SelectMany(part => part.Descendants<SdtBlock>()));
+                Assert.Empty(WordPartXml.Footers(reloaded).SelectMany(part => part.Descendants<SdtBlock>()));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -4472,35 +4474,39 @@ namespace OfficeIMO.Tests {
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
                     footnoteBody._paragraph.RemoveAllChildren<Run>();
                     footnoteBody._paragraph.Append(new Run(new Text("FootnoteContentOne") { Space = SpaceProcessingModeValues.Preserve }));
-                    Footnote sourceFootnote = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
-                        .Elements<Footnote>()
-                        .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
-                    sourceFootnote.RemoveAllChildren<Paragraph>();
-                    sourceFootnote.Append(new SdtBlock(
-                        new SdtProperties(new SdtAlias { Val = "Legacy DOC footnote content control" }),
-                        new SdtContentBlock(
-                            (Paragraph)footnoteBody._paragraph.CloneNode(true),
-                            new SdtBlock(
-                                new SdtProperties(new SdtAlias { Val = "Legacy DOC nested footnote content control" }),
-                                new SdtContentBlock(new Paragraph(new Run(new Text("FootnoteContentNested") { Space = SpaceProcessingModeValues.Preserve })))),
-                            new Paragraph(new Run(new Text("FootnoteContentTwo") { Space = SpaceProcessingModeValues.Preserve })))));
+                    WordPartXml.EditFootnotes(document, footnotes => {
+                        Footnote sourceFootnote = footnotes
+                            .Elements<Footnote>()
+                            .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
+                        sourceFootnote.RemoveAllChildren<Paragraph>();
+                        sourceFootnote.Append(new SdtBlock(
+                            new SdtProperties(new SdtAlias { Val = "Legacy DOC footnote content control" }),
+                            new SdtContentBlock(
+                                (Paragraph)footnoteBody._paragraph.CloneNode(true),
+                                new SdtBlock(
+                                    new SdtProperties(new SdtAlias { Val = "Legacy DOC nested footnote content control" }),
+                                    new SdtContentBlock(new Paragraph(new Run(new Text("FootnoteContentNested") { Space = SpaceProcessingModeValues.Preserve })))),
+                                new Paragraph(new Run(new Text("FootnoteContentTwo") { Space = SpaceProcessingModeValues.Preserve })))));
+                    });
 
                     WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
                     endnoteBody._paragraph.RemoveAllChildren<Run>();
                     endnoteBody._paragraph.Append(new Run(new Text("EndnoteContentOne") { Space = SpaceProcessingModeValues.Preserve }));
-                    Endnote sourceEndnote = document._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!
-                        .Elements<Endnote>()
-                        .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
-                    sourceEndnote.RemoveAllChildren<Paragraph>();
-                    sourceEndnote.Append(new SdtBlock(
-                        new SdtProperties(new SdtAlias { Val = "Legacy DOC endnote content control" }),
-                        new SdtContentBlock(
-                            (Paragraph)endnoteBody._paragraph.CloneNode(true),
-                            new SdtBlock(
-                                new SdtProperties(new SdtAlias { Val = "Legacy DOC nested endnote content control" }),
-                                new SdtContentBlock(new Paragraph(new Run(new Text("EndnoteContentNested") { Space = SpaceProcessingModeValues.Preserve })))),
-                            new Paragraph(new Run(new Text("EndnoteContentTwo") { Space = SpaceProcessingModeValues.Preserve })))));
+                    WordPartXml.EditEndnotes(document, endnotes => {
+                        Endnote sourceEndnote = endnotes
+                            .Elements<Endnote>()
+                            .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
+                        sourceEndnote.RemoveAllChildren<Paragraph>();
+                        sourceEndnote.Append(new SdtBlock(
+                            new SdtProperties(new SdtAlias { Val = "Legacy DOC endnote content control" }),
+                            new SdtContentBlock(
+                                (Paragraph)endnoteBody._paragraph.CloneNode(true),
+                                new SdtBlock(
+                                    new SdtProperties(new SdtAlias { Val = "Legacy DOC nested endnote content control" }),
+                                    new SdtContentBlock(new Paragraph(new Run(new Text("EndnoteContentNested") { Space = SpaceProcessingModeValues.Preserve })))),
+                                new Paragraph(new Run(new Text("EndnoteContentTwo") { Space = SpaceProcessingModeValues.Preserve })))));
+                    });
 
                     document.Save(docPath);
                 }
@@ -4514,12 +4520,12 @@ namespace OfficeIMO.Tests {
                 WordFootNote footnote = Assert.Single(reloaded.FootNotes);
                 string footnoteText = string.Concat(footnote.Paragraphs!.Select(GetNoteRunText));
                 Assert.Equal(" FootnoteContentOneFootnoteContentNestedFootnoteContentTwo", footnoteText);
-                Assert.Empty(reloaded._wordprocessingDocument!.MainDocumentPart!.FootnotesPart!.Footnotes!.Descendants<SdtBlock>());
+                Assert.Empty(WordPartXml.Footnotes(reloaded)!.Descendants<SdtBlock>());
 
                 WordEndNote endnote = Assert.Single(reloaded.EndNotes);
                 string endnoteText = string.Concat(endnote.Paragraphs!.Select(GetNoteRunText));
                 Assert.Equal(" EndnoteContentOneEndnoteContentNestedEndnoteContentTwo", endnoteText);
-                Assert.Empty(reloaded._wordprocessingDocument!.MainDocumentPart!.EndnotesPart!.Endnotes!.Descendants<SdtBlock>());
+                Assert.Empty(WordPartXml.Endnotes(reloaded)!.Descendants<SdtBlock>());
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -4534,28 +4540,32 @@ namespace OfficeIMO.Tests {
                     WordParagraph paragraph = document.AddParagraph("Body with bookmark-only note content controls");
 
                     WordParagraph footnoteReference = paragraph.AddFootNote("footnote placeholder").Paragraph;
-                    Footnote sourceFootnote = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
-                        .Elements<Footnote>()
-                        .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
-                    sourceFootnote.RemoveAllChildren<Paragraph>();
-                    sourceFootnote.Append(new SdtBlock(
-                        new SdtProperties(new SdtAlias { Val = "Legacy DOC footnote bookmark-only content control" }),
-                        new SdtContentBlock(
-                            new BookmarkStart { Id = "77", Name = "FootnoteBookmarkOnlyContentControl" },
-                            new BookmarkEnd { Id = "77" },
-                            new Paragraph(new Run(new Text("FootnoteAfterBookmark") { Space = SpaceProcessingModeValues.Preserve })))));
+                    WordPartXml.EditFootnotes(document, footnotes => {
+                        Footnote sourceFootnote = footnotes
+                            .Elements<Footnote>()
+                            .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
+                        sourceFootnote.RemoveAllChildren<Paragraph>();
+                        sourceFootnote.Append(new SdtBlock(
+                            new SdtProperties(new SdtAlias { Val = "Legacy DOC footnote bookmark-only content control" }),
+                            new SdtContentBlock(
+                                new BookmarkStart { Id = "77", Name = "FootnoteBookmarkOnlyContentControl" },
+                                new BookmarkEnd { Id = "77" },
+                                new Paragraph(new Run(new Text("FootnoteAfterBookmark") { Space = SpaceProcessingModeValues.Preserve })))));
+                    });
 
                     WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
-                    Endnote sourceEndnote = document._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!
-                        .Elements<Endnote>()
-                        .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
-                    sourceEndnote.RemoveAllChildren<Paragraph>();
-                    sourceEndnote.Append(new SdtBlock(
-                        new SdtProperties(new SdtAlias { Val = "Legacy DOC endnote bookmark-only content control" }),
-                        new SdtContentBlock(
-                            new BookmarkStart { Id = "78", Name = "EndnoteBookmarkOnlyContentControl" },
-                            new BookmarkEnd { Id = "78" },
-                            new Paragraph(new Run(new Text("EndnoteAfterBookmark") { Space = SpaceProcessingModeValues.Preserve })))));
+                    WordPartXml.EditEndnotes(document, endnotes => {
+                        Endnote sourceEndnote = endnotes
+                            .Elements<Endnote>()
+                            .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
+                        sourceEndnote.RemoveAllChildren<Paragraph>();
+                        sourceEndnote.Append(new SdtBlock(
+                            new SdtProperties(new SdtAlias { Val = "Legacy DOC endnote bookmark-only content control" }),
+                            new SdtContentBlock(
+                                new BookmarkStart { Id = "78", Name = "EndnoteBookmarkOnlyContentControl" },
+                                new BookmarkEnd { Id = "78" },
+                                new Paragraph(new Run(new Text("EndnoteAfterBookmark") { Space = SpaceProcessingModeValues.Preserve })))));
+                    });
 
                     document.Save(docPath);
                 }
@@ -4575,8 +4585,8 @@ namespace OfficeIMO.Tests {
                 WordParagraph endnoteParagraph = AssertSingleParagraphWithBookmarkStart(endnote.Paragraphs!, "EndnoteBookmarkOnlyContentControl");
                 AssertLeadingZeroLengthBookmarkContent(endnoteParagraph, "EndnoteBookmarkOnlyContentControl", "EndnoteAfterBookmark", expectedPrefix: " ");
 
-                Assert.Empty(reloaded._wordprocessingDocument!.MainDocumentPart!.FootnotesPart!.Footnotes!.Descendants<SdtBlock>());
-                Assert.Empty(reloaded._wordprocessingDocument!.MainDocumentPart!.EndnotesPart!.Endnotes!.Descendants<SdtBlock>());
+                Assert.Empty(WordPartXml.Footnotes(reloaded)!.Descendants<SdtBlock>());
+                Assert.Empty(WordPartXml.Endnotes(reloaded)!.Descendants<SdtBlock>());
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -4667,12 +4677,11 @@ namespace OfficeIMO.Tests {
                 WordEndNote endnote = Assert.Single(reloaded.EndNotes);
                 Assert.Equal(" EndnoteInlineOneEndnoteInlineNestedEndnoteInlineTwo", string.Concat(endnote.Paragraphs!.Select(GetNoteRunText)));
 
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                Assert.Empty(mainPart.Document.Descendants<SdtRun>());
-                Assert.Empty(mainPart.HeaderParts.SelectMany(part => part.Header.Descendants<SdtRun>()));
-                Assert.Empty(mainPart.FooterParts.SelectMany(part => part.Footer.Descendants<SdtRun>()));
-                Assert.Empty(mainPart.FootnotesPart!.Footnotes!.Descendants<SdtRun>());
-                Assert.Empty(mainPart.EndnotesPart!.Endnotes!.Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Document(reloaded).Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Headers(reloaded).SelectMany(part => part.Descendants<SdtRun>()));
+                Assert.Empty(WordPartXml.Footers(reloaded).SelectMany(part => part.Descendants<SdtRun>()));
+                Assert.Empty(WordPartXml.Footnotes(reloaded)!.Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Endnotes(reloaded)!.Descendants<SdtRun>());
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -4803,11 +4812,13 @@ namespace OfficeIMO.Tests {
                     WordParagraph secondFootnoteBody = firstFootnoteBody.AddParagraph();
                     secondFootnoteBody._paragraph.RemoveAllChildren<Run>();
                     secondFootnoteBody._paragraph.Append(new Run(new Text("FootnoteSecond") { Space = SpaceProcessingModeValues.Preserve }));
-                    Footnote footnote = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
-                        .Elements<Footnote>()
-                        .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
-                    footnote.InsertBefore(new BookmarkStart { Id = "75", Name = "FootnoteLevelBookmark" }, firstFootnoteBody._paragraph);
-                    footnote.InsertBefore(new BookmarkEnd { Id = "75" }, secondFootnoteBody._paragraph);
+                    WordPartXml.EditFootnotes(document, footnotes => {
+                        Footnote footnote = footnotes
+                            .Elements<Footnote>()
+                            .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
+                        footnote.InsertBefore(new BookmarkStart { Id = "75", Name = "FootnoteLevelBookmark" }, footnote.Elements<Paragraph>().Single(item => item.InnerText == "FootnoteFirst"));
+                        footnote.InsertBefore(new BookmarkEnd { Id = "75" }, footnote.Elements<Paragraph>().Single(item => item.InnerText == "FootnoteSecond"));
+                    });
 
                     WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph firstEndnoteBody = endnoteReference.EndNote!.Paragraphs![1];
@@ -4816,11 +4827,13 @@ namespace OfficeIMO.Tests {
                     WordParagraph secondEndnoteBody = firstEndnoteBody.AddParagraph();
                     secondEndnoteBody._paragraph.RemoveAllChildren<Run>();
                     secondEndnoteBody._paragraph.Append(new Run(new Text("EndnoteSecond") { Space = SpaceProcessingModeValues.Preserve }));
-                    Endnote endnote = document._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!
-                        .Elements<Endnote>()
-                        .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
-                    endnote.InsertBefore(new BookmarkStart { Id = "76", Name = "EndnoteLevelBookmark" }, firstEndnoteBody._paragraph);
-                    endnote.InsertBefore(new BookmarkEnd { Id = "76" }, secondEndnoteBody._paragraph);
+                    WordPartXml.EditEndnotes(document, endnotes => {
+                        Endnote endnote = endnotes
+                            .Elements<Endnote>()
+                            .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
+                        endnote.InsertBefore(new BookmarkStart { Id = "76", Name = "EndnoteLevelBookmark" }, endnote.Elements<Paragraph>().Single(item => item.InnerText == "EndnoteFirst"));
+                        endnote.InsertBefore(new BookmarkEnd { Id = "76" }, endnote.Elements<Paragraph>().Single(item => item.InnerText == "EndnoteSecond"));
+                    });
 
                     document.Save(docPath);
                 }
@@ -5452,13 +5465,15 @@ namespace OfficeIMO.Tests {
                     secondSection.AddParagraph("Second body");
 
                     foreach (WordSection section in document.Sections) {
-                        foreach (HeaderReference headerReference in section._sectionProperties.Elements<HeaderReference>().ToList()) {
-                            headerReference.Remove();
-                        }
+                        WordPartXml.EditSectionProperties(section, properties => {
+                            foreach (HeaderReference headerReference in properties.Elements<HeaderReference>().ToList()) {
+                                headerReference.Remove();
+                            }
 
-                        foreach (FooterReference footerReference in section._sectionProperties.Elements<FooterReference>().ToList()) {
-                            footerReference.Remove();
-                        }
+                            foreach (FooterReference footerReference in properties.Elements<FooterReference>().ToList()) {
+                                footerReference.Remove();
+                            }
+                        });
                     }
 
                     document.Sections[0].PageSetup.Header.AddParagraph("First header");
@@ -5501,13 +5516,15 @@ namespace OfficeIMO.Tests {
                     document.Sections[0].PageSetup.Header.AddParagraph("Inherited header");
                     document.Sections[0].PageSetup.Footer.AddParagraph("Inherited footer");
 
-                    foreach (HeaderReference headerReference in secondSection._sectionProperties.Elements<HeaderReference>().ToList()) {
-                        headerReference.Remove();
-                    }
+                    WordPartXml.EditSectionProperties(secondSection, properties => {
+                        foreach (HeaderReference headerReference in properties.Elements<HeaderReference>().ToList()) {
+                            headerReference.Remove();
+                        }
 
-                    foreach (FooterReference footerReference in secondSection._sectionProperties.Elements<FooterReference>().ToList()) {
-                        footerReference.Remove();
-                    }
+                        foreach (FooterReference footerReference in properties.Elements<FooterReference>().ToList()) {
+                            footerReference.Remove();
+                        }
+                    });
 
                     document.Save(docPath);
                 }
@@ -6088,7 +6105,7 @@ namespace OfficeIMO.Tests {
                 using WordDocument reloaded = WordDocument.Load(docPath);
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
-                Paragraph reloadedParagraph = Assert.Single(reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+                Paragraph reloadedParagraph = Assert.Single(WordPartXml.Body(reloaded).Elements<Paragraph>());
                 Assert.Single(reloadedParagraph.Descendants<TabChar>());
                 Assert.DoesNotContain(reloadedParagraph.Descendants<Text>(), text => text.Text.Contains('\t'));
                 Assert.Equal(new[] { "Left", "Right" }, reloadedParagraph.Descendants<Text>().Select(text => text.Text).ToArray());
@@ -6120,7 +6137,7 @@ namespace OfficeIMO.Tests {
                 using WordDocument reloaded = WordDocument.Load(docPath);
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
-                Paragraph reloadedParagraph = Assert.Single(reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+                Paragraph reloadedParagraph = Assert.Single(WordPartXml.Body(reloaded).Elements<Paragraph>());
                 Break[] breaks = reloadedParagraph.Descendants<Break>().ToArray();
                 Assert.Equal(4, breaks.Length);
                 Assert.Null(breaks[0].Type);
@@ -6970,7 +6987,7 @@ namespace OfficeIMO.Tests {
                         new FontSize { Val = "28" },
                         new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" },
                         new NoProof()));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled custom paragraph").SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -6983,7 +7000,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled custom paragraph", paragraph.Text);
                 Assert.Equal(projectedStyleId, paragraph.StyleId);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 Assert.Equal("Native DOC Custom Style", customStyle.StyleName!.Val!.Value);
                 BasedOn basedOn = Assert.IsType<BasedOn>(customStyle.GetFirstChild<BasedOn>());
@@ -7027,7 +7044,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new StyleRunProperties(
                         new Spacing { Val = 80 },
                         new Underline { Val = UnderlineValues.Single }));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled underline spacing").SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -7048,7 +7065,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled underline spacing", paragraph.Text);
                 Assert.Equal(projectedStyleId, paragraph.StyleId);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 StyleRunProperties runProperties = Assert.IsType<StyleRunProperties>(customStyle.StyleRunProperties);
                 Assert.Equal(UnderlineValues.Single, runProperties.GetFirstChild<Underline>()!.Val!.Value);
@@ -7075,7 +7092,7 @@ namespace OfficeIMO.Tests {
                         new FontSize { Val = "26" },
                         new FontSizeComplexScript { Val = "26" },
                         new Languages { Val = "pl-PL", EastAsia = "ja-JP" }));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled language paragraph").SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -7096,7 +7113,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled language paragraph", paragraph.Text);
                 Assert.Equal(projectedStyleId, paragraph.StyleId);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 StyleRunProperties runProperties = Assert.IsType<StyleRunProperties>(customStyle.StyleRunProperties);
                 Languages languages = Assert.IsType<Languages>(runProperties.GetFirstChild<Languages>());
@@ -7125,11 +7142,12 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    AddCustomParagraphStyle(styles, "NativeDocCapsStyle", "Native DOC Caps Style", new StyleRunProperties(new Caps()));
-                    AddCustomParagraphStyle(styles, "NativeDocSmallCapsStyle", "Native DOC Small Caps Style", new StyleRunProperties(new SmallCaps()));
-                    AddCustomParagraphStyle(styles, "NativeDocSuperStyle", "Native DOC Super Style", new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Superscript }));
-                    AddCustomParagraphStyle(styles, "NativeDocSubStyle", "Native DOC Sub Style", new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Subscript }));
+                    WordPartXml.EditStyles(document, styles => {
+                        AddCustomParagraphStyle(styles, "NativeDocCapsStyle", "Native DOC Caps Style", new StyleRunProperties(new Caps()));
+                        AddCustomParagraphStyle(styles, "NativeDocSmallCapsStyle", "Native DOC Small Caps Style", new StyleRunProperties(new SmallCaps()));
+                        AddCustomParagraphStyle(styles, "NativeDocSuperStyle", "Native DOC Super Style", new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Superscript }));
+                        AddCustomParagraphStyle(styles, "NativeDocSubStyle", "Native DOC Sub Style", new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Subscript }));
+                    });
                     document.AddParagraph("Styled caps paragraph").SetStyleId("NativeDocCapsStyle");
                     document.AddParagraph("Styled small caps paragraph").SetStyleId("NativeDocSmallCapsStyle");
                     document.AddParagraph("Styled superscript paragraph").SetStyleId("NativeDocSuperStyle");
@@ -7164,7 +7182,7 @@ namespace OfficeIMO.Tests {
                     },
                     reloaded.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
 
-                Styles reloadedStyles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles reloadedStyles = WordPartXml.Styles(reloaded);
                 StyleRunProperties capsProperties = AssertCustomStyleRunProperties(reloadedStyles, "LegacyDocNativeDOCCapsStyle");
                 Assert.NotNull(capsProperties.GetFirstChild<Caps>());
                 StyleRunProperties smallCapsProperties = AssertCustomStyleRunProperties(reloadedStyles, "LegacyDocNativeDOCSmallCapsStyle");
@@ -7190,7 +7208,7 @@ namespace OfficeIMO.Tests {
                 var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                 style.Append(new StyleName { Val = "Native DOC Unsupported Custom Style" });
                 style.Append(new StyleParagraphProperties(new ParagraphMarkRunProperties(new Bold())));
-                document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                WordPartXml.EditStyles(document, styles => styles.Append(style));
                 document.AddParagraph("Unsupported custom style").SetStyleId(styleId);
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
@@ -7214,7 +7232,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new StyleName { Val = "Native DOC Suppress Line Numbers Style" });
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new SuppressLineNumbers()));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled suppress line numbers").SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -7227,7 +7245,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled suppress line numbers", paragraph.Text);
                 Assert.Equal(projectedStyleId, paragraph.StyleId);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.StyleParagraphProperties);
                 Assert.NotNull(paragraphProperties.GetFirstChild<SuppressLineNumbers>());
@@ -7248,7 +7266,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new StyleName { Val = "Native DOC Suppress Auto Hyphens Style" });
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new SuppressAutoHyphens()));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled suppress auto hyphens").SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -7261,7 +7279,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled suppress auto hyphens", paragraph.Text);
                 Assert.Equal(projectedStyleId, paragraph.StyleId);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.StyleParagraphProperties);
                 Assert.NotNull(paragraphProperties.GetFirstChild<SuppressAutoHyphens>());
@@ -7282,7 +7300,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new StyleName { Val = "Native DOC Contextual Spacing Style" });
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new ContextualSpacing()));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled contextual spacing").SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -7295,7 +7313,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled contextual spacing", paragraph.Text);
                 Assert.Equal(projectedStyleId, paragraph.StyleId);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.StyleParagraphProperties);
                 Assert.NotNull(paragraphProperties.GetFirstChild<ContextualSpacing>());
@@ -7316,7 +7334,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new StyleName { Val = "Native DOC Mirror Indents Style" });
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new MirrorIndents()));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled mirror indents").SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -7329,7 +7347,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled mirror indents", paragraph.Text);
                 Assert.Equal(projectedStyleId, paragraph.StyleId);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.StyleParagraphProperties);
                 Assert.NotNull(paragraphProperties.GetFirstChild<MirrorIndents>());
@@ -7354,7 +7372,7 @@ namespace OfficeIMO.Tests {
                         new KeepNext(),
                         new PageBreakBefore(),
                         new WidowControl()));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled pagination flags").SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -7381,7 +7399,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled pagination flags", paragraph.Text);
                 Assert.Equal(projectedStyleId, paragraph.StyleId);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.StyleParagraphProperties);
                 Assert.NotNull(paragraphProperties.GetFirstChild<KeepLines>());
@@ -7406,7 +7424,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new StyleName { Val = "Native DOC " + label + " Style" });
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(CreateParagraphProperty(propertyType)));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled " + text).SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -7418,7 +7436,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph paragraph = Assert.Single(reloaded.Paragraphs);
                 Assert.Equal("Styled " + text, paragraph.Text);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(
                     styles.Elements<Style>(),
                     styleDefinition => styleDefinition.StyleId == paragraph.StyleId);
@@ -7441,7 +7459,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new StyleName { Val = "Native DOC Text Alignment Style" });
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new TextAlignment { Val = VerticalTextAlignmentValues.Bottom }));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled text alignment").SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -7454,7 +7472,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled text alignment", paragraph.Text);
                 Assert.Equal(projectedStyleId, paragraph.StyleId);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.StyleParagraphProperties);
                 TextAlignment textAlignment = Assert.IsType<TextAlignment>(paragraphProperties.GetFirstChild<TextAlignment>());
@@ -7476,7 +7494,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new StyleName { Val = "Native DOC Outline Level Style" });
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new OutlineLevel { Val = 3 }));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled outline level").SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -7494,7 +7512,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled outline level", paragraph.Text);
                 Assert.Equal(projectedStyleId, paragraph.StyleId);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.StyleParagraphProperties);
                 OutlineLevel outlineLevel = Assert.IsType<OutlineLevel>(paragraphProperties.GetFirstChild<OutlineLevel>());
@@ -7516,7 +7534,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new StyleName { Val = "Native DOC BiDi Style" });
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new BiDi()));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled bidirectional paragraph").SetStyleId(styleId);
 
                     document.Save(docPath);
@@ -7529,7 +7547,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled bidirectional paragraph", paragraph.Text);
                 Assert.Equal(projectedStyleId, paragraph.StyleId);
 
-                Styles styles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles styles = WordPartXml.Styles(reloaded);
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.StyleParagraphProperties);
                 Assert.NotNull(paragraphProperties.GetFirstChild<BiDi>());
@@ -7545,24 +7563,25 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
-                        ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
-                    if (headingStyle.Parent == null) {
-                        styles.Append(headingStyle);
-                    }
+                    WordPartXml.EditStyles(document, styles => {
+                        Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
+                            ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
+                        if (headingStyle.Parent == null) {
+                            styles.Append(headingStyle);
+                        }
 
-                    headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
-                        new Justification { Val = JustificationValues.Center },
-                        new SpacingBetweenLines { Before = "120", After = "240" },
-                        new TextAlignment { Val = VerticalTextAlignmentValues.Bottom });
-                    headingStyle.StyleRunProperties = new StyleRunProperties(
-                        new Bold(),
-                        new Underline { Val = UnderlineValues.Single },
-                        new Color { Val = "336699" },
-                        new FontSize { Val = "32" },
-                        new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" },
-                        new NoProof());
+                        headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
+                            new Justification { Val = JustificationValues.Center },
+                            new SpacingBetweenLines { Before = "120", After = "240" },
+                            new TextAlignment { Val = VerticalTextAlignmentValues.Bottom });
+                        headingStyle.StyleRunProperties = new StyleRunProperties(
+                            new Bold(),
+                            new Underline { Val = UnderlineValues.Single },
+                            new Color { Val = "336699" },
+                            new FontSize { Val = "32" },
+                            new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" },
+                            new NoProof());
+                    });
 
                     document.AddParagraph("Styled built-in paragraph").SetStyle(WordParagraphStyles.Heading1);
 
@@ -7576,7 +7595,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled built-in paragraph", paragraph.Text);
                 Assert.Equal(headingStyleId, paragraph.StyleId);
 
-                Styles stylesAfterReload = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles stylesAfterReload = WordPartXml.Styles(reloaded);
                 Style headingStyleAfterReload = Assert.Single(stylesAfterReload.Elements<Style>(), style => style.StyleId == headingStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(headingStyleAfterReload.StyleParagraphProperties);
                 Assert.Equal(JustificationValues.Center, paragraphProperties.GetFirstChild<Justification>()!.Val!.Value);
@@ -7608,15 +7627,16 @@ namespace OfficeIMO.Tests {
 
             try {
                 using WordDocument document = WordDocument.Create();
-                Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
-                    ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
-                if (headingStyle.Parent == null) {
-                    styles.Append(headingStyle);
-                }
+                WordPartXml.EditStyles(document, styles => {
+                    Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
+                        ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
+                    if (headingStyle.Parent == null) {
+                        styles.Append(headingStyle);
+                    }
 
-                headingStyle.StyleParagraphProperties = new StyleParagraphProperties(new ParagraphMarkRunProperties(new Bold()));
-                document.AddParagraph("Unsupported built-in style").SetStyle(WordParagraphStyles.Heading1);
+                    headingStyle.StyleParagraphProperties = new StyleParagraphProperties(new ParagraphMarkRunProperties(new Bold()));
+                    document.AddParagraph("Unsupported built-in style").SetStyle(WordParagraphStyles.Heading1);
+                });
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
 
@@ -7634,18 +7654,19 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
-                        ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
-                    if (headingStyle.Parent == null) {
-                        styles.Append(headingStyle);
-                    }
+                    WordPartXml.EditStyles(document, styles => {
+                        Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
+                            ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
+                        if (headingStyle.Parent == null) {
+                            styles.Append(headingStyle);
+                        }
 
-                    headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
-                        new KeepLines(),
-                        new KeepNext(),
-                        new PageBreakBefore(),
-                        new WidowControl());
+                        headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
+                            new KeepLines(),
+                            new KeepNext(),
+                            new PageBreakBefore(),
+                            new WidowControl());
+                    });
 
                     document.AddParagraph("Styled built-in pagination paragraph").SetStyle(WordParagraphStyles.Heading1);
 
@@ -7673,7 +7694,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled built-in pagination paragraph", paragraph.Text);
                 Assert.Equal(headingStyleId, paragraph.StyleId);
 
-                Styles stylesAfterReload = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles stylesAfterReload = WordPartXml.Styles(reloaded);
                 Style headingStyleAfterReload = Assert.Single(stylesAfterReload.Elements<Style>(), style => style.StyleId == headingStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(headingStyleAfterReload.StyleParagraphProperties);
                 Assert.NotNull(paragraphProperties.GetFirstChild<KeepLines>());
@@ -7694,25 +7715,26 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
-                        ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
-                    if (headingStyle.Parent == null) {
-                        styles.Append(headingStyle);
-                    }
+                    WordPartXml.EditStyles(document, styles => {
+                        Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
+                            ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
+                        if (headingStyle.Parent == null) {
+                            styles.Append(headingStyle);
+                        }
 
-                    headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
-                        new Justification { Val = JustificationValues.Center },
-                        new SpacingBetweenLines { Before = "120", After = "240" });
-                    headingStyle.StyleRunProperties = new StyleRunProperties(
-                        new Bold(),
-                        new Color { Val = "336699" },
-                        new FontSize { Val = "32" });
+                        headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
+                            new Justification { Val = JustificationValues.Center },
+                            new SpacingBetweenLines { Before = "120", After = "240" });
+                        headingStyle.StyleRunProperties = new StyleRunProperties(
+                            new Bold(),
+                            new Color { Val = "336699" },
+                            new FontSize { Val = "32" });
+                    });
 
                     var customStyle = new Style { Type = StyleValues.Paragraph, StyleId = customStyleId, CustomStyle = true };
                     customStyle.Append(new StyleName { Val = "Native DOC Based On Heading" });
                     customStyle.Append(new BasedOn { Val = headingStyleId });
-                    styles.Append(customStyle);
+                    WordPartXml.EditStyles(document, styles => styles.Append(customStyle));
 
                     document.AddParagraph("Custom inherits heading").SetStyleId(customStyleId);
 
@@ -7726,7 +7748,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Custom inherits heading", paragraph.Text);
                 Assert.Equal(projectedCustomStyleId, paragraph.StyleId);
 
-                Styles reloadedStyles = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles reloadedStyles = WordPartXml.Styles(reloaded);
                 Style customStyleAfterReload = Assert.Single(reloadedStyles.Elements<Style>(), style => style.StyleId == projectedCustomStyleId);
                 BasedOn customBasedOn = Assert.IsType<BasedOn>(customStyleAfterReload.GetFirstChild<BasedOn>());
                 Assert.Equal(headingStyleId, customBasedOn.Val!.Value);
@@ -7757,19 +7779,20 @@ namespace OfficeIMO.Tests {
 
             try {
                 using WordDocument document = WordDocument.Create();
-                Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
-                    ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
-                if (headingStyle.Parent == null) {
-                    styles.Append(headingStyle);
-                }
+                WordPartXml.EditStyles(document, styles => {
+                    Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
+                        ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
+                    if (headingStyle.Parent == null) {
+                        styles.Append(headingStyle);
+                    }
 
-                headingStyle.StyleParagraphProperties = new StyleParagraphProperties(new ParagraphMarkRunProperties(new Bold()));
+                    headingStyle.StyleParagraphProperties = new StyleParagraphProperties(new ParagraphMarkRunProperties(new Bold()));
+                });
 
                 var customStyle = new Style { Type = StyleValues.Paragraph, StyleId = customStyleId, CustomStyle = true };
                 customStyle.Append(new StyleName { Val = "Native DOC Unsupported Built In Base Style" });
                 customStyle.Append(new BasedOn { Val = headingStyleId });
-                styles.Append(customStyle);
+                WordPartXml.EditStyles(document, styles => styles.Append(customStyle));
                 document.AddParagraph("Unsupported inherited built-in style").SetStyleId(customStyleId);
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
@@ -7905,7 +7928,7 @@ namespace OfficeIMO.Tests {
                     var style = new Style { Type = StyleValues.Table, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC TableGrid Based" });
                     style.Append(new BasedOn { Val = "TableGrid" });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -7965,9 +7988,10 @@ namespace OfficeIMO.Tests {
                     childStyle.Append(new StyleName { Val = "Native DOC Inherited Border Table" });
                     childStyle.Append(new BasedOn { Val = baseStyleId });
 
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    styles.Append(baseStyle);
-                    styles.Append(childStyle);
+                    WordPartXml.EditStyles(document, styles => {
+                        styles.Append(baseStyle);
+                        styles.Append(childStyle);
+                    });
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
@@ -8023,7 +8047,7 @@ namespace OfficeIMO.Tests {
                             new RightBorder { Val = BorderValues.Single, Color = "000000", Size = 4U, Space = 0U },
                             new InsideHorizontalBorder { Val = BorderValues.Single, Color = "C0C0C0", Size = 4U, Space = 0U },
                             new InsideVerticalBorder { Val = BorderValues.Single, Color = "808080", Size = 4U, Space = 0U })));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -8073,7 +8097,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new BasedOn { Val = "TableNormal" });
                     style.Append(new StyleTableCellProperties(
                         new Shading { Val = ShadingPatternValues.Clear, Fill = "FFFF00" }));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -8510,7 +8534,7 @@ namespace OfficeIMO.Tests {
                         new TableIndentation { Width = 720, Type = TableWidthUnitValues.Dxa },
                         new TableWidth { Width = "3750", Type = TableWidthUnitValues.Pct },
                         new DocumentFormat.OpenXml.Wordprocessing.TableLayout { Type = TableLayoutValues.Fixed }));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable styledTable = document.AddTable(1, 2, WordTableStyle.TableNormal);
                     styledTable._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -8928,7 +8952,7 @@ namespace OfficeIMO.Tests {
                             new BottomMargin { Width = "160", Type = TableWidthUnitValues.Dxa },
                             new TableCellRightMargin { Width = 300, Type = TableWidthValues.Dxa }),
                         new TableCellSpacing { Width = "240", Type = TableWidthUnitValues.Dxa }));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable styledTable = document.AddTable(1, 2, WordTableStyle.TableNormal);
                     styledTable._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9232,7 +9256,7 @@ namespace OfficeIMO.Tests {
                                 Space = 1U
                             }));
                     style.Append(new TableStyleProperties(firstRowCellProperties) { Type = TableStyleOverrideValues.FirstRow });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9287,7 +9311,7 @@ namespace OfficeIMO.Tests {
                         new TableStyleConditionalFormattingTableCellProperties(new Shading { Val = ShadingPatternValues.Clear, Fill = "FFFF00" })) {
                         Type = TableStyleOverrideValues.FirstColumn
                     });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9346,7 +9370,7 @@ namespace OfficeIMO.Tests {
                             new TopMargin { Width = "120", Type = TableWidthUnitValues.Dxa },
                             new LeftMargin { Width = "180", Type = TableWidthUnitValues.Dxa }));
                     style.Append(new TableStyleProperties(firstRowCellProperties) { Type = TableStyleOverrideValues.FirstRow });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9410,7 +9434,7 @@ namespace OfficeIMO.Tests {
                         new Color { Val = "FF0000" },
                         new FontSize { Val = "28" });
                     style.Append(new TableStyleProperties(firstRowRunProperties) { Type = TableStyleOverrideValues.FirstRow });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9471,7 +9495,7 @@ namespace OfficeIMO.Tests {
                         new Color { Val = "FF0000" },
                         new FontSize { Val = "28" });
                     style.Append(new TableStyleProperties(firstRowRunProperties) { Type = TableStyleOverrideValues.FirstRow });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9532,7 +9556,7 @@ namespace OfficeIMO.Tests {
                         new SpacingBetweenLines { After = "120" },
                         new Indentation { Left = "360" });
                     style.Append(new TableStyleProperties(firstRowParagraphProperties) { Type = TableStyleOverrideValues.FirstRow });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9605,7 +9629,7 @@ namespace OfficeIMO.Tests {
                         new TableStyleConditionalFormattingTableCellProperties(new NoWrap())) {
                         Type = TableStyleOverrideValues.Band2Vertical
                     });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(3, 3, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9661,7 +9685,7 @@ namespace OfficeIMO.Tests {
                             new Shading { Val = ShadingPatternValues.Clear, Fill = "FF0000" })) {
                         Type = TableStyleOverrideValues.FirstRow
                     });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9714,7 +9738,7 @@ namespace OfficeIMO.Tests {
                             new Shading { Val = ShadingPatternValues.Clear, Fill = "00FF00" })) {
                         Type = TableStyleOverrideValues.FirstColumn
                     });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9773,7 +9797,7 @@ namespace OfficeIMO.Tests {
                             new Shading { Val = ShadingPatternValues.Clear, Fill = "00FF00" })) {
                         Type = TableStyleOverrideValues.LastColumn
                     });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9815,7 +9839,7 @@ namespace OfficeIMO.Tests {
                         new Shading { Val = ShadingPatternValues.Clear, Fill = "FF0000" })) {
                     Type = TableStyleOverrideValues.FirstRow
                 });
-                document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
                 table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9847,7 +9871,7 @@ namespace OfficeIMO.Tests {
                         new Shading { Val = ShadingPatternValues.Clear, Fill = "FF0000" })) {
                     Type = TableStyleOverrideValues.FirstRow
                 });
-                document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
                 table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9881,7 +9905,7 @@ namespace OfficeIMO.Tests {
                             new TableHeader())) {
                         Type = TableStyleOverrideValues.FirstRow
                     });
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(2, 1, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -9944,9 +9968,10 @@ namespace OfficeIMO.Tests {
                     childStyle.Append(new StyleName { Val = "Native DOC Inherited Conditional Table Style Row Formatting" });
                     childStyle.Append(new BasedOn { Val = baseStyleId });
 
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    styles.Append(baseStyle);
-                    styles.Append(childStyle);
+                    WordPartXml.EditStyles(document, styles => {
+                        styles.Append(baseStyle);
+                        styles.Append(childStyle);
+                    });
 
                     WordTable table = document.AddTable(2, 1, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
@@ -10001,7 +10026,7 @@ namespace OfficeIMO.Tests {
                         new CantSplit())) {
                     Type = TableStyleOverrideValues.FirstColumn
                 });
-                document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
                 table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -10034,7 +10059,7 @@ namespace OfficeIMO.Tests {
                         new GridAfter { Val = 1 })) {
                     Type = TableStyleOverrideValues.FirstRow
                 });
-                document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
                 table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -10065,7 +10090,7 @@ namespace OfficeIMO.Tests {
                         new Justification { Val = JustificationValues.Center },
                         new SpacingBetweenLines { After = "120" },
                         new Indentation { Left = "360" }));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -10112,7 +10137,7 @@ namespace OfficeIMO.Tests {
                         new Bold(),
                         new Color { Val = "FF0000" },
                         new FontSize { Val = "28" }));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -10179,7 +10204,7 @@ namespace OfficeIMO.Tests {
                 style.Append(new BasedOn { Val = "TableNormal" });
                 style.Append(new StyleTableProperties(
                     new Shading { Val = ShadingPatternValues.Clear, Fill = "336699" }));
-                document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                 table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -10218,9 +10243,10 @@ namespace OfficeIMO.Tests {
                     childStyle.Append(new StyleName { Val = "Native DOC Inherited Shading Table" });
                     childStyle.Append(new BasedOn { Val = baseStyleId });
 
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    styles.Append(baseStyle);
-                    styles.Append(childStyle);
+                    WordPartXml.EditStyles(document, styles => {
+                        styles.Append(baseStyle);
+                        styles.Append(childStyle);
+                    });
 
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
@@ -10261,9 +10287,10 @@ namespace OfficeIMO.Tests {
                 childStyle.Append(new StyleName { Val = "Native DOC Inherited Unsupported Spacing Table" });
                 childStyle.Append(new BasedOn { Val = baseStyleId });
 
-                Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(baseStyle);
-                styles.Append(childStyle);
+                WordPartXml.EditStyles(document, styles => {
+                    styles.Append(baseStyle);
+                    styles.Append(childStyle);
+                });
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
                 table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
@@ -10291,7 +10318,7 @@ namespace OfficeIMO.Tests {
                 style.Append(new BasedOn { Val = "TableNormal" });
                 style.Append(new StyleTableProperties(
                     new TableCellSpacing { Width = "500", Type = TableWidthUnitValues.Pct }));
-                document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                 table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -10319,7 +10346,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new BasedOn { Val = "TableNormal" });
                     style.Append(new StyleTableProperties(
                         new TableWidth { Width = "42", Type = TableWidthUnitValues.Auto }));
-                    document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+                    WordPartXml.EditStyles(document, styles => styles.Append(style));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -10449,7 +10476,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "RowLevelBookmark");
 
-                Table reloadedTable = Assert.Single(reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Elements<Table>());
+                Table reloadedTable = Assert.Single(WordPartXml.Body(reloaded).Elements<Table>());
                 TableRow[] reloadedRows = reloadedTable.Elements<TableRow>().ToArray();
                 Assert.Equal(2, reloadedRows.Length);
                 BookmarkEnd bookmarkEnd = Assert.IsType<BookmarkEnd>(reloadedRows[1].PreviousSibling());
@@ -10819,7 +10846,7 @@ namespace OfficeIMO.Tests {
                 AssertChpxContainsSprmForCharacterRange(wordDocumentStream, tableStream, "Review inserted".Length, "deleted".Length, 0x0800, 1);
 
                 using WordDocument reloaded = WordDocument.Load(docPath);
-                Body body = reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
+                Body body = WordPartXml.Body(reloaded);
                 InsertedRun inserted = Assert.Single(body.Descendants<InsertedRun>());
                 DeletedRun deleted = Assert.Single(body.Descendants<DeletedRun>());
                 Assert.Equal("Alice", inserted.Author?.Value);
@@ -10879,11 +10906,10 @@ namespace OfficeIMO.Tests {
                 document.Save(docPath);
 
                 using WordDocument reloaded = WordDocument.Load(docPath);
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                InsertedRun headerInsertion = Assert.Single(mainPart.HeaderParts.SelectMany(part => part.Header.Descendants<InsertedRun>()));
-                DeletedRun footerDeletion = Assert.Single(mainPart.FooterParts.SelectMany(part => part.Footer.Descendants<DeletedRun>()));
-                InsertedRun footnoteInsertion = Assert.Single(mainPart.FootnotesPart!.Footnotes!.Descendants<InsertedRun>());
-                DeletedRun endnoteDeletion = Assert.Single(mainPart.EndnotesPart!.Endnotes!.Descendants<DeletedRun>());
+                InsertedRun headerInsertion = Assert.Single(WordPartXml.Headers(reloaded).SelectMany(part => part.Descendants<InsertedRun>()));
+                DeletedRun footerDeletion = Assert.Single(WordPartXml.Footers(reloaded).SelectMany(part => part.Descendants<DeletedRun>()));
+                InsertedRun footnoteInsertion = Assert.Single(WordPartXml.Footnotes(reloaded)!.Descendants<InsertedRun>());
+                DeletedRun endnoteDeletion = Assert.Single(WordPartXml.Endnotes(reloaded)!.Descendants<DeletedRun>());
                 Assert.Equal("Alice", headerInsertion.Author?.Value);
                 Assert.Equal("inserted", headerInsertion.InnerText);
                 Assert.Equal("Bob", footerDeletion.Author?.Value);
@@ -10922,12 +10948,11 @@ namespace OfficeIMO.Tests {
                 document.Save(docPath);
 
                 using WordDocument reloaded = WordDocument.Load(docPath);
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
                 Assert.Contains(
-                    mainPart.Document.Body!.Descendants<InsertedRun>(),
+                    WordPartXml.Body(reloaded).Descendants<InsertedRun>(),
                     revision => revision.InnerText == "inserted" && revision.Author?.Value == "Alice");
                 Assert.Contains(
-                    mainPart.Document.Body.Descendants<DeletedRun>(),
+                    WordPartXml.Body(reloaded).Descendants<DeletedRun>(),
                     revision => revision.InnerText == "deleted" && revision.Author?.Value == "Bob");
                 WordComment reloadedComment = Assert.Single(reloaded.Comments);
                 InsertedRun commentInsertion = Assert.Single(reloadedComment.Paragraphs[0]._paragraph.Descendants<InsertedRun>());
@@ -10989,7 +11014,7 @@ namespace OfficeIMO.Tests {
 
                 using WordDocument reloaded = WordDocument.Load(docPath);
                 InsertedRun insertedPicture = Assert.Single(
-                    reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Descendants<InsertedRun>());
+                    WordPartXml.Body(reloaded).Descendants<InsertedRun>());
                 Assert.Equal("Alice", insertedPicture.Author?.Value);
                 Assert.Single(insertedPicture.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
                 Assert.Single(reloaded.Images);
@@ -11518,8 +11543,8 @@ namespace OfficeIMO.Tests {
                         new SdtProperties(new SdtAlias { Val = "Legacy DOC body content control" }),
                         new SdtContentBlock(controlledParagraph));
 
-                    Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
-                    body.InsertBefore(contentControl, defaultParagraph);
+                    WordPartXml.EditBody(document, body => body.InsertBefore(contentControl,
+                        body.Elements<Paragraph>().Single(item => item.InnerText == defaultParagraph.InnerText)));
 
                     document.Save(docPath);
                 }
@@ -11531,7 +11556,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, reloaded.Sections.Count);
                 Assert.Equal("Controlled section", Assert.Single(reloaded.Sections[0].Paragraphs).Text);
                 Assert.Equal("Default section", Assert.Single(reloaded.Sections[1].Paragraphs).Text);
-                Assert.Empty(reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Descendants<SdtBlock>());
+                Assert.Empty(WordPartXml.Body(reloaded).Descendants<SdtBlock>());
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -11567,8 +11592,8 @@ namespace OfficeIMO.Tests {
                         new SdtProperties(new SdtAlias { Val = "Legacy DOC body content control table section" }),
                         new SdtContentBlock(controlledTable, controlledSectionParagraph));
 
-                    Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
-                    body.InsertBefore(contentControl, defaultParagraph);
+                    WordPartXml.EditBody(document, body => body.InsertBefore(contentControl,
+                        body.Elements<Paragraph>().Single(item => item.InnerText == defaultParagraph.InnerText)));
 
                     document.Save(docPath);
                 }
@@ -11591,7 +11616,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((uint)720, checked((uint)(reloaded.Sections[0].PageSetup.Margins.Right.GetValueOrDefault().ToTwips())));
                 Assert.Equal(720, checked((int?)(reloaded.Sections[0].PageSetup.Margins.Bottom?.ToTwips())));
                 Assert.Equal((uint)720, checked((uint)(reloaded.Sections[0].PageSetup.Margins.Left.GetValueOrDefault().ToTwips())));
-                Assert.Empty(reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Descendants<SdtBlock>());
+                Assert.Empty(WordPartXml.Body(reloaded).Descendants<SdtBlock>());
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -11875,7 +11900,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Bottom aligned section");
-                    document.Sections[0]._sectionProperties.Append(new VerticalTextAlignmentOnPage { Val = VerticalJustificationValues.Bottom });
+                    WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.Append(new VerticalTextAlignmentOnPage { Val = VerticalJustificationValues.Bottom }));
 
                     document.Save(docPath);
                 }
@@ -11889,7 +11914,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Bottom aligned section", Assert.Single(reloaded.Paragraphs).Text);
-                VerticalTextAlignmentOnPage verticalAlignment = reloaded.Sections[0]._sectionProperties.GetFirstChild<VerticalTextAlignmentOnPage>()!;
+                VerticalTextAlignmentOnPage verticalAlignment = WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<VerticalTextAlignmentOnPage>()!;
                 Assert.NotNull(verticalAlignment);
                 Assert.Equal(VerticalJustificationValues.Bottom, verticalAlignment.Val?.Value);
             } finally {
@@ -11904,12 +11929,12 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Line numbering");
-                    document.Sections[0]._sectionProperties.Append(new LineNumberType {
+                    WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.Append(new LineNumberType {
                         CountBy = 2,
                         Distance = "360",
                         Start = 10,
                         Restart = LineNumberRestartValues.Continuous
-                    });
+                    }));
 
                     document.Save(docPath);
                 }
@@ -11926,7 +11951,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Line numbering", Assert.Single(reloaded.Paragraphs).Text);
-                LineNumberType lineNumbering = reloaded.Sections[0]._sectionProperties.GetFirstChild<LineNumberType>()!;
+                LineNumberType lineNumbering = WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<LineNumberType>()!;
                 Assert.NotNull(lineNumbering);
                 Assert.Equal(2, (int?)lineNumbering.CountBy?.Value);
                 Assert.Equal("360", lineNumbering.Distance?.Value);
@@ -12059,12 +12084,12 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Extended line numbering");
-                    document.Sections[0]._sectionProperties.Append(new LineNumberType {
+                    WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.Append(new LineNumberType {
                         CountBy = 101,
                         Distance = "720",
                         Start = 4,
                         Restart = LineNumberRestartValues.NewPage
-                    });
+                    }));
 
                     document.Save(docPath);
                 }
@@ -12080,7 +12105,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Extended line numbering", Assert.Single(reloaded.Paragraphs).Text);
-                LineNumberType lineNumbering = reloaded.Sections[0]._sectionProperties.GetFirstChild<LineNumberType>()!;
+                LineNumberType lineNumbering = WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<LineNumberType>()!;
                 Assert.NotNull(lineNumbering);
                 Assert.Equal(101, (int?)lineNumbering.CountBy?.Value);
                 Assert.Equal("720", lineNumbering.Distance?.Value);
