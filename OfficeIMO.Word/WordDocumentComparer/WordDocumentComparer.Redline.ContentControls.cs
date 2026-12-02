@@ -79,7 +79,7 @@ namespace OfficeIMO.Word {
                 return true;
             }
 
-            OfficeXmlNode deletedControl = sourceControls[sourceIndex].ContentControl.Clone();
+            OfficeXmlNode deletedControl = sourceControls[sourceIndex].ContentControl.Clone(preserveMarkup: true);
             WordPackageView.CopyGridNormalizationState(sourceControls[sourceIndex].ContentControl, deletedControl);
             SdtKind deletedKind = GetSdtKind(sourceControls[sourceIndex].ContentControl);
             if (!RewriteContentControlWithTrackedText(deletedControl, deletedKind, GetContentControlRedlineText(sourceControls, sourceIndex, finding.SourceText), null, options)) {
@@ -480,19 +480,19 @@ namespace OfficeIMO.Word {
                     return deletedControl;
                 case SdtKind.Run: {
                     OfficeXmlNode paragraph = context.CreateElement(W, "p");
-                    paragraph.Append(deletedControl);
+                    InsertRedlineCopy(paragraph, deletedControl);
                     return paragraph;
                 }
                 case SdtKind.Cell: {
                     OfficeXmlNode table = context.CreateElement(W, "tbl");
                     OfficeXmlNode row = table.CreateElement(W, "tr");
-                    row.Append(deletedControl);
+                    InsertRedlineCopy(row, deletedControl);
                     table.Append(row);
                     return table;
                 }
                 case SdtKind.Row: {
                     OfficeXmlNode table = context.CreateElement(W, "tbl");
-                    table.Append(deletedControl);
+                    InsertRedlineCopy(table, deletedControl);
                     return table;
                 }
                 default:
@@ -549,9 +549,9 @@ namespace OfficeIMO.Word {
             };
             if (CanInsertContentControlGapBlockBeside(targetEntry.ContentControl, controlKind)) {
                 if (beforeTarget) {
-                    targetEntry.ContentControl.Parent.InsertBefore(deletedControl, targetEntry.ContentControl);
+                    InsertRedlineCopy(targetEntry.ContentControl.Parent, deletedControl, targetEntry.ContentControl);
                 } else {
-                    targetEntry.ContentControl.InsertAfterSelf(deletedControl);
+                    InsertRedlineCopy(targetEntry.ContentControl.Parent, deletedControl, targetEntry.ContentControl.NextSibling);
                 }
 
                 return true;
@@ -571,9 +571,9 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode block = CreateDeletedContentControlRedlineBlock(anchor.Parent, deletedControl, deletedKind);
             if (beforeTarget) {
-                anchor.Parent.InsertBefore(block, anchor);
+                InsertRedlineCopy(anchor.Parent, block, anchor);
             } else {
-                anchor.InsertAfterSelf(block);
+                InsertRedlineCopy(anchor.Parent, block, anchor.NextSibling);
             }
 
             return true;
@@ -713,12 +713,12 @@ namespace OfficeIMO.Word {
             if (container.Is(W, "body")) {
                 OfficeXmlNode sectionProperties = container.Children(W, "sectPr").Last();
                 if (!sectionProperties.IsNone) {
-                    container.InsertBefore(element, sectionProperties);
+                    InsertRedlineCopy(container, element, sectionProperties);
                     return;
                 }
             }
 
-            container.Append(element);
+            InsertRedlineCopy(container, element);
         }
 
         private static bool TryParseIndexedLocation(string location, string prefix, out int index) {

@@ -13,16 +13,6 @@ namespace OfficeIMO.Examples.Word {
             line3d.AddLine3D("USA", new List<int> { 5, 2, 3, 4 }, Color.Purple);
             document.Save();
 
-            var valid = document.ValidateDocument();
-            if (valid.Count > 0) {
-                Console.WriteLine("Document has validation errors:");
-                foreach (var error in valid) {
-                    Console.WriteLine(error.Id + ": " + error.Description);
-                }
-            } else {
-                Console.WriteLine("Document is valid.");
-            }
-
             if (openWord) document.OpenInApplication();
         }
     }

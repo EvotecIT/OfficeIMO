@@ -30,7 +30,7 @@ public sealed class RtfWordDefaultFontTests {
 
         AssertPaintedFont(pdf, "DEFAULTFONT", paintedFont);
         AssertDefaultFonts(reopened, family);
-        Assert.All(reopened.OpenXmlDocument.MainDocumentPart!.Document!.Descendants<W.Run>(),
+        Assert.All(reopened._wordprocessingDocument.MainDocumentPart!.Document!.Descendants<W.Run>(),
             run => Assert.Null(run.RunProperties?.RunFonts));
         Assert.Equal(original, source.ToRtf());
     }
@@ -53,7 +53,7 @@ public sealed class RtfWordDefaultFontTests {
         AssertPaintedFont(pdf, "CELLFONT", "Courier");
         AssertPaintedFont(pdf, "NOTEFONT", "Courier");
         AssertDefaultFonts(reopened, "Courier New");
-        var main = reopened.OpenXmlDocument.MainDocumentPart!;
+        var main = reopened._wordprocessingDocument.MainDocumentPart!;
         Assert.All(main.Document!.Descendants<W.Run>(), run => Assert.Null(run.RunProperties?.RunFonts));
         Assert.All(main.FootnotesPart!.Footnotes!.Descendants<W.Run>(), run => Assert.Null(run.RunProperties?.RunFonts));
         Assert.Equal(original, source.ToRtf());
@@ -92,7 +92,7 @@ public sealed class RtfWordDefaultFontTests {
     }
 
     private static void AssertDefaultFonts(WordDocument document, string expected) {
-        W.RunFonts fonts = Assert.IsType<W.RunFonts>(document.OpenXmlDocument.MainDocumentPart!
+        W.RunFonts fonts = Assert.IsType<W.RunFonts>(document._wordprocessingDocument.MainDocumentPart!
             .StyleDefinitionsPart!.Styles!.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts);
         Assert.Equal(expected, fonts.Ascii?.Value);
         Assert.Equal(expected, fonts.HighAnsi?.Value);

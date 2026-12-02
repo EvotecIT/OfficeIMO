@@ -45,7 +45,8 @@ internal sealed partial class Word69NotesWorkload : MigrationWorkload {
         Require(_document.FootNotes.Count == Units / 2 && _document.EndNotes.Count == Units / 2,
             "public ordinary note counts");
         ValidateInspection(_inspection ?? _document.Inspect(includeImageBytes: false));
-        ValidatePackage(_document.OpenXmlDocument);
+        using (var projected = WordprocessingDocument.Open(new MemoryStream(_document.ToBytes()), false))
+            ValidatePackage(projected);
         if (Output != null) {
             using (var source = new MemoryStream(Output, writable: false))
             using (var package = WordprocessingDocument.Open(source, isEditable: false)) {

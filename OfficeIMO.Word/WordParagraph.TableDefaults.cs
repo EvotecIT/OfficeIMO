@@ -6,7 +6,7 @@ namespace OfficeIMO.Word;
 public partial class WordParagraph {
     /// <summary>Applies theme alignment to plain numeric values and their otherwise unaligned header labels.</summary>
     private void ApplyDefaultTableNumberAlignment() {
-        OfficeXmlNode paragraph = SdkParagraphNode;
+        OfficeXmlNode paragraph = ParagraphNode;
         OfficeXmlNode cell = paragraph.Parent;
         if (!cell.IsModel("tc") || cell.ModelChildren("p").Count() != 1 || cell.ModelChildren("tbl").Any()) return;
         OfficeXmlNode table = cell.Ancestor(W, "tbl");

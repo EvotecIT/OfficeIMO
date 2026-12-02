@@ -69,7 +69,7 @@ public partial class WordSection {
 
         model.Package.CreateXmlPart(part, RunningStoryContentType(relationshipName), WStory, header ? "hdr" : "ftr");
         string id = model.Package.AddRelationship(model.MainPartName,
-            OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + relationshipName, part.Substring("/word/".Length),
+            OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + relationshipName, OfficeOpcPartNames.GetRelativeTarget(model.MainPartName, part),
             id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
 
         section = EditSectionNode();

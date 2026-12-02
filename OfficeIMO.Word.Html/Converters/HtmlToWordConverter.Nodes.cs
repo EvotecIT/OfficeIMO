@@ -508,7 +508,7 @@ namespace OfficeIMO.Word.Html {
                             }
                             if (string.Equals(element.TagName, "del", StringComparison.OrdinalIgnoreCase)) {
                                 var runs = currentParagraph.GetRuns().ToList();
-                                for (int i = FirstEmittedTextRunIndex(runStart); i < runs.Count; i++) {
+                                for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
                                     runs[i].SetCharacterStyleId(HtmlSemanticStyleIds.DeletedText);
                                 }
                             }
@@ -525,7 +525,7 @@ namespace OfficeIMO.Word.Html {
                                 ProcessNode(child, doc, section, options, currentParagraph, listStack, fmt, cell, headerFooter, headingList);
                             }
                             var runs = currentParagraph.GetRuns().ToList();
-                            for (int i = FirstEmittedTextRunIndex(runStart); i < runs.Count; i++) {
+                            for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
                                 runs[i].SetCharacterStyleId(HtmlSemanticStyleIds.InsertedText);
                             }
                             break;
@@ -541,7 +541,7 @@ namespace OfficeIMO.Word.Html {
                                 ProcessNode(child, doc, section, options, currentParagraph, listStack, fmt, cell, headerFooter, headingList);
                             }
                             var runs = currentParagraph.GetRuns().ToList();
-                            for (int i = FirstEmittedTextRunIndex(runStart); i < runs.Count; i++) {
+                            for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
                                 runs[i].SetCharacterStyleId(HtmlSemanticStyleIds.MarkedText);
                             }
                             break;
@@ -571,7 +571,7 @@ namespace OfficeIMO.Word.Html {
                                 ProcessNode(child, doc, section, options, currentParagraph, listStack, fmt, cell, headerFooter, headingList);
                             }
                             var runs = currentParagraph.GetRuns().ToList();
-                            for (int i = FirstEmittedTextRunIndex(runStart); i < runs.Count; i++) {
+                            for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
                                 runs[i].SetCharacterStyleId("HtmlCite");
                             }
                             break;
@@ -586,7 +586,7 @@ namespace OfficeIMO.Word.Html {
                                 ProcessNode(child, doc, section, options, currentParagraph, listStack, fmt, cell, headerFooter, headingList);
                             }
                             var runs = currentParagraph.GetRuns().ToList();
-                            for (int i = FirstEmittedTextRunIndex(runStart); i < runs.Count; i++) {
+                            for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
                                 runs[i].SetCharacterStyleId("HtmlDfn");
                             }
                             break;
@@ -601,7 +601,7 @@ namespace OfficeIMO.Word.Html {
                                 ProcessNode(child, doc, section, options, currentParagraph, listStack, fmt, cell, headerFooter, headingList);
                             }
                             var runs = currentParagraph.GetRuns().ToList();
-                            for (int i = FirstEmittedTextRunIndex(runStart); i < runs.Count; i++) {
+                            for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
                                 runs[i].SetCharacterStyleId("HtmlTime");
                                 HtmlSemanticMetadata.SetTimeDateTime(runs[i], dateTime);
                             }

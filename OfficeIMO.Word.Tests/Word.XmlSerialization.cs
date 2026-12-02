@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         public void ParagraphXmlPreservesWhitespaceOnlyTextWithoutKeepingIndentation(bool openSdk) {
             XNamespace word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
             using WordDocument document = WordDocument.Create();
-            if (openSdk) _ = document.OpenXmlDocument;
+            if (openSdk) _ = document._wordprocessingDocument;
             WordParagraph paragraph = document.AddParagraphFromXml($"""
                 <w:p xmlns:w="{word}">
                   <w:r><w:t> </w:t></w:r>
@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests {
             const string w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
             const string mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
             using WordDocument document = WordDocument.Create();
-            document.OpenXmlDocument.MainDocumentPart!.Document!.AddNamespaceDeclaration("x", "urn:officeimo:paragraph");
+            document._wordprocessingDocument.MainDocumentPart!.Document!.AddNamespaceDeclaration("x", "urn:officeimo:paragraph");
             WordParagraph paragraph = document.AddParagraphFromXml($"""
                 <w:p xmlns:w="{w}" xmlns:mc="{mc}" xmlns:x="urn:officeimo:paragraph">
                   <mc:AlternateContent><mc:Choice Requires="x"><w:r/></mc:Choice><mc:Fallback><w:r/></mc:Fallback></mc:AlternateContent>

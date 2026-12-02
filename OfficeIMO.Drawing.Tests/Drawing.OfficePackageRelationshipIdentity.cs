@@ -225,8 +225,13 @@ public sealed class DrawingOfficePackageRelationshipIdentityTests {
     private static byte[] SerializedPackage(string format) {
         if (format == "word") {
             using WordDocument document = WordDocument.Create(); document.AddParagraph("Inert payload");
-            AddPayload(document.OpenXmlDocument.MainDocumentPart!);
-            return document.ToBytes();
+            using var editable = new MemoryStream();
+            byte[] encoded = document.ToBytes();
+            editable.Write(encoded, 0, encoded.Length);
+            editable.Position = 0;
+            using (WordprocessingDocument package = WordprocessingDocument.Open(editable, true))
+                AddPayload(package.MainDocumentPart!);
+            return editable.ToArray();
         }
         using var memory = new MemoryStream();
         using (PresentationDocument presentation = PresentationDocument.Create(memory,

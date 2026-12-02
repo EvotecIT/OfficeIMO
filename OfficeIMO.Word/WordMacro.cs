@@ -1,8 +1,5 @@
 using OfficeIMO.Core.Internal;
-using DocumentFormat.OpenXml.Packaging;
-using System.Diagnostics.CodeAnalysis;
-using System.IO.Packaging;
-using System.Reflection;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -16,9 +13,6 @@ namespace OfficeIMO.Word {
     /// </remarks>
     public class WordMacro {
         private readonly WordDocument _document;
-        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicProperties)]
-        private static readonly Type OpenXmlPackageType = typeof(OpenXmlPackage);
-
         /// <summary>
         /// Gets the macro module name.
         /// </summary>
@@ -44,15 +38,10 @@ namespace OfficeIMO.Word {
         /// <returns>List of <see cref="WordMacro"/> instances.</returns>
         internal static IReadOnlyList<WordMacro> GetMacros(WordDocument document) {
             ArgumentNullException.ThrowIfNull(document);
-            if (!document.HasMacros) return new List<WordMacro>();
+            WordPartView? part = document.GetVbaPart(out _);
+            if (part == null) return Array.Empty<WordMacro>();
 
-            var mainPart = document._wordprocessingDocument.MainDocumentPart;
-            var vbaPart = mainPart?.VbaProjectPart;
-            if (vbaPart == null) {
-                return new List<WordMacro>();
-            }
-
-            byte[] bytes = OfficeIMO.OpenXml.Internal.OfficeVbaProjectPartEditor.Read(vbaPart, OfficeVbaProjectInfo.DefaultMaximumProjectBytes);
+            byte[] bytes = WordDocument.ReadVbaPart(part, OfficeVbaProjectInfo.DefaultMaximumProjectBytes);
             IReadOnlyList<string> names = OfficeVbaProjectInspector.GetModuleNames(bytes);
             var modules = new List<WordMacro>(names.Count);
             foreach (var name in names) {
@@ -82,18 +71,7 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(document);
             if (data == null || data.Length == 0) throw new ArgumentNullException(nameof(data));
 
-            var main = document._wordprocessingDocument.MainDocumentPart;
-            if (main == null) {
-                throw new InvalidOperationException("The document does not contain a main document part.");
-            }
-
-            if (main.VbaProjectPart != null) {
-                main.DeletePart(main.VbaProjectPart);
-            }
-            var vbaPart = main.AddNewPart<VbaProjectPart>();
-            using var stream = new MemoryStream(data);
-            vbaPart.FeedData(stream);
-            return new WordMacroProject(document, vbaPart);
+            return document.InstallVbaBinary(data);
         }
 
         /// <summary>
@@ -103,13 +81,8 @@ namespace OfficeIMO.Word {
         /// <returns>Byte array with the macros or <c>null</c> when absent.</returns>
         internal static byte[]? ExtractMacros(WordDocument document) {
             ArgumentNullException.ThrowIfNull(document);
-            var mainPart = document._wordprocessingDocument.MainDocumentPart;
-            var vbaPart = mainPart?.VbaProjectPart;
-            if (vbaPart == null) return null;
-            using var ms = new MemoryStream();
-            using var partStream = vbaPart.GetStream();
-            partStream.CopyTo(ms);
-            return ms.ToArray();
+            WordPartView? part = document.GetVbaPart(out _);
+            return part == null ? null : WordDocument.ReadVbaPart(part);
         }
 
         /// <summary>
@@ -132,15 +105,10 @@ namespace OfficeIMO.Word {
         internal static void RemoveMacro(WordDocument document, string name) {
             ArgumentNullException.ThrowIfNull(document);
             if (string.IsNullOrEmpty(name)) throw new ArgumentNullException(nameof(name));
-            if (!document.HasMacros) return;
+            WordPartView? part = document.GetVbaPart(out _);
+            if (part == null) return;
 
-            var mainPart = document._wordprocessingDocument.MainDocumentPart;
-            var vbaPart = mainPart?.VbaProjectPart;
-            if (vbaPart == null) {
-                return;
-            }
-
-            byte[] data = OfficeIMO.OpenXml.Internal.OfficeVbaProjectPartEditor.Read(vbaPart, OfficeVbaProjectInfo.DefaultMaximumProjectBytes);
+            byte[] data = WordDocument.ReadVbaPart(part, OfficeVbaProjectInfo.DefaultMaximumProjectBytes);
             if (!OfficeCompoundFileReader.TryRead(data, out OfficeCompoundFile? compound, out string? error) || compound == null) {
                 throw new InvalidDataException(error ?? "The VBA project is not a valid compound file.");
             }
@@ -160,9 +128,7 @@ namespace OfficeIMO.Word {
                 changed = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]>(), new[] { target }, OfficeVbaProjectInfo.DefaultMaximumProjectBytes);
                 remaining = OfficeVbaProjectInspector.GetModuleNames(changed).Count;
             }
-            // Check signature policy before either replacing or deleting the project part.
-            if (remaining == 0) OfficeIMO.OpenXml.Internal.OfficeVbaProjectPartEditor.Remove(mainPart!, vbaPart, new OfficeVbaWriteOptions());
-            else OfficeIMO.OpenXml.Internal.OfficeVbaProjectPartEditor.Apply(vbaPart, changed, new OfficeVbaWriteOptions());
+            document.UpdateVbaBinary(remaining == 0 ? null : changed, new OfficeVbaWriteOptions());
         }
 
         /// <summary>
@@ -171,22 +137,7 @@ namespace OfficeIMO.Word {
         /// <param name="document">Document to modify.</param>
         internal static void RemoveMacros(WordDocument document) {
             ArgumentNullException.ThrowIfNull(document);
-            var main = document._wordprocessingDocument.MainDocumentPart;
-            if (main?.VbaProjectPart == null) {
-                return;
-            }
-
-            var vbaUri = main.VbaProjectPart.Uri;
-            var packageProp = OpenXmlPackageType.GetProperty("Package", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (packageProp?.GetValue(document._wordprocessingDocument) is Package package) {
-                foreach (var rel in package.GetRelationshipsByType("http://schemas.microsoft.com/office/2006/relationships/vbaProject").ToList()) {
-                    if (rel.TargetUri == vbaUri) {
-                        package.DeleteRelationship(rel.Id);
-                    }
-                }
-            }
-            main.DeletePart(main.VbaProjectPart);
+            document.DeleteVbaBinary();
         }
-
     }
 }

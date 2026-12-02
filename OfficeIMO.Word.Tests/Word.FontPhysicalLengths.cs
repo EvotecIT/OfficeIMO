@@ -1,4 +1,5 @@
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -28,11 +29,11 @@ public sealed class WordFontPhysicalLengthsTests {
         style.IndentationBefore = global::OfficeIMO.OfficeLength.Points(-1.03);
         style.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(2.03);
         style.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        var native = style.Element;
-        Assert.Equal("23", native.StyleRunProperties!.FontSize!.Val!.Value);
-        Assert.Equal("-21", native.StyleParagraphProperties!.Indentation!.Left!.Value);
-        Assert.Equal("41", native.StyleParagraphProperties.SpacingBetweenLines!.Before!.Value);
-        Assert.Equal("0", native.StyleParagraphProperties.SpacingBetweenLines.After!.Value);
+        var native = style.Node;
+        Assert.Equal("23", native.WChild("rPr").WChild("sz").WVal());
+        Assert.Equal("-21", native.WChild("pPr").WChild("ind").WAttr("left"));
+        Assert.Equal("41", native.WChild("pPr").WChild("spacing").WAttr("before"));
+        Assert.Equal("0", native.WChild("pPr").WChild("spacing").WAttr("after"));
         document.AddParagraph("Styled text").SetStyle(style);
         using var stream = new MemoryStream(document.ToBytes());
         using WordDocument reopened = WordDocument.Load(stream);

@@ -107,7 +107,7 @@ namespace OfficeIMO.Tests {
 
         private static WordDocument CreateDocument(string story, bool extension, string? svg) {
             WordDocument document = WordDocument.Create();
-            _ = document.OpenXmlDocument;
+            _ = document._wordprocessingDocument;
             document.AddParagraph("SVG preview");
             WordParagraph paragraph = story == "cell" ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] :
                 story == "header" ? document.Sections[0].PageSetup.Header.AddParagraph() :

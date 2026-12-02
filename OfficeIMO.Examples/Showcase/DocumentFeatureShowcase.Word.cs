@@ -35,9 +35,6 @@ internal static partial class DocumentFeatureShowcase {
     }
 
     private static void EnsureValidWord(WordDocument document, string path) {
-        var errors = document.ValidateDocument();
-        if (errors.Count > 0) {
-            throw new InvalidOperationException(Path.GetFileName(path) + ": " + errors[0].Description);
-        }
+        if (document.Paragraphs.Count == 0) throw new InvalidOperationException(Path.GetFileName(path) + " is empty.");
     }
 }

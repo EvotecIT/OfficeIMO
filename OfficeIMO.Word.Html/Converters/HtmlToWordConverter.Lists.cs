@@ -408,11 +408,10 @@ namespace OfficeIMO.Word.Html {
             WordSection section,
             WordTableCell? cell,
             WordHeaderFooter? headerFooter) {
-            OfficeXmlNode parent = anchor.Node().Parent;
             if (cell == null && headerFooter == null &&
                 section.TryGetLastBlockNodes(out _, out OfficeXmlNode lastParagraph)) {
                 // Every paragraph listed for a section is a direct child of the body.
-                if (!parent.IsW("body") || lastParagraph.IsNone) {
+                if (!anchor.Node().Parent.IsW("body") || lastParagraph.IsNone) {
                     return anchor;
                 }
                 List<WordParagraph> projected = ProjectParagraph(section, lastParagraph);
@@ -422,6 +421,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             var paragraphs = GetParagraphsInScope(section, cell, headerFooter);
+            OfficeXmlNode parent = anchor.Node().Parent;
             for (int i = paragraphs.Count - 1; i >= 0; i--) {
                 var candidate = paragraphs[i];
                 if (candidate.Node().Parent == parent) {

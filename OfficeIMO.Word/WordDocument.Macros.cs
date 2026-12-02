@@ -15,7 +15,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Indicates whether the document contains a VBA project.
         /// </summary>
-        public bool HasMacros => _wordprocessingDocument.MainDocumentPart?.VbaProjectPart != null;
+        public bool HasMacros => GetVbaPart(out _) != null;
 
         /// <summary>
         /// Gets all VBA modules in the document, including host document and designer modules.

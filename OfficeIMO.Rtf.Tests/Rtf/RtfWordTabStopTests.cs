@@ -26,7 +26,7 @@ public class RtfWordTabStopTests {
             activePosition, RtfTabAlignment.Left, RtfTabLeader.None);
 
         using WordDocument word = source.ToWord();
-        Paragraph projected = Assert.Single(word.OpenXmlDocument.MainDocumentPart!.Document!.Body!.Elements<Paragraph>());
+        Paragraph projected = Assert.Single(word._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Elements<Paragraph>());
         TabStop[] stops = projected.ParagraphProperties!.Tabs!.Elements<TabStop>().ToArray();
 
         AssertWordTab(Assert.Single(stops, stop => stop.Val?.Value != TabStopValues.Clear),
@@ -79,7 +79,7 @@ public class RtfWordTabStopTests {
             2880, RtfTabAlignment.Left, RtfTabLeader.None);
 
         using WordDocument word = source.ToWord();
-        var main = word.OpenXmlDocument.MainDocumentPart!;
+        var main = word._wordprocessingDocument.MainDocumentPart!;
         var roots = new List<DocumentFormat.OpenXml.OpenXmlElement> { main.Document! };
         if (main.FootnotesPart?.Footnotes is { } footnotes) roots.Add(footnotes);
         if (main.EndnotesPart?.Endnotes is { } endnotes) roots.Add(endnotes);

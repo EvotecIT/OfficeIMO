@@ -35,8 +35,13 @@ public sealed class OfficeDocumentValidationTests {
             }
             byte[] before = File.ReadAllBytes(path);
             var report = OfficeDocument.Validate(path);
-            Assert.NotEmpty(report.NativeReports);
-            Assert.DoesNotContain(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable");
+            if (name.EndsWith(".docx", StringComparison.Ordinal)) {
+                Assert.Empty(report.NativeReports);
+                Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Structure");
+            } else {
+                Assert.NotEmpty(report.NativeReports);
+                Assert.DoesNotContain(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable");
+            }
             Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.Source" && finding.Location == path);
             Assert.Equal(before, File.ReadAllBytes(path));
         } finally { Directory.Delete(root, true); }
@@ -109,7 +114,7 @@ public sealed class OfficeDocumentValidationTests {
         using var document = WordDocument.Create();
         document.AddParagraph("Unsaved content");
         var report = OfficeDocument.Validate(document, new[] { OfficeDocumentCheck.Schema, OfficeDocumentCheck.Security, OfficeDocumentCheck.Accessibility });
-        Assert.Contains(report.NativeReports, evidence => evidence is IReadOnlyList<OfficeOpenXmlValidationError>);
+        Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Schema");
         Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Security");
         Assert.DoesNotContain(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Accessibility");
         Assert.Contains(report.NativeReports, evidence => evidence is OfficeAccessibilityReport { Format: "Word" });

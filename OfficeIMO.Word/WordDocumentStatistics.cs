@@ -85,7 +85,9 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the total number of charts in the document.
         /// </summary>
-        public int Charts => _document.Charts.Count;
+        public int Charts => _document._ownedModel != null
+            ? WordDocument.CountChartDrawings(OpenXml.WordPackageView.For(_document).Main?.Root.ModelChild("body") ?? default)
+            : _document.Charts.Count;
 
         /// <summary>
         /// Gets the total number of shapes in the document.

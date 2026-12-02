@@ -67,11 +67,17 @@ namespace OfficeIMO.Word {
         }
 
         private static bool IsDrawingIdentifier(OfficeXmlNode node) {
-            if (node.Is(OfficeXmlNamespaces.WordprocessingDrawing, "docPr")) return true;
-            if (node.LocalName != "cNvPr") return false;
-            return node.NamespaceId == OfficeXmlNamespaces.Picture ||
-                   node.NamespaceUri is WordAlternateContentResolver.WordprocessingShapeNamespaceUri or
-                       "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
+            bool identifier = node.Is(OfficeXmlNamespaces.WordprocessingDrawing, "docPr") || node.LocalName == "cNvPr" &&
+                (node.NamespaceId == OfficeXmlNamespaces.Picture || node.NamespaceUri is WordAlternateContentResolver.WordprocessingShapeNamespaceUri or
+                    "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup");
+            if (!identifier) return false;
+
+            // Both compatibility branches can hold drawings. Markup under a vendor wrapper does not declare drawing IDs.
+            for (OfficeXmlNode parent = node.Parent; parent.Exists; parent = parent.Parent) {
+                if (parent.LocalName == "extLst" ||
+                    parent.NamespaceId != OfficeXmlNamespaces.Picture && !WordXml.IsWordStoryMarkup(parent)) return false;
+            }
+            return true;
         }
 
         internal static uint Reserve(WordDocument document, uint count = 1U) {
@@ -98,7 +104,7 @@ namespace OfficeIMO.Word {
             lock (state.SyncRoot) {
                 // The package is scanned once, so ids already present are never reused; later reservations continue
                 // from the highest id handed out. Import paths invalidate the state to pick up ids they bring in.
-                if (!state.Seeded || state.Shared) {
+                if (!state.Seeded) {
                     state.HighestReserved = Math.Max(FindPackageMaximum(document.MainDocumentPart, state), state.HighestReserved);
                     state.Seeded = true;
                 }
@@ -129,15 +135,6 @@ namespace OfficeIMO.Word {
                 state.Seeded = false;
                 state.PartsWithoutIds.Clear();
             }
-        }
-
-        /// <summary>
-        /// Rescans on every reservation once the package has been handed to callers, whose direct edits can't be observed.
-        /// </summary>
-        internal static void MarkPackageShared(WordprocessingDocument document) {
-            ArgumentNullException.ThrowIfNull(document);
-            ReservationState state = _reservations.GetOrCreateValue(document);
-            lock (state.SyncRoot) state.Shared = true;
         }
 
         internal static void Reassign(WordDocument document, OpenXmlElement root) {
@@ -258,7 +255,6 @@ namespace OfficeIMO.Word {
             internal object SyncRoot { get; } = new();
             internal uint HighestReserved { get; set; }
             internal bool Seeded { get; set; }
-            internal bool Shared { get; set; }
             internal HashSet<OpenXmlPart> PartsWithoutIds { get; } = new();
         }
     }

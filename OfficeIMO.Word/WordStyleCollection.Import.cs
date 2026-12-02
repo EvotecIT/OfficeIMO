@@ -79,9 +79,6 @@ public sealed partial class WordStyleCollection {
 
     private sealed class ImportPlan {
         private const int W = WordXml.W;
-        private static readonly OfficeXmlChildOrder StyleOrder = WordXml.ChildOrder(W, "name", "aliases", "basedOn", "next", "link", "autoRedefine",
-            "hidden", "uiPriority", "semiHidden", "unhideWhenUsed", "qFormat", "locked", "personal", "personalCompose", "personalReply", "rsid",
-            "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr");
         private static readonly OfficeXmlChildOrder StylesOrder = WordXml.ChildOrder(W, "docDefaults", "latentStyles", "style");
         private readonly OfficeXmlNode _source;
         private readonly OfficeXmlNode _target;
@@ -205,7 +202,7 @@ public sealed partial class WordStyleCollection {
                 OfficeXmlNode copy = style.Clone();
                 copy.SetAttribute(W, "styleId", id);
                 if (name != null) {
-                    copy.GetOrAddChild(W, "name", StyleOrder).SetAttribute(W, "val", name);
+                    copy.GetOrAddChild(W, "name", WordStyle.StyleOrder).SetAttribute(W, "val", name);
                     copy.SetAttribute(W, "customStyle", "true");
                 }
                 foreach (string reference in ReferenceNames) RemapStyleReference(copy.WChild(reference));

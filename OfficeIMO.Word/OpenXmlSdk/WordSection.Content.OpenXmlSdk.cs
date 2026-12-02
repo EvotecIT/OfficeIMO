@@ -31,8 +31,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>The body children of one section while a document-wide snapshot scope is open, otherwise null.</summary>
         private List<OfficeXmlNode>? SdkBodySectionSnapshot(OfficeXmlNode body, int section) =>
-            body.SdkElement is Body sdkBody && _document.GetBodySectionSnapshot(sdkBody) is { } snapshot
-                ? snapshot[section].Select(OfficeXmlNode.FromSdk).ToList()
+            body.IsSdk && _document.GetBodySectionSnapshot(body) is { } snapshot
+                ? snapshot[section]
                 : null;
 
         /// <summary>
@@ -116,7 +116,7 @@ namespace OfficeIMO.Word {
             string name = typeof(TReference) == typeof(FootnoteReference) ? "footnoteReference"
                 : typeof(TReference) == typeof(EndnoteReference) ? "endnoteReference"
                 : throw new NotSupportedException(typeof(TReference).Name);
-            foreach (var (paragraph, run, reference) in EnumerateNoteReferenceNodes(name)) {
+            foreach (var (paragraph, run, reference) in EnumerateNoteReferences(name)) {
                 if (reference.SdkElement is TReference typed) yield return ((Paragraph)paragraph.SdkElement!, (Run)run.SdkElement!, typed);
             }
         }
@@ -164,13 +164,13 @@ namespace OfficeIMO.Word {
             new(document, (SdtBlock)block.SdkElement!, queueUpdateOnOpen: false);
 
         internal static WordEmbeddedDocument WrapSdkEmbeddedDocument(WordDocument document, OfficeXmlNode altChunk) =>
-            new(document, (AltChunk)altChunk.SdkElement!);
+            new(document, altChunk);
 
         private static WordEmbeddedObject WrapSdkEmbeddedObject(WordDocument document, OfficeXmlNode run) =>
             new(document, (Run)run.SdkElement!);
 
         private static WordParagraph WrapSdkBookmark(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode bookmarkStart) =>
-            new(document, (Paragraph)paragraph.SdkElement!, (BookmarkStart)bookmarkStart.SdkElement!);
+            document.ParagraphView(paragraph, bookmarkStart);
 
         /// <summary>Marks a logical run that stands for a cached page break, as the paginating readers look for.</summary>
         private static void MarkCachedPageBreak(OfficeXmlNode run) =>
@@ -241,6 +241,6 @@ namespace OfficeIMO.Word {
         private static OfficeXmlNode SdkParagraphNode(WordParagraph paragraph) => OfficeXmlNode.FromSdk(paragraph._paragraph);
 
         private static WordBookmark WrapSdkBookmark(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode bookmarkStart) =>
-            new(document, (Paragraph)paragraph.SdkElement!, (BookmarkStart)bookmarkStart.SdkElement!);
+            new(document, paragraph, bookmarkStart);
     }
 }

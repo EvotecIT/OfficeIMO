@@ -429,7 +429,7 @@ namespace OfficeIMO.Tests {
         public void Test_AddParagraphAfterReplacingBodyThroughOpenXml_AppendsToCurrentBody() {
             using var document = WordDocument.Create();
             document.AddParagraph("Before replacement");
-            MainDocumentPart main = document.OpenXmlDocument.MainDocumentPart!;
+            MainDocumentPart main = document._wordprocessingDocument.MainDocumentPart!;
 
             main.Document!.Body = new DocumentFormat.OpenXml.Wordprocessing.Body();
             document.AddParagraph("After body replacement");

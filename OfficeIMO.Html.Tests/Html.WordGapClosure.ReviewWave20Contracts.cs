@@ -135,7 +135,7 @@ public partial class HtmlWordGapClosure {
     }
 
     private static OpenXmlElement[] GetBodyBlocks(WordDocument document) =>
-        document.OpenXmlDocument.MainDocumentPart!.Document.Body!.ChildElements
+        document._wordprocessingDocument.MainDocumentPart!.Document.Body!.ChildElements
             .Where(element => element is Paragraph or Table)
             .ToArray();
 }

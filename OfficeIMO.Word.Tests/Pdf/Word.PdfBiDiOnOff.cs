@@ -19,7 +19,7 @@ public sealed class WordPdfBiDiOnOffTests {
     public void SaveAsPdf_BiDiOnOffControlsDefaultAlignmentAndViewerDirection(string sourceValue, bool rightToLeft) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("TARGET");
-        W.Paragraph paragraph = document.OpenXmlDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().Last();
+        W.Paragraph paragraph = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().Last();
         SetSourceBiDi(paragraph, sourceValue);
 
         byte[] bytes = ConvertBiDiDocumentWithoutSourceChanges(document);
@@ -38,7 +38,7 @@ public sealed class WordPdfBiDiOnOffTests {
     public void SaveAsPdf_BiDiMapsExplicitAlignmentAndRetainsConfiguredViewerDirection(string sourceValue, bool explicitLeft) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("EXPLICIT");
-        W.Paragraph paragraph = document.OpenXmlDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().Last();
+        W.Paragraph paragraph = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().Last();
         SetSourceBiDi(paragraph, sourceValue);
         paragraph.ParagraphProperties!.Justification = new W.Justification {
             Val = explicitLeft ? W.JustificationValues.Left : W.JustificationValues.Right
@@ -60,7 +60,7 @@ public sealed class WordPdfBiDiOnOffTests {
         W.Paragraph control = new W.Paragraph(new W.Run(new W.Text("CONTROL")));
         W.Paragraph target = new W.Paragraph(new W.Run(new W.Text("TARGET")));
         SetSourceBiDi(target, "0");
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         if (container == "table") {
             document.AddTable(1, 1);
             W.TableCell cell = main.Document.Body!.Descendants<W.TableCell>().Single();
@@ -93,7 +93,7 @@ public sealed class WordPdfBiDiOnOffTests {
     }
 
     private static byte[] ConvertBiDiDocumentWithoutSourceChanges(WordDocument document, PdfViewerDirection? viewerDirection = null) {
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         Assert.Empty(document.ValidateDocument());
         string bodyBefore = main.Document.OuterXml;
         string? notesBefore = main.FootnotesPart?.Footnotes?.OuterXml;

@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
@@ -17,13 +16,13 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Returns the body children of each section when a snapshot scope is open for this body.</summary>
-        internal List<List<OpenXmlElement>>? GetBodySectionSnapshot(Body body) {
+        internal List<List<OfficeXmlNode>>? GetBodySectionSnapshot(OfficeXmlNode body) {
             if (_bodySectionSnapshotDepth == 0) {
                 return null;
             }
 
             BodySectionSnapshot? snapshot = _bodySectionSnapshot;
-            if (snapshot == null || !ReferenceEquals(snapshot.Body, body) || snapshot.SectionCount != Sections.Count) {
+            if (snapshot == null || snapshot.Body != body || snapshot.SectionCount != Sections.Count) {
                 snapshot = new BodySectionSnapshot(body, Sections.Count);
                 _bodySectionSnapshot = snapshot;
             }
@@ -31,15 +30,15 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class BodySectionSnapshot {
-            internal BodySectionSnapshot(Body body, int sectionCount) {
+            internal BodySectionSnapshot(OfficeXmlNode body, int sectionCount) {
                 Body = body;
                 SectionCount = sectionCount;
                 ChildrenBySection = WordSection.SplitBodyBySection(body, sectionCount);
             }
 
-            internal Body Body { get; }
+            internal OfficeXmlNode Body { get; }
             internal int SectionCount { get; }
-            internal List<List<OpenXmlElement>> ChildrenBySection { get; }
+            internal List<List<OfficeXmlNode>> ChildrenBySection { get; }
         }
 
         private sealed class BodySectionSnapshotScope : IDisposable {

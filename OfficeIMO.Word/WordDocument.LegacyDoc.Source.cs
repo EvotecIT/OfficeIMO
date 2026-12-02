@@ -10,13 +10,8 @@ namespace OfficeIMO.Word {
         /// for saving by the caller.
         /// </summary>
         internal LegacyDocSourcePackage OpenLegacyDocSource() {
-            if (_ownedModel is { } model) {
-                if (WordOwnedSave.FindSaveBlocker(model) is string blocker) {
-                    OpenSdkPackage("Save: " + blocker);
-                } else {
-                    WordOwnedSave.PrepareForSave(model);
-                    return LegacyDocSourcePackage.FromModel(model);
-                }
+            if (_ownedModel is { } model && PrepareOwnedDocumentForSave(model)) {
+                return LegacyDocSourcePackage.FromModel(model);
             }
             return LegacyDocSourcePackage.Open(CreateSavedPackageBytes(), PackageMaxCharactersInPart);
         }
@@ -28,12 +23,7 @@ namespace OfficeIMO.Word {
         private bool TryCreateLegacyDocBytesWithoutSdk(WordSaveOptions? options, bool isTemplate, out byte[] bytes) {
             bytes = Array.Empty<byte>();
             WordPackageModel? model = _ownedModel;
-            // The owned layer holds only unsigned packages, so the signature policy has nothing to act on.
-            if (model == null || ResolveSavePassword(options) != null || AutoUpdateToc) return false;
-            if (WordOwnedSave.FindSaveBlocker(model) is string blocker) {
-                OpenSdkPackage("Save: " + blocker);
-                return false;
-            }
+            if (model == null || model.HasSignatureMarkup || ResolveSavePassword(options) != null) return false;
             bytes = LegacyDocWriter.WriteDocument(this, options, isTemplate);
             return true;
         }
@@ -44,7 +34,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private bool TryCreateLegacyDocFileBytesWithoutSdk(string filePath, WordSaveOptions? options, out byte[] bytes) {
             bytes = Array.Empty<byte>();
-            if (_ownedModel == null || !IsLegacyDocPath(filePath) || ResolveSavePassword(options) != null) return false;
+            if (_ownedModel is not { HasSignatureMarkup: false } || !IsLegacyDocPath(filePath) || ResolveSavePassword(options) != null) return false;
             EnsureDestinationFileWritable(filePath);
             return TryCreateLegacyDocBytesWithoutSdk(options, IsLegacyDocTemplatePath(filePath), out bytes);
         }

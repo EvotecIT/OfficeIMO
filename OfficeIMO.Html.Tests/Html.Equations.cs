@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
             WordEquation equation = Assert.Single(reopened.Equations);
             Assert.Equal(WordEquationRepresentation.Omml, equation.Representation);
             Assert.Equal(expectedText, equation.Text);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(WordSchemaChecks.ValidatePackage(bytes));
 
             XNamespace math = "http://schemas.openxmlformats.org/officeDocument/2006/math";
             XNamespace word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -405,7 +405,7 @@ namespace OfficeIMO.Tests {
             XElement native = ReadSavedHtmlEquation(bytes);
             Assert.Equal(math + "r", Assert.Single(native.Elements()).Name);
             Assert.Equal(expectedText, Assert.Single(native.Descendants(math + "t")).Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(WordSchemaChecks.ValidatePackage(bytes));
             Assert.DoesNotContain(result.Report.NativeDiagnostics, diagnostic =>
                 diagnostic.Component == "OfficeIMO.Word.Html"
                 && diagnostic.Code == HtmlConversionDiagnosticCodes.ContentApproximated);

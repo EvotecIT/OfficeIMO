@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Word.OpenXml;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 
@@ -20,10 +20,9 @@ internal static class RtfListSemanticsNormalizer {
     private const int MaximumExistingRtfPartCount = 1_024;
     private const long MaximumExistingRtfPartBytes = 16L * 1024L * 1024L;
     private const long MaximumExistingRtfTotalBytes = 64L * 1024L * 1024L;
-    private static readonly ConditionalWeakTable<MainDocumentPart, OccupiedIdentifierState> IdentifierStates =
-        new ConditionalWeakTable<MainDocumentPart, OccupiedIdentifierState>();
+    private static readonly ConditionalWeakTable<WordDocument, OccupiedIdentifierState> IdentifierStates = new();
 
-    internal static string Normalize(string rtf, MainDocumentPart mainDocumentPart) {
+    internal static string Normalize(string rtf, WordDocument document, WordPartView mainPart) {
         if (string.IsNullOrEmpty(rtf)
             || (rtf.IndexOf("\\list", StringComparison.OrdinalIgnoreCase) < 0
                 && rtf.IndexOf("\\ls", StringComparison.OrdinalIgnoreCase) < 0)) {
@@ -33,11 +32,11 @@ internal static class RtfListSemanticsNormalizer {
         var current = new IdentifierSets();
         CollectIdentifiers(rtf, current);
         OccupiedIdentifierState state = IdentifierStates.GetValue(
-            mainDocumentPart,
+            document,
             _ => new OccupiedIdentifierState());
         lock (state.SyncRoot) {
             if (!state.Initialized) {
-                CollectExistingIdentifiers(mainDocumentPart, state.Identifiers);
+                CollectExistingIdentifiers(mainPart, state.Identifiers);
                 state.Initialized = true;
             }
 
@@ -55,11 +54,11 @@ internal static class RtfListSemanticsNormalizer {
     }
 
     private static void CollectExistingIdentifiers(
-        MainDocumentPart mainDocumentPart,
+        WordPartView mainPart,
         IdentifierSets identifiers) {
         int partCount = 0;
         long totalBytes = 0;
-        foreach (AlternativeFormatImportPart part in mainDocumentPart.AlternativeFormatImportParts) {
+        foreach (WordPartView part in mainPart.Parts(WordPackageView.AlternativeFormatRelationshipType)) {
             if (!string.Equals(part.ContentType, RtfContentType, StringComparison.OrdinalIgnoreCase)) {
                 continue;
             }
@@ -69,7 +68,7 @@ internal static class RtfListSemanticsNormalizer {
                 throw new InvalidDataException($"RTF altChunk count exceeds the configured limit of {MaximumExistingRtfPartCount}.");
             }
 
-            using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
+            using Stream stream = part.OpenRead();
             long remaining = MaximumExistingRtfTotalBytes - totalBytes;
             if (remaining <= 0) {
                 throw new InvalidDataException($"RTF altChunk bytes exceed the configured aggregate limit of {MaximumExistingRtfTotalBytes}.");

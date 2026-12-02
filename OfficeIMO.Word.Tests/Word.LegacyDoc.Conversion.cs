@@ -36,8 +36,8 @@ namespace OfficeIMO.Tests {
         public void LegacyDoc_WriteAssessment_DoesNotNormalizeTheLiveDocument() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Assessment must not mutate this document");
-            var lazyProperties = document.OpenXmlDocument.ExtendedFilePropertiesPart
-                ?? document.OpenXmlDocument.AddNewPart<ExtendedFilePropertiesPart>();
+            var lazyProperties = document._wordprocessingDocument.ExtendedFilePropertiesPart
+                ?? document._wordprocessingDocument.AddNewPart<ExtendedFilePropertiesPart>();
             using (var properties = lazyProperties.GetStream(FileMode.Create, FileAccess.Write)) {
                 byte[] xml = System.Text.Encoding.UTF8.GetBytes("<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>Lazy source control</Application></Properties>");
                 properties.Write(xml, 0, xml.Length);

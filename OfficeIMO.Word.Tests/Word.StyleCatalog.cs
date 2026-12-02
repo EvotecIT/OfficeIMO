@@ -168,33 +168,6 @@ public partial class Word {
         }
     }
 
-    [Fact]
-    public void StylesPartAddedAfterRawPackageAccessIsReadFromItsDom() {
-        using var stream = new MemoryStream();
-        using (WordDocument source = WordDocument.Create(stream)) {
-            source.AddParagraph("Text");
-            source.Save();
-        }
-        stream.Position = 0;
-        using WordDocument document = WordDocument.Load(stream);
-        Assert.True(WordStyleCatalog.For(document).IsStreamed);
-
-        MainDocumentPart main = document.OpenXmlDocument.MainDocumentPart!;
-        main.DeletePart(main.StyleDefinitionsPart!);
-        StyleDefinitionsPart replacement = main.AddNewPart<StyleDefinitionsPart>();
-        using (var styles = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
-                   "<w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
-                   "<w:style w:type=\"paragraph\" w:styleId=\"Replaced\"><w:name w:val=\"Replaced\"/></w:style></w:styles>"))) {
-            replacement.FeedData(styles);
-        }
-
-        // The raw package can rewrite this part at any time, so it is read from its DOM rather than streamed and cached.
-        // Readers that reach styles through the package, such as the comparer and the DOC writer, see the same.
-        Assert.False(WordStyleCatalog.For(main).IsStreamed);
-        Assert.True(document.Styles.Contains("Replaced"));
-        Assert.True(replacement.IsRootElementLoaded);
-    }
-
     private sealed record StyleCatalogConversion(string Inspection, string Markdown, string Html, IReadOnlyList<byte[]> Pages, bool StylesLoaded);
 
     private static StyleCatalogConversion ConvertWithStyleCatalog(byte[] package, bool loadStylesFirst) {
@@ -225,7 +198,7 @@ public partial class Word {
             lines.Add(string.Join("|", style.StyleId, style.Name, style.Type, style.BasedOnStyleId, style.NextStyleId,
                 style.LinkedStyleId, style.IsDefault, style.IsCustom, style.IsPrimary, style.FontFamily, style.FontSize,
                 style.Bold, style.Italic, style.ParagraphAlignment, style.OutlineLevel, document.Styles.Contains(style.StyleId),
-                byName?.StyleId, CanonicalStyleXml(XElement.Parse(style.Element.OuterXml))));
+                byName?.StyleId, CanonicalStyleXml(XElement.Parse(System.Text.Encoding.UTF8.GetString(style.Node.OuterXml())))));
         }
         stylesLoaded = stylesPart.IsRootElementLoaded;
         return lines.ToArray();

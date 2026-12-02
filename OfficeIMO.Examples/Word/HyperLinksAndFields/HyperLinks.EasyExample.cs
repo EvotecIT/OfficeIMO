@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Word {
 
                 document.Save();
                 if (openWord) document.OpenInApplication();
-                Console.WriteLine("IsValid: " + document.DocumentIsValid);
+
                 Console.WriteLine("Paragraph count: " + document.Paragraphs.Count);
             }
         }

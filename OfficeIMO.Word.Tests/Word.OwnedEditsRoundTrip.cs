@@ -64,7 +64,7 @@ public partial class Word {
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Empty(reopened.Images);
         Assert.Equal(new[] { "Before", "After" }, reopened.Paragraphs.Select(p => p.Text).Where(text => text.Length != 0));
-        Assert.Empty(reopened.OpenXmlDocument.MainDocumentPart!.ImageParts);
+        Assert.Empty(reopened._wordprocessingDocument.MainDocumentPart!.ImageParts);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         fixture.AddParagraph("Keep");
         fixture.AddParagraph().AddCheckBox(tag: "approval");
-        int originalCount = fixture.OpenXmlDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Count();
+        int originalCount = fixture._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Count();
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         Assert.Single(document.Paragraphs, p => p.CheckBox?.Tag == "approval").Remove();
@@ -124,7 +124,7 @@ public partial class Word {
         byte[] expected = System.Text.Encoding.UTF8.GetBytes(markup);
         using var fixture = WordDocument.Create();
         fixture.AddParagraph().AddImage(new MemoryStream(expected), "square.svg", OfficeLength.Pixels(24), OfficeLength.Pixels(24));
-        MainDocumentPart original = fixture.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart original = fixture._wordprocessingDocument.MainDocumentPart!;
         SVG.SVGBlip svg = Assert.Single(original.Document.Descendants<SVG.SVGBlip>());
         OpenXmlCompositeElement extension = (OpenXmlCompositeElement)svg.Parent!;
         svg.Remove();
@@ -189,7 +189,7 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         fixture.AddParagraph("Source").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
             OfficeLength.Pixels(24), OfficeLength.Pixels(24));
-        var blip = Assert.Single(fixture.OpenXmlDocument.MainDocumentPart!.Document.Descendants<A.Blip>());
+        var blip = Assert.Single(fixture._wordprocessingDocument.MainDocumentPart!.Document.Descendants<A.Blip>());
         blip.Append(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--picture comment-->"));
         blip.Append(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?picture keep?>"));
 
@@ -210,7 +210,7 @@ public partial class Word {
 
     private static byte[] TextBoxTableFixture() {
         using var source = WordDocument.Create();
-        _ = source.OpenXmlDocument;
+        _ = source._wordprocessingDocument;
         WordTextBox box = source.AddTextBox("Box text");
         box.SdkTextBoxContent().Append(new Table(new TableProperties(),
             new TableGrid(new GridColumn { Width = "1600" }),

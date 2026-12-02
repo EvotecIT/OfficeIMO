@@ -174,7 +174,8 @@ namespace OfficeIMO.Word {
         private List<WordElement> GetWordElements() {
             const int W = RunningStoryNamespace;
             var elements = new List<WordElement>();
-            OfficeXmlNode container = SdkStoryRoot;
+            OfficeXmlNode container = StoryRoot;
+            if (container.Tree is { } tree) TrackOwnedParagraphs(tree);
             if (container.IsNone) {
                 return elements;
             }
@@ -183,7 +184,7 @@ namespace OfficeIMO.Word {
                 // The typed walk this replaces never matched children the package holds untyped.
                 if (!element.IsModelElement()) continue;
                 if (element.Is(W, "p")) {
-                    elements.AddRange(WordSection.ConvertParagraphToWordParagraphs(_document, element));
+                    elements.AddRange(_document.ConvertParagraphNodeToWordParagraphs(element));
                 } else if (element.Is(W, "altChunk")) {
                     elements.Add(WordSection.WrapSdkEmbeddedDocument(_document, element));
                 } else if (WordConverterNodes.IsBlockContentControl(element)) {
@@ -199,7 +200,9 @@ namespace OfficeIMO.Word {
         /// <summary>The direct model children with this name of the SDK header or footer, which an owned story resolves first.</summary>
         private List<OfficeXmlNode> SdkStoryChildren(string name) {
             var children = new List<OfficeXmlNode>();
-            foreach (OfficeXmlNode child in SdkStoryRoot.Children(RunningStoryNamespace, name)) {
+            OfficeXmlNode root = StoryRoot;
+            if (root.Tree is { } tree) TrackOwnedParagraphs(tree);
+            foreach (OfficeXmlNode child in root.Children(RunningStoryNamespace, name)) {
                 if (child.IsModelElement()) children.Add(child);
             }
             return children;
@@ -228,14 +231,14 @@ namespace OfficeIMO.Word {
                 List<WordBookmark> list = new List<WordBookmark>();
                 var visitedParagraphs = new HashSet<OfficeXmlNode>();
                 foreach (var paragraph in Paragraphs) {
-                    OfficeXmlNode paragraphNode = SdkParagraphNode(paragraph);
+                    OfficeXmlNode paragraphNode = paragraph.ParagraphNode;
                     if (!visitedParagraphs.Add(paragraphNode)) {
                         continue;
                     }
 
                     foreach (OfficeXmlNode bookmarkStart in paragraphNode.Descendants(RunningStoryNamespace, "bookmarkStart")) {
                         if (!bookmarkStart.IsModelElement()) continue;
-                        list.Add(WrapSdkBookmark(paragraph._document, paragraphNode, bookmarkStart));
+                        list.Add(new WordBookmark(paragraph._document, paragraphNode, bookmarkStart));
                     }
                 }
 

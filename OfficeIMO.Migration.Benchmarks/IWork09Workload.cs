@@ -86,7 +86,8 @@ internal sealed class IWork09Workload : MigrationWorkload {
             using var bytes = new MemoryStream(Output!, writable: false);
             using WordDocument reopened = WordDocument.Load(bytes, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
             Require(!report.HasLoss && report.Diagnostics.Count == 0, "destination reopen report");
-            InspectDestination(reopened.OpenXmlDocument);
+            using var package = WordprocessingDocument.Open(new MemoryStream(Output!, writable: false), false);
+            InspectDestination(package);
         }
         VerifiedUnits = Units;
     }

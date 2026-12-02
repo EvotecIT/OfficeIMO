@@ -36,6 +36,25 @@ internal sealed partial class OfficeXmlTree {
         return fragment.WriteElement(fragment.Root);
     }
 
+    /// <summary>Moves an element within the tree together with the comments and instructions before it.</summary>
+    internal void MoveWithLeadingMarkup(int node, int destination, int before = NoNode) {
+        byte[]? leading = FragmentGap(node, leading: true);
+        Remove(node);
+        InsertBefore(destination, node, before);
+        if (leading != null) SetFragmentLeadingMarkup(node, leading);
+    }
+
+    /// <summary>Whether an element has a comment or processing instruction between its direct children.</summary>
+    internal bool HasFragmentAnnotations(int element) {
+        if (ContainsMarkup(FragmentGap(element, leading: false))) return true;
+        for (int child = FirstChildOf(element); child != NoNode; child = NextSiblingOf(child)) {
+            if (ContainsMarkup(FragmentGap(child, leading: true))) return true;
+        }
+        return false;
+
+        static bool ContainsMarkup(byte[]? gap) => gap != null && Array.IndexOf(gap, (byte)'<') >= 0;
+    }
+
     /// <summary>Changes the URI spelling of a namespace in a fragment, keeping prefixes and markup.</summary>
     internal void RemapNamespaceUri(int sourceUri, int targetUri) {
         string uri = Namespaces.GetUriById(targetUri);

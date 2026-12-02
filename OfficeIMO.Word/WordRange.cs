@@ -37,6 +37,42 @@ namespace OfficeIMO.Word {
         // Fields open at each paragraph start, recorded by the search that found this range or filled on first use.
         private IReadOnlyDictionary<OfficeXmlNode, int>? _fieldDepths;
 
+        internal static WordRange FromBookmark(WordDocument document, OfficeXmlNode anchor, OfficeXmlNode endMarker) {
+            (OfficeXmlNode startParagraph, int start) = LocateMarker(anchor, isStart: true);
+            (OfficeXmlNode endParagraph, int endOffset) = endMarker.Exists ? LocateMarker(endMarker, isStart: false) : (startParagraph, start);
+            bool endFirst = startParagraph == endParagraph ? endOffset < start : GetParagraphsBetween(startParagraph, endParagraph) == null;
+            if (endFirst) (endParagraph, endOffset) = (startParagraph, start);
+            return new WordRange(document, startParagraph, start, endParagraph, endOffset, anchor);
+        }
+
+        private static (OfficeXmlNode Paragraph, int Offset) LocateMarker(OfficeXmlNode marker, bool isStart) {
+            const int w = WordXml.W;
+            OfficeXmlNode paragraph = marker.Ancestor(w, "p");
+            if (paragraph.Exists) {
+                var positions = new Dictionary<OfficeXmlNode, int>();
+                int index = 0;
+                foreach (OfficeXmlNode element in paragraph.DescendantElements()) positions[element] = index++;
+                int markerPosition = positions[marker];
+                int offset = 0;
+                foreach (WordTextAtom atom in WordTextMap.Build(paragraph).Atoms) {
+                    if (positions.TryGetValue(atom.Element, out int atomPosition) && atomPosition < markerPosition) offset = atom.End;
+                }
+                return (paragraph, offset);
+            }
+
+            // A marker between paragraphs starts at the next paragraph or ends at the previous one.
+            for (OfficeXmlNode current = marker; current.Parent.Exists; current = current.Parent) {
+                for (OfficeXmlNode sibling = isStart ? current.NextSibling : current.PreviousSibling;
+                    sibling.Exists; sibling = isStart ? sibling.NextSibling : sibling.PreviousSibling) {
+                    OfficeXmlNode found = sibling.Is(w, "p") && sibling.IsModelElement() ? sibling : isStart
+                        ? sibling.ModelDescendants("p").FirstOrDefault() : sibling.ModelDescendants("p").LastOrDefault();
+                    if (found.Exists) return (found, isStart ? 0 : WordTextMap.Build(found).Text.Length);
+                }
+                if (GetStoryRoot(current) == current.Parent) break;
+            }
+            throw new InvalidOperationException("The bookmark is not next to any paragraph.");
+        }
+
         internal WordRange(WordDocument document, OfficeXmlNode startParagraph, int start, OfficeXmlNode endParagraph, int end,
             OfficeXmlNode anchor = default, IReadOnlyDictionary<OfficeXmlNode, int>? fieldDepths = null) {
             _document = document;

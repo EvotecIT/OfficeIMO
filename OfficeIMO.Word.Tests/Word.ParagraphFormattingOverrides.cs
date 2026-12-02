@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 
@@ -40,7 +41,7 @@ public partial class Word {
             definition.AvoidWidowAndOrphan = definition.ContextualSpacing = definition.SuppressLineNumbers = true;
             definition.SuppressAutoHyphens = definition.MirrorIndents = true;
             definition.OutlineLevel = 2;
-            foreach (OnOffType property in CreateAdditionalParagraphFlags(true)) definition.Element.StyleParagraphProperties!.AddChild(property, true);
+            foreach (OnOffType property in CreateAdditionalParagraphFlags(true)) definition.Node.WChild("pPr").InsertOrdered(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(property), WPPrView.Order);
             document.AddParagraph("Before styled override");
             WordParagraph paragraph = document.AddParagraph("Styled direct off").SetStyle(definition);
             SetParagraphOverrides(paragraph, false);
@@ -92,7 +93,7 @@ public partial class Word {
             var styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
             Style style = builtInStyle
                 ? styles.Elements<Style>().Single(s => s.StyleId?.Value == "Normal")
-                : document.Styles.AddParagraphStyle(styleName).Element;
+                : (Style)document.Styles.AddParagraphStyle(styleName).Node.SdkElement!;
             style.StyleParagraphProperties ??= new StyleParagraphProperties();
             using WordDocument template = WordDocument.Create();
             WordParagraph controls = template.AddParagraph("Off controls");
@@ -126,7 +127,7 @@ public partial class Word {
             definition.OutlineLevel = 3;
             definition.FontFamily = "Arial";
             definition.LineSpacingAfter = global::OfficeIMO.OfficeLength.Emus(200L * 635);
-            Assert.Empty(new OpenXmlValidator().Validate(definition.Element));
+            Assert.Empty(new OpenXmlValidator().Validate(ReadNativeStyle(definition)));
             document.AddParagraph("Uses controlled style").SetStyle(definition);
             document.Save();
         }
@@ -145,7 +146,7 @@ public partial class Word {
         loaded.PageBreakBefore = loaded.KeepWithNext = loaded.KeepLinesTogether = loaded.AvoidWidowAndOrphan = null;
         loaded.ContextualSpacing = loaded.SuppressLineNumbers = loaded.SuppressAutoHyphens = loaded.MirrorIndents = null;
         loaded.OutlineLevel = null;
-        Style cleared = loaded.Element;
+        Style cleared = ReadNativeStyle(loaded);
         Assert.Empty(new OpenXmlValidator().Validate(cleared));
         Assert.Null(cleared.StyleParagraphProperties?.PageBreakBefore);
         Assert.Null(cleared.StyleParagraphProperties?.KeepNext);
@@ -174,7 +175,7 @@ public partial class Word {
         }
         using WordDocument reopened = WordDocument.Load(path);
         WordStyle controls = reopened.Styles[styleId];
-        Style saved = controls.Element;
+        Style saved = ReadNativeStyle(controls);
         Assert.Null(controls.KeepWithNext);
         Assert.Null(controls.KeepLinesTogether);
         Assert.Null(controls.PageBreakBefore);
@@ -270,4 +271,7 @@ public partial class Word {
         new OverflowPunctuation { Val = value }, new TopLinePunctuation { Val = value },
         new AutoSpaceDE { Val = value }, new AutoSpaceDN { Val = value }, new BiDi { Val = value }
     };
+
+    private static Style ReadNativeStyle(WordStyle style) =>
+        new(System.Text.Encoding.UTF8.GetString(style.Node.OuterXml()));
 }
