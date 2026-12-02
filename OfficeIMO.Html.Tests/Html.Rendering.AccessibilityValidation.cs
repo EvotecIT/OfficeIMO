@@ -115,6 +115,16 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
+    public void HtmlPdfAccessibilityValidator_AcceptsXmlLangOnTheSourceRoot() {
+        HtmlConversionDocument source = HtmlConversionDocument.Parse("<html xml:lang=\"fr-FR\"><body><main><h1>Bonjour</h1></main></body></html>");
+        byte[] pdf = (source.ToPdf(new HtmlPdfExportOptions())).ToBytes();
+
+        HtmlPdfAccessibilityValidationResult result = HtmlPdfAccessibilityValidator.Validate(source, pdf);
+
+        Assert.DoesNotContain(result.Issues, issue => issue.Code == "HtmlPdfAccessibilityLanguageMissing");
+    }
+
+    [Fact]
     public void HtmlPdfAccessibilityValidator_RenderResultReportsMissingSourceLanguage() {
         HtmlConversionDocument source = HtmlConversionDocument.Parse("<main><h1>No language</h1></main>");
         HtmlPdfRenderRequestResult rendered = source.RenderToPdfResult(

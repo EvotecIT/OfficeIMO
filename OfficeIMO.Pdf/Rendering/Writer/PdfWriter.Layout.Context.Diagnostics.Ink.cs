@@ -89,7 +89,7 @@ internal static partial class PdfWriter {
                     double lineY = AdjustRichLineBaseline(baseline - (topGaps?[index] ?? 0D), line, currentOpts, fontSize, baselineFont);
                     double available = ResolveRichLineWidth(textWidth, firstLineWidth, widths, index);
                     double origin = ResolveRichLineXOrigin(textX, firstLineX, offsets, index);
-                    OfficeAlignment alignment = ResolveRichLineAlignment(ResolveParagraphAlignment(block, bidiLevel), alignments, index);
+                    OfficeAlignment alignment = ResolveRichLineAlignment(ResolveParagraphAlignment(block), alignments, index);
                     RichLineJustification justification = PlanRichLineJustification(line, alignment,
                         block.Style ?? currentOpts.DefaultParagraphStyleSnapshot, available,
                         index == lines.Count - 1 && !hasFollowingParagraphLines, currentOpts);

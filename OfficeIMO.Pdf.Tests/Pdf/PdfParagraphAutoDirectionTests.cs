@@ -35,6 +35,20 @@ public class PdfParagraphAutoDirectionTests {
     }
 
     [Fact]
+    public void RightToLeftLineAfterALineBreakKeepsTheParagraphLeftToRightStart() {
+        // A line break does not start a new paragraph, so the Hebrew line still starts at the left margin.
+        PdfCreateOptions options = CreateOptions();
+        byte[] bytes = PdfDocument.Create(options)
+            .Paragraph(p => { p.AddText("AAAA"); p.AddLineBreak(); p.AddText(Hebrew); })
+            .ToBytes(new PdfSaveOptions { AllowLoss = true });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        Letter[] hebrew = pdf.GetPage(1).Letters.Where(static letter => letter.Value.Length > 0 && letter.Value[0] >= 0x05D0).ToArray();
+        Assert.NotEmpty(hebrew);
+        Assert.InRange(hebrew.Min(static letter => Math.Min(letter.StartBaseLine.X, letter.EndBaseLine.X)) - options.MarginLeft.ToPoints(), -Tolerance, Tolerance);
+    }
+
+    [Fact]
     public void ParagraphContinuedOnTheNextPageKeepsItsRightToLeftStart() {
         // The paragraph starts with Hebrew, so its Latin continuation on page 2 still ends at the right margin.
         string text = Hebrew + string.Concat(Enumerable.Repeat(" AAAA", 4000));

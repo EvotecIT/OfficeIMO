@@ -58,7 +58,7 @@ public static class HtmlPdfAccessibilityValidator {
         HtmlPdfAccessibilityValidationResult artifactResult = Validate(pdfBytes);
         var issues = new List<HtmlPdfAccessibilityIssue>(artifactResult.Issues);
         var document = sourceDocument.CreateNativeDocumentForConversion(HtmlCssMediaContext.Print);
-        AddMissingSourceLanguage(issues, document.DocumentElement?.GetAttribute("lang"));
+        AddMissingSourceLanguage(issues, HtmlRenderMetadata.ResolveLanguage(document));
         var styles = HtmlComputedStyleEngine.Compute(document, HtmlCssMediaContext.Print);
         AddMissingImageNames(issues, HtmlAccessibilitySourceInspection.CountImagesMissingNames(document, styles));
         return new HtmlPdfAccessibilityValidationResult(issues.AsReadOnly());

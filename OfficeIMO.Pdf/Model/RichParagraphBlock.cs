@@ -11,6 +11,8 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     internal PdfParagraph? Source { get; }
     /// <summary>Tagged structure type of the paragraph's text; generated contents entries use Reference.</summary>
     internal string StructureType { get; private set; } = "P";
+    /// <summary>Cached direction of the whole paragraph, resolved once from its first strong character.</summary>
+    internal bool? RightToLeft { get; set; }
 
     public RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment align, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style = null)
         : this(runs, align, defaultColor, style, logicalAlign: null) {

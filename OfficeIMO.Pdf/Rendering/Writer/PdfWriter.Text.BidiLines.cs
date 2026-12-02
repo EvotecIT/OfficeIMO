@@ -48,6 +48,30 @@ internal static partial class PdfWriter {
         return levels;
     }
 
+    // Whether the paragraph's first strong character is right-to-left. Line breaks count as spaces here,
+    // so a paragraph that starts in one direction keeps it on lines after a break.
+    private static bool ResolveRightToLeftParagraph(IReadOnlyList<PdfTextRun> runs) {
+        bool rightToLeft = false;
+        foreach (PdfTextRun run in runs) {
+            if (run.InlineElement == null && OfficeUnicodeBidi.ContainsRightToLeft(run.Text)) {
+                rightToLeft = true;
+                break;
+            }
+        }
+        if (!rightToLeft) return false;
+
+        var text = new StringBuilder();
+        foreach (PdfTextRun run in runs) {
+            if (run.InlineElement != null) {
+                text.Append('\uFFFC');
+                continue;
+            }
+            foreach (char character in run.Text) text.Append(character is '\n' or '\r' or '\u2029' or '\u0085' ? ' ' : character);
+        }
+        int[] scalars = OfficeUnicodeBidi.ToScalars(text.ToString(), out _);
+        return (OfficeUnicodeBidi.Resolve(scalars, paragraphLevel: null).ParagraphLevel & 1) == 1;
+    }
+
     private static int? ResolveRichParagraphBidiLevel(List<List<RichSeg>> lines, int start, int count) {
         bool rightToLeft = false;
         int end = start + count;
