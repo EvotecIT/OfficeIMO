@@ -26,6 +26,8 @@ internal static class PdfEpubFixture {
             RunningContent(canvas, 2);
             Text(canvas, "sion of the last survey before winter.", 84);
             Text(canvas, "A long stretch of coast remained unsurveyed.", 149);
+            Text(canvas, "Part did survive the winter.", 194);
+            Text(canvas, "Chapter 3 describes the survey.", 239);
         }).PageBreak().Canvas(canvas => {
             RunningContent(canvas, 3);
             Text(canvas, "Chapter II: Soundings", 74);

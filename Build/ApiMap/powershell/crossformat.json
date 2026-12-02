@@ -96,7 +96,7 @@
               "type": "Double",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Double raster density from 36 through 600 for OCR and PDF to Word/PowerPoint raster projections."
+              "note": "Double raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB."
             },
             {
               "name": "CompressPdf",
@@ -132,6 +132,20 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Typed provider/session/recognition options; implies Ocr, snapshots caller settings, shared lazy provider starts only after source admission. Execution-only; not a portable-job field."
+            },
+            {
+              "name": "OcrLanguage",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Tesseract language expression for PDF to EPUB. Enables OCR."
+            },
+            {
+              "name": "OcrPage",
+              "type": "OfficePageRange",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "One-based source pages eligible for EPUB OCR. Enables OCR and retains all selected pages."
             },
             {
               "name": "MaximumInputBytes",
@@ -374,7 +388,7 @@
               "type": "Double",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Double raster density from 36 through 600 for OCR and PDF to Word/PowerPoint raster projections."
+              "note": "Double raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB."
             },
             {
               "name": "CompressPdf",
@@ -410,6 +424,20 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Typed provider/session/recognition options; implies Ocr, snapshots caller settings, shared lazy provider starts only after source admission. Execution-only; not a portable-job field."
+            },
+            {
+              "name": "OcrLanguage",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Tesseract language expression for PDF to EPUB. Enables OCR."
+            },
+            {
+              "name": "OcrPage",
+              "type": "OfficePageRange",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "One-based source pages eligible for EPUB OCR. Enables OCR and retains all selected pages."
             },
             {
               "name": "MaximumInputBytes",
@@ -550,7 +578,7 @@
               "type": "Double",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Double raster density from 36 through 600 for OCR and PDF to Word/PowerPoint raster projections."
+              "note": "Double raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB."
             },
             {
               "name": "CompressPdf",
@@ -586,6 +614,20 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Typed provider/session/recognition options; implies Ocr, snapshots caller settings, shared lazy provider starts only after source admission. Execution-only; not a portable-job field."
+            },
+            {
+              "name": "OcrLanguage",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Tesseract language expression for PDF to EPUB. Enables OCR."
+            },
+            {
+              "name": "OcrPage",
+              "type": "OfficePageRange",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "One-based source pages eligible for EPUB OCR. Enables OCR and retains all selected pages."
             },
             {
               "name": "MaximumInputBytes",
@@ -831,7 +873,7 @@
               "type": "Double",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Double raster density from 36 through 600 for OCR and PDF to Word/PowerPoint raster projections."
+              "note": "Double raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB."
             },
             {
               "name": "CompressPdf",
@@ -867,6 +909,20 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Typed provider/session/recognition options; implies Ocr, snapshots caller settings, shared lazy provider starts only after source admission. Execution-only; not a portable-job field."
+            },
+            {
+              "name": "OcrLanguage",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Tesseract language expression for PDF to EPUB. Enables OCR."
+            },
+            {
+              "name": "OcrPage",
+              "type": "OfficePageRange",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "One-based source pages eligible for EPUB OCR. Enables OCR and retains all selected pages."
             },
             {
               "name": "MaximumInputBytes",
@@ -1003,7 +1059,7 @@
               "type": "Double",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Double raster density from 36 through 600 for OCR and PDF to Word/PowerPoint raster projections."
+              "note": "Double raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB."
             },
             {
               "name": "CompressPdf",
@@ -1039,6 +1095,20 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Typed provider/session/recognition options; implies Ocr, snapshots caller settings, shared lazy provider starts only after source admission. Execution-only; not a portable-job field."
+            },
+            {
+              "name": "OcrLanguage",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Tesseract language expression for PDF to EPUB. Enables OCR."
+            },
+            {
+              "name": "OcrPage",
+              "type": "OfficePageRange",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "One-based source pages eligible for EPUB OCR. Enables OCR and retains all selected pages."
             },
             {
               "name": "MaximumInputBytes",

@@ -7,8 +7,8 @@ namespace OfficeIMO.Workflows;
 
 internal static partial class PdfEpubConversion {
     private static readonly Regex NumberedChapter = new Regex(
-        @"^(?:chapter|part|book)\s+(?:[0-9]+|[ivxlcdm]+)(?=\s|[.:\u2013\u2014-]|$)",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        @"^(?i:chapter|part|book)[ \t]+(?:[0-9]+|[IVXLCDM]+)(?:(?:\.[ \t]+|[ \t]*[:\u2013\u2014-][ \t]*)[^.!?\r\n]*[\p{L}\p{N}])?$",
+        RegexOptions.CultureInvariant);
 
     private static void PrepareChapterPlan(PdfDocumentReadResult snapshot, HtmlElement[] pages,
         HashSet<int> unresolved, PdfEpubOptions options, Dictionary<string, string> starts, CancellationToken token) {

@@ -69,7 +69,7 @@ internal static partial class PdfEpubConversion {
         FinishReflowNavigation(book, source, snapshot, options, unresolved, anchors, firstOccurrence, maxOutputBytes, diagnostics, token);
         return book;
 
-        string RegisterImage(byte[] bytes, string mediaType) {
+        string? RegisterImage(byte[] bytes, string mediaType) {
             token.ThrowIfCancellationRequested();
             using var hash = SHA256.Create();
             string uri = "https://officeimo.invalid/pdf-epub/" + mediaType + "/" +
@@ -77,7 +77,7 @@ internal static partial class PdfEpubConversion {
             if (resources.ContainsKey(uri)) return uri;
             if (resources.Count >= manuscriptOptions.MaxResourceCount ||
                 bytes.LongLength > manuscriptOptions.MaxTotalResourceBytes - resourceBytes)
-                throw new InvalidDataException("PDF images exceed the EPUB manuscript resource budget.");
+                return null;
             resources.Add(uri, new HtmlResolvedResource(bytes, mediaType));
             resourceBytes += bytes.LongLength;
             return uri;

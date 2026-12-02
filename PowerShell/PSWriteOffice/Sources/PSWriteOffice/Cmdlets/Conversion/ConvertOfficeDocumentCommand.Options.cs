@@ -21,7 +21,10 @@ public sealed partial class ConvertOfficeDocumentCommand {
             (hasDirectory ? Extension == null || route.SourceExtensions.Intersect(Extension.Select(NormalizeExtension), StringComparer.OrdinalIgnoreCase).Any()
                 : inputExtensions.Any(extension => OfficeConverter.HasSourceExtension(route, extension))))
             .ToArray();
-        if (!UsesOcr && Route != null && routes.Count == 0) throw new PSArgumentException("The selected route does not match the source and target extensions.");
+        // An explicitly empty batch selection belongs to the batch planner's AllowEmpty policy.
+        bool emptyEpubOcrBatch = target == ".epub" && HasOcrRequest && selectedRoutes is { Count: 0 };
+        if (!emptyEpubOcrBatch && !UsesOcr && Route != null && routes.Count == 0)
+            throw new PSArgumentException("The selected route does not match the source and target extensions.");
         var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
         if (target != ".epub" && (OcrLanguage != null || OcrPage != null))
             throw new PSArgumentException("OcrLanguage and OcrPage apply to PDF-to-EPUB conversion.");
@@ -42,8 +45,8 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumInputBytes))) result.MaximumInputBytes = MaximumInputBytes;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumOutputBytes))) result.MaximumOutputBytes = MaximumOutputBytes;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumXmlCharactersInPart))) result.MaximumXmlCharactersInPart = MaximumXmlCharactersInPart;
-        if (target == ".epub" && HasOcrRequest) ApplyPdfEpubOcr(result, routes);
-        ApplyPageAndDpi(result, routes);
+        if (target == ".epub" && HasOcrRequest) ApplyPdfEpubOcr(result, routes, emptyEpubOcrBatch);
+        if (!emptyEpubOcrBatch) ApplyPageAndDpi(result, routes);
         return result;
     }
 

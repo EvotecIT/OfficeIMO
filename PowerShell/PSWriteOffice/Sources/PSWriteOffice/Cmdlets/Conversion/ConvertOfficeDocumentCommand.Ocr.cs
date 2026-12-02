@@ -86,14 +86,15 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (Dpi.HasValue) _ocrSettings.RecognitionOptions.Dpi = Dpi.Value;
     }
 
-    private void ApplyPdfEpubOcr(OfficeConversionOptions options, IReadOnlyList<OfficeConversionCapability> routes) {
+    private void ApplyPdfEpubOcr(OfficeConversionOptions options, IReadOnlyList<OfficeConversionCapability> routes, bool emptyBatch) {
         if (OcrOptions != null)
             throw new PSArgumentException("For PDF to EPUB use -OcrLanguage and -OcrPage to configure Tesseract.");
-        if (routes.Count == 0 || routes.Any(route => route.Id != "pdf-epub"))
-            throw new PSArgumentException("EPUB OCR requires PDF input.");
         if (Plan || SaveJob != null || Resume || RetryFailed || CheckpointPath != null || ReportPath != null ||
             JobName != null || PasswordVariable != null || PdfPasswordVariable != null)
             throw new PSArgumentException("EPUB OCR is execution-only and cannot be used with portable jobs, plans, reports or checkpoints.");
+        if (emptyBatch) return;
+        if (routes.Count == 0 || routes.Any(route => route.Id != "pdf-epub"))
+            throw new PSArgumentException("EPUB OCR requires PDF input.");
         PdfEpubOptions epub = GetPdfEpubOptions(options);
         if (epub.Layout == PdfEpubLayout.FixedLayout)
             throw new PSArgumentException("OCR requires automatic or reflowable EPUB layout.");

@@ -1071,7 +1071,11 @@ public static partial class PdfHtmlConverterExtensions {
 
         if (options.RegisterImageAsset != null) {
             source = options.RegisterImageAsset(payload, mimeType);
-            return true;
+            if (source != null) return true;
+            AddWarning(options, OfficeDiagnosticCodes.ImageDataTooLarge,
+                "An extracted PDF image was omitted because it exceeds the destination image resource budget.",
+                PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+            return false;
         }
 
         if (options.MaximumOutputCharacters.HasValue) {

@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Xml.Linq;
+using OfficeIMO.Drawing;
 using OfficeIMO.Epub;
 using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
@@ -110,6 +111,8 @@ public sealed class PdfEpubWorkflowTests {
         string text = string.Join(" ", book.Chapters.Select(chapter => chapter.Text));
         Assert.Contains("Their reconstruction kept", text, StringComparison.Ordinal);
         Assert.Contains("this conversion", text, StringComparison.Ordinal);
+        Assert.Contains("Part did survive the winter.", text, StringComparison.Ordinal);
+        Assert.Contains("Chapter 3 describes the survey.", text, StringComparison.Ordinal);
         Assert.DoesNotContain("COAST SURVEY BULLETIN", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Page 2", text, StringComparison.Ordinal);
         XDocument chapter = ReadHtml(book.Chapters[1]);
@@ -118,6 +121,32 @@ public sealed class PdfEpubWorkflowTests {
         XElement note = Assert.Single(chapter.Descendants(), element => (string?)element.Attribute(epub + "type") == "footnote");
         Assert.Equal("#" + (string?)note.Attribute("id"), (string?)reference.Attribute("href"));
         Assert.Contains(note.Descendants(), element => (string?)element.Attribute("href") == "#" + (string?)reference.Attribute("id"));
+    }
+
+    [Fact]
+    public async Task ReflowPublishesTextAndReportsOmissionWhenImagesExceedTheResourceLimit() {
+        using PdfDocument source = NewPdf();
+        source.Content.AddParagraph("Readable text remains after image admission.");
+        int imageLimit = new EpubManuscriptOptions().MaxResourceCount;
+        source.Content.Canvas(canvas => {
+            for (int index = 0; index <= imageLimit; index++) {
+                byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2,
+                    OfficeColor.FromRgb((byte)(index % 256), (byte)(index / 256), 128)));
+                canvas.Image(png, OfficeLength.Points(8 + (index % 20) * 10),
+                    OfficeLength.Points(44 + (index / 20) * 9), OfficeLength.Points(8),
+                    OfficeLength.Points(8), alternativeText: "Color swatch " + index);
+            }
+        });
+        using var files = new ConversionFiles(source.ToBytes());
+
+        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { Layout = PdfEpubLayout.Reflowable });
+
+        Assert.True(result.Succeeded, result.Summary);
+        Assert.Contains(result.Diagnostics, finding => finding.Code == OfficeDiagnosticCodes.ImageDataTooLarge &&
+            finding.Details["lossKind"] == nameof(OfficeConversionLossKind.Omission));
+        EpubDocument book = files.ReadBook();
+        Assert.Contains("Readable text remains", Assert.Single(book.Chapters).Text, StringComparison.Ordinal);
+        Assert.Equal(imageLimit, book.Resources.Count(resource => resource.MediaType == "image/png"));
     }
 
     [Fact]
