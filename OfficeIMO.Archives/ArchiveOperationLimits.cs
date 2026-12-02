@@ -5,7 +5,7 @@ namespace OfficeIMO.Archives {
         /// <summary>Aggregate compressed input admitted by all containers, including nested inputs.</summary>
         public long MaxInputBytes { get; set; } = 1024L * 1024 * 1024;
         /// <summary>Aggregate entries, including MSI File rows and embedded cabinet members.
-        /// Each split member in RAR5 or legacy RAR counts once across its volume parts.</summary>
+        /// A logical member spanning RAR5, legacy RAR or CAB volumes counts once.</summary>
         public long MaxEntryCount { get; set; } = 200000;
         /// <summary>Aggregate attempted decoded expansion, including repeated reads and solid-folder siblings.</summary>
         public long MaxExpandedBytes { get; set; } = 2L * 1024 * 1024 * 1024;

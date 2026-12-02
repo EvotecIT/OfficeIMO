@@ -31,9 +31,10 @@ public sealed class ArchiveInspectionOptions {
     /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>
     public int MaxZipPrefixBytes { get; set; }
 
-    /// <summary>Maximum decoder history or block capacity for RAR5, Zstandard, xz, lzip, LZ4 and bzip2. Defaults to 64 MiB.
+    /// <summary>Maximum decoder history or block capacity. Defaults to 64 MiB.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
-    /// Listing and planning read metadata only. RAR5 supports declared dictionaries up to 64 MiB.</summary>
+    /// RAR5 supports declared dictionaries up to 64 MiB. For BCJ2 inputs, LZMA dictionaries are raised to at least
+    /// 4 KiB. LZMA and LZMA2 then cap history at the decoded input size. Listing and planning read metadata only.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum input snapshot size. Defaults to 512 MiB. ZIP snapshots spill above 64 MiB; CAB/MSI arrays also require an Int32 length.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
@@ -43,10 +44,12 @@ public sealed class ArchiveInspectionOptions {
     public int MaxCabinetCount { get; set; } = 256;
     /// <summary>Maximum declared size of a file member or bytes returned by one storage-stream read.</summary>
     public long MaxEntryBytes { get; set; } = 256L * 1024 * 1024;
-    /// <summary>Maximum decoded bytes staged privately by one CopyTo or ReadMembersToTemporaryStorage operation.
-    /// Defaults to 256 MiB; zero permits only empty members. Checked before creating a spool or charging reads.
-    /// Excludes input snapshots and filesystem extraction. This is a disk bound, not a process-memory bound.</summary>
-    public long MaxTemporaryBytes { get; set; } = 256L * 1024 * 1024;
+    /// <summary>Maximum private decoded data on disk during one operation. CopyTo and ReadMembersToTemporaryStorage
+    /// check the peak combined size of the output file and the active folder's BCJ2 intermediate files before staging.
+    /// Defaults to 256 MiB. Input snapshots and filesystem extraction destinations have separate limits.</summary>
+    public long MaxTemporaryBytes { get; set; } = DefaultMaxTemporaryBytes;
+
+    internal const long DefaultMaxTemporaryBytes = 256L * 1024 * 1024;
     /// <summary>Maximum declared aggregate CAB folder/file expansion at inventory time, and cumulative
     /// decoded folder, RAR5 predecessor or raw storage-stream bytes across subsequent reads. A grouped read charges
     /// each selected folder or required RAR5 prefix once. Separate calls charge for their own decoding.</summary>
@@ -61,7 +64,9 @@ public sealed class ArchiveInspectionOptions {
     public int MaxStringPoolEntries { get; set; } = 200000;
     /// <summary>Maximum CAB folder, file and CFDATA records visited while building the inventory, summed across all cabinets.
     /// Also bounds the MSI compound directory slots. Defaults to 1,000,000.</summary>
-    public int MaxDirectoryRecords { get; set; } = 1000000;
+    public int MaxDirectoryRecords { get; set; } = DefaultMaxDirectoryRecords;
+
+    internal const int DefaultMaxDirectoryRecords = 1000000;
     /// <summary>Maximum structural depth of authored MSI directories.</summary>
     public int MaxPathDepth { get; set; } = 64;
     /// <summary>Maximum characters in an assembled authored MSI target path.</summary>
