@@ -451,17 +451,17 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void TextBoxSolidFillReplacesEveryAlternateDrawingFill() {
             using WordDocument document = WordDocument.Create();
-            _ = document._wordprocessingDocument;
             WordTextBox textBox = document.AddTextBox("Fill choice");
-            DocumentFormat.OpenXml.Office2010.Word.DrawingShape.ShapeProperties properties =
-                Assert.IsType<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.ShapeProperties>(
-                    textBox.SdkTextBoxShape());
-            properties.Append(new A.GradientFill());
-            properties.Append(new A.PatternFill());
+            WordNodeXml.Edit<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.ShapeProperties>(document, textBox.ShapePropertiesNode, shape => {
+                shape.Append(new A.GradientFill());
+                shape.Append(new A.PatternFill());
+            });
 
             textBox.FillColor = OfficeColor.Parse("ABCDEF");
 
             Assert.Equal(OfficeColor.Parse("ABCDEF"), textBox.FillColor);
+            DocumentFormat.OpenXml.Office2010.Word.DrawingShape.ShapeProperties properties =
+                WordNodeXml.Read<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.ShapeProperties>(textBox.ShapePropertiesNode);
             Assert.Single(properties.Elements<A.SolidFill>());
             Assert.Empty(properties.Elements<A.NoFill>());
             Assert.Empty(properties.Elements<A.GradientFill>());

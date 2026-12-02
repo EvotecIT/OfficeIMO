@@ -3,6 +3,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
+using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 using PdfCore = OfficeIMO.Pdf;
@@ -16,26 +17,28 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_TranslucentRunningTextBoxOutlineRetainsWarnedContent(bool footer) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
-        _ = document._wordprocessingDocument;
         WordHeader header = document.Sections[1].PageSetup.FirstPageHeader;
         WordTextBox box = header.TextBoxes.Single();
-        Wps.ShapeProperties shape = box.SdkTextBoxAnchor().Descendants<Wps.ShapeProperties>().Single();
-        shape.RemoveAllChildren<A.Outline>();
-        shape.AddChild(new A.Outline(new A.SolidFill(new A.RgbColorModelHex(
-            new A.Alpha { Val = 65000 }, new A.AlphaOffset { Val = -15000 }) { Val = "FF0000" })) {
-            Width = 25400
-        }, true);
+        WordNodeXml.Edit<DW.Anchor>(document, box.AnchorNode, anchor => {
+            Wps.ShapeProperties shape = anchor.Descendants<Wps.ShapeProperties>().Single();
+            shape.RemoveAllChildren<A.Outline>();
+            shape.AddChild(new A.Outline(new A.SolidFill(new A.RgbColorModelHex(
+                new A.Alpha { Val = 65000 }, new A.AlphaOffset { Val = -15000 }) { Val = "FF0000" })) {
+                Width = 25400
+            }, true);
+        });
         if (footer) {
             WordFooter target = document.Sections[1].PageSetup.FirstPageFooter;
-            foreach (var child in target.ChildElements.ToArray()) child.Remove();
             header.Edit(document, headerXml => target.Edit(document, footerXml => {
+                footerXml.RemoveAllChildren();
                 foreach (W.Paragraph source in headerXml.Elements<W.Paragraph>().ToArray()) {
                     source.Remove();
                     footerXml.Append(source);
                 }
+                DW.Anchor anchor = footerXml.Descendants<DW.Anchor>().Single();
+                anchor.VerticalPosition!.PositionOffset!.Text = "9271000";
+                anchor.BehindDoc = true;
             }));
-            box.SdkTextBoxAnchor().VerticalPosition!.PositionOffset!.Text = "9271000";
-            box.SdkTextBoxAnchor().BehindDoc = true;
             target.AddParagraph("FOOTER COUNT ").AddField(WordFieldType.SectionPages);
         }
         // The fixed running canvas has no border-alpha channel. It must retain the
@@ -48,29 +51,31 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_RunningTextBoxFillAlphaReachesHeaderAndFooterCanvasOnce(bool footer) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
-        _ = document._wordprocessingDocument;
         WordHeader header = document.Sections[1].PageSetup.FirstPageHeader;
         WordTextBox box = header.TextBoxes.Single();
-        Wps.ShapeProperties shape = box.SdkTextBoxAnchor().Descendants<Wps.ShapeProperties>().Single();
-        shape.RemoveAllChildren<A.NoFill>();
-        shape.RemoveAllChildren<A.SolidFill>();
-        shape.AddChild(new A.SolidFill(new A.SchemeColor(new A.Alpha { Val = 45000 }) {
-            Val = A.SchemeColorValues.Accent1
-        }), true);
-        shape.AddChild(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) {
-            Width = 25400
-        }, true);
+        WordNodeXml.Edit<DW.Anchor>(document, box.AnchorNode, anchor => {
+            Wps.ShapeProperties shape = anchor.Descendants<Wps.ShapeProperties>().Single();
+            shape.RemoveAllChildren<A.NoFill>();
+            shape.RemoveAllChildren<A.SolidFill>();
+            shape.AddChild(new A.SolidFill(new A.SchemeColor(new A.Alpha { Val = 45000 }) {
+                Val = A.SchemeColorValues.Accent1
+            }), true);
+            shape.AddChild(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) {
+                Width = 25400
+            }, true);
+        });
         if (footer) {
             WordFooter target = document.Sections[1].PageSetup.FirstPageFooter;
-            foreach (var child in target.ChildElements.ToArray()) child.Remove();
             header.Edit(document, headerXml => target.Edit(document, footerXml => {
+                footerXml.RemoveAllChildren();
                 foreach (W.Paragraph source in headerXml.Elements<W.Paragraph>().ToArray()) {
                     source.Remove();
                     footerXml.Append(source);
                 }
+                DW.Anchor anchor = footerXml.Descendants<DW.Anchor>().Single();
+                anchor.VerticalPosition!.PositionOffset!.Text = "9271000"; // 730pt on the page.
+                anchor.BehindDoc = true;
             }));
-            box.SdkTextBoxAnchor().VerticalPosition!.PositionOffset!.Text = "9271000"; // 730pt on the page.
-            box.SdkTextBoxAnchor().BehindDoc = true;
             target.AddParagraph("FOOTER COUNT ").AddField(WordFieldType.SectionPages);
         }
         string[] before = AnchoredRunningStoryXml(document);

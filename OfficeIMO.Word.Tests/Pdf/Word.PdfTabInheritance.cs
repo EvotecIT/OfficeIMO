@@ -195,15 +195,16 @@ public sealed class WordPdfTabInheritanceTests {
 
     private static WordParagraph NumberedParagraph(WordDocument document, string? styleId = null,
         W.Tabs? tabs = null, int listTabPosition = 720) {
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(54D);
-        level.OpenXmlLevel().PreviousParagraphProperties!.InsertAt(new W.Tabs(Tab(listTabPosition, W.TabStopValues.Number)), 0);
-        level.OpenXmlLevel().NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
-            new W.RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new W.FontSize { Val = "24" });
+        WordNodeXml.Edit<W.Level>(document, level.Node, xml => {
+            xml.PreviousParagraphProperties!.InsertAt(new W.Tabs(Tab(listTabPosition, W.TabStopValues.Number)), 0);
+            xml.NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
+                new W.RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new W.FontSize { Val = "24" });
+        });
         WordParagraph paragraph = list.AddItem("LISTBODY\nLISTNEXT");
         paragraph.FontFamily = "Courier New";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);

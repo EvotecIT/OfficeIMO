@@ -55,8 +55,8 @@ public partial class Word {
                 });
             if (drawingClick) {
                 string relationshipId = WordPartXml.MainPart(document).AddHyperlinkRelationship(target, true);
-                picture.SdkDrawing().Descendants<DW.DocProperties>().Single()
-                    .Append(new A.HyperlinkOnClick { Id = relationshipId });
+                WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, picture.ImageDrawingNode, drawing => drawing.Descendants<DW.DocProperties>().Single()
+                    .Append(new A.HyperlinkOnClick { Id = relationshipId }));
             }
             document.Save(source);
         }

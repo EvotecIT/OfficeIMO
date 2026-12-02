@@ -30,17 +30,21 @@ public sealed partial class WordPdfInlineContentControlTests {
         }
 
         WordCheckBox control = paragraph.AddCheckBox(true, tag: "AlignedCheck");
-        W14.SdtContentCheckBox properties = ((W.SdtRun)control.Node.SdkElement!).SdtProperties!.GetFirstChild<W14.SdtContentCheckBox>()!;
-        properties.GetFirstChild<W14.CheckedState>()!.Val = "0048";
-        properties.GetFirstChild<W14.CheckedState>()!.Font = "Arial";
-        properties.GetFirstChild<W14.UncheckedState>()!.Val = "004F";
-        properties.GetFirstChild<W14.UncheckedState>()!.Font = "Arial";
-        W.Run cache = ((W.SdtRun)control.Node.SdkElement!).SdtContentRun!.GetFirstChild<W.Run>()!;
-        cache.RunProperties = new W.RunProperties(new W.RunFonts {
-            Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial"
-        }, new W.FontSize { Val = "20" });
-        cache.GetFirstChild<W.Text>()!.Text = "H";
-        referenceParagraph.Edit(paragraphXml => paragraphXml.Append(cache.CloneNode(true)));
+        W.Run? cache = null;
+        WordNodeXml.Edit<W.SdtRun>(source, control.Node, sdt => {
+            W14.SdtContentCheckBox properties = sdt.SdtProperties!.GetFirstChild<W14.SdtContentCheckBox>()!;
+            properties.GetFirstChild<W14.CheckedState>()!.Val = "0048";
+            properties.GetFirstChild<W14.CheckedState>()!.Font = "Arial";
+            properties.GetFirstChild<W14.UncheckedState>()!.Val = "004F";
+            properties.GetFirstChild<W14.UncheckedState>()!.Font = "Arial";
+            W.Run run = sdt.SdtContentRun!.GetFirstChild<W.Run>()!;
+            run.RunProperties = new W.RunProperties(new W.RunFonts {
+                Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial"
+            }, new W.FontSize { Val = "20" });
+            run.GetFirstChild<W.Text>()!.Text = "H";
+            cache = (W.Run)run.CloneNode(true);
+        });
+        referenceParagraph.Edit(paragraphXml => paragraphXml.Append(cache!.CloneNode(true)));
         AddText(paragraph, " TAIL", 10);
         AddText(referenceParagraph, " TAIL", 10);
 
@@ -80,16 +84,16 @@ public sealed partial class WordPdfInlineContentControlTests {
         var cache = new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
             new W.FontSize { Val = "20" }, new W.Highlight { Val = W.HighlightColorValues.Yellow }),
             new W.Text(" " + cached) { Space = SpaceProcessingModeValues.Preserve });
-        ((W.SdtRun)date.Node.SdkElement!).SdtContentRun = new W.SdtContentRun(cache);
+        WordNodeXml.Edit<W.SdtRun>(source, date.Node, sdt => sdt.SdtContentRun = new W.SdtContentRun(cache));
         referenceParagraph.Edit(paragraphXml => paragraphXml.Append(cache.CloneNode(true)));
         AddText(paragraph, " TAIL", 10);
         AddText(referenceParagraph, " TAIL", 10);
 
         // Including the separator in the highlighted run makes its padded paint
         // overlap LEAD. The ordinary paragraph paints that background below all glyphs.
-        string controlBefore = ((W.SdtRun)date.Node.SdkElement!).OuterXml;
+        string controlBefore = WordNodeXml.Read<W.SdtRun>(date.Node).OuterXml;
         var converted = ConvertSavedInlinePaintWithReport(source);
-        Assert.Equal(controlBefore, ((W.SdtRun)date.Node.SdkElement!).OuterXml);
+        Assert.Equal(controlBefore, WordNodeXml.Read<W.SdtRun>(date.Node).OuterXml);
         byte[] sourceBytes = converted.Bytes;
         byte[] referenceBytes = ConvertSavedDocument(reference, InlinePaintOptions());
         Assert.Empty(PdfCore.PdfReadDocument.Open(sourceBytes).FormFields);
@@ -129,21 +133,21 @@ public sealed partial class WordPdfInlineContentControlTests {
                 new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" })));
             AddText(target, "LEAD ", 10);
         }
-        W.SdtRun control = (W.SdtRun)paragraph.AddComboBox(new[] { cached, "Other option" },
-            tag: "LaterBackgroundRun", defaultValue: cached).Node.SdkElement!;
+        WordComboBox control = paragraph.AddComboBox(new[] { cached, "Other option" },
+            tag: "LaterBackgroundRun", defaultValue: cached);
         var plain = new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
             new W.FontSize { Val = "20" }), new W.Text("PLAIN"));
         var highlighted = new W.Run(new W.RunProperties(new W.RunStyle { Val = "InlineBackgroundInherited" },
             new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" }),
             new W.Text(" HIGHLIGHT") { Space = SpaceProcessingModeValues.Preserve });
-        control.SdtContentRun = new W.SdtContentRun(plain, highlighted);
+        WordNodeXml.Edit<W.SdtRun>(source, control.Node, sdt => sdt.SdtContentRun = new W.SdtContentRun(plain, highlighted));
         referenceParagraph.Edit(paragraphXml => paragraphXml.Append(plain.CloneNode(true), highlighted.CloneNode(true)));
         AddText(paragraph, " TAIL", 10);
         AddText(referenceParagraph, " TAIL", 10);
 
-        string controlBefore = control.OuterXml;
+        string controlBefore = WordNodeXml.Read<W.SdtRun>(control.Node).OuterXml;
         var converted = ConvertSavedInlinePaintWithReport(source);
-        Assert.Equal(controlBefore, control.OuterXml);
+        Assert.Equal(controlBefore, WordNodeXml.Read<W.SdtRun>(control.Node).OuterXml);
         Assert.Empty(PdfCore.PdfReadDocument.Open(converted.Bytes).FormFields);
         Assert.Single(converted.Result.Warnings, warning => warning.Code == "native-inline-control-background-static");
         byte[] referenceBytes = ConvertSavedDocument(reference, InlinePaintOptions());

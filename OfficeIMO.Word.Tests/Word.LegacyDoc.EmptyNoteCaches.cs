@@ -22,8 +22,7 @@ public partial class Word {
                 if (!separator && cache.Length != 0) continue;
                 byte[] bytes = CreateReadableStoryFieldCarrier(textBox, field, separator);
                 using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
-                _ = loaded._wordprocessingDocument;
-                string visible = textBox ? Assert.Single(loaded.TextBoxes).SdkTextBoxContent().InnerText : Assert.Single(loaded.Comments).Text;
+                string visible = textBox ? WordNodeXml.Read<W.TextBoxContent>(Assert.Single(loaded.TextBoxes).BoxContentNode).InnerText : Assert.Single(loaded.Comments).Text;
                 string expectedCache = cache.Length != 0 ? cache : acceptsEmpty ? "1" : string.Empty;
                 Assert.Equal("Before " + expectedCache + " After", visible);
                 var findings = loaded.LegacyDocUnsupportedFeatures;
@@ -63,7 +62,6 @@ public partial class Word {
                     Assert.Equal(new Uri("https://example.com"), new Uri((string)relationship.Attribute("Target")!));
                     if (!textBox) {
                         using WordDocument reopened = WordDocument.Load(new MemoryStream(output.ToArray()));
-                        _ = reopened._wordprocessingDocument;
                         WordParagraph linked = Assert.Single(Assert.Single(reopened.Comments).Paragraphs, paragraph => paragraph.Hyperlink != null);
                         Assert.Equal(new Uri("https://example.com"), linked.Hyperlink!.Uri);
                         linked.Hyperlink.Uri = new Uri("https://example.org/edited");

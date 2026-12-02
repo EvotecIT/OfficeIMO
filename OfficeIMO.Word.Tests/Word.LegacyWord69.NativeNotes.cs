@@ -95,7 +95,7 @@ public partial class Word {
                 var sources = new List<OpenXmlCompositeElement>();
                 if (selected.RunXml()?.RunProperties is { } runProperties) sources.Add(runProperties);
                 sources.AddRange(WordRunFormatting.EnumerateRunStyleProperties(selected)
-                    .Select(node => (OpenXmlCompositeElement)node.SdkElement!));
+                    .Select(node => (OpenXmlCompositeElement)WordNodeXml.Read<W.StyleRunProperties>(node)));
                 W.RunPropertiesBaseStyle? defaults = WordPartXml.StylesOrNull(document)?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
                 if (defaults != null) sources.Add(defaults);
                 W.Bold? bold = sources.Select(item => item.GetFirstChild<W.Bold>()).FirstOrDefault(value => value != null);
