@@ -55,17 +55,23 @@ namespace OfficeIMO.Core.Internal {
         }
 
         /// <summary>Writes completed bytes to a same-directory staging file for a later atomic commit.</summary>
-        public static string StageAllBytes(string targetPath, byte[] bytes) {
+        public static string StageAllBytes(string targetPath, byte[] bytes) =>
+            StageAllBytesWithCancellation(targetPath, bytes, CancellationToken.None);
+
+        /// <summary>Stages a complete sibling artifact and removes the stage if copying is cancelled.</summary>
+        internal static string StageAllBytesWithCancellation(string targetPath, byte[] bytes, CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(bytes);
+            cancellationToken.ThrowIfCancellationRequested();
             EnsureTargetDirectory(targetPath);
             string fullTargetPath = GetFullTargetPath(targetPath);
             string temporaryPath = string.Empty;
             try {
                 using (var stream = CreateTemporaryFile(fullTargetPath, FileOptions.None, out temporaryPath)) {
-                    stream.Write(bytes, 0, bytes.Length);
+                    OfficeStreamWriter.CopyBytes(stream, bytes, cancellationToken);
                     stream.Flush();
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
                 return temporaryPath;
             } catch {
                 DeleteIfExists(temporaryPath);

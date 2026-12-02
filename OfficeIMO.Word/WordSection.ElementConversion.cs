@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word;
 
@@ -11,23 +10,23 @@ public partial class WordSection {
     /// </summary>
     internal static IReadOnlyList<WordElement> WrapBlockElements(
         WordDocument document,
-        IEnumerable<OpenXmlElement> blocks,
+        IEnumerable<OfficeXmlNode> blocks,
         CancellationToken cancellationToken = default) {
         var elements = new List<WordElement>();
-        foreach (OpenXmlElement block in blocks) {
+        foreach (OfficeXmlNode block in blocks) {
             cancellationToken.ThrowIfCancellationRequested();
-            switch (block) {
-                case Paragraph paragraph when !IsPureSectionBreakParagraph(paragraph):
-                    elements.AddRange(ConvertParagraphToWordParagraphs(document, paragraph,
+            // The typed walk this replaces never matched blocks the package holds untyped.
+            if (!block.IsModelElement()) continue;
+            if (block.Is(SectionNamespace, "p")) {
+                if (!IsPureSectionBreakParagraph(block)) {
+                    elements.AddRange(ConvertParagraphToWordParagraphs(document, block,
                         cancellationToken: cancellationToken));
-                    break;
-                case Table table:
-                    elements.Add(new WordTable(document, table, initializeChildren: false));
-                    break;
-                case SdtBlock control:
-                    // Suppress conversion-time field updates; the returned model remains editable.
-                    elements.Add(ConvertStdBlockToWordElements(document, control));
-                    break;
+                }
+            } else if (block.Is(SectionNamespace, "tbl")) {
+                elements.Add(new WordTable(document, block));
+            } else if (WordConverterNodes.IsBlockContentControl(block)) {
+                // Suppress conversion-time field updates; the returned model remains editable.
+                elements.Add(ConvertStdBlockToWordElements(document, block));
             }
         }
         return elements.AsReadOnly();

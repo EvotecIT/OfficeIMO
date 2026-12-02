@@ -13,7 +13,7 @@ New-BenchmarkSuite 'officeimo-iwork-runtime' {
     Set-BenchmarkPolicy -Warmup 2 -Iteration 5 -Order Rotated -OutlierMode None -MemoryCleanup BeforeIteration
     Add-BenchmarkMetadata Contract 'Deterministic synthetic ZIP, pinned Apple fixture, or OfficeIMO-created native Keynote package: load/project, load/convert/save, or native encoding/save. I/O cancellation requests follow package-read or native-copy I/O. Opt-in phase cancellation uses a preloaded source projection or native encoding before caller writes, with timed requests and active process CPU observations. Input/model preparation and full semantic recovery are outside timing. Owned native creation is not independent Apple or appearance qualification.'
     Add-BenchmarkMetadata PhaseCancellation '25 ms timer after entering the operation harness; require at least 20 ms elapsed and 5 ms process CPU advancement before request, untouched caller output and complete source recovery. NativeLarge projection checks every recovered native identity/text/note/frame/background; native encoding requires the owned model. CPU includes observer/host work and scheduling does not locate an internal parser/encoder checkpoint. Timer-dependent cases are opt-in and are not ordinary correctness gates.'
-    Add-BenchmarkMetadata NativeNumbersPolicy 'Pinned simple.numbers requires editable output and all nine typed cells. Explicit partial policy accepts only IWORK_NUMBERS_CELL_PADDING_OMITTED and its partial-policy marker; automatic-decimal and border-width approximations remain reported. Unresolved selected units, references, declarations or cells, and other loss diagnostics fail validation.'
+    Add-BenchmarkMetadata NativeNumbersPolicy 'Pinned simple.numbers requires complete editable output and all nine typed cells. Standard cell padding, automatic-decimal display, border widths and positioned worksheet layout remain reported approximations. Unresolved selected units, references, declarations or cells, and other loss diagnostics fail validation.'
     Add-BenchmarkMetadata NativeLarge 'Apple Keynote 15.4 saved 512 slides by repeating two native layouts. Full ordered source identities, text, notes, geometry and backgrounds are checked; all saved PPTX slides and schema are verified outside timing. Two repeated layouts do not qualify varied large presentations or complete appearance.'
     Add-BenchmarkMetadata Measurement 'PowerForge elapsed time and managed allocation including host invocation. Working-set deltas are not peak or retained memory. Saving uses normal owner APIs.'
     Add-BenchmarkMetadata RetainedMemory 'Opt-in collected process-wide managed heap before execution and after validation/result release. Includes host/cache effects; excludes native and peak memory.'
@@ -47,7 +47,7 @@ New-BenchmarkSuite 'officeimo-iwork-runtime' {
                 else { [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::new($kind, $units) }
                 $conversionPolicy = if ($phaseCancellationCase -and $factor -eq -2) { 'CancelledPreloadedProjection' }
                     elseif ($phaseCancellationCase) { 'CancelledPreloadedProjectionOrNativeEncoding' }
-                    elseif ($factor -eq 0 -and $kind -eq 'Numbers') { 'EditableWithKnownCellPaddingOmission' }
+                    elseif ($factor -eq 0 -and $kind -eq 'Numbers') { 'CompleteEditableWithReportedApproximations' }
                     else { 'CompleteEditable' }
                 [pscustomobject]@{ Name = "$kind-$size"; Kind = $kind; Source = $size; ConversionPolicy = $conversionPolicy; MeasureRetainedMemory = $measureRetainedMemory; Units = $units; InputSha256 = $workloads[$key].InputSha256 }
             }
@@ -105,7 +105,7 @@ New-BenchmarkSuite 'officeimo-iwork-runtime' {
     Add-BenchmarkMetric CancellationPreRequestElapsedMs { param($case, $run) $run.Workload.CancellationPreRequestElapsedMs }
     Add-BenchmarkMetric CancellationPreRequestCpuMs { param($case, $run) $run.Workload.CancellationPreRequestCpuMs }
     Add-BenchmarkMetric CancellationRecoveryUnits { param($case, $run) $run.Workload.CancellationRecoveryUnits }
-    Add-BenchmarkMetric KnownPaddingOmissionCount { param($case, $run) $run.Workload.KnownPaddingOmissionCount }
+    Add-BenchmarkMetric KnownPaddingApproximationCount { param($case, $run) $run.Workload.KnownPaddingApproximationCount }
     Add-BenchmarkMetric KnownNumbersApproximationCount { param($case, $run) $run.Workload.KnownNumbersApproximationCount }
     if ($measureRetainedMemory) {
         Add-BenchmarkMetric ManagedBaselineBytes { param($case, $run) $run.RetainedMemory.BaselineBytes }

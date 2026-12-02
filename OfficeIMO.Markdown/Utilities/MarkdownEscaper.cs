@@ -9,13 +9,13 @@ internal static partial class MarkdownEscaper {
     // Inline HTML is allowed in rendered Markdown (e.g., <u> for underline), so we intentionally
     // do not escape angle brackets here to preserve legitimate HTML passthroughs.
     // Allows: "Use <u>underline</u> for emphasis" -> "Use <u>underline</u> for emphasis"
-    // Escapes: "Text [link](url)" -> "Text \\[link\\]\(url\)"
+    // Escapes: "Text [link](url)" -> "Text \\[link\\](url)"; the escaped brackets already keep "(url)" literal.
     private static readonly char[] GeneralReserved = ['\\', '[', ']', '(', ')', '|', '*', '_'];
     private static readonly char[] HighlightReserved = ['\\', '[', ']', '(', ')', '|', '*', '_', '='];
     private static readonly char[] UrlReserved = ['\\', '(', ')', '[', ']', '|'];
 
     /// <summary>Escapes Markdown-reserved punctuation in literal inline text.</summary>
-    public static string EscapeText(string? text) => Escape(text, GeneralReserved);
+    public static string EscapeText(string? text) => Escape(text, GeneralReserved, escapeParenthesesOnlyWhenSyntax: true);
 
     /// <summary>
     /// Escapes literal inline text and any line-leading syntax that Markdown would otherwise parse
@@ -44,10 +44,10 @@ internal static partial class MarkdownEscaper {
         EscapeMarkdownLineStarts(EncodeLiteralMarkdownText(text, additionalReserved: '~'));
     internal static string EscapeSuperscriptText(string? text) => Escape(text, ['\\', '[', ']', '(', ')', '|', '*', '_', '^']);
     internal static string EscapeSubscriptText(string? text) => Escape(text, ['\\', '[', ']', '(', ')', '|', '*', '_', '~']);
-    internal static string EscapeLinkText(string? text) => Escape(text, GeneralReserved);
+    internal static string EscapeLinkText(string? text) => Escape(text, GeneralReserved, escapeParenthesesOnlyWhenSyntax: true);
     /// <summary>Escapes Markdown-reserved delimiters in a link destination.</summary>
     public static string EscapeLinkUrl(string? text) => Escape(text, UrlReserved);
-    internal static string EscapeImageAlt(string? text) => Escape(text, GeneralReserved);
+    internal static string EscapeImageAlt(string? text) => Escape(text, GeneralReserved, escapeParenthesesOnlyWhenSyntax: true);
     internal static string EscapeImageSrc(string? text) => Escape(text, UrlReserved);
 
     /// <summary>Formats an optional Markdown link or image title using a non-colliding delimiter.</summary>
@@ -56,7 +56,8 @@ internal static partial class MarkdownEscaper {
 
         // Titles cannot contain line breaks in Markdown link/image syntax; normalize them to spaces.
         var t = title!.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
-        t = EscapeText(t);
+        // A title may end up in parentheses, where an unescaped '(' or ')' would end it early, so both stay escaped.
+        t = Escape(t, GeneralReserved);
 
         // Prefer a delimiter that doesn't occur in the title, to avoid having to escape it.
         if (t.IndexOf('"') < 0) return " \"" + EscapeTitleContent(t, '"') + "\"";
@@ -67,19 +68,41 @@ internal static partial class MarkdownEscaper {
         return " \"" + EscapeTitleContent(t, '"') + "\"";
     }
 
-    private static string Escape(string? text, char[] reserved) {
+    private static string Escape(string? text, char[] reserved, bool escapeParenthesesOnlyWhenSyntax = false) {
         if (string.IsNullOrEmpty(text)) return string.Empty;
         int first = text!.IndexOfAny(reserved);
         if (first < 0) return text;
 
-        StringBuilder sb = new(text.Length + 4);
-        sb.Append(text, 0, first);
+        StringBuilder? sb = null;
         for (int index = first; index < text.Length; index++) {
             char c = text[index];
-            if (Array.IndexOf(reserved, c) >= 0) sb.Append('\\');
-            sb.Append(c);
+            bool escape = Array.IndexOf(reserved, c) >= 0
+                && (!escapeParenthesesOnlyWhenSyntax || c is not ('(' or ')') || ParenthesisIsSyntax(text, index, c));
+            if (escape) {
+                sb ??= new StringBuilder(text.Length + 4).Append(text, 0, index);
+                sb.Append('\\');
+            }
+            sb?.Append(c);
         }
-        return sb.ToString();
+        return sb?.ToString() ?? text;
+    }
+
+    // Brackets are always escaped, so a parenthesis inside literal text cannot open a link destination.
+    // It still matters in two places: at the start of the text, where the preceding inline may have ended
+    // with ']' (a footnote reference) or be a bare URL that would take the parenthesis into its address,
+    // and as the ')' of an ordered list marker such as "1)".
+    private static bool ParenthesisIsSyntax(string text, int index, char c) {
+        if (index == 0) return true;
+        if (c == '(') return false;
+        int digitsEnd = index;
+        int digitsStart = index;
+        while (digitsStart > 0 && text[digitsStart - 1] >= '0' && text[digitsStart - 1] <= '9') digitsStart--;
+        int digits = digitsEnd - digitsStart;
+        if (digits == 0 || digits > 9) return false;
+        int lineStart = digitsStart;
+        int spaces = 0;
+        while (lineStart > 0 && text[lineStart - 1] == ' ' && spaces < 3) { lineStart--; spaces++; }
+        return lineStart == 0 || text[lineStart - 1] is '\n' or '\r';
     }
 
     private static string EscapeMarkdownLineStarts(string text, bool preserveDefinitionText = false, bool escapeIndentation = false) {

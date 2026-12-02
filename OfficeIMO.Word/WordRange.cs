@@ -1,7 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -25,35 +23,36 @@ namespace OfficeIMO.Word {
     /// part of a content control, and joining paragraphs across a table or a section break.
     /// </para>
     /// </remarks>
-    public sealed class WordRange {
+    public sealed partial class WordRange {
         private const string ParagraphSeparator = "\n";
+        private const int W = WordXml.W;
 
         private readonly WordDocument _document;
-        private readonly BookmarkStart? _anchor;
-        private WordParagraph? _paragraphView;
-        private Paragraph _startParagraph = null!;
+        private OfficeXmlNode _anchor;
+        private OfficeXmlNode _startParagraph;
         private int _start;
-        private Paragraph _endParagraph = null!;
+        private OfficeXmlNode _endParagraph;
         private int _end;
         private int _version;
         // Fields open at each paragraph start, recorded by the search that found this range or filled on first use.
         private IReadOnlyDictionary<OfficeXmlNode, int>? _fieldDepths;
 
-        internal WordRange(WordDocument document, Paragraph startParagraph, int start, Paragraph endParagraph, int end,
-            BookmarkStart? anchor = null, IReadOnlyDictionary<OfficeXmlNode, int>? fieldDepths = null) {
+        internal WordRange(WordDocument document, OfficeXmlNode startParagraph, int start, OfficeXmlNode endParagraph, int end,
+            OfficeXmlNode anchor = default, IReadOnlyDictionary<OfficeXmlNode, int>? fieldDepths = null) {
             _document = document;
             _fieldDepths = fieldDepths;
-            _startParagraph = startParagraph;
+            _startParagraph = document.TrackRetainedNode(startParagraph);
             _start = start;
-            _endParagraph = endParagraph;
+            _endParagraph = document.TrackRetainedNode(endParagraph);
             _end = end;
-            _anchor = anchor;
+            _anchor = document.TrackRetainedNode(anchor);
             _version = document.RangeEdits.Count;
         }
 
         internal WordRange(WordParagraph paragraph, int start, int end) {
             _document = paragraph._document;
-            _paragraphView = paragraph;
+            // The paragraph is recorded now, so edits made through other ranges before this one is used can move it.
+            _startParagraph = _endParagraph = _document.TrackRetainedNode(paragraph.ParagraphNode);
             _start = start;
             _end = end;
             _version = _document.RangeEdits.Count;
@@ -63,14 +62,14 @@ namespace OfficeIMO.Word {
         public string Text {
             get {
                 Sync();
-                if (ReferenceEquals(_startParagraph, _endParagraph)) {
-                    return WordTextMap.Build(OfficeXmlNode.FromSdk(_startParagraph)).Text.Substring(_start, _end - _start);
+                if (_startParagraph == _endParagraph) {
+                    return WordTextMap.Build(_startParagraph).Text.Substring(_start, _end - _start);
                 }
 
-                List<Paragraph> paragraphs = GetParagraphs();
+                List<OfficeXmlNode> paragraphs = GetParagraphs();
                 var parts = new List<string>(paragraphs.Count);
                 for (int index = 0; index < paragraphs.Count; index++) {
-                    string text = WordTextMap.Build(OfficeXmlNode.FromSdk(paragraphs[index])).Text;
+                    string text = WordTextMap.Build(paragraphs[index]).Text;
                     if (index == 0) text = text.Substring(_start);
                     else if (index == paragraphs.Count - 1) text = text.Substring(0, _end);
                     parts.Add(text);
@@ -92,7 +91,7 @@ namespace OfficeIMO.Word {
             if (Compare(_startParagraph, _start, end._endParagraph, end._end) > 0) {
                 throw new ArgumentException("The end range must not start before this range.", nameof(end));
             }
-            return new WordRange(_document, _startParagraph, _start, end._endParagraph, end._end, null, _fieldDepths ?? end._fieldDepths);
+            return new WordRange(_document, _startParagraph, _start, end._endParagraph, end._end, default, _fieldDepths ?? end._fieldDepths);
         }
 
         /// <summary>
@@ -105,10 +104,10 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(text);
             Sync();
             EditPlan plan = PlanEdit();
-            Run? source = plan.FormatSource;
-            RunProperties? properties = source?.RunProperties?.CloneNode(true) as RunProperties;
-            List<OpenXmlElement> content = CreateTextContent(text, properties);
-            ApplyEdit(content, stripHyperlinkStyle: source != null && source.Ancestors<Hyperlink>().Any());
+            OfficeXmlNode source = plan.FormatSource;
+            OfficeXmlNode properties = source.ModelChild("rPr");
+            List<OfficeXmlNode> content = CreateTextContent(_startParagraph, text, properties.IsNone ? default : properties.Clone());
+            ApplyEdit(content, stripHyperlinkStyle: !source.IsNone && IsInside(source, "hyperlink"));
             return this;
         }
 
@@ -124,8 +123,9 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(content);
             Sync();
             EditPlan plan = PlanEdit();
-            List<OpenXmlElement> elements = BuildContent(content);
-            if (plan.InsideHyperlink && elements.Any(element => element is Hyperlink || element.Descendants<Hyperlink>().Any())) {
+            List<OfficeXmlNode> elements = BuildContent(content);
+            if (plan.InsideHyperlink && elements.Any(element => element.IsModel("hyperlink") ||
+                    element.DescendantsSkippingExtLst(W, "hyperlink").Any(WordConverterNodes.IsModelElement))) {
                 throw new InvalidOperationException("A hyperlink cannot be inserted inside another hyperlink.");
             }
             ApplyEdit(elements, stripHyperlinkStyle: false);
@@ -140,9 +140,9 @@ namespace OfficeIMO.Word {
         public WordRange Format(Action<WordParagraph> format) {
             ArgumentNullException.ThrowIfNull(format);
             Sync();
-            List<Paragraph> paragraphs = GetParagraphs();
-            foreach (Paragraph paragraph in paragraphs) {
-                (int from, int to) = Bounds(paragraph, paragraphs);
+            List<OfficeXmlNode> paragraphs = GetParagraphs();
+            foreach (OfficeXmlNode paragraph in paragraphs) {
+                (int from, int to) = Bounds(paragraph);
                 foreach (WordTextAtom atom in BuildForSafety(paragraph).Atoms) {
                     if (atom.Length > 0 && atom.Start < to && atom.End > from &&
                         (atom.Hazard & (WordTextHazard.Field | WordTextHazard.TrackedChange)) != 0) {
@@ -151,17 +151,27 @@ namespace OfficeIMO.Word {
                 }
             }
 
+            BeginEdit();
             SplitBoundaries();
-            foreach (Paragraph paragraph in paragraphs) {
-                (int from, int to) = Bounds(paragraph, paragraphs);
-                var runs = new List<Run>();
-                foreach (WordTextAtom atom in WordTextMap.Build(OfficeXmlNode.FromSdk(paragraph)).Atoms) {
+            // A formatting call can open the SDK package, and reading the range then moves its endpoints onto it, so the
+            // bounds are taken before the first call and later paragraphs are read from where the document holds them.
+            int start = _start, end = _end, last = paragraphs.Count - 1;
+            for (int index = 0; index <= last; index++) {
+                OfficeXmlNode current = _document.ReadRetainedNode(paragraphs[index]);
+                int from = index == 0 ? start : 0;
+                int to = index == last ? end : int.MaxValue;
+                var runs = new List<OfficeXmlNode>();
+                foreach (WordTextAtom atom in WordTextMap.Build(current).Atoms) {
                     if (atom.Run.IsNone || atom.Length == 0 || atom.Start >= to || atom.End <= from) continue;
                     if ((atom.Hazard & WordTextHazard.Opaque) != 0) continue;
-                    if (atom.Run.SdkElement is Run run && !runs.Contains(run)) runs.Add(run);
+                    if (atom.Run.IsModel("r") && !runs.Contains(atom.Run)) runs.Add(atom.Run);
                 }
-                foreach (Run run in runs) format(new WordParagraph(_document, paragraph, run));
+                foreach (OfficeXmlNode run in runs) {
+                    // A formatting call can open the SDK package; the paragraph and run are then read from it.
+                    format(WordParagraph.Wrap(_document, _document.ReadRetainedNode(current), _document.ReadRetainedNode(run)));
+                }
             }
+            Resolve();
             return this;
         }
 
@@ -172,9 +182,15 @@ namespace OfficeIMO.Word {
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Bookmark name cannot be empty.", nameof(name));
             Sync();
             string id = _document.GetNextBookmarkId().ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var start = new BookmarkStart { Name = name, Id = id };
-            InsertMarkers(start, new BookmarkEnd { Id = id }, null);
-            return new WordBookmark(_document, start.Ancestors<Paragraph>().FirstOrDefault() ?? _startParagraph, start);
+            Resolve();
+            OfficeXmlNode start = _startParagraph.CreateElement(W, "bookmarkStart");
+            start.SetAttribute(W, "name", name);
+            start.SetAttribute(W, "id", id);
+            OfficeXmlNode end = _startParagraph.CreateElement(W, "bookmarkEnd");
+            end.SetAttribute(W, "id", id);
+            start = InsertMarkers(start, end, default);
+            OfficeXmlNode paragraph = start.Parent.AncestorOrSelf(W, "p");
+            return CreateBookmark(paragraph.IsNone ? _startParagraph : paragraph, start);
         }
 
         /// <summary>Adds a comment on the range.</summary>
@@ -197,14 +213,21 @@ namespace OfficeIMO.Word {
         public WordComment AddComment(string author, string initials, Action<WordParagraph> content) {
             ArgumentNullException.ThrowIfNull(content);
             Sync();
-            OpenXmlElement root = GetStoryRoot(_startParagraph);
-            if (root is Header or Footer or Comment) {
+            OfficeXmlNode root = GetStoryRoot(_startParagraph);
+            if (root.Is(W, "hdr") || root.Is(W, "ftr") || root.Is(W, "comment")) {
                 throw new InvalidOperationException("Word does not support comments in headers, footers or comments.");
             }
             ValidateMarkerBoundaries();
             WordComment comment = WordComment.Create(_document, author, initials, content);
             string id = comment.Id ?? throw new InvalidOperationException("The comment has no identifier.");
-            InsertMarkers(new CommentRangeStart { Id = id }, new CommentRangeEnd { Id = id }, new Run(new CommentReference { Id = id }));
+            Resolve();
+            OfficeXmlNode start = _startParagraph.CreateElement(W, "commentRangeStart");
+            start.SetAttribute(W, "id", id);
+            OfficeXmlNode end = _startParagraph.CreateElement(W, "commentRangeEnd");
+            end.SetAttribute(W, "id", id);
+            OfficeXmlNode reference = _startParagraph.CreateElement(W, "r");
+            reference.Append(reference.CreateElement(W, "commentReference")).SetAttribute(W, "id", id);
+            InsertMarkers(start, end, reference);
             return comment;
         }
 
@@ -213,11 +236,7 @@ namespace OfficeIMO.Word {
         /// <returns>The created hyperlink.</returns>
         public WordHyperLink AddHyperLink(Uri uri) {
             ArgumentNullException.ThrowIfNull(uri);
-            return AddHyperLink(paragraph => {
-                OpenXmlPart part = WordHyperLink.ResolveRelationshipPart(_document, paragraph)
-                    ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
-                return new Hyperlink { Id = part.AddHyperlinkRelationship(uri, true).Id, History = true };
-            });
+            return AddHyperLink(null, uri);
         }
 
         /// <summary>Turns the range text into a link to a bookmark in the document. The text keeps its formatting and gets the Hyperlink character style.</summary>
@@ -225,43 +244,50 @@ namespace OfficeIMO.Word {
         /// <returns>The created hyperlink.</returns>
         public WordHyperLink AddHyperLink(string anchor) {
             if (string.IsNullOrWhiteSpace(anchor)) throw new ArgumentException("Anchor cannot be empty.", nameof(anchor));
-            return AddHyperLink(_ => new Hyperlink { Anchor = anchor, History = true });
+            return AddHyperLink(anchor, null);
         }
 
-        private WordHyperLink AddHyperLink(Func<Paragraph, Hyperlink> create) {
+        private WordHyperLink AddHyperLink(string? anchor, Uri? uri) {
             Sync();
-            if (!ReferenceEquals(_startParagraph, _endParagraph) || _start == _end) {
+            if (_startParagraph != _endParagraph || _start == _end) {
                 throw Unsafe("a hyperlink needs non-empty text within one paragraph");
             }
             EditPlan plan = PlanEdit();
-            if (plan.InsideHyperlink || plan.Removed.Any(element => element.Ancestors<Hyperlink>().Any())) {
+            if (plan.InsideHyperlink || plan.Removed.Any(element => IsInside(element, "hyperlink"))) {
                 throw Unsafe("it is already part of a hyperlink");
             }
 
+            BeginEdit();
             SplitBoundaries();
             plan = PlanEdit();
-            OpenXmlElement? parent = plan.StartNode?.Parent;
-            List<OpenXmlElement> top = plan.TopLevel;
-            if (parent == null || top.Any(element => !ReferenceEquals(element.Parent, parent))) {
+            OfficeXmlNode parent = plan.StartNode.IsNone ? default : plan.StartNode.Parent;
+            List<OfficeXmlNode> top = plan.TopLevel;
+            if (parent.IsNone || top.Any(element => element.Parent != parent)) {
                 throw Unsafe("its text is split across different containers");
             }
 
-            Hyperlink hyperlink = create(_startParagraph);
-            top[0].InsertBeforeSelf(hyperlink);
-            foreach (OpenXmlElement element in top) {
+            OfficeXmlNode hyperlink = parent.CreateElement(W, "hyperlink");
+            // The attributes go in the order the schema lists them, as the SDK writes them.
+            hyperlink.SetAttribute(W, "history", "true");
+            if (uri != null) {
+                WordPartView part = WordPackageView.PartContaining(_document, _startParagraph)
+                    ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
+                hyperlink.SetAttribute(WordXml.R, "id", part.AddHyperlinkRelationship(uri.OriginalString, isExternal: true));
+            } else {
+                hyperlink.SetAttribute(W, "anchor", anchor);
+            }
+            hyperlink = parent.InsertBefore(hyperlink, top[0]);
+            foreach (OfficeXmlNode element in top) {
                 element.Remove();
-                hyperlink.Append(element);
-                if (element is Run run) WordHyperLink.ApplyHyperlinkStyle(OfficeXmlNode.FromSdk(run));
+                OfficeXmlNode moved = hyperlink.Append(element);
+                if (moved.IsModel("r")) WordHyperLink.ApplyHyperlinkStyle(moved);
             }
             return new WordHyperLink(_document, _startParagraph, hyperlink);
         }
 
         internal void Sync() {
-            if (_paragraphView is { } paragraph) {
-                _startParagraph = _endParagraph = paragraph._paragraph;
-                _paragraphView = null;
-            }
-
+            // Edits compare the paragraphs they recorded, so a paragraph an edit removed keeps its identity even after
+            // the SDK package opened; the range reads where its paragraphs stand now once every edit is applied.
             List<WordRangeEdit> edits = _document.RangeEdits;
             for (; _version < edits.Count; _version++) {
                 WordRangeEdit edit = edits[_version];
@@ -270,14 +296,32 @@ namespace OfficeIMO.Word {
                     throw new InvalidOperationException("The range no longer exists: another edit replaced its text.");
                 }
             }
-            if (_startParagraph.Parent == null || _endParagraph.Parent == null ||
-                _end > WordTextMap.Build(OfficeXmlNode.FromSdk(_endParagraph)).Text.Length || _start > WordTextMap.Build(OfficeXmlNode.FromSdk(_startParagraph)).Text.Length ||
-                (ReferenceEquals(_startParagraph, _endParagraph) && _start > _end)) {
+            Resolve();
+            if (_startParagraph.Parent.IsNone || _endParagraph.Parent.IsNone ||
+                _end > WordTextMap.Build(_endParagraph).Text.Length || _start > WordTextMap.Build(_startParagraph).Text.Length ||
+                (_startParagraph == _endParagraph && _start > _end)) {
                 throw new InvalidOperationException("The range no longer matches the document: its text was edited outside the range.");
             }
         }
 
-        internal bool IsEmpty => ReferenceEquals(_startParagraph, _endParagraph) && _start == _end;
+        /// <summary>
+        /// Reads the range's elements again where the document holds them now: after a call that opened the SDK package,
+        /// the elements of the owned tree are the SDK elements built from them.
+        /// </summary>
+        private void Resolve() {
+            _startParagraph = _document.ReadRetainedNode(_startParagraph);
+            _endParagraph = _document.ReadRetainedNode(_endParagraph);
+            _anchor = _document.ReadRetainedNode(_anchor);
+        }
+
+        /// <summary>Records an edit of the owned tree, so saving writes it.</summary>
+        private void BeginEdit() {
+            if (_startParagraph.Tree == null || _document._ownedModel is not { } model) return;
+            WordOwnedEdits.PrepareBodyEdit(model);
+            model.MarkChanged();
+        }
+
+        internal bool IsEmpty => _startParagraph == _endParagraph && _start == _end;
 
         /// <summary>Throws when <see cref="Replace(string)"/> cannot edit the range safely.</summary>
         internal void ValidateReplace() {
@@ -288,47 +332,62 @@ namespace OfficeIMO.Word {
         private static InvalidOperationException Unsafe(string reason) =>
             new InvalidOperationException($"The range cannot be edited safely: {reason}.");
 
-        private (int From, int To) Bounds(Paragraph paragraph, List<Paragraph> paragraphs) {
-            int from = ReferenceEquals(paragraph, _startParagraph) ? _start : 0;
-            int to = ReferenceEquals(paragraph, _endParagraph) ? _end : WordTextMap.Build(OfficeXmlNode.FromSdk(paragraph)).Text.Length;
+        /// <summary>Whether a <c>w:</c> element with this name is an ancestor of <paramref name="element"/>.</summary>
+        private static bool IsInside(OfficeXmlNode element, string localName) => !element.Parent.AncestorOrSelf(W, localName).IsNone;
+
+        /// <summary>The nearest inline content control holding <paramref name="element"/>, as the SDK's <c>Ancestors&lt;SdtRun&gt;()</c> finds it.</summary>
+        private static OfficeXmlNode RunContentControlOf(OfficeXmlNode element) {
+            foreach (OfficeXmlNode ancestor in element.Ancestors()) {
+                if (ancestor.IsRunContentControl()) return ancestor;
+            }
+            return default;
+        }
+
+        private (int From, int To) Bounds(OfficeXmlNode paragraph) {
+            int from = paragraph == _startParagraph ? _start : 0;
+            int to = paragraph == _endParagraph ? _end : WordTextMap.Build(paragraph).Text.Length;
             return (from, to);
         }
 
-        private List<Paragraph> GetParagraphs() {
-            if (ReferenceEquals(_startParagraph, _endParagraph)) return new List<Paragraph> { _startParagraph };
+        private List<OfficeXmlNode> GetParagraphs() {
+            if (_startParagraph == _endParagraph) return new List<OfficeXmlNode> { _startParagraph };
             return GetParagraphsBetween(_startParagraph, _endParagraph)
                 ?? throw new InvalidOperationException("The range no longer matches the document: its end comes before its start.");
         }
 
-        internal static OpenXmlElement GetStoryRoot(Paragraph paragraph) {
-            foreach (OpenXmlElement ancestor in paragraph.Ancestors()) {
-                if (ancestor is Body or Header or Footer or Footnote or Endnote or Comment or TextBoxContent) return ancestor;
+        internal static OfficeXmlNode GetStoryRoot(OfficeXmlNode paragraph) {
+            foreach (OfficeXmlNode ancestor in paragraph.Ancestors()) {
+                if (ancestor.NamespaceId == W && ancestor.LocalName is "body" or "hdr" or "ftr" or "footnote" or "endnote" or "comment" or "txbxContent") {
+                    return ancestor;
+                }
             }
             throw new InvalidOperationException("The paragraph is not part of a document story.");
         }
 
         /// <summary>Paragraphs from <paramref name="start"/> to <paramref name="end"/> in document order, or <c>null</c> when <paramref name="end"/> comes first.</summary>
-        internal static List<Paragraph>? GetParagraphsBetween(Paragraph start, Paragraph end) {
-            OpenXmlElement root = GetStoryRoot(start);
-            if (!ReferenceEquals(GetStoryRoot(end), root)) {
+        internal static List<OfficeXmlNode>? GetParagraphsBetween(OfficeXmlNode start, OfficeXmlNode end) {
+            OfficeXmlNode root = GetStoryRoot(start);
+            if (GetStoryRoot(end) != root) {
                 throw new ArgumentException("A range cannot span different stories, such as the body and a header.");
             }
-            List<Paragraph>? result = null;
-            foreach (Paragraph paragraph in root.Descendants<Paragraph>()) {
+            List<OfficeXmlNode>? result = null;
+            // Paragraphs the SDK types: extension lists and unknown markup hold none.
+            foreach (OfficeXmlNode paragraph in root.DescendantElements(excludeUnknownContent: true)) {
+                if (!paragraph.Is(W, "p")) continue;
                 if (result == null) {
-                    if (ReferenceEquals(paragraph, end) && !ReferenceEquals(paragraph, start)) return null;
-                    if (!ReferenceEquals(paragraph, start)) continue;
-                    result = new List<Paragraph>();
+                    if (paragraph == end && paragraph != start) return null;
+                    if (paragraph != start) continue;
+                    result = new List<OfficeXmlNode>();
                 }
-                if (!ReferenceEquals(GetStoryRoot(paragraph), root)) continue;
+                if (GetStoryRoot(paragraph) != root) continue;
                 result.Add(paragraph);
-                if (ReferenceEquals(paragraph, end)) return result;
+                if (paragraph == end) return result;
             }
             return null;
         }
 
-        private static int Compare(Paragraph first, int firstOffset, Paragraph second, int secondOffset) {
-            if (ReferenceEquals(first, second)) return firstOffset.CompareTo(secondOffset);
+        private static int Compare(OfficeXmlNode first, int firstOffset, OfficeXmlNode second, int secondOffset) {
+            if (first == second) return firstOffset.CompareTo(secondOffset);
             return GetParagraphsBetween(first, second) != null ? -1 : 1;
         }
 
@@ -340,43 +399,47 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Makes the character at <paramref name="offset"/> start its own run. Text is unchanged.</summary>
-        internal static void SplitAt(Paragraph paragraph, int offset) {
-            WordTextMap map = WordTextMap.Build(OfficeXmlNode.FromSdk(paragraph));
+        internal static void SplitAt(OfficeXmlNode paragraph, int offset) {
+            WordTextMap map = WordTextMap.Build(paragraph);
             WordTextAtom? atom = map.AtomAt(offset);
-            if (atom?.Run.SdkElement is not Run run) return;
-            OpenXmlElement element = (OpenXmlElement)atom.Element.SdkElement!;
+            if (atom == null || !atom.Run.IsModel("r")) return;
+            OfficeXmlNode element = atom.Element;
             if (atom.Start < offset) {
-                if (element is not Text text) throw Unsafe("it starts or ends inside a non-text element");
-                element = SplitText(text, offset - atom.Start);
+                if (!element.IsModel("t")) throw Unsafe("it starts or ends inside a non-text element");
+                element = SplitText(element, offset - atom.Start);
             }
-            SplitRunBefore(run, element);
+            SplitRunBefore(atom.Run, element);
         }
 
-        private static Text SplitText(Text text, int index) {
-            string visible = WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(text));
-            text.Text = visible.Substring(0, index);
-            text.Space = SpaceProcessingModeValues.Preserve;
-            var right = new Text(visible.Substring(index)) { Space = SpaceProcessingModeValues.Preserve };
-            text.InsertAfterSelf(right);
-            return right;
+        private static OfficeXmlNode SplitText(OfficeXmlNode text, int index) {
+            string visible = WordParagraph.ReadVisibleText(text);
+            text.SetInnerText(visible.Substring(0, index));
+            text.SetAttribute(WordXml.Xml, "space", "preserve");
+            OfficeXmlNode right = text.Parent.CreateElement(W, "t");
+            right.SetInnerText(visible.Substring(index));
+            right.SetAttribute(WordXml.Xml, "space", "preserve");
+            return text.InsertAfterSelf(right);
         }
 
-        private static void SplitRunBefore(Run run, OpenXmlElement element) {
+        private static void SplitRunBefore(OfficeXmlNode run, OfficeXmlNode element) {
             bool hasContentBefore = false;
-            for (OpenXmlElement? previous = element.PreviousSibling(); previous != null; previous = previous.PreviousSibling()) {
-                if (previous is not RunProperties) {
+            for (OfficeXmlNode previous = element.PreviousSibling; !previous.IsNone; previous = previous.PreviousSibling) {
+                if (!previous.IsModel("rPr")) {
                     hasContentBefore = true;
                     break;
                 }
             }
             if (!hasContentBefore) return;
 
-            var second = new Run();
-            second.SetAttributes(run.GetAttributes());
-            if (run.RunProperties != null) second.Append(run.RunProperties.CloneNode(true));
-            var moved = new List<OpenXmlElement>();
-            for (OpenXmlElement? current = element; current != null; current = current.NextSibling()) moved.Add(current);
-            foreach (OpenXmlElement child in moved) {
+            OfficeXmlNode second = run.Parent.CreateElement(W, "r");
+            foreach (WordXmlAttribute attribute in WordXmlNodes.Attributes(run)) {
+                WordXmlNodes.SetAttribute(second, attribute.Prefix, attribute.NamespaceUri, attribute.LocalName, attribute.Value);
+            }
+            OfficeXmlNode properties = run.ModelChild("rPr");
+            if (!properties.IsNone) second.Append(properties.Clone());
+            var moved = new List<OfficeXmlNode>();
+            for (OfficeXmlNode current = element; !current.IsNone; current = current.NextSibling) moved.Add(current);
+            foreach (OfficeXmlNode child in moved) {
                 child.Remove();
                 second.Append(child);
             }
@@ -410,86 +473,88 @@ namespace OfficeIMO.Word {
         private WordTextAtom? LastAtom() => _end > 0 ? BuildForSafety(_endParagraph).AtomAt(_end - 1) : null;
 
         /// <summary>Maps a paragraph with the fields left open by earlier paragraphs, for the checks that decide whether an edit is safe.</summary>
-        private WordTextMap BuildForSafety(Paragraph paragraph) {
-            if (_fieldDepths == null || !_fieldDepths.TryGetValue(OfficeXmlNode.FromSdk(paragraph), out int depth)) {
+        private WordTextMap BuildForSafety(OfficeXmlNode paragraph) {
+            if (_fieldDepths == null || !_fieldDepths.TryGetValue(paragraph, out int depth)) {
                 // One pass over the story serves every later check on this range, instead of one walk per paragraph.
                 var depths = _fieldDepths == null ? new Dictionary<OfficeXmlNode, int>() : new Dictionary<OfficeXmlNode, int>(_fieldDepths.Count);
                 if (_fieldDepths != null) {
                     foreach (KeyValuePair<OfficeXmlNode, int> known in _fieldDepths) depths[known.Key] = known.Value;
                 }
-                WordTextMap.GetEnteringFieldDepths(OfficeXmlNode.FromSdk(GetStoryRoot(paragraph)), depths);
+                WordTextMap.GetEnteringFieldDepths(GetStoryRoot(paragraph), depths);
                 _fieldDepths = depths;
-                depth = depths.TryGetValue(OfficeXmlNode.FromSdk(paragraph), out int found) ? found : 0;
+                depth = depths.TryGetValue(paragraph, out int found) ? found : 0;
             }
-            return WordTextMap.Build(OfficeXmlNode.FromSdk(paragraph), depth);
+            return WordTextMap.Build(paragraph, depth);
         }
 
-        private void InsertMarkers(OpenXmlElement startMarker, OpenXmlElement endMarker, OpenXmlElement? afterEnd) {
+        /// <summary>Inserts the markers around the range and returns the start marker as the document holds it.</summary>
+        private OfficeXmlNode InsertMarkers(OfficeXmlNode startMarker, OfficeXmlNode endMarker, OfficeXmlNode afterEnd) {
             ValidateMarkerBoundaries();
+            BeginEdit();
             if (IsEmpty) {
-                if (_start < WordTextMap.Build(OfficeXmlNode.FromSdk(_startParagraph)).Text.Length) SplitAt(_startParagraph, _start);
-                InsertAtPoint(startMarker);
-                startMarker.InsertAfterSelf(endMarker);
+                if (_start < WordTextMap.Build(_startParagraph).Text.Length) SplitAt(_startParagraph, _start);
+                startMarker = InsertAtPoint(startMarker);
+                endMarker = startMarker.InsertAfterSelf(endMarker);
             } else {
                 SplitBoundaries();
                 WordTextAtom? first = FirstAtom();
-                if (first != null) ((OpenXmlElement)first.InlineNode.SdkElement!).InsertBeforeSelf(startMarker);
-                else _startParagraph.Append(startMarker);
+                startMarker = first != null
+                    ? first.InlineNode.Parent.InsertBefore(startMarker, first.InlineNode)
+                    : _startParagraph.Append(startMarker);
 
                 WordTextAtom? last = LastAtom();
-                if (last != null) ((OpenXmlElement)last.InlineNode.SdkElement!).InsertAfterSelf(endMarker);
-                else InsertAtParagraphStart(_endParagraph, endMarker);
+                endMarker = last != null ? last.InlineNode.InsertAfterSelf(endMarker) : InsertAtParagraphStart(_endParagraph, endMarker);
             }
-            if (afterEnd != null) endMarker.InsertAfterSelf(afterEnd);
+            if (!afterEnd.IsNone) endMarker.InsertAfterSelf(afterEnd);
+            return startMarker;
         }
 
         /// <summary>Inserts an element at the empty range position: after a bookmark anchor, after the previous character or at the paragraph start.</summary>
-        private void InsertAtPoint(OpenXmlElement element) {
-            if (_anchor?.Parent != null && ReferenceEquals(_anchor.Ancestors<Paragraph>().FirstOrDefault(), _startParagraph)) {
-                _anchor.InsertAfterSelf(element);
-                return;
+        private OfficeXmlNode InsertAtPoint(OfficeXmlNode element) {
+            if (!_anchor.IsNone && !_anchor.Parent.IsNone && _anchor.Parent.AncestorOrSelf(W, "p") == _startParagraph) {
+                return _anchor.InsertAfterSelf(element);
             }
-            WordTextMap map = WordTextMap.Build(OfficeXmlNode.FromSdk(_startParagraph));
+            WordTextMap map = WordTextMap.Build(_startParagraph);
             if (_start > 0) {
-                ((OpenXmlElement)map.AtomAt(_start - 1)!.InlineNode.SdkElement!).InsertAfterSelf(element);
-            } else if (map.Atoms.FirstOrDefault(atom => atom.Length > 0) is { } next) {
-                ((OpenXmlElement)next.InlineNode.SdkElement!).InsertBeforeSelf(element);
-            } else {
-                _startParagraph.Append(element);
+                return map.AtomAt(_start - 1)!.InlineNode.InsertAfterSelf(element);
             }
+            if (map.Atoms.FirstOrDefault(atom => atom.Length > 0) is { } next) {
+                return next.InlineNode.Parent.InsertBefore(element, next.InlineNode);
+            }
+            return _startParagraph.Append(element);
         }
 
-        private static void InsertAtParagraphStart(Paragraph paragraph, OpenXmlElement element) {
-            if (paragraph.ParagraphProperties != null) paragraph.ParagraphProperties.InsertAfterSelf(element);
-            else paragraph.PrependChild(element);
+        private static OfficeXmlNode InsertAtParagraphStart(OfficeXmlNode paragraph, OfficeXmlNode element) {
+            OfficeXmlNode properties = paragraph.ModelChild("pPr");
+            return !properties.IsNone ? properties.InsertAfterSelf(element) : paragraph.InsertBefore(element, paragraph.FirstChild);
         }
 
         // ---- Replacement ----
 
         private sealed class EditPlan {
-            internal readonly List<OpenXmlElement> Removed = new();
-            internal readonly List<OpenXmlElement> Preserved = new();
-            internal readonly List<OpenXmlElement> TopLevel = new();
-            internal readonly List<Paragraph> RemovedParagraphs = new();
-            internal readonly List<OpenXmlElement> BlockMarkers = new();
-            internal OpenXmlElement? StartNode;
-            internal Run? FormatSource;
+            internal readonly List<OfficeXmlNode> Removed = new();
+            internal readonly List<OfficeXmlNode> Preserved = new();
+            internal readonly List<OfficeXmlNode> TopLevel = new();
+            internal readonly List<OfficeXmlNode> RemovedParagraphs = new();
+            internal readonly List<OfficeXmlNode> BlockMarkers = new();
+            internal OfficeXmlNode StartNode;
+            internal OfficeXmlNode FormatSource;
             internal bool InsideHyperlink;
         }
 
         /// <summary>Classifies the content of the range and throws when removing it could damage the document.</summary>
         private EditPlan PlanEdit() {
             var plan = new EditPlan();
-            List<Paragraph> paragraphs = GetParagraphs();
-            Paragraph first = paragraphs[0];
-            Paragraph last = paragraphs[paragraphs.Count - 1];
+            List<OfficeXmlNode> paragraphs = GetParagraphs();
+            OfficeXmlNode first = paragraphs[0];
+            OfficeXmlNode last = paragraphs[paragraphs.Count - 1];
             bool multiple = paragraphs.Count > 1;
 
             if (multiple) {
-                for (OpenXmlElement? sibling = first.NextSibling(); !ReferenceEquals(sibling, last); sibling = sibling.NextSibling()) {
-                    if (sibling == null) throw Unsafe("it crosses a table or a different container");
-                    if (sibling is Paragraph paragraph) {
-                        plan.RemovedParagraphs.Add(paragraph);
+                for (OfficeXmlNode sibling = first.NextSibling; sibling != last; sibling = sibling.NextSibling) {
+                    if (sibling.IsNone) throw Unsafe("it crosses a table or a different container");
+                    if (sibling.IsModel("p")) {
+                        plan.RemovedParagraphs.Add(sibling);
                     } else if (IsMarker(sibling)) {
                         plan.BlockMarkers.Add(sibling);
                     } else {
@@ -497,8 +562,8 @@ namespace OfficeIMO.Word {
                     }
                 }
                 plan.RemovedParagraphs.Add(last);
-                foreach (Paragraph removed in plan.RemovedParagraphs) {
-                    if (removed.ParagraphProperties?.SectionProperties != null) throw Unsafe("it crosses a section break");
+                foreach (OfficeXmlNode removed in plan.RemovedParagraphs) {
+                    if (!removed.ModelChild("pPr").ModelChild("sectPr").IsNone) throw Unsafe("it crosses a section break");
                 }
             }
 
@@ -507,20 +572,22 @@ namespace OfficeIMO.Word {
             WordTextAtom? previousAtom = _start > 0 ? firstMap.AtomAt(_start - 1) : null;
             // An empty range continues the formatting of the text before it, like typing does.
             WordTextAtom? formatAtom = IsEmpty ? previousAtom ?? startAtom : startAtom ?? previousAtom;
-            plan.FormatSource = formatAtom?.Run.SdkElement as Run;
+            plan.FormatSource = formatAtom != null && formatAtom.Run.IsModel("r") ? formatAtom.Run : default;
 
-            OpenXmlElement? startSdt = null;
+            OfficeXmlNode startSdt = default;
             if (!IsEmpty || startAtom != null) {
-                OpenXmlElement? reference = (OpenXmlElement?)(startAtom?.InlineNode.SdkElement ?? formatAtom?.InlineNode.SdkElement);
-                startSdt = reference?.Ancestors<SdtRun>().FirstOrDefault();
-                plan.InsideHyperlink = reference?.Ancestors<Hyperlink>().Any() == true;
-            } else if (_anchor != null) {
-                plan.InsideHyperlink = _anchor.Ancestors<Hyperlink>().Any();
+                OfficeXmlNode reference = startAtom?.InlineNode ?? formatAtom?.InlineNode ?? default;
+                if (!reference.IsNone) {
+                    startSdt = RunContentControlOf(reference);
+                    plan.InsideHyperlink = IsInside(reference, "hyperlink");
+                }
+            } else if (!_anchor.IsNone) {
+                plan.InsideHyperlink = IsInside(_anchor, "hyperlink");
             }
-            if (multiple && startSdt != null) throw Unsafe("it crosses a content control");
+            if (multiple && !startSdt.IsNone) throw Unsafe("it crosses a content control");
 
             if (IsEmpty) {
-                WordTextAtom? neighbour = _anchor != null ? null : previousAtom ?? startAtom;
+                WordTextAtom? neighbour = !_anchor.IsNone ? null : previousAtom ?? startAtom;
                 if (neighbour != null && (neighbour.Hazard & (WordTextHazard.Field | WordTextHazard.TrackedChange)) != 0) {
                     throw Unsafe("its position is inside a field result or tracked change");
                 }
@@ -529,20 +596,20 @@ namespace OfficeIMO.Word {
 
             if (!multiple) {
                 WordTextAtom lastAtom = firstMap.AtomAt(_end - 1)!;
-                CollectZone(plan, first, firstMap, (OpenXmlElement)startAtom!.InlineNode.SdkElement!, (OpenXmlElement)lastAtom.InlineNode.SdkElement!, startSdt);
+                CollectZone(plan, first, firstMap, startAtom!.InlineNode, lastAtom.InlineNode, startSdt);
             } else {
-                if (startAtom != null) CollectZone(plan, first, firstMap, (OpenXmlElement)startAtom.InlineNode.SdkElement!, null, startSdt);
+                if (startAtom != null) CollectZone(plan, first, firstMap, startAtom.InlineNode, default, startSdt);
                 for (int index = 1; index < paragraphs.Count - 1; index++) {
-                    Paragraph middle = paragraphs[index];
-                    CollectZone(plan, middle, BuildForSafety(middle), null, null, null);
+                    OfficeXmlNode middle = paragraphs[index];
+                    CollectZone(plan, middle, BuildForSafety(middle), default, default, default);
                 }
                 WordTextMap lastMap = BuildForSafety(last);
-                OpenXmlElement? lastNode = _end > 0 ? (OpenXmlElement)lastMap.AtomAt(_end - 1)!.InlineNode.SdkElement! : null;
-                if (lastNode != null) CollectZone(plan, last, lastMap, null, lastNode, null);
+                OfficeXmlNode lastNode = _end > 0 ? lastMap.AtomAt(_end - 1)!.InlineNode : default;
+                if (!lastNode.IsNone) CollectZone(plan, last, lastMap, default, lastNode, default);
                 else CollectLeadingMarkers(plan, last);
             }
             // A container covered by the range is removed, so new content lands outside it.
-            if (plan.StartNode != null) plan.InsideHyperlink = plan.StartNode.Ancestors<Hyperlink>().Any();
+            if (!plan.StartNode.IsNone) plan.InsideHyperlink = IsInside(plan.StartNode, "hyperlink");
             return plan;
         }
 
@@ -550,31 +617,31 @@ namespace OfficeIMO.Word {
         /// Walks the content of <paramref name="paragraph"/> from <paramref name="startNode"/> (or the paragraph start)
         /// through <paramref name="endNode"/> (or the paragraph end).
         /// </summary>
-        private static void CollectZone(EditPlan plan, Paragraph paragraph, WordTextMap map, OpenXmlElement? startNode, OpenXmlElement? endNode, OpenXmlElement? startSdt) {
-            var hazardous = new HashSet<OpenXmlElement>();
+        private static void CollectZone(EditPlan plan, OfficeXmlNode paragraph, WordTextMap map, OfficeXmlNode startNode, OfficeXmlNode endNode, OfficeXmlNode startSdt) {
+            var hazardous = new HashSet<OfficeXmlNode>();
             foreach (WordTextAtom atom in map.Atoms) {
-                if (atom.Hazard != WordTextHazard.None) hazardous.Add((OpenXmlElement)atom.InlineNode.SdkElement!);
+                if (atom.Hazard != WordTextHazard.None) hazardous.Add(atom.InlineNode);
             }
 
-            List<OpenXmlElement> elements = paragraph.Descendants().ToList();
-            var positions = new Dictionary<OpenXmlElement, int>(elements.Count);
+            List<OfficeXmlNode> elements = paragraph.DescendantElements().ToList();
+            var positions = new Dictionary<OfficeXmlNode, int>(elements.Count);
             for (int index = 0; index < elements.Count; index++) positions[elements[index]] = index;
 
-            OpenXmlElement? first = startNode;
-            if (first != null) {
+            OfficeXmlNode first = startNode;
+            if (!first.IsNone) {
                 // Include containers that start with the range and end inside it.
-                while (first.Parent is Hyperlink or CustomXmlRun && IsFirstContent(first) &&
-                       (endNode == null || SubtreeEnd(first.Parent, positions) <= SubtreeEnd(endNode, positions))) {
+                while ((first.Parent.IsModel("hyperlink") || first.Parent.IsModel("customXml")) && IsFirstContent(first) &&
+                       (endNode.IsNone || SubtreeEnd(first.Parent, positions) <= SubtreeEnd(endNode, positions))) {
                     first = first.Parent;
                 }
-                plan.StartNode ??= first;
+                if (plan.StartNode.IsNone) plan.StartNode = first;
             }
 
-            int from = first != null ? positions[first] : 0;
-            int to = endNode != null ? SubtreeEnd(endNode, positions) : elements.Count;
+            int from = !first.IsNone ? positions[first] : 0;
+            int to = !endNode.IsNone ? SubtreeEnd(endNode, positions) : elements.Count;
             int index2 = from;
             while (index2 < to) {
-                OpenXmlElement element = elements[index2];
+                OfficeXmlNode element = elements[index2];
                 int end = SubtreeEnd(element, positions);
                 if (end > to) {
                     // A container that continues past the range: only its covered children are removed.
@@ -582,28 +649,29 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                bool topLevel = element.Parent == null || !positions.TryGetValue(element.Parent, out int parentPosition) || parentPosition < from;
-                switch (element) {
-                    case ParagraphProperties:
-                        index2 = end;
-                        continue;
-                    case Run run:
-                        ClassifyRun(plan, run, hazardous, startSdt, topLevel);
-                        index2 = end;
-                        continue;
-                    case Hyperlink:
-                    case CustomXmlRun:
-                        if (topLevel) plan.TopLevel.Add(element);
-                        index2++;
-                        continue;
-                    case CustomXmlProperties:
-                        index2 = end;
-                        continue;
-                    case ProofError:
-                        plan.Removed.Add(element);
-                        if (topLevel) plan.TopLevel.Add(element);
-                        index2 = end;
-                        continue;
+                bool topLevel = element.Parent.IsNone || !positions.TryGetValue(element.Parent, out int parentPosition) || parentPosition < from;
+                // Elements the package holds untyped are unknown content, as the typed walk this replaces classified them.
+                if (element.NamespaceId == W && element.IsModelElement()) {
+                    switch (element.LocalName) {
+                        case "pPr":
+                        case "customXmlPr":
+                            index2 = end;
+                            continue;
+                        case "r":
+                            ClassifyRun(plan, element, hazardous, startSdt, topLevel);
+                            index2 = end;
+                            continue;
+                        case "hyperlink":
+                        case "customXml":
+                            if (topLevel) plan.TopLevel.Add(element);
+                            index2++;
+                            continue;
+                        case "proofErr":
+                            plan.Removed.Add(element);
+                            if (topLevel) plan.TopLevel.Add(element);
+                            index2 = end;
+                            continue;
+                    }
                 }
 
                 if (IsMarker(element)) {
@@ -613,50 +681,50 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                throw element switch {
-                    SdtRun or SdtContentRun or SdtProperties => Unsafe("it covers a content control boundary"),
-                    InsertedRun or DeletedRun or MoveToRun or MoveFromRun => Unsafe("it contains a tracked change"),
-                    SimpleField => Unsafe("it contains a field"),
-                    _ => Unsafe($"it contains a {element.LocalName} element")
-                };
+                if (element.NamespaceId == W && element.LocalName is "sdt" or "sdtContent" or "sdtPr") throw Unsafe("it covers a content control boundary");
+                if (element.IsTrackedChangeContainer()) throw Unsafe("it contains a tracked change");
+                if (element.Is(W, "fldSimple")) throw Unsafe("it contains a field");
+                throw Unsafe($"it contains a {element.LocalName} element");
             }
         }
 
-        private static void CollectLeadingMarkers(EditPlan plan, Paragraph paragraph) {
-            foreach (OpenXmlElement child in paragraph.ChildElements) {
-                if (child is ParagraphProperties) continue;
+        private static void CollectLeadingMarkers(EditPlan plan, OfficeXmlNode paragraph) {
+            foreach (OfficeXmlNode child in paragraph.Elements()) {
+                if (child.IsModel("pPr")) continue;
                 if (IsMarker(child)) plan.Preserved.Add(child);
             }
         }
 
-        private static void ClassifyRun(EditPlan plan, Run run, HashSet<OpenXmlElement> hazardous, OpenXmlElement? startSdt, bool topLevel) {
+        private static void ClassifyRun(EditPlan plan, OfficeXmlNode run, HashSet<OfficeXmlNode> hazardous, OfficeXmlNode startSdt, bool topLevel) {
             if (hazardous.Contains(run)) throw Unsafe("it contains a field result, tracked change, drawing or embedded object");
-            foreach (OpenXmlElement ancestor in run.Ancestors()) {
-                if (ancestor is Paragraph) break;
-                if (ancestor is InsertedRun or DeletedRun or MoveToRun or MoveFromRun) throw Unsafe("it contains a tracked change");
-                if (ancestor is SimpleField) throw Unsafe("it contains a field");
+            foreach (OfficeXmlNode ancestor in run.Ancestors()) {
+                if (ancestor.Is(W, "p")) break;
+                if (ancestor.IsTrackedChangeContainer()) throw Unsafe("it contains a tracked change");
+                if (ancestor.Is(W, "fldSimple")) throw Unsafe("it contains a field");
             }
-            if (!ReferenceEquals(run.Ancestors<SdtRun>().FirstOrDefault(), startSdt)) throw Unsafe("it covers part of a content control");
+            if (RunContentControlOf(run) != startSdt) throw Unsafe("it covers part of a content control");
 
             bool hasCommentReference = false;
             bool hasText = false;
-            foreach (OpenXmlElement child in run.ChildElements) {
-                switch (child) {
-                    case RunProperties:
-                        continue;
-                    case CommentReference:
-                        hasCommentReference = true;
-                        continue;
-                    case DocumentFormat.OpenXml.Wordprocessing.Text:
-                        hasText = true;
-                        continue;
+            foreach (OfficeXmlNode child in run.Elements()) {
+                if (child.NamespaceId == W && child.IsModelElement()) {
+                    switch (child.LocalName) {
+                        case "rPr":
+                            continue;
+                        case "commentReference":
+                            hasCommentReference = true;
+                            continue;
+                        case "t":
+                            hasText = true;
+                            continue;
+                    }
                 }
-                if (WordTextMap.IsPlainRunContent(OfficeXmlNode.FromSdk(child))) continue;
-                throw child switch {
-                    FieldChar or FieldCode => Unsafe("it contains a field"),
-                    FootnoteReference or EndnoteReference => Unsafe("it contains a footnote or endnote reference"),
-                    _ => Unsafe($"it contains a {child.LocalName} element")
-                };
+                if (WordTextMap.IsPlainRunContent(child)) continue;
+                if (child.NamespaceId == W && child.LocalName is "fldChar" or "instrText") throw Unsafe("it contains a field");
+                if (child.NamespaceId == W && child.LocalName is "footnoteReference" or "endnoteReference") {
+                    throw Unsafe("it contains a footnote or endnote reference");
+                }
+                throw Unsafe($"it contains a {child.LocalName} element");
             }
 
             if (hasCommentReference && !hasText) plan.Preserved.Add(run);
@@ -664,122 +732,131 @@ namespace OfficeIMO.Word {
             if (topLevel) plan.TopLevel.Add(run);
         }
 
-        private static bool IsMarker(OpenXmlElement element) =>
-            element is BookmarkStart or BookmarkEnd or CommentRangeStart or CommentRangeEnd or PermStart or PermEnd;
+        private static bool IsMarker(OfficeXmlNode element) =>
+            element.NamespaceId == W && element.LocalName is "bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd" or "permStart" or "permEnd" &&
+            element.IsModelElement();
 
-        private static bool IsFirstContent(OpenXmlElement element) {
-            for (OpenXmlElement? previous = element.PreviousSibling(); previous != null; previous = previous.PreviousSibling()) {
-                if (previous is not CustomXmlProperties) return false;
+        private static bool IsFirstContent(OfficeXmlNode element) {
+            for (OfficeXmlNode previous = element.PreviousSibling; !previous.IsNone; previous = previous.PreviousSibling) {
+                if (!previous.IsModel("customXmlPr")) return false;
             }
             return true;
         }
 
-        private static int SubtreeEnd(OpenXmlElement element, Dictionary<OpenXmlElement, int> positions) {
-            OpenXmlElement? last = element;
-            while (last.LastChild != null) last = last.LastChild;
+        private static int SubtreeEnd(OfficeXmlNode element, Dictionary<OfficeXmlNode, int> positions) {
+            OfficeXmlNode last = element;
+            while (!last.LastChild.IsNone) last = last.LastChild;
             return positions[last] + 1;
         }
 
-        private List<OpenXmlElement> BuildContent(Action<WordParagraph> content) {
-            var scratch = new Paragraph();
-            _startParagraph.InsertAfterSelf(scratch);
+        private List<OfficeXmlNode> BuildContent(Action<WordParagraph> content) {
+            OfficeXmlNode scratch = _startParagraph.Parent.CreateElement(W, "p");
+            scratch = _startParagraph.InsertAfterSelf(scratch);
             try {
-                content(new WordParagraph(_document, scratch));
+                content(WordParagraph.Wrap(_document, scratch));
             } finally {
-                scratch.Remove();
+                // The content can open the SDK package; the scratch paragraph is then the SDK element built from it.
+                scratch = _document.ReadRetainedNode(scratch);
+                if (!scratch.IsNone) scratch.Remove();
+                Resolve();
             }
-            var elements = scratch.ChildElements.Where(child => child is not ParagraphProperties).ToList();
-            foreach (OpenXmlElement element in elements) element.Remove();
+            var elements = scratch.Elements().Where(child => !child.IsModel("pPr")).ToList();
+            foreach (OfficeXmlNode element in elements) element.Remove();
             return elements;
         }
 
-        private static List<OpenXmlElement> CreateTextContent(string text, RunProperties? properties) {
-            var elements = new List<OpenXmlElement>();
+        private static List<OfficeXmlNode> CreateTextContent(OfficeXmlNode container, string text, OfficeXmlNode properties) {
+            var elements = new List<OfficeXmlNode>();
             if (text.Length == 0) return elements;
-            var run = new Run();
-            if (properties != null) run.Append(properties);
+            OfficeXmlNode run = container.CreateElement(W, "r");
+            if (!properties.IsNone) run.Append(properties);
             string normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
             int segmentStart = 0;
             for (int index = 0; index <= normalized.Length; index++) {
                 if (index < normalized.Length && normalized[index] != '\t' && normalized[index] != '\n') continue;
                 if (index > segmentStart) {
-                    run.Append(new Text(normalized.Substring(segmentStart, index - segmentStart)) { Space = SpaceProcessingModeValues.Preserve });
+                    OfficeXmlNode value = run.Append(run.CreateElement(W, "t"));
+                    value.SetInnerText(normalized.Substring(segmentStart, index - segmentStart));
+                    value.SetAttribute(WordXml.Xml, "space", "preserve");
                 }
-                if (index < normalized.Length) run.Append(normalized[index] == '\t' ? new TabChar() : new Break());
+                if (index < normalized.Length) run.Append(run.CreateElement(W, normalized[index] == '\t' ? "tab" : "br"));
                 segmentStart = index + 1;
             }
             elements.Add(run);
             return elements;
         }
 
-        private void ApplyEdit(List<OpenXmlElement> content, bool stripHyperlinkStyle) {
-            Paragraph first = _startParagraph;
-            Paragraph last = _endParagraph;
+        private void ApplyEdit(List<OfficeXmlNode> content, bool stripHyperlinkStyle) {
+            BeginEdit();
+            OfficeXmlNode first = _startParagraph;
+            OfficeXmlNode last = _endParagraph;
             int start = _start;
             int end = _end;
-            int suffixLength = WordTextMap.Build(OfficeXmlNode.FromSdk(last)).Text.Length - end;
-            List<Paragraph> removedParagraphs;
+            int suffixLength = WordTextMap.Build(last).Text.Length - end;
+            List<OfficeXmlNode> removedParagraphs;
 
-            var placeholder = new Run();
+            OfficeXmlNode placeholder = first.CreateElement(W, "r");
             if (IsEmpty) {
-                if (_start < WordTextMap.Build(OfficeXmlNode.FromSdk(first)).Text.Length) SplitAt(first, _start);
-                InsertAtPoint(placeholder);
-                removedParagraphs = new List<Paragraph>();
+                if (_start < WordTextMap.Build(first).Text.Length) SplitAt(first, _start);
+                placeholder = InsertAtPoint(placeholder);
+                removedParagraphs = new List<OfficeXmlNode>();
             } else {
                 SplitBoundaries();
                 EditPlan plan = PlanEdit();
                 removedParagraphs = plan.RemovedParagraphs;
-                if (plan.StartNode != null) plan.StartNode.InsertBeforeSelf(placeholder);
-                else first.Append(placeholder);
+                placeholder = !plan.StartNode.IsNone
+                    ? plan.StartNode.Parent.InsertBefore(placeholder, plan.StartNode)
+                    : first.Append(placeholder);
 
-                var touched = new HashSet<OpenXmlElement>();
-                foreach (OpenXmlElement marker in plan.BlockMarkers.Concat(plan.Preserved)) {
-                    if (marker.Parent != null) touched.Add(marker.Parent);
+                var touched = new HashSet<OfficeXmlNode>();
+                var touchedOrder = new List<OfficeXmlNode>();
+                foreach (OfficeXmlNode marker in plan.BlockMarkers.Concat(plan.Preserved)) {
+                    if (!marker.Parent.IsNone && touched.Add(marker.Parent)) touchedOrder.Add(marker.Parent);
                     marker.Remove();
-                    placeholder.InsertBeforeSelf(marker);
+                    placeholder.Parent.InsertBefore(marker, placeholder);
                 }
-                foreach (OpenXmlElement element in plan.Removed) {
-                    if (element.Parent == null) continue;
-                    touched.Add(element.Parent);
+                foreach (OfficeXmlNode element in plan.Removed) {
+                    if (element.Parent.IsNone) continue;
+                    if (touched.Add(element.Parent)) touchedOrder.Add(element.Parent);
                     element.Remove();
                 }
 
                 if (removedParagraphs.Count > 0) {
-                    var tail = last.ChildElements.Where(child => child is not ParagraphProperties).ToList();
-                    foreach (OpenXmlElement element in tail) {
+                    var tail = last.Elements().Where(child => !child.IsModel("pPr")).ToList();
+                    foreach (OfficeXmlNode element in tail) {
                         element.Remove();
                         first.Append(element);
                     }
-                    foreach (Paragraph paragraph in removedParagraphs) paragraph.Remove();
+                    foreach (OfficeXmlNode paragraph in removedParagraphs) paragraph.Remove();
                 }
 
-                foreach (OpenXmlElement container in touched) RemoveIfEmpty(container);
+                foreach (OfficeXmlNode container in touchedOrder) RemoveIfEmpty(container);
             }
 
-            bool placeholderInHyperlink = placeholder.Ancestors<Hyperlink>().Any();
-            foreach (OpenXmlElement element in content) {
-                if (stripHyperlinkStyle && !placeholderInHyperlink && element is Run run &&
-                    run.RunProperties?.RunStyle?.Val?.Value == "Hyperlink") {
-                    run.RunProperties.RunStyle.Remove();
+            bool placeholderInHyperlink = IsInside(placeholder, "hyperlink");
+            foreach (OfficeXmlNode element in content) {
+                if (stripHyperlinkStyle && !placeholderInHyperlink && element.IsModel("r")) {
+                    OfficeXmlNode style = element.ModelChild("rPr").ModelChild("rStyle");
+                    if (style.WVal() == "Hyperlink") style.Remove();
                 }
-                placeholder.InsertBeforeSelf(element);
+                placeholder.Parent.InsertBefore(element, placeholder);
             }
             placeholder.Remove();
 
-            int insertedLength = WordTextMap.Build(OfficeXmlNode.FromSdk(first)).Text.Length - start - suffixLength;
-            _document.RangeEdits.Add(new WordRangeEdit(first, start, last, end, insertedLength, removedParagraphs));
+            int insertedLength = WordTextMap.Build(first).Text.Length - start - suffixLength;
+            _document.RangeEdits.Add(new WordRangeEdit(_document, first, start, last, end, insertedLength, removedParagraphs));
             _startParagraph = first;
             _endParagraph = first;
             _end = start + insertedLength;
             _version = _document.RangeEdits.Count;
         }
 
-        private static void RemoveIfEmpty(OpenXmlElement container) {
-            while (container is Hyperlink or CustomXmlRun) {
-                if (container.ChildElements.Any(child => child is not CustomXmlProperties)) return;
-                OpenXmlElement? parent = container.Parent;
+        private static void RemoveIfEmpty(OfficeXmlNode container) {
+            while (container.IsModel("hyperlink") || container.IsModel("customXml")) {
+                if (container.Elements().Any(child => !child.IsModel("customXmlPr"))) return;
+                OfficeXmlNode parent = container.Parent;
                 container.Remove();
-                if (parent == null) return;
+                if (parent.IsNone) return;
                 container = parent;
             }
         }
@@ -787,14 +864,17 @@ namespace OfficeIMO.Word {
 
     /// <summary>A text replacement made through a <see cref="WordRange"/>, used to move other ranges of the document.</summary>
     internal sealed class WordRangeEdit {
-        private readonly Paragraph _startParagraph;
+        private readonly WordDocument _document;
+        private readonly OfficeXmlNode _startParagraph;
         private readonly int _start;
-        private readonly Paragraph _endParagraph;
+        private readonly OfficeXmlNode _endParagraph;
         private readonly int _end;
         private readonly int _insertedLength;
-        private readonly List<Paragraph> _removedParagraphs;
+        private readonly List<OfficeXmlNode> _removedParagraphs;
 
-        internal WordRangeEdit(Paragraph startParagraph, int start, Paragraph endParagraph, int end, int insertedLength, List<Paragraph> removedParagraphs) {
+        internal WordRangeEdit(WordDocument document, OfficeXmlNode startParagraph, int start, OfficeXmlNode endParagraph, int end,
+            int insertedLength, List<OfficeXmlNode> removedParagraphs) {
+            _document = document;
             _startParagraph = startParagraph;
             _start = start;
             _endParagraph = endParagraph;
@@ -804,23 +884,33 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Moves a position recorded before this edit. Returns <c>false</c> when the edit removed it.</summary>
-        internal bool TryMap(ref Paragraph paragraph, ref int offset) {
-            if (ReferenceEquals(paragraph, _startParagraph)) {
+        internal bool TryMap(ref OfficeXmlNode paragraph, ref int offset) {
+            if (Same(paragraph, _startParagraph)) {
                 if (offset <= _start) return true;
-                if (!ReferenceEquals(_startParagraph, _endParagraph) || offset < _end) return false;
+                if (_startParagraph != _endParagraph || offset < _end) return false;
                 offset = offset - _end + _start + _insertedLength;
                 return true;
             }
-            if (ReferenceEquals(paragraph, _endParagraph)) {
+            if (Same(paragraph, _endParagraph)) {
                 if (offset < _end) return false;
                 paragraph = _startParagraph;
                 offset = offset - _end + _start + _insertedLength;
                 return true;
             }
-            foreach (Paragraph removed in _removedParagraphs) {
-                if (ReferenceEquals(paragraph, removed)) return false;
+            foreach (OfficeXmlNode removed in _removedParagraphs) {
+                if (Same(paragraph, removed)) return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// Whether two recorded paragraphs are the same one. The edit and the range may have read them before and after
+        /// the SDK package opened; a paragraph that no longer has an SDK element matches only itself.
+        /// </summary>
+        private bool Same(OfficeXmlNode first, OfficeXmlNode second) {
+            if (first == second) return first.Exists;
+            OfficeXmlNode resolved = _document.ReadRetainedNode(first);
+            return resolved.Exists && resolved == _document.ReadRetainedNode(second);
         }
     }
 }

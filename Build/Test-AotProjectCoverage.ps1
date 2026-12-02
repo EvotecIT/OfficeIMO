@@ -60,7 +60,7 @@ $nativeWorkflowProfiles = @(
     }
     [ordered]@{
         name = 'OfficeIMO.Workflows.IWork'
-        evidence = 'A dedicated macOS arm64 .NET 10 NativeAOT host executes bounded complete Pages body/list and Keynote image PDF workflows with caller-supplied portable fonts, a synthetic unpadded Numbers control, rejection and atomic cancellation. The .NET 8 PDF profile remains unqualified because native publishing fails in the Apple linker. Native Numbers padding rejects complete publication; other architectures and the complete API surface are not qualified by this profile.'
+        evidence = 'A dedicated macOS arm64 .NET 10 NativeAOT host has bounded Pages body/list and Keynote image PDF evidence with caller-supplied portable fonts, a synthetic unpadded Numbers control, rejection and atomic cancellation. The smoke also exercises a native Numbers source with cell insets on the worksheet canvas and rejects a layout that cannot carry them. The .NET 8 PDF profile remains unqualified because native publishing fails in the Apple linker. Other architectures and the complete API surface are outside this profile.'
     }
 )
 $iworkPdfHostPath = Join-Path $RepositoryRoot 'OfficeIMO.Workflows.IWork.AotSmoke\OfficeIMO.Workflows.IWork.AotSmoke.csproj'

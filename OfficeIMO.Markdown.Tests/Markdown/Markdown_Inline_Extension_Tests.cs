@@ -339,6 +339,18 @@ public sealed class Markdown_Inline_Extension_Tests {
     }
 
     [Fact]
+    public void InlineMarkdownRenderExtensions_Output_For_Text_Is_Written_As_Returned() {
+        var options = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        options.InlineRenderExtensions.Add(new MarkdownInlineMarkdownRenderExtension(
+            "math", typeof(MarkdownTextRun), static (inline, _) => "\\(" + ((MarkdownTextRun)inline).Text + "\\)"));
+
+        var document = MarkdownDocument.Create();
+        document.Add(new ParagraphBlock(new InlineSequence().Text("x")));
+
+        Assert.Equal("\\(x\\)\n", document.ToMarkdown(options));
+    }
+
+    [Fact]
     public void InlineMarkdownRenderExtensions_Contextual_Renderer_Can_Read_Document_Context_And_SourceSpan() {
         var readerOptions = new MarkdownLoadOptions();
         readerOptions.InlineParserExtensions.Add(new MarkdownInlineParserExtension("double-brace", TryParseDoubleBraceInline));

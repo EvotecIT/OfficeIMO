@@ -37,25 +37,20 @@ public sealed class IWorkConvertCommandTests {
     }
 
     [Fact]
-    public async Task Native_Numbers_padding_requires_partial_acceptance_and_preserves_existing_output_on_rejection() {
+    public async Task Native_Numbers_default_editable_conversion_reports_padding_approximation() {
         using var files = new Files("nim-iwork/simple.numbers");
         byte[] source = File.ReadAllBytes(files.Input);
         string destination = Path.ChangeExtension(files.Input, ".xlsx");
         File.WriteAllText(destination, "keep existing");
 
-        var rejected = await RunAsync("convert", files.Input, destination, "--iwork-mode", "editable", "--force");
-        Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, rejected.Code);
-        Assert.Equal("keep existing", File.ReadAllText(destination));
-        Assert.Equal(source, File.ReadAllBytes(files.Input));
-
-        var accepted = await RunAsync("convert", files.Input, destination, "--iwork-mode", "editable", "--force", "--allow-partial");
+        var accepted = await RunAsync("convert", files.Input, destination, "--iwork-mode", "editable", "--force");
         Assert.Equal(0, accepted.Code);
         using JsonDocument json = JsonDocument.Parse(accepted.Output);
         JsonElement evidence = json.RootElement.GetProperty("conversionEvidence");
-        Assert.Equal("True", evidence.GetProperty("facts").GetProperty("partialEditableReconstruction").GetString());
+        Assert.Equal("False", evidence.GetProperty("facts").GetProperty("partialEditableReconstruction").GetString());
         Assert.Contains(evidence.GetProperty("diagnostics").EnumerateArray(), diagnostic =>
-            diagnostic.GetProperty("code").GetString() == "IWORK_NUMBERS_CELL_PADDING_OMITTED"
-            && diagnostic.GetProperty("lossKind").GetString() == "Omission");
+            diagnostic.GetProperty("code").GetString() == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"
+            && diagnostic.GetProperty("lossKind").GetString() == "Approximation");
         Assert.Contains(json.RootElement.GetProperty("diagnostics").EnumerateArray(), diagnostic =>
             diagnostic.GetProperty("code").GetString() == "conversion-output-reopened");
         using var reopened = OfficeIMO.Excel.ExcelDocument.Load(destination);
@@ -86,6 +81,23 @@ public sealed class IWorkConvertCommandTests {
         Assert.Contains(evidence.GetProperty("diagnostics").EnumerateArray(), diagnostic =>
             diagnostic.GetProperty("code").GetString() == "IWORK_KEYNOTE_PARAGRAPH_PAGINATION_OMITTED"
             && diagnostic.GetProperty("lossKind").GetString() == "Omission");
+    }
+
+    [Theory]
+    [InlineData("notes", false)]
+    [InlineData("slides", true)]
+    public async Task Keynote_PDF_layout_is_forwarded_to_the_workflow(string layout, bool notesOmitted) {
+        using var files = new Files("nim-iwork/simple.key");
+        string destination = Path.ChangeExtension(files.Input, ".pdf");
+        var result = await RunAsync("convert", files.Input, destination, "--keynote-pdf-layout", layout);
+
+        Assert.True(result.Code == 0, result.Error);
+        using var json = JsonDocument.Parse(result.Output);
+        JsonElement evidence = json.RootElement.GetProperty("conversionEvidence");
+        Assert.Equal(notesOmitted, evidence.GetProperty("diagnostics").EnumerateArray().Any(diagnostic =>
+            diagnostic.GetProperty("code").GetString() == "speaker-notes-omitted"));
+        using var pdf = OfficeIMO.Pdf.PdfDocument.Load(destination);
+        Assert.Equal(2, pdf.Pages.Count);
     }
 
     [Fact]

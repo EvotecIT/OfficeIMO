@@ -38,7 +38,7 @@ public sealed partial class IWorkRuntimeWorkload {
         _operation = operation; ReleaseResults(); VerifiedUnits = 0;
         CancellationObserved = false; CancellationProcessedBytes = 0; CancellationTotalIoBytes = 0; CancellationLatencyMs = 0;
         CancellationPreRequestElapsedMs = 0; CancellationPreRequestCpuMs = 0; CancellationRecoveryUnits = 0;
-        KnownPaddingOmissionCount = 0; KnownNumbersApproximationCount = 0;
+        KnownPaddingApproximationCount = 0; KnownNumbersApproximationCount = 0;
         if (IsPhaseCancellation(operation)) {
             ExecutePhaseCancellation(operation);
             return;
@@ -67,9 +67,7 @@ public sealed partial class IWorkRuntimeWorkload {
         }
         if (operation != "ConvertSave") throw new ArgumentException("Unknown iWork workload operation.", nameof(operation));
         using var saved = new MemoryStream();
-        var policy = _native && _kind == IWorkDocumentKind.Numbers
-            ? new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true }
-            : new IWorkConversionOptions();
+        var policy = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly };
         if (_kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWordResult(policy);
             ValidateConversionPolicy(result.Report); result.Value.Save(saved);

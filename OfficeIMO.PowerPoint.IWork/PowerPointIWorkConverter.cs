@@ -225,6 +225,16 @@ public static partial class PowerPointIWorkConverter {
                     || !FitsTextCoordinateRange(box.Layout.BottomInsetPoints))) {
                 return $"Keynote slide {slide.Index} contains text-frame padding outside the PPTX measurement range.";
             }
+            if (slide.TextBoxes.Any(box => box.AutoHeightAnchor is { } anchor
+                && (!FitsTextCoordinateRange(anchor.LeftPoints)
+                    || !FitsTextCoordinateRange(anchor.CenterYPoints)
+                    // Reserve room on the negative axis for half a supported frame height.
+                    || anchor.CenterYPoints < -MaximumPointMeasurement / 2D
+                    || !FitsPositiveMeasurement(anchor.WidthPoints, MaximumPointMeasurement)
+                    || OfficeLength.Points(anchor.WidthPoints) <= OfficeLength.Points(box.Layout!.LeftInsetPoints.GetValueOrDefault())
+                        + OfficeLength.Points(box.Layout.RightInsetPoints.GetValueOrDefault())))) {
+                return $"Keynote slide {slide.Index} contains an auto-height anchor outside the bounded PPTX measurement range.";
+            }
             IEnumerable<IWorkGeometry> geometries = slide.TextBoxes
                 .Select(textBox => textBox.Geometry)
                 .Concat(slide.TitleBox == null ? Array.Empty<IWorkGeometry?>() : new[] { slide.TitleBox.Geometry })
@@ -402,6 +412,12 @@ public static partial class PowerPointIWorkConverter {
                     box.Layout.TopInsetPoints, box.Layout.RightInsetPoints, box.Layout.BottomInsetPoints }
                     .Any(points => points.HasValue && !IsExactEmu(points.Value)));
         var diagnostics = new List<IWorkDiagnostic>();
+        if (projection.Slides.SelectMany(slide => slide.TextBoxes).Any(box => box.AutoHeightAnchor != null)) {
+            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                "IWORK_KEYNOTE_AUTO_HEIGHT_APPROXIMATED",
+                "PowerPoint text layout estimates the height of Keynote text boxes. Their source center and width are retained.",
+                lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation));
+        }
         if (projection.Slides.SelectMany(slide => slide.TextBoxes.Select(box => box.Content)
                 .Concat(slide.TitleBox == null ? Array.Empty<IWorkTextContent>() : new[] { slide.TitleBox.Content })
                 .Append(slide.PresenterNoteContent))

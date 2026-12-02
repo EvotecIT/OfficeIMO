@@ -11,12 +11,12 @@ public class Markdown_LiteralBackslash_Writer_Tests {
 
     [Fact]
     public void ModeIsOptInClonesAndDoesNotLeakIntoOtherWrites() {
-        var document = MarkdownDocument.Create().P("A (B) & C");
-        Assert.Equal(@"A \(B\) & C", document.ToMarkdown().Trim());
+        var document = MarkdownDocument.Create().P("A #B & C");
+        Assert.Equal("A #B & C", document.ToMarkdown().Trim());
         var options = LiteralOptions().Clone();
         Assert.Equal(MarkdownTextEscapingMode.LiteralBackslash, options.TextEscapingMode);
-        Assert.Equal("A (B) & C", document.ToMarkdown(options).Trim());
-        Assert.Equal(@"A \(B\) & C", document.ToMarkdown().Trim());
+        Assert.Equal(@"A \#B & C", document.ToMarkdown(options).Trim());
+        Assert.Equal("A #B & C", document.ToMarkdown().Trim());
     }
 
     [Fact]

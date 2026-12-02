@@ -46,6 +46,10 @@ public sealed class HtmlConversionDocumentOptions {
     /// <summary>Optional base URI used for URL normalization and resource planning.</summary>
     public Uri? BaseUri { get; set; }
 
+    // The file the document was loaded from, when it was. Local resources are bounded by its directory,
+    // whatever base URI resolves the references.
+    internal Uri? SourceFileUri { get; set; }
+
     /// <summary>URL policy used for hyperlinks, navigation targets, and normalized HTML output.</summary>
     public HtmlUrlPolicy UrlPolicy {
         get => _urlPolicy;
@@ -100,7 +104,7 @@ public sealed class HtmlConversionDocumentOptions {
     /// <summary>Creates an independent options snapshot that can be safely adjusted for one load operation.</summary>
     public HtmlConversionDocumentOptions Clone() {
         HtmlNormalizationOptions normalization = NormalizationOptions ?? new HtmlNormalizationOptions();
-        return new HtmlConversionDocumentOptions {
+        var clone = new HtmlConversionDocumentOptions {
             ParserProvider = ParserProvider,
             InputEncodingProvider = InputEncodingProvider,
             Profile = Profile,
@@ -126,7 +130,16 @@ public sealed class HtmlConversionDocumentOptions {
                 CollapseTextWhitespace = normalization.CollapseTextWhitespace
             }
         };
+        clone.SourceFileUri = SourceFileUri;
+        // A snapshot keeps whether the caller chose these values or they are the trust defaults.
+        clone._urlPolicyExplicit = _urlPolicyExplicit;
+        clone._resourceUrlPolicyExplicit = _resourceUrlPolicyExplicit;
+        clone._limitsExplicit = _limitsExplicit;
+        return clone;
     }
+
+    /// <summary>True when the caller set neither <see cref="UrlPolicy"/> nor <see cref="ResourceUrlPolicy"/>.</summary>
+    internal bool UsesDefaultResourceUrlPolicy => !_urlPolicyExplicit && !_resourceUrlPolicyExplicit;
 
     internal void Validate() {
         ArgumentNullException.ThrowIfNull(ParserProvider);

@@ -259,11 +259,14 @@ public sealed class IWorkPagesSection {
         IReadOnlyList<IWorkTextContent>? defaultPageHeaders,
         IReadOnlyList<IWorkTextContent>? defaultPageFooters,
         bool differentFirstPage = false, bool differentOddAndEvenPages = false,
-        bool hideFirstPageHeadersAndFooters = false) {
+        bool hideFirstPageHeadersAndFooters = false, bool hasPositionedPageText = false,
+        bool inheritsPreviousPageText = false) {
         Index = index;
         DifferentFirstPage = differentFirstPage;
         DifferentOddAndEvenPages = differentOddAndEvenPages;
         HideFirstPageHeadersAndFooters = hideFirstPageHeadersAndFooters;
+        HasPositionedPageText = hasPositionedPageText;
+        InheritsPreviousPageText = inheritsPreviousPageText;
         HasFirstPageTemplate = firstPageHeaders != null || firstPageFooters != null;
         HasEvenPageTemplate = evenPageHeaders != null || evenPageFooters != null;
         HasDefaultPageTemplate = defaultPageHeaders != null || defaultPageFooters != null;
@@ -289,6 +292,8 @@ public sealed class IWorkPagesSection {
     public bool DifferentOddAndEvenPages { get; }
     /// <summary>Gets whether headers and footers are hidden on the section's first page.</summary>
     public bool HideFirstPageHeadersAndFooters { get; }
+    internal bool HasPositionedPageText { get; }
+    internal bool InheritsPreviousPageText { get; }
     /// <summary>Gets whether the source declares a distinct first-page template.</summary>
     public bool HasFirstPageTemplate { get; }
     /// <summary>Gets whether the source declares a distinct even-page template.</summary>

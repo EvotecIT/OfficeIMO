@@ -10,14 +10,14 @@ internal static class NativeNumbersConditionalAggregateSmoke {
         string edited = Fixture("conditional-aggregates-excel-edited.xlsx", "9F706AAFD6278037B87CCC340DA3CCE88DA67C72D7098B0F8BBB0DD12A3AD79B");
         using var originalReference = ExcelDocument.Load(native);
         using var editedReference = ExcelDocument.Load(edited);
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly });
         var table = result.Projection.Sheets.Single().Tables.Single();
-        Require(!result.IsVisualFallback && result.Report.IsPartialEditableReconstruction
-            && result.Report.Diagnostics.Any(d => d.Code == "IWORK_NUMBERS_CELL_PADDING_OMITTED")
+        Require(!result.IsVisualFallback && !result.Report.IsPartialEditableReconstruction
+            && result.Report.Diagnostics.Any(d => d.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED")
             && !result.Report.Diagnostics.Any(d => d.Code == "IWORK_TABLE_FORMULA_PARTIAL")
             && table.Cells.Count(c => c.Kind == IWorkCellKind.Formula) == 20
             && table.Cells.Where(c => c.Kind == IWorkCellKind.Formula).All(c => c.FormulaIsComplete && c.CachedValueIsComplete),
-            "Conditional formulas/caches or explicit partial padding boundary changed.");
+            "Conditional formulas/caches or standard padding approximation changed.");
         using var bytes = new MemoryStream(); result.Value.Save(bytes); bytes.Position = 0;
         using var reopened = ExcelDocument.Load(bytes);
         var destination = reopened.Sheets.Single();

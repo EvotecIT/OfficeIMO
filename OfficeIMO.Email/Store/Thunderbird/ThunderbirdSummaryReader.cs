@@ -59,10 +59,12 @@ public static class ThunderbirdSummaryReader {
                 continue;
             }
             messages.Add(new ThunderbirdSummaryMessage(key, row.Cells, decodeDiagnostics));
-        }
-        foreach (EmailDiagnostic diagnostic in decodeDiagnostics) {
-            AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message,
-                EmailStoreDiagnosticSeverity.Warning, diagnostic.Location));
+            // Flush per message so header warnings never grow past the diagnostic bound on a large summary.
+            foreach (EmailDiagnostic diagnostic in decodeDiagnostics) {
+                AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message,
+                    EmailStoreDiagnosticSeverity.Warning, diagnostic.Location));
+            }
+            decodeDiagnostics.Clear();
         }
 
         ThunderbirdSummaryFolderInfo? folderInfo = folderTable != null && folderTable.Rows.Count > 0

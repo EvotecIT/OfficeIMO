@@ -59,7 +59,7 @@ public static partial class WordIWorkConverter {
                     && !IWorkNativeListCatalog.CanPreserveStart(paragraph.ListLabel))) {
             return "Pages contains an ordered-list marker that cannot be represented by DOCX numbering.";
         }
-        if (projection.PageLayout is { } layout && !CanApplyPageLayout(layout, allowPartialEditableReconstruction)) {
+        if (projection.PageLayout is { } layout && !CanApplyPageLayout(layout)) {
             return "The Pages page layout exceeds the DOCX measurement range.";
         }
         var pagesWithBodyParagraphs = new HashSet<int>();
@@ -213,17 +213,12 @@ public static partial class WordIWorkConverter {
             || !IsExactDestinationUnit(geometry.WidthPoints, 12700d)
             || !IsExactDestinationUnit(geometry.HeightPoints, 12700d));
 
+    private static bool RequiresWordPageRounding(IWorkPageLayout? layout) => layout != null
+        && new[] { layout.WidthPoints, layout.HeightPoints, layout.LeftMarginPoints, layout.RightMarginPoints,
+            layout.TopMarginPoints, layout.BottomMarginPoints, layout.HeaderMarginPoints, layout.FooterMarginPoints }
+            .Any(points => !IsExactDestinationUnit(points, 20d));
+
     private static IEnumerable<double?> WordTwipMeasurements(IWorkPagesProjection projection) {
-        if (projection.PageLayout is { } layout) {
-            yield return layout.WidthPoints;
-            yield return layout.HeightPoints;
-            yield return layout.LeftMarginPoints;
-            yield return layout.RightMarginPoints;
-            yield return layout.TopMarginPoints;
-            yield return layout.BottomMarginPoints;
-            yield return layout.HeaderMarginPoints;
-            yield return layout.FooterMarginPoints;
-        }
         foreach (IWorkTable table in projection.Tables) {
             foreach (double? size in WordTableDimensions(table)) yield return size;
             foreach (IWorkCellPadding padding in table.CellPaddings)
@@ -286,25 +281,24 @@ public static partial class WordIWorkConverter {
         content.Paragraphs.Any(paragraph => paragraph.BreakKind is IWorkParagraphBreakKind.Section
             or IWorkParagraphBreakKind.Layout or IWorkParagraphBreakKind.Page);
 
-    private static bool FitsUnsignedTwips(double points, bool allowRounding = false) =>
-        IsFinite(points) && points >= 0 && points <= uint.MaxValue / 20d
-        && (allowRounding || IsExactDestinationUnit(points, 20d));
+    private static bool FitsUnsignedTwips(double points) =>
+        IsFinite(points) && points >= 0 && points <= uint.MaxValue / 20d;
 
-    private static bool CanApplyPageLayout(IWorkPageLayout layout, bool allowRounding = false) =>
+    private static bool CanApplyPageLayout(IWorkPageLayout layout) =>
         layout.WidthPoints > 0 && layout.HeightPoints > 0
         && layout.LeftMarginPoints + layout.RightMarginPoints < layout.WidthPoints
         && layout.TopMarginPoints + layout.BottomMarginPoints < layout.HeightPoints
-        && FitsUnsignedTwips(layout.WidthPoints, allowRounding)
-        && FitsUnsignedTwips(layout.HeightPoints, allowRounding)
-        && FitsUnsignedTwips(layout.LeftMarginPoints, allowRounding)
-        && FitsUnsignedTwips(layout.RightMarginPoints, allowRounding)
-        && FitsSignedTwips(layout.TopMarginPoints, allowRounding)
-        && FitsSignedTwips(layout.BottomMarginPoints, allowRounding)
-        && FitsUnsignedTwips(layout.HeaderMarginPoints, allowRounding)
+        && FitsUnsignedTwips(layout.WidthPoints)
+        && FitsUnsignedTwips(layout.HeightPoints)
+        && FitsUnsignedTwips(layout.LeftMarginPoints)
+        && FitsUnsignedTwips(layout.RightMarginPoints)
+        && FitsSignedTwips(layout.TopMarginPoints, allowRounding: true)
+        && FitsSignedTwips(layout.BottomMarginPoints, allowRounding: true)
+        && FitsUnsignedTwips(layout.HeaderMarginPoints)
         && layout.HeaderMarginPoints <= layout.HeightPoints
-        && FitsUnsignedTwips(layout.FooterMarginPoints, allowRounding)
+        && FitsUnsignedTwips(layout.FooterMarginPoints)
         && layout.FooterMarginPoints <= layout.HeightPoints
-        && (!allowRounding || RoundedPageLayoutFits(layout));
+        && RoundedPageLayoutFits(layout);
 
     private static bool RoundedPageLayoutFits(IWorkPageLayout layout) {
         double width = Math.Round(layout.WidthPoints * 20d, MidpointRounding.AwayFromZero);

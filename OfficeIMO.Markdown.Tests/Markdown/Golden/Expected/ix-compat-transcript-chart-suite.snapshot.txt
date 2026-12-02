@@ -22,10 +22,10 @@
 17: Paragraph("you sure this is the chartjs thatwe support?")
 18: Heading(level=2, text="Assistant (20:37: 49)")
 19: Paragraph("Yep - your instinct is right: don't trust "looks fine," **certify it**.")
-20: Paragraph("You're using the correct contract shape \(`ix-chart` with Chart.js-like `type`, `data.labels`, `data.datasets`\).  \nNow run this compact compatibility matrix to prove what your renderer actually supports.")
+20: Paragraph("You're using the correct contract shape (`ix-chart` with Chart.js-like `type`, `data.labels`, `data.datasets`\).  \nNow run this compact compatibility matrix to prove what your renderer actually supports.")
 21: Table(headers=4, rows=6)
   headers: "Feature" || "Test block" || "Expected result" || "If it fails, likely cause"
-  row[0]: "Basic bar render" || "Test A \(stacked bar\)" || "Bars render + legend visible" || "JSON parse issue or chart plugin not loaded"
+  row[0]: "Basic bar render" || "Test A (stacked bar)" || "Bars render + legend visible" || "JSON parse issue or chart plugin not loaded"
   row[1]: "Stacking" || "Test A `stack` + `scales.*.stacked=true`" || "Segments stack per category" || "Partial Chart.js options support"
   row[2]: "Line smoothing/fill" || "Test B `tension` + `fill`" || "Curved filled lines" || "Renderer strips advanced dataset options"
   row[3]: "Doughnut cutout" || "Test C `cutout:"55%"`" || "Ring hole appears" || "Older Chart.js compatibility mode"
@@ -33,22 +33,22 @@
   row[5]: "Radar type" || "Test D" || "Radar renders" || "Chart type not enabled in runtime"
 22: Heading(level=2, text="Proactive "catch hidden regressions" checks")
 23: UnorderedList(items=3)
-  item[0]: task=no content="Validate **strict JSON** only \(no trailing commas, no comments\)."
-  item[1]: task=no content="Keep color tokens deterministic \(your green/amber/red/rose palette\) to detect style fallback."
+  item[0]: task=no content="Validate **strict JSON** only (no trailing commas, no comments)."
+  item[1]: task=no content="Keep color tokens deterministic (your green/amber/red/rose palette) to detect style fallback."
   item[2]: task=no content="Re-run the same block after any markdown parser upgrade; diff screenshots for silent rendering drift."
 24: Semantic(kind=mermaid, language=mermaid, text="flowchart LR\n    A[Paste ix-chart block] --> B{Renders chart?}\n    B -- No --...")
 
 [roundtrip.markdown]
-## User \(20:36: 21\)
+## User (20:36: 21)
 
 Well what about some more real proper tests charts, colors so i can see how it all works
 
-## Assistant \(20:36: 24\)
+## Assistant (20:36: 24)
 
 Love it - let's do **proper visual tests** with realistic data + clear color behavior.  
 I'll give you 4 chart types so you can validate palette, legends, stacking, and trend readability.
 
-## 1\) Risk distribution \(stacked bar, severity colors\)
+## 1\) Risk distribution (stacked bar, severity colors)
 
 ```ix-chart
 {
@@ -87,7 +87,7 @@ I'll give you 4 chart types so you can validate palette, legends, stacking, and 
 
 ---
 
-## 2\) 30-day security trend \(line chart, multi-series\)
+## 2\) 30-day security trend (line chart, multi-series)
 
 ```ix-chart
 {
@@ -123,7 +123,7 @@ I'll give you 4 chart types so you can validate palette, legends, stacking, and 
 
 ---
 
-## 3\) Control coverage \(doughnut with rose accent\)
+## 3\) Control coverage (doughnut with rose accent)
 
 ```ix-chart
 {
@@ -145,7 +145,7 @@ I'll give you 4 chart types so you can validate palette, legends, stacking, and 
 
 ---
 
-## 4\) Heat-style matrix proxy \(grouped bar for intensity\)
+## 4\) Heat-style matrix proxy (grouped bar for intensity)
 
 ```ix-chart
 {
@@ -175,20 +175,20 @@ I'll give you 4 chart types so you can validate palette, legends, stacking, and 
 
 ---
 
-## User \(20:37: 47\)
+## User (20:37: 47)
 
 you sure this is the chartjs thatwe support?
 
-## Assistant \(20:37: 49\)
+## Assistant (20:37: 49)
 
 Yep - your instinct is right: don't trust "looks fine," **certify it**.
 
-You're using the correct contract shape \(`ix-chart` with Chart.js-like `type`, `data.labels`, `data.datasets`\).  
+You're using the correct contract shape (`ix-chart` with Chart.js-like `type`, `data.labels`, `data.datasets`\).  
 Now run this compact compatibility matrix to prove what your renderer actually supports.
 
 | Feature | Test block | Expected result | If it fails, likely cause |
 | --- | --- | --- | --- |
-| Basic bar render | Test A \(stacked bar\) | Bars render + legend visible | JSON parse issue or chart plugin not loaded |
+| Basic bar render | Test A (stacked bar) | Bars render + legend visible | JSON parse issue or chart plugin not loaded |
 | Stacking | Test A `stack` + `scales.*.stacked=true` | Segments stack per category | Partial Chart.js options support |
 | Line smoothing/fill | Test B `tension` + `fill` | Curved filled lines | Renderer strips advanced dataset options |
 | Doughnut cutout | Test C `cutout:"55%"` | Ring hole appears | Older Chart.js compatibility mode |
@@ -197,8 +197,8 @@ Now run this compact compatibility matrix to prove what your renderer actually s
 
 ## Proactive "catch hidden regressions" checks
 
-- Validate **strict JSON** only \(no trailing commas, no comments\).
-- Keep color tokens deterministic \(your green/amber/red/rose palette\) to detect style fallback.
+- Validate **strict JSON** only (no trailing commas, no comments).
+- Keep color tokens deterministic (your green/amber/red/rose palette) to detect style fallback.
 - Re-run the same block after any markdown parser upgrade; diff screenshots for silent rendering drift.
 
 ```mermaid

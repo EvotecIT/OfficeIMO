@@ -32,7 +32,9 @@ function cell(xml, column, row) { return xml.match(new RegExp('<c r="' + column 
 test("composed four-level analysis shares raw aggregates, finite coordinates and detail-only editable native ranges", async () => {
   let reads = 0, returned = 0;
   async function* input() { try { for (const row of rows) { reads++; yield row; } } finally { returned++; } }
-  const chunks = [], progress = [], book = new Workbook({ compression: "store", dateMode: "utc", sink: { write: bytes => chunks.push(bytes.slice()) }, onProgress: event => progress.push(event) });
+  const chunks = [], progress = [], book = new Workbook({ compression: "store", dateMode: "utc",
+    cellValueWriters: { number: value => value == null ? value : value * 10 },
+    sink: { write: bytes => chunks.push(bytes.slice()) }, onProgress: event => progress.push(event) });
   await book.addWorksheet("Introduction", { columns: [{ header: "Report" }] }).addRows([["Before analysis"], ["Context"], ["Scope"]]);
   const result = await addGroupedXlsx(book, source(input()), { ...labels, collapseGroups: true,
     sheet: { name: "Analysis", title: { text: "Editable report" }, freezeHeader: true },
@@ -56,7 +58,9 @@ test("composed four-level analysis shares raw aggregates, finite coordinates and
   assert.ok(progress.filter(event => event.sheetName === "Analysis").every(event => event.sheetRows <= rows.length));
   const parts = await readZip(new Blob(chunks)), xml = parts.get("xl/worksheets/sheet2.xml").content;
   assert.match(parts.get("xl/worksheets/sheet1.xml").content, /Before analysis/);
-  assert.match(parts.get("xl/worksheets/sheet3.xml").content, /East/);
+  const overviewXml = parts.get("xl/worksheets/sheet3.xml").content;
+  assert.match(overviewXml, /East/);
+  assert.match(cell(overviewXml, "B", 2), /<v>60<\/v>/);
   assert.match(xml, /outlineLevelRow="4"/);
   const first = result.detailRanges[0].firstRow;
   assert.match(xml, new RegExp('<row r="' + first + '" outlineLevel="4" hidden="1"'));
@@ -74,6 +78,30 @@ test("composed four-level analysis shares raw aggregates, finite coordinates and
     assert.ok(group.startRow < group.firstDetailRow && group.firstDetailRow <= group.lastDetailRow && group.lastDetailRow < group.summaryRow);
     assert.ok(!result.detailRanges.some(range => group.summaryRow >= range.firstRow && group.summaryRow <= range.lastRow));
   }
+});
+
+test("standalone and composed analysis preserve resolved custom-type values while ordinary sheets require a writer", async () => {
+  const status = { key: "status", header: "Status", type: "statusLabel" };
+  const amount = { key: "amount", header: "Amount", type: "number" };
+  const book = new Workbook({ cellValueWriters: { statusLabel: value => "Converted " + value } });
+  const resolvedReport = (statusColumn = status) => createGroupedReport([["Ready", 7]], {
+    columns: [statusColumn, amount], groupBy: "status", totals: { amount: "sum" }
+  });
+  const result = await addGroupedXlsx(book, resolvedReport(), { ...labels, sheet: { name: "Analysis" } });
+  await book.addWorksheet("Ordinary", { columns: [status] }).addRows([["Ready"]]);
+
+  const zip = await readZip(await book.toBlob());
+  const analysis = zip.get("xl/worksheets/sheet1.xml").content;
+  const detail = result.detailRanges[0].firstRow, subtotal = result.groups[0].summaryRow;
+  assert.match(cell(analysis, "B", detail), />Ready<\/t>/);
+  assert.match(cell(analysis, "C", detail), /<v>7<\/v>/);
+  assert.match(cell(analysis, "C", subtotal), new RegExp('<f>SUBTOTAL\\(9,C' + detail + ':C' + detail + '\\)</f><v>7</v>'));
+  assert.match(cell(zip.get("xl/worksheets/sheet2.xml").content, "A", 2), />Converted Ready<\/t>/);
+
+  const standalone = await readZip(await writeGroupedXlsx(resolvedReport(), labels));
+  assert.match(cell(standalone.get("xl/worksheets/sheet1.xml").content, "B", 3), />Ready<\/t>/);
+  assert.throws(() => new Workbook().addWorksheet("Ordinary", { columns: [status] }), /Invalid column type: statusLabel/);
+  await assert.rejects(writeGroupedXlsx(resolvedReport({ ...status, type: 21 }), labels), /Column type must be a string/);
 });
 
 test("completed grouped data ranges exclude generated rows and reject discontiguous details", async () => {

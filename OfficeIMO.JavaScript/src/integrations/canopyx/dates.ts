@@ -3,6 +3,32 @@ import type { CanopySourceOptions } from "./types.js";
 /** @internal Typed conversion follows declared datetime intent, never localized display text. */
 export function datetime(value: string, mode: CanopySourceOptions["datetime"], clock: "utc" | "local"): Date | string {
   if (mode === "text") return value;
+  const { date, submillisecond } = parseTimestamp(value);
+  if (submillisecond) {
+    if (mode === "typed") throw new TypeError("Typed Excel dates cannot preserve sub-millisecond precision; use datetime: preserve or text.");
+    return value;
+  }
+  const excelYear = clock === "utc" ? date.getUTCFullYear() : date.getFullYear();
+  if (excelYear < 1900 || excelYear > 9999) {
+    if (mode === "typed") throw new TypeError("Typed Excel dates require years 1900 through 9999; use datetime: preserve or text.");
+    return value;
+  }
+  return date;
+}
+
+/** @internal Match grouping instants without erasing any fraction the typed writer cannot represent. */
+export function canopyInstant(value: string | Date): number | string | undefined {
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.getTime() : undefined;
+  try {
+    const { date, submillisecond } = parseTimestamp(value);
+    return submillisecond ? date.getTime() + ":" + submillisecond : date.getTime();
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    return undefined;
+  }
+}
+
+function parseTimestamp(value: string): { date: Date; submillisecond: string } {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})$/.exec(value);
   if (!match) throw new TypeError("Canopy datetime values require an ISO timestamp with an explicit time zone.");
   const date = new Date(value);
@@ -17,14 +43,7 @@ export function datetime(value: string, mode: CanopySourceOptions["datetime"], c
     throw new TypeError("Invalid Canopy datetime value.");
   wall.setUTCHours(hour, minute, second, Number((fraction + "000").slice(0, 3)));
   if (wall.getTime() !== date.getTime() + offset * 60000) throw new TypeError("Invalid Canopy datetime value.");
-  if (/[1-9]/.test(fraction.slice(3))) {
-    if (mode === "typed") throw new TypeError("Typed Excel dates cannot preserve sub-millisecond precision; use datetime: preserve or text.");
-    return value;
-  }
-  const excelYear = clock === "utc" ? date.getUTCFullYear() : date.getFullYear();
-  if (excelYear < 1900 || excelYear > 9999) {
-    if (mode === "typed") throw new TypeError("Typed Excel dates require years 1900 through 9999; use datetime: preserve or text.");
-    return value;
-  }
-  return date;
+  let end = fraction.length;
+  while (end > 3 && fraction.charCodeAt(end - 1) === 48) end--;
+  return { date, submillisecond: fraction.slice(3, end) };
 }

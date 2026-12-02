@@ -51,7 +51,8 @@ public sealed partial class IWorkBoundaryTests {
                 hasFormula: formula, duration: true)
         });
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult(
+            new() { AllowPartialEditableReconstruction = formula });
         double expected = seconds / 86_400d;
 
         Assert.False(result.IsVisualFallback);

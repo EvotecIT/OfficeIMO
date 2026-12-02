@@ -30,6 +30,37 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Throws<OperationCanceledException>(() => ConvertForCancellation(source));
     }
 
+    [Theory]
+    [InlineData(IWorkDocumentKind.Pages, "nim-iwork/simple.pages")]
+    [InlineData(IWorkDocumentKind.Numbers, "nim-iwork/simple.numbers")]
+    [InlineData(IWorkDocumentKind.Keynote, "nim-iwork/simple.key")]
+    public void Adapter_uses_an_explicit_operation_token_on_a_previously_loaded_source(
+        IWorkDocumentKind kind, string fixture) {
+        using var opening = new CancellationTokenSource();
+        using var operation = new CancellationTokenSource();
+        using var source = IWorkSourceDocument.Load(Fixture(fixture), kind, null, opening.Token);
+        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        opening.Cancel();
+
+        using IDisposable result = kind switch {
+            IWorkDocumentKind.Pages => source.ToWordResult(options, operation.Token),
+            IWorkDocumentKind.Numbers => source.ToExcelResult(options, operation.Token),
+            IWorkDocumentKind.Keynote => source.ToPowerPointResult(options, operation.Token),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        IWorkSourceDocument conversionSource = result switch {
+            PagesToWordResult pages => pages.Source,
+            NumbersToExcelResult numbers => numbers.Source,
+            KeynoteToPowerPointResult keynote => keynote.Source,
+            _ => throw new InvalidOperationException()
+        };
+
+        Project(conversionSource);
+        operation.Cancel();
+        Assert.Throws<OperationCanceledException>(() => Project(conversionSource));
+        Assert.Throws<OperationCanceledException>(() => Project(source));
+    }
+
     [Fact]
     public void Cancelled_byte_input_is_rejected_before_projection() {
         byte[] bytes = File.ReadAllBytes(Fixture("nim-iwork/simple.pages"));
