@@ -66,8 +66,49 @@ test("capture values are validated once before writing", async () => {
   // Times without an offset are UTC wall-clock values, not the reader's local time.
   const { cells } = await sheet(await exportChartForgeX(capture([{ id: "a", name: "A", points: [{ x: "2026-01-05T06:30", y: 1 }] }]), "xlsx"));
   assert.deepEqual([cells.get("A3").value, cells.get("A3").format], [46027.270833333336, "yyyy-mm-dd hh:mm"]);
-  const milliseconds = capture([{ id: "a", name: "A", points: [{ x: "2026-01-05T06:30:00.125Z", y: 1 }] }]);
+  const milliseconds = capture([{ id: "a", name: "A", points: [{ x: "2026-01-05T06:30:00.125000000Z", y: 1 }] }]);
   assert.equal((await sheet(await exportChartForgeX(milliseconds, "xlsx"))).cells.get("A3").format, "yyyy-mm-dd hh:mm:ss.000");
+  const precise = capture([
+    { id: "a", name: "A", points: [{ x: "2026-01-05T06:30:00.1251Z", y: 1 }] },
+    { id: "b", name: "B", points: [{ x: "2026-01-05T06:30:00.1259Z", y: 2 }] }
+  ], undefined, { svg: '<svg width="200" height="100"><text x="5" y="12">06:30:00.1251</text></svg>' });
+  await assert.rejects(exportChartForgeX(precise, "xlsx"), /sub-millisecond precision/);
+  assert.ok((await inspectPdf(await exportChartForgeX(precise, "pdf"))).pages.some(page => page.lines.includes("06:30:00.1251")));
+});
+
+test("strict SVG drawing distinguishes visible losses from ordinary text and resolved geometry", () => {
+  const wrap = body => '<svg width="100" height="100">' + body + '</svg>';
+  for (const [body, code] of [
+    ['<text x="2" y="20" fill="none" stroke="#333">Outlined</text>', "TEXT_STROKE_IGNORED"],
+    ['<text x="2" y="20" textLength="40"><tspan>Spaced</tspan></text>', "TEXT_METRICS_SIMPLIFIED"],
+    ['<text x="2" y="20" style="letter-spacing:2px">Tracked</text>', "TEXT_METRICS_SIMPLIFIED"],
+    ['<text x="2" y="20" style="font-family:Georgia">Serif</text>', "TEXT_FONT_FAMILY_UNMAPPED"],
+    ['<text x="2" y="20" style="text-decoration-line:underline">Decorated</text>', "TEXT_DECORATION_IGNORED"],
+    ['<text x="2" y="20" fill="color(display-p3 1 0 0)">P3 colour</text>', "COLOR_UNSUPPORTED"],
+    ['<rect width="20" height="20" style="width:calc(15% + 2px)"/>', "CSS_GEOMETRY_IGNORED"]
+  ]) {
+    const reported = [];
+    chartForgeXDrawing(wrap(body), { onDiagnostic: diagnostic => reported.push(diagnostic.code) });
+    assert.ok(reported.includes(code), code);
+    assert.throws(() => chartForgeXDrawing(wrap(body), { unsupported: "reject" }), new RegExp(code));
+  }
+  const drawing = chartForgeXDrawing(wrap('<rect y="10" width="50" height="40" style="x:20px; width:30px"/>' +
+    '<text x="2" y="20" stroke="#333" stroke-opacity="0" style="font-family:sans-serif;letter-spacing:normal;word-spacing:0px">Default</text>'), { unsupported: "reject" });
+  assert.deepEqual(drawing.elements[0].commands.slice(0, 2), [{ op: "move", x: 15, y: 7.5 }, { op: "line", x: 37.5, y: 7.5 }]);
+  assert.equal(drawing.elements[1].text, "Default");
+  const negativeCss = chartForgeXDrawing('<svg width="100" height="100" style="width:-5%"><rect width="30" height="20" style="x:-4px; width:-5px; height:-6px"/>' +
+    '<circle cx="40" cy="40" r="10" style="r:-4px"/>' +
+    '<text x="2 4" y="20" fill="none" stroke="none" textLength="40" style="letter-spacing:2px">Unpainted</text></svg>', { unsupported: "reject" });
+  assert.equal(negativeCss.width, 75);
+  assert.ok(negativeCss.elements.every(element => element.kind === "path"), "Unpainted text has no output");
+  const commands = negativeCss.elements.flatMap(element => element.commands);
+  assert.deepEqual(commands.slice(0, 2), [{ op: "move", x: -3, y: 0 }, { op: "line", x: 19.5, y: 0 }]);
+  assert.ok(commands.some(command => command.op === "move" && command.x === 37.5 && command.y === 30), "Circle keeps its presentation radius");
+  const transparent = chartForgeXDrawing(wrap(
+    '<text x="2 4" y="20" fill="#0000" stroke="rgba(255,0,0,0)" textLength="40">Transparent</text>' +
+    '<text x="2 4" y="40" fill="currentColor" style="color:rgb(0 255 0 / 0); letter-spacing:2px">Also transparent</text>'
+  ), { unsupported: "reject" });
+  assert.deepEqual(transparent.elements, []);
 });
 
 test("long sheets preserve repeated missing categories, per-series units and conflicting x captions", async () => {

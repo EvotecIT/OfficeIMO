@@ -32,7 +32,9 @@ function cell(xml, column, row) { return xml.match(new RegExp('<c r="' + column 
 test("composed four-level analysis shares raw aggregates, finite coordinates and detail-only editable native ranges", async () => {
   let reads = 0, returned = 0;
   async function* input() { try { for (const row of rows) { reads++; yield row; } } finally { returned++; } }
-  const chunks = [], progress = [], book = new Workbook({ compression: "store", dateMode: "utc", sink: { write: bytes => chunks.push(bytes.slice()) }, onProgress: event => progress.push(event) });
+  const chunks = [], progress = [], book = new Workbook({ compression: "store", dateMode: "utc",
+    cellValueWriters: { number: value => value == null ? value : value * 10 },
+    sink: { write: bytes => chunks.push(bytes.slice()) }, onProgress: event => progress.push(event) });
   await book.addWorksheet("Introduction", { columns: [{ header: "Report" }] }).addRows([["Before analysis"], ["Context"], ["Scope"]]);
   const result = await addGroupedXlsx(book, source(input()), { ...labels, collapseGroups: true,
     sheet: { name: "Analysis", title: { text: "Editable report" }, freezeHeader: true },
@@ -56,7 +58,9 @@ test("composed four-level analysis shares raw aggregates, finite coordinates and
   assert.ok(progress.filter(event => event.sheetName === "Analysis").every(event => event.sheetRows <= rows.length));
   const parts = await readZip(new Blob(chunks)), xml = parts.get("xl/worksheets/sheet2.xml").content;
   assert.match(parts.get("xl/worksheets/sheet1.xml").content, /Before analysis/);
-  assert.match(parts.get("xl/worksheets/sheet3.xml").content, /East/);
+  const overviewXml = parts.get("xl/worksheets/sheet3.xml").content;
+  assert.match(overviewXml, /East/);
+  assert.match(cell(overviewXml, "B", 2), /<v>60<\/v>/);
   assert.match(xml, /outlineLevelRow="4"/);
   const first = result.detailRanges[0].firstRow;
   assert.match(xml, new RegExp('<row r="' + first + '" outlineLevel="4" hidden="1"'));

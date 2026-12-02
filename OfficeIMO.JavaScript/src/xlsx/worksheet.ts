@@ -38,6 +38,7 @@ import { dataRowRanges, dataRowCount } from "./data-row-ranges.js";
 import { captureColumnOutlines, columnOutlineMap, validateOutlinePositions } from "./outlines.js";
 
 const maximumHyperlinks = 65530;
+type WorksheetKind = "report" | "resolved-report" | "text-overflow" | "chart-data";
 function checkHyperlinkCount(count: number): void {
   if (count > maximumHyperlinks) throw new RangeError("Excel supports at most 65,530 hyperlinks per worksheet; split the sheet.");
 }
@@ -81,7 +82,7 @@ export class Worksheet<T = never> {
   private readonly conditional: ConditionalFormats;
   private completed = false;
   private readonly chartSources: PreparedChartBinding[] = [];
-  private constructor(private readonly book: Workbook, name: string | (() => string), options: SheetOptions, private readonly table?: TableDefinition, private readonly preserved = false, conditional: readonly PreparedRule[] = [], private readonly chartData = false, private readonly validations: PreparedValidations = { rules: [], count: 0, textCharacters: 0 }) {
+  private constructor(private readonly book: Workbook, name: string | (() => string), options: SheetOptions, private readonly table?: TableDefinition, private readonly kind: WorksheetKind = "report", conditional: readonly PreparedRule[] = [], private readonly validations: PreparedValidations = { rules: [], count: 0, textCharacters: 0 }) {
     this.columns = copyColumns(options.columns ?? [], true).map(c => Object.freeze(c));
     const alternate = options.alternatingRowStyle;
     this.options = { ...options, ...(options.autoSize ? { autoSize: { ...options.autoSize } } : {}),
@@ -91,35 +92,45 @@ export class Worksheet<T = never> {
       ...(options.footer ? { footer: { ...options.footer, ...(options.footer.values ? { values: options.footer.values.map(copyValue) as NonNullable<SheetOptions["footer"]>["values"] & {} } : {}), ...(options.footer.totals ? { totals: { ...options.footer.totals } } : {}), ...(options.footer.style ? { style: copyStylePatch(options.footer.style) } : {}) } } : {}),
       ...(alternate ? { alternatingRowStyle: copyStylePatch(alternate) } : {}) };
     this.layout = new ReportLayout(this.columns, this.options, book.settings.invalidCharacterPolicy, book.settings.limits?.maxMergedRanges ?? 10000, book.settings.limits?.maxBufferedCells ?? 100000);
-    this.titleStyle = options.title ? book.styles.compose(book.styles.compose(0, { font: { bold: true, size: 18 } }), this.options.title!.style ?? {}) : 0;
     this.headerRows = this.layout.headerRows;
     for (const link of options.hyperlinks ?? []) {
       const copied = copyHyperlink(link, book.settings.invalidCharacterPolicy);
       this.links.push(copied); this.linkedCells.add(copied.cell);
     }
     book.checkLinks(this.links.length);
-    this.declared = this.columns.map((column, i) => ({ column, letter: columnName(i + 1),
-      style: book.styles.forColumn(column), dateStyle: book.styles.forColumn(column, false, undefined, true),
-      headerStyle: this.headerRows ? options.headerStyle ?? book.styles.forColumn({ header: column.header,
-        ...((options.headerWrap ?? column.wrapText) === undefined ? {} : { wrapText: options.headerWrap ?? column.wrapText }),
-        ...(column.alignment === undefined ? {} : { alignment: column.alignment }) }, options.boldHeader !== false, options.headerFill, false, options.headerBorder) : 0
-    }));
-    // Register conditional styles only after worksheet construction can no longer reject its options.
-    this.conditional = new ConditionalFormats(conditional, book.styles);
-    book.retainLink(this.links.length);
     // Application getters may allocate an overflow sheet while metadata is captured.
     // Resolve the name only after those callbacks, before binding any row context.
     this.name = typeof name === "function" ? name() : name;
     this.project = createRowProjector(this.columns, { sheetName: this.name, firstDataRow: this.headerRows + 1 }, book.settings.signal, book.valueValidator);
+    const styles = book.styles, { title, footer, alternatingRowStyle, headerStyle, headerWrap, boldHeader, headerFill, headerBorder } = this.options;
+    const registered = styles.registerWorksheetStyles(() => {
+      const titleStyle = title ? styles.compose(styles.compose(0, { font: { bold: true, size: 18 } }), title.style ?? {}) : 0;
+      if (footer?.style) styles.compose(0, footer.style);
+      if (alternatingRowStyle !== undefined) styles.compose(0, alternatingRowStyle);
+      const declared = this.columns.map((column, i) => ({ column, letter: columnName(i + 1),
+        style: styles.forColumn(column), dateStyle: styles.forColumn(column, false, undefined, true),
+        headerStyle: this.headerRows ? headerStyle ?? styles.forColumn({ header: column.header,
+          ...((headerWrap ?? column.wrapText) === undefined ? {} : { wrapText: headerWrap ?? column.wrapText }),
+          ...(column.alignment === undefined ? {} : { alignment: column.alignment }) }, boldHeader !== false, headerFill, false, headerBorder) : 0
+      }));
+      // Differential registration preflights its entire batch and runs after all ordinary styles.
+      return { titleStyle, declared, conditional: new ConditionalFormats(conditional, styles) };
+    });
+    this.titleStyle = registered.titleStyle;
+    this.declared = registered.declared;
+    this.conditional = registered.conditional;
+    book.retainLink(this.links.length);
   }
   /** @internal */
-  static create(book: Workbook, name: string | (() => string), options: SheetOptions, table?: TableDefinition, preserved = false, conditional?: readonly PreparedRule[], validations?: PreparedValidations): Worksheet { return new Worksheet(book, name, options, table, preserved, conditional, false, validations); }
+  static create(book: Workbook, name: string | (() => string), options: SheetOptions, table?: TableDefinition, kind?: Exclude<WorksheetKind, "chart-data">, conditional?: readonly PreparedRule[], validations?: PreparedValidations): Worksheet {
+    return new Worksheet(book, name, options, table, kind, conditional, validations);
+  }
   /** @internal Generated source cells use the normal worksheet serializer and budgets. */
   static createChartData(book: Workbook, chart: RegisteredChart): Worksheet {
-    return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, false, [], true);
+    return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, "chart-data");
   }
   /** @internal Validate before allocating native compressor resources or registering the sheet name. */
-  static validate(book: Workbook, options: SheetOptions): { conditional: readonly PreparedRule[]; validations: PreparedValidations } {
+  static validate(book: Workbook, options: SheetOptions, resolved: boolean): { conditional: readonly PreparedRule[]; validations: PreparedValidations } {
     const columns = copyColumns(options.columns ?? [], true);
     const validations = prepareDataValidations(options.dataValidation, columns, book.availableDataValidations, book.availableValidationTextCharacters, book.settings.signal);
     book.checkConditionalFormats(options.conditionalFormats?.length ?? 0);
@@ -127,9 +138,6 @@ export class Worksheet<T = never> {
     book.styles.checkDifferentials(conditional.flatMap(rule => rule.style ? [rule.style] : []));
     const layout = new ReportLayout(columns, options, book.settings.invalidCharacterPolicy, book.settings.limits?.maxMergedRanges ?? 10000, book.settings.limits?.maxBufferedCells ?? 100000);
     book.checkMerges(layout.mergeCount);
-    if (options.title?.style) validateStylePatch(options.title.style);
-    if (options.title) book.styles.compose(book.styles.compose(0, { font: { bold: true, size: 18 } }), options.title.style ?? {});
-    if (options.footer?.style) book.styles.compose(0, options.footer.style);
     if (options.hyperlinks !== undefined) {
       if (!Array.isArray(options.hyperlinks)) throw new TypeError("Hyperlinks must be an array.");
       checkHyperlinkCount(options.hyperlinks.length);
@@ -147,7 +155,6 @@ export class Worksheet<T = never> {
     if (options.headerFill !== undefined) colorArgb(options.headerFill);
     if (options.headerWrap !== undefined && typeof options.headerWrap !== "boolean") throw new TypeError("headerWrap must be boolean.");
     if (options.headerStyle !== undefined) book.styles.validateStyle(options.headerStyle);
-    if (options.alternatingRowStyle !== undefined) book.styles.compose(0, options.alternatingRowStyle);
     for (const callback of [options.rowStyle, options.cellStyle, options.rowOutline]) if (callback !== undefined && typeof callback !== "function") throw new TypeError("Row and style callbacks must be functions.");
     if (options.maxOutlineLevel !== undefined && (!Number.isInteger(options.maxOutlineLevel) || options.maxOutlineLevel < 0 || options.maxOutlineLevel > 7)) throw new RangeError("Maximum outline level must be an integer from zero through seven.");
     validateOutlinePositions(options);
@@ -161,7 +168,7 @@ export class Worksheet<T = never> {
     if (options.defaultColumnWidth !== undefined && (!Number.isFinite(options.defaultColumnWidth) || options.defaultColumnWidth < 0 || options.defaultColumnWidth > 255)) throw new RangeError("Default column width must be from 0 through 255 characters.");
     for (const c of columns) {
       if (c.width !== undefined && (!Number.isFinite(c.width) || c.width < 0 || c.width > 255)) throw new RangeError("Column width must be from 0 through 255 characters.");
-      if (c.type !== undefined && !["string", "number", "boolean", "date"].includes(c.type) && !book.writerFor(c.type)) throw new TypeError("Invalid column type: " + c.type);
+      if (c.type !== undefined && !["string", "number", "boolean", "date"].includes(c.type) && (resolved || !book.writerFor(c.type))) throw new TypeError("Invalid column type: " + c.type);
       if (c.alignment !== undefined && !["left", "center", "right", "fill", "justify", "distributed"].includes(c.alignment)) throw new TypeError("Invalid horizontal alignment.");
       cellText(c.header, book.settings.invalidCharacterPolicy);
       if (c.style !== undefined) book.styles.validateStyle(c.style);
@@ -181,13 +188,11 @@ export class Worksheet<T = never> {
     const suppliedStyle = formula?.style ?? (value instanceof Cell ? value.style : undefined);
     const covered = (this.completedRegions ?? this.layout.regions).covered(i + 1, row);
     const input = value instanceof Cell ? value.value : value, emptyCovered = covered && (input == null || input === "");
-    if (!header && !footer && col.column.type && !emptyCovered) {
-      const writer = this.book.writerFor(col.column.type);
-      if (writer) {
-        if (formula) throw new TypeError("An explicit FormulaCell cannot also pass through a custom cell value writer; return it from the writer instead.");
-        value = writer(value instanceof Cell ? value.value : value as CellValue,
-          { column: col.column, rowIndex: row - this.headerRows - 1, worksheetRow: row, columnIndex: i, sheetName: this.name });
-      }
+    const writer = !header && !footer && this.kind === "report" && col.column.type ? this.book.writerFor(col.column.type) : undefined;
+    if (writer && !emptyCovered) {
+      if (formula) throw new TypeError("An explicit FormulaCell cannot also pass through a custom cell value writer; return it from the writer instead.");
+      value = writer(value instanceof Cell ? value.value : value as CellValue,
+        { column: col.column, rowIndex: row - this.headerRows - 1, worksheetRow: row, columnIndex: i, sheetName: this.name });
     }
     if (value instanceof FormulaCell) { formula = value; value = formula.cachedValue; }
     if (value instanceof ExportCell) { presentation = value.presentation; link = value.link; value = value.value; }
@@ -200,7 +205,7 @@ export class Worksheet<T = never> {
       value = undefined; // An empty string in a covered typed column is an empty cell, not a type mismatch.
     }
     const type = isDate(value) ? "date" : typeof value;
-    if (!header && !footer && value != null && col.column.type && !this.book.writerFor(col.column.type) && col.column.type !== type)
+    if (!header && !footer && value != null && col.column.type && !writer && col.column.type !== type)
       throw new TypeError("Cell " + col.letter + row + " does not match column type " + col.column.type + ".");
     let style = explicitStyle === undefined ? header ? col.headerStyle : total?.operation === "count" ? 0 : type === "date" ? col.dateStyle : col.style : this.book.styles.validateStyle(explicitStyle);
     if (header && type === "date" && explicitStyle === undefined && this.options.headerStyle === undefined)
@@ -228,7 +233,7 @@ export class Worksheet<T = never> {
       ...(presentation.numberFormat === undefined ? {} : { numberFormat: presentation.numberFormat })
     });
     const originalCharacters = typeof value === "string" ? value.length : 0;
-    let reservedCharacters = this.preserved || header || footer ? originalCharacters : undefined;
+    let reservedCharacters = this.kind === "text-overflow" || header || footer ? originalCharacters : undefined;
     // Cleaning removes characters; ordinary strings cannot cross Excel's limit.
     if (type === "string" && originalCharacters > 32767 && cleanXml(value, this.book.settings.invalidCharacterPolicy).length > 32767) {
       const cell = col.letter + row;
@@ -319,7 +324,7 @@ export class Worksheet<T = never> {
   }
   private reserveLayout(): void {
     if (this.reservedLayout) return;
-    if (!this.preserved) {
+    if (this.kind !== "text-overflow") {
       let characters = 0;
       if (this.options.title) characters += this.options.title.text.length;
       if (this.layout.firstHeaderRow) {
@@ -408,7 +413,7 @@ export class Worksheet<T = never> {
     } catch (error) { this.failed = true; this.error = error; await this.book.discard(error); throw error; }
     finally { this.busy = false; }
   }
-  private progress(): void { if (!this.preserved && !this.chartData) notifyProgress(this.book.settings.onProgress, { phase: "rows", rows: this.book.rowCount, sheetRows: this.reportRowCount, sheetName: this.name }); }
+  private progress(): void { if (this.kind !== "text-overflow" && !this.hidden) notifyProgress(this.book.settings.onProgress, { phase: "rows", rows: this.book.rowCount, sheetRows: this.reportRowCount, sheetName: this.name }); }
   get rowCount(): number { return this.count; }
   /** A finite formula reference to a completed data column, excluding report decorations.
    * Empty data returns undefined; discontiguous grouped details require explicit detailRanges instead. */
@@ -437,9 +442,9 @@ export class Worksheet<T = never> {
   /** @internal Only the workbook may attach a preflighted, bounded source observer. */
   retainChartBinding(binding: PreparedChartBinding): void { this.chartSources.push(binding); }
   /** @internal Preservation records are metadata, not report data rows. */
-  get reportRowCount(): number { return this.preserved || this.chartData ? 0 : dataRowCount(this, this.headerRows, this.count); }
+  get reportRowCount(): number { return this.kind === "text-overflow" || this.hidden ? 0 : dataRowCount(this, this.headerRows, this.count); }
   /** @internal Chart data is editable through Excel's Unhide worksheet command. */
-  get hidden(): boolean { return this.chartData; }
+  get hidden(): boolean { return this.kind === "chart-data"; }
   /** Capture a bounded native chart. Source cells and caches remain independent of later caller mutations. */
   addChart(chart: WorksheetChart): void {
     this.book.assertOpen();

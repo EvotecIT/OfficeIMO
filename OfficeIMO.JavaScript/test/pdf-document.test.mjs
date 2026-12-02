@@ -34,6 +34,14 @@ test("PDF documents compose graphics and independently paginated tables in one r
   assert.match(pdf.pages[0].content, /79 15 50 29 1 29 c/);
 });
 
+test("short paragraph-only pages fit authored lines without a table row reservation", async () => {
+  const pdf = await inspectPdf(await writePdfDocument([
+    { kind: "paragraph", text: "First\nSecond", fontSize: 9, spaceAfter: 0 }
+  ], { pageSize: { width: 50, height: 20 }, orientation: "landscape", margins: 0, fontSize: 11,
+    pageNumbers: false, compression: false }));
+  assert.deepEqual(pdf.pages.map(page => page.lines), [["First"], ["Second"]]);
+});
+
 test("PDF documents embed valid JPEG bytes without re-encoding and contain oversized graphics", async () => {
   const pdf = await inspectPdf(await writePdfDocument([{ kind: "image", image: { format: "jpeg", data: jpeg }, width: 1000, height: 1000 }, vector],
     { pageSize: "A5", pageNumbers: false, compression: false }));

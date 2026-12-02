@@ -27,14 +27,14 @@ test("adapter portable presentation rejects component IDs and advanced Cells in 
 });
 
 // Contract-shaped external API: deliberately returns batch cells in a different order.
-function fixture({ data = [["second", 12.5], ["first", 7.5]], selected = [1, 0], serverSide = false, grouped = true, nodeRows, ordered = false } = {}) {
+function fixture({ data = [["second", 12.5], ["first", 7.5]], header = ["Name", "Amount"], selected = [1, 0], serverSide = false, grouped = true, nodeRows, ordered = false } = {}) {
   const calls = [], apiArray = values => ({ toArray: () => values });
   const host = { Buttons: { stripData: v => v }, ext: { buttons: {} } };
   const table = {
     page: { info: () => ({ serverSide }) },
     table: () => ({}),
     rows: selector => ({ indexes: () => apiArray(Array.isArray(selector) ? selector : [...selected]), count: () => selected.length }),
-    columns: () => ({ indexes: () => apiArray([0, 1]) }),
+    columns: () => ({ indexes: () => apiArray(header.map((_, index) => index)) }),
     cells(rows, columns) {
       assert.deepEqual(rows, []); assert.deepEqual(columns, []);
       let positions = [];
@@ -46,7 +46,7 @@ function fixture({ data = [["second", 12.5], ["first", 7.5]], selected = [1, 0],
     },
     buttons: { exportInfo: options => ({filename:(options.filename ?? "Export").replaceAll('*','Fixture title'),
       title: (options.title ?? "").replaceAll('*','Fixture title'), messageTop: options.messageTop ?? "", messageBottom: options.messageBottom ?? ""}), exportData(options) {
-      const result = { header: ["Name", "Amount"], body: options.rows?.length === 0 ? [] : selected.map(row => [...data[row]]),
+      const result = { header: [...header], body: options.rows?.length === 0 ? [] : selected.map(row => [...data[row]]),
         footer: ["Totals", 20], footerStructure: [[{ title: "Totals", colspan: 1, rowspan: 1 }, { title: "20", colspan: 1, rowspan: 1 }]],
         headerStructure: grouped ? [[{ title: "Metrics", colspan: 2, rowspan: 1 }, null],
           [{ title: "Name", colspan: 1, rowspan: 1 }, { title: "Amount", colspan: 1, rowspan: 1 }]] : [] };
@@ -481,6 +481,58 @@ test("DataTables column options follow columns that customizeData reorders", asy
   const duplicated = { customizeData: data => { swap.customizeData(data); data.header[1] = "Amount"; } };
   assert.throws(() => createDataTablesExport(host, table, { ...options, exportOptions: duplicated }), /cannot be matched to columns/);
   assert.equal(createDataTablesExport(host, table, { mode: "compatibility", exportOptions: renamed }).columns[0].header, "Amount USD");
+  const duplicate = fixture({ grouped: false, header: ["Rate", "Rate"], data: [[1.25, 99], [2.5, 96]] });
+  assert.throws(() => createDataTablesExport(duplicate.host, duplicate.table, options), /cannot verify the order of duplicate headings/);
+  assert.throws(() => createDataTablesExport(duplicate.host, duplicate.table, { mode: "compatibility", exportOptions: swap }),
+    /cannot verify the order of duplicate headings/);
+  const rowOnly = createDataTablesExport(duplicate.host, duplicate.table, {
+    ...options, exportOptions: { customizeData: data => { data.body[0][0] = 42; data.body.reverse(); data.body.push([8, 24]); } }
+  });
+  assert.deepEqual(rowOnly.columns.map(column => [column.key, column.type]), [["dt:0", undefined], ["dt:1", "number"]]);
+  assert.deepEqual(await collect(rowOnly.rows), [[1.25, 99], [42, 96], [8, 24]]);
+  for (const edit of [false, true]) {
+    const cloned = createDataTablesExport(duplicate.host, duplicate.table, { ...options, exportOptions: { customizeData: data => {
+      data.body = data.body.map(row => [...row]);
+      if (edit) data.body[0][1] = 100;
+    } } });
+    assert.deepEqual(cloned.columns.map(column => column.key), ["dt:0", "dt:1"]);
+    assert.deepEqual(await collect(cloned.rows), [[2.5, edit ? 100 : 96], [1.25, 99]]);
+  }
+  assert.throws(() => createDataTablesExport(duplicate.host, duplicate.table, { ...options, exportOptions: { customizeData: data => {
+    data.body = data.body.map(row => [...row].reverse());
+  } } }), /cannot verify the order of duplicate headings/);
+  const mixed = fixture({ grouped: false, header: ["Rate", "Name", "Quota", "Rate"], data: [[1.25, "First", 5, 99]], selected: [0] });
+  const orderColumns = sourcePositions => data => {
+    data.header = sourcePositions.map(index => data.header[index]);
+    for (const row of data.body) row.splice(0, row.length, ...sourcePositions.map(index => row[index]));
+  };
+  const mixedOptions = { ...options, includeFooter: false, columnOptions: { 2: { type: "number", format: "0.00" } } };
+  const mixedSource = createDataTablesExport(mixed.host, mixed.table, { ...mixedOptions, exportOptions: { customizeData: orderColumns([0, 2, 1, 3]) } });
+  assert.deepEqual(mixedSource.columns.map(column => [column.header, column.key, column.format]),
+    [["Rate", "dt:0", undefined], ["Quota", "dt:2", "0.00"], ["Name", "dt:1", undefined], ["Rate", "dt:3", undefined]]);
+  assert.deepEqual(await collect(mixedSource.rows), [[1.25, 5, "First", 99]]);
+  assert.throws(() => createDataTablesExport(mixed.host, mixed.table, {
+    ...mixedOptions, columnOptions: undefined, exportOptions: { customizeData: orderColumns([1, 0, 2, 3]) }
+  }), /cannot verify the order of duplicate headings/);
+  const paired = fixture({ grouped: false, header: ["Rate", "Rate", "Quota", "Quota"], data: [[3, 5, 7, 9]], selected: [0] });
+  assert.throws(() => createDataTablesExport(paired.host, paired.table, { ...mixedOptions, exportOptions: { customizeData: data => {
+    data.body[0].splice(0, 2, 5, 3); data.body[0][2] = 10;
+  } } }), /cannot verify the order of duplicate headings/);
+  const empty = fixture({ grouped: false, header: ["Rate", "Rate"], selected: [] });
+  const metadata = empty.table.buttons.exportData;
+  empty.table.buttons.exportData = config => {
+    const data = metadata({ ...config, customizeData: undefined });
+    const labels = (...titles) => titles.map(title => ({ title, rowspan: 1, colspan: 1 }));
+    data.headerStructure = [labels("Inbound", "Outbound"), labels("Rate", "Rate")];
+    config.customizeData?.(data);
+    return data;
+  };
+  for (const customizeData of [data => data.footer.reverse(), data => data.headerStructure[0].reverse()])
+    assert.throws(() => createDataTablesExport(empty.host, empty.table, { mode: "compatibility", exportOptions: { customizeData } }),
+      /cannot verify the order of duplicate headings/);
+  const newFooter = createDataTablesExport(empty.host, empty.table, { mode: "compatibility",
+    exportOptions: { customizeData: data => { data.footer[1] = 100; } } });
+  assert.deepEqual(newFooter.footer, ["Totals", 100]);
 });
 
 test("structured XLSX and CSV replacements omit unused source matrices before validating spans", async () => {

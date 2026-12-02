@@ -7,7 +7,8 @@ import type { PdfDocumentOptions } from "./document-types.js";
 import type { GroupedPdfOptions, GroupedPdfTableOptions } from "./grouped-types.js";
 import { pdfOptionFields } from "./settings.js";
 import { captureFields } from "../internal/capture.js";
-import { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields } from "./grouped-table.js";
+import { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields, verifiedGroupedPdfTotals } from "./grouped-table.js";
+import type { ResolveGroupedPdfTotals } from "./grouped-table.js";
 export { pdfGroupedTable } from "./grouped-table.js";
 
 const groupedOptionFields = [...pdfOptionFields, ...groupedPdfLabelFields] as readonly (keyof GroupedPdfOptions)[];
@@ -24,6 +25,12 @@ export async function writeGroupedPdf(report: GroupedReportSource, configuration
  * detail/subtotal bundles use ordinary row pagination. */
 export async function writeGroupedPdfTo(report: GroupedReportSource, destination: OutputDestination,
   configuration: GroupedPdfOptions): Promise<ExportResult> {
+  return writeGroupedPdfToWithVerifiedTotals(report, destination, configuration);
+}
+
+/** @internal Render a verified host capture's static aggregates through the same grouped writer. */
+export async function writeGroupedPdfToWithVerifiedTotals(report: GroupedReportSource, destination: OutputDestination,
+  configuration: GroupedPdfOptions, resolveTotals?: ResolveGroupedPdfTotals): Promise<ExportResult> {
   assertGroupedReportSource(report);
   if (!configuration || typeof configuration !== "object") throw new TypeError("Grouped PDF options are required.");
   const captured = captureFields(configuration, groupedOptionFields);
@@ -31,5 +38,7 @@ export async function writeGroupedPdfTo(report: GroupedReportSource, destination
   const documentOptions = { ...captured } as Record<string, unknown>;
   for (const name of groupedPdfTableFields) delete documentOptions[name];
   delete documentOptions.columns; delete documentOptions.headerRows; delete documentOptions.footer;
-  return writePdfDocumentTo([pdfGroupedTable(report, tableOptions)], destination, documentOptions as PdfDocumentOptions);
+  const table = pdfGroupedTable(report, tableOptions);
+  const block = resolveTotals === undefined ? table : Object.freeze({ ...table, [verifiedGroupedPdfTotals]: resolveTotals });
+  return writePdfDocumentTo([block], destination, documentOptions as PdfDocumentOptions);
 }

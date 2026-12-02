@@ -241,7 +241,8 @@ export class PdfPages {
         { artifact: true, ...(this.tableCaptionOwner === undefined ? {} : { annotationParent: this.tableCaptionOwner }) });
     }
     this.continuationTop = page.height - margins.top - headerHeight - (continuation?.height ?? 0);
-    if (this.y - headerHeight - lineHeight - this.settings.padding * 2 < margins.bottom) throw new RangeError("PDF title and repeated headings leave no room for a data line.");
+    if (tableHeadings && this.layout && this.y - headerHeight - lineHeight - this.settings.padding * 2 < margins.bottom)
+      throw new RangeError("PDF title and repeated headings leave no room for a data line.");
     if (tableHeadings && this.layout && this.structure && this.tableElement === undefined) {
       this.tableElement = this.structure.element("Table", this.groupParent);
       this.tableStructure = new PdfTableStructure(this.structure, this.tableElement, headers);

@@ -7,30 +7,54 @@ import { wrapPdfText } from "./inline-text.js";
 /** @internal One physical column order; repeated identifiers precede the next ordered data columns. */
 export interface PdfTableBand { readonly columns: readonly number[]; readonly lefts: readonly number[]; }
 
-/** Plan without opening a source. Exact column widths never shrink in band mode. */
-export function planTableBands(widths: readonly number[], settings: PdfSettings): readonly PdfTableBand[] | undefined {
-  const policy = settings.options.wideTable;
-  if (typeof policy !== "object") return undefined;
-  const available = settings.page.width - settings.margins.left - settings.margins.right, repeats = settings.repeatedColumns;
+interface PdfTableBandPlan {
+  readonly widths: readonly number[];
+  readonly repeatedColumns: readonly number[];
+  readonly bands: readonly PdfTableBand[];
+}
+
+/** Plan before reading rows. Projected summaries prefer repeating their leading label and can fall back to detail widths. */
+export function planTableBands(widths: readonly number[], settings: PdfSettings,
+  projectedDetailWidths?: readonly number[]): PdfTableBandPlan | undefined {
+  if (typeof settings.options.wideTable !== "object") return undefined;
+  const { page, margins, limits } = settings, available = page.width - margins.left - margins.right;
+  const requested = settings.repeatedColumns;
+  let repeatedColumns = projectedDetailWidths && requested[0] !== 0 ? [0, ...requested] : requested;
+  let groups = partitionBandColumns(widths, repeatedColumns, available, limits.maxTableBands);
+  if (!Array.isArray(groups) && repeatedColumns !== requested) {
+    repeatedColumns = requested;
+    groups = partitionBandColumns(widths, repeatedColumns, available, limits.maxTableBands);
+  }
+  if (!Array.isArray(groups) && projectedDetailWidths && settings.options.columnWidths === undefined) {
+    widths = projectedDetailWidths;
+    groups = partitionBandColumns(widths, repeatedColumns, available, limits.maxTableBands);
+  }
+  if (!Array.isArray(groups)) throw groups;
+  if (limits.maxTableWindowRows < 1) throw new OfficeIMOError("RESOURCE_LIMIT", "maxTableWindowRows must allow at least one row fragment.");
+  const bands = Object.freeze(groups.map(columns => {
+    let x = margins.left;
+    const lefts = columns.map(index => { const left = x; x += widths[index]!; return left; });
+    return Object.freeze({ columns: Object.freeze(columns), lefts: Object.freeze(lefts) });
+  }));
+  return { widths, repeatedColumns, bands };
+}
+
+/** The same width and band-count checks decide whether a preferred or required layout fits. */
+function partitionBandColumns(widths: readonly number[], repeats: readonly number[], available: number, maxBands: number): number[][] | Error {
   const repeated = new Set(repeats), rest = widths.map((_, index) => index).filter(index => !repeated.has(index));
   const prefix = repeats.reduce((sum, index) => sum + widths[index]!, 0);
-  if (prefix > available + .001) throw new RangeError("Repeated PDF columns exceed the printable width.");
+  if (prefix > available + .001) return new RangeError("Repeated PDF columns exceed the printable width.");
   const groups: number[][] = [];
   let current = [...repeats], used = prefix;
   for (const index of rest) {
     const width = widths[index]!;
-    if (prefix + width > available + .001) throw new RangeError("A PDF column and its repeated identifiers cannot fit a band.");
+    if (prefix + width > available + .001) return new RangeError("A PDF column and its repeated identifiers cannot fit a band.");
     if (used + width > available + .001) { groups.push(current); current = [...repeats]; used = prefix; }
     current.push(index); used += width;
   }
   if (current.length) groups.push(current);
-  if (groups.length > settings.limits.maxTableBands) throw new OfficeIMOError("RESOURCE_LIMIT", "maxTableBands exceeded.");
-  if (settings.limits.maxTableWindowRows < 1) throw new OfficeIMOError("RESOURCE_LIMIT", "maxTableWindowRows must allow at least one row fragment.");
-  return Object.freeze(groups.map(columns => {
-    let x = settings.margins.left;
-    const lefts = columns.map(index => { const left = x; x += widths[index]!; return left; });
-    return Object.freeze({ columns: Object.freeze(columns), lefts: Object.freeze(lefts) });
-  }));
+  if (groups.length > maxBands) return new OfficeIMOError("RESOURCE_LIMIT", "maxTableBands exceeded.");
+  return groups;
 }
 
 /** A span crossing a band boundary repeats its captured text at each visible intersection.

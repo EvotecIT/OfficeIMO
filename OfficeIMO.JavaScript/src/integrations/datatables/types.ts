@@ -42,7 +42,8 @@ export interface DataTablesExportOptions {
   readonly escapeExcelFormula?: boolean;
   readonly trim?: boolean;
   readonly format?: DataTablesFormat;
-  /** Whole-matrix customization is supported only by compatibility mode. */
+  /** Compatibility mode only. Positional edits may change values. Keep duplicate-heading columns in their original slots
+   * and reorder the table before capture when a permutation also changes their values. Observable ambiguous reorderings reject. */
   readonly customizeData?: (data: unknown) => void;
 }
 export interface DataTablesOptions extends StreamOptions {

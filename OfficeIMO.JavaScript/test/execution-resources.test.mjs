@@ -66,6 +66,24 @@ test("worker rows and destination acknowledgements bound production and preserve
   });
 });
 
+test("worker streams available CSV rows while the next source page is pending", { timeout: 5000 }, async () => {
+  const first = "x".repeat(40000);
+  let release;
+  const firstWrite = new Promise(resolve => { release = resolve; });
+  async function* source() {
+    yield [first];
+    await firstWrite;
+    yield ["second"];
+  }
+  await local(({ rows, sink, signal }) => writeCsvTo(rows, sink, { columns: [{ header: "Value" }], signal }), async endpoint => {
+    const sink = new BlobByteSink();
+    const destination = { write(bytes) { sink.write(bytes); release(); } };
+    const result = await executeWorkerExport(endpoint, source(), destination, { signal: AbortSignal.timeout(2000) });
+    assert.equal(result.rows, 2);
+    assert.equal(await sink.toBlob().text(), "Value\r\n" + first + "\r\nsecond\r\n");
+  });
+});
+
 test("worker cancellation releases pending source and sink operations and allows endpoint reuse", { timeout: 5000 }, async () => {
   await local(({ rows, sink, signal }) => writeCsvTo(rows, sink, { columns: [{ header: "Value" }], signal }), async endpoint => {
     for (const phase of ["source", "sink"]) for (const original of [new Error(phase + " cancelled"), null]) {

@@ -13,10 +13,10 @@ const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 const chartXml = (zip, id) => zip.get(`xl/charts/chart${id}.xml`).content.replaceAll("&apos;", "'");
 
 test("native charts share image drawings and retain editable hidden source cells with matching caches", async () => {
-  const book = new Workbook({ compression: "store" });
+  const book = new Workbook({ compression: "store", cellValueWriters: { number: value => value * 10 } });
   // Names are reserved in both directions: existing and future user worksheets cannot collide.
-  const existing = book.addWorksheet("Chart data 1", { columns: [{ header: "Existing report" }] });
-  await existing.addRows([["Preserved"]]);
+  const existing = book.addWorksheet("Chart data 1", { columns: [{ header: "Existing report" }, { header: "Converted", type: "number" }] });
+  await existing.addRows([["Preserved", 2]]);
   const report = book.addWorksheet("O'Brien report", { columns: [{ header: "Report" }] });
   await report.addRows([["Summary"]]);
   report.addImage({ data: png, row: 1, column: 1, width: 100, height: 50 });
@@ -31,6 +31,7 @@ test("native charts share image drawings and retain editable hidden source cells
   assert.equal(future.name, "Chart data 1 (2) (2)");
   await future.addRows([["Future"]]);
   const zip = await readZip(await book.toBlob());
+  assert.match(zip.get("xl/worksheets/sheet1.xml").content, /r="B2"[^>]*><v>20<\/v>/);
   const workbook = zip.get("xl/workbook.xml").content;
   assert.match(workbook, /name="Chart data 1 \(2\)" sheetId="4" state="hidden" r:id="rId4"/);
   assert.equal(book.rowCount, 3, "Hidden source rows are not report progress rows.");

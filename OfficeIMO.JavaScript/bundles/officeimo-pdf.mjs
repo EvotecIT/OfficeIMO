@@ -3135,22 +3135,45 @@ const { OfficeIMOError } = _m4;
 
 const { wrapPdfText } = _m31;
 
-/** Plan without opening a source. Exact column widths never shrink in band mode. */
-function planTableBands(widths, settings) {
-    const policy = settings.options.wideTable;
-    if (typeof policy !== "object")
+/** Plan before reading rows. Projected summaries prefer repeating their leading label and can fall back to detail widths. */
+function planTableBands(widths, settings, projectedDetailWidths) {
+    if (typeof settings.options.wideTable !== "object")
         return undefined;
-    const available = settings.page.width - settings.margins.left - settings.margins.right, repeats = settings.repeatedColumns;
+    const { page, margins, limits } = settings, available = page.width - margins.left - margins.right;
+    const requested = settings.repeatedColumns;
+    let repeatedColumns = projectedDetailWidths && requested[0] !== 0 ? [0, ...requested] : requested;
+    let groups = partitionBandColumns(widths, repeatedColumns, available, limits.maxTableBands);
+    if (!Array.isArray(groups) && repeatedColumns !== requested) {
+        repeatedColumns = requested;
+        groups = partitionBandColumns(widths, repeatedColumns, available, limits.maxTableBands);
+    }
+    if (!Array.isArray(groups) && projectedDetailWidths && settings.options.columnWidths === undefined) {
+        widths = projectedDetailWidths;
+        groups = partitionBandColumns(widths, repeatedColumns, available, limits.maxTableBands);
+    }
+    if (!Array.isArray(groups))
+        throw groups;
+    if (limits.maxTableWindowRows < 1)
+        throw new OfficeIMOError("RESOURCE_LIMIT", "maxTableWindowRows must allow at least one row fragment.");
+    const bands = Object.freeze(groups.map(columns => {
+        let x = margins.left;
+        const lefts = columns.map(index => { const left = x; x += widths[index]; return left; });
+        return Object.freeze({ columns: Object.freeze(columns), lefts: Object.freeze(lefts) });
+    }));
+    return { widths, repeatedColumns, bands };
+}
+/** The same width and band-count checks decide whether a preferred or required layout fits. */
+function partitionBandColumns(widths, repeats, available, maxBands) {
     const repeated = new Set(repeats), rest = widths.map((_, index) => index).filter(index => !repeated.has(index));
     const prefix = repeats.reduce((sum, index) => sum + widths[index], 0);
     if (prefix > available + .001)
-        throw new RangeError("Repeated PDF columns exceed the printable width.");
+        return new RangeError("Repeated PDF columns exceed the printable width.");
     const groups = [];
     let current = [...repeats], used = prefix;
     for (const index of rest) {
         const width = widths[index];
         if (prefix + width > available + .001)
-            throw new RangeError("A PDF column and its repeated identifiers cannot fit a band.");
+            return new RangeError("A PDF column and its repeated identifiers cannot fit a band.");
         if (used + width > available + .001) {
             groups.push(current);
             current = [...repeats];
@@ -3161,15 +3184,9 @@ function planTableBands(widths, settings) {
     }
     if (current.length)
         groups.push(current);
-    if (groups.length > settings.limits.maxTableBands)
-        throw new OfficeIMOError("RESOURCE_LIMIT", "maxTableBands exceeded.");
-    if (settings.limits.maxTableWindowRows < 1)
-        throw new OfficeIMOError("RESOURCE_LIMIT", "maxTableWindowRows must allow at least one row fragment.");
-    return Object.freeze(groups.map(columns => {
-        let x = settings.margins.left;
-        const lefts = columns.map(index => { const left = x; x += widths[index]; return left; });
-        return Object.freeze({ columns: Object.freeze(columns), lefts: Object.freeze(lefts) });
-    }));
+    if (groups.length > maxBands)
+        return new OfficeIMOError("RESOURCE_LIMIT", "maxTableBands exceeded.");
+    return groups;
 }
 /** A span crossing a band boundary repeats its captured text at each visible intersection.
  * Runs/formatters are never recaptured, and vertical spans retain their original row ownership. */
@@ -3258,11 +3275,10 @@ class PdfTableLayout {
     structuredBandRows = new WeakMap();
     /** Plain/alternate ordinary-data defaults, validated only when a column first needs them. */
     dataPresentations = [];
-    constructor(settings, fonts) {
+    constructor(settings, fonts, projectedDetailWidths) {
         this.settings = settings;
         this.fonts = fonts;
         const { options, padding, fontSize, page, margins } = settings, columns = options.columns, available = page.width - margins.left - margins.right;
-        this.repeatedColumns = new Set(settings.repeatedColumns);
         let digit;
         if (options.columnWidths && options.columnWidths.length !== columns.length)
             throw new RangeError("columnWidths must declare one point width per column.");
@@ -3272,8 +3288,10 @@ class PdfTableLayout {
         const sum = widths.reduce((n, w) => n + w, 0);
         if (sum > available + .001 && options.wideTable === "reject")
             throw new RangeError("Table widths exceed the printable page width.");
-        this.bands = planTableBands(widths, settings);
-        this.widths = !this.bands && sum > available ? widths.map(w => w * available / sum) : widths;
+        const bands = planTableBands(widths, settings, projectedDetailWidths);
+        this.bands = bands?.bands;
+        this.repeatedColumns = new Set(bands?.repeatedColumns ?? settings.repeatedColumns);
+        this.widths = bands?.widths ?? (sum > available ? widths.map(w => w * available / sum) : widths);
         let left = margins.left;
         this.lefts = this.widths.map(width => { const position = left; left += width; return position; });
         if (this.widths.some(w => w <= padding * 2))
@@ -4114,7 +4132,7 @@ class PdfPages {
             await this.paragraphs([continuation], headerHeight + lineHeight + this.settings.padding * 2, true, { artifact: true, ...(this.tableCaptionOwner === undefined ? {} : { annotationParent: this.tableCaptionOwner }) });
         }
         this.continuationTop = page.height - margins.top - headerHeight - (continuation?.height ?? 0);
-        if (this.y - headerHeight - lineHeight - this.settings.padding * 2 < margins.bottom)
+        if (tableHeadings && this.layout && this.y - headerHeight - lineHeight - this.settings.padding * 2 < margins.bottom)
             throw new RangeError("PDF title and repeated headings leave no room for a data line.");
         if (tableHeadings && this.layout && this.structure && this.tableElement === undefined) {
             this.tableElement = this.structure.element("Table", this.groupParent);
@@ -6459,6 +6477,8 @@ const { captureWideTable } = _m11;
 
 const { presentation } = _m16;
 
+/** @internal Only the internal static-PDF adapter route supplies a verified totals resolver. */
+const verifiedGroupedPdfTotals = Symbol("verifiedGroupedPdfTotals");
 /** @internal Capture schemas shared by the block factory and standalone convenience writers. */
 const groupedPdfLabelFields = ["labelColumn", "subtotalLabel", "grandTotalLabel", "includeGrandTotal", "continuationLabel", "groupHeadingLevel"];
 /** @internal A grouped table may override presentation but not its document's resource/lifetime policy. */
@@ -6495,7 +6515,7 @@ function captureGroupedPdfTableOptions(configuration) {
         ...(captured.headerPresentation === undefined ? {} : { headerPresentation: presentation(captured.headerPresentation) }),
         ...(captured.footerPresentation === undefined ? {} : { footerPresentation: presentation(captured.footerPresentation) }) });
 }
-const _exports = Object.freeze({ groupedPdfLabelFields: groupedPdfLabelFields, groupedPdfTableFields: groupedPdfTableFields, pdfGroupedTable: pdfGroupedTable, captureGroupedPdfTableOptions: captureGroupedPdfTableOptions });
+const _exports = Object.freeze({ verifiedGroupedPdfTotals: verifiedGroupedPdfTotals, groupedPdfLabelFields: groupedPdfLabelFields, groupedPdfTableFields: groupedPdfTableFields, pdfGroupedTable: pdfGroupedTable, captureGroupedPdfTableOptions: captureGroupedPdfTableOptions });
 return _exports;
 })();
 
@@ -6506,7 +6526,7 @@ const { consumeRows } = _m3;
 
 const { ExportCell } = _m7;
 
-const { captureGroupedPdfTableOptions } = _m54;
+const { captureGroupedPdfTableOptions, verifiedGroupedPdfTotals } = _m54;
 
 const { settings } = _m11;
 
@@ -6519,8 +6539,14 @@ const { synchronousText } = _m30;
 /** @internal Render one analytical source in the existing document session. Retain one detail row and
  * at most four closing subtotals. All captions, rows, pages, bytes and fonts use the document owners. */
 async function renderGroupedPdfTable(block, context) {
-    const { report } = block, { pages, fonts, prepared, controller } = context;
+    const { report, [verifiedGroupedPdfTotals]: resolveTotals } = block, { pages, fonts, prepared, controller } = context;
     assertGroupedReportSource(report);
+    const resolveSummary = (event) => {
+        if (resolveTotals === undefined)
+            return event;
+        const summary = { ...event, totals: Object.freeze([...resolveTotals(event)]) };
+        return Object.freeze(summary);
+    };
     const semantic = prepared.options.tagged !== undefined;
     const captured = captureGroupedPdfTableOptions(block.options);
     const { labelColumn, subtotalLabel, grandTotalLabel, includeGrandTotal = true, continuationLabel, groupHeadingLevel = 2, ...input } = captured;
@@ -6568,16 +6594,18 @@ async function renderGroupedPdfTable(block, context) {
                 const columnIndex = positions[position.columnIndex];
                 return { ...position, columnIndex, column: columns[columnIndex] };
             };
-            const repeatColumns = positions.flatMap((position, index) => position === 0 || table.repeatedColumns.includes(position) ? [index] : []);
             const wideTable = table.options.wideTable;
+            const repeatColumns = positions.flatMap((position, index) => table.repeatedColumns.includes(position) ? [index] : []);
+            const sourceWidths = table.options.columnWidths;
             const projectedSettings = { ...sharedTable,
                 repeatedColumns: Object.freeze(repeatColumns), options: { ...table.options, columns: projected,
-                    ...(table.options.columnWidths === undefined ? {} : { columnWidths: positions.map(position => table.options.columnWidths[position]) }),
+                    ...(sourceWidths === undefined ? {} : { columnWidths: positions.map(position => sourceWidths[position]) }),
                     ...(typeof wideTable !== "object" ? {} : { wideTable: { ...wideTable, repeatColumns } }),
                     ...(table.options.formatValue === undefined ? {} : { formatValue: (value, position) => table.options.formatValue(value, originalPosition(position)) }),
                     ...(table.options.formatRuns === undefined ? {} : { formatRuns: (value, position) => table.options.formatRuns(value, originalPosition(position)) })
                 } };
-            const projectedLayout = new PdfTableLayout(projectedSettings, fonts);
+            const detailWidths = typeof wideTable === "object" ? positions.map(position => layout.widths[position]) : undefined;
+            const projectedLayout = new PdfTableLayout(projectedSettings, fonts, detailWidths);
             summaryLayouts.set(grand, projectedLayout);
             return projectedLayout;
         };
@@ -6732,8 +6760,8 @@ async function renderGroupedPdfTable(block, context) {
                 case "groupEnd": {
                     rowIndex = -1;
                     context.acceptRow(false);
-                    const separate = semantic && event.level !== report.groupBy.length - 1;
-                    const values = summaryValues(synchronousText(subtotalLabel(event), "subtotalLabel"), event.totals, separate ? aggregatePositions : undefined);
+                    const separate = semantic && event.level !== report.groupBy.length - 1, summary = resolveSummary(event);
+                    const values = summaryValues(synchronousText(subtotalLabel(summary), "subtotalLabel"), summary.totals, separate ? aggregatePositions : undefined);
                     const row = separate ? undefined : await layout.data(values, 0, true);
                     if (semantic)
                         await semanticSubtotal(row, event.level, values);
@@ -6742,7 +6770,7 @@ async function renderGroupedPdfTable(block, context) {
                     break;
                 }
                 case "complete":
-                    await complete(event);
+                    await complete(resolveSummary(event));
                     break;
             }
         });
@@ -7062,7 +7090,7 @@ const { pdfOptionFields } = _m11;
 
 const { captureFields } = _m10;
 
-const { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields } = _m54;
+const { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields, verifiedGroupedPdfTotals } = _m54;
 
 
 
@@ -7083,6 +7111,10 @@ async function writeGroupedPdf(report, configuration) {
  * Tagged output uses nested group sections and separately headed summary tables. Untagged oversized
  * detail/subtotal bundles use ordinary row pagination. */
 async function writeGroupedPdfTo(report, destination, configuration) {
+    return writeGroupedPdfToWithVerifiedTotals(report, destination, configuration);
+}
+/** @internal Render a verified host capture's static aggregates through the same grouped writer. */
+async function writeGroupedPdfToWithVerifiedTotals(report, destination, configuration, resolveTotals) {
     assertGroupedReportSource(report);
     if (!configuration || typeof configuration !== "object")
         throw new TypeError("Grouped PDF options are required.");
@@ -7094,9 +7126,11 @@ async function writeGroupedPdfTo(report, destination, configuration) {
     delete documentOptions.columns;
     delete documentOptions.headerRows;
     delete documentOptions.footer;
-    return writePdfDocumentTo([pdfGroupedTable(report, tableOptions)], destination, documentOptions);
+    const table = pdfGroupedTable(report, tableOptions);
+    const block = resolveTotals === undefined ? table : Object.freeze({ ...table, [verifiedGroupedPdfTotals]: resolveTotals });
+    return writePdfDocumentTo([block], destination, documentOptions);
 }
-const _exports = Object.freeze({ pdfGroupedTable: _m54.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo });
+const _exports = Object.freeze({ pdfGroupedTable: _m54.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo, writeGroupedPdfToWithVerifiedTotals: writeGroupedPdfToWithVerifiedTotals });
 return _exports;
 })();
 

@@ -4,8 +4,8 @@ const _core = key => { const value = __officeimoModules[key]; if (!value) throw 
 const _c0 = _core("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00");
 const _c1 = _core("4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244");
 const _c2 = _core("406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580");
-const _c3 = _core("edf1bf5cb6d749de0e6823397df6610a6c1cc88768898c1b4d7083ee96ef6759");
-const _c4 = _core("344fd55ffe1a37b32a8eb6a2bdaa14dff90e0fee0f37282457f9e4c3b7bce1ca");
+const _c3 = _core("ce96dee250df557dd154d1e2effb144efdccdb36b3ad1d2b5ee1d094fd68327c");
+const _c4 = _core("b1e8274b6e75baaa155a2c57d990ac181cc4753456508698ee37a27fc1669b8b");
 const _c5 = _core("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2");
 const _c6 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
 const _c7 = _core("d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da");
@@ -167,12 +167,112 @@ function customizedStructure(structure, before, after, kind) {
         return { ...cell, title: after[index] };
     }));
 }
-/** A customizeData reorder is visible as a permutation of distinct leaf labels; map each output column to its source. */
+/** Distinct leaf labels can move around duplicate columns that keep their original slots. */
 function reorderedSources(before, after) {
-    if (!before || before.length !== after.length || new Set(before).size !== before.length)
+    if (!before || before.length !== after.length)
         return undefined;
-    const sources = after.map(label => before.indexOf(label));
+    const indexes = new Map();
+    for (const [index, label] of before.entries())
+        indexes.set(label, indexes.has(label) ? -1 : index);
+    const sources = after.map((label, index) => {
+        const source = indexes.get(label);
+        return source === -1 && Object.is(before[index], label) ? index : source ?? -1;
+    });
     return sources.every(source => source >= 0) && new Set(sources).size === sources.length && sources.some((source, index) => source !== index) ? sources : undefined;
+}
+/** Equal headings cannot identify a permutation. Detect observable moves while allowing ordinary positional edits. */
+function customizeWithSourceColumns(input, header, customize, metadata, signal) {
+    const positions = new Map();
+    for (const [index, label] of header.entries()) {
+        const group = positions.get(label);
+        if (group)
+            group.push(index);
+        else
+            positions.set(label, [index]);
+    }
+    const groups = [...positions.values()].filter(group => group.length > 1), duplicates = groups.flat();
+    if (!duplicates.length) {
+        customize(input);
+        return;
+    }
+    const ambiguous = () => {
+        throw new TypeError("customizeData cannot verify the order of duplicate headings; use unique headings or reorder the table's columns.");
+    };
+    const values = (name) => {
+        const source = member(input, name);
+        if (!Array.isArray(source))
+            return [];
+        if (name === "footer")
+            return [duplicates.map(index => source[index])];
+        return source.map(row => duplicates.map(index => {
+            const cell = Array.isArray(row) ? row[index] : undefined;
+            return cell == null ? null : JSON.stringify([member(cell, "colspan"), member(cell, "rowspan"), text(member(cell, "title"))]);
+        }));
+    };
+    const reordered = (before, after) => {
+        if (!after)
+            return false;
+        if (isReordered(before, after))
+            return true;
+        if (groups.length === 1)
+            return false;
+        // Detect a permutation in one set of equal headings even if another set was edited.
+        let start = 0;
+        for (const group of groups) {
+            const end = start + group.length;
+            if (isReordered(before.slice(start, end), after.slice(start, end)))
+                return true;
+            start = end;
+        }
+        return false;
+    };
+    const previousMetadata = metadata.map(values);
+    const bodyBefore = [...array(member(input, "body"))];
+    const rows = new WeakMap();
+    for (const row of bodyBefore) {
+        checkAbort(signal);
+        if (Array.isArray(row))
+            rows.set(row, duplicates.map(column => row[column]));
+    }
+    customize(input);
+    const afterHeader = array(member(input, "header"));
+    if (duplicates.some(index => !Object.is(header[index], afterHeader[index])) && isReordered(header, afterHeader))
+        ambiguous();
+    const bodyAfter = array(member(input, "body"));
+    // Use ordinal evidence for copied rows only when the size is unchanged and no retained row has moved.
+    const samePositions = bodyAfter.length === bodyBefore.length && bodyAfter.every((row, index) => !Array.isArray(row) || !rows.has(row) || row === bodyBefore[index]);
+    for (const [index, row] of bodyAfter.entries()) {
+        checkAbort(signal);
+        if (!Array.isArray(row))
+            continue;
+        const previous = bodyBefore[index];
+        const original = rows.get(row) ?? (samePositions && Array.isArray(previous) ? rows.get(previous) : undefined);
+        if (!original)
+            continue;
+        if (duplicates.some((column, index) => !Object.is(row[column], original[index])) &&
+            reordered(original, duplicates.map(column => row[column])))
+            ambiguous();
+    }
+    for (const [index, name] of metadata.entries()) {
+        const after = values(name);
+        if (previousMetadata[index].some((row, level) => reordered(row, after[level])))
+            ambiguous();
+    }
+}
+/** A changed permutation is ambiguous even when it could have been authored as a set of value edits. */
+function isReordered(before, after) {
+    if (after.length !== before.length || after.every((value, index) => Object.is(value, before[index])))
+        return false;
+    const counts = new Map();
+    for (const value of before)
+        counts.set(value, (counts.get(value) ?? 0) + 1);
+    for (const value of after) {
+        const count = counts.get(value) ?? 0;
+        if (!count)
+            return false;
+        counts.set(value, count - 1);
+    }
+    return true;
 }
 /** Capture export scope and headings, then produce values in bounded batches using public DataTables APIs. */
 function createDataTablesExport(host, table, options = {}) {
@@ -227,11 +327,17 @@ function captureDataTablesExport(host, table, options = {}, omitted) {
         throw new TypeError("DataTables export indexes must be unique.");
     let before;
     const customize = config.customizeData;
+    const sourceColumnOptions = columnIndexes.some(index => options.columnOptions?.[index] !== undefined);
     const data = call(table.buttons, "exportData", { ...config, modifier, ...(mode === "batched" ? { rows: [] } : {}),
         ...(customize ? { customizeData: (input) => {
                 const footer = member(input, "footer");
                 before = { header: [...array(member(input, "header"))], footer: footer == null ? undefined : [...array(footer)] };
-                customize(input);
+                const metadata = [];
+                if (!omitted?.header && headingMode !== "leaf")
+                    metadata.push("headerStructure");
+                if (!omitted?.footer && options.includeFooter !== false)
+                    metadata.push("footer", "footerStructure");
+                customizeWithSourceColumns(input, before.header, customize, metadata, signal);
             } } : {}) });
     const leaf = array(member(data, "header"));
     if (leaf.length !== columnIndexes.length)
@@ -246,7 +352,7 @@ function captureDataTablesExport(host, table, options = {}, omitted) {
     // Column options and keys follow each column to its new position after a customizeData reorder. Any other heading
     // change (a rename, or a reorder with a rename) leaves no reliable source mapping for column options.
     if (before && !reordered && before.header.some((label, index) => !Object.is(label, leaf[index])) &&
-        columnIndexes.some(index => options.columnOptions?.[index] !== undefined))
+        sourceColumnOptions)
         throw new TypeError("customizeData changed column headings, so columnOptions cannot be matched to columns; rename columns with columnOptions header instead.");
     const sourceColumns = reordered ? reordered.map(source => columnIndexes[source]) : columnIndexes;
     for (const index of columnIndexes)

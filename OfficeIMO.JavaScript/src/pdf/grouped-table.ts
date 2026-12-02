@@ -1,10 +1,21 @@
 import { assertGroupedReportSource } from "../core/grouped-report.js";
-import type { GroupedReportSource } from "../core/grouped-report.js";
+import type { GroupedReportEvent, GroupedReportSource } from "../core/grouped-report.js";
 import type { PdfGroupedTableBlock } from "./document-types.js";
 import type { GroupedPdfTableOptions } from "./grouped-types.js";
 import { captureFields } from "../internal/capture.js";
 import { captureWideTable } from "./settings.js";
 import { presentation } from "./presentation-settings.js";
+
+/** @internal Resolve verified captured figures for a static subtotal or grand total in report column order. */
+export type ResolveGroupedPdfTotals = (event: Extract<GroupedReportEvent, { kind: "groupEnd" | "complete" }>) => readonly (number | null)[];
+
+/** @internal Only the internal static-PDF adapter route supplies a verified totals resolver. */
+export const verifiedGroupedPdfTotals = Symbol("verifiedGroupedPdfTotals");
+
+/** @internal The ordinary public grouped table has no captured aggregate override. */
+export type PdfGroupedTableWithTotals = PdfGroupedTableBlock & {
+  readonly [verifiedGroupedPdfTotals]?: ResolveGroupedPdfTotals;
+};
 
 /** @internal Capture schemas shared by the block factory and standalone convenience writers. */
 export const groupedPdfLabelFields = ["labelColumn", "subtotalLabel", "grandTotalLabel", "includeGrandTotal", "continuationLabel", "groupHeadingLevel"] as const;
