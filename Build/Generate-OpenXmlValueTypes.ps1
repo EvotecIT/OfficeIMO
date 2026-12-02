@@ -79,7 +79,7 @@ if ($SdkOutputPath) {
 
 foreach ($model in $models) {
     if (-not $model.EmitEnum) { continue }
-    if ($SkipMappings) {
+    if ($SkipMappings -or ($model.OfficeType -in $TokenOnlyTypes)) {
         [void] $builder.AppendLine("/// <summary>Defines values used in Open XML drawing markup.</summary>")
     } elseif ($SdkOutputPath) {
         [void] $builder.AppendLine("/// <summary>Defines values used in Open XML spreadsheet markup.</summary>")

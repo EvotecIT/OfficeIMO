@@ -263,6 +263,7 @@ def main():
     parser.add_argument("--xz", default="xz")
     parser.add_argument("--fitting-only", action="store_true")
     args = parser.parse_args()
+    p.FIXTURES.mkdir(exist_ok=True)
     fit_rows, baseline, results = fitting(args.xz)
     for name, result in results.items():
         print(f"{name}: {result['mismatches']} contrary fitting rows", flush=True)

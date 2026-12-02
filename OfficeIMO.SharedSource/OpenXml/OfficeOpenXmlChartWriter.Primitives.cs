@@ -1,12 +1,14 @@
 using System.Globalization;
+#if !OFFICEIMO_OWNED_CHARTS
 using DocumentFormat.OpenXml.Packaging;
+#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartWriter {
-        private static OfficeXmlNode CreateBarChartSeries(OfficeXmlNode context, int seriesIndex, OfficeSeries series, IReadOnlyList<string> categories) {
+        internal static OfficeXmlNode CreateBarChartSeries(OfficeXmlNode context, int seriesIndex, OfficeSeries series, IReadOnlyList<string> categories) {
             int lastRow = categories.Count + 1;
             string seriesColumn = ColumnLetter(seriesIndex + 2);
             string seriesNameRef = $"Sheet1!${seriesColumn}$1";
@@ -23,7 +25,7 @@ namespace OfficeIMO.OpenXml.Internal {
             return seriesElement;
         }
 
-        private static OfficeXmlNode CreateLineChartSeries(OfficeXmlNode context, int seriesIndex, OfficeSeries series, IReadOnlyList<string> categories) {
+        internal static OfficeXmlNode CreateLineChartSeries(OfficeXmlNode context, int seriesIndex, OfficeSeries series, IReadOnlyList<string> categories) {
             int lastRow = categories.Count + 1;
             string seriesColumn = ColumnLetter(seriesIndex + 2);
             string seriesNameRef = $"Sheet1!${seriesColumn}$1";
@@ -39,7 +41,7 @@ namespace OfficeIMO.OpenXml.Internal {
             return seriesElement;
         }
 
-        private static OfficeXmlNode CreateScatterChart(OfficeXmlNode context, OfficeChartData data, out uint xAxisId, out uint yAxisId) {
+        internal static OfficeXmlNode CreateScatterChart(OfficeXmlNode context, OfficeChartData data, out uint xAxisId, out uint yAxisId) {
             xAxisId = GetNextAxisId();
             yAxisId = GetNextAxisId();
 
@@ -71,7 +73,7 @@ namespace OfficeIMO.OpenXml.Internal {
             return seriesElement;
         }
 
-        private static OfficeXmlNode CreatePieChart(OfficeXmlNode context, OfficeChartData data) {
+        internal static OfficeXmlNode CreatePieChart(OfficeXmlNode context, OfficeChartData data) {
             OfficeXmlNode pieChart = context.CreateElement(NsC, "pieChart");
             pieChart.AppendVal(NsC, "varyColors", Text(true));
 
@@ -84,7 +86,7 @@ namespace OfficeIMO.OpenXml.Internal {
             return pieChart;
         }
 
-        private static OfficeXmlNode CreateDoughnutChart(OfficeXmlNode context, OfficeChartData data) {
+        internal static OfficeXmlNode CreateDoughnutChart(OfficeXmlNode context, OfficeChartData data) {
             OfficeXmlNode doughnutChart = context.CreateElement(NsC, "doughnutChart");
             doughnutChart.AppendVal(NsC, "varyColors", Text(true));
 
@@ -122,7 +124,7 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <param name="axisId">The axis id.</param>
         /// <param name="crossingAxisId">The id of the axis this one crosses.</param>
         /// <param name="axisPosition">The <c>c:axPos</c> token: "l", "r", "t" or "b".</param>
-        private static OfficeXmlNode CreateValueAxis(OfficeXmlNode context, uint axisId, uint crossingAxisId, string axisPosition) {
+        internal static OfficeXmlNode CreateValueAxis(OfficeXmlNode context, uint axisId, uint crossingAxisId, string axisPosition) {
             OfficeXmlNode axis = context.CreateElement(NsC, "valAx");
             axis.AppendVal(NsC, "axId", Text(axisId));
             axis.AppendNew(NsC, "scaling").AppendVal(NsC, "orientation", "minMax");
@@ -141,7 +143,7 @@ namespace OfficeIMO.OpenXml.Internal {
             return axis;
         }
 
-        private static OfficeXmlNode CreateDefaultDataLabels(OfficeXmlNode context) {
+        internal static OfficeXmlNode CreateDefaultDataLabels(OfficeXmlNode context) {
             OfficeXmlNode labels = context.CreateElement(NsC, "dLbls");
             labels.AppendVal(NsC, "showLegendKey", Text(false));
             labels.AppendVal(NsC, "showVal", Text(false));
@@ -287,8 +289,10 @@ namespace OfficeIMO.OpenXml.Internal {
             throw new NotSupportedException("Chart type is not supported for scatter data updates.");
         }
 
+#if !OFFICEIMO_OWNED_CHARTS
         // SDK callers
         internal static void UpdateScatterData(ChartPart chartPart, OfficeChartData data) =>
             UpdateScatterData(new OfficeSdkChartPart(chartPart ?? throw new ArgumentNullException(nameof(chartPart))), data);
+#endif
     }
 }

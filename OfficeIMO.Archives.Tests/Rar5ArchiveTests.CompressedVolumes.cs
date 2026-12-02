@@ -90,9 +90,65 @@ public sealed partial class Rar5ArchiveTests {
         .ToArray();
 
     [Fact]
+    public void InspectsAndVerifiesOrderedVolumeSnapshotsAfterCallerStreamsClose() {
+        string[] paths = SolidSplitPaths();
+        long length = paths.Sum(path => new FileInfo(path).Length);
+        Stream[] volumes = paths.Select(path => (Stream)File.OpenRead(path)).ToArray();
+        ArchiveInspection opened;
+        try {
+            foreach (Stream volume in volumes) volume.Position = 1;
+            opened = ArchiveInspector.OpenRar5Volumes(volumes);
+            Assert.All(volumes, volume => Assert.Equal(1, volume.Position));
+        } finally {
+            foreach (Stream volume in volumes) volume.Dispose();
+        }
+
+        using ArchiveInspection inspection = opened;
+        Assert.Equal(8, inspection.VolumeCount);
+        Assert.Equal(length, inspection.InputLength);
+        Assert.Equal(length, inspection.ResourceUsage.InputBytes);
+        Assert.Equal(new[] { "a.bin", "b.bin", "c.bin" }, inspection.Entries.Select(entry => entry.RawName));
+
+        int[] ordinals = { 2, 1 };
+        ArchiveReadPlan plan = inspection.PlanRead(ordinals);
+        Assert.Equal(ordinals, plan.Entries.Select(entry => entry.Ordinal));
+        Assert.Equal(12050, plan.SelectedBytes);
+        Assert.Equal(18050, plan.DecodedBytes);
+        Assert.Equal(0, inspection.ReadBytes);
+        ArchiveVerificationResult proof = inspection.Verify(ordinals);
+        Assert.Equal(ordinals, proof.Members.Select(member => member.Entry.Ordinal));
+        Assert.All(proof.Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
+        Assert.Equal(18050, inspection.ReadBytes);
+
+        using ArchiveReadBatch staged = inspection.ReadMembersToTemporaryStorage(ordinals, plan.SelectedBytes);
+        Assert.Equal(ordinals, staged.Members.Select(member => member.Entry.Ordinal));
+        Assert.Equal(18050, staged.DecodedBytes);
+        Assert.Equal("45f8d230a2c3eccf39d3c7cb4f55ea41e56a4d6ff8c825a9c19b4cf1e42faa34", Sha256(staged.Members[0].Content));
+
+        using var output = new MemoryStream();
+        inspection.CopyTo(1, output);
+        output.Position = 0;
+        Assert.Equal("be801ae530226d8453536a8dc89e45f741b969489b2bf455c3aac93e104c72c4", Sha256(output));
+    }
+
+    [Fact]
+    public void OrderedVolumeInspectionEnforcesAggregateInputAndVolumeOrder() {
+        string[] paths = CompressedSplitPaths("crc");
+        long size = paths.Sum(path => new FileInfo(path).Length);
+        using ArchiveInspection inspection = ArchiveInspector.OpenRar5Volumes(paths, new ArchiveInspectionOptions { MaxInputBytes = size });
+        Assert.Equal(size, inspection.InputLength);
+        Assert.Equal(4, inspection.VolumeCount);
+        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            ArchiveInspector.OpenRar5Volumes(paths, new ArchiveInspectionOptions { MaxInputBytes = size - 1 }));
+
+        (paths[1], paths[2]) = (paths[2], paths[1]);
+        var error = Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenRar5Volumes(paths));
+        Assert.Contains("volume number", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ReadsAnUnselectedSplitStarterBeforeASelectedSplitSolidContinuation() {
-        string[] paths = Enumerable.Range(1, 8).Select(index => Path.Combine(AppContext.BaseDirectory, "Fixtures",
-            "IndependentRar5", $"solid-split-crc.part{index:00}.rar")).ToArray();
+        string[] paths = SolidSplitPaths();
         Stream[] volumes = paths.Select(path => (Stream)File.OpenRead(path)).ToArray();
         try {
             Rar5ArchiveInfo info = ArchiveReader.InspectRar5Volumes(volumes);
@@ -126,4 +182,8 @@ public sealed partial class Rar5ArchiveTests {
         using var content = new MemoryStream(member.Data, writable: false);
         Assert.Equal("84c167a6a5a30d845e4ab0720c6745ee941f8211e64e204b2912ad3ed4769c91", Sha256(content));
     }
+
+    private static string[] SolidSplitPaths() => Enumerable.Range(1, 8)
+        .Select(index => Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRar5", $"solid-split-crc.part{index:00}.rar"))
+        .ToArray();
 }

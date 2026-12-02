@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using AngleSharp.Dom;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
@@ -19,7 +20,6 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointParagraph paragraph = source.AddSlide().AddTextBox("Inherited")
             .Paragraphs.Single();
-        A.ParagraphProperties paragraphProperties = paragraph.Paragraph.ParagraphProperties ??= new A.ParagraphProperties();
         var defaults = new A.DefaultRunProperties {
             Bold = true,
             Italic = true,
@@ -32,17 +32,22 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         };
         defaults.Append(new A.LatinFont { Typeface = "Aptos Display" });
         defaults.Append(new A.SolidFill(new A.RgbColorModelHex { Val = "336699" }));
-        paragraphProperties.Append(defaults);
+        var element = paragraph.Element;
+        var existing = element.Child(OfficeXmlNamespaces.DrawingML, "pPr");
+        HtmlOfficeAdaptersPowerPointTables.InsertFixtureMarkup(element.Tree!, element.Node,
+            existing.Exists ? existing.Node : element.FirstChild.Node, new A.ParagraphProperties(defaults));
+        existing.Remove();
+        paragraph.OwnerPartRef.MarkEdited();
 
         PowerPointTextRun directOff = paragraph.AddText(" Plain");
-        directOff.Run.RunProperties = new A.RunProperties {
+        SetFixtureRunProperties(directOff, new A.RunProperties {
             Bold = false,
             Italic = false,
             Underline = A.TextUnderlineValues.None,
             Strike = A.TextStrikeValues.NoStrike,
             Capital = A.TextCapsValues.None,
             Baseline = 0
-        };
+        });
 
         string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
 
@@ -90,23 +95,19 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         PowerPointSlide slide = source.AddSlide();
         PowerPointParagraph paragraph = slide.AddTextBox("Theme text").Paragraphs[0];
         PowerPointTextRun run = paragraph.Runs[0];
-        run.Run.RunProperties = new A.RunProperties();
-        run.RunProperties.Append(new A.SolidFill(new A.SchemeColor {
+        SetFixtureRunProperties(run, new A.RunProperties(new A.SolidFill(new A.SchemeColor {
             Val = A.SchemeColorValues.Text1
-        }));
+        })));
         PowerPointTextRun systemRun = paragraph.AddText(" System text");
-        systemRun.Run.RunProperties = new A.RunProperties();
-        systemRun.RunProperties.Append(new A.SolidFill(new A.SystemColor {
+        SetFixtureRunProperties(systemRun, new A.RunProperties(new A.SolidFill(new A.SystemColor {
             Val = A.SystemColorValues.WindowText,
             LastColor = "884422"
-        }));
+        })));
 
-        var master = slide.SlidePart.SlideLayoutPart!.SlideMasterPart!;
-        master.SlideMaster!.ColorMap!.Text1 = A.ColorSchemeIndexValues.Accent2;
-        A.Accent2Color accent = master.ThemePart!.Theme!.ThemeElements!.ColorScheme!
-            .GetFirstChild<A.Accent2Color>()!;
-        accent.RemoveAllChildren();
-        accent.Append(new A.RgbColorModelHex { Val = "336699" });
+        PowerPointThemeScope theme = PowerPointThemeScope.For(slide.PartRef);
+        theme.ColorMap.SetAttribute("tx1", "accent2");
+        Assert.NotNull(theme.ColorScheme.Tree);
+        source.SetThemeColor(PowerPointThemeColor.Accent2, "336699");
 
         string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
 
@@ -119,8 +120,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         using PowerPointDocument source = PowerPointDocument.Create();
         source.SetThemeLatinFonts("Theme Major", "Theme Minor");
         PowerPointTextRun run = source.AddSlide().AddTextBox("Theme font").Paragraphs[0].Runs[0];
-        run.Run.RunProperties = new A.RunProperties();
-        run.RunProperties.Append(new A.LatinFont { Typeface = "+mn-lt" });
+        SetFixtureRunProperties(run, new A.RunProperties(new A.LatinFont { Typeface = "+mn-lt" }));
 
         string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
 
@@ -140,11 +140,9 @@ public sealed class HtmlTextFormattingReviewClosureTests {
             minorComplexScript: "Minor Complex Script"));
         PowerPointParagraph paragraph = source.AddSlide().AddTextBox("日本語").Paragraphs[0];
         PowerPointTextRun eastAsian = paragraph.Runs[0];
-        eastAsian.Run.RunProperties = new A.RunProperties { Language = "ja-JP" };
-        eastAsian.RunProperties.Append(new A.EastAsianFont { Typeface = "+mj-ea" });
+        SetFixtureRunProperties(eastAsian, new A.RunProperties(new A.EastAsianFont { Typeface = "+mj-ea" }) { Language = "ja-JP" });
         PowerPointTextRun complexScript = paragraph.AddText(" العربية");
-        complexScript.Run.RunProperties = new A.RunProperties { Language = "ar-SA" };
-        complexScript.RunProperties.Append(new A.ComplexScriptFont { Typeface = "+mn-cs" });
+        SetFixtureRunProperties(complexScript, new A.RunProperties(new A.ComplexScriptFont { Typeface = "+mn-cs" }) { Language = "ar-SA" });
 
         string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
 
@@ -158,10 +156,8 @@ public sealed class HtmlTextFormattingReviewClosureTests {
     public void PowerPointSemanticHtmlSplitsMixedScriptRunsAcrossFontSlots() {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointTextRun run = source.AddSlide().AddTextBox("Latin 日本語 العربية").Paragraphs[0].Runs[0];
-        run.Run.RunProperties = new A.RunProperties();
-        run.RunProperties.Append(new A.LatinFont { Typeface = "Latin Face" });
-        run.RunProperties.Append(new A.EastAsianFont { Typeface = "East Asian Face" });
-        run.RunProperties.Append(new A.ComplexScriptFont { Typeface = "Complex Face" });
+        SetFixtureRunProperties(run, new A.RunProperties(new A.LatinFont { Typeface = "Latin Face" },
+            new A.EastAsianFont { Typeface = "East Asian Face" }, new A.ComplexScriptFont { Typeface = "Complex Face" }));
 
         string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
 
@@ -470,4 +466,14 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         section.Pages.Add(page);
         return section;
     }
+
+    private static void SetFixtureRunProperties(PowerPointTextRun run, A.RunProperties properties) {
+        var element = run.Element;
+        var existing = run.PropertiesElement;
+        HtmlOfficeAdaptersPowerPointTables.InsertFixtureMarkup(element.Tree!, element.Node,
+            existing.Exists ? existing.Node : element.FirstChild.Node, properties);
+        existing.Remove();
+        run.OwnerPartRef.MarkEdited();
+    }
+
 }

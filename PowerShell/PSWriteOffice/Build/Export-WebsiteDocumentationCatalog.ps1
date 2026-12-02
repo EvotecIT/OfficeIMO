@@ -75,6 +75,12 @@ $familyDefinitions = @(
         nouns = @('OfficeDocument', 'OfficeOcr')
     }
     [ordered]@{
+        id = 'archives'; title = 'Archives'; description = 'List archive members in source order, verify selected payloads, and extract verified files to a new directory.'
+        docs = '/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives'; docsTitle = 'Inspect and extract archives'; examples = "$examplesRoot/Workflows"
+        samples = @('Get-OfficeArchive', 'Expand-OfficeArchive')
+        nouns = @('OfficeArchive')
+    }
+    [ordered]@{
         id = 'before-sharing'; title = 'Before sharing'; description = 'Find and remove comments, authors, hidden content and image metadata, check Content Credentials and AI labels, and check Word, Excel and PowerPoint accessibility before a file leaves your team.'
         docs = 'before-sharing'; examples = "$examplesRoot/Workflows"
         samples = @('Get-OfficeHiddenData', 'Remove-OfficeHiddenData', 'Get-OfficeDocumentProvenance', 'Test-OfficeAccessibility')
@@ -200,6 +206,7 @@ $groupDefinitions = @(
     [ordered]@{ id = 'create'; title = 'Create, open and save'; verbs = @('New', 'Open', 'Save', 'Close') }
     [ordered]@{ id = 'add'; title = 'Add content'; verbs = @('Add') }
     [ordered]@{ id = 'read'; title = 'Read and inspect'; verbs = @('Get', 'Find', 'Search', 'Read', 'Import', 'ConvertFrom') }
+    [ordered]@{ id = 'extract'; title = 'Extract files'; verbs = @('Expand') }
     [ordered]@{ id = 'edit'; title = 'Edit and organize'; verbs = @('Set', 'Update', 'Remove', 'Clear', 'Copy', 'Move', 'Rename', 'Edit', 'Invoke', 'Merge', 'Split', 'Resolve', 'Optimize', 'Stop') }
     [ordered]@{ id = 'convert'; title = 'Convert, export and publish'; verbs = @('Convert', 'ConvertTo', 'Export', 'Publish', 'Send') }
     [ordered]@{ id = 'check'; title = 'Validate, protect and compare'; verbs = @('Test', 'Compare', 'Repair', 'Protect', 'Unprotect') }

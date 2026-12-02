@@ -22,11 +22,11 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(3, paragraphs.Count);
                 Assert.True(paragraphs[0].Runs[0].Bold);
                 Assert.Equal(OfficeLength.Points(28), paragraphs[0].Runs[0].FontSize);
-                Assert.NotNull(paragraphs[1].Paragraph.ParagraphProperties?.GetFirstChild<CharacterBullet>());
+                Assert.NotNull(paragraphs[1].ReadFixtureParagraph().ParagraphProperties?.GetFirstChild<CharacterBullet>());
                 Assert.True(paragraphs[1].Runs[0].Bold);
                 Assert.True(paragraphs[1].Runs[2].Italic);
                 Assert.Equal("Consolas", paragraphs[1].Runs[4].FontFamily);
-                Assert.NotNull(paragraphs[2].Paragraph.ParagraphProperties?.GetFirstChild<AutoNumberedBullet>());
+                Assert.NotNull(paragraphs[2].ReadFixtureParagraph().ParagraphProperties?.GetFirstChild<AutoNumberedBullet>());
                 Assert.Equal(new Uri("https://example.com"), paragraphs[2].Runs.Last().Hyperlink);
 
                 presentation.Save();

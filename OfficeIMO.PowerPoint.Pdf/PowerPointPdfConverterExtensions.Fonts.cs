@@ -1,4 +1,3 @@
-using A = DocumentFormat.OpenXml.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;
 
@@ -120,16 +119,16 @@ public static partial class PowerPointPdfConverterExtensions {
             }
 
             foreach (PptCore.PowerPointShape shape in slide.GetInheritedShapesForExport()) {
-                yield return shape.Element.InnerText;
-                foreach (A.CharacterBullet bullet in shape.Element.Descendants<A.CharacterBullet>()) {
-                    yield return bullet.Char?.Value;
+                yield return shape.XmlElement.InnerText;
+                foreach (OfficeXmlNode bullet in shape.XmlElement.ContentDescendants(DrawingNamespace, "buChar")) {
+                    yield return bullet.Attribute("char");
                 }
             }
 
             foreach (PptCore.PowerPointShape shape in slide.Shapes) {
-                yield return shape.Element.InnerText;
-                foreach (A.CharacterBullet bullet in shape.Element.Descendants<A.CharacterBullet>()) {
-                    yield return bullet.Char?.Value;
+                yield return shape.XmlElement.InnerText;
+                foreach (OfficeXmlNode bullet in shape.XmlElement.ContentDescendants(DrawingNamespace, "buChar")) {
+                    yield return bullet.Attribute("char");
                 }
             }
 
@@ -236,8 +235,8 @@ public static partial class PowerPointPdfConverterExtensions {
                 }
             }
 
-            foreach (A.Field field in paragraph.Paragraph.Elements<A.Field>()) {
-                if (!string.IsNullOrWhiteSpace(field.Text?.Text ?? field.InnerText)) {
+            foreach (OfficeXmlNode field in paragraph.Element.Children(DrawingNamespace, "fld")) {
+                if (!string.IsNullOrWhiteSpace(field.ChildText(DrawingNamespace, "t") ?? field.InnerText)) {
                     return true;
                 }
             }
@@ -256,24 +255,24 @@ public static partial class PowerPointPdfConverterExtensions {
                     continue;
                 }
 
-                A.TextBody? textBody = cell.Cell.TextBody;
-                if (textBody == null) {
+                OfficeXmlNode textBody = cell.Element.Child(DrawingNamespace, "txBody");
+                if (textBody.IsNone) {
                     return true;
                 }
 
                 bool hasTextRun = false;
-                foreach (A.Paragraph paragraph in textBody.Elements<A.Paragraph>()) {
-                    foreach (A.Run run in paragraph.Elements<A.Run>()) {
+                foreach (OfficeXmlNode paragraph in textBody.Children(DrawingNamespace, "p")) {
+                    foreach (OfficeXmlNode run in paragraph.Children(DrawingNamespace, "r")) {
                         if (!string.IsNullOrWhiteSpace(run.InnerText)) {
                             hasTextRun = true;
-                            if (string.IsNullOrWhiteSpace(ReadRunFontName(run.RunProperties))) {
+                            if (string.IsNullOrWhiteSpace(ReadRunFontName(run.Child(DrawingNamespace, "rPr")))) {
                                 return true;
                             }
                         }
                     }
 
-                    foreach (A.Field field in paragraph.Elements<A.Field>()) {
-                        if (!string.IsNullOrWhiteSpace(field.Text?.Text ?? field.InnerText)) {
+                    foreach (OfficeXmlNode field in paragraph.Children(DrawingNamespace, "fld")) {
+                        if (!string.IsNullOrWhiteSpace(field.ChildText(DrawingNamespace, "t") ?? field.InnerText)) {
                             return true;
                         }
                     }
@@ -365,28 +364,23 @@ public static partial class PowerPointPdfConverterExtensions {
             PptCore.PowerPointTableCell cell = anchor.Cell;
             RegisterPresentationFontCandidate(PptCore.PowerPointEffectiveRunStyleResolver.ResolveThemeFontReference(
                 cell.FontFamily, cell.SlidePartRef.IsNone ? cell.OwnerPartRef : cell.SlidePartRef), pdfOptions, registeredFamilies, registeredFontSlots, options, slideNumber);
-            IReadOnlyList<A.TextCharacterPropertiesType> defaults = options.PdfOptions?.HasExplicitDefaultTableStyle == true
-                ? Array.Empty<A.TextCharacterPropertiesType>() : CreateTableTextDefaults(table, anchor.Row, anchor.Column);
+            IReadOnlyList<OfficeXmlNode> defaults = options.PdfOptions?.HasExplicitDefaultTableStyle == true
+                ? Array.Empty<OfficeXmlNode>() : CreateTableTextDefaults(table, anchor.Row, anchor.Column);
             RegisterPresentationTableCellRunFonts(cell, slideNumber, pdfOptions, registeredFamilies, registeredFontSlots, options, defaults);
         }
     }
 
-    private static void RegisterPresentationTableCellRunFonts(PptCore.PowerPointTableCell cell, int slideNumber, PdfCore.PdfCreateOptions pdfOptions, HashSet<string> registeredFamilies, HashSet<PdfCore.PdfStandardFont> registeredFontSlots, PowerPointPdfExportOptions options, IReadOnlyList<A.TextCharacterPropertiesType> tableDefaults) {
-        A.TextBody? textBody = cell.Cell.TextBody;
-        if (textBody == null) {
+    private static void RegisterPresentationTableCellRunFonts(PptCore.PowerPointTableCell cell, int slideNumber, PdfCore.PdfCreateOptions pdfOptions, HashSet<string> registeredFamilies, HashSet<PdfCore.PdfStandardFont> registeredFontSlots, PowerPointPdfExportOptions options, IReadOnlyList<OfficeXmlNode> tableDefaults) {
+        OfficeXmlNode textBody = cell.Element.Child(DrawingNamespace, "txBody");
+        if (textBody.IsNone) {
             return;
         }
 
-        foreach (A.Paragraph paragraph in textBody.Elements<A.Paragraph>()) {
-            foreach (DocumentFormat.OpenXml.OpenXmlElement child in paragraph.ChildElements) {
-                A.TextCharacterPropertiesType? directProperties = child switch {
-                    A.Run run => run.RunProperties,
-                    A.Field field => field.RunProperties,
-                    _ => null
-                };
-                if (child is not A.Run && child is not A.Field) continue;
-                IReadOnlyList<A.TextCharacterPropertiesType> sources =
-                    ResolveTableTextPropertySources(cell, paragraph, directProperties, tableDefaults);
+        foreach (OfficeXmlNode paragraph in textBody.Children(DrawingNamespace, "p")) {
+            foreach (OfficeXmlNode child in paragraph.Children()) {
+                if (child.NamespaceId != DrawingNamespace || child.LocalName is not ("r" or "fld")) continue;
+                IReadOnlyList<OfficeXmlNode> sources =
+                    ResolveTableTextPropertySources(cell, paragraph, child.Child(DrawingNamespace, "rPr"), tableDefaults);
                 RegisterPresentationFontCandidate(
                     ReadRunFontName(cell, sources) ?? cell.FontFamily,
                     pdfOptions,

@@ -1,7 +1,9 @@
 # OfficeIMO.Comic
 
 Read CBZ, CBT, CB7 and CBR comics as sequences of numbered page images.
-CBR supports single-volume RAR5 comics, including [supported solid groups](../OfficeIMO.Archives/SUPPORT.md#rar5-reading). An optional `ComicInfo.xml`
+CBR supports RAR5 comics, including [supported solid groups and ordered volume sets](../OfficeIMO.Archives/SUPPORT.md#rar5-reading).
+It also supports [single-volume stored legacy RAR](../OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading).
+An optional `ComicInfo.xml`
 provides the title, contributors, cover and page bookmarks.
 A comic named `.cbr` can also contain ZIP or 7z data.
 
@@ -36,10 +38,14 @@ In .NET, call `ComicWriter.ExportCbz(source, "comic.cbt", destination)`. The rep
 identifies omitted files, including files whose names start with `.` and files
 under `__MACOSX/`. Set `failOnLoss: true` to reject reported omissions before writing.
 
-CBT-to-CBZ export stages on disk and validates one image at a time. For larger
+CBT, CB7 and RAR-backed CBR export stage on disk and validate one image at a time. For larger
 comics, pass `maximumInputBytes` and `maximumOutputBytes` to `ComicWriter.ExportCbz`,
 or set `MaximumInputBytes` and `MaximumOutputBytes` on `OfficeConversionOptions`.
 The CLI uses the same conversion route.
+
+For split RAR5 comics, pass the caller-owned streams in volume order to
+`ComicReader.ImportRar5Volumes` for EPUB or
+`ComicWriter.ExportRar5VolumesAsCbz` for CBZ.
 
 ```sh
 officeimo convert collection.cbt collection.cbz --max-input-bytes 220200960 --max-output-bytes 220200960 --require-no-loss

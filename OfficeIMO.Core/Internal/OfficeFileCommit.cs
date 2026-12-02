@@ -221,6 +221,17 @@ namespace OfficeIMO.Core.Internal {
         public static void CommitTemporaryDirectory(string temporaryPath, string targetPath) =>
             CommitTemporaryDirectoryCore(temporaryPath, targetPath, throwOnCollision: true);
 
+        /// <summary>Publishes a complete Unix sibling file with its created permissions, without replacing an entry.</summary>
+        /// <returns>False only when the file system lacks a supported atomic publication operation.</returns>
+        internal static bool TryCommitCreatedUnixFileIfAbsent(string temporaryPath, string targetPath) {
+            bool darwin = OfficePathIdentity.IsDarwinFileSystem;
+            bool? published = darwin || RuntimeInformation.IsOSPlatform(OSPlatform.Linux)
+                ? TryRenameUnixIfAbsent(temporaryPath, targetPath, darwin, treatLinkPermissionErrorAsUnsupported: false)
+                : throw new PlatformNotSupportedException("Publishing a completed file without replacing its destination is unsupported on this platform.");
+            if (published == false) throw new IOException($"Destination '{targetPath}' already exists.");
+            return published == true;
+        }
+
         /// <summary>Commits a completed temporary file to its destination.</summary>
         public static void CommitTemporaryFile(
             string temporaryPath,

@@ -1,11 +1,13 @@
 using OfficeIMO.Core.Internal.Cabinet;
+using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
 
     public sealed partial class ArchiveInspection {
         /// <summary>Copies one complete verified member to a writable caller-owned stream at its current position.
-        /// Members spool to a private temporary file under MaxTemporaryBytes and are fully verified before the destination
-        /// receives bytes. CAB, MSI and 7z verify the complete containing folder. Integrity failures leave the destination untouched.
+        /// Members spool to a private temporary file and are fully verified before the destination receives bytes.
+        /// MaxTemporaryBytes covers that file and any BCJ2 intermediate files. CAB, MSI and 7z verify the complete
+        /// containing folder. Integrity failures leave the destination untouched.
         /// Cancellation or I/O failure during the final copy can leave a verified prefix; the caller owns output rollback.
         /// The destination is left open. This operation does not make input snapshots lazy or bound process peak memory.</summary>
         public void CopyTo(int ordinal, Stream destination, CancellationToken cancellationToken = default) {
@@ -17,10 +19,14 @@ namespace OfficeIMO.Archives {
                 ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
                 var entry = Entries[ordinal];
                 ThrowIfRar5StructureInvalid(entry);
-                // A missing password is reported by the ZIP read itself as ArchivePasswordException, as OpenRead does.
-                if (entry.Diagnostic != null && entry.Diagnostic.Code != ZipArchiveContent.PasswordRequired)
+                // The verified read classifies the missing credential after checking the stored pack where applicable.
+                if (entry.Diagnostic != null && entry.Diagnostic.Code is not (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired))
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
-                ArchiveLimits.Check(entry.Length, _limits.TemporaryBytes, nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
+                if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
+                long temporaryBytes = entry.Length;
+                long folderTemporary = entry.FolderOrdinal is int folder ? _sevenZip?.Folder(folder).TemporaryBytes ?? 0 : 0;
+                ArchiveLimits.Add(ref temporaryBytes, folderTemporary, _limits.TemporaryBytes,
+                    nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
                 using var spool = ArchiveTemporaryFile.Create();
                 CopyMemberToPrivateSink(entry, entry.Length, spool, cancellationToken);
                 if (spool.Length != entry.Length) throw new InvalidDataException("Member length differs from its declared complete size.");

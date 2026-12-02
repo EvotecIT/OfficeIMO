@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
                     out IReadOnlyList<ExcelPivotTableInfo> owned)) return owned;
 
                 ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
-                return ReadPivotTables(workbook.Root, workbook.WorkbookStyles.Root,
+                return ReadPivotTables(workbook.Root, ExcelDocument.ReadWorkbookStyles(workbook),
                     ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).Select(part => part.ReadPivotRoot()),
                     id => workbook.GetPartById(id).ReadPivotRoot(), Name);
             });
@@ -177,7 +177,8 @@ namespace OfficeIMO.Excel {
         private static Dictionary<uint, string> BuildNumberFormatCodeMap(OfficeXmlNode styles) {
             var map = new Dictionary<uint, string>();
             foreach (var builtInFormat in ExcelBuiltInNumberFormats.Codes) map[builtInFormat.Key] = builtInFormat.Value;
-            foreach (OfficeXmlNode format in styles.Child(WorksheetMarkup, "numFmts").Children(WorksheetMarkup, "numFmt")) {
+            OfficeXmlNode numberFormats = ExcelStylesheet.StyleCollection(styles, "numFmts");
+            foreach (OfficeXmlNode format in ExcelStylesheet.StyleChildren(numberFormats, "numFmt")) {
                 if (format.UInt32Attribute("numFmtId") is uint id && format.Attribute("formatCode") is string code) map[id] = code;
             }
             return map;

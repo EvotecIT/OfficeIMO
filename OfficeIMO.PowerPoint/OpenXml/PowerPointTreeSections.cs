@@ -1,5 +1,6 @@
 using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint.OpenXml;
 
@@ -37,9 +38,6 @@ internal static class PowerPointTreeSections {
         plan = null;
         int list = FindSectionList(presentation, p14);
         if (list == OfficeXmlTree.NoNode) return true;
-        // With no slides the model removes the section list, or keeps sections that wait for slides.
-        if (slideIds.Count == 0) return false;
-
         var index = new Dictionary<uint, int>();
         for (int position = 0; position < slideIds.Count; position++) index[slideIds[position]] = position;
 
@@ -63,7 +61,7 @@ internal static class PowerPointTreeSections {
             }
             if (wasEmpty || kept.Count > 0) planned.Sections.Add((section, members, kept, new List<uint>()));
         }
-        if (planned.Sections.Count == 0) return false;
+        if (planned.Sections.Count == 0 && slideIds.Count != 0) return false;
 
         List<uint> unassigned = slideIds.Where(id => !assigned.Contains(id)).ToList();
         if (unassigned.Count > 0) {
@@ -118,9 +116,9 @@ internal static class PowerPointTreeSections {
 
         added = presentation.CreateElement(p14, "sldId");
         presentation.SetAttribute(added, OfficeXmlNamespaces.None, "id", id.ToString(CultureInfo.InvariantCulture));
-        presentation.Append(presentation.FindChild(target, p14, "sldIdLst"), added);
+        AppendSectionChild(presentation, presentation.FindChild(target, p14, "sldIdLst"), added, p14);
         if (TryPlan(presentation, p14, slideIds, out plan)) return true;
-        presentation.Remove(added);
+        presentation.RemoveKeepingAdjacentMarkup(added);
         added = OfficeXmlTree.NoNode;
         return false;
     }
@@ -139,20 +137,45 @@ internal static class PowerPointTreeSections {
     internal static void Apply(Plan plan) {
         OfficeXmlTree tree = plan.Tree;
         foreach ((int section, int members, List<int> entries, List<uint> added) in plan.Sections) {
-            while (tree.FirstChildOf(members) != OfficeXmlTree.NoNode) tree.Remove(tree.FirstChildOf(members));
-            foreach (int entry in entries) tree.Append(members, entry);
+            RemoveSectionChildren(tree, members, plan.P14, "sldId");
+            foreach (int entry in entries) AppendSectionChild(tree, members, entry, plan.P14);
             foreach (uint id in added) {
                 int entry = tree.CreateElement(plan.P14, "sldId");
                 tree.SetAttribute(entry, OfficeXmlNamespaces.None, "id", id.ToString(CultureInfo.InvariantCulture));
-                tree.Append(members, entry);
+                AppendSectionChild(tree, members, entry, plan.P14);
             }
         }
-        while (tree.FirstChildOf(plan.List) != OfficeXmlTree.NoNode) tree.Remove(tree.FirstChildOf(plan.List));
-        foreach ((int section, _, _, _) in plan.Sections) tree.Append(plan.List, section);
+        RemoveSectionChildren(tree, plan.List, plan.P14, "section");
+        foreach ((int section, _, _, _) in plan.Sections) AppendSectionChild(tree, plan.List, section, plan.P14);
+        if (plan.Sections.Count == 0) RemoveEmptySectionMarkup(tree, plan.List);
+    }
+
+    private static void RemoveEmptySectionMarkup(OfficeXmlTree tree, int list) {
+        if (tree.FirstChildOf(list) != OfficeXmlTree.NoNode || tree.HasTrailingMarkup(list)) return;
+        int extension = tree.ParentOf(list);
+        tree.RemoveKeepingAdjacentMarkup(list);
+        if (tree.FirstChildOf(extension) != OfficeXmlTree.NoNode || tree.HasTrailingMarkup(extension)) return;
+        int extensions = tree.ParentOf(extension);
+        tree.RemoveKeepingAdjacentMarkup(extension);
+        if (tree.FirstChildOf(extensions) == OfficeXmlTree.NoNode && !tree.HasTrailingMarkup(extensions))
+            tree.RemoveKeepingAdjacentMarkup(extensions);
+    }
+
+    private static void RemoveSectionChildren(OfficeXmlTree tree, int parent, int ns, string name) {
+        for (int child = tree.FindChild(parent, ns, name); child != OfficeXmlTree.NoNode;) {
+            int next = tree.FindNextSibling(child, ns, name);
+            tree.RemoveKeepingAdjacentMarkup(child);
+            child = next;
+        }
+    }
+
+    private static void AppendSectionChild(OfficeXmlTree tree, int parent, int child, int ns) {
+        OfficeXmlNode extension = PowerPointSlide.FindTerminalExtension(new OfficeXmlNode(tree, parent), ns);
+        tree.InsertAfterAdjacentMarkup(parent, child, extension.Exists ? extension.Node : OfficeXmlTree.NoNode);
     }
 
     // The first p14:sectionLst in the section extension of the presentation's first extension list.
-    private static int FindSectionList(OfficeXmlTree presentation, int p14) {
+    internal static int FindSectionList(OfficeXmlTree presentation, int p14) {
         int extensions = presentation.FindChild(presentation.Root, OfficeXmlNamespaces.PresentationML, "extLst");
         if (extensions == OfficeXmlTree.NoNode) return OfficeXmlTree.NoNode;
         for (int extension = presentation.FindChild(extensions, OfficeXmlNamespaces.PresentationML, "ext"); extension != OfficeXmlTree.NoNode;

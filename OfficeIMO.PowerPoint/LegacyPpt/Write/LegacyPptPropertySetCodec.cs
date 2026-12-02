@@ -15,14 +15,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static readonly ISet<uint> SupportedDocumentSummaryPropertyIds =
             new HashSet<uint> { 1, 2, 3, 7, 8, 9, 14, 15 };
 
-        /// <summary>
-        /// Writes the binary property sets into the presentation's document properties: in its package while it is
-        /// held there, through the SDK otherwise.
-        /// </summary>
-        internal static void Apply(PowerPointDocument presentation,
-            LegacyPptPackage package) {
-            ArgumentNullException.ThrowIfNull(presentation);
-            ArgumentNullException.ThrowIfNull(package);
+        /// <summary>Writes the binary property sets into a projected presentation's document properties.</summary>
+        internal static void Apply(OfficeOpcEditablePackage presentation, LegacyPptPackage package) {
             IReadOnlyList<OfficeOlePropertySection>? summarySections =
                 TryReadSections(package, OfficeOlePropertySetWriter
                     .SummaryInformationStreamName, out IReadOnlyList<
@@ -31,15 +25,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 TryReadSections(package, OfficeOlePropertySetWriter
                     .DocumentSummaryInformationStreamName, out IReadOnlyList<
                     OfficeOlePropertySection> documentSummary) ? documentSummary : null;
-            if (presentation.EditablePackage is { } editable) {
-                var properties = new PackagePropertyWriter(editable);
-                properties.ClearMapped();
-                if (summarySections != null) ApplySummary(properties, summarySections);
-                if (documentSummarySections != null) ApplyDocumentSummary(properties, documentSummarySections);
-                presentation.MarkPackageEdited();
-                return;
-            }
-            ApplyThroughSdk(presentation, summarySections, documentSummarySections);
+            var properties = new PackagePropertyWriter(presentation);
+            properties.ClearMapped();
+            if (summarySections != null) ApplySummary(properties, summarySections);
+            if (documentSummarySections != null) ApplyDocumentSummary(properties, documentSummarySections);
         }
 
         internal static void ApplyReadOnlyDateOverrides(
@@ -181,7 +170,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }.Select(value => value ?? string.Empty));
         }
 
-        private static void ApplySummary(IPropertyTarget properties,
+        private static void ApplySummary(PackagePropertyWriter properties,
             IReadOnlyList<OfficeOlePropertySection> sections) {
             OfficeOlePropertySection? section = sections.FirstOrDefault(item =>
                 item.FormatId == OfficeOlePropertySetWriter
@@ -214,7 +203,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture);
         }
 
-        private static void ApplyDocumentSummary(IPropertyTarget properties,
+        private static void ApplyDocumentSummary(PackagePropertyWriter properties,
             IReadOnlyList<OfficeOlePropertySection> sections) {
             OfficeOlePropertySection? builtIn = sections.FirstOrDefault(item =>
                 item.FormatId == OfficeOlePropertySetWriter
@@ -238,7 +227,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
         }
 
-        private static void SetApplicationText(IPropertyTarget properties,
+        private static void SetApplicationText(PackagePropertyWriter properties,
             string name, string? value) {
             if (value != null) properties.SetApplication(name, value);
         }

@@ -9,7 +9,9 @@ public sealed partial class PowerPointDocument {
         ThrowIfDisposed();
         options ??= new OfficeVbaReadOptions();
         if (options.MaximumProjectBytes <= 0 || !TryReadPackageVbaProject(options.MaximumProjectBytes, inspectSignature: false,
-            out _, out byte[]? bytes, validateForSource: true)) bytes = ReadSourceVbaBytesUsingSdk(options.MaximumProjectBytes);
+            out _, out byte[]? bytes, validateForSource: true)) {
+            ReadPackageVbaSnapshot(options.MaximumProjectBytes, inspectSignature: false, out bytes);
+        }
         return bytes == null ? null : OfficeVbaProject.Load(bytes, options);
     }
 
@@ -22,7 +24,7 @@ public sealed partial class PowerPointDocument {
             throw new ArgumentException("PowerPoint source projects cannot contain document modules bound to another Office host.", nameof(project));
         }
         byte[] bytes = project.Write(options).GetBytes();
-        if (!TryMutatePackageVbaProject(bytes, out _, options)) SetSourceVbaProjectUsingSdk(bytes, options);
+        MutatePackageVbaProject(bytes, options);
     }
 
     private static bool PackageVbaBytesMatch(OfficeOpcEditablePackage package, string part, byte[] bytes) {

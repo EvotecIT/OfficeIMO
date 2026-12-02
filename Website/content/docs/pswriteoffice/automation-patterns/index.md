@@ -22,6 +22,18 @@ PSWriteOffice publishes aliases for a compact DSL, but canonical commands make l
 
 For existing files, collect preflight, capability, signature, compliance, accessibility, or format-detection evidence before changing the document. Write to a new path during development and reopen the result through the same engine.
 
+## Inspect and extract archives
+
+`Get-OfficeArchive` lists members in archive order. Add `-Verify` to read selected payloads in full and run the available integrity checks. Inspect `IntegrityChecks` on each result to see which checks passed. A plain TAR can report `Verified` with only `Structure` checks. Use the inventory's zero-based `Ordinal` values to select specific members, including members that share an authored name.
+
+```powershell
+Get-Item -LiteralPath ./documents.zip | Get-OfficeArchive
+Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0
+Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'reports/monthly.csv'
+```
+
+`Expand-OfficeArchive` publishes verified content to an absent or empty destination directory. Pass exact, case-sensitive relative file paths to `-Entry`, using forward slashes even on Windows. Names with no match are skipped. The extractor validates every discovered member path before applying the selection. Omit `-Entry` to select all members. Extraction fails if a selected member has an unsupported type. To skip TAR symbolic links with valid member names, list the regular files explicitly. Use `-WhatIf` to preview publication or `-Confirm` to request confirmation before extraction.
+
 ## Treat conversion as a result
 
 Keep the source, destination, diagnostics, warnings, and any fidelity policy together. A successful file write does not by itself prove that complex layout or unsupported features were preserved.
@@ -69,7 +81,7 @@ Run `Get-Help about_PSWriteOffice_Notebook` for notebook imports, exports, and s
 
 ## Work with native document families
 
-Project tasks, Access rows and EPUB chapters accept ordinary PowerShell parameters and object pipelines. The [native document example](https://github.com/EvotecIT/OfficeIMO/blob/0645be27c645d87191eec3ff27b73084c0205fd1/PowerShell/PSWriteOffice/Examples/Workflows/Example-NativeDocumentFamilies.ps1) creates and reads these artifacts without constructing .NET option objects.
+Project tasks, Access rows and EPUB chapters accept ordinary PowerShell parameters and object pipelines. The [native document example](https://github.com/EvotecIT/OfficeIMO/blob/ec9e8afeda39c40536da74ce2192698fe7ddf64b/PowerShell/PSWriteOffice/Examples/Workflows/Example-NativeDocumentFamilies.ps1) creates and reads these artifacts without constructing .NET option objects.
 
 - Use `New-OfficeProject`, task/resource/assignment commands and `Invoke-OfficeProjectSchedule` to prepare a schedule. XML preserves the supported scheduling model; native MPP saves assess generation-specific loss. Inspect `-ReportVariable` and opt into `-AllowLoss` only after reviewing the reported reductions.
 - Use `New-OfficeAccess` and table/column/row commands for a native MDB or ACCDB table database. The file operations remain inert: they do not start ACE, run SQL, or execute database code.
@@ -77,4 +89,4 @@ Project tasks, Access rows and EPUB chapters accept ordinary PowerShell paramete
 
 ## Find exact parameters
 
-The [command reference](/api/powershell/) is the authoritative parameter contract. The [examples](https://github.com/EvotecIT/OfficeIMO/tree/0645be27c645d87191eec3ff27b73084c0205fd1/PowerShell/PSWriteOffice/Examples) demonstrate complete job shapes. Pin the module version in production automation and review release notes before changing that pin.
+The [command reference](/api/powershell/) is the authoritative parameter contract. The [examples](https://github.com/EvotecIT/OfficeIMO/tree/ec9e8afeda39c40536da74ce2192698fe7ddf64b/PowerShell/PSWriteOffice/Examples) demonstrate complete job shapes. Pin the module version in production automation and review release notes before changing that pin.

@@ -138,7 +138,7 @@ internal static partial class OfficeCabinetArchiveReader {
                     if (selected[index]) { selectedFiles.Add(file); selectedIndexes.Add(index); }
                 }
                 // Even an entirely excluded folder is decoded and verified, without retaining its expansion.
-                byte[][] payloads = ReadFolderMembers(frames, selectedFiles);
+                byte[][] payloads = ReadFolderMembers(frames, selectedFiles, _cancellationToken);
                 for (int index = 0; index < payloads.Length; index++)
                     decodedEntries[selectedIndexes[index]] = new OfficeCabinetEntry(selectedFiles[index].Name, payloads[index]);
             }
@@ -156,7 +156,7 @@ internal static partial class OfficeCabinetArchiveReader {
             if (unsupported != null) throw Error(unsupported, unsupported == "CAB_LZX_WINDOW"
                 ? "The CAB uses an unsupported LZX window size."
                 : "The CAB compression method or parameters are unsupported; Quantum is not supported.");
-            var blocks = new BlockHeader[folder.BlockCount];
+            var blocks = new FramePayload[folder.BlockCount];
             long total = 0;
             for (int index = 0; index < blocks.Length; index++) {
                 _cancellationToken.ThrowIfCancellationRequested();
@@ -175,14 +175,8 @@ internal static partial class OfficeCabinetArchiveReader {
                 // unselected members and gaps. MSZIP replays prior history for each new frame.
                 int dictionaryLength = method == 1 ? (int)Math.Min(total, OfficeMsZipDecoder.WindowBytes) : 0;
                 _workBudget.ConsumeFrame(compressedLength, expandedLength, dataReserve, dictionaryLength, offset);
-                if (checksum != 0) {
-                    // MS-CAB section 3.1 checks payload bytes first, then the header
-                    // and reserve bytes. Each region has its own remainder alignment.
-                    uint actualChecksum = OfficeCabinetChecksum.Compute(_data, dataOffset, compressedLength);
-                    actualChecksum = OfficeCabinetChecksum.Compute(_data, offset + 4, 4 + dataReserve, actualChecksum);
-                    if (checksum != actualChecksum) throw Error("CAB_CHECKSUM", "A CAB data block has an invalid checksum.", offset);
-                }
-                blocks[index] = new BlockHeader(dataOffset, compressedLength, expandedLength);
+                new CabinetPiece(_data, offset, dataReserve, compressedLength, checksum).Verify();
+                blocks[index] = new FramePayload(_data, dataOffset, compressedLength, expandedLength);
                 total += expandedLength;
                 offset = dataOffset + compressedLength;
             }
@@ -256,21 +250,20 @@ internal static partial class OfficeCabinetArchiveReader {
     }
 
     internal readonly struct FileHeader {
-        internal FileHeader(uint length, uint folderOffset, ushort folderIndex, string name) {
+        internal FileHeader(uint length, uint folderOffset, ushort folderIndex, string name, uint timestamp, ushort attributes) {
             Length = length; FolderOffset = folderOffset; FolderIndex = folderIndex; Name = name;
+            Timestamp = timestamp; Attributes = attributes;
         }
         internal uint Length { get; }
         internal uint FolderOffset { get; }
         internal ushort FolderIndex { get; }
         internal string Name { get; }
+        internal uint Timestamp { get; }
+        internal ushort Attributes { get; }
+
+        internal bool HasSameContinuationIdentity(FileHeader other) =>
+            Length == other.Length && FolderOffset == other.FolderOffset && Timestamp == other.Timestamp &&
+            Attributes == other.Attributes && string.Equals(Name, other.Name, StringComparison.Ordinal);
     }
 
-    private readonly struct BlockHeader {
-        internal BlockHeader(int dataOffset, int compressedLength, int expandedLength) {
-            DataOffset = dataOffset; CompressedLength = compressedLength; ExpandedLength = expandedLength;
-        }
-        internal int DataOffset { get; }
-        internal int CompressedLength { get; }
-        internal int ExpandedLength { get; }
-    }
 }

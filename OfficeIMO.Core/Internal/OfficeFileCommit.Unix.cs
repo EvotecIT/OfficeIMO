@@ -20,7 +20,8 @@ namespace OfficeIMO.Core.Internal {
 
         /// <summary>Publishes a completed same-directory staging file without replacing another directory entry.</summary>
         /// <returns>True when published, false on collision, or null when both operations are unavailable.</returns>
-        private static bool? TryRenameUnixIfAbsent(string sourcePath, string targetPath, bool darwin) {
+        private static bool? TryRenameUnixIfAbsent(string sourcePath, string targetPath, bool darwin,
+            bool treatLinkPermissionErrorAsUnsupported = true) {
             bool? renamed = TryRenameExclusiveUnix(sourcePath, targetPath, darwin);
             if (renamed.HasValue) return renamed.Value;
 
@@ -35,7 +36,8 @@ namespace OfficeIMO.Core.Internal {
             } while (linkError == UnixInterrupted);
             if (linkError == UnixAlreadyExists) return false;
             // Some filesystems report EPERM when they do not support hard links.
-            if (linkError == UnixOperationNotPermitted || IsUnixOperationUnsupported(linkError, darwin)) return null;
+            if (IsUnixOperationUnsupported(linkError, darwin) ||
+                (treatLinkPermissionErrorAsUnsupported && linkError == UnixOperationNotPermitted)) return null;
             throw UnixPublicationError(sourcePath, targetPath, linkError, darwin);
         }
 

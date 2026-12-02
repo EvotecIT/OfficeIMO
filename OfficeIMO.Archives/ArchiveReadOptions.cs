@@ -12,6 +12,8 @@ public sealed class ArchiveReadOptions {
     /// <summary>Password for encrypted ZIP members (traditional ZipCrypto and WinZip AES), encoded as UTF-8. Null leaves
     /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
     public string? ZipPassword { get; set; }
+    /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
+    public string? SevenZipPassword { get; set; }
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
     public int MaxSevenZipPrefixBytes { get; set; }
 
@@ -31,10 +33,11 @@ public sealed class ArchiveReadOptions {
     /// plus its largest possible output (the block maximum for a compressed block), at least 4 KiB per block. It also
     /// charges at least 4 KiB per skippable frame or its full size when larger, the dictionary copied into every frame that uses one, and the history copied
     /// when it grows or when a long window slides. xz and lzip charge every decoded byte, 68 KiB before each block or
-    /// member decoder is created, each reset of the LZMA models, 4 KiB per xz stream and the xz stream padding they scan. LZ4 charges packed bytes, block and frame overhead,
+    /// member decoder is created and each reset of the LZMA models. xz also charges 4 KiB per stream, scanned stream padding
+    /// and one pass over the decoded bytes for each Delta or branch filter. LZ4 charges packed bytes, block and frame overhead,
     /// decoded bytes, checksum passes and retained history copies. Defaults to 2 GiB.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
-    /// <summary>Maximum history window or dictionary a compressed stream may declare, checked before any history is
+    /// <summary>Maximum decoder history or block capacity, checked before any history is
     /// allocated. Defaults to 64 MiB. For Zstandard that covers zstd's default parameters at levels up to 19; levels 20 to
     /// 22 with <c>--ultra</c>, and <c>--long</c> or an explicit <c>windowLog</c>, can declare 128 MiB or more and need a
     /// higher limit. It applies to the window descriptor, to the declared content size of a single-segment frame, which is
@@ -43,6 +46,7 @@ public sealed class ArchiveReadOptions {
     /// presets up to <c>xz -9</c> (64 MiB) and <c>lzip -9</c> (32 MiB) fit the default. History grows towards the
     /// window only as output is produced. LZ4 requires an allowance of at least its fixed 64 KiB window.
     /// bzip2 checks the level's declared block capacity of 100,000 to 900,000 bytes.
+    /// For BCJ2 inputs, LZMA dictionaries are raised to at least 4 KiB. LZMA and LZMA2 then cap history at the decoded input size.
     /// RAR5 supports declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary
     /// and the unpacked size of the required prefix.</summary>
     public long MaxWindowBytes { get; set; } = DefaultMaxWindowBytes;
@@ -55,7 +59,7 @@ public sealed class ArchiveReadOptions {
     public Func<string, bool>? IncludeFile { get; set; }
 
     internal ArchiveLimits Limits() => new(new ArchiveExtractionOptions {
-        OperationBudget = OperationBudget, ZipLegacyCodePage = ZipLegacyCodePage, ZipPassword = ZipPassword,
+        OperationBudget = OperationBudget, ZipLegacyCodePage = ZipLegacyCodePage, ZipPassword = ZipPassword, SevenZipPassword = SevenZipPassword,
         MaxSevenZipPrefixBytes = MaxSevenZipPrefixBytes, MaxWindowBytes = MaxWindowBytes, MaxInputBytes = MaxInputBytes, MaxEntryCount = MaxEntryCount, MaxEntryBytes = MaxEntryBytes,
         MaxExpandedBytes = MaxExpandedBytes, MaxDecompressionWorkBytes = MaxDecompressionWorkBytes, MaxPathDepth = MaxPathDepth, MaxPathLength = MaxPathLength,
         IncludeFile = IncludeFile

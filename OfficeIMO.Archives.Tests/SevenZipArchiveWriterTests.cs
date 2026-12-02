@@ -57,6 +57,28 @@ public sealed class SevenZipArchiveWriterTests {
     }
 
     [Fact]
+    public void Lzma2WriterUsesCompressedAndStoredChunksWithDeterministicBytes() {
+        byte[] plain = new byte[3 * 65536 + 333];
+        var noise = new Random(463);
+        noise.NextBytes(plain);
+        for (int index = 0; index < 65536; index++) plain[index] = (byte)(index % 199);
+        for (int index = 2 * 65536; index < plain.Length; index++) plain[index] = (byte)(index % 71);
+        ArchiveWriteEntry[] entries = { ArchiveWriteEntry.File("mixed.bin", plain) };
+        var options = new SevenZipArchiveWriterOptions { Compression = SevenZipCompressionMethod.Lzma2 };
+        using var first = new MemoryStream();
+        using var repeated = new MemoryStream();
+        SevenZipArchiveWriter.Create(first, entries, options);
+        SevenZipArchiveWriter.Create(repeated, entries, options);
+        byte[] encoded = first.ToArray();
+        Assert.Equal(encoded, repeated.ToArray());
+        Assert.InRange(encoded.Length, 65536, 72000);
+        Assert.Equal(0xe0, encoded[32]);
+        int firstPacked = (encoded[35] << 8) + encoded[36] + 1;
+        Assert.Equal(1, encoded[38 + firstPacked]);
+        Assert.Equal(plain, Assert.Single(ArchiveReader.ReadSevenZip(encoded)).Data);
+    }
+
+    [Fact]
     public void FailedEntrySourceLeavesBothDestinationsUnpublished() {
         ArchiveWriteEntry[] entries = {
             ArchiveWriteEntry.File("first.txt", new byte[] { 35 }),

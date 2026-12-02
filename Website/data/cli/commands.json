@@ -7,6 +7,39 @@
   },
   "groups": [
     {
+      "id": "archive",
+      "title": "Archive",
+      "summary": "List, verify or extract supported archives using the managed archive engine.",
+      "docsUrl": "/docs/cli/extract-and-inspect/#inspect-and-extract-archives",
+      "aliases": [],
+      "shortcutFor": null,
+      "usage": [
+        "officeimo archive <list|verify|extract> <path> [options]"
+      ],
+      "subcommands": [],
+      "keyOptions": [],
+      "inputFormats": [
+        "7z",
+        "ar",
+        "bz2",
+        "cab",
+        "cpio",
+        "gz",
+        "lz",
+        "lz4",
+        "msi",
+        "rar",
+        "tar",
+        "xz",
+        "zip",
+        "zst"
+      ],
+      "outputFormats": [],
+      "resultFormats": [
+        "json"
+      ]
+    },
+    {
       "id": "convert",
       "title": "Convert",
       "summary": "Convert one file; the input and output extensions select a route from the shared conversion catalog.",
@@ -3430,117 +3463,6 @@
       ]
     },
     {
-      "id": "mailbox",
-      "title": "Mailbox",
-      "summary": "Plan, resume and verify offline Outlook PST migration to Thunderbird Local Folders.",
-      "docsUrl": "/docs/cli/extract-and-inspect/#migrate-an-outlook-mailbox",
-      "aliases": [],
-      "shortcutFor": null,
-      "usage": [
-        "officeimo mailbox <command> [options]"
-      ],
-      "subcommands": [
-        {
-          "name": "plan",
-          "names": [
-            "plan"
-          ],
-          "summary": "Review the source folders, checkpoint and output paths.",
-          "usage": [
-            "officeimo mailbox plan <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
-          ],
-          "options": [
-            {
-              "name": "--loss-policy",
-              "value": "<block|warn|allow>"
-            },
-            {
-              "name": "--max-items",
-              "value": "<count>"
-            },
-            {
-              "name": "--resume",
-              "value": null
-            },
-            {
-              "name": "--checkpoint-interval",
-              "value": "<count>"
-            }
-          ]
-        },
-        {
-          "name": "migrate",
-          "names": [
-            "migrate"
-          ],
-          "summary": "Write and verify a Thunderbird mailbox bundle.",
-          "usage": [
-            "officeimo mailbox migrate <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
-          ],
-          "options": [
-            {
-              "name": "--loss-policy",
-              "value": "<block|warn|allow>"
-            },
-            {
-              "name": "--max-items",
-              "value": "<count>"
-            },
-            {
-              "name": "--resume",
-              "value": null
-            },
-            {
-              "name": "--checkpoint-interval",
-              "value": "<count>"
-            }
-          ]
-        },
-        {
-          "name": "verify",
-          "names": [
-            "verify"
-          ],
-          "summary": "Reopen a published bundle and reconcile it with its manifest.",
-          "usage": [
-            "officeimo mailbox verify <destination>"
-          ],
-          "options": []
-        }
-      ],
-      "keyOptions": [
-        {
-          "name": "--loss-policy",
-          "value": "<policy>",
-          "description": "Block known loss by default, or record accepted loss as warnings or information."
-        },
-        {
-          "name": "--max-items",
-          "value": "<count>",
-          "description": "Bound the number of source items inspected. The default is 1,000,000."
-        },
-        {
-          "name": "--resume",
-          "value": null,
-          "description": "Use the saved checkpoint for the same source, destination and options."
-        },
-        {
-          "name": "--checkpoint-interval",
-          "value": "<count>",
-          "description": "Record progress after this many inspected items. The default is 128."
-        }
-      ],
-      "inputFormats": [
-        "pst"
-      ],
-      "outputFormats": [
-        "mbox"
-      ],
-      "resultFormats": [
-        "json"
-      ]
-    },
-    {
       "id": "workflow",
       "title": "Workflow",
       "summary": "Batch conversion with checkpoints, saved jobs, page images, assembly, comparison, print plans and printing.",
@@ -3684,7 +3606,7 @@
           "names": [
             "assemble"
           ],
-          "summary": "Combine documents, folders and ZIP archives into one PDF.",
+          "summary": "Combine documents, folders and supported archive bundles into one PDF.",
           "usage": [
             "officeimo workflow assemble <source>... --output <output.pdf> [--no-recursive] [--force] [--format json|text]"
           ],
@@ -4114,6 +4036,7 @@
         }
       ],
       "inputFormats": [
+        "7z",
         "azw",
         "azw3",
         "cb7",
@@ -4172,13 +4095,25 @@
         "prc",
         "pub",
         "qmd",
+        "rar",
         "rmd",
         "rtf",
         "tab",
+        "tar",
+        "tar.bz2",
+        "tar.gz",
+        "tar.lz",
+        "tar.lz4",
+        "tar.xz",
+        "tar.zst",
+        "tgz",
+        "tlz",
         "tnef",
         "toml",
         "tsv",
         "txt",
+        "txz",
+        "tzst",
         "vdx",
         "vsdx",
         "vtx",

@@ -1,12 +1,25 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives;
 
 /// <summary>Creates bounded archive inventories and verifies complete member reads without extracting files or executing installer actions.</summary>
-public static class ArchiveInspector {
+public static partial class ArchiveInspector {
     private const long MaximumInMemorySnapshotBytes = 64L * 1024 * 1024;
+    /// <summary>Snapshots one complete CAB set in explicit volume order and lists its logical members.
+    /// Streams are consumed from their current positions and left open. The combined input and cabinet-count limits apply.
+    /// Embedded cabinet links are metadata and never select additional sources.</summary>
+    public static ArchiveInspection OpenCabinetVolumes(IReadOnlyList<Stream> orderedVolumes, ArchiveInspectionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(orderedVolumes);
+        var requested = options ?? new ArchiveInspectionOptions();
+        ArchiveLimits limits = CreateLimits(requested);
+        byte[][] parts = CabinetVolumeSources.Snapshot(orderedVolumes, limits, cancellationToken, out long length);
+        return new ArchiveInspection(parts, length, limits, requested.MaxDirectoryRecords, cancellationToken);
+    }
+
     /// <summary>Snapshots a complete legacy RAR set in explicit volume order and lists its authored members.
     /// Each stream is consumed from its current position through EOF and left open. The combined snapshot
     /// spills to private temporary storage above 8 MiB.</summary>
@@ -38,6 +51,28 @@ public static class ArchiveInspector {
     public static ArchiveInspection Open(Stream source, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) =>
         Open(source, options, cancellationToken, null);
+
+    /// <summary>Snapshots one complete RAR5 set from explicitly ordered paths. All source handles are closed
+    /// before returning. The resulting session owns its snapshots and supports planning and verified reads.</summary>
+    public static ArchiveInspection OpenRar5Volumes(IReadOnlyList<string> volumePaths, ArchiveInspectionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(volumePaths);
+        ArchiveInspectionOptions requested = options ?? new ArchiveInspectionOptions();
+        ArchiveLimits limits = CreateLimits(requested);
+        return new ArchiveInspection(Rar5VolumeSnapshots.Create(volumePaths, limits, cancellationToken), limits, cancellationToken);
+    }
+
+    /// <summary>Snapshots one complete RAR5 set from explicitly ordered streams within one aggregate input limit.
+    /// Seekable streams are read from their beginning and their original positions are restored. Nonseekable streams
+    /// are consumed from their current positions. All caller streams remain open.</summary>
+    public static ArchiveInspection OpenRar5Volumes(IReadOnlyList<Stream> volumes, ArchiveInspectionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(volumes);
+        ArchiveInspectionOptions requested = options ?? new ArchiveInspectionOptions();
+        ArchiveLimits limits = CreateLimits(requested);
+        var snapshots = Rar5VolumeSnapshots.Create(volumes, limits, cancellationToken, restoreSeekablePositions: true);
+        return new ArchiveInspection(snapshots, limits, cancellationToken);
+    }
 
     /// <summary>Snapshots consecutive numeric .7z volumes starting with the .7z.001 path. The first missing suffix ends discovery.</summary>
     public static ArchiveInspection OpenSevenZipVolumes(string firstVolumePath, ArchiveInspectionOptions? options = null,
@@ -124,6 +159,7 @@ public static class ArchiveInspector {
     internal static ArchiveLimits CreateLimits(ArchiveInspectionOptions requested) {
         var limits = new ArchiveLimits(new ArchiveExtractionOptions {
             OperationBudget = requested.OperationBudget, ZipLegacyCodePage = requested.ZipLegacyCodePage, ZipPassword = requested.ZipPassword,
+            SevenZipPassword = requested.SevenZipPassword,
             MaxSevenZipPrefixBytes = requested.MaxSevenZipPrefixBytes,
             MaxInputBytes = requested.MaxInputBytes, MaxEntryCount = requested.MaxEntryCount, MaxWindowBytes = requested.MaxWindowBytes,
             MaxCabinetCount = requested.MaxCabinetCount, MaxEntryBytes = requested.MaxEntryBytes,
@@ -135,6 +171,11 @@ public static class ArchiveInspector {
         if (requested.MaxDirectoryRecords < 1) throw new ArgumentOutOfRangeException(nameof(requested.MaxDirectoryRecords));
         ArgumentOutOfRangeException.ThrowIfNegative(requested.MaxTemporaryBytes, nameof(requested.MaxTemporaryBytes));
         limits.TemporaryBytes = requested.MaxTemporaryBytes;
+        limits.DeferZipExpansionLimitsUntilRead = requested.DeferZipExpansionLimitsUntilRead;
+        limits.DeferSevenZipEntrySizeLimitUntilRead = requested.DeferSevenZipEntrySizeLimitUntilRead;
+        limits.DeferTarEntrySizeLimitUntilRead = requested.DeferTarEntrySizeLimitUntilRead;
+        limits.DeferRar5EntrySizeLimitUntilRead = requested.DeferRar5EntrySizeLimitUntilRead;
+        limits.DeferRarLegacyEntrySizeLimitUntilRead = requested.DeferRarLegacyEntrySizeLimitUntilRead;
         return limits;
     }
 

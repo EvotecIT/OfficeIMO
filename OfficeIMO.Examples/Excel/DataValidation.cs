@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 
 namespace OfficeIMO.Examples.Excel {

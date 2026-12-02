@@ -375,6 +375,11 @@ officeimo extract report.docx --format markdown --output report.md
 # Return a compact JSON inspection result
 officeimo inspect deck.pptx
 
+# List a split archive in volume order and verify one member
+officeimo archive list backup.part1.rar --volume backup.part2.rar
+officeimo archive verify backup.part1.rar --volume backup.part2.rar --ordinal 0
+officeimo archive extract bundle.7z --output unpacked --entry notes/readme.txt
+
 # Inspect and convert tabular data without loading an editable workbook
 officeimo tabular sheets workbook.xlsx
 # schema prints each column's type as string, integer, number, boolean or datetime
@@ -399,7 +404,7 @@ officeimo workflow optimize-images first.docx second.docx --output-directory opt
 # Export selected PDF pages to validated images
 officeimo workflow export-pages report.pdf --output .\report-pages --pages 1-3,last --image-format png
 
-# Assemble an ordered PDF from files, folders, images, and ZIP archives
+# Assemble an ordered PDF from files, folders, images, and archive bundles
 officeimo workflow assemble cover.png report.docx appendices .\attachments.zip --output complete.pdf
 
 # Inspect print-sheet placement without requiring a platform printer driver
@@ -466,7 +471,8 @@ Workflow output is protected from accidental replacement. Pass `--force` to repl
 existing image folder or assembled PDF. Assembly preserves caller source order, expands
 folders and ZIP entries in deterministic path order, and applies bounded archive entry,
 size, and compression checks before publication. Supported explicit inputs are PDF, DOCX,
-XLSX, PPTX, HTML, common raster image formats, folders, and ZIP archives.
+XLSX, PPTX, HTML, common raster image formats, folders, ZIP, 7z, single-volume
+RAR5 and supported TAR bundles.
 
 ## Hidden data before sharing
 

@@ -1,11 +1,8 @@
 using System.Globalization;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
-        // Owned parts retain their data until the presentation is saved or closed.
-        internal const int MaximumBufferedTransitionSoundBytes = 16 * 1024 * 1024;
         private Dictionary<string, int>? _packageMediaSequence;
 
         internal bool TryAddPackageTransitionSound(string slide, Stream audio, string contentType,
@@ -13,19 +10,16 @@ namespace OfficeIMO.PowerPoint {
             relationshipId = string.Empty;
             if (GetPackage(edit: true) is not { } package) return false;
             string suffix = PowerPointEmbeddedSound.ValidateSource(audio, contentType, extension);
-            // The SDK accepts arbitrary suffixes. Standard WAV and AIFF suffixes use the owned part writer.
-            if (suffix.ToLowerInvariant() is not ("wav" or "aif" or "aiff") || contentType != contentType.Trim()) return false;
+            if (contentType != contentType.Trim()) {
+                throw new ArgumentException("An audio content type cannot have leading or trailing whitespace.", nameof(contentType));
+            }
 
-            if (!audio.CanSeek || audio.Length > MaximumBufferedTransitionSoundBytes) return false;
-
-            audio.Position = 0;
-            byte[] data = OfficeStreamReader.ReadRemainingBytes(audio, MaximumBufferedTransitionSoundBytes);
             OfficeXmlTree relationships = package.GetRelationships(slide);
             long nextRelationship = 1;
             string id = ReserveSlideRelationshipId(ReadPackageRelationshipIds(relationships), ref nextRelationship);
             string part = NextPackageMediaPart(package, contentType, suffix);
 
-            package.CreateBinaryPart(part, contentType, data);
+            StoreMediaPayload(package, part, contentType, audio);
             try {
                 package.AddRelationship(slide, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio", part, id: id);
             } catch {

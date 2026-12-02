@@ -2,6 +2,7 @@ using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -240,11 +241,9 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
             presentation.AddSlide();
 
-            Assert.ThrowsAny<IOException>(() => PowerPointPackageFingerprint.CollectParts(
-                presentation.OpenXmlDocument,
-                maximumPartCount: 100,
-                maximumPartDepth: 100,
-                maximumRelationshipCount: 1));
+            using var package = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes()));
+            Assert.Throws<PowerPointPackageFingerprint.FingerprintLimitExceededException>(() =>
+                PowerPointPackageFingerprint.EnsurePackageXmlWithinLimit(package, long.MaxValue, maximumRelationshipCount: 1));
         }
 
         [Fact]
@@ -254,18 +253,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddRectangle(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), "Unsaved shape");
 
-            _ = PowerPointPackageFingerprint.Create(presentation.OpenXmlDocument);
+            _ = presentation.AnalyzeLegacyPptWrite();
 
             Assert.Single(slide.Shapes);
             Assert.Empty(slide.ClassicAnimations);
-        }
-
-        [Fact]
-        public void PackageFingerprintRejectsOversizedXmlStreamsBeforeParsing() {
-            using var stream = new MemoryStream(new byte[17]);
-
-            Assert.ThrowsAny<IOException>(() =>
-                PowerPointPackageFingerprint.EnsureStreamWithinLimit(stream, maximumBytes: 16));
         }
 
         [Fact]
@@ -285,28 +276,22 @@ namespace OfficeIMO.Tests {
                     propertiesPart.Properties.Save();
                 }
 
-                using PresentationDocument reopened = PresentationDocument.Open(filePath, false);
-                ExtendedFilePropertiesPart reopenedProperties = reopened.ExtendedFilePropertiesPart!;
-                Assert.False(reopenedProperties.IsRootElementLoaded);
-                long serializedLength;
-                using (Stream source = reopenedProperties.GetStream(FileMode.Open, FileAccess.Read)) {
-                    serializedLength = source.Length;
-                }
+                using var package = OfficeOpcPackage.Open(File.OpenRead(filePath));
+                string applicationPart = package.GetRelatedPartName(null,
+                    OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties")!;
+                long serializedLength = package.GetPartLength(applicationPart);
 
-                Assert.ThrowsAny<IOException>(() =>
-                    PowerPointPackageFingerprint.HasApplicationSignatureFlag(reopened, serializedLength - 1));
-                Assert.False(reopenedProperties.IsRootElementLoaded);
-                Assert.True(PowerPointPackageFingerprint.HasApplicationSignatureFlag(reopened, serializedLength));
-                Assert.False(reopenedProperties.IsRootElementLoaded);
+                Assert.Throws<PowerPointPackageFingerprint.FingerprintLimitExceededException>(() =>
+                    PowerPointPackageFingerprint.ReadApplicationSignatureFlag(package, applicationPart,
+                        validateRoot: true, serializedLength - 1, maximumCharactersInPart: 0));
+                Assert.True(PowerPointPackageFingerprint.ReadApplicationSignatureFlag(package, applicationPart,
+                    validateRoot: true, serializedLength, maximumCharactersInPart: 0));
 
-                // The package's configured character limit still bounds the signature-flag read.
-                using PresentationDocument limited = PresentationDocument.Open(filePath, false,
-                    new OpenSettings { MaxCharactersInPart = 16 });
                 Assert.ThrowsAny<System.Xml.XmlException>(() =>
-                    PowerPointPackageFingerprint.HasApplicationSignatureFlag(limited, serializedLength));
-                using PresentationDocument sufficient = PresentationDocument.Open(filePath, false,
-                    new OpenSettings { MaxCharactersInPart = serializedLength });
-                Assert.True(PowerPointPackageFingerprint.HasApplicationSignatureFlag(sufficient, serializedLength));
+                    PowerPointPackageFingerprint.ReadApplicationSignatureFlag(package, applicationPart,
+                        validateRoot: true, serializedLength, maximumCharactersInPart: 16));
+                Assert.True(PowerPointPackageFingerprint.ReadApplicationSignatureFlag(package, applicationPart,
+                    validateRoot: true, serializedLength, maximumCharactersInPart: serializedLength));
             } finally {
                 if (File.Exists(filePath)) File.Delete(filePath);
             }
@@ -345,24 +330,15 @@ namespace OfficeIMO.Tests {
                     }
                 }
 
-                using PresentationDocument reopened = PresentationDocument.Open(filePath, false);
-                PresentationPart reopenedPresentation = reopened.PresentationPart!;
-                Assert.False(reopenedPresentation.IsRootElementLoaded);
-                long applicationPropertiesLength;
-                using (Stream source = reopened.ExtendedFilePropertiesPart!
-                           .GetStream(FileMode.Open, FileAccess.Read)) {
-                    applicationPropertiesLength = source.Length;
-                }
-                long presentationLength;
-                using (Stream source = reopenedPresentation.GetStream(FileMode.Open, FileAccess.Read)) {
-                    presentationLength = source.Length;
-                }
-                Assert.True(presentationLength > applicationPropertiesLength);
+                using var package = OfficeOpcPackage.Open(File.OpenRead(filePath));
+                string mainPart = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
+                string applicationPart = package.GetRelatedPartName(null,
+                    OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties")!;
+                long presentationLength = package.GetPartLength(mainPart);
+                Assert.True(presentationLength > package.GetPartLength(applicationPart));
 
-                Assert.ThrowsAny<IOException>(() =>
-                    PowerPointPackageFingerprint.HasSignatureAndEnsurePackageXmlWithinLimit(
-                        reopened, presentationLength - 1));
-                Assert.False(reopenedPresentation.IsRootElementLoaded);
+                Assert.Throws<PowerPointPackageFingerprint.FingerprintLimitExceededException>(() =>
+                    PowerPointPackageFingerprint.EnsurePackageXmlWithinLimit(package, presentationLength - 1));
             } finally {
                 if (File.Exists(filePath)) File.Delete(filePath);
             }
@@ -397,10 +373,8 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
-            SlideLayoutPart layoutPart = slide.SlidePart.SlideLayoutPart!;
-            DocumentFormat.OpenXml.Presentation.ShapeTree tree =
-                layoutPart.SlideLayout.CommonSlideData!.ShapeTree!;
-            tree.AppendChild(new DocumentFormat.OpenXml.Presentation.Shape(
+            var layoutPart = PowerPointPackageFixture.LayoutPart(slide);
+            PowerPointPackageFixture.AppendShape(layoutPart, new DocumentFormat.OpenXml.Presentation.Shape(
                 new DocumentFormat.OpenXml.Presentation.NonVisualShapeProperties(
                     new DocumentFormat.OpenXml.Presentation.NonVisualDrawingProperties {
                         Id = 900U, Name = "Inherited dark panel"
@@ -421,7 +395,6 @@ namespace OfficeIMO.Tests {
                         },
                     new DocumentFormat.OpenXml.Drawing.SolidFill(
                         new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "111827" }))));
-            layoutPart.SlideLayout.Save();
 
             PowerPointTextBox text = slide.AddTextBox("Readable inherited contrast",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(30));
             text.Color = OfficeColor.Parse("FFFFFF");

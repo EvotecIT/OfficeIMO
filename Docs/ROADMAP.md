@@ -500,6 +500,16 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 - [ ] Complete opt-in supported-platform static timing and resource evidence using comparable current/control workloads. Preserve failed measurements and keep host-dependent evidence separate from ordinary correctness CI. Broader accessibility, unfamiliar-page and runtime criteria remain outside the selected static publication contract; selecting that smaller boundary does not complete the wider goals.
 - [ ] Decide the scripted-runtime route before porting any runtime code to `master`. Upstream Jint's browser host would replace the worker and the AngleSharp, AngleSharp.Js and Jint forks once a Jint 5 release publishes it; until then the parked runtime stays on `feature/html-engine`. Static work develops on `master` through short-lived branches.
 
+### OfficeIMO.Html rendering gaps from selected reftests
+
+- [ ] Resolve [float clearance after adjoining margins](../Build/HtmlWptReftests/REPRODUCTIONS.md#float-clearance-after-adjoining-margins) before laying out the following block, including when a parent would otherwise collapse margins with it.
+- [ ] Resolve [root-box absolute positioning](../Build/HtmlWptReftests/REPRODUCTIONS.md#absolute-positioning-on-the-root-box) against the initial containing block and paint the root box border at the resolved bounds.
+- [ ] [Balance unconstrained columns before a spanner](../Build/HtmlWptReftests/REPRODUCTIONS.md#column-balancing-before-a-spanner), including with `column-fill:auto`.
+- [ ] Retain [collapsed table border geometry next to short empty rows](../Build/HtmlWptReftests/REPRODUCTIONS.md#collapsed-table-border-next-to-a-short-empty-row).
+- [ ] Preserve [bidirectional ordering across an empty inline element](../Build/HtmlWptReftests/REPRODUCTIONS.md#empty-inline-element-in-bidirectional-text).
+- [ ] Paint [backgrounds clipped to the border area](../Build/HtmlWptReftests/REPRODUCTIONS.md#background-clipped-to-the-border-area), including a gradient behind a transparent border.
+- [ ] Retain the [trailing blank page after body and child breaks](../Build/HtmlWptReftests/REPRODUCTIONS.md#trailing-page-after-body-and-child-breaks) when both levels request a page break.
+
 ### Planned PR boundaries
 
 “Extraction candidate” means the implementation has supporting evidence and a plausible standalone owner; it is not a claim that a current-master PR has passed CI or review. Rebuild and validate the extracted graph, since integration-branch test results cannot establish that omitted prerequisites are unnecessary.
@@ -627,15 +637,15 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 
 - [ ] Qualify native Windows Shell production of Polish-filename ZIPs on a suitable Windows target with the [opt-in qualification runner](../Build/Archives/README.md#verified-cabmsi-copy-evidence), retaining the fixture, producer/Windows version, input hash, raw encoding policy and complete expected member bytes. Qualify interactive Explorer UI behavior separately. Keep both distinct from required Windows runtime CI, the existing Windows-labelled ASCII corpus and CPython CP1250 fixtures.
 - [ ] Extend named native MSI/CAB producer profiles beyond the qualified makecab and 7-Zip MSI inputs, retaining exact package/fixture hashes and complete expected bytes. Keep installed .NET Framework 4.7.2 runtime evidence distinct from the net472 consumer qualified on .NET Framework 4.8.
-- [ ] Extend the [independent TAR corpus](../OfficeIMO.Archives.Tests/Fixtures/IndependentTar/manifest.json) with archives from GNU tar itself (ustar, pax and gnu formats, including base-256 sizes and `D` directories) and Windows `tar.exe`, and run the opt-in `unzip`/`tar`/`gzip`/`python3` output check on Linux and Windows hosts. The current corpus covers bsdtar, CPython's GNU-format writer and Apple gzip on macOS.
-- [ ] Qualify ZIP64 members of 4 GiB and more written by `ZipArchiveWriter` (staged and data-descriptor modes) against Info-ZIP, 7-Zip and the .NET runtime reader, and measure the managed Deflate encoder's throughput and ratio against the runtime's zlib on representative payloads.
+- [ ] Extend the [independent TAR corpus](../OfficeIMO.Archives.Tests/Fixtures/IndependentTar/manifest.json) with GNU base-256 member sizes.
+- [ ] Measure the managed Deflate encoder's throughput and ratio against the runtime's zlib on representative payloads.
 
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
 - [ ] Report corruption in the existing ZIP, 7z, CAB, MSI, TAR and gzip readers through `ArchiveCorruptionException` with offsets, and add one public checksum set (CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32, xxHash64) that replaces the private CRC-32 copies in Core, Email, OneNote and Png.
 - [ ] Read Brotli-wrapped TAR and write `.tar.xz`, `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
-- [ ] Read additional 7z branch filters and qualify BCJ2's multiple packed inputs. Reuse verified simple filters in xz with its own start offsets and reset rules.
-- [ ] Read 7z AES-256 payloads and encrypted headers with bounded key derivation. Add PPMd data coders.
+- [ ] Read additional 7z branch filters. Reuse verified simple filters in xz with its own start offsets and reset rules.
+- [ ] Add 7z PPMd data coders.
 - [ ] Read legacy RAR generations with version-specific codecs, solid state and both volume naming schemes. Qualify RAR4 and RAR5 encryption, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
 - [ ] Decode Brotli (RFC 7932) in managed code on every target, so WOFF2 fonts and Brotli CSV files no longer require .NET 8.
 - [ ] Add further deterministic encoder profiles for Zstandard levels, LZMA, LZMA2 and xz, lzip, Brotli qualities and Deflate levels. Check exact output across platforms and target frameworks.
@@ -645,12 +655,12 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods through the shared codecs.
 - [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify producer-generated split and multi-disk ZIP sets and prepended self-extracting stubs.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
-- [ ] Add LZMA, LZMA2, solid folders and encoded headers to the 7z writer. Qualify optional AES-256 separately from deterministic unencrypted output.
-- [ ] Read legacy LZMA-alone and Unix compress streams, multi-cabinet CAB sets and binary cpio headers.
+- [ ] Add LZMA, solid folders and encoded headers to the 7z writer. Qualify optional AES-256 separately from deterministic unencrypted output.
+- [ ] Read legacy LZMA-alone and Unix compress streams.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 - [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 
-PPMd, additional branch filters, 7z AES key derivation and CAB Quantum need independently verified clean-room wire briefs as described in the design. Legacy RAR compression and name decoding, RAR encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy member streams and file-backed CAB/MSI input or selected output need a separate lifetime and verification contract.
+PPMd, additional branch filters and CAB Quantum need independently verified clean-room wire briefs as described in the design. Legacy RAR compression and name decoding, RAR encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
 
 ## Email artifacts and archives
 

@@ -37,13 +37,30 @@ internal static class NotebookReaderAdapter {
         using NotebookDocument notebook = NotebookDocument.LoadForReader(input.Bytes, notebookOptions.MaxCells, outputLimit, cancellationToken);
         string language = NormalizeFenceLanguage(notebook.Language ?? string.Empty);
         var chunks = new List<ReaderChunk>(Math.Min(notebook.Cells.Count, notebookOptions.MaxCells));
-        var adapterDiagnostics = new List<OfficeDocumentDiagnostic>();
+        var adapterDiagnostics = notebook.Diagnostics.Select(item => MapSourceDiagnostic(item, input.Source.Path)).ToList();
         int includedCells = 0;
         foreach (NotebookCell cell in notebook.Cells) {
             cancellationToken.ThrowIfCancellationRequested();
             int cellIndex = cell.SourceIndex;
-            if (cell.Kind == NotebookCellKind.Unknown
-                || (cell.Kind == NotebookCellKind.Code && !notebookOptions.IncludeCodeCells)) continue;
+            if (cell.Kind == NotebookCellKind.Unknown) {
+                adapterDiagnostics.Add(new OfficeDocumentDiagnostic {
+                    Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                    Category = OfficeDocumentDiagnosticCategory.Content,
+                    Code = "notebook-cell-type",
+                    Message = "The notebook cell type cannot be projected.",
+                    Source = OfficeDocumentReaderBuilderNotebookExtensions.HandlerId,
+                    IsRecoverable = true,
+                    Location = new ReaderLocation {
+                        Path = input.Source.Path,
+                        SourceBlockIndex = cellIndex,
+                        SourceBlockKind = "notebook-unknown-cell",
+                        BlockAnchor = GetCellAnchor(cellIndex)
+                    },
+                    Attributes = new Dictionary<string, string> { ["lossKind"] = nameof(OfficeConversionLossKind.Omission) }
+                });
+                continue;
+            }
+            if (cell.Kind == NotebookCellKind.Code && !notebookOptions.IncludeCodeCells) continue;
             string cellType = cell.Kind switch {
                 NotebookCellKind.Code => "code",
                 NotebookCellKind.Markdown => "markdown",
@@ -60,7 +77,8 @@ internal static class NotebookReaderAdapter {
             IReadOnlyList<ProjectedOutput> outputs = cell.Kind == NotebookCellKind.Code && notebookOptions.IncludeOutputs
                 ? ReadOutputs(cell, notebookOptions, warnings, cancellationToken)
                 : Array.Empty<ProjectedOutput>();
-            string markdown = BuildMarkdown(cellType, cellIndex, language, source, outputs);
+            string cellLanguage = cell.Language is { } explicitLanguage ? NormalizeFenceLanguage(explicitLanguage) : language;
+            string markdown = BuildMarkdown(cellType, cellIndex, cellLanguage, source, outputs);
             string text = BuildPlainText(source, outputs);
             if (string.IsNullOrWhiteSpace(markdown) && string.IsNullOrWhiteSpace(text)) {
                 AddDroppedCellDiagnostics(
@@ -78,7 +96,7 @@ internal static class NotebookReaderAdapter {
             int partCount = Math.Max(textParts.Count, markdownParts.Count);
             bool wasSplit = partCount > 1;
             string[]? chunkWarnings = BuildChunkWarnings(warnings, wasSplit);
-            string baseAnchor = "notebook-cell-" + cellIndex.ToString("D4", CultureInfo.InvariantCulture);
+            string baseAnchor = GetCellAnchor(cellIndex);
             for (int partIndex = 0; partIndex < partCount; partIndex++) {
                 string anchor = partIndex == 0
                     ? baseAnchor
@@ -133,6 +151,25 @@ internal static class NotebookReaderAdapter {
         return result;
     }
 
+    private static OfficeDocumentDiagnostic MapSourceDiagnostic(OfficeDiagnostic diagnostic, string? path) {
+        var attributes = new Dictionary<string, string> { ["lossKind"] = diagnostic.LossKind.ToString() };
+        if (diagnostic.Location is { } location) attributes["sourceLocation"] = location;
+        return new OfficeDocumentDiagnostic {
+            Severity = diagnostic.Severity switch {
+                OfficeDiagnosticSeverity.Information => OfficeDocumentDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Error => OfficeDocumentDiagnosticSeverity.Error,
+                _ => OfficeDocumentDiagnosticSeverity.Warning
+            },
+            Category = OfficeDocumentDiagnosticCategory.Parsing,
+            Code = diagnostic.Code,
+            Message = diagnostic.Message,
+            Source = diagnostic.Format ?? OfficeDocumentReaderBuilderNotebookExtensions.HandlerId,
+            IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error,
+            Location = new ReaderLocation { Path = path },
+            Attributes = attributes
+        };
+    }
+
     private static void AddDroppedCellDiagnostics(
         List<OfficeDocumentDiagnostic> diagnostics,
         IReadOnlyList<string> warnings,
@@ -140,7 +177,7 @@ internal static class NotebookReaderAdapter {
         int cellIndex,
         string cellType,
         int maxCellCharacters) {
-        string anchor = "notebook-cell-" + cellIndex.ToString("D4", CultureInfo.InvariantCulture);
+        string anchor = GetCellAnchor(cellIndex);
         for (int warningIndex = 0; warningIndex < warnings.Count; warningIndex++) {
             diagnostics.Add(new OfficeDocumentDiagnostic {
                 Severity = OfficeDocumentDiagnosticSeverity.Warning,
@@ -176,7 +213,7 @@ internal static class NotebookReaderAdapter {
         foreach (NotebookOutput output in cell.Outputs) {
             cancellationToken.ThrowIfCancellationRequested();
             int remaining = options.MaxOutputCharactersPerCell - totalCharacters;
-            ProjectedOutput? value = ProjectOutput(output, Math.Max(2, remaining), out bool truncated);
+            ProjectedOutput? value = ProjectOutput(output, Math.Max(2, remaining), out bool truncated, cancellationToken);
             if (!value.HasValue || (string.IsNullOrWhiteSpace(value.Value.Text) && !truncated)) continue;
             if (remaining <= 0) {
                 warnings.Add("Notebook output text was truncated at MaxOutputCharactersPerCell.");
@@ -194,17 +231,14 @@ internal static class NotebookReaderAdapter {
         return projected;
     }
 
-    private static ProjectedOutput? ProjectOutput(NotebookOutput output, int maxCharacters, out bool truncated) {
+    private static ProjectedOutput? ProjectOutput(NotebookOutput output, int maxCharacters, out bool truncated,
+        CancellationToken cancellationToken) {
         truncated = false;
         if (output.Kind == NotebookOutputKind.Stream) {
             return new ProjectedOutput(output.GetText(maxCharacters, out truncated), false);
         }
         if (output.Kind == NotebookOutputKind.Error) {
-            string traceback = string.Join("\n", output.Traceback);
-            if (!string.IsNullOrWhiteSpace(traceback)) return new ProjectedOutput(traceback, false);
-            string error = string.Join(": ", new[] { output.ErrorName, output.ErrorValue }
-                .Where(static value => !string.IsNullOrWhiteSpace(value)));
-            return new ProjectedOutput(error, false);
+            return new ProjectedOutput(output.GetErrorText(maxCharacters, out truncated, cancellationToken, preferTraceback: true), false);
         }
         if (output.Data.TryGetValue("text/markdown", out JsonElement markdown)) {
             string markdownText = NotebookJson.ReadText(markdown, maxCharacters, out truncated);
@@ -265,6 +299,8 @@ internal static class NotebookReaderAdapter {
             .ToArray();
     }
 
+    private static string GetCellAnchor(int index) => "notebook-cell-" + index.ToString("D4", CultureInfo.InvariantCulture);
+
     private static string BuildFence(string value) {
         int longest = 0;
         int current = 0;
@@ -283,7 +319,7 @@ internal static class NotebookReaderAdapter {
         var normalized = new StringBuilder(Math.Min(value.Length, MaxFenceLanguageCharacters));
         for (int index = 0; index < value.Length && normalized.Length < MaxFenceLanguageCharacters; index++) {
             char character = value[index];
-            if (char.IsLetterOrDigit(character) || character is '-' or '_' or '+' or '.') {
+            if (char.IsLetterOrDigit(character) || character is '-' or '_' or '+' or '#' or '.') {
                 normalized.Append(character);
             }
         }

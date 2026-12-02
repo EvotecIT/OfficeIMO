@@ -3,8 +3,7 @@ using System.Text;
 namespace OfficeIMO.PowerPoint;
 
 /// <summary>
-/// Where text replacement lands in a group of adjacent runs, whatever holds the runs: the SDK model and the Open XML
-/// layer both apply this plan, so they replace the same matches the same way.
+/// Places replacement text in a group of adjacent runs while keeping the formatting of each surviving run.
 /// </summary>
 internal static class PowerPointRunReplace {
     /// <summary>

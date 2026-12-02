@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
@@ -136,7 +137,7 @@ public partial class ExcelDocument {
             }
         }
 
-        if (workbookPart.WorkbookStylesPart?.Stylesheet?.DifferentialFormats?.ChildElements.Count > 0) {
+        if (ExcelStylesheet.StyleCollection(ReadWorkbookStyles(ExcelPartRef.FromSdk(workbookPart)), "dxfs").FirstChild.Exists) {
             builder.AddDiagnostic("Conditional-format differential styles are retained as context but are not evaluated as a final rendered color because their formulas and precedence depend on the active calculation state.");
         }
         foreach (string diagnostic in document.SourceFormat == ExcelFileFormat.Xlsb
@@ -591,23 +592,24 @@ public partial class ExcelDocument {
     }
 
     private sealed class ExcelContentStyleResolver {
-        private readonly WorkbookPart _workbookPart;
-        private readonly CellFormat[] _formats;
-        private readonly Font[] _fonts;
-        private readonly Fill[] _fills;
-        private readonly RgbColor[] _indexedColors;
+        private readonly OfficeXmlNode[] _formats;
+        private readonly OfficeXmlNode[] _fonts;
+        private readonly OfficeXmlNode[] _fills;
+        private readonly OfficeXmlNode _indexedColors;
+        private readonly OfficeXmlNode _colorScheme;
         private readonly Dictionary<uint, string> _numberFormats;
+
         internal ExcelContentStyleResolver(WorkbookPart workbookPart) {
-            _workbookPart = workbookPart;
-            Stylesheet? stylesheet = workbookPart.WorkbookStylesPart?.Stylesheet;
-            _formats = stylesheet?.CellFormats?.Elements<CellFormat>().ToArray() ?? Array.Empty<CellFormat>();
-            _fonts = stylesheet?.Fonts?.Elements<Font>().ToArray() ?? Array.Empty<Font>();
-            _fills = stylesheet?.Fills?.Elements<Fill>().ToArray() ?? Array.Empty<Fill>();
-            _indexedColors = stylesheet?.Colors?.IndexedColors?.Elements<RgbColor>().ToArray() ?? Array.Empty<RgbColor>();
-            _numberFormats = stylesheet?.NumberingFormats?.Elements<NumberingFormat>()
-                .Where(item => item.NumberFormatId?.Value != null && item.FormatCode?.Value != null)
-                .ToDictionary(item => item.NumberFormatId!.Value, item => item.FormatCode!.Value!, EqualityComparer<uint>.Default)
-                ?? new Dictionary<uint, string>();
+            ExcelPartRef workbook = ExcelPartRef.FromSdk(workbookPart);
+            OfficeXmlNode stylesheet = ReadWorkbookStyles(workbook);
+            _formats = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "cellXfs"), "xf").ToArray();
+            _fonts = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "fonts"), "font").ToArray();
+            _fills = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "fills"), "fill").ToArray();
+            _indexedColors = ExcelStylesheet.IndexedPalette(stylesheet);
+            _colorScheme = ExcelThemeColorResolver.FindColorScheme(workbook.Theme.Root);
+            _numberFormats = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "numFmts"), "numFmt")
+                .Where(item => item.UInt32Attribute("numFmtId").HasValue && item.Attribute("formatCode") != null)
+                .ToDictionary(item => item.UInt32Attribute("numFmtId")!.Value, item => item.Attribute("formatCode")!);
         }
 
         internal ExcelEffectiveCellStyle Resolve(ExcelGridCell cell, ExcelGridRow row, Column? column) {
@@ -615,32 +617,31 @@ public partial class ExcelDocument {
                 ?? (row.CustomFormat == true ? row.StyleIndex : null)
                 ?? column?.Style?.Value
                 ?? 0U;
-            CellFormat? format = styleIndex < _formats.Length ? _formats[styleIndex] : null;
-            Font? font = format?.FontId?.Value is uint fontId && fontId < _fonts.Length ? _fonts[fontId] : null;
-            Fill? fill = format?.FillId?.Value is uint fillId && fillId < _fills.Length ? _fills[fillId] : null;
-            string? foregroundArgb = ExcelThemeColorResolver.Resolve(font?.Color, _workbookPart,
-                workbookIndexedPalette: _indexedColors);
-            PatternFill? pattern = fill?.PatternFill;
-            string? backgroundArgb = pattern?.PatternType?.Value == PatternValues.Solid
-                ? ExcelThemeColorResolver.Resolve(pattern.ForegroundColor, _workbookPart,
-                    workbookIndexedPalette: _indexedColors)
-                : null;
+            OfficeXmlNode format = styleIndex < _formats.Length ? _formats[styleIndex] : default;
+            OfficeXmlNode font = format.UInt32Attribute("fontId") is uint fontId && fontId < _fonts.Length ? _fonts[fontId] : default;
+            OfficeXmlNode fill = format.UInt32Attribute("fillId") is uint fillId && fillId < _fills.Length ? _fills[fillId] : default;
+            string? foregroundArgb = ResolveColor(ExcelStylesheet.StyleCollection(font, "color"));
+            OfficeXmlNode pattern = ExcelStylesheet.StyleCollection(fill, "patternFill");
+            string? backgroundArgb = pattern.Attribute("patternType") == "solid"
+                ? ResolveColor(ExcelStylesheet.StyleCollection(pattern, "fgColor")) : null;
             bool transparent = foregroundArgb?.StartsWith("00", StringComparison.OrdinalIgnoreCase) == true;
             OfficeColor background = OfficeColor.White;
             double? contrast = TryParseExcelColor(foregroundArgb, OfficeColor.Black, out OfficeColor foreground) &&
                 TryParseExcelColor(backgroundArgb, OfficeColor.White, out background)
                 ? OfficeColorContrast.ContrastRatio(foreground, background)
                 : null;
-            string? numberFormat = format?.NumberFormatId?.Value is uint numberFormatId && _numberFormats.TryGetValue(numberFormatId, out string? custom)
+            string? numberFormat = format.UInt32Attribute("numFmtId") is uint numberFormatId && _numberFormats.TryGetValue(numberFormatId, out string? custom)
                 ? custom
                 : null;
             return new ExcelEffectiveCellStyle(
-                font?.FontSize?.Val?.Value,
+                ExcelStylesheet.StyleCollection(font, "sz").DoubleAttribute("val"),
                 transparent,
                 contrast,
                 string.Equals(RemoveAsciiWhitespace(numberFormat), ";;;", StringComparison.Ordinal),
                 background);
         }
+
+        private string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, () => _colorScheme, _indexedColors);
 
         internal static bool TryParseExcelColor(string? value, OfficeColor fallback, out OfficeColor color) {
             if (string.IsNullOrWhiteSpace(value)) { color = fallback; return true; }

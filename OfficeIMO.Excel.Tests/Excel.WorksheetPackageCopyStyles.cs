@@ -434,6 +434,92 @@ namespace OfficeIMO.Tests {
             File.Delete(targetPath);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CopyWorksheetFrom_BindsThemeColorsInCompatibleSourceMarkup(bool processContent) {
+            string sourcePath = Path.Combine(_directoryWithFiles, "CopyCompatibilityThemeSource.xlsx");
+            string targetPath = Path.Combine(_directoryWithFiles, "CopyCompatibilityThemeTarget.xlsx");
+            using (var source = ExcelDocument.Create(sourcePath)) {
+                source.AddSheet("Data").Cell(1, 1).SetValue("Source");
+                SetCopyAccentColor(source, "17B86A");
+                source.Save();
+            }
+            using (var target = ExcelDocument.Create(targetPath)) {
+                target.AddSheet("Existing").Cell(1, 1).SetValue("Target");
+                SetCopyAccentColor(target, "0000FF");
+                target.Save();
+            }
+            AddCopyColorBinding(sourcePath, "Data", "font", themeLinked: true);
+            using (SpreadsheetDocument package = SpreadsheetDocument.Open(sourcePath, true)) {
+                Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                Font font = styles.Fonts!.Elements<Font>().Last();
+                Color color = font.GetFirstChild<Color>()!;
+                color.Remove();
+                if (processContent) {
+                    const string vendor = "urn:officeimo:style-wrapper";
+                    styles.AddNamespaceDeclaration("vendor", vendor);
+                    styles.MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "vendor", ProcessContent = "vendor:markup" };
+                    var wrapper = new OpenXmlUnknownElement("vendor", "markup", vendor);
+                    wrapper.Append(color);
+                    font.Append(wrapper);
+                } else {
+                    font.AddNamespaceDeclaration("x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
+                    font.Append(new AlternateContent(
+                        new AlternateContentChoice(color) { Requires = "x14" },
+                        new AlternateContentFallback(new Color { Rgb = "FF010203" })));
+                }
+                styles.Save();
+            }
+
+            var compatibility = new global::OfficeIMO.OfficeOpenXmlLoadSettings {
+                MarkupCompatibilityMode = global::OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
+                MarkupCompatibilityTargetVersion = global::OfficeIMO.OfficeOpenXmlFileFormatVersion.Office2010
+            };
+            using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions {
+                AccessMode = global::OfficeIMO.DocumentAccessMode.ReadOnly, OpenSettings = compatibility
+            }))
+            using (var target = ExcelDocument.Load(targetPath, new ExcelLoadOptions { OpenSettings = compatibility })) {
+                Assert.Equal("FF17B86A", source["Data"].Cell(1, 1).GetStyle().FontColorArgb);
+                var options = new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package };
+                target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, options);
+                target.Save();
+            }
+
+            using var reopened = ExcelDocument.Load(targetPath, new ExcelLoadOptions { OpenSettings = compatibility });
+            Assert.Equal("FF17B86A", reopened["Imported"].Cell(1, 1).GetStyle().FontColorArgb);
+        }
+
+        [Fact]
+        public void CopyWorksheetFrom_ReusesStylesWhenAnInheritedDirectiveHasNoMatchingMarkup() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "CopyUnusedCompatibilitySource.xlsx");
+            string targetPath = Path.Combine(_directoryWithFiles, "CopyUnusedCompatibilityTarget.xlsx");
+            using (var source = ExcelDocument.Create(sourcePath)) {
+                source.AddSheet("Data").Cell(1, 1).SetValue("Source");
+                source.Save();
+            }
+            using (var target = ExcelDocument.Create(targetPath)) {
+                target.AddSheet("Existing").Cell(1, 1).SetValue("Target");
+                target.Save();
+            }
+            using (SpreadsheetDocument source = SpreadsheetDocument.Open(sourcePath, true)) {
+                Stylesheet styles = source.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                styles.AddNamespaceDeclaration("vendor", "urn:officeimo:style-wrapper");
+                styles.MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "vendor", ProcessContent = "vendor:markup" };
+                styles.Save();
+            }
+
+            string counts = ReadStyleCounts(targetPath);
+            using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = global::OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var target = ExcelDocument.Load(targetPath)) {
+                var options = new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package };
+                target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, options);
+                target.Save();
+            }
+
+            Assert.Equal(counts, ReadStyleCounts(targetPath));
+        }
+
         private static void SetCopyAccentColor(ExcelDocument document, string rgb) {
             XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
             SetCopyThemeColor(document, "accent1", new XElement(drawing + "srgbClr", new XAttribute("val", rgb)));

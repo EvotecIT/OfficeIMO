@@ -171,6 +171,12 @@ def arm_cases(z, xz):
     return dict(row_matrix_7z_and_xz_same=verify_same_7z(z, xz, "arm", cases), cases=len(cases), examples=matrices)
 
 
+def arm64_page_immediate(immediate, start):
+    page = ((start + 4) & 0xffffffff) >> 12
+    reduced = (immediate + page) & 0x3ffff
+    return (reduced ^ 0x20000) - 0x20000 if -0x20000 <= immediate < 0x20000 else immediate
+
+
 def arm64_cases(z, xz):
     cases = []
     for top, immediate in itertools.product(range(64), (0, 1, 0x1ffffff, 0x2000000, 0x3fffffe, 0x3ffffff)):
@@ -197,10 +203,14 @@ def arm64_cases(z, xz):
             if key.startswith("branch/"):
                 _, top, imm = key.split("/")
                 top, imm = int(top, 16), int(imm, 16)
-                expected = p.words(0xd503201f, (top << 26) | ((imm + ((start + 4) >> 2)) & 0x3ffffff), 0xd503201f) if top == 0x25 else original
-                if top in (0x24, 0x2c, 0x34, 0x3c):
-                    # Some branch-control rows are ADRP encodings. Inspect these through the page matrix.
-                    continue
+                word = (top << 26) | imm
+                if top == 0x25:
+                    word = (top << 26) | ((imm + ((start + 4) >> 2)) & 0x3ffffff)
+                elif word & 0x9f000000 == 0x90000000:
+                    encoded = ((word >> 29) & 3) | (((word >> 5) & 0x7ffff) << 2)
+                    immediate = (encoded ^ 0x100000) - 0x100000
+                    word = p.adrp(arm64_page_immediate(immediate, start), word & 31)
+                expected = p.words(0xd503201f, word, 0xd503201f)
                 assert result[key][1] == expected, (key, start, result[key][1].hex(), expected.hex())
         pages = []
         for key, original in adrp_cases:
@@ -210,9 +220,7 @@ def arm64_cases(z, xz):
             raw_imm = ((word >> 29) & 3) | (((word >> 5) & 0x7ffff) << 2)
             observed_imm = (raw_imm ^ 0x100000) - 0x100000
             assert word == p.adrp(observed_imm, reg)
-            page = ((start + 4) & 0xffffffff) >> 12
-            reduced = (imm + page) & 0x3ffff
-            expected_imm = (reduced ^ 0x20000) - 0x20000 if -0x20000 <= imm < 0x20000 else imm
+            expected_imm = arm64_page_immediate(imm, start)
             assert observed_imm == expected_imm, (imm, start, observed_imm, expected_imm)
             pages.append((imm, reg, observed_imm))
         reports[str(start)] = dict(cases=len(pages), changed=sum(source != wire for source, _, wire in pages),

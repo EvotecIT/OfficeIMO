@@ -11,8 +11,9 @@ public partial class PowerPointSmartArt {
         drawing = null;
         string? sourceId = (string?)sourceBody.Parent?.Attribute("modelId");
         if (!TryFindCachedDrawingPart(data, out part)) return false;
-        byte[] markup = ReadCachedDrawingMarkup(part, null);
-        OfficeXmlTree cached = ParseCachedDrawing(markup);
+        var root = ReadValidatedCachedDrawing(part);
+        byte[] markup = root.OuterXml();
+        OfficeXmlTree cached = root.Tree ?? ParseCachedDrawing(markup);
         int tree = FindShapeTree(cached);
         if (tree == OfficeXmlTree.NoNode || string.IsNullOrEmpty(sourceId) ||
             !MatchesDiagramText(data, cached, tree, out Dictionary<string, string> associations)) return false;

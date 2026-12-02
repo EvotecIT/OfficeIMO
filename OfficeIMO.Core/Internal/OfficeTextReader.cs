@@ -12,7 +12,7 @@ namespace OfficeIMO.Core.Internal {
             long position = source.CanSeek ? source.Position : 0;
             try {
                 if (source.CanSeek) source.Seek(0, SeekOrigin.Begin);
-                using var reader = new StreamReader(new CancellationReadStream(source, cancellationToken), encoding ?? new UTF8Encoding(false), encoding == null, BufferSize, false);
+                using var reader = new StreamReader(new OfficeCancellationReadStream(source, cancellationToken), encoding ?? new UTF8Encoding(false), encoding == null, BufferSize, false);
                 var output = new StringBuilder();
                 var buffer = new char[BufferSize];
                 while (true) {
@@ -34,7 +34,7 @@ namespace OfficeIMO.Core.Internal {
             long position = source.CanSeek ? source.Position : 0;
             try {
                 if (source.CanSeek) source.Seek(0, SeekOrigin.Begin);
-                using var reader = new StreamReader(new CancellationReadStream(source, cancellationToken), encoding ?? new UTF8Encoding(false), encoding == null, BufferSize, false);
+                using var reader = new StreamReader(new OfficeCancellationReadStream(source, cancellationToken), encoding ?? new UTF8Encoding(false), encoding == null, BufferSize, false);
                 var output = new StringBuilder();
                 var buffer = new char[BufferSize];
                 while (true) {
@@ -68,35 +68,6 @@ namespace OfficeIMO.Core.Internal {
             ArgumentNullException.ThrowIfNull(source);
             if (!source.CanRead) throw new ArgumentException("The source stream must be readable.", nameof(source));
             if (maximum.HasValue && maximum.Value < 0) throw new ArgumentOutOfRangeException(nameof(maximum));
-        }
-
-        // Legacy StreamReader overloads do not accept a token. Forward the operation
-        // token at the actual I/O boundary without disposing the caller-owned stream.
-        private sealed class CancellationReadStream : Stream {
-            private readonly Stream _source;
-            private readonly CancellationToken _token;
-            internal CancellationReadStream(Stream source, CancellationToken token) { _source = source; _token = token; }
-            public override bool CanRead => _source.CanRead;
-            public override bool CanSeek => _source.CanSeek;
-            public override bool CanWrite => false;
-            public override long Length => _source.Length;
-            public override long Position { get => _source.Position; set => _source.Position = value; }
-            public override int Read(byte[] buffer, int offset, int count) {
-                _token.ThrowIfCancellationRequested();
-                int result = _source.Read(buffer, offset, count);
-                _token.ThrowIfCancellationRequested();
-                return result;
-            }
-            public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) {
-                _token.ThrowIfCancellationRequested();
-                int result = await _source.ReadAsync(buffer, offset, count, _token).ConfigureAwait(false);
-                _token.ThrowIfCancellationRequested();
-                return result;
-            }
-            public override long Seek(long offset, SeekOrigin origin) => _source.Seek(offset, origin);
-            public override void Flush() { }
-            public override void SetLength(long value) => throw new NotSupportedException();
-            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
         }
     }
 }

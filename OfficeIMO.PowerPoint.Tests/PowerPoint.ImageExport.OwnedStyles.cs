@@ -17,7 +17,6 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.Contains("Classic style 2 clustered column", GetSnapshotPlainText(snapshot), StringComparison.Ordinal);
-            Assert.False(deck.IsSdkLoaded);
         }
 
         [Fact]
@@ -74,7 +73,6 @@ namespace OfficeIMO.Tests {
             PowerPointSlide saved = deck.Slides[0];
             PowerPointSlideVisualInfo visual = saved.CreateVisualSnapshot();
             OfficeImageExportResult png = saved.ToImage(OfficeImageExportFormat.Png);
-            Assert.False(deck.IsSdkLoaded);
             Assert.Contains("Layout text", GetSnapshotPlainText(visual), StringComparison.Ordinal);
             Assert.DoesNotContain("Ghost text", GetSnapshotPlainText(visual), StringComparison.Ordinal);
             Assert.Contains(visual.TextSpans, span => span.Text.Contains("Slide text", StringComparison.Ordinal)

@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
@@ -37,8 +38,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 PowerPointSlide slide = source.AddSlide();
                 slide.Notes.Text = expected;
-                slide.SlidePart.NotesSlidePart!.NotesSlide!
-                    .ShowMasterShapes = false;
+                HideMasterShapes(slide);
 
                 Assert.True(source.AnalyzeLegacyPptWrite().CanWrite);
                 Assert.DoesNotContain(source.AnalyzeLegacyPptWrite().Findings,
@@ -61,8 +61,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument projected = PowerPointDocument.Load(input);
             Assert.Equal(expected, Normalize(projected.Slides[0].Notes.Text));
-            Assert.False(projected.Slides[0].SlidePart.NotesSlidePart!
-                .NotesSlide!.ShowMasterShapes!.Value);
+            Assert.False(NotesPart(projected.Slides[0]).Root.BooleanAttribute("showMasterSp"));
             Assert.Empty(projected.ValidateDocument());
         }
 
@@ -81,8 +80,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 imported.Slides[0].Notes.Text =
                     "Updated speaker note with a longer body";
-                imported.Slides[0].SlidePart.NotesSlidePart!.NotesSlide!
-                    .ShowMasterShapes = false;
+                HideMasterShapes(imported.Slides[0]);
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -99,13 +97,22 @@ namespace OfficeIMO.Tests {
                 writable: false);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
-            Assert.False(reopened.Slides[0].SlidePart.NotesSlidePart!
-                .NotesSlide!.ShowMasterShapes!.Value);
+            Assert.False(NotesPart(reopened.Slides[0]).Root.BooleanAttribute("showMasterSp"));
             Assert.Empty(reopened.ValidateDocument());
         }
 
         private static string Normalize(string value) => (value ?? string.Empty)
             .Replace("\r\n", "\n")
             .Replace('\r', '\n');
+
+        private static PowerPointPartRef NotesPart(PowerPointSlide slide) =>
+            slide.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+
+        private static void HideMasterShapes(PowerPointSlide slide) {
+            PowerPointPartRef part = NotesPart(slide);
+            part.Root.SetBooleanAttribute("showMasterSp", false);
+            part.MarkEdited();
+        }
+
     }
 }

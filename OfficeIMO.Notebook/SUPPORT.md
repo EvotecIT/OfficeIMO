@@ -6,8 +6,8 @@ saved MIME alternatives. It is suitable for offline inspection and editing.
 
 | Input or operation | Supported behavior |
 | --- | --- |
-| nbformat 4.x read | Markdown, code, raw and opaque extension cells. String and string-array fields are joined for text access. Original JSON remains accessible for saved MIME items. |
-| nbformat 4.x save | Writes at least 4.5. Keeps future v4 minor versions, unknown properties and payloads. Retains existing valid cell IDs and creates deterministic IDs for missing or invalid entries. Structural preservation permits changes to whitespace, serialization shape and property order. |
+| nbformat 4.x read | Markdown, code, raw and opaque extension cells. String and string-array fields are joined for text access. Original JSON remains accessible for saved MIME items. Malformed known fields are reported, and `RequireValidStructure` rejects them, missing required fields and repaired IDs. |
+| nbformat 4.x save | Writes at least 4.5. Keeps future v4 minor versions, unknown properties and payloads. Retains existing valid cell IDs and creates deterministic IDs for missing or invalid entries. For known versions, non-JSON MIME values must be strings or string arrays. Save rejects retained malformed known fields unless `PreserveMalformedSource` is set. Structural preservation permits changes to whitespace, serialization shape and property order. |
 | nbformat 3 read | Projects worksheet cells in order into the typed model. Headings, inputs, execution counts and saved outputs are normalized. A v4 save requires explicit acceptance of the lost worksheet structure. |
 | PowerShell execution | The optional [PowerShell package](../OfficeIMO.Notebook.PowerShell/README.md) runs selected PowerShell code cells and records results in the notebook. |
 | Reader | Projects text and Markdown using the existing bounded Reader contract. Use the notebook model or the conversion packages for rich saved output. |

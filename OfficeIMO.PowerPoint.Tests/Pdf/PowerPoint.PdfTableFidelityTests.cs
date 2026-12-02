@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -116,7 +117,7 @@ public sealed class PowerPointPdfTableFidelityTests {
         cell.AddText(" regular");
         // AddRun copies the template for editing convenience; unspecify the
         // second run to reproduce genuine imported runs with no local style.
-        cell.Cell.TextBody!.Elements<A.Paragraph>().Single().Elements<A.Run>().Last().RunProperties = new A.RunProperties();
+        cell.Paragraphs.Single().Runs.Last().SetFixtureRunProperties(new A.RunProperties());
 
         var conversion = presentation.ConvertToPdfWithEvidence();
         var item = TableItem(conversion.Value);
@@ -148,17 +149,18 @@ public sealed class PowerPointPdfTableFidelityTests {
             // Legacy export wraps master frames without attaching them to a
             // consuming slide. Theme tokens must resolve through that part.
             presentation.SetThemeColor(PowerPointThemeColor.Accent2, "112233");
-            var master = presentation.OpenXmlDocument.PresentationPart!.SlideMasterParts.Single();
-            master.SlideMaster!.ColorMap!.Accent1 = A.ColorSchemeIndexValues.Accent2;
+            var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(table.OwnerSlide!));
+            master.Root.Child(OfficeXmlNamespaces.PresentationML, "clrMap").SetAttribute("accent1", "accent2");
             cell.FontFamily = "+mn-lt";
-            foreach (var run in cell.Cell.TextBody!.Elements<A.Paragraph>().Single().Elements<A.Run>()) {
-                run.RunProperties!.RemoveAllChildren<A.SolidFill>();
-                run.RunProperties.Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+            foreach (var run in cell.Paragraphs.Single().Runs) {
+                run.EditFixtureRunProperties(properties => {
+                    properties.RemoveAllChildren<A.SolidFill>();
+                    properties.Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+                });
             }
-            var frame = (DocumentFormat.OpenXml.Presentation.GraphicFrame)table.Element.CloneNode(true);
-            table.Element.Remove();
-            master.SlideMaster.CommonSlideData!.ShapeTree!.Append(frame);
-            table = new PowerPointTable(frame, master);
+            PowerPointPackageFixture.MoveShapeToPart(table, master);
+            var frame = PowerPointPackageFixture.ShapeTree(master).Child(OfficeXmlNamespaces.PresentationML, "graphicFrame");
+            table = new PowerPointTable(master, frame);
             Assert.Null(table.OwnerSlide);
         }
 

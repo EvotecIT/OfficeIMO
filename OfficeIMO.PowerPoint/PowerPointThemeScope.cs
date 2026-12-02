@@ -10,7 +10,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         internal PowerPointPartRef PresentationPartRef {
             get {
-                if (!IsSdkLoaded && ReadablePackage is { } package) {
+                if (ReadablePackage is { } package) {
                     OfficeXmlTree relationships = package.GetRelationships(null);
                     for (int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
                         node = relationships.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
@@ -21,7 +21,7 @@ namespace OfficeIMO.PowerPoint {
                         break;
                     }
                 }
-                return SdkPresentationPartRef;
+                throw new InvalidDataException("The package has no presentation part.");
             }
         }
 

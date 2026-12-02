@@ -10,6 +10,8 @@ public sealed class ArchiveExtractionOptions {
     /// <summary>Password for encrypted ZIP members (traditional ZipCrypto and WinZip AES), encoded as UTF-8. Null leaves
     /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
     public string? ZipPassword { get; set; }
+    /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
+    public string? SevenZipPassword { get; set; }
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
     public int MaxSevenZipPrefixBytes { get; set; }
 
@@ -17,11 +19,12 @@ public sealed class ArchiveExtractionOptions {
     /// A compression wrapper is refused before decoding when neither its single-file nor its TAR format is allowed.
     /// Otherwise the decoded format is checked before publication.</summary>
     public IReadOnlyCollection<ArchiveFormat>? AllowedFormats { get; set; }
-    /// <summary>Maximum history window, dictionary or block capacity a RAR5, Zstandard, xz, lzip, LZ4 or bzip2 stream may declare. Defaults to 64 MiB, which
+    /// <summary>Maximum decoder history or block capacity. Defaults to 64 MiB, which
     /// covers zstd levels up to 19, <c>xz -9</c> and <c>lzip -9</c>. zstd levels 20 to 22 with <c>--ultra</c>, and
     /// <c>--long</c> or an explicit <c>windowLog</c>, can declare 128 MiB or more and need a higher limit. RAR5 supports
     /// declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary and the unpacked
-    /// size of the required prefix.</summary>
+    /// size of the required prefix. For BCJ2 inputs, LZMA dictionaries are raised to at least 4 KiB.
+    /// LZMA and LZMA2 then cap history at the decoded input size.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
     /// <summary>Restores the three archived Unix execute bits on regular files on supported .NET Unix hosts.
     /// Other mode bits retain the filesystem defaults.</summary>
@@ -30,7 +33,8 @@ public sealed class ArchiveExtractionOptions {
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
     /// <summary>Maximum number of declared archive members or MSI File rows.</summary>
     public int MaxEntryCount { get; set; } = 200000;
-    /// <summary>Maximum distinct embedded MSI cabinets. Defaults to 256, including cabinets with empty or unselected files.</summary>
+    /// <summary>Maximum volumes in an explicitly supplied cabinet set or distinct embedded MSI cabinets.
+    /// Defaults to 256, including cabinets with empty or unselected files.</summary>
     public int MaxCabinetCount { get; set; } = 256;
     /// <summary>Maximum expanded size of any member. Defaults to 256 MiB.</summary>
     public long MaxEntryBytes { get; set; } = 256L * 1024 * 1024;

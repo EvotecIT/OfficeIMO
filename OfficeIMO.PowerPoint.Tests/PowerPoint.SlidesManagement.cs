@@ -1,7 +1,10 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
@@ -45,16 +48,13 @@ namespace OfficeIMO.Tests {
             PowerPointSlide target = presentation.AddSlide();
             target.AddTextBox("Removed target content");
             run.SetHyperlink(target, "Target slide");
-            Assert.Contains(source.SlidePart.Parts, pair =>
-                ReferenceEquals(pair.OpenXmlPart, target.SlidePart));
+            Assert.Equal(target.PartRef, source.PartRef.RelatedPart(PowerPointPartRef.SlideRelationshipType));
 
             presentation.RemoveSlide(1);
 
             Assert.Single(presentation.Slides);
-            Assert.DoesNotContain(source.SlidePart.Parts, pair =>
-                ReferenceEquals(pair.OpenXmlPart, target.SlidePart));
-            Assert.Empty(source.SlidePart.Slide
-                .Descendants<A.HyperlinkOnClick>());
+            Assert.Empty(source.PartRef.RelatedParts(PowerPointPartRef.SlideRelationshipType));
+            Assert.Empty(source.PartRef.Root.Descendants(OfficeXmlNamespaces.DrawingML, "hlinkClick"));
             Assert.Empty(presentation.ValidateDocument());
             byte[] bytes = presentation.ToBytes();
             using var stream = new MemoryStream(bytes, writable: false);
@@ -199,8 +199,8 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Load(input)) {
                 PowerPointSlide duplicate = presentation.DuplicateSlide(0);
                 Assert.True(duplicate.Hidden);
-                ImagePart sourceImage = presentation.Slides[0].SlidePart.ImageParts.Single();
-                Assert.Same(sourceImage, duplicate.SlidePart.ImageParts.Single());
+                const string imageType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image";
+                Assert.Equal(presentation.Slides[0].PartRef.RelatedPart(imageType), duplicate.PartRef.RelatedPart(imageType));
 
                 presentation.RemoveSlide(0);
                 saved = presentation.ToBytes();
@@ -256,7 +256,6 @@ namespace OfficeIMO.Tests {
                 sourceSlide.Notes.Text = "Imported notes";
                 sourceSlide.Hidden = true;
                 source.Save();
-                Assert.Empty(source.ValidateDocument());
 
                 using (PowerPointDocument target = PowerPointDocument.Create(targetPath)) {
                     PowerPointSlide imported = target.ImportSlide(source, 0);
@@ -268,6 +267,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("Imported notes", imported.Notes.Text);
 
                     target.Save();
+                    Assert.Empty(source.ValidateDocument());
                     Assert.Empty(target.ValidateDocument());
                 }
             }
@@ -282,6 +282,58 @@ namespace OfficeIMO.Tests {
 
             File.Delete(sourcePath);
             File.Delete(targetPath);
+        }
+
+        [Fact]
+        public void ImportPlacesLinkedSlidesInTheNearestSectionAndSavesTheirOrder() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide first = source.AddSlide();
+            PowerPointSlide next = source.AddSlide();
+            first.AddTextBox("First imported slide").Paragraphs.Single().Runs.Single().SetHyperlink(next);
+            next.AddTextBox("Linked slide");
+            using var target = PowerPointDocument.Create();
+            target.AddSlide().AddTitle("Leading");
+            target.AddSlide().AddTitle("Trailing");
+            target.AddSection("First", 0);
+            target.AddSection("Second", 1);
+
+            target.ImportSlide(source, 0, 1);
+            byte[] saved = target.ToBytes();
+
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+            Assert.Collection(reopened.GetSections(),
+                section => {
+                    Assert.Equal("First", section.Name);
+                    Assert.Equal(new[] { 0, 1, 2 }, section.SlideIndices);
+                },
+                section => {
+                    Assert.Equal("Second", section.Name);
+                    Assert.Equal(new[] { 3 }, section.SlideIndices);
+                });
+            Assert.Equal("First imported slide", Assert.Single(reopened.Slides[1].TextBoxes).Text);
+            Assert.Equal("Linked slide", Assert.Single(reopened.Slides[2].TextBoxes).Text);
+        }
+
+        [Fact]
+        public void ImportingAnUnmatchedLayoutCarriesItsMasterAndTheme() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlideLayout layout = source.SlideMasters[0].AddLayout("Imported package layout");
+            layout.AddPlaceholder(PowerPointPlaceholderType.Title,
+                new PowerPointLayoutBox(OfficeLength.Points(30), OfficeLength.Points(15), OfficeLength.Points(640), OfficeLength.Points(40)));
+            var authored = source.AddSlide(layout);
+            authored.AddTextBox("Imported text").BindToPlaceholder(PowerPointPlaceholderType.Title);
+            using var destination = PowerPointDocument.Create();
+
+            PowerPointSlide imported = destination.ImportSlide(source, 0);
+            byte[] saved = destination.ToBytes();
+
+            Assert.Equal("Imported package layout", imported.SlideLayoutName);
+            using var package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+            SlidePart slide = Assert.Single(package.PresentationPart!.SlideParts);
+            SlideMasterPart master = slide.SlideLayoutPart!.SlideMasterPart!;
+            Assert.NotNull(master.ThemePart);
+            Assert.Equal(2, package.PresentationPart.SlideMasterParts.Count());
+            Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(package));
         }
 
         [Fact]
@@ -305,17 +357,19 @@ namespace OfficeIMO.Tests {
                                PersistenceMode = OfficeIMO.DocumentPersistenceMode.Explicit
                            }))
                 using (PowerPointDocument target = PowerPointDocument.Create(targetPath)) {
-                    ChartPart sourceChartPart = source.OpenXmlDocument.PresentationPart!
-                        .SlideParts.Single().ChartParts.Single();
-                    sourceChartPart.ChartSpace!.RoundedCorners = new C.RoundedCorners { Val = true };
+                    PowerPointChart chart = Assert.Single(source.Slides[0].Charts);
+                    CBooleanView corners = new CChartSpaceView(chart.ChartSpaceNode).GetOrAddRoundedCorners();
+                    corners.Val = true;
+                    chart.MarkChartEdited();
                     PowerPointSlide imported = target.ImportSlide(source, 0);
 
                     Assert.Equal("Read-only source", imported.TextBoxes.Single().Text);
                     Assert.Equal("Read-only notes", imported.Notes.Text);
                     Assert.True(imported.Hidden);
-                    Assert.True(target.OpenXmlDocument.PresentationPart!
-                        .SlideParts.Single().ChartParts.Single()
-                        .ChartSpace!.RoundedCorners!.Val!.Value);
+                    PowerPointPackageFixture.Inspect(target, savedPackage =>
+                        Assert.True(savedPackage.PresentationPart!
+                            .SlideParts.Single().ChartParts.Single()
+                            .ChartSpace!.RoundedCorners!.Val!.Value));
                     target.Save();
                     Assert.Empty(target.ValidateDocument());
                 }
@@ -324,9 +378,10 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("Read-only source", target.Slides[0].TextBoxes.Single().Text);
                     Assert.Equal("Read-only notes", target.Slides[0].Notes.Text);
                     Assert.True(target.Slides[0].Hidden);
-                    Assert.True(target.OpenXmlDocument.PresentationPart!
-                        .SlideParts.Single().ChartParts.Single()
-                        .ChartSpace!.RoundedCorners!.Val!.Value);
+                    PowerPointPackageFixture.Inspect(target, savedPackage =>
+                        Assert.True(savedPackage.PresentationPart!
+                            .SlideParts.Single().ChartParts.Single()
+                            .ChartSpace!.RoundedCorners!.Val!.Value));
                 }
             } finally {
                 if (File.Exists(sourcePath)) File.Delete(sourcePath);
@@ -371,6 +426,112 @@ namespace OfficeIMO.Tests {
                     File.Delete(filePath);
                 }
             }
+        }
+
+        [Fact]
+        public void ImportSlidesMoveLegacyVisibilityToTheSlideRoot() {
+            using var initial = PowerPointDocument.Create();
+            initial.AddSlide();
+            initial.AddSlide();
+            using var input = new MemoryStream();
+            initial.Save(input);
+            input.Position = 0;
+            using (PresentationDocument fixture = PresentationDocument.Open(input, true)) {
+                PresentationPart main = fixture.PresentationPart!;
+                SlideId[] entries = main.Presentation!.SlideIdList!.Elements<SlideId>().ToArray();
+                foreach (SlideId entry in entries) entry.SetAttribute(new("show", string.Empty, "0"));
+                ((SlidePart)main.GetPartById(entries[1].RelationshipId!)).Slide!.Show = true;
+            }
+            input.Position = 0;
+            using var source = PowerPointDocument.Load(input);
+            using var target = PowerPointDocument.Create();
+
+            IReadOnlyList<PowerPointSlide> imported = target.ImportSlides(source, new[] { 0, 1 });
+
+            Assert.True(imported[0].Hidden);
+            Assert.False(imported[1].Hidden);
+            using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes()), false);
+            PresentationPart presentation = saved.PresentationPart!;
+            SlideId[] ids = presentation.Presentation!.SlideIdList!.Elements<SlideId>().ToArray();
+            Assert.All(ids, id => Assert.DoesNotContain(id.GetAttributes(), attribute => attribute.LocalName == "show"));
+            Assert.False(((SlidePart)presentation.GetPartById(ids[0].RelationshipId!)).Slide!.Show!.Value);
+            Assert.Null(((SlidePart)presentation.GetPartById(ids[1].RelationshipId!)).Slide!.Show);
+            Assert.Empty(new OpenXmlValidator().Validate(saved));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ImportSlidesCreateOneMissingNotesMaster(bool removePresentationTheme) {
+            using var source = PowerPointDocument.Create();
+            source.AddSlide().Notes.Text = "First note";
+            source.AddSlide().Notes.Text = "Second note";
+            using var blank = PowerPointDocument.Create();
+            using var input = new MemoryStream();
+            blank.Save(input);
+            input.Position = 0;
+            using (PresentationDocument package = PresentationDocument.Open(input, true)) {
+                PresentationPart main = package.PresentationPart!;
+                if (main.NotesMasterPart is { } master) main.DeletePart(master);
+                main.Presentation!.NotesMasterIdList?.Remove();
+                if (removePresentationTheme) main.DeletePart(main.ThemePart!);
+            }
+            input.Position = 0;
+            using var target = PowerPointDocument.Load(input);
+            PowerPointSlide[] slides = target.ImportSlides(source, new[] { 0, 1 }).ToArray();
+
+            Assert.Equal(new[] { "First note", "Second note" }, slides.Select(slide => slide.Notes.Text));
+            using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes()), false);
+            PresentationPart presentation = saved.PresentationPart!;
+            NotesMasterPart notesMaster = Assert.IsType<NotesMasterPart>(presentation.NotesMasterPart);
+            Assert.NotNull(presentation.ThemePart);
+            Assert.NotNull(notesMaster.ThemePart);
+            Assert.Equal(presentation.GetIdOfPart(notesMaster),
+                Assert.Single(presentation.Presentation!.NotesMasterIdList!.Elements<NotesMasterId>())
+                    .GetAttribute("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships").Value);
+            Assert.All(presentation.SlideParts, part => Assert.Same(notesMaster, part.NotesSlidePart!.NotesMasterPart));
+            Assert.Empty(new OpenXmlValidator().Validate(saved));
+        }
+
+        [Fact]
+        public void ImportSlidesPreserveUserDefinedTagParts() {
+            using var original = PowerPointDocument.Create();
+            original.AddSlide().AddTextBox("First tagged slide");
+            original.AddSlide().AddTextBox("Second tagged slide");
+            using var input = new MemoryStream();
+            original.Save(input);
+            input.Position = 0;
+            const string relationship = "rIdProducerTags";
+            byte[][] storedTags = { CreateTags("one"), CreateTags("two") };
+            using (PresentationDocument fixture = PresentationDocument.Open(input, true)) {
+                SlidePart[] slides = fixture.PresentationPart!.SlideParts.ToArray();
+                for (int index = 0; index < slides.Length; index++) {
+                    UserDefinedTagsPart tag = slides[index].AddNewPart<UserDefinedTagsPart>(relationship);
+                    using var markup = new MemoryStream(storedTags[index], writable: false);
+                    tag.FeedData(markup);
+                }
+            }
+            input.Position = 0;
+            using var source = PowerPointDocument.Load(input);
+            using var target = PowerPointDocument.Create();
+
+            target.ImportSlides(source, new[] { 0, 1 });
+
+            using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes()), false);
+            SlidePart[] imported = saved.PresentationPart!.SlideParts.ToArray();
+            Assert.Equal(2, imported.Length);
+            for (int index = 0; index < imported.Length; index++) {
+                UserDefinedTagsPart tags = Assert.IsType<UserDefinedTagsPart>(imported[index].GetPartById(relationship));
+                Assert.Equal($"/ppt/slides/tags/tag{index + 1}.xml", tags.Uri.OriginalString);
+                using Stream reader = tags.GetStream();
+                using var content = new MemoryStream();
+                reader.CopyTo(content);
+                Assert.Equal(storedTags[index], content.ToArray());
+            }
+
+            static byte[] CreateTags(string value) => System.Text.Encoding.UTF8.GetBytes(
+                "<p:tagLst xmlns:p='http://schemas.openxmlformats.org/presentationml/2006/main'>" +
+                $"<p:tag name='Origin' val='{value}'/></p:tagLst>");
         }
 
         [Fact]

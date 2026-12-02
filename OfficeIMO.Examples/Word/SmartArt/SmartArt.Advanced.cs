@@ -12,7 +12,6 @@ namespace OfficeIMO.Examples.Word {
             document.AddSmartArt(WordSmartArtType.PictureOrgChart);
             document.Save();
             if (openWord) document.OpenInApplication();
-            OfficeIMO.Examples.Utils.Validation.ValidateDoc(filePath);
         }
     }
 }

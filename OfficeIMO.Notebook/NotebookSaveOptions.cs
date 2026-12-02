@@ -7,4 +7,7 @@ public sealed class NotebookSaveOptions {
 
     /// <summary>Gets or sets whether to allow reported normalization losses, including version 3 worksheet flattening.</summary>
     public bool AllowLoss { get; set; }
+
+    /// <summary>Allows preserved source fields with reported structural defects. Authored fields are still validated.</summary>
+    public bool PreserveMalformedSource { get; set; }
 }

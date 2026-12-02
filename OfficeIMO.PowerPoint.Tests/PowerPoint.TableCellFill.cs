@@ -11,7 +11,9 @@ namespace OfficeIMO.Tests {
             var cell = table.GetCell(0, 0);
             cell.BorderColor = OfficeColor.Parse("008000");
             cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
-            cell.Cell.TableCellProperties!.AddChild(new ExtensionList(), true);
+            TableCellProperties properties = cell.ReadFixtureCell().TableCellProperties!;
+            properties.AddChild(new ExtensionList(), true);
+            cell.SetFixtureCellProperties(properties);
             cell.FillColor = OfficeColor.Parse("FF0000");
             cell.NoFill = true;
             Assert.Null(cell.FillColor);
@@ -29,7 +31,7 @@ namespace OfficeIMO.Tests {
             Assert.False(cell.NoFill);
             Assert.Equal(OfficeColor.Parse("008000"), cell.BorderColor);
             Assert.Equal(4, cell.PaddingLeft?.ToPoints());
-            Assert.NotNull(cell.Cell.TableCellProperties.GetFirstChild<ExtensionList>());
+            Assert.NotNull(cell.ReadFixtureCell().TableCellProperties!.GetFirstChild<ExtensionList>());
             Assert.Empty(source.ValidateDocument());
         }
     }

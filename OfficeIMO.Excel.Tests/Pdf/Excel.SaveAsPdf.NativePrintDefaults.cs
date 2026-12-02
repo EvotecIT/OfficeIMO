@@ -18,7 +18,7 @@ public partial class Excel {
         string path = Path.Combine(_directoryWithFiles, "NativePrintDefaults" + settingsCase + ".xlsx");
         using (var workbook = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Layout" })) {
             // Keep this print-setting matrix on its original physical column grid.
-            Font nativeFont = workbook.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet.Fonts!.Elements<Font>().First();
+            Font nativeFont = workbook.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet.Fonts!.Elements<Font>().First();
             nativeFont.FontName!.Val = "Calibri";
             nativeFont.FontSize!.Val = 11D;
             ExcelSheet sheet = workbook.Sheets[0];

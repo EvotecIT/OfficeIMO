@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
         private static void SetMissingGridFont(ExcelDocument document) {
             // This exercises the supported seven-pixel missing-font fallback on every host;
             // installed-face measurements are independently compared with native Excel.
-            WorkbookStylesPart part = document.WorkbookPartRoot.WorkbookStylesPart
+            WorkbookStylesPart part = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart
                 ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
             part.Stylesheet ??= new X.Stylesheet(new X.Fonts(new X.Font(
                 new X.FontName { Val = "OfficeIMO Missing Grid Font 28b06c8d" }, new X.FontSize { Val = 11D })),
