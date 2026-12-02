@@ -274,9 +274,15 @@ read as data. Recovery of damaged or zero-placeholder headers is unsupported.
   complete decoded member. The member's integrity mode is taken from its
   terminal record. A selected solid continuation also reads and verifies the
   required predecessors.
-- Encrypted SFX and service records, encrypted stored splits, trailing bytes
-  in encrypted solid or split profiles and other encrypted codec combinations
-  remain unqualified. See the [standalone
+- Encrypted-header solid split sets with version-0 method-3 BLAKE2sp members
+  support the verified stored UTF-8 archive comment and an optional Quick Open
+  record. `ArchiveReader.InspectRar5Volumes(...).Comment` returns the verified
+  comment. The reader checks the Quick Open locator against the sequentially
+  found record, skips the cache body and reads members from primary headers.
+  A nonfinal volume with a verified Quick Open end may have the exact observed
+  18-byte zero trailer. See the [service and end-marker evidence](../Build/Archives/Rar5Encryption/RAR5-AES-SERVICE-END-WIRE.md).
+- Encrypted SFX, other encrypted service layouts, encrypted stored splits and
+  additional trailing-byte and codec profiles remain unqualified. See the [standalone
   AES brief](../Build/Archives/Rar5Encryption/RAR5-AES-WIRE.md), [solid
   brief](../Build/Archives/Rar5Encryption/RAR5-AES-SOLID-WIRE.md) and [split
   brief](../Build/Archives/Rar5Encryption/RAR5-AES-SPLIT-WIRE.md).

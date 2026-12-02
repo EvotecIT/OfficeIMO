@@ -27,8 +27,15 @@ internal sealed class Rar5EncryptionRecord {
     internal bool KeyedChecksum { get; }
     internal int Work => _rounds + 32;
 
+    internal bool HasSameDerivationParameters(Rar5EncryptionRecord other) =>
+        _rounds == other._rounds && _salt.SequenceEqual(other._salt);
+
     internal bool HasSameKeyMaterial(Rar5EncryptionRecord other) =>
-        _rounds == other._rounds && _salt.SequenceEqual(other._salt) && _verifier.SequenceEqual(other._verifier) && Iv.SequenceEqual(other.Iv);
+        HasSameDerivationParameters(other) && _verifier.SequenceEqual(other._verifier) && Iv.SequenceEqual(other.Iv);
+
+    // Quick Open carries either the archive verifier or a zero placeholder with a valid verifier digest.
+    internal bool HasOpaqueQuickOpenVerifier(Rar5EncryptionRecord archive) =>
+        _verifier.SequenceEqual(archive._verifier) || _verifier.Take(8).All(value => value == 0);
 
     internal static Rar5EncryptionRecord Read(Rar5HeaderReader reader, bool archiveHeader, bool keyedChecksum,
         long offset, string? member) {

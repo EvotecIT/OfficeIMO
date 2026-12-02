@@ -20,6 +20,9 @@ internal sealed class Rar5HeaderReader {
 
     internal int Remaining => _end - _offset;
 
+    /// <summary>Keeps an independent cursor over the remaining bytes of the same checked record.</summary>
+    internal Rar5HeaderReader Copy() => new(_bytes, _offset, Remaining);
+
     internal ulong Number() {
         ulong value = 0;
         for (int shift = 0; shift <= 63; shift += 7) {
@@ -68,8 +71,10 @@ internal sealed class Rar5HeaderReader {
         catch (DecoderFallbackException error) { throw new InvalidDataException("A RAR5 name is not valid UTF-8.", error); }
     }
 
-    internal static string DecodeText(byte[] bytes) {
-        try { return Utf8.GetString(bytes); }
+    internal static string DecodeText(byte[] bytes) => DecodeText(bytes, bytes.Length);
+
+    internal static string DecodeText(byte[] bytes, int count) {
+        try { return Utf8.GetString(bytes, 0, count); }
         catch (DecoderFallbackException error) { throw new InvalidDataException("RAR5 text is not valid UTF-8.", error); }
     }
 

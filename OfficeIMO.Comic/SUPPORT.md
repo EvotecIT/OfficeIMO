@@ -2,9 +2,9 @@
 
 | Source or output | Supported profile |
 | --- | --- |
-| CBZ | Verified ZIP with JPEG, PNG, GIF or WebP pages, ordered by filename with numeric runs sorted as numbers. |
+| CBZ | Verified ZIP with JPEG, PNG, GIF or WebP pages, ordered by filename with numeric runs sorted as numbers. A source password opens qualified WinZip AES pages. |
 | CBT | Regular page images and root ComicInfo from TAR, plain or wrapped in gzip, Zstandard, xz or lzip. The same numeric page order and raster profile apply. A selected page or ComicInfo member that is a TAR link or special file fails the conversion. |
-| CB7 | Unencrypted 7z with Copy, LZMA or LZMA2, including solid folders. Uses the same page order and raster profile as CBZ. See the [7z profile](../OfficeIMO.Archives/SUPPORT.md#7z-reading). |
+| CB7 | 7z with Copy, LZMA or LZMA2, including solid folders. A source password opens qualified 7z AES pages. Uses the same page order and raster profile as CBZ. See the [7z profile](../OfficeIMO.Archives/SUPPORT.md#7z-reading). |
 | ComicInfo | Root `ComicInfo.xml` with title, contributors, publication fields, series, language, Web source, cover and page bookmarks. Page indices refer to the numeric filename order. The first readable page becomes the cover when none is declared. |
 | EPUB | EPUB 3 fixed-layout spine with one image per viewport, page bookmarks and cover metadata. |
 | PDF | The EPUB renderer uses each viewport as a page. Image decoding and output fidelity follow the PDF renderer's supported profile. |
@@ -14,7 +14,7 @@
 
 Pass the source password to the `ComicReader.Import` or `ComicWriter.ExportCbz`
 overload, set `ReaderOptions.OpenPassword` for Reader, or set
-`OfficeConversionOptions.SourcePassword` for CBR conversion. Reader classifies
+`OfficeConversionOptions.SourcePassword` for comic conversion. Reader classifies
 missing credentials as `password-required` and rejected credentials as
 `invalid-password`. A successful CBZ export contains the verified page bytes.
 

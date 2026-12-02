@@ -13,7 +13,7 @@ The [standalone AES profile](RAR5-AES-WIRE.md) supplies the password, KDF, CBC, 
 - Validate a nonfinal physical part's CRC-32 or BLAKE2sp against exactly its raw ciphertext bytes. Its encryption flags are 1. A terminal part or an unsplit member verifies its ordinary or keyed check over the complete unpacked file, with flags 1 for encrypted headers and 3 for public headers. A successful interim checksum cannot replace terminal decode and integrity checks.
 - Bound cumulative metadata, password work and decoded output with the existing options and selected-member staging. A selected continuation needs verified predecessor data even if the caller omits those predecessors from the output. Verify the complete selection before publishing it.
 
-The profile covers ordinary file records and exact end extents. Opaque records, archive comments or other services, trailers, SFX prefixes, mixed encrypted and clear members, stored split members, unsupported crypto flags and higher compression versions remain outside this profile.
+The service-free profile covers ordinary file records and exact end extents. A separate profile covers [encrypted service records and exact end padding](RAR5-AES-SERVICE-END-WIRE.md). Opaque records, archive comments or other services, trailers, SFX prefixes, mixed encrypted and clear members, stored split members, unsupported crypto flags and higher compression versions remain outside this profile.
 
 ## Native evidence
 
