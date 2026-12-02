@@ -25,9 +25,9 @@ public partial class Word {
             }
         });
         if (derived) {
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "ConditionalGridChild" };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = "ConditionalGridChild" });
         }
-        table._table.TableProperties!.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true };
+        table.Edit(tableXml => tableXml.TableProperties!.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true });
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Header";
         table.Rows[1].Cells[0].Paragraphs[0].Text = "Body";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -51,7 +51,7 @@ public partial class Word {
             }
         });
         if (derived) {
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "MissingGridChild" };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = "MissingGridChild" });
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Fallback";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -83,7 +83,7 @@ public partial class Word {
             }
         });
         if (derived) {
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "ModifiedGridChild" };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = "ModifiedGridChild" });
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Source grid";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -107,7 +107,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable first = document.AddTable(1, 1, WordTableStyle.TableGrid);
         first.Rows[0].Cells[0].Paragraphs[0].Text = "First";
-        first._table.Append(new BookmarkStart { Id = "71", Name = "TrailingPoint" });
+        first.Edit(tableXml => tableXml.Append(new BookmarkStart { Id = "71", Name = "TrailingPoint" }));
         if (authoredBlank) document.AddParagraph();
         WordTable second = document.AddTable(1, 1, WordTableStyle.TableGrid);
         second.Rows[0].Cells[0].Paragraphs[0].Text = "Second";

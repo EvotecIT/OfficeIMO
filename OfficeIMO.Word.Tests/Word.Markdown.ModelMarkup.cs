@@ -25,14 +25,17 @@ public sealed class WordMarkdownModelMarkupTests {
         document.AddParagraph("Before");
         WordParagraph placeholder = document.AddParagraph("PLACEHOLDER");
         placeholder.AddBookmark("Content");
-        W.Paragraph paragraph = placeholder._paragraph;
-        var choice = new AlternateContentChoice { Requires = "w14" };
-        paragraph.InsertBeforeSelf(new AlternateContent(choice));
-        paragraph.Remove();
-        choice.AppendChild(paragraph);
+        WordPartXml.EditBody(document, body => {
+            W.Paragraph paragraph = body.Elements<W.Paragraph>().Single(item => item.InnerText == "PLACEHOLDER");
+            var choice = new AlternateContentChoice { Requires = "w14" };
+            paragraph.InsertBeforeSelf(new AlternateContent(choice));
+            paragraph.Remove();
+            choice.AppendChild(paragraph);
+        });
 
         Import(document, "Inserted text", new MarkdownWordExportOptions { BookmarkName = "Content" });
 
+        AlternateContentChoice choice = WordPartXml.Body(document).Descendants<AlternateContentChoice>().Single();
         Assert.Contains(choice.Elements<W.Paragraph>(), item => item.InnerText == "Inserted text");
     }
 
@@ -93,13 +96,15 @@ public sealed class WordMarkdownModelMarkupTests {
         WordParagraph paragraph = document.AddParagraph("Before ");
         paragraph.AddEquation(MathMarkup);
         paragraph.AddStructuredDocumentTag("Control text");
-        W.SdtRun control = paragraph._paragraph.Elements<W.SdtRun>().Single();
-        // A date control: the equation walker hands content controls of this kind back as their own segment.
-        control.SdtProperties!.AppendChild(new W.SdtContentDate());
-        control.Remove();
-        OpenXmlCompositeElement conflict = conflictName == "conflictIns" ? new RunConflictInsertion() : new RunConflictDeletion();
-        conflict.AppendChild(control);
-        paragraph._paragraph.AppendChild(conflict);
+        paragraph.Edit(paragraphXml => {
+            W.SdtRun control = paragraphXml.Elements<W.SdtRun>().Single();
+            // A date control: the equation walker hands content controls of this kind back as their own segment.
+            control.SdtProperties!.AppendChild(new W.SdtContentDate());
+            control.Remove();
+            OpenXmlCompositeElement conflict = conflictName == "conflictIns" ? new RunConflictInsertion() : new RunConflictDeletion();
+            conflict.AppendChild(control);
+            paragraphXml.AppendChild(conflict);
+        });
 
         string markdown = document.ToMarkdown().ToMarkdown();
 

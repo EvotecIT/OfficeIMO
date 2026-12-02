@@ -25,8 +25,8 @@ public sealed class PdfListMarkerAnchorTests {
         paragraph.Text = "a-abcdefghij";
         paragraph.FontFamily = "Courier New";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }));
+        paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
+            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Courier"
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -72,13 +72,15 @@ public sealed class PdfListMarkerAnchorTests {
         paragraph.FontFamily = "Courier New";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (inline) paragraph.CharacterScale = 95;
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        if (table) paragraph._paragraph.ParagraphProperties.NumberingProperties = new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId });
-        if (mode == 1) paragraph._paragraph.ParagraphProperties.Tabs = new Tabs(
-            new TabStop { Val = TabStopValues.Left, Position = 2000 });
-        if (mode == 2) paragraph._paragraph.ParagraphProperties.Tabs = new Tabs(
-            new TabStop { Val = TabStopValues.Clear, Position = 3000 });
+        paragraph.Edit(paragraphXml => {
+            paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+            if (table) paragraphXml.ParagraphProperties.NumberingProperties = new NumberingProperties(
+                new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId });
+            if (mode == 1) paragraphXml.ParagraphProperties.Tabs = new Tabs(
+                new TabStop { Val = TabStopValues.Left, Position = 2000 });
+            if (mode == 2) paragraphXml.ParagraphProperties.Tabs = new Tabs(
+                new TabStop { Val = TabStopValues.Clear, Position = 3000 });
+        });
         if (mode >= 3) {
             var replacement = (Level)level.OpenXmlLevel().CloneNode(true);
             replacement.PreviousParagraphProperties!.RemoveAllChildren<Tabs>();
@@ -128,11 +130,13 @@ public sealed class PdfListMarkerAnchorTests {
         paragraph.FontFamily = "Courier New";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (inline) paragraph.CharacterScale = 95;
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        if (table) paragraph._paragraph.ParagraphProperties.NumberingProperties = new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId });
-        if (explicitTabTwips > 0) paragraph._paragraph.ParagraphProperties.Tabs = new Tabs(
-            new TabStop { Val = TabStopValues.Left, Position = explicitTabTwips });
+        paragraph.Edit(paragraphXml => {
+            paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+            if (table) paragraphXml.ParagraphProperties.NumberingProperties = new NumberingProperties(
+                new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId });
+            if (explicitTabTwips > 0) paragraphXml.ParagraphProperties.Tabs = new Tabs(
+                new TabStop { Val = TabStopValues.Left, Position = explicitTabTwips });
+        });
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Courier"
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -167,8 +171,8 @@ public sealed class PdfListMarkerAnchorTests {
         paragraph.FontFamily = "Courier New";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (inline) paragraph.CharacterScale = 95;
-        if (table) paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }));
+        if (table) paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
+            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         var options = new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Courier" };
         using var explicitPdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var expected = explicitPdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
@@ -206,10 +210,12 @@ public sealed class PdfListMarkerAnchorTests {
             WordParagraph paragraph = list.AddItem(text);
             paragraph.FontFamily = "Courier New";
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(
-                new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman" },
-                new CharacterScale { Val = widthPercentage }, new FontSize { Val = "40" });
+            paragraph.Edit(paragraphXml => {
+                paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+                paragraphXml.ParagraphProperties.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(
+                    new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman" },
+                    new CharacterScale { Val = widthPercentage }, new FontSize { Val = "40" });
+            });
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Courier"
@@ -250,11 +256,13 @@ public sealed class PdfListMarkerAnchorTests {
         paragraph.FontFamily = "Courier New";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         paragraph.Spacing = OfficeLength.Emus((long)(20) * 635);
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.NumberingProperties = new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId });
-        paragraph._paragraph.ParagraphProperties.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(
-            new Spacing { Val = markerSpacingTwips });
+        paragraph.Edit(paragraphXml => {
+            paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+            paragraphXml.ParagraphProperties.NumberingProperties = new NumberingProperties(
+                new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId });
+            paragraphXml.ParagraphProperties.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(
+                new Spacing { Val = markerSpacingTwips });
+        });
         Assert.Empty(document.ValidateDocument());
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Courier"
@@ -288,8 +296,8 @@ public sealed class PdfListMarkerAnchorTests {
         paragraph.Text = "MARKER BODY";
         paragraph.FontFamily = "Courier New";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }));
+        paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
+            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Courier"
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

@@ -58,7 +58,7 @@ public sealed class WordChartEnumerationTests {
             WordHeader header = document.Sections[0].PageSetup.Header!;
             AddChart(header.AddParagraph(), "Header A");
             AddChart(header.AddParagraph(), "Header B");
-            MergeLastTwoChartRuns(document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!);
+            header.Edit(document, root => MergeLastTwoChartRuns(root));
             document.Save(bytes);
         }
 
@@ -78,7 +78,7 @@ public sealed class WordChartEnumerationTests {
             WordHeader header = document.Sections[0].PageSetup.Header!;
             AddChart(header.AddParagraph(), "Header choice");
             AddChart(header.AddParagraph(), "Header fallback");
-            WrapLastTwoChartParagraphsInAlternateContent(document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!);
+            header.Edit(document, root => WrapLastTwoChartParagraphsInAlternateContent(root));
             document.Save(bytes);
         }
 
@@ -94,7 +94,7 @@ public sealed class WordChartEnumerationTests {
         using (var document = WordDocument.Create()) {
             AddWrappedCharts(edit => WordPartXml.EditBody(document, edit), text => document.AddParagraph(text), "Body");
             WordHeader header = document.Sections[0].PageSetup.Header!;
-            AddWrappedCharts(edit => edit(document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!), text => header.AddParagraph(text), "Header");
+            AddWrappedCharts(edit => header.Edit(document, root => edit(root)), text => header.AddParagraph(text), "Header");
             document.Save(bytes);
         }
 

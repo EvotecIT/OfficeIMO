@@ -17,11 +17,13 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
         double Baseline(bool hidden) {
             using var document = WordDocument.Create();
             var blank = document.AddParagraph();
-            blank._paragraph.ParagraphProperties = new W.ParagraphProperties(
-                new W.ParagraphMarkRunProperties(new W.FontSize { Val = "22" }),
-                new W.SpacingBetweenLines { Before = "0", After = "0", Line = minimum ? "400" : "240",
-                    LineRule = minimum ? W.LineSpacingRuleValues.AtLeast : W.LineSpacingRuleValues.Auto });
-            if (hidden) blank._paragraph.Append(new W.Run(new W.RunProperties(new W.Vanish(), new W.FontSize { Val = "144" }), new W.Text("Invisible")));
+            blank.Edit(paragraphXml => {
+                paragraphXml.ParagraphProperties = new W.ParagraphProperties(
+                    new W.ParagraphMarkRunProperties(new W.FontSize { Val = "22" }),
+                    new W.SpacingBetweenLines { Before = "0", After = "0", Line = minimum ? "400" : "240",
+                        LineRule = minimum ? W.LineSpacingRuleValues.AtLeast : W.LineSpacingRuleValues.Auto });
+                if (hidden) paragraphXml.Append(new W.Run(new W.RunProperties(new W.Vanish(), new W.FontSize { Val = "144" }), new W.Text("Invisible")));
+            });
             document.AddParagraph("Marker");
             using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
             Assert.DoesNotContain("Invisible", pdf.GetPage(1).Text);
@@ -38,15 +40,19 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
     public void GeneratedNoteMarkerUsesItsSourceReferenceSizeInAMixedParagraph(bool table, bool endnote, int referencePoints) {
         using var document = WordDocument.Create();
         var paragraph = table ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : document.AddParagraph();
-        paragraph._paragraph.RemoveAllChildren<W.Run>();
-        paragraph._paragraph.Append(Text("Small ", 8), Text("Body", 11));
+        paragraph.Edit(paragraphXml => {
+            paragraphXml.RemoveAllChildren<W.Run>();
+            paragraphXml.Append(Text("Small ", 8), Text("Body", 11));
+        });
         if (endnote) paragraph.AddEndNote("Endnote text");
         else paragraph.AddFootNote("Footnote text");
-        OpenXmlElement reference = endnote ? paragraph._paragraph.Descendants<W.EndnoteReference>().Single() :
-            paragraph._paragraph.Descendants<W.FootnoteReference>().Single();
-        var referenceRun = (W.Run)reference.Parent!;
-        referenceRun.RunProperties ??= new W.RunProperties();
-        referenceRun.RunProperties.FontSize = referencePoints > 0 ? new W.FontSize { Val = (referencePoints * 2).ToString() } : null;
+        paragraph.Edit(paragraphXml => {
+            OpenXmlElement reference = endnote ? paragraphXml.Descendants<W.EndnoteReference>().Single() :
+                paragraphXml.Descendants<W.FootnoteReference>().Single();
+            var referenceRun = (W.Run)reference.Parent!;
+            referenceRun.RunProperties ??= new W.RunProperties();
+            referenceRun.RunProperties.FontSize = referencePoints > 0 ? new W.FontSize { Val = (referencePoints * 2).ToString() } : null;
+        });
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         double baseline = pdf.GetPage(1).Letters.First(letter => letter.Value == "B").StartBaseLine.Y;
         var marker = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == (endnote ? "i" : "1") && letter.StartBaseLine.Y > baseline + .1);
@@ -64,15 +70,19 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
                 style.StyleParagraphProperties?.RemoveAllChildren<W.SpacingBetweenLines>();
         });
         var table = document.AddTable(1, 1);
-        table._table.TableProperties!.TableStyle?.Remove();
+        table.Edit(tableXml => tableXml.TableProperties!.TableStyle?.Remove());
         var paragraph = table.Rows[0].Cells[0].Paragraphs[0];
-        paragraph._paragraph.RemoveAllChildren<W.Run>();
-        paragraph._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines { Before = "0", After = "0" });
-        paragraph._paragraph.Append(new W.Run(new W.Text("A"), new W.Break(), new W.Text("B"), new W.Break(), new W.Text("C")));
+        paragraph.Edit(paragraphXml => {
+            paragraphXml.RemoveAllChildren<W.Run>();
+            paragraphXml.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines { Before = "0", After = "0" });
+            paragraphXml.Append(new W.Run(new W.Text("A"), new W.Break(), new W.Text("B"), new W.Break(), new W.Text("C")));
+        });
         if (authored) {
-            paragraph._paragraph.Elements<W.Run>().Single().RunProperties = new W.RunProperties(new W.FontSize { Val = "36" });
-            paragraph._paragraph.ParagraphProperties.SpacingBetweenLines!.Line = "480";
-            paragraph._paragraph.ParagraphProperties.SpacingBetweenLines.LineRule = W.LineSpacingRuleValues.Exact;
+            paragraph.Edit(paragraphXml => {
+                paragraphXml.Elements<W.Run>().Single().RunProperties = new W.RunProperties(new W.FontSize { Val = "36" });
+                paragraphXml.ParagraphProperties.SpacingBetweenLines!.Line = "480";
+                paragraphXml.ParagraphProperties.SpacingBetweenLines.LineRule = W.LineSpacingRuleValues.Exact;
+            });
         }
         var options = Options();
         options.PdfOptions!.DefaultTableStyle = new PdfTableStyle {
@@ -118,16 +128,20 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
     public void ConfiguredTableTypographyReachesLinksAndNoteReferences(string kind, bool authored) {
         using var document = WordDocument.Create();
         var table = document.AddTable(1, 1);
-        table._table.TableProperties!.TableStyle?.Remove();
+        table.Edit(tableXml => tableXml.TableProperties!.TableStyle?.Remove());
         var paragraph = table.Rows[0].Cells[0].Paragraphs[0];
-        paragraph._paragraph.RemoveAllChildren<W.Run>();
-        paragraph._paragraph.Append(new W.Run(new W.Text("Body ")));
+        paragraph.Edit(paragraphXml => {
+            paragraphXml.RemoveAllChildren<W.Run>();
+            paragraphXml.Append(new W.Run(new W.Text("Body ")));
+        });
         if (kind == "link") paragraph.AddHyperLink("Linked", new Uri("https://example.com/"));
         else if (kind == "footnote") paragraph.AddFootNote("Note text");
         else paragraph.AddEndNote("Note text");
-        var sourceRun = paragraph._paragraph.Descendants<W.Run>().Last();
-        sourceRun.RunProperties ??= new W.RunProperties();
-        sourceRun.RunProperties.FontSize = authored ? new W.FontSize { Val = "36" } : null;
+        paragraph.Edit(paragraphXml => {
+            var sourceRun = paragraphXml.Descendants<W.Run>().Last();
+            sourceRun.RunProperties ??= new W.RunProperties();
+            sourceRun.RunProperties.FontSize = authored ? new W.FontSize { Val = "36" } : null;
+        });
         var options = Options();
         options.PdfOptions!.DefaultTableStyle = new PdfTableStyle { FontSize = global::OfficeIMO.OfficeLength.Points(12.5), HeaderRowCount = 0 };
         using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

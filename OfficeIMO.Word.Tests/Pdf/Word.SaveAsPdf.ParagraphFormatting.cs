@@ -241,11 +241,13 @@ namespace OfficeIMO.Tests {
                         new Run(new Break(), new Text("BodyAfterSameRun")))));
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();
-                table.Rows[0].Cells[0].SdkCell().Append(
-                    new Paragraph(
-                        new Run(new Text("CellBefore")),
-                        new Run(new Break(), new Text("CellAfterSameRun"))));
+                table.Rows[0].Cells[0].Edit(cellXml => {
+                    cellXml.RemoveAllChildren<Paragraph>();
+                    cellXml.Append(
+                        new Paragraph(
+                            new Run(new Text("CellBefore")),
+                            new Run(new Break(), new Text("CellAfterSameRun"))));
+                });
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -298,12 +300,14 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_RejectsPathologicalParagraphSpacingBeforePagination(bool before) {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Body text");
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
             var spacing = new SpacingBetweenLines();
             if (before) spacing.BeforeLines = int.MaxValue;
             else spacing.AfterLines = int.MaxValue;
-            paragraph._paragraph.ParagraphProperties.Append(spacing);
-            paragraph._paragraph.ParagraphProperties.Append(new SnapToGrid { Val = false });
+            paragraph.Edit(paragraphXml => {
+                paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+                paragraphXml.ParagraphProperties.Append(spacing);
+                paragraphXml.ParagraphProperties.Append(new SnapToGrid { Val = false });
+            });
             WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = int.MaxValue }));
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
@@ -988,9 +992,9 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph bidiOff = document.AddParagraph("LeftBidiOffMarker");
-                (bidiOff._paragraph.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi { Val = false };
+                bidiOff.Edit(paragraphXml => (paragraphXml.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi { Val = false });
                 WordParagraph bidiOn = document.AddParagraph("RightBidiOnMarker");
-                (bidiOn._paragraph.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi();
+                bidiOn.Edit(paragraphXml => (paragraphXml.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi());
                 document.AddParagraph("LeftPlainMarker");
 
                 document.Save();
@@ -1021,7 +1025,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph bidiOff = document.AddParagraph("BidiOffMarker");
-                (bidiOff._paragraph.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi { Val = false };
+                bidiOff.Edit(paragraphXml => (paragraphXml.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi { Val = false });
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
@@ -1080,13 +1084,15 @@ namespace OfficeIMO.Tests {
             paragraph.SetStyleId(styleId);
             WordParagraph directOverride = document.AddParagraph("Native direct run override");
             directOverride.SetStyleId(styleId);
-            directOverride._run!.RunProperties ??= new RunProperties();
-            directOverride._run.RunProperties.Bold = new Bold { Val = false };
-            directOverride._run.RunProperties.Italic = new Italic { Val = false };
-            directOverride._run.RunProperties.Underline = new Underline { Val = UnderlineValues.None };
-            directOverride._run.RunProperties.DoubleStrike = new DoubleStrike { Val = false };
-            directOverride._run.RunProperties.Color = new Color { Val = "0000FF" };
-            directOverride._run.RunProperties.FontSize = new FontSize { Val = "20" };
+            directOverride.EditRun(runXml => {
+                runXml.RunProperties ??= new RunProperties();
+                runXml.RunProperties.Bold = new Bold { Val = false };
+                runXml.RunProperties.Italic = new Italic { Val = false };
+                runXml.RunProperties.Underline = new Underline { Val = UnderlineValues.None };
+                runXml.RunProperties.DoubleStrike = new DoubleStrike { Val = false };
+                runXml.RunProperties.Color = new Color { Val = "0000FF" };
+                runXml.RunProperties.FontSize = new FontSize { Val = "20" };
+            });
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeCellParagraphRuns", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph), typeof(WordPdfConverterExtensions).GetNestedType("NativeNoteNumbering", BindingFlags.NonPublic)! }, modifiers: null)!;
             var runs = Assert.IsAssignableFrom<IReadOnlyList<PdfTextRun>>(method.Invoke(null, new object?[] { paragraph, null }));
@@ -1170,13 +1176,17 @@ namespace OfficeIMO.Tests {
                 WordParagraph mixed = document.AddParagraph();
                 mixed.AddText("VisibleStart");
                 WordParagraph hiddenRun = mixed.AddText("HiddenBodyRun");
-                hiddenRun._run!.RunProperties ??= new RunProperties();
-                hiddenRun._run.RunProperties.Vanish = new Vanish();
+                hiddenRun.EditRun(runXml => {
+                    runXml.RunProperties ??= new RunProperties();
+                    runXml.RunProperties.Vanish = new Vanish();
+                });
                 mixed.AddText("VisibleEnd");
 
                 WordParagraph hiddenOnly = document.AddParagraph("HiddenOnlyParagraph");
-                hiddenOnly._run!.RunProperties ??= new RunProperties();
-                hiddenOnly._run.RunProperties.Vanish = new Vanish();
+                hiddenOnly.EditRun(runXml => {
+                    runXml.RunProperties ??= new RunProperties();
+                    runXml.RunProperties.Vanish = new Vanish();
+                });
 
                 WordParagraph hiddenByStyle = document.AddParagraph("HiddenByStyle");
                 hiddenByStyle.SetStyleId(hiddenStyleId);
@@ -1218,8 +1228,10 @@ namespace OfficeIMO.Tests {
                 WordParagraph direct = document.AddParagraph();
                 direct.AddText("beforeCaps ");
                 WordParagraph capsRun = direct.AddText("capsBodyRun");
-                capsRun._run!.RunProperties ??= new RunProperties();
-                capsRun._run.RunProperties.Caps = new Caps();
+                capsRun.EditRun(runXml => {
+                    runXml.RunProperties ??= new RunProperties();
+                    runXml.RunProperties.Caps = new Caps();
+                });
                 direct.AddText(" afterCaps");
 
                 WordParagraph styled = document.AddParagraph("capsStyleRun");
@@ -1268,10 +1280,12 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OfficeIMOEngine_Honors_Explicit_Paragraph_WidowControl_Off() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeExplicitWidowControlOff.docx"));
             WordParagraph paragraph = document.AddParagraph("Native explicit widow control off");
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.WidowControl = new WidowControl {
-                Val = false
-            };
+            paragraph.Edit(paragraphXml => {
+                paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+                paragraphXml.ParagraphProperties.WidowControl = new WidowControl {
+                    Val = false
+                };
+            });
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeParagraphStyle", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph) }, modifiers: null)!;
             PdfParagraphStyle style = Assert.IsType<PdfParagraphStyle>(method.Invoke(null, new object[] { paragraph }));
@@ -2123,8 +2137,8 @@ namespace OfficeIMO.Tests {
                     WordParagraph blank = document.AddParagraph();
                     blank.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(blankSpacingBefore);
                     blank.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                    blank._paragraph.ParagraphProperties!.ParagraphMarkRunProperties =
-                        new ParagraphMarkRunProperties(new FontSize { Val = "40" });
+                    blank.Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphMarkRunProperties =
+                        new ParagraphMarkRunProperties(new FontSize { Val = "40" }));
                 }
 
                 WordParagraph after = document.AddParagraph(afterMarker);

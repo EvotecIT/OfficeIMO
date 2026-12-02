@@ -142,12 +142,14 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var stream = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(stream);
         WordParagraph paragraph = Assert.Single(document.Paragraphs);
-        ParagraphProperties properties = paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        properties.PageBreakBefore = new PageBreakBefore { Val = false };
-        properties.KeepNext = new KeepNext { Val = false };
-        properties.KeepLines = new KeepLines { Val = false };
-        properties.WidowControl = new WidowControl { Val = false };
-        properties.BiDi = new BiDi { Val = false };
+        paragraph.Edit(paragraphXml => {
+            ParagraphProperties properties = paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+            properties.PageBreakBefore = new PageBreakBefore { Val = false };
+            properties.KeepNext = new KeepNext { Val = false };
+            properties.KeepLines = new KeepLines { Val = false };
+            properties.WidowControl = new WidowControl { Val = false };
+            properties.BiDi = new BiDi { Val = false };
+        });
 
         Assert.False(paragraph.PageBreakBefore);
         Assert.False(paragraph.KeepWithNext);
@@ -169,8 +171,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var stream = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(stream);
         WordParagraph paragraph = Assert.Single(document.Paragraphs);
-        Run run = Assert.Single(paragraph._paragraph.Elements<Run>());
-        run.RunProperties = new RunProperties(new Vanish());
+        paragraph.Edit(paragraphXml => Assert.Single(paragraphXml.Elements<Run>()).RunProperties = new RunProperties(new Vanish()));
 
         WordParagraphInfo snapshot = Assert.IsType<WordParagraphInfo>(
             Assert.Single(Assert.Single(document.Inspect().Sections).Elements));

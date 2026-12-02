@@ -17,8 +17,8 @@ public partial class Word {
         int count = hiddenMarks ? 100 : 4;
         for (int index = 0; index < count; index++) {
             WordParagraph paragraph = story.AddParagraph("ALPHA ");
-            paragraph._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
-                Before = "2000", After = "2000", Line = "240", LineRule = W.LineSpacingRuleValues.Exact });
+            paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
+                Before = "2000", After = "2000", Line = "240", LineRule = W.LineSpacingRuleValues.Exact }));
             if (hiddenMarks && index + 1 < count) HideJoinMark(paragraph, true);
         }
         using var near = OpenJoinedParagraphPdf(document);
@@ -69,12 +69,14 @@ public partial class Word {
         source.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(36D);
         foreach (WordHeaderFooter story in new WordHeaderFooter[] { source.PageSetup.Header, source.PageSetup.Footer })
             for (int index = 0; index < 3; index++)
-                story.AddParagraph("STORY")._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
-                    Before = "0", After = "0", Line = "640", LineRule = W.LineSpacingRuleValues.Exact });
+                story.AddParagraph("STORY").Edit(paragraphXml => paragraphXml.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
+                    Before = "0", After = "0", Line = "640", LineRule = W.LineSpacingRuleValues.Exact }));
         WordParagraph body = source.AddParagraph("ALPHA");
-        body._paragraph.Append(new W.Run(new W.Break(), new W.Text("BETA")));
-        body._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
-            Before = "0", After = "0", Line = (lineHeight * 20).ToString(), LineRule = W.LineSpacingRuleValues.Exact });
+        body.Edit(paragraphXml => {
+            paragraphXml.Append(new W.Run(new W.Break(), new W.Text("BETA")));
+            paragraphXml.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
+                Before = "0", After = "0", Line = (lineHeight * 20).ToString(), LineRule = W.LineSpacingRuleValues.Exact });
+        });
         if (keepLinesTogether) body.KeepLinesTogetherOverride = true;
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
@@ -102,8 +104,8 @@ public partial class Word {
         source.AddParagraph("BODY");
         WordHeaderFooter story = footer ? source.PageSetup.Footer : source.PageSetup.Header;
         foreach (string text in new[] { "ALPHA", "BETA" })
-            story.AddParagraph(text)._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
-                Before = "120", After = "60", Line = "400", LineRule = W.LineSpacingRuleValues.Exact });
+            story.AddParagraph(text).Edit(paragraphXml => paragraphXml.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
+                Before = "120", After = "60", Line = "400", LineRule = W.LineSpacingRuleValues.Exact }));
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         document.Sections[0].PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(18D);
         document.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(18D);
@@ -133,10 +135,10 @@ public partial class Word {
         document.AddParagraph("BODY");
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph paragraph = story.AddParagraph("ALPHA");
-        paragraph._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
-            Before = "0", After = "0", Line = "400", LineRule = W.LineSpacingRuleValues.Exact });
+        paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
+            Before = "0", After = "0", Line = "400", LineRule = W.LineSpacingRuleValues.Exact }));
         using var without = OpenJoinedParagraphPdf(document);
-        paragraph._paragraph.ParagraphProperties.SpacingBetweenLines!.Before = "120";
+        paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties.SpacingBetweenLines!.Before = "120");
         using var with = OpenJoinedParagraphPdf(document);
         double baselineWithout = without.GetPage(1).GetWords().Single(word => word.Text == "ALPHA").Letters[0].StartBaseLine.Y;
         double baselineWith = with.GetPage(1).GetWords().Single(word => word.Text == "ALPHA").Letters[0].StartBaseLine.Y;
@@ -157,10 +159,12 @@ public partial class Word {
         string[] labels = { "First", "Even", "Default" };
         for (int index = 0; index < stories.Length; index++) {
             WordParagraph paragraph = stories[index].AddParagraph(labels[index]);
-            paragraph._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.Tabs(
-                new W.TabStop { Val = W.TabStopValues.Center, Position = 4680 },
-                new W.TabStop { Val = W.TabStopValues.Right, Position = 9360 }));
-            paragraph._paragraph.Append(new W.Run(new W.TabChar(), new W.Text("Center"), new W.TabChar(), new W.Text("Right")));
+            paragraph.Edit(paragraphXml => {
+                paragraphXml.ParagraphProperties = new W.ParagraphProperties(new W.Tabs(
+                    new W.TabStop { Val = W.TabStopValues.Center, Position = 4680 },
+                    new W.TabStop { Val = W.TabStopValues.Right, Position = 9360 }));
+                paragraphXml.Append(new W.Run(new W.TabChar(), new W.Text("Center"), new W.TabChar(), new W.Text("Right")));
+            });
         }
         for (int index = 0; index < 3; index++) {
             if (index > 0) document.AddParagraph().AddBreak(WordBreakType.Page);

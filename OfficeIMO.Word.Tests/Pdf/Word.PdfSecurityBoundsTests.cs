@@ -20,7 +20,7 @@ public partial class Word {
                 ? new W.SimpleField(nested) { Instruction = " PAGE " }
                 : new W.Hyperlink(nested);
         }
-        paragraph._paragraph!.Append(nested);
+        paragraph.Edit(paragraphXml => paragraphXml.Append(nested));
 
         Assert.Throws<InvalidDataException>(() => word.ConvertToPdfWithEvidence());
     }
@@ -39,7 +39,7 @@ public partial class Word {
             };
             nested = new W.Paragraph(new W.Run(new W.Picture(shape)));
         }
-        table.Rows[0].Cells[0].Paragraphs[0]._paragraph!.Append((W.Run)nested.FirstChild!.CloneNode(true));
+        table.Rows[0].Cells[0].Paragraphs[0].Edit(paragraphXml => paragraphXml.Append((W.Run)nested.FirstChild!.CloneNode(true)));
 
         var result = word.ConvertToPdfWithEvidence();
         Assert.True(result.Succeeded);
@@ -52,8 +52,7 @@ public partial class Word {
         byte[] bytes = OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(2, 2, OfficeColor.Red), OfficeImageExportFormat.Png);
         using (var imageStream = new MemoryStream(bytes)) cell.AddImage(imageStream, "nested.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
-        W.Run imageRun = (W.Run)cell._run!.CloneNode(true);
-        cell._run.Remove();
+        W.Run imageRun = (W.Run)cell.RunXml()!.CloneNode(true);
         W.Paragraph nested = new(imageRun);
         for (int i = 0; i < 4; i++) {
             var box = new V.TextBox(new W.TextBoxContent(nested));
@@ -64,7 +63,10 @@ public partial class Word {
             };
             nested = new W.Paragraph(new W.Run(new W.Picture(shape)));
         }
-        cell._paragraph!.Append((W.Run)nested.FirstChild!.CloneNode(true));
+        cell.Edit(paragraphXml => {
+            paragraphXml.Elements<W.Run>().Single(run => run.OuterXml == imageRun.OuterXml).Remove();
+            paragraphXml.Append((W.Run)nested.FirstChild!.CloneNode(true));
+        });
 
         var result = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 1 });
         Assert.True(result.Succeeded);

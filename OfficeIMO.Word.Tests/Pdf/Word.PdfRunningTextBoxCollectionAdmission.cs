@@ -89,10 +89,11 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_NonOverlapPeersAcrossRunningParagraphsRetainWarnedFlow() {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        W.Header root = document.Sections[1].PageSetup.FirstPageHeader._header!;
-        W.Paragraph peer = CloneRunningAnchorParagraph(root.Elements<W.Paragraph>().Single(), "NEXT", "PEERBOX", "END");
-        peer.Descendants<DW.Anchor>().Single().AllowOverlap = false;
-        root.Append(peer);
+        document.Sections[1].PageSetup.FirstPageHeader.Edit(document, root => {
+            W.Paragraph peer = CloneRunningAnchorParagraph(root.Elements<W.Paragraph>().Single(), "NEXT", "PEERBOX", "END");
+            peer.Descendants<DW.Anchor>().Single().AllowOverlap = false;
+            root.Append(peer);
+        });
         string[] before = AnchoredRunningStoryXml(document);
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
         Assert.Contains(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
@@ -131,12 +132,13 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_ObjectOnlyRunningTextBoxKeepsItsFrameUnlessNonRectangular(bool nonRectangular) {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        W.Header header = document.Sections[1].PageSetup.FirstPageHeader._header!;
-        foreach (W.Text text in header.Descendants<W.Text>()
-            .Where(text => !text.Ancestors<W.TextBoxContent>().Any()).ToArray()) text.Remove();
-        if (nonRectangular)
-            header.Descendants<A.PresetGeometry>().Single().Preset = A.ShapeTypeValues.RoundRectangle;
-        Assert.Empty(header.Descendants<W.Text>().Where(text => !text.Ancestors<W.TextBoxContent>().Any()));
+        document.Sections[1].PageSetup.FirstPageHeader.Edit(document, header => {
+            foreach (W.Text text in header.Descendants<W.Text>()
+                .Where(text => !text.Ancestors<W.TextBoxContent>().Any()).ToArray()) text.Remove();
+            if (nonRectangular)
+                header.Descendants<A.PresetGeometry>().Single().Preset = A.ShapeTypeValues.RoundRectangle;
+        });
+        Assert.Empty(document.Sections[1].PageSetup.FirstPageHeader.Xml().Descendants<W.Text>().Where(text => !text.Ancestors<W.TextBoxContent>().Any()));
         string[] before = AnchoredRunningStoryXml(document);
 
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
@@ -151,10 +153,13 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_SingleNonOverlapAnchorsInDistinctInheritedVariantsRemainIndependent() {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        W.Paragraph first = document.Sections[1].PageSetup.FirstPageHeader._header!.Elements<W.Paragraph>().Single();
-        first.Descendants<DW.Anchor>().Single().AllowOverlap = false;
-        W.Paragraph separate = CloneRunningAnchorParagraph(first, "DP", "DEFAULTBOX", "DE");
-        document.Sections[0].PageSetup.Header._header!.Append(separate);
+        W.Paragraph? separate = null;
+        document.Sections[1].PageSetup.FirstPageHeader.Edit(document, header => {
+            W.Paragraph first = header.Elements<W.Paragraph>().Single();
+            first.Descendants<DW.Anchor>().Single().AllowOverlap = false;
+            separate = CloneRunningAnchorParagraph(first, "DP", "DEFAULTBOX", "DE");
+        });
+        document.Sections[0].PageSetup.Header.Edit(document, header => header.Append(separate!));
         string[] before = AnchoredRunningStoryXml(document);
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
@@ -170,12 +175,12 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_HiddenAnchorInInheritedDefaultStoryRetainsVisibleFields() {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        W.Paragraph first = document.Sections[1].PageSetup.FirstPageHeader._header!.Elements<W.Paragraph>().Single();
+        W.Paragraph first = document.Sections[1].PageSetup.FirstPageHeader.Xml().Elements<W.Paragraph>().Single();
         W.Paragraph hidden = CloneRunningAnchorParagraph(first, "DEFAULTPREFIX", "HIDDENDEFAULT", "DEFAULTEND");
         W.Run host = hidden.Descendants<DW.Anchor>().Single().Ancestors<W.Run>().Single();
         host.RunProperties ??= new W.RunProperties();
         host.RunProperties.Vanish = new W.Vanish();
-        document.Sections[0].PageSetup.Header._header!.Append(hidden);
+        document.Sections[0].PageSetup.Header.Edit(document, header => header.Append(hidden));
         string[] before = AnchoredRunningStoryXml(document);
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
