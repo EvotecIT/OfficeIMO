@@ -56,7 +56,8 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Errors", 1, 1, 0d, hasFormula: cachedFormula, error: true)
         });
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult(
+            new() { AllowPartialEditableReconstruction = cachedFormula });
         ExcelSheet sheet = Assert.Single(result.Value.Sheets);
         IWorkTableCell sourceCell = Assert.Single(Assert.Single(
             Assert.Single(result.Projection.Sheets).Tables).Cells);

@@ -22,6 +22,8 @@ internal sealed class IWorkPackageData {
     // Retain physical entries before nested Index.zip expansion. Sharing entry instances adds no payload copies.
     internal IReadOnlyList<IWorkPackageEntry> ContainerEntries { get; }
     internal string? SourceDirectoryPath { get; }
+    internal OfficePhysicalFileIdentity? SourceIdentity { get; set; }
+    internal IReadOnlyList<OfficePhysicalFileIdentity> SourceMemberIdentities { get; set; } = Array.Empty<OfficePhysicalFileIdentity>();
     // Native paths cannot be reconstructed from normalized archive names on POSIX.
     internal IReadOnlyList<string> SourceFilePaths { get; }
 }
@@ -33,7 +35,9 @@ internal static class IWorkContainerReader {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (Directory.Exists(path)) return ReadDirectory(path, options, cancellationToken);
         using FileStream stream = OpenPackageFileForRead(path);
-        return Read(stream, options, cancellationToken);
+        IWorkPackageData package = Read(stream, options, cancellationToken);
+        package.SourceIdentity = OfficePathIdentity.GetMetadata(path, stream.SafeFileHandle).Identity;
+        return package;
     }
 
     internal static FileStream OpenPackageFileForRead(string path) => OpenPackageFileForRead(path, FileShare.Read);
@@ -67,7 +71,11 @@ internal static class IWorkContainerReader {
             throw new InvalidDataException($"The package exceeds the configured limit of {options.MaxPackageBytes} bytes.", exception);
         }
         using var copy = new MemoryStream(package, writable: false);
-        return ReadZip(copy, options, cancellationToken);
+        IWorkPackageData captured = ReadZip(copy, options, cancellationToken);
+        if (stream is FileStream file && Path.IsPathRooted(file.Name) && OfficePathIdentity.SupportsPhysicalIdentity) {
+            captured.SourceIdentity = OfficePathIdentity.GetMetadata(file.Name, file.SafeFileHandle).Identity;
+        }
+        return captured;
     }
 
     internal static IWorkPackageData ReadDirectorySnapshot(string path, IWorkLoadOptions options, CancellationToken cancellationToken) =>
@@ -81,6 +89,7 @@ internal static class IWorkContainerReader {
             + Path.DirectorySeparatorChar;
         var entries = new Dictionary<string, IWorkPackageEntry>(StringComparer.Ordinal);
         var sourceFilePaths = new List<string>();
+        var sourceMemberIdentities = new List<OfficePhysicalFileIdentity>();
         long total = 0;
         int nodeCount = 0;
         var directories = new Stack<string>();
@@ -124,6 +133,7 @@ internal static class IWorkContainerReader {
                 byte[] bytes;
                 using (FileStream input = OfficePathIdentity.OpenRegularFileForRead(full, physicalRoot, 81920)) {
                     bytes = ReadBounded(input, readLimit, relative, cancellationToken);
+                    if (expandNestedIndex) sourceMemberIdentities.Add(OfficePathIdentity.GetMetadata(full, input.SafeFileHandle).Identity);
                 }
                 OfficePathIdentity.EnsurePathMatchesOpenedDirectory(path, rootHandle);
                 EnforceEntryBounds(bytes.LongLength, ref total, options, relative);
@@ -138,7 +148,10 @@ internal static class IWorkContainerReader {
         if (expandNestedIndex) ExpandNestedIndex(entries, ref total, ref nodeCount, options, cancellationToken);
         return new IWorkPackageData(IWorkContainerKind.DirectoryBundle,
             entries.Values.OrderBy(entry => entry.Path, StringComparer.Ordinal).ToArray(), containerLengthBytes,
-            sourceFilePaths.ToArray(), containerEntries, physicalRoot);
+            sourceFilePaths.ToArray(), containerEntries, physicalRoot) {
+            SourceIdentity = OfficePathIdentity.GetMetadata(path, rootHandle).Identity,
+            SourceMemberIdentities = sourceMemberIdentities.ToArray()
+        };
     }
 
     private static IWorkPackageData ReadZip(Stream stream, IWorkLoadOptions options,

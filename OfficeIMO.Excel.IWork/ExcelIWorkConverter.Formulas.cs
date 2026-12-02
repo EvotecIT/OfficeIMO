@@ -34,7 +34,8 @@ public static partial class ExcelIWorkConverter {
     }
 
     private static Dictionary<IWorkTableCell, string> BindExcelFormulas(IWorkNumbersProjection projection,
-        Dictionary<IWorkTable, ExcelSheet> tables, CancellationToken cancellationToken, out string? limitation, out long boundedBodyFormulaCount) {
+        Dictionary<IWorkTable, ExcelSheet> tables, bool allowPartial, CancellationToken cancellationToken,
+        out string? limitation, out int omittedExpressions, out long boundedBodyFormulaCount) {
         IReadOnlyDictionary<Guid, IWorkFormulaTableBinding> qualifiers = IWorkFormulaTableBindings.Create(tables.Keys,
             table => {
                 string? name = IWorkFormulaReader.QuoteTableName(tables[table].Name, 8192);
@@ -42,6 +43,7 @@ public static partial class ExcelIWorkConverter {
             }, cancellationToken, boundBodyRanges: true);
         var formulas = new Dictionary<IWorkTableCell, string>();
         limitation = null;
+        omittedExpressions = 0;
         boundedBodyFormulaCount = 0;
         foreach (IWorkTable table in tables.Keys) {
             var own = new IWorkFormulaTableBinding(table, string.Empty, true);
@@ -51,8 +53,10 @@ public static partial class ExcelIWorkConverter {
                 IWorkFormulaResult? result = cell.FormulaDefinition?.Render(qualifiers, projection.FormulaBudget!, own, cancellationToken);
                 string text = ExcelFormulaStorage.PrepareForXlsx(result?.Text ?? cell.Formula);
                 if (result?.IsComplete == false || text.Length > 8192) {
-                    limitation = $"Numbers table '{table.Name}' contains a formula that cannot be bound within the supported XLSX reference or formula limits.";
-                    return formulas;
+                    limitation ??= $"Numbers table '{table.Name}' contains a formula that cannot be bound within the supported XLSX reference or formula limits.";
+                    omittedExpressions++;
+                    if (!allowPartial) return formulas;
+                    continue;
                 }
                 if (result?.HasBoundedBodyRanges == true) boundedBodyFormulaCount++;
                 formulas.Add(cell, text);

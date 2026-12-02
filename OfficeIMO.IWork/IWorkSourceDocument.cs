@@ -1,4 +1,5 @@
 using OfficeIMO.IWork.Internal;
+using OfficeIMO.Internal;
 using System.Text;
 using System.Xml;
 
@@ -9,6 +10,8 @@ public sealed partial class IWorkSourceDocument {
     private readonly IWorkLoadOptions _options;
     private readonly IWorkObjectIndex _index;
     private readonly CancellationToken _cancellationToken;
+    private readonly IReadOnlyList<OfficePhysicalFileIdentity> _sourceMemberIdentities;
+    private readonly OfficePhysicalFileIdentity? _sourceIdentity;
 
     private IWorkSourceDocument(IWorkDocumentKind kind, IWorkPackageData package,
         IReadOnlyList<IWorkArchiveRecord> records, IWorkLoadOptions options,
@@ -20,6 +23,8 @@ public sealed partial class IWorkSourceDocument {
         Entries = Array.AsReadOnly(package.Entries.ToArray());
         ContainerEntries = Array.AsReadOnly(package.ContainerEntries.ToArray());
         SourceDirectoryPath = package.SourceDirectoryPath;
+        _sourceMemberIdentities = package.SourceMemberIdentities;
+        _sourceIdentity = package.SourceIdentity;
         Records = Array.AsReadOnly(records.ToArray());
         _options = options;
         _cancellationToken = cancellationToken;
@@ -44,6 +49,8 @@ public sealed partial class IWorkSourceDocument {
         Entries = source.Entries;
         ContainerEntries = source.ContainerEntries;
         SourceDirectoryPath = source.SourceDirectoryPath;
+        _sourceMemberIdentities = source._sourceMemberIdentities;
+        _sourceIdentity = source._sourceIdentity;
         FilePath = source.FilePath;
         Records = source.Records;
         BuildVersions = source.BuildVersions;

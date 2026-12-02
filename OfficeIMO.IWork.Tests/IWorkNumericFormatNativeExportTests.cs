@@ -61,7 +61,7 @@ public sealed class IWorkNumericFormatNativeExportTests {
         if (kind == IWorkDocumentKind.Numbers) {
             using var converted = source.ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly,
                 AllowPartialEditableReconstruction = true });
-            Assert.Contains(converted.Report.Diagnostics, item => item.Code == "IWORK_NUMBERS_CELL_PADDING_OMITTED");
+            Assert.Contains(converted.Report.Diagnostics, item => item.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED");
             converted.Value.Save(output); output.Position = 0;
             using var saved = SpreadsheetDocument.Open(output, false); Assert.Empty(new OpenXmlValidator().Validate(saved));
             var cells = saved.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<S.Cell>().ToArray();

@@ -129,7 +129,8 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream ownerPackage = CreateNumbersPackage(new[] {
             new TableSpec("Formula", 1, 1, 42d, hasFormula: true)
         });
-        using var result = IWorkSourceDocument.Load(ownerPackage, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(ownerPackage, IWorkDocumentKind.Numbers).ToExcelResult(
+            new() { AllowPartialEditableReconstruction = true });
         Assert.Equal(42d, result.Value.Sheets[0].Cell(1, 1).GetValue<double>(), 10);
     }
 

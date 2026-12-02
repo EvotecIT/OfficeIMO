@@ -55,7 +55,7 @@ Qualified non-tiered decimal levels 0 and 1 retain starts, restarts and parent r
 
 The [counter component references](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/list-counter-mapping-v15.4.json) retain every counter and paragraph after Keynote 15.4 imports the saved PPTX and exports PDF. They cover a child restart followed by a parent reset, continuation through ordinary text and a marker-font change. The synthetic partial-conversion cases use a resized table frame to expose all paragraphs. The explicit-restart case displays a missing-font warning; full layout and font appearance remain unqualified. Composed table PDFs retain the markers and report their inline layout approximation.
 
-Keep-lines is inactive in qualified unlinked, horizontal, single-column fixed frames. Keep-with-next, page breaks, unknown frame layouts, linked flows, presenter notes and table-cell pagination retain the strict checks. Under the partial policy, recovered slides remain editable when those paragraph flags cannot be represented; the report retains the pagination diagnostic and partial-reconstruction finding.
+The Keynote 16.0 Basic White auto-height boxes retain their width and vertical center. The adapter measures a destination text frame and reports `IWORK_KEYNOTE_AUTO_HEIGHT_APPROXIMATED`. Saved rotation for photographs and text boxes matches Apple’s PPTX export in the [Keynote 16.0 rotation reference](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-rotation-v16.0.json). Keep-lines is inactive in qualified unlinked, horizontal, single-column fixed frames. Keep-with-next, page breaks, unknown frame layouts, linked flows, presenter notes and table-cell pagination retain the strict checks. Under the partial policy, recovered slides remain editable when those paragraph flags cannot be represented; the report retains the pagination diagnostic and partial-reconstruction finding.
 
 Loading and converting both accept cancellation:
 
@@ -66,7 +66,7 @@ IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
 using KeynoteToPowerPointResult cancellable = cancellableSource.ToPowerPointResult(options, cancellation.Token);
 ```
 
-This token governs loading, projection, and destination construction. It also governs later projections from `cancellable.Source`; use `cancellable.Source.WithCancellation(newToken)` to reuse the loaded package with a new operation token. This replaces the previous token while sharing source bytes and parsed messages. Saving is a separate destination-owner operation.
+The token supplied when opening a package applies to later projections and conversions by default. Pass a cancellable token to an adapter to replace it for that operation, or use `WithCancellation` for a reusable source view. Direct path saves protect packages opened by path or through an identifiable file stream. Give a byte-array or memory-stream source a separate destination.
 
 The adapter directly depends on `OfficeIMO.Core`, `OfficeIMO.IWork`, and `OfficeIMO.PowerPoint`. It does not add iWork support to the default PowerPoint package graph.
 

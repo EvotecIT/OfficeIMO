@@ -113,6 +113,10 @@ namespace OfficeIMO.Internal {
                 StringComparison.Ordinal);
         }
 
+        /// <summary>Checks an entry and its existing parents against a previously captured file or directory identity.</summary>
+        internal static bool IsAtOrWithinIdentity(string path, OfficePhysicalFileIdentity identity) =>
+            ExistingAncestryContainsIdentity(ResolvePhysicalPath(path), identity);
+
         internal static bool HasMultipleLinks(string path) {
             return TryGetPathMetadata(Path.GetFullPath(path), out OfficeFileMetadata metadata) &&
                 metadata.LinkCount > 1;

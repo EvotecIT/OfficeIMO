@@ -37,10 +37,12 @@ public static partial class WordIWorkConverter {
             ? Array.Empty<IWorkDiagnostic>()
             : new[] { new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
                 "IWORK_PAGES_WORD_DESTINATION_UNSUPPORTED", destinationLimitation) };
-        if (editable && settings.AllowPartialEditableReconstruction && RequiresWordRounding(projection, inlineDrawables, cancellationToken)) {
+        if (editable && (RequiresWordPageRounding(projection.PageLayout)
+                || settings.AllowPartialEditableReconstruction && RequiresWordRounding(projection, inlineDrawables, cancellationToken))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
                 new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_DOCX_PRECISION",
-                    "Source geometry, spacing, or font sizes were rounded to the nearest supported DOCX measurement unit; original values remain available on the projection.")
+                    "Source geometry, spacing, or font sizes were rounded to the nearest supported DOCX measurement unit; original values remain available on the projection.",
+                    lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
             }).ToArray();
         }
         if (editable && settings.AllowPartialEditableReconstruction && projection.Tables.Any(table =>
@@ -55,6 +57,7 @@ public static partial class WordIWorkConverter {
         int reconstructedSectionCount = 1 + projection.Body.Paragraphs.Count(paragraph =>
             paragraph.BreakKind == IWorkParagraphBreakKind.Section);
         if (editable) {
+            destinationDiagnostics = destinationDiagnostics.Concat(PageLayoutOmissions(projection)).ToArray();
             if (projection.Tables.Any(table => table.ResolveMergedBorders(cancellationToken).Any(merge => !merge.IsUniform))) {
                 destinationDiagnostics = destinationDiagnostics.Concat(new[] {
                     new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_MERGED_TABLE_BORDERS_APPROXIMATED",
@@ -114,7 +117,7 @@ public static partial class WordIWorkConverter {
 
         WordDocument document = WordDocument.Create();
         try {
-            if (projection.PageLayout is { } pageLayout && CanApplyPageLayout(pageLayout, settings.AllowPartialEditableReconstruction)) {
+            if (projection.PageLayout is { } pageLayout && CanApplyPageLayout(pageLayout)) {
                 ApplyPageLayout(document.Sections[0], pageLayout);
             }
             if (editable) {

@@ -3,6 +3,32 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointSlideImageRenderer {
+        internal static double? MeasureTextBoxContentHeight(PowerPointTextBox textBox,
+            CancellationToken cancellationToken) {
+            double width = textBox.Width.ToPoints()
+                - (textBox.TextMarginLeft?.ToPoints() ?? PowerPointTextDefaults.DefaultHorizontalInsetPoints)
+                - (textBox.TextMarginRight?.ToPoints() ?? PowerPointTextDefaults.DefaultHorizontalInsetPoints);
+            if (width <= 0D) return null;
+
+            var metrics = OfficeDrawingTextLayout.CreateMetrics((OfficeFontFaceCollection?)null);
+            OfficeXmlNode colors = textBox.OwnerSlide == null ? default : GetSlideColorScheme(textBox.OwnerSlide);
+            var paragraphs = CreateTextBoxParagraphDrawings(textBox, textBox.Paragraphs,
+                new PowerPointParagraphNumberingState(), width, PowerPointShapeBoundsMapping.Identity,
+                colors, metrics.MeasureText, defaultFontFamily: null, cancellationToken: cancellationToken);
+            if (paragraphs.Count == 0 || paragraphs.Any(paragraph => paragraph.Clipped)) return null;
+
+            PowerPointParagraphDrawing last = paragraphs[paragraphs.Count - 1];
+            double lastFontSize = last.RichRuns.Count == 0 ? last.Font.Size : last.RichRuns.Max(run => run.FontSize);
+            // Tight leading advances consecutive lines. The final line still needs
+            // its normal line box when measuring a shape's natural height.
+            double naturalLineHeight = lastFontSize * OfficeDrawingTextLayout.ResolveLineHeightFactor(null, lastFontSize);
+            double flowHeight = paragraphs.Sum(paragraph => paragraph.TotalHeight)
+                + Math.Max(0D, naturalLineHeight - last.LineHeight);
+            double height = Math.Max(flowHeight, TextBoxPaintedBottom(paragraphs));
+            return (textBox.TextMarginTop?.ToPoints() ?? PowerPointTextDefaults.DefaultVerticalInsetPoints)
+                + height + (textBox.TextMarginBottom?.ToPoints() ?? PowerPointTextDefaults.DefaultVerticalInsetPoints);
+        }
+
         /// <summary>
         /// Applies DrawingML fitting before placement. Fixed frames retain overflowing
         /// paragraphs; shape fitting grows only the exported frame, without editing the deck.

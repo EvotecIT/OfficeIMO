@@ -1,0 +1,19 @@
+{
+  "source": "native-exports/keynote-rotation-v16.0.key",
+  "sourceSha256": "7a06447283600005fdaf5c42bacba29a010afac5b44cada406c38d76ce4a4e92",
+  "producer": "Keynote Creator Studio 16.0 (7052.0.68)",
+  "license": "MIT (OfficeIMO authored content)",
+  "artifacts": [
+    {
+      "path": "native-exports/keynote-rotation-v16.0.pptx",
+      "sha256": "bbb0186fbab676d9df1d6c8a9e99c7b898fc7fbb539740806be1b8de0f331bd8"
+    }
+  ],
+  "environment": "macOS 27.2.1 (26B131), arm64",
+  "origin": "OfficeIMO generated two slides with one short label and one placement of the project-owned keynote-created-images-opaque.png on each slide. In Keynote, set both objects on slide 1 to 30 degrees and both on slide 2 to 330 degrees. Save, close, reopen in Keynote, and export the reopened presentation to Microsoft PowerPoint.",
+  "observations": {
+    "nativeKeynoteDegrees": [[30, 30], [330, 330]],
+    "nativePowerPointClockwiseDegrees": [[330, 330], [30, 30]],
+    "objectsPerSlide": ["text box", "image"]
+  }
+}
