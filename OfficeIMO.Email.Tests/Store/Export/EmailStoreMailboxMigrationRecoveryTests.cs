@@ -39,6 +39,35 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
             row => row.StartsWith("skip\t", StringComparison.Ordinal) && row.EndsWith(ReadFailed, StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(EmailConversionLossPolicy.Block, false)]
+    [InlineData(EmailConversionLossPolicy.Warn, true)]
+    public void DiagnosticLimitRetainsTheFirstOverflowSourceError(EmailConversionLossPolicy policy, bool publishes) {
+        using var fixture = new Fixture(withoutMessageProperties: true, overflowingDiagnostics: true);
+
+        EmailStoreMailboxMigrationReport result = EmailStoreConverter.MigrateMailbox(fixture.Source,
+            fixture.Destination, new EmailStoreMailboxMigrationOptions(policy));
+
+        Assert.Equal(publishes, result.IsCommitted);
+        Assert.Equal(publishes, Directory.Exists(fixture.Destination));
+        Assert.Equal(2, result.WrittenItems);
+        Assert.True(result.HasLoss);
+        Assert.Equal(256, result.Diagnostics.Count(diagnostic =>
+            diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_MISSING"));
+        var sourceError = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_TABLE_CONTEXT" &&
+            diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
+        Assert.Equal("folder/pst:00000602/contents", sourceError.Location);
+    }
+
+#if NET8_0_OR_GREATER
+    [Fact]
+    public void MigrationFileTypeGuardRejectsAUnixDeviceBeforeOpeningIt() {
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS()) return;
+
+        Assert.Throws<InvalidDataException>(() => ThunderbirdMigrationPaths.RequireFile("/dev/null"));
+    }
+#endif
+
     [Fact]
     public void StrictMigrationRejectsDuplicateSourceRowsEvenWhenTheFolderCountMatches() {
         using var fixture = new Fixture(duplicateInboxReference: true, withoutMessageProperties: true);
@@ -141,7 +170,8 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
         private readonly string _root = Path.Combine(Path.GetTempPath(), "officeimo-mailbox-recovery-" + Guid.NewGuid().ToString("N"));
 
         internal Fixture(bool negativeInboxCount = false, bool wrongFolderReference = false,
-            bool duplicateInboxReference = false, bool withoutMessageProperties = false) {
+            bool duplicateInboxReference = false, bool withoutMessageProperties = false,
+            bool overflowingDiagnostics = false) {
             Directory.CreateDirectory(_root);
             try {
                 using var pst = new PstWriterFile(Source);
@@ -152,9 +182,10 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
                     Folder(pst, ArchiveNid, RootNid, "Archive", 1),
                     Message(pst, InboxMessageNid, InboxNid, withoutMessageProperties ? null : "Inbox message"),
                     Message(pst, ArchiveMessageNid, ArchiveNid, withoutMessageProperties ? null : "Archive message"),
-                    duplicateInboxReference ? DuplicateInboxContents(pst) : Contents(pst, InboxNid, wrongFolderReference
-                        ? new[] { InboxMessageNid, ArchiveMessageNid } : new[] { InboxMessageNid }),
-                    Contents(pst, ArchiveNid, new[] { ArchiveMessageNid })
+                    InboxContents(pst, wrongFolderReference, duplicateInboxReference, overflowingDiagnostics),
+                    overflowingDiagnostics
+                        ? MalformedContents(pst, ArchiveNid, new[] { ArchiveMessageNid }, invalidFinalIndex: true)
+                        : Contents(pst, ArchiveNid, new[] { ArchiveMessageNid })
                 };
                 PstWriterTreeRoot nbt = pst.WriteNodeTree(nodes);
                 PstWriterTreeRoot bbt = pst.WriteBlockTree();
@@ -193,20 +224,37 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
             return new PstWriterNode((folder & ~0x1FU) | 0x0EU, 0, table.DataBid, table.SubnodeBid);
         }
 
-        // The two index entries point to different matrix rows, but both row ID cells
-        // name the same item. The normal writer always makes those cells distinct.
-        private static PstWriterNode DuplicateInboxContents(PstWriterFile file) {
+        private static PstWriterNode InboxContents(PstWriterFile file, bool wrongFolderReference,
+            bool duplicateInboxReference, bool overflowingDiagnostics) {
+            if (duplicateInboxReference) {
+                // Distinct matrix rows can still reference the same source item.
+                return MalformedContents(file, InboxNid, new[] { InboxMessageNid, InboxMessageNid }, invalidFinalIndex: false);
+            }
+            if (overflowingDiagnostics) {
+                var ids = new uint[258];
+                ids[0] = InboxMessageNid;
+                for (int index = 1; index < ids.Length; index++) ids[index] = 0x1004U + (uint)index * 0x20U;
+                return MalformedContents(file, InboxNid, ids, invalidFinalIndex: true);
+            }
+            return Contents(file, InboxNid, wrongFolderReference
+                ? new[] { InboxMessageNid, ArchiveMessageNid } : new[] { InboxMessageNid });
+        }
+
+        private static PstWriterNode MalformedContents(PstWriterFile file, uint folder, uint[] messageIds, bool invalidFinalIndex) {
             const int rowSize = 5;
             var heap = new PstWriterHeap(0x7C);
-            var rowIndex = new byte[16];
-            PstBinary.WriteUInt32(rowIndex, 0, InboxMessageNid);
-            PstBinary.WriteUInt32(rowIndex, 8, ArchiveMessageNid);
-            PstBinary.WriteUInt32(rowIndex, 12, 1);
+            int rowCount = messageIds.Length + (invalidFinalIndex ? 1 : 0);
+            var rowIndex = new byte[8 * rowCount];
+            for (int index = 0; index < rowCount; index++) {
+                PstBinary.WriteUInt32(rowIndex, index * 8, messageIds[0] + (uint)index * 0x20U);
+                PstBinary.WriteUInt32(rowIndex, index * 8 + 4, (uint)index);
+            }
             var rowIndexHeader = new byte[8];
             PstWriterBth.Complete(heap, rowIndexHeader, 4, 4, rowIndex);
-            var rowMatrix = new byte[2 * rowSize];
-            for (int offset = 0; offset < rowMatrix.Length; offset += rowSize) {
-                PstBinary.WriteUInt32(rowMatrix, offset, InboxMessageNid);
+            var rowMatrix = new byte[messageIds.Length * rowSize];
+            for (int index = 0; index < messageIds.Length; index++) {
+                int offset = index * rowSize;
+                PstBinary.WriteUInt32(rowMatrix, offset, messageIds[index]);
                 rowMatrix[offset + 4] = 0x80;
             }
             var info = new byte[30];
@@ -220,7 +268,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
             PstBinary.WriteUInt32(info, 14, heap.Add(rowMatrix));
             PstBinary.WriteUInt32(info, 22, 0x67F20003); // PidTagLtpRowId
             info[28] = 4;
-            return new PstWriterNode((InboxNid & ~0x1FU) | 0x0EU, 0, file.WriteDataTreeBlocks(heap.Build(heap.Add(info))));
+            return new PstWriterNode((folder & ~0x1FU) | 0x0EU, 0, file.WriteDataTreeBlocks(heap.Build(heap.Add(info))));
         }
     }
 }

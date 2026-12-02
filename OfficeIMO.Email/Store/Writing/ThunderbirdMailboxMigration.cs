@@ -13,6 +13,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
     private readonly EmailStoreMailboxMigrationOptions _options;
     private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
     private readonly string _requestFingerprint;
+    private int _nextSourceDiagnostic;
+    private bool _reportedSourceError;
 
     internal ThunderbirdMailboxMigration(string source, string destination, EmailStoreMailboxMigrationOptions options) {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
@@ -289,9 +291,15 @@ internal sealed partial class ThunderbirdMailboxMigration {
     }
 
     private void AddSourceDiagnostics(IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
-        foreach (EmailStoreDiagnostic diagnostic in diagnostics) {
-            if (_diagnostics.Count >= ReportDiagnosticLimit) break;
-            if (!_diagnostics.Contains(diagnostic)) _diagnostics.Add(diagnostic);
+        // The PST session appends diagnostics. The report already sampled the prefix during planning.
+        for (; _nextSourceDiagnostic < diagnostics.Count; _nextSourceDiagnostic++) {
+            bool reportFull = _diagnostics.Count >= ReportDiagnosticLimit;
+            if (reportFull && _reportedSourceError) return;
+            EmailStoreDiagnostic diagnostic = diagnostics[_nextSourceDiagnostic];
+            bool isError = diagnostic.Severity == EmailStoreDiagnosticSeverity.Error;
+            if (reportFull && !isError) continue;
+            _diagnostics.Add(diagnostic);
+            _reportedSourceError |= isError;
         }
     }
 

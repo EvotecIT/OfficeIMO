@@ -1,4 +1,5 @@
 using OfficeIMO.Internal;
+using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Email.Store;
 
@@ -56,7 +57,9 @@ internal static class ThunderbirdMigrationPaths {
     private static void RequireEntry(string path, bool directory) {
         FileAttributes attributes = File.GetAttributes(path);
         if ((attributes & FileAttributes.ReparsePoint) != 0 ||
-            ((attributes & FileAttributes.Directory) != 0) != directory) {
+            ((attributes & FileAttributes.Directory) != 0) != directory ||
+            (!directory && (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || OfficePathIdentity.IsDarwinFileSystem) &&
+                !OfficePathIdentity.GetMetadata(path).IsRegularFile)) {
             throw new InvalidDataException("The migration path is not a regular " +
                 (directory ? "directory." : "file."));
         }

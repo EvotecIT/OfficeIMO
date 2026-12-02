@@ -112,8 +112,8 @@ internal static class EmailConversionAnalyzer {
         bool requirePortableAddress = options.RequirePortableMailboxAddresses;
         if (!requirePortableAddress && document.OutlookItemKind is not (OutlookItemKind.Message or OutlookItemKind.Unknown)) return;
         HashSet<string>? reportedAddressLosses = requirePortableAddress ? new HashSet<string>(StringComparer.Ordinal) : null;
-        CheckAddress(document.From, "headers/from");
-        CheckAddress(document.Sender, "headers/sender");
+        CheckScalarAddress(document.From, "From");
+        CheckScalarAddress(document.Sender, "Sender");
         for (int index = 0; index < document.Recipients.Count; index++) {
             EmailRecipient recipient = document.Recipients[index];
             if (recipient.Kind == EmailRecipientKind.Bcc && !options.IncludeBccHeader) continue;
@@ -127,10 +127,6 @@ internal static class EmailConversionAnalyzer {
             }
         }
         if (requirePortableAddress) {
-            if (EmailSmtpAddress.NormalizeValue(document.From?.Address) == null)
-                CheckRetainedHeaders("From", singleAddress: true);
-            if (EmailSmtpAddress.NormalizeValue(document.Sender?.Address) == null)
-                CheckRetainedHeaders("Sender", singleAddress: true);
             CheckRetainedHeaders("To");
             CheckRetainedHeaders("Cc");
             if (options.IncludeBccHeader) CheckRetainedHeaders("Bcc");
@@ -143,6 +139,19 @@ internal static class EmailConversionAnalyzer {
                     CheckAddressHeader(header);
                 }
             }
+        }
+
+        void CheckScalarAddress(EmailAddress? projected, string name) {
+            string location = "headers/" + name.ToLowerInvariant();
+            if (!requirePortableAddress) {
+                CheckAddress(projected, location);
+                return;
+            }
+
+            EmailAddress? effective = EmailSmtpAddress.SelectPortableEnvelopeAddress(projected, document.Headers, name);
+            if (effective == null) CheckAddress(projected, location);
+            if (effective == null || !ReferenceEquals(effective, projected))
+                CheckRetainedHeaders(name, singleAddress: true);
         }
 
         void CheckAddress(EmailAddress? address, string location) {

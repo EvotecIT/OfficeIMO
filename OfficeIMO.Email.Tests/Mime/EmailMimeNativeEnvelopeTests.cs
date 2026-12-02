@@ -53,18 +53,30 @@ public sealed class EmailMimeNativeEnvelopeTests {
         }
     }
 
-    [Fact]
-    public void PortableEmlUsesProjectedScalarAddressesWhenRetainedHeadersAreUnresolved() {
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void PortableEmlWritesEffectiveScalarsAndReportsUnresolvedScalars(bool projectedPortable, bool retainedPortable) {
         var message = new EmailDocument {
             Subject = "Resolved envelope",
-            From = new EmailAddress("author@example.test") { AddressType = "EX" },
-            Sender = new EmailAddress("sender@example.test")
+            From = new EmailAddress(projectedPortable ? "author@example.test" : "/o=Example/ou=Recipients/cn=Author") { AddressType = "EX" },
+            Sender = new EmailAddress(projectedPortable ? "sender@example.test" : "/o=Example/ou=Recipients/cn=Sender") { AddressType = "EX" }
         };
-        message.Headers.Add(new EmailHeader("From", "/o=Example/ou=Recipients/cn=Author"));
-        message.Headers.Add(new EmailHeader("Sender", "Broken <"));
+        message.Headers.Add(new EmailHeader("From", retainedPortable ? "author@example.test" : "/o=Example/ou=Recipients/cn=Author"));
+        message.Headers.Add(new EmailHeader("Sender", retainedPortable ? "sender@example.test" : "Broken <"));
         var writer = new EmailDocumentWriter(new EmailWriterOptions { RequirePortableMailboxAddresses = true });
 
         byte[] data = writer.ToBytes(message, EmailFileFormat.Eml, out EmailWriteResult result);
+
+        if (!projectedPortable && !retainedPortable) {
+            Assert.Empty(data);
+            Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
+            Assert.Equal(new[] { "headers/from", "headers/sender" }, result.Diagnostics
+                .Where(diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml)
+                .Select(diagnostic => diagnostic.Location));
+            return;
+        }
 
         Assert.False(result.HasErrors);
         Assert.DoesNotContain(result.Diagnostics, diagnostic =>
@@ -78,10 +90,13 @@ public sealed class EmailMimeNativeEnvelopeTests {
     public void PortableEmlKeepsRawOnlyRecipientsInTheirRoleAndUsesProjectedRolesForDuplicates() {
         var message = new EmailDocument { Subject = "Recipient roles" };
         message.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("author@example.test")));
+        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("AUTHOR@example.test")));
         message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("copy@example.test")));
+        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("reply@example.test")));
         message.Headers.Add(new EmailHeader("To", "AUTHOR@example.test, COPY@example.test, retained@example.test, RETAINED@example.test"));
         message.Headers.Add(new EmailHeader("Cc", "Author@example.test"));
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { RequirePortableMailboxAddresses = true });
+        message.Headers.Add(new EmailHeader("Bcc", "blind@example.test"));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions(includeBccHeader: true) { RequirePortableMailboxAddresses = true });
 
         byte[] data = writer.ToBytes(message, EmailFileFormat.Eml, out EmailWriteResult result);
 
@@ -91,5 +106,9 @@ public sealed class EmailMimeNativeEnvelopeTests {
             .Where(recipient => recipient.Kind == EmailRecipientKind.To).Select(recipient => recipient.Address.Address));
         Assert.Equal("copy@example.test", Assert.Single(reopened.Document.Recipients,
             recipient => recipient.Kind == EmailRecipientKind.Cc).Address.Address);
+        Assert.Equal("blind@example.test", Assert.Single(reopened.Document.Recipients,
+            recipient => recipient.Kind == EmailRecipientKind.Bcc).Address.Address);
+        Assert.Equal("reply@example.test", Assert.Single(reopened.Document.Recipients,
+            recipient => recipient.Kind == EmailRecipientKind.ReplyTo).Address.Address);
     }
 }

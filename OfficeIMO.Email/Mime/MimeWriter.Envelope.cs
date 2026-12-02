@@ -12,12 +12,20 @@ internal static partial class MimeWriter {
     private static void WriteEnvelopeHeaders(Stream output, EmailDocument document, EmailWriterOptions options) {
         string? subject = FormatSubjectHeader(document.Subject);
         if (subject != null) WriteLine(output, subject);
-        WriteAddressHeader(output, document, document.From, "From", options);
-        WriteAddressHeader(output, document, document.Sender, "Sender", options);
-        WriteRecipientHeader(output, document, EmailRecipientKind.To, "To", options);
-        WriteRecipientHeader(output, document, EmailRecipientKind.Cc, "Cc", options);
-        if (options.IncludeBccHeader) WriteRecipientHeader(output, document, EmailRecipientKind.Bcc, "Bcc", options);
-        WriteRecipientHeader(output, document, EmailRecipientKind.ReplyTo, "Reply-To", options);
+        if (options.RequirePortableMailboxAddresses) {
+            foreach ((string name, IReadOnlyList<EmailAddress> addresses) in SelectPortableEnvelope(document, options.IncludeBccHeader)) {
+                if (addresses.Count > 0) {
+                    WriteLine(output, string.Concat(name, ": ", string.Join(",\r\n ", addresses.Select(FormatAddress))));
+                }
+            }
+        } else {
+            WriteAddressHeader(output, document, document.From, "From");
+            WriteAddressHeader(output, document, document.Sender, "Sender");
+            WriteRecipientHeader(output, document, EmailRecipientKind.To, "To");
+            WriteRecipientHeader(output, document, EmailRecipientKind.Cc, "Cc");
+            if (options.IncludeBccHeader) WriteRecipientHeader(output, document, EmailRecipientKind.Bcc, "Bcc");
+            WriteRecipientHeader(output, document, EmailRecipientKind.ReplyTo, "Reply-To");
+        }
         if (document.Date.HasValue) {
             WriteLine(output, string.Concat("Date: ",
                 document.Date.Value.ToString("ddd, dd MMM yyyy HH:mm:ss ", CultureInfo.InvariantCulture),
@@ -93,13 +101,7 @@ internal static partial class MimeWriter {
         WriteLine(output, line.ToString());
     }
 
-    private static void WriteRecipientHeader(Stream output, EmailDocument document, EmailRecipientKind kind, string name,
-        EmailWriterOptions options) {
-        if (options.RequirePortableMailboxAddresses) {
-            WritePortableRecipientHeader(output, document, kind, name);
-            return;
-        }
-
+    private static void WriteRecipientHeader(Stream output, EmailDocument document, EmailRecipientKind kind, string name) {
         EmailRecipient[] recipients = document.Recipients.Where(item => item.Kind == kind).ToArray();
         string[] addresses = recipients
             .Select(item => FormatAddress(item.Address)).ToArray();
@@ -127,16 +129,38 @@ internal static partial class MimeWriter {
         }
     }
 
-    private static void WritePortableRecipientHeader(Stream output, EmailDocument document, EmailRecipientKind kind, string name) {
-        EmailAddress[] projected = document.Recipients.Where(recipient => recipient.Kind == kind && IsPortableAddress(recipient.Address))
-            .Select(recipient => recipient.Address).ToArray();
-        var addresses = new HashSet<string>(document.Recipients.Where(recipient => IsPortableAddress(recipient.Address))
-            .Select(recipient => recipient.Address.Address!.Trim()), StringComparer.OrdinalIgnoreCase);
-        IEnumerable<EmailAddress> retained = MimeHeaderParser.GetRawValues(document.Headers, name)
-            .SelectMany(value => MimeAddressParser.ParseMany(value))
-            .Where(address => IsPortableAddress(address) && addresses.Add(address.Address!.Trim()));
-        string[] mailboxes = projected.Concat(retained).Select(FormatAddress).ToArray();
-        if (mailboxes.Length > 0) WriteLine(output, string.Concat(name, ": ", string.Join(",\r\n ", mailboxes)));
+    /// <summary>Selects the addresses written to each portable envelope header, in serialization order.</summary>
+    internal static IEnumerable<(string Name, IReadOnlyList<EmailAddress> Addresses)> SelectPortableEnvelope(
+        EmailDocument document, bool includeBccHeader) {
+        EmailRecipient[] projected = document.Recipients.Where(recipient => IsPortableAddress(recipient.Address)).ToArray();
+        var projectedMailboxes = new HashSet<string>(projected.Select(recipient => recipient.Address.Address!.Trim()),
+            StringComparer.OrdinalIgnoreCase);
+        yield return ("From", SelectScalar(document.From, "From"));
+        yield return ("Sender", SelectScalar(document.Sender, "Sender"));
+        yield return ("To", SelectRecipients(EmailRecipientKind.To, "To"));
+        yield return ("Cc", SelectRecipients(EmailRecipientKind.Cc, "Cc"));
+        if (includeBccHeader) yield return ("Bcc", SelectRecipients(EmailRecipientKind.Bcc, "Bcc"));
+        yield return ("Reply-To", SelectRecipients(EmailRecipientKind.ReplyTo, "Reply-To"));
+
+        IReadOnlyList<EmailAddress> SelectScalar(EmailAddress? address, string name) {
+            EmailAddress? selected = EmailSmtpAddress.SelectPortableEnvelopeAddress(address, document.Headers, name);
+            return selected == null ? Array.Empty<EmailAddress>() : new[] { selected };
+        }
+
+        IReadOnlyList<EmailAddress> SelectRecipients(EmailRecipientKind kind, string name) {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var addresses = new List<EmailAddress>();
+            foreach (EmailRecipient recipient in projected) {
+                if (recipient.Kind == kind) addresses.Add(recipient.Address);
+            }
+            foreach (string value in MimeHeaderParser.GetRawValues(document.Headers, name)) {
+                foreach (EmailAddress address in MimeAddressParser.ParseMany(value)) {
+                    string? mailbox = EmailSmtpAddress.NormalizeValue(address.Address);
+                    if (mailbox != null && !projectedMailboxes.Contains(mailbox) && seen.Add(mailbox)) addresses.Add(address);
+                }
+            }
+            return addresses;
+        }
     }
 
     private static bool HasProjectedRecipientAddress(EmailDocument document, EmailAddress address) {
@@ -145,13 +169,7 @@ internal static partial class MimeWriter {
             string.Equals(recipient.Address.Address?.Trim(), candidate, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static void WriteAddressHeader(Stream output, EmailDocument document, EmailAddress? address, string name,
-        EmailWriterOptions options) {
-        if (options.RequirePortableMailboxAddresses) {
-            EmailAddress? portable = EmailSmtpAddress.SelectPortableEnvelopeAddress(address, document.Headers, name);
-            if (portable != null) WriteLine(output, string.Concat(name, ": ", FormatAddress(portable)));
-            return;
-        }
+    private static void WriteAddressHeader(Stream output, EmailDocument document, EmailAddress? address, string name) {
         if (address != null) {
             WriteLine(output, string.Concat(name, ": ", FormatAddress(address)));
             return;

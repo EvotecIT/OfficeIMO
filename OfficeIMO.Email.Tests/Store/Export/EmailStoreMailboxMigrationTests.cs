@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store.Tests;
@@ -156,6 +157,77 @@ public sealed class EmailStoreMailboxMigrationTests {
             diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_VERIFICATION_FAILED");
     }
 
+    [Theory]
+    [InlineData("hidden@example.test", "copied@example.test", false)]
+    [InlineData("Body start", "Body shift", true)]
+    [InlineData("<p>HTML body</p>", "<p>Otherbody</p>", true)]
+    public void PublishedVerificationComparesReadableBodiesAndEnvelopeToSourceEvidence(
+        string original, string replacement, bool isBody) {
+        using var fixture = new MailboxFixture();
+        AssertCommittedAndVerified(EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options()));
+        string mailbox = FindMailbox(fixture.Destination);
+        string manifest = Path.Combine(fixture.Destination, ManifestName);
+        string[] rows = File.ReadAllLines(manifest);
+        int firstItem = Array.FindIndex(rows, row => row.StartsWith("item\t", StringComparison.Ordinal));
+        Assert.True(firstItem >= 0);
+        string[] item = rows[firstItem].Split('\t');
+        int frameLength = int.Parse(item[3], System.Globalization.CultureInfo.InvariantCulture);
+
+        string archive = File.ReadAllText(mailbox, Encoding.ASCII);
+        if (isBody) {
+            EmailDocument message = new EmailMailboxReader().ReadEntries(mailbox).First().Entry.Document;
+            string body = original.StartsWith("<", StringComparison.Ordinal) ? message.Body.Html! : message.Body.Text!;
+            Assert.StartsWith(original, body, StringComparison.Ordinal);
+            // Thirty ASCII bytes fit on the first base64 line and end at a complete encoding group.
+            string prefix = body.Substring(0, Math.Min(30, body.Length));
+            replacement = Convert.ToBase64String(Encoding.UTF8.GetBytes(replacement + prefix.Substring(original.Length)));
+            original = Convert.ToBase64String(Encoding.UTF8.GetBytes(prefix));
+        } else {
+            int headerStart = archive.IndexOf("\nBcc: ", StringComparison.Ordinal);
+            Assert.InRange(headerStart, 0, frameLength - 1);
+            int headerEnd = archive.IndexOf('\n', headerStart + 1);
+            string header = archive.Substring(headerStart, headerEnd - headerStart);
+            Assert.Contains(original, header, StringComparison.Ordinal);
+            replacement = header.Replace(original, replacement);
+            original = header;
+        }
+        int offset = archive.IndexOf(original, StringComparison.Ordinal);
+        Assert.InRange(offset, 0, frameLength - original.Length);
+        Assert.Equal(original.Length, replacement.Length);
+        archive = archive.Substring(0, offset) + replacement + archive.Substring(offset + original.Length);
+        File.WriteAllText(mailbox, archive, Encoding.ASCII);
+        using (SHA256 sha = SHA256.Create()) {
+            byte[] fingerprint = sha.ComputeHash(Encoding.ASCII.GetBytes(archive.Substring(0, frameLength)));
+            item[4] = BitConverter.ToString(fingerprint).Replace("-", string.Empty).ToLowerInvariant();
+        }
+        rows[firstItem] = string.Join("\t", item);
+        File.WriteAllText(manifest, string.Join("\n", rows) + "\n", new UTF8Encoding(false));
+        EmailMailboxEntryReadResult[] reopened = new EmailMailboxReader().ReadEntries(mailbox).ToArray();
+        Assert.Equal(2, reopened.Length);
+        if (!isBody) Assert.Contains(reopened[0].Entry.Document.Recipients, recipient =>
+            recipient.Kind == EmailRecipientKind.Bcc && recipient.Address.Address == "copied@example.test");
+
+        EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.VerifyMailboxMigration(fixture.Destination);
+
+        Assert.False(verification.IsSuccessful);
+        Assert.Contains(verification.Diagnostics, diagnostic => diagnostic.Message.Contains(
+            "does not match the source", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TaskProjectionDoesNotReplaceTheVerifiedMessageEnvelope() {
+        using var fixture = new MailboxFixture(withTask: true);
+
+        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options());
+
+        AssertCommittedAndVerified(report);
+        EmailDocument task = new EmailMailboxReader().ReadEntries(FindMailbox(fixture.Destination)).Last().Entry.Document;
+        Assert.Equal("owner@example.test", task.From?.Address);
+        Assert.DoesNotContain(task.Headers, header => header.Name.Equals("From", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Second body", task.Body.Text);
+        Assert.Equal("utf-8", task.Body.TextCharset);
+    }
+
     [Fact]
     public void StrictMigrationDoesNotPublishWhenTheItemBudgetOmitsAMessage() {
         using var fixture = new MailboxFixture();
@@ -191,9 +263,9 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.Equal(2, verification.AttachmentCount);
         EmailStoreDiagnostic[] omissions = report.Diagnostics
             .Where(diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml).ToArray();
-        Assert.True(omissions.Length == 6, string.Join("\n", omissions.Select(omission => omission.Location)));
+        Assert.True(omissions.Length == 5, string.Join("\n", omissions.Select(omission => omission.Location)));
         Assert.All(omissions, omission => Assert.Equal(severity, omission.Severity));
-        Assert.Contains(omissions, omission => omission.Location?.EndsWith("/headers/from", StringComparison.Ordinal) == true);
+        Assert.DoesNotContain(omissions, omission => omission.Location?.EndsWith("/headers/from", StringComparison.Ordinal) == true);
         Assert.Contains(omissions, omission => omission.Location?.EndsWith("/headers/sender", StringComparison.Ordinal) == true);
         Assert.Contains(omissions, omission => omission.Location?.Contains("/recipients/", StringComparison.Ordinal) == true);
         Assert.Contains(omissions, omission => omission.Location?.EndsWith("/headers/disposition-notification-to", StringComparison.Ordinal) == true);
@@ -369,12 +441,13 @@ public sealed class EmailStoreMailboxMigrationTests {
     private sealed class MailboxFixture : IDisposable {
         private readonly string _root = Path.Combine(Path.GetTempPath(), "officeimo-verified-mailbox-" + Guid.NewGuid().ToString("N"));
 
-        internal MailboxFixture(bool partialMessage = false, IReadOnlyList<string>? additionalFolders = null, bool unresolvedAddresses = false) {
+        internal MailboxFixture(bool partialMessage = false, IReadOnlyList<string>? additionalFolders = null,
+            bool unresolvedAddresses = false, bool withTask = false) {
             Directory.CreateDirectory(_root);
             Source = Path.Combine(_root, "source.pst");
             Destination = Path.Combine(_root, "destination");
             try {
-                WriteArchive(Source, partialMessage, additionalFolders ?? Array.Empty<string>(), unresolvedAddresses);
+                WriteArchive(Source, partialMessage, additionalFolders ?? Array.Empty<string>(), unresolvedAddresses, withTask);
             } catch {
                 Dispose();
                 throw;
@@ -386,7 +459,8 @@ public sealed class EmailStoreMailboxMigrationTests {
 
         public void Dispose() => Directory.Delete(_root, recursive: true);
 
-        private static void WriteArchive(string path, bool partialMessage, IReadOnlyList<string> additionalFolders, bool unresolvedAddresses) {
+        private static void WriteArchive(string path, bool partialMessage, IReadOnlyList<string> additionalFolders,
+            bool unresolvedAddresses, bool withTask) {
             using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
             string folder = writer.AddFolder(MailboxName);
             writer.AddFolder(EmptyFolderName, folder);
@@ -394,6 +468,8 @@ public sealed class EmailStoreMailboxMigrationTests {
 
             EmailDocument first = CreateMessage("First");
             first.Body.Text = "Body start\r\nFrom a body line\r\n>From an already quoted body line\r\nBody end";
+            first.Body.Html = "<p>HTML body</p>";
+            first.Recipients.Add(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("hidden@example.test")));
             first.MessageMetadata.IsRead = true;
             first.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Flagged;
             if (partialMessage) first.MapiWritePatch.Set(MapiKnownProperties.PidTag.MessageStatus, 0x1000);
@@ -406,6 +482,12 @@ public sealed class EmailStoreMailboxMigrationTests {
             EmailDocument second = CreateMessage("Second");
             second.MessageMetadata.IsRead = false;
             second.MapiProperties.Add(new MapiProperty(0x1081, MapiPropertyType.Integer32, 104));
+            if (withTask) {
+                second.MessageClass = "IPM.Task";
+                second.OutlookItemKind = OutlookItemKind.Task;
+                second.From = null;
+                second.Task = new OutlookTask { Owner = "owner@example.test" };
+            }
             if (unresolvedAddresses) {
                 second.MapiWritePatch.Set(MapiKnownProperties.PidTag.Subject, "\u0001\u0005Re: Second");
                 second.From = new EmailAddress("/o=Example/ou=Recipients/cn=Sender") { AddressType = "EX" };

@@ -68,8 +68,9 @@ Test-OfficeEmailMigration -LiteralPath ./ImportedMail
 ```
 
 The default loss policy blocks publication when conversion would lose information. Choose
-`-LossPolicy Warn` to accept the reported losses. To continue after interruption, repeat
-`Convert-OfficeEmailStore` with the same source, destination and policy and add `-Resume`.
+`-LossPolicy Warn` to accept the reported losses. To continue from a checkpoint, repeat
+`Convert-OfficeEmailStore` with the same source, destination, loss policy and `-MaxItems` value,
+and add `-Resume`.
 
 [Mailozaurr](https://github.com/EvotecIT/Mailozaurr) handles transport, authentication, connected
 mailbox operations, and delivery. The

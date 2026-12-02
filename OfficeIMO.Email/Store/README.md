@@ -454,8 +454,9 @@ native address has no resolved SMTP mailbox. It reports the omitted envelope fie
 the manifest. An archived message can therefore have incomplete originator information. The export can
 retain Bcc and is intended for private archives.
 
-Cancellation or an interrupted process leaves the last durable checkpoint in the sibling directory shown by the
-plan. Resume explicitly with the same source, destination, loss policy and item budget.
+The plan reports the sibling directory where a durable checkpoint is kept after interruption. If the run stops
+before that checkpoint exists and the destination is still absent, start a fresh migration. To resume from a
+checkpoint or reconcile an existing bundle, reuse the same source, destination, loss policy and item budget.
 
 ```csharp
 var resume = new EmailStoreMailboxMigrationOptions(EmailConversionLossPolicy.Warn, resume: true);
@@ -466,14 +467,15 @@ EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.Verify
 Resume checks the entire persisted PST fingerprint and the committed output before trimming any uncommitted tail.
 Attachment limits are applied to each message, including embedded messages, so a resumed read uses the same limits.
 Reopening the staged result reconciles the folder hierarchy, every written mbox frame, subject, Message-ID, message
-date, native Thunderbird flags, and top-level by-value attachment hashes. The manifest records folder and source
+date, portable envelope addresses, readable plain-text and HTML bodies, native Thunderbird flags, and top-level
+by-value attachment hashes. The manifest records folder and source
 item identifiers, counts, flags, hashes, and coverage and loss codes. It provides integrity and migration evidence
 for a locally trusted bundle. Final publication moves the verified bundle into the new destination as a unit.
 
 Keep the verified bundle intact. With Thunderbird closed, copy the mailbox files and `.sbd` directories from the
 bundle's `Local Folders` directory into a dedicated Local Folders archive folder in the destination profile.
 Thunderbird builds its own `.msf` indexes when opened. The manifest stays with the verified bundle. For shell and
-PowerShell examples, see the [OfficeIMO.Tool commands](../../OfficeIMO.Tool/README.md#migrate-an-outlook-mailbox)
+PowerShell examples, see the [OfficeIMO.Tool commands](../../OfficeIMO.Tool/README.md#verified-outlook-mailbox-migration)
 and [native Outlook qualification](../../Build/Email/README.md).
 
 ## Merge multiple stores into one PST

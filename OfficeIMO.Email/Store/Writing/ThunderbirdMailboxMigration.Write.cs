@@ -94,7 +94,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         ThunderbirdMigrationContentEvidence evidence;
         try {
             item = session.ReadItem(reference, _itemReadOptions, cancellationToken);
-            evidence = ThunderbirdMigrationContentEvidence.Read(item.Document, cancellationToken);
+            evidence = ThunderbirdMigrationContentEvidence.ReadSource(item.Document, cancellationToken);
         } catch (Exception exception) when ((item == null && exception is KeyNotFoundException) ||
             exception is InvalidDataException or IOException or
             UnauthorizedAccessException or NotSupportedException or EmailStoreLimitExceededException or EmailLimitExceededException) {
@@ -119,6 +119,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 LossSeverity, "item/" + reference.Id);
         }
         ThunderbirdMboxStatus.RemoveHeaders(document);
+        // A PST text body remains message content even when the item also projects a vCard or calendar part.
+        if (document.Body.Text != null) document.MimeHasMessageBody = true;
         long start = output.Position;
         EmailWriteResult write;
         string rawFingerprint;
@@ -153,7 +155,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             ThunderbirdMigrationJournal.Encode(reference.Id), ThunderbirdMigrationJournal.Number(write.BytesWritten),
             rawFingerprint, ThunderbirdMigrationJournal.Number(flags),
             ThunderbirdMigrationJournal.Number(evidence.AttachmentCount), evidence.Digest,
-            string.Join(",", lossCodes));
+            string.Join(",", lossCodes), ThunderbirdMigrationJournal.Number(evidence.BodyFields.GetValueOrDefault()));
         return true;
     }
 

@@ -304,8 +304,8 @@ internal static partial class MimeWriter {
         bool structured = scalarAddress != null || recipientKind.HasValue &&
             document.Recipients.Any(recipient => recipient.Kind == recipientKind.Value);
         if (!retained && !structured) return;
-        if (recipientKind.HasValue) WriteRecipientHeader(output, document, recipientKind.Value, name, EmailWriterOptions.Default);
-        else WriteAddressHeader(output, document, scalarAddress, name, EmailWriterOptions.Default);
+        if (recipientKind.HasValue) WriteRecipientHeader(output, document, recipientKind.Value, name);
+        else WriteAddressHeader(output, document, scalarAddress, name);
     }
 
     private static bool HasHeader(EmailDocument document, string name) => document.Headers.Any(header =>
