@@ -22579,10 +22579,10 @@
       "operation":"Convert",
       "state":"Partial",
       "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
-      "evidence":"The workflow reports pages requiring OCR, opens the generated EPUB, and retains resolvable local navigation and selected page order.",
+      "evidence":"The workflow reports each page layout and OCR confidence, and reopen tests verify mixed spine order, navigation and inferred chapter starts.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".pdf"],
-      "limitation":"Reflow depends on recovered body text and reconstructs source layout. Auto uses fixed layout when a selected page has no recoverable body text. Fixed layout contains page images and does not retain selectable text or interactive PDF features. OCR requires a configured provider."
+      "limitation":"Reflow reconstructs reading order from recoverable body text. Auto preserves only unresolved pages as fixed-layout images. Fixed pages contain rasterized text and omit interactive PDF features. OCR requires a configured provider."
     },
     {
       "id":"conversion:project-jpeg",
