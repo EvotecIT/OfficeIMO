@@ -5,10 +5,10 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Examples.Word {
     internal partial class CustomAndBuiltinProperties {
         /// <summary>
-        /// Validates a document in memory before saving it to disk.
+        /// Reads the custom properties of a document in memory.
         /// </summary>
-        public static void Example_ValidateDocument_BeforeSave() {
-            Console.WriteLine("[*] Creating standard document and validate it without saving");
+        public static void Example_InspectPropertiesInMemory() {
+            Console.WriteLine("[*] Reading custom properties without saving");
             using (WordDocument document = WordDocument.Create()) {
                 var paragraph = document.AddParagraph("Basic paragraph - Page 4");
                 paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
@@ -23,8 +23,7 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine("++ IsTodayGreatDay: " + document.CustomProperties["IsTodayGreatDay"].Value);
                 Console.WriteLine("++ Count: " + document.CustomProperties.Keys.Count());
 
-                Console.WriteLine(document.DocumentIsValid);
-                Console.WriteLine(document.DocumentValidationErrors);
+
             }
         }
     }

@@ -34,10 +34,15 @@ internal static class WordInlineCollections {
         List<WordSection> sections = document.Sections;
         int ordinal = sections.IndexOf(section);
         if (ordinal < 0) throw new InvalidOperationException("The section is not attached to the document.");
+        OfficeXmlNode body = Body(document);
+        if (document.GetBodySectionSnapshot(body) is { } snapshot) {
+            foreach (OfficeXmlNode child in snapshot[ordinal]) yield return child;
+            yield break;
+        }
         int current = 0;
-        foreach (OfficeXmlNode child in Body(document).Elements()) {
+        foreach (OfficeXmlNode child in body.Elements()) {
             if (current == ordinal) yield return child;
-            if (current < sections.Count - 1 && child.Is(WordXml.W, "p") && !child.WChild("pPr").WChild("sectPr").IsNone) {
+            if (current < sections.Count - 1 && WordSection.IsSectionBoundaryParagraph(child)) {
                 if (current == ordinal) yield break;
                 current++;
             }

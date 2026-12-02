@@ -535,17 +535,17 @@ public sealed class PackageDependencyGuardrailTests {
                 "OfficeIMO.SharedSource/OpenXml/OfficeChartOpenXmlViews.Generated.cs",
                 "OfficeIMO.SharedSource/OpenXml/OfficeChartXml.cs",
                 "OfficeIMO.SharedSource/OpenXml/OfficeDrawingColorTransforms.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlContractMappings.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlHiddenData.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlPackagePayload.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlPackagePayload.Inspection.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlReadOnlyPackage.cs",
                 "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlThemeColorResolver.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeVbaProjectPartEditor.cs",
                 "OfficeIMO.SharedSource/OpenXml/OfficeXmlNode.cs",
                 "OfficeIMO.SharedSource/OpenXml/OfficeXmlThemeColors.cs",
+                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeOpenXmlContractMappings.cs",
+                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeOpenXmlHiddenData.cs",
+                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeOpenXmlPackagePayload.cs",
+                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeOpenXmlPackagePayload.Inspection.cs",
+                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeOpenXmlReadOnlyPackage.cs",
                 "OfficeIMO.SharedSource/OpenXmlSdk/OfficeSdkChartPart.cs",
                 "OfficeIMO.SharedSource/OpenXmlSdk/OfficeSdkXml.cs",
+                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeVbaProjectPartEditor.cs",
                 "OfficeIMO.SharedSource/Packaging/OfficeCrc32Combine.cs",
                 "OfficeIMO.SharedSource/Packaging/OfficeDeflateEncoder.cs",
                 "OfficeIMO.SharedSource/Packaging/OfficeZipWriter.cs",
@@ -563,6 +563,18 @@ public sealed class PackageDependencyGuardrailTests {
                 "OfficeIMO.SharedSource/SerializerGeneration/SerializerGenerationResult.cs"
             },
             files);
+    }
+
+    [Fact]
+    public void SharedOpenXmlSource_NamesNeitherTheSdkNorSystemIOPackaging() {
+        // Shared code that still works on Open XML SDK packages or elements lives in OpenXmlSdk/, which only engines
+        // that reference the SDK compile.
+        string root = GetRepositoryPath("OfficeIMO.SharedSource/OpenXml");
+        foreach (string file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)) {
+            string source = File.ReadAllText(file);
+            Assert.DoesNotMatch(@"\bDocumentFormat\.OpenXml\b", source);
+            Assert.DoesNotMatch(@"\bSystem\.IO\.Packaging\b", source);
+        }
     }
 
     [Theory]

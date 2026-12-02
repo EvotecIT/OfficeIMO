@@ -134,7 +134,7 @@ public partial class Word {
     [Fact]
     public void PhysicalImageCropResolvesMarginAlignmentAndSimplePositionBeforeSaving() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         var page = document.Sections[0]._sectionProperties.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.PageSize>()!;
         page.Width = 14400U;
         document.Sections[0].PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(54D);
@@ -154,7 +154,7 @@ public partial class Word {
         image.CropLeft = null;
         using var input = new MemoryStream(document.ToBytes());
         using WordDocument reopened = WordDocument.Load(input);
-        _ = reopened.OpenXmlDocument;
+        _ = reopened._wordprocessingDocument;
         image = Assert.Single(reopened.Images);
         Assert.InRange(image.SdkDrawing().Anchor!.SimplePosition!.X!.Value / 12700D, 89.998D, 90.001D);
         Assert.Equal(1270000L, image.SdkDrawing().Anchor.SimplePosition.Y!.Value);
@@ -164,7 +164,7 @@ public partial class Word {
     [Fact]
     public void PhysicalImageCropRejectsUnresolvedOrMalformedAnchorsWithoutChangingThePackage() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         using var pixels = new MemoryStream(CreatePhysicalCropTestImage());
         var image = document.AddParagraph().AddImage(pixels, "crop.png", OfficeIMO.OfficeLength.Pixels(360), OfficeIMO.OfficeLength.Pixels(240));
         image.WrapText = WordImageTextWrapping.InFrontOfText;

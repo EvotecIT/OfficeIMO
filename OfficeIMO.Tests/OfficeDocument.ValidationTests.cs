@@ -35,8 +35,13 @@ public sealed class OfficeDocumentValidationTests {
             }
             byte[] before = File.ReadAllBytes(path);
             var report = OfficeDocument.Validate(path);
-            Assert.NotEmpty(report.NativeReports);
-            Assert.DoesNotContain(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable");
+            if (name.EndsWith(".docx", StringComparison.Ordinal)) {
+                Assert.Empty(report.NativeReports);
+                Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Structure");
+            } else {
+                Assert.NotEmpty(report.NativeReports);
+                Assert.DoesNotContain(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable");
+            }
             Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.Source" && finding.Location == path);
             Assert.Equal(before, File.ReadAllBytes(path));
         } finally { Directory.Delete(root, true); }
@@ -104,12 +109,39 @@ public sealed class OfficeDocumentValidationTests {
         } finally { Directory.Delete(root, true); }
     }
 
+    [Theory]
+    [InlineData("Charts/Excel/exploded-slices.xlsx", "Validation.IncompleteSchema", "/xl/charts/chart1.xml", OfficeConversionLossKind.Unassessed)]
+    [InlineData("IWorkCorpus/native-exports/numbers-table-borders-intake.xlsx", "OpenXml.font-child-order", "/xl/styles.xml/styleSheet/fonts/font[1]", OfficeConversionLossKind.None)]
+    public void ExcelSchemaReportsFindingsOrIncompleteCoverage(string fixture, string code, string location, OfficeConversionLossKind lossKind) {
+        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", fixture);
+        var report = OfficeDocument.Validate(path, new[] { OfficeDocumentCheck.Schema });
+
+        Assert.False(report.IsValid);
+        Assert.Contains(report.Diagnostics, finding => finding.Code == code && finding.Location == location
+            && finding.Severity == OfficeDiagnosticSeverity.Error && finding.LossKind == lossKind);
+    }
+
+    [Fact]
+    public void ExcelSchemaDoesNotClaimCompleteCoverageForACleanWorkbook() {
+        using ExcelDocument workbook = ExcelDocument.Create();
+        workbook.AddSheet("Data").Cell(1, 1).SetValue("Valid workbook");
+
+        Assert.True(workbook.DocumentIsValid);
+        Assert.True(OfficeDocument.Validate(workbook, new[] { OfficeDocumentCheck.Structure }).IsValid);
+        var schema = OfficeDocument.Validate(workbook, new[] { OfficeDocumentCheck.Schema });
+        Assert.False(schema.IsValid);
+        var incomplete = Assert.Single(schema.Diagnostics);
+        Assert.Equal("Validation.IncompleteSchema", incomplete.Code);
+        Assert.Equal("Schema", incomplete.Location);
+        Assert.Equal(OfficeConversionLossKind.Unassessed, incomplete.LossKind);
+    }
+
     [Fact]
     public void BorrowedWordChecksUseTheLiveModelAndUnavailableChecksExplainTheirScope() {
         using var document = WordDocument.Create();
         document.AddParagraph("Unsaved content");
         var report = OfficeDocument.Validate(document, new[] { OfficeDocumentCheck.Schema, OfficeDocumentCheck.Security, OfficeDocumentCheck.Accessibility });
-        Assert.Contains(report.NativeReports, evidence => evidence is IReadOnlyList<OfficeOpenXmlValidationError>);
+        Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Schema");
         Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Security");
         Assert.DoesNotContain(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Accessibility");
         Assert.Contains(report.NativeReports, evidence => evidence is OfficeAccessibilityReport { Format: "Word" });

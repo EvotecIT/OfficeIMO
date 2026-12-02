@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests;
 /// files from the list. The engine is off the SDK when the count reaches zero.
 /// </summary>
 public class PowerPointSdkReferenceRatchetTests {
-    private const int Baseline = 1;
+    private const int Baseline = 0;
     private const int PackagingBaseline = 0;
     private readonly ITestOutputHelper _output;
 

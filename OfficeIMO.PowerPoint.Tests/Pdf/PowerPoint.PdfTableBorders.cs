@@ -28,7 +28,7 @@ public sealed class PowerPointPdfTableBorderTests {
         }
         saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
         var document = reopened.ToPdf();
         var canvas = Assert.IsType<PdfCore.PdfCanvasBlock>(Assert.Single(document.Blocks));
         var style = Assert.Single(canvas.Items.OfType<PdfCore.PdfCanvasTableItem>()).Block.Style!;

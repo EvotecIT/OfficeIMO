@@ -22,7 +22,8 @@ namespace OfficeIMO.Reader.Archives {
                 Kind = ReaderInputKind.Zip,
                 Location = new ReaderLocation {
                     Path = warningPath,
-                    BlockIndex = warningIndex
+                    BlockIndex = warningIndex,
+                    SourceBlockKind = DocumentReaderEngine.ArchiveOmissionKind
                 },
                 Text = warning,
                 Warnings = new[] { warning }
@@ -39,22 +40,17 @@ namespace OfficeIMO.Reader.Archives {
         private static void ApplyVirtualSourceMetadata(
             ReaderChunk chunk,
             ArchiveSourceMetadata archiveSource,
-            string virtualPath,
-            long uncompressedLength,
-            DateTimeOffset lastWriteTime,
+            string entrySourceId,
             bool computeHashes) {
             ArgumentNullException.ThrowIfNull(chunk);
 
-            chunk.Location.Path = virtualPath;
-            chunk.SourceId = BuildSourceId(virtualPath);
-            chunk.SourceHash ??= archiveSource.SourceHash;
-            chunk.SourceLengthBytes = uncompressedLength >= 0 ? uncompressedLength : chunk.SourceLengthBytes;
-
-            var sourceLastWriteUtc = NormalizeLastWriteUtc(lastWriteTime);
-            if (sourceLastWriteUtc.HasValue) {
-                chunk.SourceLastWriteUtc = sourceLastWriteUtc;
+            if (string.Equals(chunk.SourceId, entrySourceId, StringComparison.Ordinal)) {
+                chunk.SourceHash ??= archiveSource.SourceHash;
+                chunk.SourceLastWriteUtc ??= archiveSource.LastWriteUtc;
+            } else {
+                // Rebase the descendant's stable identity, keeping the hash, length and time of its own bytes.
+                chunk.SourceId = BuildSourceId(chunk.Location.Path!);
             }
-            chunk.SourceLastWriteUtc ??= archiveSource.LastWriteUtc;
 
             if (!chunk.TokenEstimate.HasValue) {
                 chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);

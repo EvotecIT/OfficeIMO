@@ -40,7 +40,9 @@ public enum IWorkSourceUnitKind {
     /// <summary>An image drawable, counted independently of a shared resource.</summary>
     Image,
     /// <summary>A selected object whose native type has no supported semantic reconstruction.</summary>
-    UnsupportedObject
+    UnsupportedObject,
+    /// <summary>A Numbers chart drawable.</summary>
+    Chart
 }
 
 /// <summary>The known destination outcome of one recognized source unit.</summary>

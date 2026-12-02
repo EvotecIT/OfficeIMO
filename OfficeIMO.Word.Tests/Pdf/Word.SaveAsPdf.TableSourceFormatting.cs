@@ -42,7 +42,7 @@ public sealed class WordPdfTableSourceFormattingTests {
     public void SaveAsPdf_TablePaintUsesDocumentThemeBeforeCachedRgb(string layer) {
         using WordDocument document = CreateSourceTableDocument("TableGrid", firstRow: layer == "conditional");
         W.Style style = SourceStyle(document, "TableGrid");
-        W.TableCell cell = document.OpenXmlDocument.MainDocumentPart!.Document.Descendants<W.TableCell>().Single();
+        W.TableCell cell = document._wordprocessingDocument.MainDocumentPart!.Document.Descendants<W.TableCell>().Single();
         if (layer is "table" or "cell-style") {
             style.StyleRunProperties = new W.StyleRunProperties(ThemedTextColor());
             style.StyleTableProperties = new W.StyleTableProperties(ThemedTableBorders(), layer == "table"
@@ -94,7 +94,7 @@ public sealed class WordPdfTableSourceFormattingTests {
     [Fact]
     public void SaveAsPdf_LiteralCellBorderEditReplacesThemePaint() {
         using WordDocument document = CreateSourceTableDocument("TableGrid");
-        W.TableCell cellXml = document.OpenXmlDocument.MainDocumentPart!.Document.Descendants<W.TableCell>().Single();
+        W.TableCell cellXml = document._wordprocessingDocument.MainDocumentPart!.Document.Descendants<W.TableCell>().Single();
         cellXml.TableCellProperties!.TableCellBorders = new W.TableCellBorders(new W.TopBorder {
             Val = W.BorderValues.Single, Color = "0000FF", Size = 16U,
             ThemeColor = W.ThemeColorValues.Accent2, ThemeTint = "80", ThemeShade = "80"
@@ -138,7 +138,7 @@ public sealed class WordPdfTableSourceFormattingTests {
                     Type = lastRow ? W.TableStyleOverrideValues.LastRow : W.TableStyleOverrideValues.FirstRow
                 });
         }
-        W.Table table = document.OpenXmlDocument.MainDocumentPart!.Document.Descendants<W.Table>().Single();
+        W.Table table = document._wordprocessingDocument.MainDocumentPart!.Document.Descendants<W.Table>().Single();
         table.GetFirstChild<W.TableProperties>()!.TableLook!.LastRow = lastRow;
         if (separated) table.GetFirstChild<W.TableProperties>()!.TableCellSpacing = new W.TableCellSpacing {
             Type = W.TableWidthUnitValues.Dxa, Width = "100"
@@ -192,13 +192,13 @@ public sealed class WordPdfTableSourceFormattingTests {
         style.StyleTableCellProperties = new W.StyleTableCellProperties(new W.Shading {
             Val = W.ShadingPatternValues.Clear, Fill = "CC3300"
         });
-        W.Table table = document.OpenXmlDocument.MainDocumentPart!.Document.Descendants<W.Table>().Single();
+        W.Table table = document._wordprocessingDocument.MainDocumentPart!.Document.Descendants<W.Table>().Single();
         W.TableProperties properties = table.GetFirstChild<W.TableProperties>()!;
         properties.TableCellSpacing = new W.TableCellSpacing { Type = W.TableWidthUnitValues.Dxa, Width = "100" };
         if (directTable) properties.Shading = ThemedFill();
         else if (styleId == "CustomBasedOnNormal") {
             style.BasedOn = new W.BasedOn { Val = "TableNormal" };
-            W.Styles styles = document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
             W.Style? normal = styles.Elements<W.Style>().FirstOrDefault(item => item.StyleId?.Value == "TableNormal");
             if (normal == null) {
                 normal = new W.Style { Type = W.StyleValues.Table, StyleId = "TableNormal" };
@@ -229,7 +229,7 @@ public sealed class WordPdfTableSourceFormattingTests {
         document.PageSetup.Size.Height = OfficeLength.Points(300D);
         document.PageSetup.Margins.Left = document.PageSetup.Margins.Right = OfficeLength.Points(30D);
         document.PageSetup.Margins.Top = document.PageSetup.Margins.Bottom = OfficeLength.Points(30D);
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         W.Styles styles = main.StyleDefinitionsPart!.Styles!;
         foreach (W.Style existing in styles.Elements<W.Style>().Where(item => item.StyleId?.Value == styleId).ToArray())
             existing.Remove();
@@ -267,7 +267,7 @@ public sealed class WordPdfTableSourceFormattingTests {
     }
 
     private static W.Style SourceStyle(WordDocument document, string styleId) =>
-        document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<W.Style>()
+        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<W.Style>()
             .Single(style => style.StyleId?.Value == styleId);
 
     private static W.Shading ThemedFill() => new() {
@@ -307,7 +307,7 @@ public sealed class WordPdfTableSourceFormattingTests {
         (int)Math.Round(actual.b * 255D) == blue;
 
     private static string SourceXml(WordDocument document) {
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         return main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml + main.ThemePart!.Theme.OuterXml +
             main.DocumentSettingsPart!.Settings!.OuterXml;
     }

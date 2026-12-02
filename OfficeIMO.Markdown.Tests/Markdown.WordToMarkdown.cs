@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             WordList steps = doc.AddList(WordListStyle.Numbered);
             steps.AddItem("Body step");
-            doc.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(
+            doc._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(
                 new StyleName { Val = "CellSteps" },
                 new StyleParagraphProperties(new NumberingProperties(
                     new NumberingLevelReference { Val = 0 }, new NumberingId { Val = steps.NumberId }))) {
@@ -550,7 +550,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_PreservesFormControlValueSharingContainerWithEquation() {
             using var doc = WordDocument.Create();
-            _ = doc.OpenXmlDocument;
+            _ = doc._wordprocessingDocument;
             WordParagraph paragraph = doc.AddParagraph("Choice: ");
             WordDropDownList dropDown = paragraph.AddDropDownList(new[] { "First", "Selected" }, "Equation choice", "EquationChoice");
             dropDown.SelectedValue = "Selected";
@@ -576,7 +576,7 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_PreservesPictureControlSharingContainerWithEquation() {
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             using var doc = WordDocument.Create();
-            _ = doc.OpenXmlDocument;
+            _ = doc._wordprocessingDocument;
             WordParagraph paragraph = doc.AddParagraph("Picture: ");
             WordPictureControl picture = paragraph.AddPictureControl(imagePath, alias: "Equation picture", tag: "EquationPicture");
             Assert.IsType<SdtRun>(picture.Node.SdkElement).SdtContentRun!.Append(

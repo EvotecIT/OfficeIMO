@@ -363,7 +363,7 @@ namespace OfficeIMO.Word {
                 return default;
             }
 
-            WordPackageView.ReassignDrawingIds(targetDocument.SdkDocument!, clonedRun);
+            WordDrawingIdAllocator.Reassign(targetDocument.Document!, clonedRun);
             RefreshClonedVmlIds(targetDocument, clonedRun);
             return clonedRun;
         }
@@ -372,10 +372,10 @@ namespace OfficeIMO.Word {
             OfficeXmlNode clonedRun = context.CreateElement(W, "r");
             OfficeXmlNode properties = entry.Run.Child(W, "rPr");
             if (!properties.IsNone) {
-                clonedRun.Append(properties.Clone());
+                InsertRedlineCopy(clonedRun, properties.Clone(preserveMarkup: true));
             }
 
-            clonedRun.Append(entry.ImageElement.Clone());
+            InsertRedlineCopy(clonedRun, entry.ImageElement.Clone(preserveMarkup: true));
             return clonedRun;
         }
 

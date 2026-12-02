@@ -15,6 +15,8 @@ internal sealed partial class PdfTrueTypeFontProgram {
     private readonly OfficeOpenTypeTracking? _tracking;
     private readonly SortedSet<int> _usedGlyphIds = new();
     private readonly Dictionary<int, string> _usedGlyphToUnicode = new();
+    // Cluster text for used glyphs that carry no text of their own; the last resort for ToUnicode.
+    private readonly Dictionary<int, string> _clusterGlyphText = new();
     private readonly PdfCanonicalGlyphText _canonicalGlyphText;
     private readonly PdfGlyphTextPins _textPins;
     private readonly object _usageLock = new();
@@ -221,6 +223,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
                 if (glyph.GlyphId < 0) continue;
                 RecordNormalizedGlyphUsage(glyph.GlyphId, OfficeArabicTextShaper.ToLogicalText(glyph.UnicodeText));
             }
+            PdfGlyphClusters.ReportClusterText(glyphs, RecordClusterGlyphTextHoldingLock);
         }
     }
 
@@ -233,24 +236,29 @@ internal sealed partial class PdfTrueTypeFontProgram {
     }
 
     /// <summary>
-    /// Glyphs this program actually painted. Unlike <see cref="GetGlyphToUnicodeMappings"/>, an unused program
+    /// Glyphs this program actually painted. Unlike <see cref="GetGlyphToUnicodeMappings()"/>, an unused program
     /// yields nothing, so merging usage between sections never pulls the whole cmap into a subset.
     /// </summary>
+    /// <remarks>Cluster text stays out of this list; <see cref="MergeTextPinsFrom"/> carries it at its own precedence.</remarks>
     internal IReadOnlyList<(int GlyphId, string UnicodeText)> GetUsedGlyphToUnicodeMappings() {
         lock (_usageLock) {
             if (_usedGlyphToUnicode.Count == 0) return Array.Empty<(int GlyphId, string UnicodeText)>();
         }
-        return GetGlyphToUnicodeMappings();
+        return GetGlyphToUnicodeMappings(includeClusterText: false);
     }
 
-    public IReadOnlyList<(int GlyphId, string UnicodeText)> GetGlyphToUnicodeMappings() {
+    public IReadOnlyList<(int GlyphId, string UnicodeText)> GetGlyphToUnicodeMappings() => GetGlyphToUnicodeMappings(includeClusterText: true);
+
+    private IReadOnlyList<(int GlyphId, string UnicodeText)> GetGlyphToUnicodeMappings(bool includeClusterText) {
         lock (_usageLock) {
             if (_usedGlyphToUnicode.Count > 0) {
                 // Emitted pins own their glyph's entry, then the cmap's canonical text (a mirrored
-                // bracket keeps its own character); glyphs outside the cmap keep usage text.
+                // bracket keeps its own character); glyphs outside the cmap keep usage text, and
+                // glyphs that never carried text of their own take their cluster's text.
                 var mappings = new List<(int GlyphId, string UnicodeText)>(_usedGlyphToUnicode.Count);
                 foreach (int glyphId in _usedGlyphIds) {
-                    if (_textPins.TryGetPinned(glyphId, out string text) || _canonicalGlyphText.TryGet(glyphId, out text) || _usedGlyphToUnicode.TryGetValue(glyphId, out text!))
+                    if (_textPins.TryGetPinned(glyphId, out string text) || _canonicalGlyphText.TryGet(glyphId, out text) || _usedGlyphToUnicode.TryGetValue(glyphId, out text!)
+                        || includeClusterText && _clusterGlyphText.TryGetValue(glyphId, out text!))
                         mappings.Add((glyphId, text));
                 }
                 return mappings;
@@ -288,9 +296,61 @@ internal sealed partial class PdfTrueTypeFontProgram {
         lock (_usageLock) {
             _usedGlyphIds.Clear();
             _usedGlyphToUnicode.Clear();
+            _clusterGlyphText.Clear();
             _textPins.Clear();
         }
     }
+
+    /// <summary>
+    /// Records the text of the cluster a glyph was painted in, for a glyph that has no text of its own
+    /// (a conjunct part or a reordered mark). It only fills ToUnicode entries nothing else provides.
+    /// </summary>
+    internal void RecordClusterGlyphText(int glyphId, string clusterText) {
+        if (glyphId <= 0 || string.IsNullOrEmpty(clusterText)) return;
+        if (TryCaptureClusterGlyphText(glyphId, clusterText)) return;
+        lock (_usageLock) {
+            RecordClusterGlyphTextHoldingLock(glyphId, clusterText);
+        }
+    }
+
+    private void RecordClusterGlyphTextHoldingLock(int glyphId, string clusterText) {
+        if (glyphId <= 0 || string.IsNullOrEmpty(clusterText)) return;
+        clusterText = OfficeArabicTextShaper.ToLogicalText(clusterText);
+        if (clusterText.Length == 0) return;
+        _usedGlyphIds.Add(glyphId);
+        // The shortest cluster is the most specific; ties keep the ordinal first so output is deterministic.
+        if (!_clusterGlyphText.TryGetValue(glyphId, out string? existing) || clusterText.Length < existing.Length ||
+            clusterText.Length == existing.Length && string.CompareOrdinal(clusterText, existing) < 0)
+            _clusterGlyphText[glyphId] = clusterText;
+    }
+
+    /// <summary>Glyphs whose only ToUnicode source is cluster text, for usage merges between sections.</summary>
+    private KeyValuePair<int, string>[] SnapshotClusterGlyphText() {
+        lock (_usageLock) {
+            return _clusterGlyphText.Count == 0 ? Array.Empty<KeyValuePair<int, string>>() : _clusterGlyphText.ToArray();
+        }
+    }
+
+    /// <summary>Used glyph ids that would get no ToUnicode entry, for the PDF/UA and PDF/A pre-save checks.</summary>
+    internal IReadOnlyList<int> GetUnmappedUsedGlyphIds() {
+        lock (_usageLock) {
+            List<int>? unmapped = null;
+            foreach (int glyphId in _usedGlyphIds) {
+                if (glyphId <= 0 || HasUnicodeTextUnderLock(glyphId)) continue;
+                (unmapped ??= new List<int>()).Add(glyphId);
+            }
+            return unmapped ?? (IReadOnlyList<int>)Array.Empty<int>();
+        }
+    }
+
+    /// <summary>Whether this program's usage gives the glyph ToUnicode text, so a font object sharing it maps the glyph.</summary>
+    internal bool HasUnicodeText(int glyphId) {
+        lock (_usageLock) return HasUnicodeTextUnderLock(glyphId);
+    }
+
+    private bool HasUnicodeTextUnderLock(int glyphId) =>
+        _textPins.TryGetPinned(glyphId, out _) || _canonicalGlyphText.TryGet(glyphId, out _) ||
+        _usedGlyphToUnicode.ContainsKey(glyphId) || _clusterGlyphText.ContainsKey(glyphId);
 
     internal void RecordGlyphUsage(int glyphId, int unicodeScalar) {
         if (glyphId < 0) {

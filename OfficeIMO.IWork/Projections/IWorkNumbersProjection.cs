@@ -54,7 +54,7 @@ public sealed partial class IWorkNumbersProjection {
         return _source.CreateReport(kind, Diagnostics.Concat(additionalDiagnostics).ToArray(), preview,
             kind == IWorkProjectionKind.VisualFallback
                 ? 0
-                : Sheets.Count + Sheets.Sum(sheet => sheet.TextBoxes.Count + sheet.Tables.Count
+                : Sheets.Count + Sheets.Sum(sheet => sheet.TextBoxes.Count + sheet.Tables.Count + sheet.Charts.Count
                     + sheet.Tables.Sum(table => table.Cells.Count)), ReconstructedUnits(), OmittedUnits(), Sheets.SelectMany(sheet => sheet.Tables), SourceReferenceIssues, SourceDeclarationIssues);
     }
 
@@ -109,6 +109,7 @@ internal static partial class IWorkNumbersReader {
         int materializedCellCount = 0;
         var projectionBudget = new IWorkProjectionBudget(source.Options);
         var projectedDrawableIdentifiers = new HashSet<ulong>();
+        var chartCandidates = new List<(int Sheet, int Position, IWorkArchiveRecord Record)>();
         bool supportsEditableReconstruction = true;
         IWorkWireMessage documentMessage;
         int declaredSheetCount;
@@ -211,6 +212,8 @@ internal static partial class IWorkNumbersReader {
                         tables.Add(table);
                         orderedDrawables.Add(new IWorkNumbersDrawable(table));
                     } else omittedUnits.Add(new IWorkObjectIdentity(drawable));
+                } else if (drawable.MessageType == IWorkNumbersChartReader.DrawableArchive) {
+                    chartCandidates.Add((sheets.Count, orderedDrawables.Count, drawable));
                 } else if (drawable.MessageType == TextShapeArchive) {
                     IWorkWireMessage? drawableMessage = IWorkDrawingReader.DrawableMessage(index, drawable,
                         out bool drawableComplete);
@@ -302,6 +305,8 @@ internal static partial class IWorkNumbersReader {
                 orderedDrawables, new IWorkObjectIdentity(sheetRecord)));
         }
         BindTableFormulas(source, sheets, projectionBudget, diagnostics, ref supportsEditableReconstruction);
+        BindCharts(source, sheets, chartCandidates, projectionBudget, references, diagnostics, omittedUnits,
+            ref supportsEditableReconstruction);
         if (sheets.Count == 0) {
             supportsEditableReconstruction = false;
             if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_SHEET_MISSING")) {

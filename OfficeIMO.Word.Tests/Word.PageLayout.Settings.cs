@@ -25,7 +25,7 @@ public partial class Word {
         replacement.AddParagraph("Replacement header");
         Assert.True(document.IsSdkDeferred);
 
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
 
         Assert.Empty(oldHeader.Paragraphs);
         Assert.Throws<InvalidOperationException>(() => { _ = oldField.Text; });
@@ -38,7 +38,7 @@ public partial class Word {
         byte[] bytes;
         using (WordDocument source = WordDocument.Create()) {
             source.PageSetup.Header.AddParagraph("Shared header");
-            var main = source.OpenXmlDocument.MainDocumentPart!;
+            var main = source._wordprocessingDocument.MainDocumentPart!;
             HeaderPart header = Assert.Single(main.HeaderParts);
             var glossary = main.AddNewPart<GlossaryDocumentPart>();
             glossary.GlossaryDocument = new GlossaryDocument();
@@ -50,7 +50,7 @@ public partial class Word {
         WordHeader.RemoveHeaders(document, WordHeaderFooterType.Default);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        var mainPart = reopened.OpenXmlDocument.MainDocumentPart!;
+        var mainPart = reopened._wordprocessingDocument.MainDocumentPart!;
         Assert.Empty(mainPart.HeaderParts);
         HeaderPart shared = Assert.Single(mainPart.GlossaryDocumentPart!.Parts.Select(pair => pair.OpenXmlPart).OfType<HeaderPart>());
         Assert.Equal("Shared header", shared.Header!.InnerText);
@@ -119,7 +119,7 @@ public partial class Word {
         Assert.Equal("First", header.Text);
         Assert.Equal(WordSectionBreakType.Continuous, second.BreakType);
 
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
 
         Assert.Same(first, document.Sections[0]);
         Assert.Same(second, document.Sections[1]);
@@ -146,7 +146,7 @@ public partial class Word {
     public void Test_SectionEditsReadBackFromTheActiveCompatibilityBranch() {
         byte[] bytes;
         using (WordDocument source = WordDocument.Create()) {
-            var section = source.OpenXmlDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+            var section = source._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
             var size = section.GetFirstChild<PageSize>()!;
             var choice = new AlternateContentChoice(new FootnoteProperties(), new EndnoteProperties(), size.CloneNode(true)) {
                 Requires = "w14"
@@ -171,7 +171,7 @@ public partial class Word {
         edited.FootnoteSettings.StartNumber = null;
         Assert.Null(edited.FootnoteSettings.StartNumber);
 
-        var properties = document.OpenXmlDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+        var properties = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
         var alternate = Assert.Single(properties.Elements<AlternateContent>());
         var active = alternate.GetFirstChild<AlternateContentChoice>()!;
         Assert.Single(active.ChildElements, node => node.LocalName == "type");
@@ -182,7 +182,7 @@ public partial class Word {
     public void Test_PageNumberInsertionPreservesSectionCompatibilityBranches() {
         byte[] bytes;
         using (WordDocument document = WordDocument.Create()) {
-            var section = document.OpenXmlDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+            var section = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
             var size = section.GetFirstChild<PageSize>()!;
             var choice = new AlternateContentChoice(size.CloneNode(true)) { Requires = "w14" };
             size.InsertBeforeSelf(new AlternateContent(choice, new AlternateContentFallback(size.CloneNode(true))));
@@ -198,7 +198,7 @@ public partial class Word {
         bytes = edited.ToBytes();
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
-        var properties = reopened.OpenXmlDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+        var properties = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
         Assert.Collection(properties.ChildElements,
             node => {
                 var alternate = Assert.IsType<AlternateContent>(node);
@@ -213,7 +213,7 @@ public partial class Word {
     public void Test_PageNumberInsertionCanUseTheActiveSectionBranch() {
         byte[] bytes;
         using (WordDocument document = WordDocument.Create()) {
-            var section = document.OpenXmlDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+            var section = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
             var margin = section.GetFirstChild<PageMargin>()!;
             var choice = new AlternateContentChoice(margin.CloneNode(true), new Columns()) { Requires = "w14" };
             var fallback = new AlternateContentFallback(margin.CloneNode(true), new Columns());
@@ -231,7 +231,7 @@ public partial class Word {
         bytes = edited.ToBytes();
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
-        var properties = reopened.OpenXmlDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+        var properties = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
         var alternate = Assert.Single(properties.Elements<AlternateContent>());
         Assert.Equal(new[] { "pgMar", "pgNumType", "cols" },
             alternate.GetFirstChild<AlternateContentChoice>()!.ChildElements.Select(node => node.LocalName));

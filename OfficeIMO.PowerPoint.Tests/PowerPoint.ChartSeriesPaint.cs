@@ -31,7 +31,7 @@ public sealed class PowerPointChartSeriesPaintTests {
         document.AddSlide().AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] { series }));
         using var stream = new MemoryStream(document.ToBytes());
         using var reopened = PowerPointDocument.Load(stream);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
         Assert.True(reopened.Slides[0].Charts.Single().TryGetOfficeSnapshot(out var snapshot));
         var drawing = OfficeChartDrawingRenderer.Render(snapshot);
         Assert.Contains(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Line &&

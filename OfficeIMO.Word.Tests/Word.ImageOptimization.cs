@@ -2,6 +2,9 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Features;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 
@@ -153,9 +156,112 @@ public class WordImageOptimizationTests {
         Assert.Single(word._wordprocessingDocument.MainDocumentPart.HeaderParts);
         using var saved = new MemoryStream(word.ToBytes());
         using WordDocument reopened = WordDocument.Load(saved);
-        _ = reopened.OpenXmlDocument;
+        _ = reopened._wordprocessingDocument;
         Assert.Equal("image/png", reopened.Images[0].ContentType);
         Assert.Single(reopened.AnalyzeImageOptimization().Images);
+    }
+
+    [Fact]
+    public void OwnedOptimizationKeepsFixtureAndUnknownCompatibilityImageReferences() {
+        using FileStream fixture = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Documents", "DocumentWithImagesWraps.docx"));
+        using WordDocument word = WordDocument.Load(fixture);
+        Assert.NotNull(word._ownedModel);
+        WordImage originalFixtureImage = word.Images[0];
+        var pending = word.AddParagraph("Pending image on a Word-authored fixture");
+        using var bmp = new MemoryStream(CreateBmp());
+        var retained = pending.AddImage(bmp, "pending.bmp", OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48));
+        string id = retained.RelationshipId!;
+
+        OfficeXmlNode run = retained.ImageDrawingNode.Ancestor(WordXml.W, "r");
+        OfficeXmlNode choice = run.Append(run.CreateElement(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent"))
+            .Append(run.CreateElement(OfficeXmlNamespaces.MarkupCompatibility, "Choice"));
+        choice.SetAttribute(OfficeXmlNamespaces.None, "Requires", "w14");
+        choice.Append(choice.CreateElement("urn:fixture:obsolete-media", "preview", "fixture"))
+            .SetAttribute(WordXml.R, "id", id);
+        OfficeXmlNode fallback = choice.Parent.Append(run.CreateElement(OfficeXmlNamespaces.MarkupCompatibility, "Fallback"));
+        fallback.Append(fallback.CreateElement("urn:fixture:obsolete-media", "fallback", "fixture"))
+            .SetAttribute(WordXml.R, "id", id);
+
+        var options = new WordImageOptimizationOptions { Mode = OfficeImageOptimizationMode.Recompress, KeepOriginalWhenNotSmaller = false };
+        var baseline = word.AnalyzeImageOptimization(options);
+        var before = Assert.Single(baseline.Images, item => item.Original.Format == OfficeImageFormat.Bmp);
+        Assert.Equal(3, before.ReferenceCount);
+        Assert.Equal(baseline.BytesSaved, word.OptimizeImages(options).BytesSaved);
+        Assert.NotNull(word._ownedModel);
+        Assert.Equal(id, retained.RelationshipId);
+        Assert.Equal("image/png", retained.ContentType);
+        Assert.NotEmpty(originalFixtureImage.ToBytes());
+        byte[] optimized = retained.ToBytes();
+        Assert.True(choice.Exists && fallback.Exists);
+
+        using var saved = new MemoryStream(word.ToBytes());
+        using WordDocument reopened = WordDocument.Load(saved);
+        Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Pending image on a Word-authored fixture");
+        Assert.Equal(optimized, Assert.Single(reopened.Images, image => image.RelationshipId == id).ToBytes());
+        var after = WordPackageView.For(reopened).Main!.Root.DescendantElements(excludeUnknownContent: false)
+            .Where(node => node.NamespaceUri == "urn:fixture:obsolete-media").ToArray();
+        Assert.Equal(new[] { "preview", "fallback" }, after.Select(node => node.LocalName));
+        Assert.All(after, node => Assert.Equal(id, node.Attribute(WordXml.R, "id")));
+    }
+
+    [Fact]
+    public void OpaqueBlipsAndInvalidEmusCannotSetDownsamplingDimensions() {
+        using WordDocument word = WordDocument.Create();
+        WordImage opaque = Insert(word.AddParagraph(), 96, 48);
+        OfficeXmlNode picture = opaque.ImageDrawingNode.DescendantElements(WordXml.Pic, "pic").Single();
+        OfficeXmlNode payload = picture.Append(picture.CreateElement("urn:fixture:opaque-picture", "preview", "fixture"));
+        payload.Append(payload.CreateElement(WordXml.A, "blip")).SetAttribute(WordXml.R, "embed", opaque.RelationshipId);
+        WordImage invalid = Insert(word.AddParagraph(), 96, 48);
+        OfficeXmlNode extent = invalid.ImageDrawingNode.DescendantElements(WordXml.Wp, "extent").First();
+        extent.SetAttribute("cx", "1e-1");
+
+        var report = word.OptimizeImages();
+        Assert.Equal(2, report.Images.Count);
+        Assert.All(report.Images, item => Assert.Equal(WordImageOptimizationStatus.UnknownPlacement, item.Status));
+        Assert.Contains(report.Images, item => item.ReferenceCount == 2);
+
+        using var saved = new MemoryStream(word.ToBytes());
+        using WordDocument reopened = WordDocument.Load(saved);
+        Assert.All(reopened.AnalyzeImageOptimization().Images,
+            item => Assert.Equal(WordImageOptimizationStatus.UnknownPlacement, item.Status));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MimeConversionKeepsRelationshipCatalogAndMediaCompanions(bool hasCompanion) {
+        using WordDocument word = WordDocument.Create();
+        using var source = new MemoryStream(CreateBmp());
+        WordImage image = word.AddParagraph().AddImage(source, "source.bmp", OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48));
+        WordPackageView view = WordPackageView.For(word);
+        OfficeOpcEditablePackage package = view.OwnedPackage;
+        WordPartView original = view.Main!.GetPartById(image.RelationshipId!)!;
+        const string companion = "/media/companion.bin";
+        const string companionType = "urn:fixture:media-companion";
+        if (hasCompanion) {
+            package.CreateBinaryPart(companion, "application/octet-stream", new byte[] { 1, 2, 3 });
+            package.AddRelationship(original.PartName, companionType, "companion.bin");
+        } else {
+            OfficeXmlTree types = package.ContentTypes;
+            int relationshipDefault = new OfficeXmlNode(types, types.Root).Elements(OfficeXmlNamespaces.ContentTypes, "Default")
+                .Single(node => node.Attribute("Extension") == "rels").Node;
+            types.SetAttribute(relationshipDefault, OfficeXmlNamespaces.None, "ContentType",
+                OfficeOpcEditablePackage.RelationshipContentType.ToUpperInvariant());
+        }
+
+        Assert.Equal(1, word.OptimizeImages(new() { KeepOriginalWhenNotSmaller = false }).OptimizedCount);
+        using var saved = new MemoryStream(word.ToBytes());
+        using WordDocument reopened = WordDocument.Load(saved);
+        var converted = Assert.Single(reopened.Images);
+        Assert.Equal("image/png", converted.ContentType);
+        Assert.Equal(image.RelationshipId, converted.RelationshipId);
+        WordPartView media = WordPackageView.For(reopened).Main!.GetPartById(converted.RelationshipId!)!;
+        if (hasCompanion) {
+            Assert.Equal(original.PartName, media.PartName);
+            Assert.Equal(new byte[] { 1, 2, 3 }, media.FirstPart(companionType)!.ReadBytes());
+        } else {
+            Assert.EndsWith(".png", media.PartName, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]

@@ -6,6 +6,14 @@ internal static partial class EpubReaderAdapter {
     internal static ReaderHandlerRegistration CreateImportHandler(string format, string[] extensions, ReaderInputKind kind,
         long maxInputBytes, Func<Stream, string, long, CancellationToken, OfficeConversionResult<EpubPublication>> import,
         Func<Stream, string?, long, CancellationToken, bool> probe, bool useDetectedKindFallback = false,
+        Func<Exception, string?>? classifyReadError = null) =>
+        CreatePasswordAwareImportHandler(format, extensions, kind, maxInputBytes,
+            (stream, name, maximum, _, token) => import(stream, name, maximum, token),
+            (stream, name, maximum, _, token) => probe(stream, name, maximum, token), useDetectedKindFallback, classifyReadError);
+
+    internal static ReaderHandlerRegistration CreatePasswordAwareImportHandler(string format, string[] extensions, ReaderInputKind kind,
+        long maxInputBytes, Func<Stream, string, long, string?, CancellationToken, OfficeConversionResult<EpubPublication>> import,
+        Func<Stream, string?, long, string?, CancellationToken, bool> probe, bool useDetectedKindFallback = false,
         Func<Exception, string?>? classifyReadError = null) {
         OfficeDocumentReadResult ReadPath(string path, ReaderOptions options, CancellationToken token) {
             using var input = File.OpenRead(path);
@@ -26,7 +34,8 @@ internal static partial class EpubReaderAdapter {
         }
 
         OfficeDocumentReadResult ReadImport(Stream input, SourceMetadata source, ReaderOptions options, CancellationToken token) {
-            var converted = import(input, source.Path, Math.Min(options.MaxInputBytes ?? maxInputBytes, maxInputBytes), token);
+            var converted = import(input, source.Path, Math.Min(options.MaxInputBytes ?? maxInputBytes, maxInputBytes),
+                options.OpenPassword, token);
             EpubDocument book = EpubImportedPublication.Open(converted.Value, token);
             OfficeDocumentReadResult result = BuildEpubDocumentResult(book, source, options, token, kind);
             result.CapabilitiesUsed = result.CapabilitiesUsed.Concat(new[] { "officeimo.reader." + format }).ToArray();
@@ -60,7 +69,7 @@ internal static partial class EpubReaderAdapter {
             MaxInputBytesCeiling = maxInputBytes,
             ClassifyReadError = classifyReadError,
             ExtensionValidationProbeStream = (stream, name, options, token) =>
-                probe(stream, name, Math.Min(options.MaxInputBytes ?? maxInputBytes, maxInputBytes), token),
+                probe(stream, name, Math.Min(options.MaxInputBytes ?? maxInputBytes, maxInputBytes), options.OpenPassword, token),
             ReadDocumentPath = ReadPath,
             ReadDocumentStream = ReadStream,
             ReadPath = (path, options, token) => ReadPath(path, options, token).Chunks,

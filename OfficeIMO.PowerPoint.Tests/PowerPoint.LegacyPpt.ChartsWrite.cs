@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             PowerPointImage projectedPicture = Assert.Single(
                 projected.Slides[0].Images);
             Assert.Equal(image.ImageBytes, projectedPicture.GetImageBytes());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.True(projected.AnalyzeLegacyPptWrite().CanWrite);
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }

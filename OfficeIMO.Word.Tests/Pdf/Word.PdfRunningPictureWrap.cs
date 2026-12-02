@@ -106,7 +106,7 @@ public sealed class WordPdfRunningPictureWrapTests {
     public void SaveAsPdf_UnqualifiedPictureWrapReportsItsFallbackBeforeSerialization(string profile) {
         using WordDocument document = CreateDocument(false, WordImageTextWrapping.Square, out WordImage image,
             table: profile == "table-cell");
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         DW.Anchor anchor = image.SdkDrawing().Anchor!;
         switch (profile) {
             case "missing-distance": anchor.DistanceFromLeft = null; break;
@@ -265,7 +265,7 @@ public sealed class WordPdfRunningPictureWrapTests {
 
     private static WordDocument CreateDocument(bool footer, WordImageTextWrapping wrapping, out WordImage image, bool table = false) {
         WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         document.Settings.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         _ = document.PageSetup.Header;
         WordSection section = document.Sections[0];
@@ -330,7 +330,7 @@ public sealed class WordPdfRunningPictureWrapTests {
             "native-anchored-image-flowed" or "native-anchored-image-wrap-approximated" or "header-footer-page-bounds-clipped");
 
     private static string SourceXml(WordDocument document) {
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         return main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml +
             main.DocumentSettingsPart!.Settings!.OuterXml +
             string.Concat(main.HeaderParts.Select(part => part.Header.OuterXml)) +

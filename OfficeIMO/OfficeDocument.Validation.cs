@@ -64,7 +64,12 @@ public static partial class OfficeDocument {
     }
 
     /// <summary>Validates a file path or native document without saving or repairing it. File inputs open read-only; caller-owned models stay open and retain unsaved edits.</summary>
-    /// <remarks>Unsupported checks produce explicit not-applicable diagnostics. Legacy Office loaders validate their projected model, not the native binary schema.</remarks>
+    /// <remarks>
+    /// Unsupported checks produce explicit not-applicable diagnostics. Legacy Office loaders validate their projected model,
+    /// not the native binary schema. An explicit Excel <see cref="OfficeDocumentCheck.Schema"/> request includes the
+    /// findings from <see cref="ExcelDocument.ValidateDocument"/> and reports incomplete coverage as an error.
+    /// <see cref="OfficeDocumentCheck.Structure"/> checks the supported Excel workbook rules.
+    /// </remarks>
     public static OfficeValidationReport Validate(object document, OfficeDocumentCheck[]? checks = null,
         OfficeDocumentValidationOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
@@ -123,16 +128,20 @@ public static partial class OfficeDocument {
                         ValidateExcel(excel, options.Excel, diagnostics, evidence, cancellationToken);
                     else {
                         IReadOnlyList<OfficeOpenXmlValidationError>? errors = document switch {
-                            WordDocument word => word.ValidateDocument(),
                             ExcelDocument schemaWorkbook => schemaWorkbook.ValidateDocument(),
                             PowerPointDocument schemaPresentation => schemaPresentation.ValidateDocument(),
                             _ => null
                         };
-                        if (errors == null) ValidationNotApplicable(diagnostics, check, document.GetType().Name);
+                        if (errors == null) ValidationNotApplicable(diagnostics, check, document.GetType().Name,
+                            document is WordDocument ? "Use the Security check for Word package admission or Accessibility for document findings." : null);
                         else {
                             evidence.Add(errors);
-                            foreach (var error in errors) diagnostics.Add(new OfficeDiagnostic("OpenXml." + error.Id,
-                                OfficeDiagnosticSeverity.Error, error.Description, error.PartUri + error.Path, document.GetType().Name));
+                            if (document is ExcelDocument) {
+                                AddExcelSchemaDiagnostics(errors, diagnostics);
+                            } else {
+                                foreach (var error in errors) diagnostics.Add(new OfficeDiagnostic("OpenXml." + error.Id,
+                                    OfficeDiagnosticSeverity.Error, error.Description, error.PartUri + error.Path, document.GetType().Name));
+                            }
                         }
                     }
                     break;
@@ -155,6 +164,26 @@ public static partial class OfficeDocument {
                     break;
             }
         }
+    }
+
+    private static void AddExcelSchemaDiagnostics(IReadOnlyList<OfficeOpenXmlValidationError> errors, List<OfficeDiagnostic> diagnostics) {
+        bool reportedIncompleteCoverage = false;
+        foreach (var error in errors) {
+            if (error.Id == ExcelDocument.IncompleteSchemaCoverageId) {
+                diagnostics.Add(new OfficeDiagnostic("Validation.IncompleteSchema", OfficeDiagnosticSeverity.Error,
+                    error.Description, error.PartUri, nameof(ExcelDocument), OfficeConversionLossKind.Unassessed));
+                reportedIncompleteCoverage = true;
+            } else {
+                diagnostics.Add(new OfficeDiagnostic("OpenXml." + error.Id, OfficeDiagnosticSeverity.Error,
+                    error.Description, error.PartUri + error.Path, nameof(ExcelDocument)));
+            }
+        }
+
+        // Schema is a request for complete coverage. A clean result from the owned structural rules cannot establish it.
+        if (!reportedIncompleteCoverage)
+            diagnostics.Add(new OfficeDiagnostic("Validation.IncompleteSchema", OfficeDiagnosticSeverity.Error,
+                "Excel schema validation covers selected workbook rules. Full schema coverage was not assessed.",
+                OfficeDocumentCheck.Schema.ToString(), nameof(ExcelDocument), OfficeConversionLossKind.Unassessed));
     }
 
     private static void ValidationNotApplicable(List<OfficeDiagnostic> diagnostics, OfficeDocumentCheck check, string format, string? reason = null) =>

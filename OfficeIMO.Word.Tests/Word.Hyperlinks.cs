@@ -235,7 +235,7 @@ namespace OfficeIMO.Tests {
                 var hyperlinkElement = hyperlink.Hyperlink;
                 Assert.NotNull(hyperlinkElement);
 
-                Assert.True(hyperlinkElement!._runProperties?.Bold == null);
+                Assert.Null(ReadHyperlinkProperties(hyperlinkElement!)?.Bold);
 
                 Assert.True(hyperlink.Underline == WordUnderlineStyle.Single);
                 Assert.True(hyperlink.Bold == false);
@@ -259,22 +259,23 @@ namespace OfficeIMO.Tests {
                 var hyperlinkWithoutStyleElement = hyperlinkWithoutStyle.Hyperlink;
                 Assert.NotNull(hyperlinkWithoutStyleElement);
 
-                Assert.True(hyperlinkWithoutStyleElement!._runProperties == null);
+                Assert.Null(ReadHyperlinkProperties(hyperlinkWithoutStyleElement!));
 
                 hyperlinkWithoutStyle.Bold = true;
                 Assert.True(hyperlinkWithoutStyle.Bold == true);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties!.Bold != null);
+                RunProperties boldOnly = Assert.IsType<RunProperties>(ReadHyperlinkProperties(hyperlinkWithoutStyleElement));
+                Assert.NotNull(boldOnly.Bold);
 
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Italic == null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Underline == null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Color == null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Spacing == null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.FontSize == null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.RunFonts == null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Highlight == null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Strike == null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.DoubleStrike == null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Caps == null);
+                Assert.True(boldOnly.Italic == null);
+                Assert.True(boldOnly.Underline == null);
+                Assert.True(boldOnly.Color == null);
+                Assert.True(boldOnly.Spacing == null);
+                Assert.True(boldOnly.FontSize == null);
+                Assert.True(boldOnly.RunFonts == null);
+                Assert.True(boldOnly.Highlight == null);
+                Assert.True(boldOnly.Strike == null);
+                Assert.True(boldOnly.DoubleStrike == null);
+                Assert.True(boldOnly.Caps == null);
 
                 hyperlinkWithoutStyle.Bold = true;
                 hyperlinkWithoutStyle.Italic = true;
@@ -300,23 +301,25 @@ namespace OfficeIMO.Tests {
                 Assert.True(hyperlinkWithoutStyle.DoubleStrikethrough);
                 Assert.True(hyperlinkWithoutStyle.CapsStyle == WordCapsStyle.SmallCaps);
 
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Bold != null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Italic != null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Underline != null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Color != null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Spacing != null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.FontSize != null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.RunFonts != null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Highlight != null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Strike != null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.DoubleStrike != null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Caps == null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.SmallCaps != null);
+                RunProperties formatting = Assert.IsType<RunProperties>(ReadHyperlinkProperties(hyperlinkWithoutStyleElement));
+                Assert.True(formatting.Bold != null);
+                Assert.True(formatting.Italic != null);
+                Assert.True(formatting.Underline != null);
+                Assert.True(formatting.Color != null);
+                Assert.True(formatting.Spacing != null);
+                Assert.True(formatting.FontSize != null);
+                Assert.True(formatting.RunFonts != null);
+                Assert.True(formatting.Highlight != null);
+                Assert.True(formatting.Strike != null);
+                Assert.True(formatting.DoubleStrike != null);
+                Assert.True(formatting.Caps == null);
+                Assert.True(formatting.SmallCaps != null);
 
                 hyperlinkWithoutStyle.CapsStyle = WordCapsStyle.Caps;
 
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.Caps != null);
-                Assert.True(hyperlinkWithoutStyleElement._runProperties.SmallCaps == null);
+                RunProperties caps = Assert.IsType<RunProperties>(ReadHyperlinkProperties(hyperlinkWithoutStyleElement));
+                Assert.NotNull(caps.Caps);
+                Assert.Null(caps.SmallCaps);
 
                 Assert.True(hyperlinkWithoutStyle.CapsStyle == WordCapsStyle.Caps);
 

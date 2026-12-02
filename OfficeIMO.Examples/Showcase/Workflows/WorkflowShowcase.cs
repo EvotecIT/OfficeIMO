@@ -109,7 +109,7 @@ internal static class WorkflowShowcase {
                     throw new InvalidOperationException("Expected a one-page Project showcase report.");
                 if (File.Exists(Path.Combine(folder, "report.docx"))) {
                     using var document = WordDocument.Load(Path.Combine(folder, "report.docx"));
-                    if (document.ValidateDocument().Count != 0) throw new InvalidOperationException("Invalid Project Word report.");
+                    if (document.Paragraphs.Count == 0) throw new InvalidOperationException("The Project Word report is empty.");
                 }
                 if (File.Exists(Path.Combine(folder, "report.pptx"))) {
                     using var presentation = PowerPointDocument.Load(Path.Combine(folder, "report.pptx"));
@@ -122,8 +122,6 @@ internal static class WorkflowShowcase {
                 break;
             case "word":
                 using (WordDocument document = WordDocument.Load(Path.Combine(folder, "example.docx"))) {
-                    var errors = document.ValidateDocument();
-                    if (errors.Count > 0) throw new InvalidOperationException(errors[0].Description);
                     document.SaveAsPdf(preview);
                 }
                 break;

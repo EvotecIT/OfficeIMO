@@ -28,6 +28,30 @@ CASES = {
     "compressed-624.rar": {
         "TEXT.TXT": (114688, "148542409a867b58b5764e7957ae693db6cb6a461ed6e1cee191cd650427f6b9"),
     },
+    "literal-v29/alphabet-8.rar": {
+        "PAYLOAD.BIN": (65, "bb6717164a9c569e7b3bf29fcabb9384e7675a8fa588117aef009c8f61d524e0"),
+    },
+    "literal-v29/alphabet-16.rar": {
+        "PAYLOAD.BIN": (257, "f080e2ffdc0b75f8a104c9044ef9a1371ba3ccf2889fb084b87b4e7bdb115584"),
+    },
+    "literal-v29/alphabet-24.rar": {
+        "PAYLOAD.BIN": (577, "e148df693de468d6df7956fe965038b5ba00275dd257bb53b01d46a7d4a82f68"),
+    },
+    "literal-v29/alphabet-32.rar": {
+        "PAYLOAD.BIN": (1025, "8a940c957e7dc395b52a201a8c2ba0af19b37afd36942645092ef1b78f9ec3e0"),
+    },
+    "literal-v29/alphabet-64.rar": {
+        "PAYLOAD.BIN": (4097, "428a5fe3ac1a3211c621f9ce88d6eb57ddf73613215a7cf828140d0fba25afb5"),
+    },
+    "literal-v29/equivalent-long-repeat.rar": {
+        "PAYLOAD.BIN": (257, "f080e2ffdc0b75f8a104c9044ef9a1371ba3ccf2889fb084b87b4e7bdb115584"),
+    },
+    "literal-v29/authored-full-byte-alphabet.rar": {
+        "PAYLOAD.BIN": (516, "a9bb3bde7f02cb3e6f5997d1ef89700076712adb6411d4eef7896d380cae98c1"),
+    },
+    "literal-v29/independent-two-literal.rar": {
+        "PAYLOAD.BIN": (410, "e0abd5a4dfcd61ac44a724cb695be66b82fe5c9f686ea17dd83f55b2d3ccbd83"),
+    },
 }
 
 

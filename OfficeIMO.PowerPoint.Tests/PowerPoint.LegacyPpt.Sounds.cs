@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
             Assert.True(projectedSlide.PartRef.TryGetRelationship(projectedSound.Embed!.Value!, out var projectedRelationship));
             Assert.Equal(AudioRelationshipType, projectedRelationship.Type);
             Assert.Equal(wave, projectedRelationship.TargetPart.ReadBytes());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument projected = PowerPointDocument.Load(input);
             Assert.Single(PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[0]).Transition!
                 .Descendants<P.EndSoundAction>());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]
@@ -148,7 +148,7 @@ namespace OfficeIMO.Tests {
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
-                Assert.Empty(source.ValidateDocument());
+                Assert.Empty(source.ValidateWithSchema());
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
@@ -194,7 +194,7 @@ namespace OfficeIMO.Tests {
                 soundCatalog, out _, out string? reason));
             Assert.Contains("inconsistent", reason,
                 StringComparison.OrdinalIgnoreCase);
-            Assert.Empty(source.ValidateDocument());
+            Assert.Empty(source.ValidateWithSchema());
         }
 
         [Fact]
@@ -453,7 +453,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Null(shape.ClickSoundName);
             AssertAudioParts(0);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
 
             void AssertAudioParts(int expected) {
                 using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
@@ -504,7 +504,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.InspectSlide(slide, savedPart =>
                 Assert.Empty(savedPart.Slide!
                     .Descendants<A.HyperlinkSound>()));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -529,7 +529,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(savedPart.DataPartReferenceRelationships
                     .OfType<AudioReferenceRelationship>()));
             Assert.Equal(0, PowerPointPackageFixture.DataPartCount(presentation));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Theory]
@@ -598,7 +598,7 @@ namespace OfficeIMO.Tests {
             } else {
                 Assert.False(changed.HasTransitionSound);
             }
-            Assert.Empty(edited.ValidateDocument());
+            Assert.Empty(edited.ValidateWithSchema());
         }
 
         [Fact]
@@ -666,7 +666,7 @@ namespace OfficeIMO.Tests {
                 .Runs.Single();
             Assert.Equal("Shared Sound", projectedRun.MouseOverSoundName);
             Assert.Equal(wave, projectedRun.GetMouseOverSoundBytes());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Theory]

@@ -10,7 +10,7 @@ namespace OfficeIMO.Word {
         /// as the location of the image matters to be able to display it properly.
         /// </summary>
         internal OfficeXmlNode StoryLocationNode() {
-            for (OfficeXmlNode parent = SdkParagraphNode.Parent; !parent.IsNone; parent = parent.Parent) {
+            for (OfficeXmlNode parent = ParagraphNode.Parent; !parent.IsNone; parent = parent.Parent) {
                 if (parent.NamespaceId == W && parent.LocalName is "hdr" or "ftr" or "document" or "footnotes" or "endnotes" or "comments") {
                     return parent;
                 }
@@ -23,9 +23,17 @@ namespace OfficeIMO.Word {
         internal OfficeXmlNode SdkParagraphNode => OfficeXmlNode.FromSdk(SdkParagraphElement);
 
         /// <summary>
-        /// The run of the paragraph held by the SDK package, created and appended to the paragraph when it has none.
+        /// Returns the paragraph's run, creating one on its current tree when needed.
         /// </summary>
         internal OfficeXmlNode VerifyRunNode() {
+            if (OwnedModel != null) {
+                EnsureInlineRun();
+                return InlineRunNode;
+            }
+            return SdkVerifyRunNode();
+        }
+
+        private OfficeXmlNode SdkVerifyRunNode() {
             OfficeXmlNode run = SdkInlineRunNode;
             if (!run.IsNone) return run;
             run = SdkParagraphNode.CreateElement(W, "r");
@@ -51,7 +59,7 @@ namespace OfficeIMO.Word {
                 if (run.IsNone) run = content.Append(content.CreateElement(W, "r"));
                 return run.GetOrPrependChild(W, "rPr");
             }
-            return VerifyRunNode().GetOrPrependChild(W, "rPr");
+            return SdkVerifyRunNode().GetOrPrependChild(W, "rPr");
         }
 
         private WordParagraph ConvertToTextWithBreaks(string text) {

@@ -1,0 +1,239 @@
+{
+  "sets": {
+    "native-new": {
+      "orderedVolumes": [
+        "native-new/set.part01.rar",
+        "native-new/set.part02.rar",
+        "native-new/set.part03.rar",
+        "native-new/set.part04.rar",
+        "native-new/set.part05.rar",
+        "native-new/set.part06.rar"
+      ],
+      "members": [
+        {
+          "name": "A-FIRST.BIN",
+          "length": 41332,
+          "sha256": "2e2c96b71443083c0b5b4bbf656ab91c7e9ca2ad28e764589c482bbf30320b81"
+        },
+        {
+          "name": "B-SECOND.BIN",
+          "length": 50364,
+          "sha256": "9615b562e837ade81afc9604c8a2ccdc56b72cf30e50f1a99412391903b56cb1"
+        },
+        {
+          "name": "C-TAIL.BIN",
+          "length": 649,
+          "sha256": "8488c89ae70a191874a63169b4fa790c7b1b589434ab268c48007be55f5ddbfe"
+        }
+      ]
+    },
+    "native-old": {
+      "orderedVolumes": [
+        "native-old/set.rar",
+        "native-old/set.r00",
+        "native-old/set.r01",
+        "native-old/set.r02"
+      ],
+      "members": [
+        {
+          "name": "A-FIRST.BIN",
+          "length": 41332,
+          "sha256": "2e2c96b71443083c0b5b4bbf656ab91c7e9ca2ad28e764589c482bbf30320b81"
+        },
+        {
+          "name": "B-SECOND.BIN",
+          "length": 50364,
+          "sha256": "9615b562e837ade81afc9604c8a2ccdc56b72cf30e50f1a99412391903b56cb1"
+        },
+        {
+          "name": "C-TAIL.BIN",
+          "length": 649,
+          "sha256": "8488c89ae70a191874a63169b4fa790c7b1b589434ab268c48007be55f5ddbfe"
+        }
+      ]
+    },
+    "native-reset": {
+      "orderedVolumes": [
+        "native-reset/set.part01.rar",
+        "native-reset/set.part02.rar",
+        "native-reset/set.part03.rar",
+        "native-reset/set.part04.rar"
+      ],
+      "members": [
+        {
+          "name": "A-FIRST.BIN",
+          "length": 16412,
+          "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+        },
+        {
+          "name": "B-NEXT.BIN",
+          "length": 16412,
+          "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+        },
+        {
+          "name": "C-RESET.BIN",
+          "length": 16412,
+          "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+        },
+        {
+          "name": "D-NEXT.BIN",
+          "length": 16412,
+          "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+        }
+      ]
+    },
+    "direct-and-reset": {
+      "orderedVolumes": [
+        "direct-and-reset/set.part1.rar",
+        "direct-and-reset/set.part2.rar",
+        "direct-and-reset/set.part3.rar"
+      ],
+      "members": [
+        {
+          "name": "A-FIRST.BIN",
+          "length": 1065,
+          "sha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10"
+        },
+        {
+          "name": "B-NEXT.BIN",
+          "length": 29,
+          "sha256": "64f62ae1f003a4fb9c61e5ee72334dd96ed6d8a9d204ce0094061055223d117c"
+        },
+        {
+          "name": "C-RESET.BIN",
+          "length": 41,
+          "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+        }
+      ]
+    },
+    "delta-and-reset": {
+      "orderedVolumes": [
+        "delta-and-reset/set.part1.rar",
+        "delta-and-reset/set.part2.rar",
+        "delta-and-reset/set.part3.rar"
+      ],
+      "members": [
+        {
+          "name": "A-FIRST.BIN",
+          "length": 1065,
+          "sha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10"
+        },
+        {
+          "name": "B-NEXT.BIN",
+          "length": 29,
+          "sha256": "64f62ae1f003a4fb9c61e5ee72334dd96ed6d8a9d204ce0094061055223d117c"
+        },
+        {
+          "name": "C-RESET.BIN",
+          "length": 41,
+          "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+        }
+      ]
+    },
+    "last-byte-history": {
+      "orderedVolumes": [
+        "last-byte-history/set.part1.rar",
+        "last-byte-history/set.part2.rar",
+        "last-byte-history/set.part3.rar"
+      ],
+      "members": [
+        {
+          "name": "A-FIRST.BIN",
+          "length": 23,
+          "sha256": "6e23d293241b5bc21c8a07cd08c06463fa2218f36c4fd9db8ef09c142bedebad"
+        },
+        {
+          "name": "B-NEXT.BIN",
+          "length": 7,
+          "sha256": "533cd3ab24e230d8a28fee9e31e8f547e718979158846fde84dd007fbce476e3"
+        },
+        {
+          "name": "C-RESET.BIN",
+          "length": 41,
+          "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+        }
+      ]
+    }
+  },
+  "controls": {
+    "wrong-table-selector-direct": {
+      "base": "direct-and-reset",
+      "replacements": {
+        "2": "controls/wrong-table-selector-direct/set.part2.rar",
+        "3": "controls/wrong-table-selector-direct/set.part3.rar"
+      },
+      "affectedMember": "B-NEXT.BIN",
+      "independentReset": "C-RESET.BIN",
+      "reason": "A selects a new table while B starts with an inherited-table command. The alternate B terminal occurs after the first-input failure and precedes an independently reset C."
+    },
+    "wrong-table-selector-delta": {
+      "base": "delta-and-reset",
+      "replacements": {
+        "2": "controls/wrong-table-selector-delta/set.part2.rar"
+      },
+      "affectedMember": "B-NEXT.BIN",
+      "independentReset": "C-RESET.BIN",
+      "reason": "A selects direct decoding in its inherited table while B starts with a retained-length table declaration."
+    },
+    "changed-history-rechecked": {
+      "base": "last-byte-history",
+      "replacements": {
+        "1": "controls/changed-history-rechecked/set.part1.rar",
+        "2": "controls/changed-history-rechecked/set.part2.rar"
+      },
+      "affectedMember": "B-NEXT.BIN",
+      "independentReset": "C-RESET.BIN",
+      "reason": "A has an altered final decoded byte and valid repaired checks. B depends on that byte and fails the final integrity check."
+    },
+    "predecessor-crc-contradiction": {
+      "base": "last-byte-history",
+      "replacements": {
+        "2": "controls/predecessor-crc-contradiction/set.part2.rar"
+      },
+      "affectedMember": "A-FIRST.BIN",
+      "dependentMember": "B-NEXT.BIN",
+      "independentReset": "C-RESET.BIN",
+      "reason": "A's claimed decoded CRC differs from its intact output. The intermediate packed, typed-header and whole-volume CRCs remain valid."
+    },
+    "misstated-repeated-solid-bit": {
+      "base": "native-new",
+      "replacements": {
+        "4": "controls/misstated-repeated-solid-bit/set.part04.rar"
+      },
+      "affectedMember": "B-SECOND.BIN",
+      "reason": "The middle part clears the repeated solid bit. The typed-header, packed and whole-volume CRCs remain valid."
+    }
+  },
+  "archiveSha256": {
+    "native-new/set.part01.rar": "96839a6d323bc604a1ea4bfdecb796526bd2a12c95561669d01a6b2c0ada570f",
+    "native-new/set.part02.rar": "56f36ddaba11f1ba6c1ca4bae1acbdaf714beaabb74c807cdb38f828c9b3b4c6",
+    "native-new/set.part03.rar": "9972f5c08c043887c4c9f89b8abba96eec7259a103d91f54aa741bb4b8f6e5ab",
+    "native-new/set.part04.rar": "d9172d5056491acb746722d13c0d0a8e98190841953019e3c8e968c990af0e96",
+    "native-new/set.part05.rar": "8fb35a089e6ed242a54cd6922a2819dcc0f7698c1d561cfc2947608d347edadb",
+    "native-new/set.part06.rar": "4873dbd7cf383ec5d5cfaea0e96ec73f53f22ab95e24dd3ae32e2e2a6efd4257",
+    "native-old/set.r00": "e6066660d745346299583f7e84203bd32c7753f8236078f2d626c598cabe3a15",
+    "native-old/set.r01": "7293c5df0ba631f24ee353068d50c7ccd1f7dc73332d15bebffadce80153e313",
+    "native-old/set.r02": "ef1247914b5a8550c5b0bb67fa5547f9706f9bd2baa4f28d6cbaf98a8444880e",
+    "native-old/set.rar": "3afc232bec6ae4e7770a3d9475af43bdbb6c382224713229f2b500f000132ca7",
+    "native-reset/set.part01.rar": "3ac4e348a0ce058cd01d2df346170dfa2ba095580e8bab65a6ee2b676bee4fb3",
+    "native-reset/set.part02.rar": "b59531c59d84c69a7ddc21e0eef5ad4554b923f0e84497f928bc008828bc1f48",
+    "native-reset/set.part03.rar": "5b0d41fd766660e6009c76b1c4e9127205d0d0f751615682aad64b14405c2425",
+    "native-reset/set.part04.rar": "e7722f2ea71f85e952045d51854e679e6730c71395baeb078af6b123759f7a35",
+    "direct-and-reset/set.part1.rar": "6ad060cdf9b780ba1af952a533ec44eaabba450b83863baf9258f911bdf88410",
+    "direct-and-reset/set.part2.rar": "0e6ff51dd3566a425f32e9ac4fd3bfa8f89e8a5be86e12e66592d2cf47e288e6",
+    "direct-and-reset/set.part3.rar": "1404783d841f06b0f7e1c405e9bc1dc43ef64025695059adba93212aeb84d440",
+    "delta-and-reset/set.part1.rar": "6ad060cdf9b780ba1af952a533ec44eaabba450b83863baf9258f911bdf88410",
+    "delta-and-reset/set.part2.rar": "9142d81b462e9502238f1900f35a64392535e5dbf5d3375c9deeb31837d0c8a7",
+    "delta-and-reset/set.part3.rar": "a4b369d6cf72eb7e3823d53e82021a69cc6883cf69d3426fba7d2d79605b9433",
+    "last-byte-history/set.part1.rar": "b7f42f5dcd3a4f2944171a769a9a77b30b3fb9b0a7921108bc9490acf0aeda93",
+    "last-byte-history/set.part2.rar": "af692a2956bee1cb2c77feefa60609e3d1760214a8c928bdb7ecdebd21990d1b",
+    "last-byte-history/set.part3.rar": "a42d0cd57f94d171a4086d15311303d57ec87fb7e0af21714cd9ecf2d0d2f0d2",
+    "controls/wrong-table-selector-direct/set.part2.rar": "e118fd2eac63a6c48324ba07cc3eb40bcf59c395b75fcb9a4b734fbfe262be67",
+    "controls/wrong-table-selector-direct/set.part3.rar": "ebe7be568085b40ca61640203a359c92a6ed5351389e26e8fdf9a16402dfd7db",
+    "controls/wrong-table-selector-delta/set.part2.rar": "8a0ce321c8cc55f293111564ff1e58ab62d8f159a43cf40714884c6fd25c23c7",
+    "controls/changed-history-rechecked/set.part1.rar": "73555f0c341d8a075a9160e0f78f3479a7c745eda3002b720cab3a8974399a61",
+    "controls/changed-history-rechecked/set.part2.rar": "7a526d4c5f3d1d66d8fafdeaea26da82ac12fa4cc3e9297825711521db99ee50",
+    "controls/predecessor-crc-contradiction/set.part2.rar": "162eb2d4b0117116c3043a65572ab90d7447965436eb582ed112909e10ac3ca0",
+    "controls/misstated-repeated-solid-bit/set.part04.rar": "8cbc7e7c9ed4a6a4ea32c8930560ae3189f5362b25d1aed1289dc08c9c8e8bbc"
+  }
+}

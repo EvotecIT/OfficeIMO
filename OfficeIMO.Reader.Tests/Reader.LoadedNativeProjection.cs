@@ -107,7 +107,7 @@ public sealed class ReaderLoadedNativeProjectionTests {
         OfficeDocumentReadResult result = document.ReadDocument("logical-sheet", options, format);
         Assert.True(calls > 1);
         Assert.Null(result.Markdown);
-        Assert.All(result.Chunks, chunk => Assert.Equal("A1:A3", chunk.Location.A1Range));
+        Assert.Equal(new[] { "A1:A1", "A2:A2", "A3:A3" }, result.Chunks.Select(chunk => chunk.Location.A1Range));
         Assert.Equal("1", Assert.Single(result.Metadata, entry => entry.Id == "excel-formula-count").Value);
         Assert.Equal(0, format.ChunkRows);
         Assert.Equal("Z1:Z2", format.A1Range);
@@ -118,7 +118,7 @@ public sealed class ReaderLoadedNativeProjectionTests {
             WordDocument document = WordDocument.Create();
             using var picture = new MemoryStream(Pixel, writable: false);
             document.AddParagraph("Current model evidence").AddImage(picture, "pixel.png", OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1));
-            AddPayload(document.OpenXmlDocument.MainDocumentPart!);
+            AddPayload(document._wordprocessingDocument.MainDocumentPart!);
             return new Fixture(document, (options, token) => document.ReadDocument("archive!/current-model", options, cancellationToken: token), () => document.InspectEmbeddedPayloads());
         }
         if (format == "excel") {

@@ -40,6 +40,10 @@ internal sealed class PdfGeneratedDocumentComplianceEvidence {
 
     public System.Collections.Generic.IReadOnlyList<PdfEmbeddedFile> StructureAssociatedFiles { get; init; } = System.Array.Empty<PdfEmbeddedFile>();
 
+    /// <summary>Embedded fonts with painted glyphs that would have no ToUnicode entry, and those glyph ids.</summary>
+    public System.Collections.Generic.IReadOnlyList<(string FontName, System.Collections.Generic.IReadOnlyList<int> GlyphIds)> UnmappedGlyphs { get; set; } =
+        System.Array.Empty<(string FontName, System.Collections.Generic.IReadOnlyList<int> GlyphIds)>();
+
     public int PageCount { get; }
 
     public int PagesWithPrintProductionBoxes { get; }

@@ -2402,11 +2402,12 @@ Q2,180
                 Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Contains("This document starts", StringComparison.Ordinal));
                 Assert.NotEmpty(document.Tables);
                 Assert.NotEmpty(document.Charts);
-                Assert.Empty(document.ValidateDocument());
             }
 
             using (var package = WordprocessingDocument.Open(path, false)) {
                 Assert.True(package.MainDocumentPart!.ChartParts.Any());
+                Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365)
+                    .Validate(package));
             }
         } finally {
             if (File.Exists(path)) {

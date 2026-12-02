@@ -4,7 +4,7 @@ namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveInspection {
     /// <summary>Reads selected complete members in request order, decoding each selected CAB or 7z folder
-    /// and each required RAR5 solid prefix once.
+    /// and each required RAR solid prefix once.
     /// Raw duplicate names and MSI aliases remain separate. Selected payload size, ordinals and source support are checked
     /// before decoding. A corruption, limit or cancellation failure returns no batch or partial member.
     /// The inspection's cumulative expansion and frame-processing work limits also apply. A batch owns its read-only streams
@@ -24,6 +24,7 @@ public sealed partial class ArchiveInspection {
             ArgumentNullException.ThrowIfNull(ordinals);
             if (Format == ArchiveFormat.Zip) return ReadZipMembers(ordinals, maxSelectedBytes, cancellationToken);
             if (_rar5 != null) return ReadRar5Batch(ordinals, maxSelectedBytes, cancellationToken);
+            if (_rarLegacy?.HasSolidGroups == true) return ReadRarLegacySolidBatch(ordinals, maxSelectedBytes, cancellationToken);
             if (HasIndependentMembers) return ReadIndependentBatch(ordinals, maxSelectedBytes, cancellationToken);
             if (_sevenZip != null) return ReadSevenZipBatch(ordinals, maxSelectedBytes, cancellationToken);
             ArgumentOutOfRangeException.ThrowIfNegative(maxSelectedBytes);

@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "DocumentWithContentControlFormListItemValues.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                _ = document.OpenXmlDocument;
+                _ = document._wordprocessingDocument;
                 WordDropDownList country = document.AddParagraph("Country:").AddDropDownList(new[] { "United States" }, "Country Alias", "Country");
                 ListItem countryItem = ((SdtRun)country.Node.SdkElement!).SdtProperties!.GetFirstChild<SdtContentDropDownList>()!.Elements<ListItem>().Single();
                 countryItem.Value = "US";

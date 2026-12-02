@@ -32,7 +32,7 @@ public partial class Word {
         // Leave the physical grid stale: the clone must retain whether normalization may derive it.
         table.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeLength.Points(90));
         table.Rows[0].Cells[1].Width = WordTableWidth.Length(OfficeLength.Points(150));
-        WordprocessingDocument live = target.OpenXmlDocument;
+        WordprocessingDocument live = target._wordprocessingDocument;
         ExtendedFilePropertiesPart lazyProperties = live.ExtendedFilePropertiesPart!;
         Assert.False(lazyProperties.IsRootElementLoaded);
         string before = live.MainDocumentPart!.Document.OuterXml;
@@ -93,7 +93,7 @@ public partial class Word {
         } else {
             using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
             Assert.True(document.AssessLegacyDocWrite().IsSupported);
-            AssertSharedData(document.OpenXmlDocument);
+            AssertSharedData(document._wordprocessingDocument);
         }
         Assert.Equal(bytes, File.ReadAllBytes(input));
     }
@@ -106,7 +106,7 @@ public partial class Word {
     public void SharedPackageCloning_StrictInputsKeepLazyXmlReadable(bool redline, bool sharedFirst) {
         using var input = new MemoryStream(CreateStrictSharedCloneInput(sharedFirst));
         using WordDocument target = WordDocument.Load(input);
-        WordprocessingDocument live = target.OpenXmlDocument;
+        WordprocessingDocument live = target._wordprocessingDocument;
         Assert.True(live.StrictRelationshipFound);
         Assert.False(live.ExtendedFilePropertiesPart!.IsRootElementLoaded);
         if (redline) {

@@ -71,6 +71,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
 
+        // A nested list is body content of this item; its own markers stay in its own items.
+        if (visual is HtmlRenderSemanticGroup { Role: HtmlRenderSemanticGroupRole.List or HtmlRenderSemanticGroupRole.ListItem }) {
+            marker = null;
+            body = visual;
+            return;
+        }
+
         IReadOnlyList<HtmlRenderVisual>? children = GetGroupChildren(visual);
         if (children == null) {
             marker = null;

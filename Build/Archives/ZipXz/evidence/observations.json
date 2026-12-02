@@ -1,0 +1,2871 @@
+{
+  "authored-archive-zip64.zip": {
+    "sha256": "3830954a17b4da38268f975732d57cb68ff1242c59876b9306b73758cd8e1792",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 45,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": "010018003a2400000000000080010000000000000000000000000000"
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 45,
+          "crc32": "7d67cf67",
+          "packed": 4294967295,
+          "expanded": 4294967295,
+          "extra_hex": "010010003a240000000000008001000000000000"
+        },
+        "payload_offset": 60,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-classic-signed.zip": {
+    "sha256": "9a758faa6648ca42f6db3f2f2e557fda27d2a0c019ddd8456ffd20a01ff1da22",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 20,
+          "crc32": "00000000",
+          "packed": 0,
+          "expanded": 0,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "504b070867cf677d800100003a240000",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-classic-unsigned.zip": {
+    "sha256": "2ad67eed048fba05dcf76ee1ce904231b42fcd314b8f3cfadd48f1a4ec117703",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 20,
+          "crc32": "00000000",
+          "packed": 0,
+          "expanded": 0,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "67cf677d800100003a240000",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-member-zip64.zip": {
+    "sha256": "6bd72ba08ad8a5771aadb242838882c1128eeacd2e1fef7eed65abaeb0cb4587",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 45,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": "010018003a2400000000000080010000000000000000000000000000"
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 45,
+          "crc32": "7d67cf67",
+          "packed": 4294967295,
+          "expanded": 4294967295,
+          "extra_hex": "010010003a240000000000008001000000000000"
+        },
+        "payload_offset": 60,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-multiblock.zip": {
+    "sha256": "feacf7db4c42bc6a61ab6c50b5b0a1af99beaf0ebb48780873133e986819b4fe",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 568,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 568,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "601cf242b30cbda0e70c536e0b8445909343f8ac757d60715c0a92f9905f8d89",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 3,
+          "packed": 568,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-seek-check-none.zip": {
+    "sha256": "e9dc5eb9fbb45b6ef8e519914bf7d6e899478f5b7133409c7a2622f26e279929",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 380,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 380,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "4dfcaa37486fd7ad013c6ee91604a365e5e309bf172b0a1b296039e152778f18",
+        "payload_first_12": "fd377a585a000000ff12d941",
+        "xz_check": 0,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 380,
+          "expanded": 9274,
+          "check": "None",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-seek-crc32.zip": {
+    "sha256": "92505535905c6207bcc79ae4643e7381641c7038c1d1e5bd47e66f34182b77a6",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-seek-crc64.zip": {
+    "sha256": "16c329cce1e1c4752fde7d4636c3ee5aaf5b887062f855d8c1d341805758329c",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 388,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 388,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "94175003bb92ea1ad5ed8cc6d74045bd1c5143c164ade98838d54f1c9437b330",
+        "payload_first_12": "fd377a585a000004e6d6b446",
+        "xz_check": 4,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 388,
+          "expanded": 9274,
+          "check": "CRC64",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-seek-delta.zip": {
+    "sha256": "e8d117de3d34134f8dbfd0df5675fe505e2e088b60746db0a7996f05291e818a",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 172,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 172,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "c7e4b2e461fd26ac81e60441526647403b7c9aac1e7d1d3e9288f3acdb2b631f",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 172,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-seek-sha256.zip": {
+    "sha256": "1be2f379385865f60a8585f83613bb04ebf084f9295263bf4f130f474135961a",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 412,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 412,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "f0ec24e36ee2cee971bd79a8ab1f0330f83f8a832a8c20a6992f584968d1da69",
+        "payload_first_12": "fd377a585a00000ae1fb0ca1",
+        "xz_check": 10,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 412,
+          "expanded": 9274,
+          "check": "SHA-256",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-seek-x86.zip": {
+    "sha256": "a80fb79811eab1631377e5dd72f486892ecb001e484f4c49f1b3edb8f9df0f16",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "8196b0a6e8f47905b7ef31c650d7dd96941e2bb03650ba9d56ea0e723ec94d10",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-zip64-local-sized.zip": {
+    "sha256": "38742640ec32939e1e3a3dfc90f2e544caba52fe2db5d3ddeb0ad411e5be1868",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 45,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": "010018003a2400000000000080010000000000000000000000000000"
+        },
+        "local": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 45,
+          "crc32": "00000000",
+          "packed": 4294967295,
+          "expanded": 4294967295,
+          "extra_hex": "010010003a240000000000008001000000000000"
+        },
+        "payload_offset": 60,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "504b070867cf677d80010000000000003a24000000000000",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-zip64-signed.zip": {
+    "sha256": "3473a6ea60a79663936bb300293441fd31e2ea521787354ce8df2c2e061d82bb",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 45,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": "010018003a2400000000000080010000000000000000000000000000"
+        },
+        "local": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 45,
+          "crc32": "00000000",
+          "packed": 4294967295,
+          "expanded": 4294967295,
+          "extra_hex": "0100100000000000000000000000000000000000"
+        },
+        "payload_offset": 60,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "504b070867cf677d80010000000000003a24000000000000",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "authored-zip64-unsigned.zip": {
+    "sha256": "2010169dd296422225f58b4c5446c510bdd8bf468f35be7248f2bf47613a3d0c",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 45,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": "010018003a2400000000000080010000000000000000000000000000"
+        },
+        "local": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 45,
+          "crc32": "00000000",
+          "packed": 4294967295,
+          "expanded": 4294967295,
+          "extra_hex": "0100100000000000000000000000000000000000"
+        },
+        "payload_offset": 60,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "67cf677d80010000000000003a24000000000000",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-bad-descriptor-crc.zip": {
+    "sha256": "80e3d6fb558db4e394337937ef7b94bac0d6d7135f367b361a794e2aa5e50e31",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 20,
+          "crc32": "00000000",
+          "packed": 0,
+          "expanded": 0,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "504b070866cf677d800100003a240000",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-bad-descriptor-expanded.zip": {
+    "sha256": "7b51d9d4294a88afe1ceb73666e25f44851c08bb937ac1eecab9648249bc7487",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 20,
+          "crc32": "00000000",
+          "packed": 0,
+          "expanded": 0,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "504b070867cf677d800100003b240000",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-bad-descriptor-packed.zip": {
+    "sha256": "5f984344b657c4c28abb1f35094d43749f6696691025c21b41c203669eb5ddb0",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 8,
+          "version_needed": 20,
+          "crc32": "00000000",
+          "packed": 0,
+          "expanded": 0,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "504b070867cf677d810100003a240000",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-bad-outer-crc.zip": {
+    "sha256": "01e59ca927ca0608bfd5463c37370f2ab94897626c4264d31e50cbd81cbbdec2",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf66",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf66",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 2,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 2,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-bad-outer-size.zip": {
+    "sha256": "e511446736a0a1980d09bc5225cb8af5d26d4da75802c0b88042c3f2fd4650ba",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9275,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9275,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 2,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 2,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-bad-xz-block-crc.zip": {
+    "sha256": "9e7fc18fbe90bf1b98f608a03b0e808c399c2a9b6738dc3034c08f5885310539",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "16c36afd32d888241810e8af4d32322623cb5b11d3b9466d68911d0f9ff34d33",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 2,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 2,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 1,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        }
+      }
+    }
+  },
+  "control-bad-xz-footer-crc.zip": {
+    "sha256": "8b59d5ab6031d01572f441e318d8bda57ed9dc41dce27a849be339878c3ce0b0",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "32e61dd9235078d268824ff6a65a17b3236f2a6ba713d984c71c79fb0d9c377a",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": ""
+      }
+    },
+    "test_7z_exit": 2,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 2,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 1,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        }
+      }
+    }
+  },
+  "control-bad-xz-header-crc.zip": {
+    "sha256": "fdd79a615f979c397a63420ae19672c068d6ae8e2d8f2d60e32108c9fb4afc37",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "6b200c95a4224aec5fafba50f4a944bb42f707697802918046a79fe987e19775",
+        "payload_first_12": "fd377a585a0000016822de36",
+        "xz_check": 1,
+        "descriptor_hex": ""
+      }
+    },
+    "test_7z_exit": 2,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 2,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        }
+      }
+    }
+  },
+  "control-concatenated-streams.zip": {
+    "sha256": "a42589d54053a50ec512c5d88960965ea5468b94188a07904331b5520fa1f8ce",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 516,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 516,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "c875201d38918a863dda912a4098c04e33a0ec9b09909c7047dd4842158d2d8c",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 2,
+          "blocks": 2,
+          "packed": 516,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-empty-xz-stream.zip": {
+    "sha256": "81340e50c3809228a50cf0c5d08a1c454e281d2127f5ecb41d6e91fb2ba3895c",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "00000000",
+          "packed": 32,
+          "expanded": 0,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "00000000",
+          "packed": 32,
+          "expanded": 0,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "42552ae5ec08bdd8101b2057524a81cd8355474226603ac9829be426170ae731",
+        "payload_first_12": "fd377a585a000000ff12d941",
+        "xz_check": 0,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 0,
+          "packed": 32,
+          "expanded": 0,
+          "check": "None",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 2,
+    "results": {
+      "member.bin": {
+        "expected_size": 0,
+        "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seven_zip": {
+          "exit": 2,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-inter-stream-padding.zip": {
+    "sha256": "e057ab71c26ead9893e242b2d8469381b5df0d97146db990b58110037ce11b6a",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 520,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 520,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "f8f7d57dec0da10f2fe91582a3b55fb0990c3fb4cf4004efe04e50684ddb50b1",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 2,
+          "blocks": 2,
+          "packed": 520,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 4
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-local-method14.zip": {
+    "sha256": "6d83544e8f9f24ba7848bcc85b9dd6c0b4a545a46499c3686fb25e7a88e4a1c2",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 14,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 2,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 2,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-lzma-flag-bit1.zip": {
+    "sha256": "83d7851fb0c02eddf11c82f806643f9321917bb8740aae6e439163851a218c2b",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 2,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 2,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-non-20-version.zip": {
+    "sha256": "4f4a7f7b14daff6cb3953dfa9a4ce1df3b76976c047d167396ba088d133f373e",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 63,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "acc9ead7cc1fb7d98fc53101000bbc74bf809989c7a4ed80557f2ffb77f594eb",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-powerpc-profile.zip": {
+    "sha256": "efc3fd12bfa8ba3571f7e32e277ce7f21ae95fbc96fc26e0e6a114e2574011cf",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 496,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 496,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "b060ebc5e37726687c54da31ce4d0800e4024d106ba60c8ab860e5feb68ff0d3",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 496,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      },
+      "following.bin": {
+        "central": {
+          "method": 0,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 20,
+          "crc32": "27351936",
+          "packed": 1800,
+          "expanded": 1800,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 0,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "27351936",
+          "packed": 1800,
+          "expanded": 1800,
+          "extra_hex": ""
+        },
+        "payload_offset": 579,
+        "payload_sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+        "payload_first_12": "5365636f6e64206d656d6265",
+        "xz_check": null,
+        "descriptor_hex": ""
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      },
+      "following.bin": {
+        "expected_size": 1800,
+        "expected_sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+        "seven_zip": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "xz_payload": null
+      }
+    }
+  },
+  "control-trailing-nonzero.zip": {
+    "sha256": "b96715c9c052fba010656f6c23767fe1ad9861fff9587ab0dd5e1393db79e96c",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 388,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 388,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "4f95df49b826f2e6b895ae940d76a250a0ab2abf1bc8446a2cc80a65dd548bf3",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": ""
+      }
+    },
+    "test_7z_exit": 2,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 2,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 1,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        }
+      }
+    }
+  },
+  "control-trailing-one-byte.zip": {
+    "sha256": "8f8ca204c2f5b4faa30eedff90ee75eabfee03540db8bea75a1ff505edef458d",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 385,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 385,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "99e79aa162d7e9edb542d330dde2b9540cf62a564781d985d26ab0b6012e46ca",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": ""
+      }
+    },
+    "test_7z_exit": 2,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 2,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 1,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        }
+      }
+    }
+  },
+  "control-trailing-stream-padding.zip": {
+    "sha256": "8b1d86f4d6fb90162dabb967a08481fa8e31cff558d0e1313e22dc0c4f2d1914",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 388,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 388,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "221c1cf1ff0a35e82ad0f68f6a31167e7d811dcec65cd030a9185be7f660c4f4",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 388,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 4
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      }
+    }
+  },
+  "control-truncated-xz.zip": {
+    "sha256": "8868a21d7b7badfd6b85e4527846a596552e817b41e17ac532e063df25a02821",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 380,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 380,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "55fd777984d90ea4a8f704569fa81e3c07674a9c0f00d90609bf9e25376748d3",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": ""
+      }
+    },
+    "test_7z_exit": 2,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 2,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        },
+        "windows_bsdtar": {
+          "exit": 1,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        },
+        "linux_bsdtar": {
+          "exit": 1,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 1,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": false
+        }
+      }
+    }
+  },
+  "native-empty-store.zip": {
+    "sha256": "af7f019ae37f0b32a316b38c0cf378b23cededcb8da13148677f4d727e7afc59",
+    "entries": {
+      "empty.bin": {
+        "central": {
+          "method": 0,
+          "flags": 0,
+          "version_needed": 10,
+          "version_made_by": 63,
+          "crc32": "00000000",
+          "packed": 0,
+          "expanded": 0,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 0,
+          "flags": 0,
+          "version_needed": 10,
+          "crc32": "00000000",
+          "packed": 0,
+          "expanded": 0,
+          "extra_hex": ""
+        },
+        "payload_offset": 39,
+        "payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "payload_first_12": "",
+        "xz_check": null,
+        "descriptor_hex": ""
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "empty.bin": {
+        "expected_size": 0,
+        "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seven_zip": {
+          "exit": 0,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": true
+        },
+        "xz_payload": null
+      }
+    }
+  },
+  "native-method14-control.zip": {
+    "sha256": "76dcf54395ef2cba516c7ffe55543126693daedce677a6a0ecba236d281b7e89",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 14,
+          "flags": 2,
+          "version_needed": 63,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 339,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 14,
+          "flags": 2,
+          "version_needed": 63,
+          "crc32": "7d67cf67",
+          "packed": 339,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "f10ff087a4f6eb8e55b72a927215a595fd6157386f7c92b663f8bdd767d799fa",
+        "payload_first_12": "1a0605005d0030000000279c",
+        "xz_check": null,
+        "descriptor_hex": ""
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": null
+      }
+    }
+  },
+  "native-seek.zip": {
+    "sha256": "f484d1c736805de70287d76ae4907c8b6e5db1d4dc0ab1c4feaf8c63aba6b92e",
+    "entries": {
+      "following.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "27351936",
+          "packed": 104,
+          "expanded": 1800,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "27351936",
+          "packed": 104,
+          "expanded": 1800,
+          "extra_hex": ""
+        },
+        "payload_offset": 43,
+        "payload_sha256": "117027ad6bffa80bef5a3cf0ce22a20425bd76c09db87181dffb6691d462215c",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 104,
+          "expanded": 1800,
+          "check": "CRC32",
+          "padding": 0
+        }
+      },
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 384,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 187,
+        "payload_sha256": "1308cce8a119174fd2c56d7500ea5add935331b28265e2cc795db8a163fafd71",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 384,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      },
+      "following.bin": {
+        "expected_size": 1800,
+        "expected_sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+        "seven_zip": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        }
+      }
+    }
+  },
+  "native-stream-utf8.zip": {
+    "sha256": "d5aeb83ed8bde2cd9c0af8a8bf64135a66dd537c88f64c50ffdbe21021bbc607",
+    "entries": {
+      "żółć.txt": {
+        "central": {
+          "method": 95,
+          "flags": 2056,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "27351936",
+          "packed": 104,
+          "expanded": 1800,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 2056,
+          "version_needed": 20,
+          "crc32": "00000000",
+          "packed": 0,
+          "expanded": 0,
+          "extra_hex": ""
+        },
+        "payload_offset": 42,
+        "payload_sha256": "6699c587e241a0c9d90737d16e387af56df4cb22f79ca6ea434ff92ff788deda",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "504b0708361935276800000008070000",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 104,
+          "expanded": 1800,
+          "check": "CRC32",
+          "padding": 0
+        }
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "żółć.txt": {
+        "expected_size": 1800,
+        "expected_sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+        "seven_zip": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 1,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exact": false
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        }
+      }
+    }
+  }
+}

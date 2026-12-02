@@ -83,6 +83,10 @@
   <ItemGroup Condition="'$(TargetFramework)' != 'net472'">
     <Compile Include="..\OfficeIMO.Reader.Benchmarks\Comparison\*.cs"
              Link="ReaderComparison\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\OfficeIMO.Pdf.Tests\Pdf\Fixtures\Interoperability\BrowserColumns\three-columns-ragged-gutter.pdf"
+                      LogicalName="ReaderEvidence.browser-columns.pdf" />
+    <EmbeddedResource Include="..\OfficeIMO.Pdf.Tests\Pdf\Fixtures\Interoperability\TableRowBands\word-themed-report.pdf"
+                      LogicalName="ReaderEvidence.word-themed-report.pdf" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
@@ -114,7 +118,11 @@
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cbz" Link="EbookFixtures/harbour.cbz" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cbt" Link="EbookFixtures/harbour.cbt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cb7" Link="EbookFixtures/harbour.cb7" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../OfficeIMO.Archives.Tests/Fixtures/IndependentRar5/encrypted-headers.rar" Link="EbookFixtures/encrypted-headers.cbr" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-aes.cbz" Link="EbookFixtures/harbour-aes.cbz" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-aes.cb7" Link="EbookFixtures/harbour-aes.cb7" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-aes-content-marker.cb7" Link="EbookFixtures/harbour-aes-content-marker.cb7" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Comic.Tests/Fixtures/text-aes-content-marker.7z" Link="EbookFixtures/text-aes-content-marker.7z" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-rar5-encrypted.cbr" Link="EbookFixtures/harbour-rar5-encrypted.cbr" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cbr" Link="EbookFixtures/harbour.cbr" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Fb2.Tests/Fixtures/harbour.fb2.zip" Link="EbookFixtures/harbour.fb2.zip" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Publisher.Tests/Fixtures/*.pub" Link="PublisherFixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -136,6 +144,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="Fixtures/LegacyRarSolid/reader-solid-markdown.rar" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Archives.Tests\Fixtures\IndependentZipEncryption\aes256-7zip.zip" Link="Fixtures\ZipEncryption\aes256-7zip.zip" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

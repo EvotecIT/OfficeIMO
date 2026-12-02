@@ -68,8 +68,11 @@ namespace OfficeIMO.Word {
             if (IsRetiredRunningStory(source)) return default;
             if (!IsDisposed || DisposedReadModel is not { } copy) return source.NodeCount == 0 ? default : node;
             OfficeXmlTree? target = GetDisposedWordTree(copy, source);
-            return target == null || ReferenceEquals(target, source)
-                ? node : new OfficeXmlNode(target, DisposedCopyNode(source, node.Node));
+            if (target == null || ReferenceEquals(target, source)) return node;
+            int mapped = DisposedCopyNode(source, node.Node);
+            if (FindSdkWordNodeMap(target) is { } mappedElements)
+                return mapped >= 0 && mapped < mappedElements.Length ? OfficeXmlNode.FromSdk(mappedElements[mapped]) : default;
+            return new OfficeXmlNode(target, mapped);
         }
 
         /// <summary>The copy's element that stands where <paramref name="node"/> stood in the disposed document, or NoNode.</summary>
@@ -113,20 +116,26 @@ namespace OfficeIMO.Word {
         /// for the SDK load to handle exactly as before.
         /// </summary>
         private static WordDocument? TryLoadWithoutSdk(byte[] sourceBytes, WordLoadOptions options, string? filePath, Stream? originalStream) {
-            if (DisableOwnedOpenXmlForTesting.Value || options.OverrideStyles && options.AccessMode != DocumentAccessMode.ReadOnly
-                || options.FailOnLoss || !IsPlainOpenSettings(options.OpenSettings) || RequiresLegacyRuntimeSignatureSnapshot()) {
+            if (DisableOwnedOpenXmlForTesting.Value || options.FailOnLoss || !IsPlainOpenSettings(options.OpenSettings)) {
                 return null;
             }
             WordPackageModel? model = WordPackageModel.TryOpen(sourceBytes, options.OpenSettings?.MaxCharactersInPart ?? 0);
             if (model == null) return null;
             bool readOnly = options.AccessMode == DocumentAccessMode.ReadOnly;
-            return new WordDocument {
+            var document = new WordDocument {
                 FilePath = filePath,
                 OriginalStream = originalStream,
                 _persistenceMode = options.PersistenceMode,
                 _ownedModel = model,
                 _sdkDeferredLoad = new WordSdkDeferredLoad(readOnly, options.OpenSettings),
             };
+            try {
+                if (options.OverrideStyles && !readOnly) document.ApplyOwnedLoadStyleOverrides(model);
+                return document;
+            } catch {
+                model.Dispose();
+                throw;
+            }
         }
 
         /// <summary>
@@ -136,7 +145,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static WordDocument? TryCreateWithoutSdk(string? filePath, Stream? stream, DocumentPersistenceMode persistenceMode,
             byte[] defaultPackage) {
-            if (DisableOwnedOpenXmlForTesting.Value || RequiresLegacyRuntimeSignatureSnapshot()) return null;
+            if (DisableOwnedOpenXmlForTesting.Value) return null;
             WordPackageModel? model = WordPackageModel.TryOpen(defaultPackage, 0);
             if (model == null) return null;
             return new WordDocument {
@@ -167,7 +176,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Does what <see cref="HeadingModified"/> does after a heading style is applied, when that is nothing: a settings
         /// part without a field update requested on open, and no content control or field in the body that could be a table
-        /// of contents. Returns false for the SDK path to handle it.
+        /// of contents. Returns false when the full notification may be needed.
         /// </summary>
         internal bool TryHeadingModifiedWithoutSdk(WordPackageModel model) {
             if (_deferHeadingModified) {
@@ -200,6 +209,7 @@ namespace OfficeIMO.Word {
             if (model == null) return;
             WordSdkDeferredLoad load = _sdkDeferredLoad!;
             byte[] bytes = model.ToBytes();
+            _styleDefinitionsEdited |= model.StylesEdited;
             _ownedModel = null;
             _sdkDeferredLoad = null;
             try {
@@ -233,32 +243,24 @@ namespace OfficeIMO.Word {
         /// Writes a document whose SDK package was never opened, when the save needs nothing the owned layer lacks.
         /// Returns false, having changed nothing, when the save has to go through the SDK.
         /// </summary>
-        private bool TryCreateBytesWithoutSdk(string? filePath, WordSaveOptions? options, string operation, out byte[] bytes, bool alignCopyType = false) {
+        private bool TryCreateBytesWithoutSdk(string? filePath, WordSaveOptions? options, string operation, out byte[] bytes) {
             bytes = Array.Empty<byte>();
             WordPackageModel? model = _ownedModel;
-            if (model == null || ResolveSavePassword(options) != null || options?.SignatureMutationPolicy != null || AutoUpdateToc) return false;
-            if (model.HasApplicationSignatureMetadata) {
-                var info = new WordSignatureInfo(false, null, null, true, Array.Empty<WordSignaturePartInfo>(),
-                    Array.Empty<string>(), new[] { "Extended application properties advertise digital signature metadata." });
-                throw new WordSignatureSavePolicyException(operation, info);
-            }
-            // Other extensions change the document type, or the format, which the SDK save handles.
-            if (!string.IsNullOrEmpty(filePath) && !string.Equals(Path.GetExtension(filePath!), ".docx", StringComparison.OrdinalIgnoreCase)) return false;
-            if (alignCopyType && WordOwnedSave.RelatedParts(model, "http://schemas.microsoft.com/office/2006/relationships/vbaProject").Any()) return false;
+            if (model == null) return false;
+            // Binary DOC has its own output path.
+            if (IsLegacyDocPath(filePath)) return false;
+            string? outputContentType = string.IsNullOrEmpty(filePath) ? null : WordOwnedSave.ContentTypeForPath(filePath!);
+            bool changeType = outputContentType != null && !string.Equals(outputContentType,
+                model.Package.GetContentType(model.MainPartName), StringComparison.OrdinalIgnoreCase);
+            bool removeMacros = outputContentType is WordPackageModel.DocumentMainContentType or WordFormatCatalog.TemplateContentType &&
+                WordOwnedSave.RelatedParts(model, VbaProjectRelationship).Any();
+            if (model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
             // A document imported from a legacy DOC with content it couldn't project saves only when loss is allowed.
             EnsureLegacyDocSaveDoesNotDropImportedContent(options);
 
-            if (WordOwnedSave.FindSaveBlocker(model) is string blocker) {
-                OpenSdkPackage("Save: " + blocker);
-                return false;
-            }
-            RefreshGeneratedTableOfContent();
-            if (!ReferenceEquals(_ownedModel, model)) return false;
-            if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);
-            if (_documentVariables != null || model.SettingsHave("docVars")) WordDocumentVariables.Write(this);
-            WordOwnedSave.PrepareForSave(model);
+            if (!PrepareOwnedDocumentForSave(model)) return false;
             if (!model.IsChanged) {
-                bytes = model.SourceBytes;
+                bytes = changeType || removeMacros ? WordOwnedSave.CopyWithMainContentType(model.SourceBytes, model.MainPartName, outputContentType!, removeMacros) : model.SourceBytes;
                 return true;
             }
             using var buffer = new MemoryStream(model.SourceBytes.Length + 4096);
@@ -266,6 +268,34 @@ namespace OfficeIMO.Word {
             bytes = buffer.ToArray();
             model.LastSavedBytes = bytes;
             model.LastSavedVersion = model.Document.Version;
+            if (changeType || removeMacros) bytes = WordOwnedSave.CopyWithMainContentType(bytes, model.MainPartName, outputContentType!, removeMacros);
+            return true;
+        }
+
+        private bool TryCreateOwnedPathBytes(string path, WordSaveOptions? options, string operation,
+            out byte[] bytes, out string? password, bool alignEncryptedType = false) {
+            bytes = Array.Empty<byte>();
+            password = ResolveSavePassword(options);
+            if (IsLegacyDocPath(path)) return false;
+            string? typePath = password == null || alignEncryptedType ? path : null;
+            if (!TryCreateBytesWithoutSdk(typePath, options, operation, out bytes)) return false;
+            EnsureDestinationFileWritable(path);
+            if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
+            return true;
+        }
+
+        /// <summary>Applies pending package changes before either the DOCX or the native DOC writer reads them.</summary>
+        private bool PrepareOwnedDocumentForSave(WordPackageModel model) {
+            NormalizeTablesForOnline(RepairEmptyTableStructure());
+            if (!ReferenceEquals(_ownedModel, model)) return false;
+            if (AutoUpdateToc) TableOfContent?.Update();
+            RefreshGeneratedTableOfContent();
+            if (!ReferenceEquals(_ownedModel, model)) return false;
+            if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);
+            if (_documentVariables != null || model.SettingsHave("docVars")) WordDocumentVariables.Write(this);
+            _bibliography?.Write(this);
+            if (!ReferenceEquals(_ownedModel, model)) return false;
+            WordOwnedSave.PrepareForSave(model);
             return true;
         }
 

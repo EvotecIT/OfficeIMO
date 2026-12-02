@@ -284,6 +284,42 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
             Assert.Single(clippedGroup.Descendants(), element => element.Name.LocalName == "text").Value);
     }
 
+    [Fact]
+    public void PdfUaDevanagariConjunctsMapEveryPaintedGlyphToUnicode() {
+        const string family = "Noto Sans Devanagari";
+        const string text = "सभी निर्धारित जाँचें सफल रहीं। दो अनुवर्ती कार्य शेष हैं।";
+        var options = new PdfCreateOptions { CompressContentStreams = false }
+            .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, File.ReadAllBytes(FontPath("NotoSansDevanagari-Regular.ttf"))))
+            .SetTextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance)
+            .UsePdfUa(PdfComplianceProfile.PdfUa1, "hi");
+        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content =>
+            content.AddParagraph(paragraph => paragraph.AddText(text).SetFontFamily(family))), options);
+        document.Meta(title: "Devanagari conjuncts");
+
+        string pdf = System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(document.ToBytes());
+
+        // The document paints with one Identity-H font, so every shown code is a two-byte glyph code.
+        var shown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match show in Regex.Matches(pdf, @"<([0-9A-Fa-f]+)>\s*Tj|\[([^\]]*)\]\s*TJ")) {
+            string strings = show.Groups[1].Success ? "<" + show.Groups[1].Value + ">" : show.Groups[2].Value;
+            foreach (Match hex in Regex.Matches(strings, "<([0-9A-Fa-f]+)>")) {
+                Assert.Equal(0, hex.Groups[1].Value.Length % 4);
+                for (int index = 0; index < hex.Groups[1].Value.Length; index += 4) shown.Add(hex.Groups[1].Value.Substring(index, 4));
+            }
+        }
+        var mapped = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match block in Regex.Matches(pdf, @"beginbfchar(.*?)endbfchar", RegexOptions.Singleline)) {
+            foreach (Match entry in Regex.Matches(block.Groups[1].Value, @"<([0-9A-Fa-f]{4})>\s*<([0-9A-Fa-f]+)>")) {
+                Assert.NotEqual(0, entry.Groups[2].Value.Length);
+                mapped.Add(entry.Groups[1].Value);
+            }
+        }
+
+        Assert.NotEmpty(shown);
+        Assert.Empty(shown.Where(code => !mapped.Contains(code)));
+        Assert.Equal(text, PdfDocument.Load(new System.IO.MemoryStream(System.Text.Encoding.GetEncoding("ISO-8859-1").GetBytes(pdf))).ExtractText().Trim());
+    }
+
     private static (int Width, int Height) InkSize(OfficeRasterImage image) {
         int minX = image.Width, minY = image.Height, maxX = -1, maxY = -1;
         for (int y = 0; y < image.Height; y++) {

@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (!TryCreateMaterializedFastWorkbookModel(out var model, out string? modelSkipReason)) {
+            if (!FastWorkbookPackageModel.TryCreate(this, out var model, out string? modelSkipReason)) {
                 skipReason = modelSkipReason ?? "Workbook contains parts or worksheet features outside the simple package writer surface.";
                 return false;
             }
@@ -131,7 +131,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (!TryCreateMaterializedExtendedWorkbookModel(_materializedDirectDataSetFastSaveModel, out var model, out string? modelSkipReason)) {
+            if (!ExtendedWorkbookPackageModel.TryCreate(this, _materializedDirectDataSetFastSaveModel, out var model, out string? modelSkipReason)) {
                 skipReason = modelSkipReason ?? "Workbook contains parts outside the extended package writer surface.";
                 return false;
             }
@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel {
                 && !_materializedDirectDataSetFastSaveModelHasMaterializedWorksheet
                 && !ExtendedWorkbookPackageWriter.WritesEveryDirectWorksheet(model)) {
                 MaterializeDirectDataSetFastSaveModelIfNeeded(ct);
-                if (!TryCreateMaterializedExtendedWorkbookModel(_materializedDirectDataSetFastSaveModel, out model, out modelSkipReason)) {
+                if (!ExtendedWorkbookPackageModel.TryCreate(this, _materializedDirectDataSetFastSaveModel, out model, out modelSkipReason)) {
                     skipReason = modelSkipReason ?? "Workbook contains parts outside the extended package writer surface.";
                     return false;
                 }
@@ -165,7 +165,7 @@ namespace OfficeIMO.Excel {
 
                 _materializedDirectDataSetFastSaveModel = null;
                 _materializedDirectDataSetFastSaveModelHasMaterializedWorksheet = false;
-                if (!TryCreateMaterializedExtendedWorkbookModel(directDataSetModel: null, out model, out modelSkipReason)) {
+                if (!ExtendedWorkbookPackageModel.TryCreate(this, directDataSetModel: null, out model, out modelSkipReason)) {
                     skipReason = modelSkipReason ?? "Workbook contains parts outside the extended package writer surface after materializing direct data.";
                     return false;
                 }
@@ -259,7 +259,7 @@ namespace OfficeIMO.Excel {
 
             int worksheetPartCount = 0;
             bool hasWorkbookGlobalPart = false;
-            foreach (ExcelPartRef part in EnumerateMaterializedSaveParts(model)) {
+            foreach (ExcelPartRef part in model.Parts.Select(static part => part.Part)) {
                 if (part.Kind == ExcelPartKind.Worksheet) {
                     worksheetPartCount++;
                 } else if (part.Kind is ExcelPartKind.WorkbookStyles or ExcelPartKind.SharedStrings) {
@@ -283,13 +283,13 @@ namespace OfficeIMO.Excel {
             int worksheetPartCount = 0;
             bool hasNonDirectWorksheet = false;
             bool nonDirectWorksheetUsesSharedStrings = false;
-            foreach (ExcelPartRef worksheetPart in EnumerateMaterializedSaveParts(model)) {
+            foreach (ExcelPartRef worksheetPart in model.Parts.Select(static part => part.Part)) {
                 if (worksheetPart.Kind != ExcelPartKind.Worksheet) {
                     continue;
                 }
 
                 worksheetPartCount++;
-                if (TryGetMaterializedDirectWorksheet(model, worksheetPart, out _)) {
+                if (model.DirectWorksheetModels.ContainsKey(worksheetPart)) {
                     continue;
                 }
 
@@ -311,7 +311,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool ModelHasSharedStringPart(ExtendedWorkbookPackageModel model)
-            => EnumerateMaterializedSaveParts(model).Any(static part => part.Kind == ExcelPartKind.SharedStrings);
+            => model.Parts.Select(static part => part.Part).Any(static part => part.Kind == ExcelPartKind.SharedStrings);
 
         private static bool WorksheetDependsOnWorkbookGlobalParts(ExcelPartRef worksheetPart, OfficeXmlNode worksheet, ExcelWorksheetGrid grid) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;

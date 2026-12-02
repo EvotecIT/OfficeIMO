@@ -1,5 +1,13 @@
 # Upgrading OfficeIMO
 
+## OfficeIMO 4.0
+
+- **Word package access.** Replace `WordDocument.OpenXmlDocument` with the Word object model for live edits. Use `document.AddParagraphFromXml(xml)` to insert a WordprocessingML paragraph or `document.ExportFlatOpc()` to inspect the package XML. For operations that still require an SDK package, save with `document.ToBytes()`, open those bytes independently with `WordprocessingDocument.Open`, and load the edited result as a new `WordDocument`.
+
+- **`WordDocument.ValidateDocument(...)`.** Move schema checks to your test or build project. Save the document, reopen the saved package with `WordprocessingDocument.Open`, and pass it to the SDK's `OpenXmlValidator` for the Office version you target.
+- **`WordDocument.DocumentValidationErrors`.** Enumerate the schema errors from that test or build validator.
+- **`WordDocument.DocumentIsValid`.** Check that the schema validator returns no errors in your test or build. To check a document generated at runtime, pass the saved package to a separate schema validation tool. Word schema checks report that they are unavailable. For package admission, use `OfficeDocument.Validate(path, new[] { OfficeDocumentCheck.Security })` or `Test-OfficeDocument -Path $path -Check Security`.
+
 ## ChartForgeX 5 in Office visual adapters
 
 Update the ChartForgeX packages in an application that uses `OfficeIMO.ChartForgeX` or `OfficeIMO.ChartForgeX.Markdown` to the same 5.x version and rebuild. `OfficeVisualDocumentStyle.CreateContext` now takes `ChartForgeX.ThemeMode`. Replace `VisualThemeMode.Light` and `VisualThemeMode.Dark` with `ThemeMode.Light` and `ThemeMode.Dark`. The default remains `Light`. The [ChartForgeX migration guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md) covers the related model and fluent API changes.
@@ -7798,6 +7806,10 @@ existing input; recompute stored chunk hashes or rebuild indexes that use them a
 Web source IDs include the full final URI query, and Web chunk IDs include the source ID. Rebuild stored
 Web identities when upgrading. Query metadata remains redacted. Configure `ReaderWebOptions.SourceKeySelector`
 when rotating signed URLs need one stable identity, retaining every parameter that selects document content.
+
+Mailbox citation paths use the escaped native item ID in place of a selection ordinal such as `item-000000`.
+Replace previously indexed mailbox entries by re-indexing the source store so citations resolve to the new paths.
+Use `ReaderEmailStoreItemResult.Reference.Id` to identify a message within its source store.
 
 Document result schema version 9 adds `nestedDocuments`. Update generated bindings and schema validators
 when consuming ZIP or email results. Versions 5 through 8 remain readable and normalize to the current model;

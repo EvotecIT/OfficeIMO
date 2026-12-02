@@ -49,6 +49,7 @@ namespace OfficeIMO.Excel.OpenXml {
         VbaProject,
         WorkbookStyles,
         SharedStrings,
+        CoreProperties,
         CellMetadata,
         RichValues,
         RichValueStructures,
@@ -94,10 +95,10 @@ namespace OfficeIMO.Excel.OpenXml {
 
         // ---- Parts of the workbook --------------------------------------------------------------------------------
 
-        /// <summary>The worksheet part of a sheet.</summary>
+        /// <summary>The worksheet part after pending cell and comment edits have been applied.</summary>
         internal static ExcelPartRef Worksheet(ExcelSheet sheet) => new((WorksheetPart)sheet.GetWorksheetPartForExternalAccess()._part!, sheet);
 
-        /// <summary>The worksheet part of a sheet, without the preparation <see cref="Worksheet"/> runs first.</summary>
+        /// <summary>Gets the part for metadata and identity lookups. Cell readers and package writers use <see cref="Worksheet"/> to include pending edits.</summary>
         internal static ExcelPartRef WorksheetForMetadata(ExcelSheet sheet) => new((WorksheetPart)sheet.WorksheetMetadataPart._part!, sheet);
 
         /// <summary>The workbook part.</summary>
@@ -183,6 +184,7 @@ namespace OfficeIMO.Excel.OpenXml {
             RdRichValuePart => ExcelPartKind.RichValues,
             RdRichValueStructurePart => ExcelPartKind.RichValueStructures,
             SharedStringTablePart => ExcelPartKind.SharedStrings,
+            CoreFilePropertiesPart => ExcelPartKind.CoreProperties,
             CalculationChainPart => ExcelPartKind.CalculationChain,
             NamedSheetViewsPart => ExcelPartKind.NamedSheetViews,
             SlicersPart => ExcelPartKind.Slicers,
@@ -192,6 +194,10 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>The root element, read from the part on first use; none for a part without XML content.</summary>
         internal OfficeXmlNode Root => OfficeXmlNode.FromSdk(_part?.RootElement);
+
+        internal bool IsOwnedPivotPart => _part?.IsOwnedPivotPart() == true;
+
+        internal PivotXml.Element? ReadLoadedPivotRootForSave() => IsOwnedPivotPart ? _part!.ReadLoadedPivotForSave() : null;
 
         /// <summary>Reads a pivot payload without loading an SDK part root.</summary>
         internal OfficeXmlNode ReadPivotRoot() {
@@ -296,6 +302,10 @@ namespace OfficeIMO.Excel.OpenXml {
             foreach (OpenXmlPart parent in _part.GetParentParts()) yield return new ExcelPartRef(parent);
         }
 
+        /// <summary>Reads the current XML element as text for serializers that write textual fragments.</summary>
+        internal static string ReadMarkupText(OfficeXmlNode node) =>
+            node.SdkElement is OpenXmlElement element ? element.OuterXml : Encoding.UTF8.GetString(node.OuterXmlPreservingMarkup());
+
         /// <summary>Writes the current XML root into an existing XML writer.</summary>
         internal static void WriteMarkup(OfficeXmlNode root, XmlWriter writer) {
             if (root.SdkElement is OpenXmlElement sdk) {
@@ -308,6 +318,18 @@ namespace OfficeIMO.Excel.OpenXml {
             reader.MoveToContent();
             writer.WriteNode(reader, true);
         }
+
+        /// <summary>Writes materialized children in order, preserving non-element markup alongside projected elements.</summary>
+        internal static void WriteMaterializedChildren(OfficeXmlNode root, XmlWriter writer, Action<OfficeXmlNode> writeElement) {
+            foreach (OpenXmlElement child in ((OpenXmlElement)root.SdkElement!).ChildElements) {
+                if (child is OpenXmlMiscNode) child.WriteTo(writer);
+                else writeElement(OfficeXmlNode.FromSdk(child));
+            }
+        }
+
+        /// <summary>Reads recognized column definitions, excluding markup the worksheet schema leaves opaque.</summary>
+        internal static IEnumerable<OfficeXmlNode> ReadMaterializedColumnDefinitions(OfficeXmlNode worksheet) =>
+            ((Worksheet)worksheet.SdkElement!).Descendants<Column>().Select(OfficeXmlNode.FromSdk);
 
         internal bool HasDataPartReferences => _part?.DataPartReferenceRelationships.Any() == true;
 
@@ -334,6 +356,9 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>The internal part a relationship id targets, or none.</summary>
         internal ExcelPartRef GetPartById(string? id) =>
             _part != null && !string.IsNullOrEmpty(id) && _part.TryGetPartById(id!, out OpenXmlPart? related) ? new ExcelPartRef(related!) : default;
+
+        /// <summary>The internal target of a required relationship.</summary>
+        internal ExcelPartRef GetRequiredPartById(string id) => new(_part!.GetPartById(id));
 
         /// <summary>The relationship id under which this part relates to <paramref name="child"/>, or null.</summary>
         internal string? GetIdOfPart(ExcelPartRef child) {

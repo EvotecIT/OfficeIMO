@@ -10,4 +10,7 @@ public sealed class ReaderPowerPointOptions {
 
     /// <summary>Includes hidden shapes in the projection.</summary>
     public bool IncludeHiddenShapes { get; set; } = true;
+
+    /// <summary>Includes hidden slides in the projection. Excluding them preserves the original numbering of visible slides.</summary>
+    public bool IncludeHiddenSlides { get; set; } = true;
 }

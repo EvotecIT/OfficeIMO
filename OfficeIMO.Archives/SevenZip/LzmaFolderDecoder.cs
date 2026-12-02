@@ -1,5 +1,7 @@
 namespace OfficeIMO.Archives.SevenZip;
 
+internal enum LzmaEndMode { OptionalMarker, RequireMarker, NoMarker }
+
 /// <summary>Decodes LZMA and LZMA2 streams, either into one admitted output buffer (7z folders) or through a sliding
 /// dictionary that writes completed output to a sink (xz and lzip).</summary>
 internal sealed class LzmaFolderDecoder {
@@ -65,14 +67,27 @@ internal sealed class LzmaFolderDecoder {
     /// <summary>Streams a size-delimited 7z LZMA folder, preserving one range coder and the sliding match history.</summary>
     internal void DecodeLzmaStreaming(Stream source, int properties, ArchiveBlockBudget budget, CancellationToken token) {
         ConfigureModels(properties, lzma2: false, budget);
-        DecodeStreamingSegment(source, source.Length, _sink!.MaximumTotal, allowEndMarker: true, token);
+        DecodeStreamingSegment(source, source.Length, _sink!.MaximumTotal, LzmaEndMode.OptionalMarker, token);
         Flush();
     }
 
-    private void DecodeStreamingSegment(Stream source, long packedBytes, long decodedBytes, bool allowEndMarker,
-        CancellationToken token) {
+    /// <summary>Decodes exactly one raw LZMA1 stream in a bounded ZIP or LZMA-alone member extent.</summary>
+    internal void DecodeLzmaMember(Stream source, int properties, long? decodedBytes, LzmaEndMode endMode,
+        ArchiveBlockBudget budget, CancellationToken token) {
+        budget.Charge(0, LzmaRangeDecoder.BoundedInputBufferBytes);
+        ConfigureModels(properties, lzma2: false, budget);
+        if (decodedBytes is long length) {
+            DecodeStreamingSegment(source, source.Length - source.Position, length, endMode, token, strictRange: true);
+            Flush();
+        } else {
+            DecodeUnknownLength(source, budget, token, requireInputEnd: true);
+        }
+    }
+
+    private void DecodeStreamingSegment(Stream source, long packedBytes, long decodedBytes, LzmaEndMode endMode,
+        CancellationToken token, bool strictRange = false) {
         long expected = Produced + decodedBytes;
-        var reader = new LzmaRangeDecoder(source, packedBytes);
+        var reader = new LzmaRangeDecoder(source, packedBytes, strictRange);
         while (Produced < expected) {
             token.ThrowIfCancellationRequested();
             long remaining = expected - Produced;
@@ -84,8 +99,10 @@ internal sealed class LzmaFolderDecoder {
                     throw new InvalidDataException("The LZMA stream ended before its declared output size.");
             }
         }
-        if (!reader.Finished && (!allowEndMarker || DecodeSymbol(reader, _position) || !reader.Finished))
-            throw new InvalidDataException("The LZMA stream does not finish at its declared packed size.");
+        if (!reader.Finished || endMode == LzmaEndMode.RequireMarker) {
+            if (endMode == LzmaEndMode.NoMarker || reader.Finished || DecodeSymbol(reader, _position) || !reader.Finished)
+                throw new InvalidDataException("The LZMA stream does not finish at its declared packed size.");
+        }
         token.ThrowIfCancellationRequested();
     }
 
@@ -93,7 +110,11 @@ internal sealed class LzmaFolderDecoder {
     internal void DecodeLzmaUntilEndMarker(Stream source, int properties, ArchiveBlockBudget budget, CancellationToken token) {
         ConfigureModels(properties, lzma2: false, budget);
         _strictEndMarker = true;
-        var reader = new LzmaRangeDecoder(source, source.Length - source.Position);
+        DecodeUnknownLength(source, budget, token, requireInputEnd: false);
+    }
+
+    private void DecodeUnknownLength(Stream source, ArchiveBlockBudget budget, CancellationToken token, bool requireInputEnd) {
+        var reader = new LzmaRangeDecoder(source, source.Length - source.Position, strictRange: requireInputEnd);
         while (true) {
             token.ThrowIfCancellationRequested();
             // The output size is unknown until the end marker, so each slice is charged as a full slice before it is decoded.
@@ -108,6 +129,7 @@ internal sealed class LzmaFolderDecoder {
                 while (_position < softEnd) {
                     if (!DecodeSymbol(reader, hardEnd, budget)) {
                         if (!reader.CodeIsZero) throw new InvalidDataException("The LZMA end marker is not followed by a flushed range coder.");
+                        if (requireInputEnd && !reader.Finished) throw new InvalidDataException("Bytes follow the LZMA end marker.");
                         token.ThrowIfCancellationRequested();
                         Flush();
                         return;
@@ -195,7 +217,7 @@ internal sealed class LzmaFolderDecoder {
                 requireProperties = false;
             }
             if (decoder._sink != null && !decoder._chargeChunkExpansion) {
-                decoder.DecodeStreamingSegment(source, packedLength, plainLength, allowEndMarker: false, token);
+                decoder.DecodeStreamingSegment(source, packedLength, plainLength, LzmaEndMode.NoMarker, token);
             } else {
                 decoder.DecodeSegment(source, packedLength, plainLength, allowEndMarker: false, token);
             }

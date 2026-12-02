@@ -71,7 +71,7 @@ public sealed class WordOdtFieldConversionTests {
     public void WordNoteFieldResultRetainsItsVisibleCachedText() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Before ");
-        Footnote note = source.OpenXmlDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
+        Footnote note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
             .Elements<Footnote>().Single(item => item.Type == null);
         note.Descendants<Paragraph>().First().Append(
             new SimpleField(new Run(new Text("7"))) { Instruction = " PAGE " },
@@ -247,7 +247,7 @@ public sealed class WordOdtFieldConversionTests {
 
         using WordDocument word = source.ConvertToWordWithEvidence(
             new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }).Value;
-        Run run = word.OpenXmlDocument.MainDocumentPart!.Document!.Body!
+        Run run = word._wordprocessingDocument.MainDocumentPart!.Document!.Body!
             .Descendants<SimpleField>().Single().Elements<Run>().Single();
         Assert.NotNull(run.RunProperties?.Bold);
         Assert.Equal("336699", run.RunProperties?.Color?.Val?.Value);
@@ -282,7 +282,7 @@ public sealed class WordOdtFieldConversionTests {
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
         using WordDocument word = conversion.Value;
-        Run run = word.OpenXmlDocument.MainDocumentPart!.Document!.Body!.Descendants<Run>()
+        Run run = word._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<Run>()
             .Single(item => item.InnerText == "7");
         Assert.NotNull(run.RunProperties?.Bold);
         Assert.Equal("336699", run.RunProperties?.Color?.Val?.Value);

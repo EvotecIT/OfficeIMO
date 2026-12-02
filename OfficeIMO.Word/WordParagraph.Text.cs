@@ -64,7 +64,7 @@ namespace OfficeIMO.Word {
                 } else {
                     WordOwnedText.Write(run, value ?? string.Empty, sourceRuns);
                 }
-                if (run.IsSdk) ApplyDefaultTableNumberAlignment();
+                ApplyDefaultTableNumberAlignment();
             }
         }
 

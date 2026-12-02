@@ -178,11 +178,8 @@ public static class EmailStoreItemReader {
         string folderPath = folderPaths.TryGetValue(reference.FolderId, out string? value)
             ? value
             : "_unknown-folder";
-        string kind = reference.IsAssociated
-            ? "associated"
-            : reference.IsOrphaned ? "recovered" : "item";
         string logicalPath = EmailStoreReaderProjection.BuildItemPath(
-            path, folderPath, kind, itemIndex);
+            path, folderPath, reference.Id, reference.IsAssociated, reference.IsOrphaned);
         EmailStoreItemSummary? summary = reference.Summary;
         try {
             summary = summary ?? session.ReadSummary(reference, cancellationToken);

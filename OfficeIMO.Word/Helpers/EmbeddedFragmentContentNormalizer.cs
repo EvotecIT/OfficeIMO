@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -7,12 +7,13 @@ namespace OfficeIMO.Word;
 /// </summary>
 internal static class EmbeddedFragmentContentNormalizer {
     internal static string Normalize(
-        MainDocumentPart mainDocumentPart,
+        WordDocument document,
+        WordPartView mainPart,
         string content,
         WordAlternativeFormatImportPartType partType) {
         return partType switch {
             WordAlternativeFormatImportPartType.Html => HtmlEmbeddedDocumentNormalizer.Normalize(content),
-            WordAlternativeFormatImportPartType.Rtf => RtfListSemanticsNormalizer.Normalize(content, mainDocumentPart),
+            WordAlternativeFormatImportPartType.Rtf => RtfListSemanticsNormalizer.Normalize(content, document, mainPart),
             _ => content
         };
     }

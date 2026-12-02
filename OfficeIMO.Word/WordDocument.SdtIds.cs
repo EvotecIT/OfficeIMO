@@ -1,9 +1,5 @@
-using System.Diagnostics;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
@@ -33,17 +29,10 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal void AssignNewSdtIds(OpenXmlElement element) {
-            ArgumentNullException.ThrowIfNull(element);
-
-            foreach (var sdtId in element.Descendants<SdtId>()) {
-                sdtId.Val = GenerateSdtId();
-            }
-        }
-
         internal void AssignNewSdtIds(OfficeXmlNode root) {
             const int W = OfficeXmlNamespaces.WordprocessingML;
-            foreach (OfficeXmlNode properties in root.ContentDescendants(W, "sdtPr")) {
+            foreach (OfficeXmlNode properties in WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true)) {
+                if (!properties.Is(W, "sdtPr")) continue;
                 OfficeXmlNode id = properties.Child(W, "id");
                 if (id.Exists) id.SetAttribute(W, "val", OfficeXmlViewValues.Format(GenerateSdtId()));
             }
@@ -75,36 +64,12 @@ namespace OfficeIMO.Word {
         }
 
         private IEnumerable<int> EnumerateExistingSdtIds() {
-            if (_ownedModel != null) {
-                const int W = OfficeXmlNamespaces.WordprocessingML;
-                foreach (var story in WordFieldInventory.EnumerateStories(this, includeNotes: false)) {
-                    // Keep controls in every preserved branch distinct when another reader selects it.
-                    foreach (OfficeXmlNode properties in WordFieldInventory.EnumerateFieldContent(story.Root, reserveInactiveCompatibilityIds: true)) {
-                        if (properties.Is(W, "sdtPr") &&
-                            OfficeXmlViewValues.ParseInt32(properties.Child(W, "id").Attribute(W, "val")) is int id) yield return id;
-                    }
-                }
-                yield break;
-            }
-
-            var mainPart = _wordprocessingDocument?.MainDocumentPart;
-            if (mainPart == null) {
-                yield break;
-            }
-
-            foreach (var id in EnumerateSdtIdsSafe(mainPart.Document)) {
-                yield return id;
-            }
-
-            foreach (var headerPart in mainPart.HeaderParts ?? Enumerable.Empty<HeaderPart>()) {
-                foreach (var id in EnumerateSdtIdsSafe(headerPart?.RootElement)) {
-                    yield return id;
-                }
-            }
-
-            foreach (var footerPart in mainPart.FooterParts ?? Enumerable.Empty<FooterPart>()) {
-                foreach (var id in EnumerateSdtIdsSafe(footerPart?.RootElement)) {
-                    yield return id;
+            const int W = OfficeXmlNamespaces.WordprocessingML;
+            foreach (var story in WordFieldInventory.EnumerateStories(this, includeNotes: false)) {
+                // Keep controls in every preserved branch distinct when another reader selects it.
+                foreach (OfficeXmlNode properties in WordFieldInventory.EnumerateFieldContent(story.Root, reserveInactiveCompatibilityIds: true)) {
+                    if (properties.Is(W, "sdtPr") &&
+                        OfficeXmlViewValues.ParseInt32(properties.Child(W, "id").Attribute(W, "val")) is int id) yield return id;
                 }
             }
         }
@@ -117,17 +82,5 @@ namespace OfficeIMO.Word {
             return candidate;
         }
 
-        private static IEnumerable<int> EnumerateSdtIdsSafe(OpenXmlElement? root) {
-            if (root == null) {
-                yield break;
-            }
-
-            for (OpenXmlElement? element = root.FirstChild; element != null;
-                 element = WordElementWalk.Next(element, root, descend: !WordElementWalk.IsFormattingOrText(element))) {
-                if (!WordElementWalk.IsCommonContent(element) && element is SdtId { Val.HasValue: true } sdtId) {
-                    yield return sdtId.Val.Value;
-                }
-            }
-        }
     }
 }

@@ -65,4 +65,7 @@
   <ItemGroup>
     <Compile Include="..\TestSupport\OpenXml\WordTableFixtureMarkup.cs" Link="Shared\WordTableFixtureMarkup.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
+  </ItemGroup>
 </Project>

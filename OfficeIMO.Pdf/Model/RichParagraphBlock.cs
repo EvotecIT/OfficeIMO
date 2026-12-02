@@ -3,19 +3,32 @@ namespace OfficeIMO.Pdf;
 internal sealed class RichParagraphBlock : IPdfBlock {
     public System.Collections.Generic.IReadOnlyList<PdfTextRun> Runs { get; }
     public OfficeAlignment Align { get; }
+    /// <summary>Start or End when alignment follows the resolved paragraph direction; <see cref="Align"/> is its left-to-right form.</summary>
+    internal OfficeAlignment? LogicalAlign { get; }
     public global::OfficeIMO.OfficeColor? DefaultColor { get; }
     public PdfParagraphStyle? Style { get; }
     /// <summary>The live authoring paragraph whose runs this block renders, when it came from one.</summary>
     internal PdfParagraph? Source { get; }
     /// <summary>Tagged structure type of the paragraph's text; generated contents entries use Reference.</summary>
     internal string StructureType { get; private set; } = "P";
+    /// <summary>Cached direction of the whole paragraph, resolved once from its first strong character.</summary>
+    internal bool? RightToLeft { get; set; }
 
-    public RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment align, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style = null) {
+    public RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment align, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style = null)
+        : this(runs, align, defaultColor, style, logicalAlign: null) {
+    }
+
+    /// <summary>Copies runs with the alignment of <paramref name="source"/>, including its direction-following Start or End.</summary>
+    internal RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, RichParagraphBlock source, PdfParagraphStyle? style)
+        : this(runs, source.Align, source.DefaultColor, style, source.LogicalAlign) {
+    }
+
+    private RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment align, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style, OfficeAlignment? logicalAlign) {
         Guard.NotNull(runs, nameof(runs));
         align = Guard.ParagraphAlign(align, nameof(align), "Paragraph");
         var snapshot = new System.Collections.Generic.List<PdfTextRun>();
         snapshot.AddRange(runs);
-        Align = align; DefaultColor = defaultColor; Style = style?.Clone(); Runs = snapshot.AsReadOnly();
+        Align = align; LogicalAlign = logicalAlign; DefaultColor = defaultColor; Style = style?.Clone(); Runs = snapshot.AsReadOnly();
     }
 
     // Canvas items already own a captured run list; reuse it while painting prepared lines.
@@ -39,12 +52,12 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     // Shares the paragraph's run list so later AddText/Set* calls on the returned paragraph are rendered.
     internal RichParagraphBlock(PdfParagraph paragraph, PdfParagraphStyle? style) {
         Source = paragraph;
-        Align = paragraph.Alignment; DefaultColor = paragraph.FallbackColor; Style = style?.Clone(); Runs = paragraph.Runs;
+        Align = paragraph.Alignment; LogicalAlign = paragraph.LogicalAlignment; DefaultColor = paragraph.FallbackColor; Style = style?.Clone(); Runs = paragraph.Runs;
     }
 
     private RichParagraphBlock(RichParagraphBlock source, PdfParagraphStyle? style) {
         Source = source.Source;
-        Align = source.Align; DefaultColor = source.DefaultColor; Style = style; Runs = source.Runs;
+        Align = source.Align; LogicalAlign = source.LogicalAlign; DefaultColor = source.DefaultColor; Style = style; Runs = source.Runs;
         StructureType = source.StructureType;
     }
 

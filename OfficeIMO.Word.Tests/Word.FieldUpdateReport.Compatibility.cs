@@ -162,7 +162,8 @@ namespace OfficeIMO.Tests {
 
             foreach (bool sdk in new[] { true, false }) {
                 using WordDocument document = LoadFieldCompatibilityFixture(bytes, sdk);
-                Assert.Throws<FileFormatException>(() => document.UpdateFieldsAndGetReport());
+                if (document.IsSdkDeferred) Assert.Throws<XmlException>(() => document.UpdateFieldsAndGetReport());
+                else Assert.Throws<FileFormatException>(() => document.UpdateFieldsAndGetReport());
                 Assert.Equal("stale", Assert.Single(document.InspectFields()).ResultText);
             }
         }
@@ -211,7 +212,7 @@ namespace OfficeIMO.Tests {
 
         private static WordDocument LoadFieldCompatibilityFixture(byte[] bytes, bool sdk) {
             WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-            if (sdk) _ = document.OpenXmlDocument;
+            if (sdk) _ = document._wordprocessingDocument;
             AssertFieldCompatibilityBackend(document, sdk);
             return document;
         }

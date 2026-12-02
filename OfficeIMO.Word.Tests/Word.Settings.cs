@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("pl-PL", document.Settings.Language);
             Assert.False(styles.IsRootElementLoaded);
 
-            var liveStyles = document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            var liveStyles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
             liveStyles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.FontSize!.Val = "56";
             Assert.Equal(28, document.Settings.FontSize?.ToPoints());
         }
@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
         public void DefaultTypographySurvivesAddingATableStyle() {
             using WordDocument document = WordDocument.Create();
             document.Settings.FontSize = OfficeLength.Points(26);
-            _ = document.OpenXmlDocument;
+            _ = document._wordprocessingDocument;
             document.AddTable(1, 1);
             using var saved = new MemoryStream(document.ToBytes());
             using WordDocument reopened = WordDocument.Load(saved);

@@ -1,0 +1,1729 @@
+{
+  "versions": {
+    "7zip": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06",
+    "7zip_sha256": "f94066e93f9a807547a3bff1021b3ec79d5ea4f57dfead018e9698182ad283b5",
+    "xz": [
+      "xz (XZ Utils) 5.4.5",
+      "liblzma 5.4.5"
+    ],
+    "xz_sha256": "9e38d1c49a0817d6c73e49b912a99baf88b8880da472289b43d3e2adfb2b522e",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "python_sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+  },
+  "cases": {
+    "7zip-eos.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 0,
+      "7zip_test_stderr": "",
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "7zip-no-eos.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 0,
+        "method": 14,
+        "packed": 293,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 0,
+      "7zip_test_stderr": "",
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "7zip-wide-properties.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 351,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "e000100000"
+      },
+      "7zip_test_exit": 0,
+      "7zip_test_stderr": "",
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_zipfile": {
+        "error": "LZMAError",
+        "message": "Invalid or unsupported options"
+      }
+    },
+    "bad-alone-concatenated.lzma": {
+      "wire": {
+        "header_hex": "3800000100ffffffffffffffff",
+        "total_size": 614,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 0,
+        "size": 12252,
+        "sha256": "b8ceed58863473156f3561dd06272e92ffbe6a57d2d0cfe3714cb9f6f993d292",
+        "matches_sample": false,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "xz": {
+        "exit": 1,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "xz: bad-alone-concatenated.lzma: Compressed data is corrupt"
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 303,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-alone-known-eos-truncated.lzma": {
+      "wire": {
+        "header_hex": "5d00180000ee17000000000000",
+        "total_size": 302,
+        "size_field": 6126
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Unexpected end of data : bad-alone-known-eos-truncated"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "xz: bad-alone-known-eos-truncated.lzma: Unexpected end of input"
+      },
+      "python_lzma": {
+        "eof": false,
+        "unused_input": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-alone-known-no-eos-trailing.lzma": {
+      "wire": {
+        "header_hex": "5d00180000ee17000000000000",
+        "total_size": 298,
+        "size_field": 6126
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: There are some data after the end of the payload data : bad-alone-known-no-eos-trailing"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "xz: bad-alone-known-no-eos-trailing.lzma: Compressed data is corrupt"
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 1,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-alone-known-no-eos-truncated.lzma": {
+      "wire": {
+        "header_hex": "5d00180000ee17000000000000",
+        "total_size": 296,
+        "size_field": 6126
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 5884,
+        "sha256": "cfcf678d02458f2a0021424de41bd4f5b2c1b5fff33f689a19dc9b8840b59e05",
+        "matches_sample": false,
+        "matches_empty": false,
+        "stderr": "ERROR: Unexpected end of data : bad-alone-known-no-eos-truncated"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 5884,
+        "sha256": "cfcf678d02458f2a0021424de41bd4f5b2c1b5fff33f689a19dc9b8840b59e05",
+        "matches_sample": false,
+        "matches_empty": false,
+        "stderr": "xz: bad-alone-known-no-eos-truncated.lzma: Unexpected end of input"
+      },
+      "python_lzma": {
+        "eof": false,
+        "unused_input": 0,
+        "size": 5884,
+        "sha256": "cfcf678d02458f2a0021424de41bd4f5b2c1b5fff33f689a19dc9b8840b59e05",
+        "matches_sample": false,
+        "matches_empty": false
+      }
+    },
+    "bad-alone-known-nonzero-final.lzma": {
+      "wire": {
+        "header_hex": "5d00180000ee17000000000000",
+        "total_size": 297,
+        "size_field": 6126
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Unexpected end of data : bad-alone-known-nonzero-final"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "xz: bad-alone-known-nonzero-final.lzma: Unexpected end of input"
+      },
+      "python_lzma": {
+        "eof": false,
+        "unused_input": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-alone-missing-eos.lzma": {
+      "wire": {
+        "header_hex": "5d00180000ffffffffffffffff",
+        "total_size": 297,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Unexpected end of data : bad-alone-missing-eos"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "xz: bad-alone-missing-eos.lzma: Unexpected end of input"
+      },
+      "python_lzma": {
+        "eof": false,
+        "unused_input": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-alone-properties-byte.lzma": {
+      "wire": {
+        "header_hex": "e100000100ffffffffffffffff",
+        "total_size": 311,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: bad-alone-properties-byte.lzma\nbad-alone-properties-byte.lzma\nOpen ERROR: Cannot open the file as [lzma] archive\n\n\nERRORS:\nIs not archive"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "xz: bad-alone-properties-byte.lzma: File format not recognized"
+      },
+      "python_lzma": {
+        "error": "LZMAError",
+        "message": "Input format not supported by decoder"
+      }
+    },
+    "bad-alone-range-code-initializer.lzma": {
+      "wire": {
+        "header_hex": "3800000100ffffffffffffffff",
+        "total_size": 311,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: bad-alone-range-code-initializer.lzma\nbad-alone-range-code-initializer.lzma\nOpen ERROR: Cannot open the file as [lzma] archive\n\n\nERRORS:\nIs not archive"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "xz: bad-alone-range-code-initializer.lzma: Compressed data is corrupt"
+      },
+      "python_lzma": {
+        "error": "LZMAError",
+        "message": "Corrupt input data"
+      }
+    },
+    "bad-alone-range-initializer.lzma": {
+      "wire": {
+        "header_hex": "3800000100ffffffffffffffff",
+        "total_size": 311,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: bad-alone-range-initializer.lzma\nbad-alone-range-initializer.lzma\nOpen ERROR: Cannot open the file as [lzma] archive\n\n\nERRORS:\nIs not archive"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "xz: bad-alone-range-initializer.lzma: Compressed data is corrupt"
+      },
+      "python_lzma": {
+        "error": "LZMAError",
+        "message": "Corrupt input data"
+      }
+    },
+    "bad-alone-short-header.lzma": {
+      "wire": {
+        "header_hex": "3800000100ffffffffffffff",
+        "total_size": 12,
+        "size_field": null
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: bad-alone-short-header.lzma\nbad-alone-short-header.lzma\nOpen ERROR: Cannot open the file as [lzma] archive\n\n\nERRORS:\nIs not archive"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "xz: bad-alone-short-header.lzma: File format not recognized"
+      },
+      "python_lzma": {
+        "eof": false,
+        "unused_input": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true
+      }
+    },
+    "bad-alone-short-initializer.lzma": {
+      "wire": {
+        "header_hex": "3800000100ffffffffffffffff",
+        "total_size": 17,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: Unexpected end of data : bad-alone-short-initializer"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "xz: bad-alone-short-initializer.lzma: Unexpected end of input"
+      },
+      "python_lzma": {
+        "eof": false,
+        "unused_input": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true
+      }
+    },
+    "bad-alone-size-large.lzma": {
+      "wire": {
+        "header_hex": "5d00180000ef17000000000000",
+        "total_size": 303,
+        "size_field": 6127
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Data Error : bad-alone-size-large"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "xz: bad-alone-size-large.lzma: Compressed data is corrupt"
+      },
+      "python_lzma": {
+        "error": "LZMAError",
+        "message": "Corrupt input data"
+      }
+    },
+    "bad-alone-size-small.lzma": {
+      "wire": {
+        "header_hex": "5d00180000ed17000000000000",
+        "total_size": 303,
+        "size_field": 6125
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 6125,
+        "sha256": "3d9178b4311a08f4051d8d6716751517877c0016e90d1b10884ec2f772adb2d3",
+        "matches_sample": false,
+        "matches_empty": false,
+        "stderr": "ERROR: Data Error : bad-alone-size-small"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 6125,
+        "sha256": "3d9178b4311a08f4051d8d6716751517877c0016e90d1b10884ec2f772adb2d3",
+        "matches_sample": false,
+        "matches_empty": false,
+        "stderr": "xz: bad-alone-size-small.lzma: Compressed data is corrupt"
+      },
+      "python_lzma": {
+        "error": "LZMAError",
+        "message": "Corrupt input data"
+      }
+    },
+    "bad-alone-unknown-eos-truncated.lzma": {
+      "wire": {
+        "header_hex": "3800000100ffffffffffffffff",
+        "total_size": 310,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Unexpected end of data : bad-alone-unknown-eos-truncated"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "xz: bad-alone-unknown-eos-truncated.lzma: Unexpected end of input"
+      },
+      "python_lzma": {
+        "eof": false,
+        "unused_input": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-alone-unknown-trailing.lzma": {
+      "wire": {
+        "header_hex": "3800000100ffffffffffffffff",
+        "total_size": 312,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: There are some data after the end of the payload data : bad-alone-unknown-trailing"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "xz: bad-alone-unknown-trailing.lzma: Compressed data is corrupt"
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 1,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-eos-one-byte-short.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 298,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Data Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Data Error : sample.bin"
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-eos-trailing.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 300,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Data Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Data Error : sample.bin"
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-extra-properties.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 300,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 6,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Unsupported Method : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: Unsupported Method : sample.bin"
+      },
+      "python_zipfile": {
+        "error": "LZMAError",
+        "message": "Invalid or unsupported options"
+      }
+    },
+    "bad-flag-eos-absent.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 293,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Headers Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Headers Error : sample.bin"
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-flag-eos-present.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 0,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Headers Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Headers Error : sample.bin"
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-incomplete-envelope.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 3,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Data Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: Data Error : sample.bin"
+      },
+      "python_zipfile": {
+        "error": "BadZipFile",
+        "message": "Bad CRC-32 for file 'sample.bin'"
+      }
+    },
+    "bad-no-eos-nonzero-final.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 0,
+        "method": 14,
+        "packed": 293,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Data Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Data Error : sample.bin"
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-no-eos-one-byte-short.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 0,
+        "method": 14,
+        "packed": 292,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Data Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 5884,
+        "sha256": "cfcf678d02458f2a0021424de41bd4f5b2c1b5fff33f689a19dc9b8840b59e05",
+        "matches_sample": false,
+        "matches_empty": false,
+        "stderr": "ERROR: Data Error : sample.bin"
+      },
+      "python_zipfile": {
+        "error": "BadZipFile",
+        "message": "Bad CRC-32 for file 'sample.bin'"
+      }
+    },
+    "bad-no-eos-trailing.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 0,
+        "method": 14,
+        "packed": 294,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Data Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Data Error : sample.bin"
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-outside-properties.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 65535,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Unsupported Method : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: Unsupported Method : sample.bin"
+      },
+      "python_zipfile": {
+        "error": "BadZipFile",
+        "message": "Bad CRC-32 for file 'sample.bin'"
+      }
+    },
+    "bad-properties-byte.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "e100180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Unsupported Method : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: Unsupported Method : sample.bin"
+      },
+      "python_zipfile": {
+        "error": "LZMAError",
+        "message": "Invalid or unsupported options"
+      }
+    },
+    "bad-range-code-initializer.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Data Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: Data Error : sample.bin"
+      },
+      "python_zipfile": {
+        "error": "LZMAError",
+        "message": "Corrupt input data"
+      }
+    },
+    "bad-range-initializer.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Data Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: Data Error : sample.bin"
+      },
+      "python_zipfile": {
+        "error": "LZMAError",
+        "message": "Corrupt input data"
+      }
+    },
+    "bad-short-properties.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 298,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 4,
+        "properties_hex": "5d001800"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Unsupported Method : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: Unsupported Method : sample.bin"
+      },
+      "python_zipfile": {
+        "error": "LZMAError",
+        "message": "Invalid or unsupported options"
+      }
+    },
+    "bad-zip-crc.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2af",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: CRC Failed : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: CRC Failed : sample.bin"
+      },
+      "python_zipfile": {
+        "error": "BadZipFile",
+        "message": "Bad CRC-32 for file 'sample.bin'"
+      }
+    },
+    "bad-zip-size-large.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6127,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Data Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": "ERROR: Data Error : sample.bin"
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "bad-zip-size-small.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6125,
+        "crc32": "9db284b6",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          26,
+          6
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00180000"
+      },
+      "7zip_test_exit": 2,
+      "7zip_test_stderr": "ERROR: Data Error : sample.bin",
+      "7zip": {
+        "exit": 2,
+        "size": 6125,
+        "sha256": "3d9178b4311a08f4051d8d6716751517877c0016e90d1b10884ec2f772adb2d3",
+        "matches_sample": false,
+        "matches_empty": false,
+        "stderr": "ERROR: Data Error : sample.bin"
+      },
+      "python_zipfile": {
+        "size": 6125,
+        "sha256": "3d9178b4311a08f4051d8d6716751517877c0016e90d1b10884ec2f772adb2d3",
+        "matches_sample": false,
+        "matches_empty": false
+      }
+    },
+    "hand-descriptor.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 10,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          9,
+          4
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00008000"
+      },
+      "7zip_test_exit": 0,
+      "7zip_test_stderr": "",
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "hand-dict-noncanonical.lzma": {
+      "wire": {
+        "header_hex": "5d01180000ee17000000000000",
+        "total_size": 297,
+        "size_field": 6126
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: hand-dict-noncanonical.lzma\nhand-dict-noncanonical.lzma\nOpen ERROR: Cannot open the file as [lzma] archive\n\n\nERRORS:\nIs not archive"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "xz: hand-dict-noncanonical.lzma: File format not recognized"
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "hand-dict-zero.lzma": {
+      "wire": {
+        "header_hex": "5d00000000ee17000000000000",
+        "total_size": 297,
+        "size_field": 6126
+      },
+      "7zip": {
+        "exit": 2,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "ERROR: hand-dict-zero.lzma\nhand-dict-zero.lzma\nOpen ERROR: Cannot open the file as [lzma] archive\n\n\nERRORS:\nIs not archive"
+      },
+      "xz": {
+        "exit": 1,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "xz: hand-dict-zero.lzma: File format not recognized"
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "hand-empty-known-eos.lzma": {
+      "wire": {
+        "header_hex": "5d000080000000000000000000",
+        "total_size": 23,
+        "size_field": 0
+      },
+      "7zip": {
+        "exit": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": ""
+      },
+      "xz": {
+        "exit": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": ""
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true
+      }
+    },
+    "hand-empty-known-no-eos.lzma": {
+      "wire": {
+        "header_hex": "5d000080000000000000000000",
+        "total_size": 18,
+        "size_field": 0
+      },
+      "7zip": {
+        "exit": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": ""
+      },
+      "xz": {
+        "exit": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": ""
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true
+      }
+    },
+    "hand-empty-no-eos.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 0,
+        "method": 14,
+        "packed": 14,
+        "decoded": 0,
+        "crc32": "00000000",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          9,
+          4
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00008000"
+      },
+      "7zip_test_exit": 0,
+      "7zip_test_stderr": "",
+      "7zip": {
+        "exit": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": ""
+      },
+      "python_zipfile": {
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true
+      }
+    },
+    "hand-full-zip64.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": true,
+        "central_zip64_sizes": true,
+        "zip64_end_record": true,
+        "version_bytes": [
+          9,
+          4
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00008000"
+      },
+      "7zip_test_exit": 0,
+      "7zip_test_stderr": "",
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "hand-known-eos.lzma": {
+      "wire": {
+        "header_hex": "5d00180000ee17000000000000",
+        "total_size": 303,
+        "size_field": 6126
+      },
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "xz": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "hand-known-no-eos.lzma": {
+      "wire": {
+        "header_hex": "5d00180000ee17000000000000",
+        "total_size": 297,
+        "size_field": 6126
+      },
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "xz": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "hand-unknown-version.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          250,
+          251
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00008000"
+      },
+      "7zip_test_exit": 0,
+      "7zip_test_stderr": "",
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "hand-wide-properties.lzma": {
+      "wire": {
+        "header_hex": "e000100000ffffffffffffffff",
+        "total_size": 355,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "xz": {
+        "exit": 1,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": "xz: hand-wide-properties.lzma: File format not recognized"
+      },
+      "python_lzma": {
+        "error": "LZMAError",
+        "message": "Input format not supported by decoder"
+      }
+    },
+    "python-empty.lzma": {
+      "wire": {
+        "header_hex": "5d00008000ffffffffffffffff",
+        "total_size": 23,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": ""
+      },
+      "xz": {
+        "exit": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": ""
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true
+      }
+    },
+    "python-empty.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 19,
+        "decoded": 0,
+        "crc32": "00000000",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          9,
+          4
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00008000"
+      },
+      "7zip_test_exit": 0,
+      "7zip_test_stderr": "",
+      "7zip": {
+        "exit": 0,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true,
+        "stderr": ""
+      },
+      "python_zipfile": {
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_sample": false,
+        "matches_empty": true
+      }
+    },
+    "python-eos.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": false,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          9,
+          4
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00008000"
+      },
+      "7zip_test_exit": 0,
+      "7zip_test_stderr": "",
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "python-forced-local-zip64.zip": {
+      "wire": {
+        "version_needed": 63,
+        "flags": 2,
+        "method": 14,
+        "packed": 299,
+        "decoded": 6126,
+        "crc32": "1048a2ae",
+        "local_zip64_sizes": true,
+        "central_zip64_sizes": false,
+        "zip64_end_record": false,
+        "version_bytes": [
+          9,
+          4
+        ],
+        "properties_size": 5,
+        "properties_hex": "5d00008000"
+      },
+      "7zip_test_exit": 0,
+      "7zip_test_stderr": "",
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_zipfile": {
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "python-unknown.lzma": {
+      "wire": {
+        "header_hex": "5d00008000ffffffffffffffff",
+        "total_size": 303,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "xz": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    },
+    "xz-unknown.lzma": {
+      "wire": {
+        "header_hex": "3800000100ffffffffffffffff",
+        "total_size": 311,
+        "size_field": 18446744073709551615
+      },
+      "7zip": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "xz": {
+        "exit": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false,
+        "stderr": ""
+      },
+      "python_lzma": {
+        "eof": true,
+        "unused_input": 0,
+        "size": 6126,
+        "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+        "matches_sample": true,
+        "matches_empty": false
+      }
+    }
+  },
+  "path_suffixes": {
+    "packet.bin.lzma": {
+      "xz_exit": 0,
+      "xz_stderr": "",
+      "xz_outputs": {
+        "packet.bin": {
+          "size": 6126,
+          "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+          "matches_sample": true,
+          "matches_empty": false
+        }
+      },
+      "7zip_list_exit": 0,
+      "7zip_list": ".....                            packet.bin"
+    },
+    "packet-case.LZMA": {
+      "xz_exit": 2,
+      "xz_stderr": "xz: packet-case.LZMA: Filename has an unknown suffix, skipping",
+      "xz_outputs": {},
+      "7zip_list_exit": 0,
+      "7zip_list": ".....                            packet-case"
+    },
+    "packet.tlz": {
+      "xz_exit": 0,
+      "xz_stderr": "",
+      "xz_outputs": {
+        "packet.tar": {
+          "size": 6126,
+          "sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+          "matches_sample": true,
+          "matches_empty": false
+        }
+      },
+      "7zip_list_exit": 0,
+      "7zip_list": ".....                            packet"
+    },
+    "packet-other.bin": {
+      "xz_exit": 2,
+      "xz_stderr": "xz: packet-other.bin: Filename has an unknown suffix, skipping",
+      "xz_outputs": {},
+      "7zip_list_exit": 0,
+      "7zip_list": ".....                            packet-other"
+    }
+  }
+}

@@ -6,14 +6,16 @@ namespace OfficeIMO.Archives;
 internal static class SevenZipWriterHeader {
     private static readonly byte[] Signature = { 0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 0, 4 };
     internal readonly record struct Member(byte[] Name, bool IsDirectory, long Size, long PackedSize, uint Crc, long FileTime, int ExecuteBits);
+    internal readonly record struct SolidFolder(long Size, long PackedSize, uint Crc, uint PackedCrc);
 
-    internal static MemoryStream Create(IReadOnlyList<Member> members, SevenZipCompressionMethod method, CancellationToken token) {
+    internal static MemoryStream Create(IReadOnlyList<Member> members, SevenZipCompressionMethod method,
+        SolidFolder? solidFolder, CancellationToken token) {
         var output = new MemoryStream();
         try {
             using var writer = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
             writer.Write((byte)0x01); // Header
             Member[] packed = members.Where(member => member.Size != 0).ToArray();
-            if (packed.Length != 0) WriteStreams(writer, packed, method);
+            if (packed.Length != 0) WriteStreams(writer, packed, method, solidFolder, token);
             if (members.Count != 0) WriteFiles(writer, members, token);
             writer.Write((byte)0); // End
             return output;
@@ -37,20 +39,28 @@ internal static class SevenZipWriterHeader {
         writer.Write(start.GetBuffer(), 0, 20);
     }
 
-    private static void WriteStreams(BinaryWriter writer, IReadOnlyList<Member> packed, SevenZipCompressionMethod method) {
+    private static void WriteStreams(BinaryWriter writer, IReadOnlyList<Member> packed, SevenZipCompressionMethod method,
+        SolidFolder? solidFolder, CancellationToken token) {
+        int folderCount = solidFolder.HasValue ? 1 : packed.Count;
         writer.Write((byte)0x04); // MainStreamsInfo
         writer.Write((byte)0x06); // PackInfo
         WriteNumber(writer, 0); // Packed data begins immediately after the signature header.
-        WriteNumber(writer, packed.Count);
+        WriteNumber(writer, folderCount);
         writer.Write((byte)0x09); // Size
-        foreach (Member member in packed) WriteNumber(writer, member.PackedSize);
+        if (solidFolder is SolidFolder solid) {
+            WriteNumber(writer, solid.PackedSize);
+            WriteDefinedDigests(writer);
+            writer.Write(solid.PackedCrc);
+        } else {
+            foreach (Member member in packed) WriteNumber(writer, member.PackedSize);
+        }
         writer.Write((byte)0); // End PackInfo
 
         writer.Write((byte)0x07); // UnPackInfo
         writer.Write((byte)0x0b); // Folder
-        WriteNumber(writer, packed.Count);
+        WriteNumber(writer, folderCount);
         writer.Write((byte)0); // Inline folder descriptors
-        for (int index = 0; index < packed.Count; index++) {
+        for (int index = 0; index < folderCount; index++) {
             writer.Write((byte)1); // One coder
             if (method == SevenZipCompressionMethod.Lzma2) {
                 writer.Write((byte)0x21); // One-byte method ID and one property field.
@@ -63,12 +73,43 @@ internal static class SevenZipWriterHeader {
             }
         }
         writer.Write((byte)0x0c); // CodersUnPackSize
-        foreach (Member member in packed) WriteNumber(writer, member.Size);
+        if (solidFolder is SolidFolder folder) {
+            WriteNumber(writer, folder.Size);
+            WriteDefinedDigests(writer);
+            writer.Write(folder.Crc);
+        } else {
+            foreach (Member member in packed) WriteNumber(writer, member.Size);
+            WriteDefinedDigests(writer);
+            foreach (Member member in packed) writer.Write(member.Crc);
+        }
+        writer.Write((byte)0); // End UnPackInfo
+        if (solidFolder.HasValue) WriteSolidSubStreams(writer, packed, token);
+        writer.Write((byte)0); // End MainStreamsInfo
+    }
+
+    private static void WriteSolidSubStreams(BinaryWriter writer, IReadOnlyList<Member> packed, CancellationToken token) {
+        writer.Write((byte)0x08); // SubStreamsInfo
+        if (packed.Count > 1) {
+            writer.Write((byte)0x0d); // NumUnPackStream
+            WriteNumber(writer, packed.Count);
+            writer.Write((byte)0x09); // Size
+            for (int index = 0; index < packed.Count - 1; index++) {
+                token.ThrowIfCancellationRequested();
+                WriteNumber(writer, packed[index].Size);
+            }
+            WriteDefinedDigests(writer);
+            foreach (Member member in packed) {
+                token.ThrowIfCancellationRequested();
+                writer.Write(member.Crc);
+            }
+        }
+        // A single substream inherits the folder digest.
+        writer.Write((byte)0); // End SubStreamsInfo
+    }
+
+    private static void WriteDefinedDigests(BinaryWriter writer) {
         writer.Write((byte)0x0a); // CRC
         writer.Write((byte)1); // All digests present
-        foreach (Member member in packed) writer.Write(member.Crc);
-        writer.Write((byte)0); // End UnPackInfo
-        writer.Write((byte)0); // End MainStreamsInfo
     }
 
     private static void WriteFiles(BinaryWriter writer, IReadOnlyList<Member> members, CancellationToken token) {

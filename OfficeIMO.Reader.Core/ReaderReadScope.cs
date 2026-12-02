@@ -1,27 +1,32 @@
 namespace OfficeIMO.Reader;
 
-/// <summary>Operation-local budgets and nested result capture. Iterator callers restore this scope on every move.</summary>
+/// <summary>Operation-local budgets, diagnostics and nested result capture. Iterator callers restore this scope on every move.</summary>
 internal sealed class ReaderReadScope : IDisposable {
     private static readonly AsyncLocal<ReaderReadScope?> Active = new AsyncLocal<ReaderReadScope?>();
     private readonly ReaderReadScope? _previous;
     private readonly List<OfficeDocumentNestedResult> _nested;
+    private readonly bool _captureDiagnostics;
+    private List<OfficeDocumentDiagnostic>? _diagnostics;
     internal static ReaderReadScope? Current => Active.Value;
+    internal static bool CapturesDiagnostics => Current?._captureDiagnostics == true;
     internal ReaderOperationBudget? Budget { get; }
     internal int Depth { get; }
     internal ReaderProjection Projection { get; }
     private ReaderReadScope(ReaderOperationBudget? budget, int depth, bool activate,
-        List<OfficeDocumentNestedResult>? nestedResults = null, ReaderProjection projection = ReaderProjection.Full) {
+        List<OfficeDocumentNestedResult>? nestedResults = null, ReaderProjection projection = ReaderProjection.Full,
+        bool captureDiagnostics = false) {
         Budget = budget; Depth = depth; Projection = projection;
+        _captureDiagnostics = captureDiagnostics;
         _nested = nestedResults ?? new List<OfficeDocumentNestedResult>();
         if (activate) { _previous = Active.Value; Active.Value = this; }
     }
-    internal static ReaderReadScope Enter(ReaderOptions? options, bool nested = false) {
+    internal static ReaderReadScope Enter(ReaderOptions? options, bool nested = false, bool captureDiagnostics = false) {
         var previous = Current;
         var budget = previous?.Budget ?? CreateBudget(options);
         int depth = (previous?.Depth ?? 0) + (nested ? 1 : 0);
         budget?.CheckDepth(depth);
         return new ReaderReadScope(budget, depth, activate: true,
-            projection: ResolveProjection(options));
+            projection: ResolveProjection(options), captureDiagnostics: captureDiagnostics);
     }
     internal static ReaderReadScope CreateDetached(ReaderOptions? options) => new ReaderReadScope(
         Current?.Budget ?? CreateBudget(options),
@@ -54,6 +59,10 @@ internal sealed class ReaderReadScope : IDisposable {
             lock (scope._nested) if (scope._nested.Count > 0)
                 result.NestedDocuments = result.NestedDocuments.Concat(scope._nested).Distinct().ToArray();
         }
+        lock (scope._nested) {
+            if (scope._diagnostics is { Count: > 0 } diagnostics)
+                result.Diagnostics = result.Diagnostics.Concat(diagnostics).ToArray();
+        }
         scope.Budget?.AddDocument(result);
         return result;
     }
@@ -65,6 +74,11 @@ internal sealed class ReaderReadScope : IDisposable {
             result.NestedDocuments = result.NestedDocuments.Concat(scope._nested).Distinct().ToArray();
             scope._nested.Clear();
         }
+    }
+    internal static void RecordDiagnostics(IReadOnlyCollection<OfficeDocumentDiagnostic> diagnostics) {
+        var scope = Current;
+        if (scope?._captureDiagnostics != true || diagnostics.Count == 0) return;
+        lock (scope._nested) (scope._diagnostics ??= new List<OfficeDocumentDiagnostic>()).AddRange(diagnostics);
     }
     internal static void RecordNested(string path, OfficeDocumentReadResult document) {
         var scope = Current;

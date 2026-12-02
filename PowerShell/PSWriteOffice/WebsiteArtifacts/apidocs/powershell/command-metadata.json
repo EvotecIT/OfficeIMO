@@ -938,8 +938,8 @@
         "PowerPointList"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/AddOfficePowerPointListCommand.cs",
-      "sourceLine": 16,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/AddOfficePowerPointListCommand.cs#L16"
+      "sourceLine": 15,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/AddOfficePowerPointListCommand.cs#L15"
     },
     {
       "name": "Add-OfficePowerPointListItem",
@@ -1929,8 +1929,8 @@
       "synopsis": "Extracts verified archive members to a new or empty directory.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs",
-      "sourceLine": 16,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs#L16"
+      "sourceLine": 18,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs#L18"
     },
     {
       "name": "Export-OfficeCsv",
@@ -2118,8 +2118,8 @@
       "synopsis": "Lists archive members or runs the available integrity checks on their payloads.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs",
-      "sourceLine": 19,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs#L19"
+      "sourceLine": 21,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs#L21"
     },
     {
       "name": "Get-OfficeConfluenceAttachment",

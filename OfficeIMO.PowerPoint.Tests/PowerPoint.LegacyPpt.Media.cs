@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(31750L, projectedMedia.Top.ToEmus());
             Assert.Equal(158750L, projectedMedia.Width.ToEmus());
             Assert.Equal(79375L, projectedMedia.Height.ToEmus());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(binary,
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -235,7 +235,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(wave, projectedMedia.GetData());
             Assert.Equal(sourceBytes,
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             PowerPointFeatureFinding finding = Assert.Single(projected
                 .InspectFeatures().FindFeatures("Audio and video"));
             Assert.Equal(1, finding.Count);
@@ -328,7 +328,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(31750L, reopenedMedia.Left.ToEmus());
             Assert.Equal("Edited companion", Assert.Single(
                 reopened.Slides[0].TextBoxes).Text);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Theory]

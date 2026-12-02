@@ -36,9 +36,9 @@ public sealed class DrawioOfficeTests {
             word.Save(wordBytes);
         }
 
+        Assert.Empty(WordSchemaChecks.ValidatePackage(wordBytes.ToArray()));
         wordBytes.Position = 0;
         using (WordDocument reopenedWord = WordDocument.Load(wordBytes)) {
-            Assert.Empty(reopenedWord.ValidateDocument());
             var image = Assert.Single(reopenedWord.Images);
             Assert.False(image.IsExternal);
             Assert.Contains("Review steps", Assert.IsType<string>(image.AltText));

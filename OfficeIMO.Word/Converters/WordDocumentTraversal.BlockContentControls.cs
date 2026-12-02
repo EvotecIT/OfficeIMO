@@ -23,8 +23,8 @@ internal static partial class WordDocumentTraversal {
                 case "tbl":
                     elements.Add(document.ReadOnlyTableView(child));
                     break;
-                case "altChunk" when child.SdkElement is AltChunk chunk:
-                    elements.Add(new WordEmbeddedDocument(document, chunk));
+                case "altChunk":
+                    elements.Add(new WordEmbeddedDocument(document, child));
                     break;
             }
         }
@@ -62,7 +62,7 @@ internal static partial class WordDocumentTraversal {
     }
 
     internal static WordElement ProjectBlockControl(WordDocument document, OfficeXmlNode block) {
-        if (block.SdkElement is SdtBlock sdkBlock) return WordSection.ConvertStdBlockToWordElements(document, sdkBlock);
+        if (block.SdkElement is SdtBlock) return WordSection.ConvertStdBlockToWordElements(document, block);
         return WordWatermark.IsWatermarkBlock(block)
             ? new WordWatermark(document, block)
             : new WordStructuredDocumentTag(document, block, isBlock: true);

@@ -130,6 +130,95 @@ internal sealed partial class PdfReadDocument {
         byteOrderMark: false,
         throwOnInvalidBytes: true);
 
+    /// <summary>
+    /// Expanded names (<c>{namespace}local</c>) of the properties every <c>rdf:Description</c> declares, as child
+    /// elements or shorthand attributes; null when the packet is missing or not well formed.
+    /// </summary>
+    // Maps each property under rdf:Description, by expanded name, to a canonical form of its value:
+    // prefixes, attribute order and whitespace between elements do not change it, while text keeps
+    // every character. Each name and value is length-prefixed, so no content can mimic the structure.
+    internal static Dictionary<string, string>? GetXmpProperties(string? rawXml) {
+        XDocument? document = TryParseXml(rawXml, CancellationToken.None);
+        if (document is null) return null;
+        XName description = XName.Get("Description", RdfNamespaceUri);
+        var properties = new Dictionary<string, StringBuilder>(StringComparer.Ordinal);
+        StringBuilder ValueOf(string name) {
+            if (!properties.TryGetValue(name, out StringBuilder? builder)) {
+                builder = new StringBuilder();
+                properties[name] = builder;
+            }
+            return builder;
+        }
+        XName about = XName.Get("about", RdfNamespaceUri);
+        foreach (XElement element in FindTopLevelDescriptions(document, description)) {
+            // The subject a property describes is part of its value: moving it to another resource changes it.
+            string? subject = (string?)element.Attribute(about);
+            StringBuilder PropertyValue(string name) {
+                StringBuilder builder = ValueOf(name);
+                if (subject is null) builder.Append('N');
+                else AppendCanonicalXmpToken(builder.Append('S'), subject);
+                return builder;
+            }
+            foreach (XElement property in element.Elements()) AppendCanonicalXmpElement(PropertyValue(property.Name.ToString()), property);
+            foreach (XAttribute attribute in element.Attributes()) {
+                if (attribute.IsNamespaceDeclaration || attribute.Name.NamespaceName.Length == 0 ||
+                    attribute.Name.NamespaceName == RdfNamespaceUri) continue;
+                AppendCanonicalXmpToken(PropertyValue(attribute.Name.ToString()).Append('A'), attribute.Value);
+            }
+        }
+        return properties.ToDictionary(static pair => pair.Key, static pair => pair.Value.ToString(), StringComparer.Ordinal);
+    }
+
+    // A description nested inside a property value is already part of that property's canonical value. Reading
+    // it again would repeat its subtree once per level of nesting, so only outermost descriptions are walked.
+    private static IEnumerable<XElement> FindTopLevelDescriptions(XDocument document, XName description) {
+        if (document.Root is not XElement root) yield break;
+        var pending = new Stack<XElement>();
+        pending.Push(root);
+        while (pending.Count > 0) {
+            XElement element = pending.Pop();
+            if (element.Name == description) {
+                yield return element;
+                continue;
+            }
+            foreach (XElement child in element.Elements().Reverse()) pending.Push(child);
+        }
+    }
+
+    // Walks with an explicit stack: nesting is bounded only by the packet size limit, so recursion could overflow.
+    private static void AppendCanonicalXmpElement(StringBuilder builder, XElement root) {
+        var pending = new Stack<(XNode Node, bool Close)>();
+        pending.Push((root, false));
+        while (pending.Count > 0) {
+            (XNode node, bool close) = pending.Pop();
+            if (close) {
+                builder.Append('e');
+                continue;
+            }
+            if (node is XText text) {
+                AppendCanonicalXmpToken(builder.Append('T'), text.Value);
+                continue;
+            }
+            var element = (XElement)node;
+            AppendCanonicalXmpToken(builder.Append('E'), element.Name.ToString());
+            foreach (XAttribute attribute in element.Attributes().Where(static attribute => !attribute.IsNamespaceDeclaration)
+                .OrderBy(static attribute => attribute.Name.ToString(), StringComparer.Ordinal)) {
+                AppendCanonicalXmpToken(builder.Append('A'), attribute.Name.ToString());
+                AppendCanonicalXmpToken(builder, attribute.Value);
+            }
+            pending.Push((element, true));
+            bool hasElements = element.HasElements;
+            // Whitespace between child elements is layout; any other text is the value, kept exactly.
+            foreach (XNode child in element.Nodes().Where(child => child is XElement ||
+                child is XText text && !(hasElements && string.IsNullOrWhiteSpace(text.Value))).Reverse()) {
+                pending.Push((child, false));
+            }
+        }
+    }
+
+    private static void AppendCanonicalXmpToken(StringBuilder builder, string value) =>
+        builder.Append(value.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(':').Append(value);
+
     private static XDocument? TryParseXml(string? rawXml, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(rawXml)) {

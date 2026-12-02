@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(review.Comments, comment => comment.AuthorName == "Alice Reviewer"
                 && comment.Text == "Unicode review: żółć ✓" && comment.X == OfficeLength.Points(4486 / 8D)
                 && comment.Y == OfficeLength.Points(1342 / 8D) && comment.Created == firstDate);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]

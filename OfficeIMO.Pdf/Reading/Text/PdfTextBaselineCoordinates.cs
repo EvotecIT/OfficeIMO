@@ -8,13 +8,17 @@ internal readonly struct PdfTextBaselineCoordinates {
 
     internal PdfTextBaselineCoordinates(double rotationDegrees, bool useLogicalLayoutBaseline = false) {
         double radians = rotationDegrees * Math.PI / 180D;
-        _cos = Math.Cos(radians);
-        _sin = Math.Sin(radians);
+        // At a quarter turn the zero term comes out near 1e-16, which would split baselines that coincide exactly.
+        _cos = SnapZero(Math.Cos(radians));
+        _sin = SnapZero(Math.Sin(radians));
         _useLogicalLayoutBaseline = useLogicalLayoutBaseline;
     }
 
     internal double Along(PdfTextSpan span) => _useLogicalLayoutBaseline
-        ? _cos * span.LogicalLayoutX + _sin * span.LogicalLayoutY : _cos * span.X + _sin * span.Y;
+        ? Along(span.LogicalLayoutX, span.LogicalLayoutY) : Along(span.X, span.Y);
     internal double Normal(PdfTextSpan span) => _useLogicalLayoutBaseline
         ? -_sin * span.LogicalLayoutX + _cos * span.LogicalLayoutY : -_sin * span.X + _cos * span.Y;
+    internal double Along(double x, double y) => _cos * x + _sin * y;
+
+    private static double SnapZero(double value) => Math.Abs(value) < 1E-12 ? 0D : value;
 }

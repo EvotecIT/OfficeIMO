@@ -58,6 +58,7 @@ public static class HtmlPdfAccessibilityValidator {
         HtmlPdfAccessibilityValidationResult artifactResult = Validate(pdfBytes);
         var issues = new List<HtmlPdfAccessibilityIssue>(artifactResult.Issues);
         var document = sourceDocument.CreateNativeDocumentForConversion(HtmlCssMediaContext.Print);
+        AddMissingSourceLanguage(issues, HtmlRenderMetadata.ResolveLanguage(document));
         var styles = HtmlComputedStyleEngine.Compute(document, HtmlCssMediaContext.Print);
         AddMissingImageNames(issues, HtmlAccessibilitySourceInspection.CountImagesMissingNames(document, styles));
         return new HtmlPdfAccessibilityValidationResult(issues.AsReadOnly());
@@ -80,8 +81,24 @@ public static class HtmlPdfAccessibilityValidator {
         HtmlPdfAccessibilityValidationResult artifactResult = Validate(rendered.ToBytes(cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         var issues = new List<HtmlPdfAccessibilityIssue>(artifactResult.Issues);
+        AddMissingSourceLanguage(issues, rendered.RenderResult.Document.Metadata.Language);
         AddMissingImageNames(issues, missingNames);
         return new HtmlPdfAccessibilityValidationResult(issues.AsReadOnly());
+    }
+
+    private const string LanguageMissingCode = "HtmlPdfAccessibilityLanguageMissing";
+
+    // Tagged PDF output always declares a language, falling back to a default, so the source must declare its own.
+    // One issue covers the language; when the PDF catalog also lacks one, its message names both omissions.
+    private static void AddMissingSourceLanguage(List<HtmlPdfAccessibilityIssue> issues, string? sourceLanguage) {
+        if (!string.IsNullOrWhiteSpace(sourceLanguage)) return;
+        int existing = issues.FindIndex(static issue => issue.Code == LanguageMissingCode);
+        if (existing < 0) {
+            AddError(issues, LanguageMissingCode, "The source document does not declare a language on its html element.");
+            return;
+        }
+        issues[existing] = new HtmlPdfAccessibilityIssue(LanguageMissingCode,
+            "Neither the source html element nor the PDF catalog declares a document language.", HtmlPdfAccessibilityIssueSeverity.Error);
     }
 
     private static void AddMissingImageNames(ICollection<HtmlPdfAccessibilityIssue> issues, int count) {
@@ -95,7 +112,7 @@ public static class HtmlPdfAccessibilityValidator {
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdfBytes);
         var issues = new List<HtmlPdfAccessibilityIssue>();
         if (string.IsNullOrWhiteSpace(info.CatalogLanguage)) {
-            AddError(issues, "HtmlPdfAccessibilityLanguageMissing", "The PDF catalog does not declare a document language.");
+            AddError(issues, LanguageMissingCode, "The PDF catalog does not declare a document language.");
         }
 
         PdfCore.PdfTaggedContentInfo? tagged = info.TaggedContent;

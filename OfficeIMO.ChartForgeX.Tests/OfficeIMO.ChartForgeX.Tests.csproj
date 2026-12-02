@@ -43,4 +43,7 @@
   <ItemGroup Condition="'$(ChartForgeXVisualsProjectPath)' == '' Or !Exists('$(ChartForgeXVisualsProjectPath)')">
     <PackageReference Include="ChartForgeX.Visuals" Version="5.0.0" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
+  </ItemGroup>
 </Project>

@@ -60,25 +60,24 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal void AttachSdkPackage(byte[] packageBytes, WordSdkDeferredLoad load) {
             OpenSettings settings = CreateOpenSettings(load.OpenSettings);
-            Stream packageStream = OfficePackageLoadSource.CreatePackageStream(packageBytes,
-                load.ReadOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite);
+            Stream packageStream = CreateLegacyValidationPackageStream(packageBytes, load.ReadOnly, int.MaxValue);
             try {
                 WordZipPackage? zipPackage = null;
                 WordprocessingDocument wordDocument = load.ReadOnly
                     ? OfficeIMO.OpenXml.Internal.OfficeOpenXmlReadOnlyPackage.OpenWordprocessing(packageStream, settings)
                     : OpenOwnedEditablePackage(packageStream, settings, out zipPackage);
                 _ownedPackageStream = packageStream;
+                _legacyValidationEncodedPackageBytes = CaptureLegacyValidationEncodedPackage(packageBytes, load.ReadOnly);
                 _ownedZipPackage = zipPackage;
                 _wordprocessingDocument = wordDocument;
                 _document = wordDocument.MainDocumentPart?.Document ?? throw new InvalidOperationException("Document is missing.");
                 if (load.Created) {
                     // As CreateInternal sets up a document over the default package; the identifier state is still the
-                    // fresh one it would reset. The owned layer doesn't edit the styles or theme parts, so they are still
-                    // the default package's and its cached catalogs apply.
+                    // fresh one it would reset. The cached style catalog applies only while the copied part is unedited.
                     InitializeNewDocumentFacade(this);
                     _defaultPackageThemePart = wordDocument.MainDocumentPart?.ThemePart;
                     _defaultPackageStylesPart = wordDocument.MainDocumentPart?.StyleDefinitionsPart;
-                    _defaultPackageType = WordprocessingDocumentType.Document;
+                    _defaultPackageType = wordDocument.DocumentType;
                 } else {
                     LoadDocument();
                     WordChart.InitializeAxisIdSeed(wordDocument);
@@ -86,6 +85,7 @@ namespace OfficeIMO.Word {
             } catch {
                 packageStream.Dispose();
                 _ownedPackageStream = null;
+                _legacyValidationEncodedPackageBytes = null;
                 _ownedZipPackage = null;
                 _wordprocessingDocumentValue = null;
                 _documentValue = null;

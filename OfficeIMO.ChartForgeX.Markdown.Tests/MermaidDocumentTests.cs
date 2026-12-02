@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using global::ChartForgeX.Diagnostics;
 using global::ChartForgeX.Markup;
+using global::ChartForgeX.Raster;
+using global::ChartForgeX.Themes;
 using OfficeIMO.ChartForgeX.Markdown;
 using OfficeIMO.Markdown;
 using OfficeIMO.Drawing;
@@ -72,6 +74,41 @@ public sealed class MermaidDocumentTests {
         Assert.StartsWith("%PDF-", text);
         Assert.Contains("/Subtype /Image", text);
         Assert.DoesNotContain("flowchart LR", text);
+    }
+
+    [Fact]
+    public void DarkMermaidTimelineAndInvalidSequenceSurviveWordSerialization() {
+        const string source = "# Report\n\n" +
+            "```mermaid\n---\ntitle: Delivery timeline\nconfig:\n  theme: dark\n---\ntimeline\n2026 : Rollout\n```\n\n" +
+            "```mermaid\nsequenceDiagram\nAlice->>Bob: Request\nloop Retry\nBob-->>Alice: Response\n```";
+        var diagnostics = new List<MarkupDiagnostic>();
+        var document = MarkdownDocument.Parse(source);
+        MermaidMarkdownAdapter.Materialize(document, MermaidMarkdownImageFormat.Png, diagnostics.Add);
+
+        var error = Assert.Single(diagnostics, item => item.Severity == VisualDiagnosticSeverity.Error);
+        Assert.Equal(16, error.Line);
+
+        using var word = document.ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+        using var stream = new MemoryStream();
+        word.Save(stream);
+        stream.Position = 0;
+        using var package = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
+
+        using var picture = Assert.Single(package.Entries, entry => entry.FullName.EndsWith(".png", StringComparison.OrdinalIgnoreCase)).Open();
+        using var pictureBytes = new MemoryStream();
+        picture.CopyTo(pictureBytes);
+        var pixels = RasterImageDecoder.Decode(pictureBytes.ToArray()).Pixels;
+        var darkSurface = VisualTheme.Graphite().Resolve(global::ChartForgeX.ThemeMode.Dark).ElevatedSurface;
+        int darkSurfacePixels = Enumerable.Range(0, pixels.Length / 4).Count(index =>
+            pixels[index * 4] == darkSurface.R && pixels[index * 4 + 1] == darkSurface.G &&
+            pixels[index * 4 + 2] == darkSurface.B && pixels[index * 4 + 3] == 255);
+        Assert.True(darkSurfacePixels > pixels.Length / 8, "The dark surface should cover most of the saved timeline image.");
+
+        using var xmlReader = new StreamReader(package.GetEntry("word/document.xml")!.Open());
+        var xml = XDocument.Parse(xmlReader.ReadToEnd());
+        Assert.Contains(xml.Descendants().Attributes("descr"), value => value.Value == "Delivery timeline");
+        Assert.Contains("loop Retry", xml.Root!.Value);
+        Assert.Contains("Bob-->>Alice: Response", xml.Root.Value);
     }
 
     [Fact]

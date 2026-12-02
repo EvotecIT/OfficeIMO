@@ -20,6 +20,8 @@ internal static class ReaderComparisonCorpus {
         CreateExcel(),
         CreatePowerPoint(),
         CreatePdf(),
+        CreateBrowserColumnPdf(),
+        CreateWrappedTablePdf(),
         CreateHtml(),
         CreateMarkdown(),
         CreateCsv(),
@@ -41,10 +43,12 @@ internal static class ReaderComparisonCorpus {
             document.AddParagraph("Footnote anchor")
                 .AddFootNote("Footnote retention marker");
             WordTable table = document.AddTable(2, 2);
+            table.RepeatHeaderRowAtTheTopOfEachPage = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Control";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Status";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Retention marker";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "Ready";
+            document.AddParagraph("Word closing paragraph");
             document.Properties.Created = FixedPackageTimestamp;
             document.Properties.Modified = FixedPackageTimestamp;
             document.Save();
@@ -59,9 +63,10 @@ internal static class ReaderComparisonCorpus {
                 "https://example.com/policy"),
             Probe("footnote", ReaderComparisonProbeKind.ContainsText, "Footnote retention marker"),
             Probe("table-text", ReaderComparisonProbeKind.MarkdownTable, "Retention marker"),
-            Probe("rich-table", ReaderComparisonProbeKind.RichTable),
+            Cell("control-status", "Retention marker", "Status", "Ready"),
             Probe("rich-link", ReaderComparisonProbeKind.RichLink),
-            Probe("heading-location", ReaderComparisonProbeKind.LocationHeading, "Evidence policy"));
+            Order("body-order", ReaderComparisonProbeKind.ContentOrder,
+                "Evidence policy", "Footnote anchor", "Retention marker", "Word closing paragraph"));
     }
 
     private static ReaderComparisonCase CreateExcel() {
@@ -75,6 +80,10 @@ internal static class ReaderComparisonCorpus {
                 sheet.Cell(2, 1).SetValue("Spreadsheet retention marker");
                 sheet.Cell(2, 2).SetValue("Reader team");
                 sheet.Cell(2, 3).SetValue("Ready");
+                sheet.Cell(3, 1).SetValue("Budget approval marker");
+                sheet.Cell(3, 2).SetValue("Finance team");
+                sheet.Cell(3, 3).SetValue("Pending");
+                sheet.AddTable("A1:C3", name: "EvidenceRecords");
                 document.Properties.Created = FixedPackageTimestamp;
                 document.Properties.Modified = FixedPackageTimestamp;
                 document.Save();
@@ -83,8 +92,9 @@ internal static class ReaderComparisonCorpus {
             return Case("xlsx", "evidence-workbook.xlsx", NormalizeOfficePackage(File.ReadAllBytes(path)),
                 Probe("table-text", ReaderComparisonProbeKind.ContainsText, "Spreadsheet retention marker"),
                 Probe("markdown-table", ReaderComparisonProbeKind.MarkdownTable, "Spreadsheet retention marker"),
-                Probe("rich-table", ReaderComparisonProbeKind.RichTable),
-                Probe("sheet-location", ReaderComparisonProbeKind.LocationSheet, "Evidence"));
+                Cell("retention-owner", "Spreadsheet retention marker", "Owner", "Reader team",
+                    new ReaderLocation { Sheet = "Evidence", A1Range = "A1:C3" }),
+                Cell("budget-status", "Budget approval marker", "Status", "Pending"));
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -96,7 +106,8 @@ internal static class ReaderComparisonCorpus {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox text = slide.AddTextBox("Quarterly evidence");
             text.AddBullet("Presentation list marker");
-            PowerPointTable table = slide.AddTable(2,2);
+            PowerPointTable table = slide.AddTable(2, 2);
+            table.HeaderRow = true;
             table.GetCell(0, 0).Text = "Measure";
             table.GetCell(0, 1).Text = "Value";
             table.GetCell(1, 0).Text = "Presentation table marker";
@@ -104,6 +115,8 @@ internal static class ReaderComparisonCorpus {
             using var image = new MemoryStream(Convert.FromBase64String(TinyPngBase64));
             slide.AddImage(image, OfficeIMO.Drawing.OfficeImageFormat.Png);
             slide.Notes.Text = "Presenter notes retention marker";
+            PowerPointSlide nextSlide = presentation.AddSlide();
+            nextSlide.AddTextBox("Second slide marker");
             presentation.Save();
             presentation.Properties.Created = FixedPackageTimestamp;
             presentation.Properties.Modified = FixedPackageTimestamp;
@@ -114,9 +127,9 @@ internal static class ReaderComparisonCorpus {
             Probe("list", ReaderComparisonProbeKind.ListItem, "Presentation list marker"),
             Probe("table", ReaderComparisonProbeKind.MarkdownTable, "Presentation table marker"),
             Probe("notes", ReaderComparisonProbeKind.ContainsText, "Presenter notes retention marker"),
-            Probe("rich-table", ReaderComparisonProbeKind.RichTable),
+            Cell("reported-value", "Presentation table marker", "Value", "42"),
             Probe("rich-asset", ReaderComparisonProbeKind.RichAsset),
-            Probe("slide-location", ReaderComparisonProbeKind.LocationSlide, expectedSlide: 1));
+            Source("second-slide-location", "Second slide marker", new ReaderLocation { Slide = 2 }));
     }
 
     private static ReaderComparisonCase CreatePdf() {
@@ -130,7 +143,36 @@ internal static class ReaderComparisonCorpus {
         return Case("pdf", "evidence-report.pdf", document.ToBytes(),
             Probe("heading", ReaderComparisonProbeKind.MarkdownHeading, "PDF evidence heading"),
             Probe("page-two", ReaderComparisonProbeKind.ContainsText, "PDF second-page retention marker"),
-            Probe("page-location", ReaderComparisonProbeKind.LocationPage, expectedPage: 2));
+            Source("first-page-citation", "PDF first-page retention marker.", new ReaderLocation { Page = 1 }),
+            Source("second-page-citation", "PDF second-page retention marker.", new ReaderLocation { Page = 2 }));
+    }
+
+    private static ReaderComparisonCase CreateBrowserColumnPdf() {
+        const string fileName = "browser-columns.pdf";
+        string[] paragraphs = Enumerable.Range(1, 9).Select(number =>
+            $"Para{number} begins here and continues with enough ordinary words so that it wraps over several lines inside its column for testing.").ToArray();
+        return new ReaderComparisonCase("pdf-browser-columns", fileName, ReadPdfFixture(fileName), new[] {
+            Order("complete-markdown-paragraphs-in-column-order", ReaderComparisonProbeKind.MarkdownOrder, paragraphs),
+            Order("complete-native-paragraphs-in-column-order", ReaderComparisonProbeKind.ContentOrder, paragraphs)
+        }, "Microsoft Edge print-to-PDF");
+    }
+
+    private static ReaderComparisonCase CreateWrappedTablePdf() {
+        const string fileName = "word-themed-report.pdf";
+        return new ReaderComparisonCase("pdf-wrapped-tables", fileName, ReadPdfFixture(fileName), new[] {
+            Cell("revenue-total-q2", "Total", "Q2 revenue", "$12,602,400", new ReaderLocation { Page = 1 }),
+            Cell("revenue-total-empty-owner", "Total", "Owner", "", new ReaderLocation { Page = 1 }),
+            Cell("wrapped-risk-mitigation", "R-02", "Mitigation", "Hedge 60% of forecast exposure on a rolling basis",
+                new ReaderLocation { Page = 1 })
+        }, "OfficeIMO Word-to-PDF frozen regression fixture");
+    }
+
+    private static byte[] ReadPdfFixture(string fileName) {
+        using Stream stream = typeof(ReaderComparisonCorpus).Assembly.GetManifestResourceStream("ReaderEvidence." + fileName)
+            ?? throw new InvalidOperationException($"Reader evidence fixture '{fileName}' is missing.");
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return buffer.ToArray();
     }
 
     private static ReaderComparisonCase CreateHtml() {
@@ -157,7 +199,7 @@ internal static class ReaderComparisonCorpus {
                 ReaderComparisonProbeKind.MarkdownImage,
                 "HTML image marker",
                 "data:image/png;base64,"),
-            Probe("rich-table", ReaderComparisonProbeKind.RichTable),
+            Cell("control-status", "HTML table retention marker", "Status", "Ready"),
             Probe("rich-link", ReaderComparisonProbeKind.RichLink));
     }
 
@@ -168,8 +210,8 @@ internal static class ReaderComparisonCorpus {
             Probe("last-section", ReaderComparisonProbeKind.ContainsText, "Section 80"),
             Probe("table", ReaderComparisonProbeKind.MarkdownTable, "Item 5"),
             Probe("rich-table", ReaderComparisonProbeKind.RichTable),
-            Probe("heading-location", ReaderComparisonProbeKind.LocationHeading, "Reader benchmark handbook"),
-            Probe("path-location", ReaderComparisonProbeKind.LocationPath, sourceName));
+            Source("last-section-location", "stable citations, and bounded processing notes for item 80.",
+                new ReaderLocation { Path = sourceName, HeadingPath = "Reader benchmark handbook > Section 80" }));
     }
 
     internal static string BuildMarkdownBenchmark() {
@@ -195,8 +237,8 @@ internal static class ReaderComparisonCorpus {
         const string csv = "Control,Owner,Status\nCSV retention marker,Reader team,Ready\n";
         return Case("csv", "evidence-records.csv", Encoding.UTF8.GetBytes(csv),
             Probe("table", ReaderComparisonProbeKind.MarkdownTable, "CSV retention marker"),
-            Probe("rich-table", ReaderComparisonProbeKind.RichTable),
-            Probe("path-location", ReaderComparisonProbeKind.LocationPath, "evidence-records.csv"));
+            Cell("record-owner", "CSV retention marker", "Owner", "Reader team",
+                new ReaderLocation { Path = "evidence-records.csv" }));
     }
 
     private static ReaderComparisonCase CreateJson() {
@@ -336,8 +378,10 @@ internal static class ReaderComparisonCorpus {
                 "ZIP link marker",
                 "https://example.com/zip"),
             Probe("nested-table", ReaderComparisonProbeKind.ContainsText, "ZIP nested table marker"),
-            Probe("nested-path", ReaderComparisonProbeKind.LocationPath, "docs/evidence.md"),
-            Probe("nested-table-path", ReaderComparisonProbeKind.LocationPath, "docs/data.csv"));
+            Source("nested-member-location", "ZIP list retention marker",
+                new ReaderLocation { Path = "evidence-archive.zip::docs/evidence.md" }),
+            Cell("nested-table-status", "ZIP nested table marker", "Status", "Ready",
+                new ReaderLocation { Path = "evidence-archive.zip::docs/data.csv" }));
     }
 
     private static ReaderComparisonCase CreateMalformedPdf() => Case(
@@ -345,6 +389,17 @@ internal static class ReaderComparisonCorpus {
         "malformed.pdf",
         Encoding.ASCII.GetBytes("%PDF-1.7\nnot-a-valid-pdf"),
         Probe("rejected", ReaderComparisonProbeKind.RejectsMalformedInput));
+
+    private static ReaderComparisonProbe Cell(
+        string id, string rowKey, string column, string value, ReaderLocation? location = null) =>
+        new ReaderComparisonProbe(id, ReaderComparisonProbeKind.TableCell,
+            expectedCell: new ReaderComparisonCell(rowKey, column, value), expectedLocation: location);
+
+    private static ReaderComparisonProbe Source(string id, string text, ReaderLocation location) =>
+        new ReaderComparisonProbe(id, ReaderComparisonProbeKind.SourceContent, text, expectedLocation: location);
+
+    private static ReaderComparisonProbe Order(string id, ReaderComparisonProbeKind kind, params string[] markers) =>
+        new ReaderComparisonProbe(id, kind, orderedMarkers: markers);
 
     private static ReaderComparisonCase Case(
         string id,
@@ -356,15 +411,7 @@ internal static class ReaderComparisonCorpus {
         string id,
         ReaderComparisonProbeKind kind,
         string marker = "",
-        string expectedTarget = "",
-        int? expectedPage = null,
-        int? expectedSlide = null) => new ReaderComparisonProbe(
-            id,
-            kind,
-            marker,
-            expectedTarget,
-            expectedPage,
-            expectedSlide);
+        string expectedTarget = "") => new ReaderComparisonProbe(id, kind, marker, expectedTarget);
 
     private static byte[] NormalizeOfficePackage(byte[] packageBytes) =>
         ReaderComparisonPackageNormalizer.Normalize(

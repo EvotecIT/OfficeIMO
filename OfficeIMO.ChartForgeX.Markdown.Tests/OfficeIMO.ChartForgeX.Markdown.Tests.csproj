@@ -20,6 +20,7 @@
     <ProjectReference Include="..\OfficeIMO.Markup.PowerPoint\OfficeIMO.Markup.PowerPoint.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
     <None Update="Fixtures\review-workflow.drawio" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\Images\EvotecLogo.png" Link="Images\EvotecLogo.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\Images\Kulek.jpg" Link="Images\Kulek.jpg" CopyToOutputDirectory="PreserveNewest" />

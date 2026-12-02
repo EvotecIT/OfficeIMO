@@ -2,6 +2,23 @@
 
 These package fixtures prove the bounded Pages, Numbers, and Keynote reader against files produced by multiple iWork generations. They remain read-only test inputs. Separate OfficeIMO-created native Keynote, Pages and Numbers fixtures qualify their bounded creation models.
 
+## Selected Keynote slide layout
+
+Keynote Creator Studio 16.0 saved two slides sharing a layout with an original PNG logo and a fixed text label. A second original PNG on slide 2 overlaps the logo. The retained native test copy removes unused Apple theme artwork and generated previews. Its selected records and image payloads match the Apple save. The Apple PPTX and PDF exports retain the same inherited branding and foreground order. The evidence records saved PPTX geometry, PDF text bounds and sampled colors on both slides. [Native layout files and provenance](native-exports/keynote-layout-inheritance-v16.0.json)
+
+## Linked Numbers column chart
+
+Numbers Creator Studio 16.0 (`M16.0-7052.0.68-2`) imported a project-authored Inventory workbook and saved it as a native Numbers file. The chart has three categories (Pens, Paper, Binders), two linked series (Units and Revenue) and a visible title and bottom legend. Numbers exported the workbook with one worksheet per source sheet. The project-authored fixture content is covered by the repository’s MIT license.
+
+| File | SHA-256 |
+| --- | --- |
+| [Native test source](native-exports/numbers-linked-column-chart-v16.numbers) | `5a49dccce5f8e2b84c96c77a00d539bd3cd9321f14408c230dc9937b788ecfeb` |
+| [Apple XLSX export](native-exports/numbers-linked-column-chart-v16.xlsx) | `4ac54439f46a0b5c60709a946d026e89c5bee002fa41e81f4803f3a79fe89d6a` |
+
+The original native save had SHA-256 `67829d40082f4c82823748fdd35663e62abf3c06f6f116b15717968359560dfe`. The test copy removes seven unused Apple preset images and three generated previews. All retained entries, including the complete IWA payloads, are byte-identical. Both copies produced the same chart bindings and caches in the saved XLSX checks.
+
+Independent decoding with numbers-parser 4.19.0 identified the native chart and its mediator. The Apple XLSX contains real cell references for the two series names, both sets of category labels and both value ranges. The saved OfficeIMO workbook matches those bindings and caches. A managed edit and recalculation changes `B3` from 9 to 13. After saving and reopening, OfficeIMO reads 13 through the range link. Excel for Mac 16.115.2 opens that workbook directly and renders the updated value. A subsequent edit to 22 in Excel changes the same bar, and an independent read of Excel’s saved chart XML finds 22 in the corresponding cache. This reference qualifies chart data and editability. Native Numbers styling and print placement remain open.
+
 ## Large native Keynote reference
 
 The [512-slide reference](native-exports/keynote-scale-512-v15.4.json) is an Apple
@@ -184,15 +201,21 @@ The Apple 16.0 cohort contains new documents authored in standard Apple template
 
 `native-exports/numbers-formula-formatting-v14.5.json` records a Numbers 14.5 derivative of the licensed cross-table workbook. Formula Tests A9 uses 18-point bold/italic/underline text aligned right; A10 uses 14-point strikethrough text aligned center. The source, XLSX and two-page PDF are hashed. Saved OfficeIMO XLSX checks compare both formula caches, source expressions, font traits, font size, opaque black foreground and alignment with the Apple export after its table-title row is accounted for. The source PostScript name `HelveticaNeue` and exported family name `Helvetica Neue` are recorded aliases for this fixture. Native PDF inspection covers the two source cells; complete appearance and recalculation remain unqualified. Original MIT attribution applies to the derivative.
 
+The [Keynote rectangular crop reference](native-exports/keynote-rectangle-mask-v16.0.json) pairs a Keynote 16.0 crop of a repository-owned color-grid PNG with the Apple PPTX and PDF from reopening. It qualifies the visible frame, four editable crop fractions and source-image placement in the composed PDF.
+
 `native-exports/keynote-image-tracking-v15.4.json` pairs the unchanged licensed image deck with Keynote 15.4 PPTX/PDF exports and an Apple PDF rendered from OfficeIMO PPTX. It qualifies -0.02-em tracking at 116 points as -2.32-point DrawingML spacing, the retained image, and native opening without repair. The recorded render-bound difference and font warning limit the appearance claim.
 
 `native-exports/pages-everyday-v15.4.json` records fresh DOCX/PDF from the unchanged three-page Pages fixture. Executable checks compare meaningful body order, section header/footer text, image count and selected cells across all three tables. Seven date/currency cells have unqualified locale display. Selected typography and native pagination remain bounded by the explicit partial policy.
 
 `native-exports/numbers-cross-table-v14.5.json` records XLSX/PDF exports and the scratch copy auto-saved by Numbers. The original upstream fixture remains unchanged. Checks compare 14 worksheet names and all 529 native populated values with caches, including 109 formula caches, after accounting for Apple's added title row. One formula has no native cached error value. Formula rich text, ordering, recalculation, cache freshness and appearance remain outside this comparison. Existing upstream MIT notices apply; manifests record source/artifact hashes, versions, export settings and installed-font provenance. No standalone fonts are distributed.
 
+The Numbers 16.0 shared-factor fixture (`numbers-lcm-shared-factors-v16.numbers`) and its direct XLSX export qualify 12 calculated cells, including six shared-factor LCMs admitted by the exact fifteen-digit result bound. Two true overflow expressions retain their numeric caches under partial acceptance. A direct edit in Numbers and a saved/reopened OfficeIMO XLSX both recalculate the selected reference to 300,000,000.
+
 ## Pages editable body output
 
 The unchanged Pages 14.1 `iwork-converter/a.pages` fixture exercises a 45-paragraph source body through explicitly accepted partial DOCX conversion, save and reopen. The corpus test compares non-empty body paragraphs in order and checks the title's centered alignment, bold styling, 26-point size and declared `SimSun` font family. It validates the saved Open XML document. The fixture declares the font name; this test does not distribute or render that font. Inline objects remain incomplete, and native Apple DOCX export, page count and rendered equivalence remain unqualified.
+
+The [Pages running-story reference](native-exports/pages-positioned-running-stories-v16.json) pairs a new Pages 16.0 A4 document with its direct Apple Word and PDF exports. The header has three labels and the footer has center and right labels with an empty left slot. The editable output matches the center and right tab positions and text order. The composed PDF keeps all five labels at their expected horizontal anchors. Fonts and vertical baselines retain their own layout limits.
 
 `pages-section-selection.json` records the two native sections' header/footer selection flags and template references. Both store first/even/default templates while selecting the default for all pages. Field names come from the pinned independent TP schema recorded in the manifest. Reproduce the declarations with `python Build/IWork/extract-pages-section-selection.py OfficeIMO.TestAssets/Documents/IWorkCorpus output.json` in the opt-in numbers-parser 4.19.0 environment. Enabled alternate templates and first-page suppression have synthetic saved-DOCX coverage; native export qualification for those settings remains open.
 

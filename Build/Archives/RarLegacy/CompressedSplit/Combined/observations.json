@@ -1,0 +1,2664 @@
+{
+  "priorBriefs": {
+    "V29-COMPRESSED-SPLIT-WIRE.md": "42eaab5820f03dcdc5bd6635e7cdfc54bbaa2f3e98f290c5ebc4a867dc6a87ef",
+    "V29-SOLID-WIRE.md": "462419e1677a8b4844c4a7616b757443f07c068705e25d009f75e4d84062f1d8"
+  },
+  "sourceDefinitions": {
+    "OfficeIMO-rar-v29-lz/trace_native_matches.py": "655ba2d3def7f6d8e75ab33dc5250aa27f4e2dcea98aedb2aeaf2919c2a6311f",
+    "OfficeIMO-rar-v29-lz/probe_single_matches.py": "4c4271df5b690b9348d62f4fda8d2bee6f5cd6736594ca76a2c3a0a800ef4d24",
+    "OfficeIMO-rar-legacy-compression-spec/check_v29_boundaries.py": "5d1bc8e96f179e9ffbb8dc28de9b595d04b965fb2eecf175ec510442cfcaf903",
+    "OfficeIMO-rar-legacy-compression-spec/check_v29_literal_gate.py": "77b02625eb694d4fbfe1aaa6c80e0bdfdeee0c5e4c21fd6895997d493c2c91b4",
+    "OfficeIMO-rar-legacy-compression-spec/probe_v29_literals.py": "9a74a97ab927bc050f0a262301da3be741bc6a056e85fcf9122d6698c8fb1c33",
+    "OfficeIMO-rar-legacy-compression-spec/replay.py": "84133a1903746050c08196f83d91476e800557248ae6808ed34838b4b56e4161",
+    "GeneralLz/wire_witnesses.py": "403c268a00ec1b3aa1dcfcc01983fdc96fe90469f24d0339d8f4f68a18f32620",
+    "OfficeIMO-rar-v29-compressed-split/replay.py": "52773da13c782fb653076b329cbea735f89ae7b2fab5aa45c925cab1c4234c64",
+    "OfficeIMO-rar-v29-compressed-split/envelope.py": "e0489d9485ad9755de7eb850728c4a8ea327eb5955cb35c3c2d8e188cc87683e",
+    "OfficeIMO-rar-v29-solid/trace_solid.py": "4e3c655178e7feb993c7e52b9b698a7f390a33d7f9883ca9b132bdf01a19dc65",
+    "OfficeIMO-rar-v29-solid/solid_cases.py": "8838f43005c5165e46906302610e83ef9fd2943bc3e66a20dd623a56c30b6bbd",
+    "OfficeIMO-rar-v29-multi-nonsolid/fixtures.py": "d648a3f4569d74a299a89e76f0db5a4acd0baaa0756d16cc7b186151ae1ab563",
+    "OfficeIMO-rar-v29-multi-nonsolid/observe.py": "ffe527aa74c8101aff6857990abcf77eeb92646afe5e4cb4aee2e354844ca359",
+    "OfficeIMO-rar-v29-solid/frozen/native-s2-groups/witness.rar": "c436a7ad7a038afe51e56713117de3ceb7c4719c69e1e917fe50e89abcb62ab6"
+  },
+  "tools": {
+    "rar624": "71ab9088d575e438d243672fcc6d36d2f9a39f5a8d4d26e998129cea12dbf682",
+    "rar723": "56c3c4fd46faa7a9f52264d30cb96813e19ec7c4587d9f18424d7e909cf78555",
+    "sevenZip": "f94066e93f9a807547a3bff1021b3ec79d5ea4f57dfead018e9698182ad283b5"
+  },
+  "positive": {
+    "nativeNew": {
+      "volumes": [
+        {
+          "name": "set.part01.rar",
+          "mainFlags": "0119",
+          "endAt": 8172,
+          "endFlags": "400f",
+          "volumeCrc": "f998cc08",
+          "volumeOrdinal": 0,
+          "physicalBytes": 8192,
+          "memberNames": [
+            "A-FIRST.BIN"
+          ]
+        },
+        {
+          "name": "set.part02.rar",
+          "mainFlags": "0019",
+          "endAt": 8172,
+          "endFlags": "400f",
+          "volumeCrc": "25fc6357",
+          "volumeOrdinal": 1,
+          "physicalBytes": 8192,
+          "memberNames": [
+            "A-FIRST.BIN"
+          ]
+        },
+        {
+          "name": "set.part03.rar",
+          "mainFlags": "0019",
+          "endAt": 8172,
+          "endFlags": "400f",
+          "volumeCrc": "3e2a8809",
+          "volumeOrdinal": 2,
+          "physicalBytes": 8192,
+          "memberNames": [
+            "A-FIRST.BIN",
+            "B-SECOND.BIN"
+          ]
+        },
+        {
+          "name": "set.part04.rar",
+          "mainFlags": "0019",
+          "endAt": 8172,
+          "endFlags": "400f",
+          "volumeCrc": "b9e42ab4",
+          "volumeOrdinal": 3,
+          "physicalBytes": 8192,
+          "memberNames": [
+            "B-SECOND.BIN"
+          ]
+        },
+        {
+          "name": "set.part05.rar",
+          "mainFlags": "0019",
+          "endAt": 8172,
+          "endFlags": "400f",
+          "volumeCrc": "2b499fc0",
+          "volumeOrdinal": 4,
+          "physicalBytes": 8192,
+          "memberNames": [
+            "B-SECOND.BIN"
+          ]
+        },
+        {
+          "name": "set.part06.rar",
+          "mainFlags": "0019",
+          "endAt": 4082,
+          "endFlags": "400e",
+          "volumeCrc": "ccb2ff57",
+          "volumeOrdinal": 5,
+          "physicalBytes": 4102,
+          "memberNames": [
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ]
+        }
+      ],
+      "members": {
+        "A-FIRST.BIN": {
+          "parts": [
+            {
+              "volume": 0,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 8109,
+              "packedSha256": "8895faf8436e0d6bacbabc2a729cbf6fb4039f36c0a3eead89608821e60a1503",
+              "flags": "8002",
+              "crc": "691ee3a3",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 1,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 8109,
+              "packedSha256": "49751f67622ed4105b005f5e6b974d7d9ca10b3bb90a51171b8b01940ab81343",
+              "flags": "8003",
+              "crc": "440f8ce4",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 2,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 4991,
+              "packedSha256": "22c408c79d1ea9d093d6763cb53002be430909c2792e9b30efc3d129fdc02ffd",
+              "flags": "8001",
+              "crc": "47350d79",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 21209,
+          "packedSha256": "f0df5bc26fe647e1eb68df0e71f6f19eabcc7489318a840dea10d39c22698587",
+          "decodedSha256": "2e2c96b71443083c0b5b4bbf656ab91c7e9ca2ad28e764589c482bbf30320b81",
+          "decodedBytes": 41332,
+          "trace": {
+            "solid": false,
+            "groupHistoryBytes": 0,
+            "firstPackedByte": "0c",
+            "priorFileSelector": null,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 289,
+                "delta": false
+              },
+              {
+                "startBit": 132136,
+                "endBit": 132709,
+                "delta": true
+              }
+            ],
+            "firstMatch": {
+              "main": 269,
+              "distance": 133,
+              "length": 2,
+              "start_bit": 4558,
+              "end_bit": 4573,
+              "output_offset": 533,
+              "distance_symbol": null,
+              "low_symbol": null,
+              "low": 0,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 169655,
+              "next_file_new_table": 1,
+              "padding_bits": 3,
+              "output_offset": 41332
+            },
+            "seams": [
+              {
+                "byte": 8109,
+                "codes": [
+                  [
+                    64867,
+                    64875,
+                    "main",
+                    108
+                  ]
+                ],
+                "insideTable": null
+              },
+              {
+                "byte": 16218,
+                "codes": [
+                  [
+                    129740,
+                    129748,
+                    "main",
+                    64
+                  ]
+                ],
+                "insideTable": null
+              }
+            ]
+          }
+        },
+        "B-SECOND.BIN": {
+          "parts": [
+            {
+              "volume": 2,
+              "headerAt": 5054,
+              "headerSize": 44,
+              "dataAt": 5098,
+              "packed": 3074,
+              "packedSha256": "c093f2707cc06da09f9d96fbc0bf06b1788e7644f7cbde72952a3874d9e67c8d",
+              "flags": "8012",
+              "crc": "413dbc72",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 3,
+              "headerAt": 20,
+              "headerSize": 44,
+              "dataAt": 64,
+              "packed": 8108,
+              "packedSha256": "ae09a2a5b07286c1c60e69383e548285b7607dac875848b433ea36a0062106f8",
+              "flags": "8013",
+              "crc": "534a575a",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 4,
+              "headerAt": 20,
+              "headerSize": 44,
+              "dataAt": 64,
+              "packed": 8108,
+              "packedSha256": "e9c99215598483164285cdfbdf350c3fd194d110fc819ad99f6746973c2726b7",
+              "flags": "8013",
+              "crc": "135ed148",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 5,
+              "headerAt": 20,
+              "headerSize": 44,
+              "dataAt": 64,
+              "packed": 3929,
+              "packedSha256": "c9e71509cc32de6164c5ff235432c7fa3ad27da3c936789bfb3f8697c6d0dfc8",
+              "flags": "8011",
+              "crc": "a48302d1",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 23219,
+          "packedSha256": "aaeb21b8a59fecc787cf242297acf320c3007adb518df0257ea3bd31d5d8a732",
+          "decodedSha256": "9615b562e837ade81afc9604c8a2ccdc56b72cf30e50f1a99412391903b56cb1",
+          "decodedBytes": 50364,
+          "trace": {
+            "solid": true,
+            "groupHistoryBytes": 41332,
+            "firstPackedByte": "15",
+            "priorFileSelector": 1,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 341,
+                "delta": false
+              },
+              {
+                "startBit": 132240,
+                "endBit": 132789,
+                "delta": true
+              }
+            ],
+            "firstMatch": {
+              "main": 298,
+              "distance": 2590,
+              "length": 257,
+              "start_bit": 341,
+              "end_bit": 369,
+              "output_offset": 41332,
+              "distance_symbol": 22,
+              "low_symbol": 13,
+              "low": 13,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": {
+              "main": 298,
+              "distance": 2590,
+              "length": 257,
+              "start_bit": 341,
+              "end_bit": 369,
+              "output_offset": 41332,
+              "distance_symbol": 22,
+              "low_symbol": 13,
+              "low": 13,
+              "low_run_pending": 0
+            },
+            "terminal": {
+              "terminal_bit": 185734,
+              "next_file_new_table": 0,
+              "padding_bits": 4,
+              "output_offset": 91696
+            },
+            "seams": [
+              {
+                "byte": 3074,
+                "codes": [
+                  [
+                    24588,
+                    24596,
+                    "main",
+                    31
+                  ]
+                ],
+                "insideTable": null
+              },
+              {
+                "byte": 11182,
+                "codes": [
+                  [
+                    89452,
+                    89460,
+                    "main",
+                    146
+                  ]
+                ],
+                "insideTable": null
+              },
+              {
+                "byte": 19290,
+                "codes": [],
+                "insideTable": null
+              }
+            ]
+          }
+        },
+        "C-TAIL.BIN": {
+          "parts": [
+            {
+              "volume": 5,
+              "headerAt": 3993,
+              "headerSize": 42,
+              "dataAt": 4035,
+              "packed": 47,
+              "packedSha256": "f831fedee8759334401dc94f62499291dc2d3fa1b5b90f45524eb0d52c1a65c5",
+              "flags": "8010",
+              "crc": "ce4a1c9f",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 47,
+          "packedSha256": "f831fedee8759334401dc94f62499291dc2d3fa1b5b90f45524eb0d52c1a65c5",
+          "decodedSha256": "8488c89ae70a191874a63169b4fa790c7b1b589434ab268c48007be55f5ddbfe",
+          "decodedBytes": 649,
+          "trace": {
+            "solid": true,
+            "groupHistoryBytes": 91696,
+            "firstPackedByte": "4d",
+            "priorFileSelector": 0,
+            "directInPriorTable": true,
+            "tables": [],
+            "firstMatch": {
+              "main": 271,
+              "distance": 5,
+              "length": 3,
+              "start_bit": 48,
+              "end_bit": 65,
+              "output_offset": 91702,
+              "distance_symbol": 4,
+              "low_symbol": null,
+              "low": 3,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 357,
+              "next_file_new_table": 1,
+              "padding_bits": 5,
+              "output_offset": 92345
+            },
+            "seams": []
+          }
+        }
+      },
+      "oracles": {
+        "rar723": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "B-SECOND.BIN",
+            "B-SECOND.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41332,
+              "sha256": "2e2c96b71443083c0b5b4bbf656ab91c7e9ca2ad28e764589c482bbf30320b81"
+            },
+            "B-SECOND.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 50364,
+              "sha256": "9615b562e837ade81afc9604c8a2ccdc56b72cf30e50f1a99412391903b56cb1"
+            },
+            "C-TAIL.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 649,
+              "sha256": "8488c89ae70a191874a63169b4fa790c7b1b589434ab268c48007be55f5ddbfe"
+            }
+          }
+        },
+        "sevenZip": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41332,
+              "sha256": "2e2c96b71443083c0b5b4bbf656ab91c7e9ca2ad28e764589c482bbf30320b81"
+            },
+            "B-SECOND.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 50364,
+              "sha256": "9615b562e837ade81afc9604c8a2ccdc56b72cf30e50f1a99412391903b56cb1"
+            },
+            "C-TAIL.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 649,
+              "sha256": "8488c89ae70a191874a63169b4fa790c7b1b589434ab268c48007be55f5ddbfe"
+            }
+          }
+        }
+      },
+      "standalonePackedAgreement": {
+        "A-FIRST.BIN": "f0df5bc26fe647e1eb68df0e71f6f19eabcc7489318a840dea10d39c22698587",
+        "B-SECOND.BIN": "aaeb21b8a59fecc787cf242297acf320c3007adb518df0257ea3bd31d5d8a732",
+        "C-TAIL.BIN": "f831fedee8759334401dc94f62499291dc2d3fa1b5b90f45524eb0d52c1a65c5"
+      }
+    },
+    "nativeOld": {
+      "volumes": [
+        {
+          "name": "set.rar",
+          "mainFlags": "0109",
+          "endAt": 12269,
+          "endFlags": "400f",
+          "volumeCrc": "d08bf74a",
+          "volumeOrdinal": 0,
+          "physicalBytes": 12289,
+          "memberNames": [
+            "A-FIRST.BIN"
+          ]
+        },
+        {
+          "name": "set.r00",
+          "mainFlags": "0009",
+          "endAt": 12269,
+          "endFlags": "400f",
+          "volumeCrc": "ee35c7c0",
+          "volumeOrdinal": 1,
+          "physicalBytes": 12289,
+          "memberNames": [
+            "A-FIRST.BIN",
+            "B-SECOND.BIN"
+          ]
+        },
+        {
+          "name": "set.r01",
+          "mainFlags": "0009",
+          "endAt": 12269,
+          "endFlags": "400f",
+          "volumeCrc": "081d4f3e",
+          "volumeOrdinal": 2,
+          "physicalBytes": 12289,
+          "memberNames": [
+            "B-SECOND.BIN"
+          ]
+        },
+        {
+          "name": "set.r02",
+          "mainFlags": "0009",
+          "endAt": 8008,
+          "endFlags": "400e",
+          "volumeCrc": "dc93f900",
+          "volumeOrdinal": 3,
+          "physicalBytes": 8028,
+          "memberNames": [
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ]
+        }
+      ],
+      "members": {
+        "A-FIRST.BIN": {
+          "parts": [
+            {
+              "volume": 0,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 12206,
+              "packedSha256": "88e4f942844b7dce07992b6d00b0cacdd5a85d63fc4e31a95b241e977b23edf5",
+              "flags": "8002",
+              "crc": "9bc569d3",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 1,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 9003,
+              "packedSha256": "7def8db0a07bd3c152b455b0be9f6b6886ea719b934dd35e066053adf6b7ecc7",
+              "flags": "8001",
+              "crc": "47350d79",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 21209,
+          "packedSha256": "f0df5bc26fe647e1eb68df0e71f6f19eabcc7489318a840dea10d39c22698587",
+          "decodedSha256": "2e2c96b71443083c0b5b4bbf656ab91c7e9ca2ad28e764589c482bbf30320b81",
+          "decodedBytes": 41332,
+          "trace": {
+            "solid": false,
+            "groupHistoryBytes": 0,
+            "firstPackedByte": "0c",
+            "priorFileSelector": null,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 289,
+                "delta": false
+              },
+              {
+                "startBit": 132136,
+                "endBit": 132709,
+                "delta": true
+              }
+            ],
+            "firstMatch": {
+              "main": 269,
+              "distance": 133,
+              "length": 2,
+              "start_bit": 4558,
+              "end_bit": 4573,
+              "output_offset": 533,
+              "distance_symbol": null,
+              "low_symbol": null,
+              "low": 0,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 169655,
+              "next_file_new_table": 1,
+              "padding_bits": 3,
+              "output_offset": 41332
+            },
+            "seams": [
+              {
+                "byte": 12206,
+                "codes": [
+                  [
+                    97645,
+                    97653,
+                    "main",
+                    93
+                  ]
+                ],
+                "insideTable": null
+              }
+            ]
+          }
+        },
+        "B-SECOND.BIN": {
+          "parts": [
+            {
+              "volume": 1,
+              "headerAt": 9066,
+              "headerSize": 44,
+              "dataAt": 9110,
+              "packed": 3159,
+              "packedSha256": "3cd8dde9b71465e8d79af158925785687bc666c35060b0de196893d26f77c702",
+              "flags": "8012",
+              "crc": "c9fe15c7",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 2,
+              "headerAt": 20,
+              "headerSize": 44,
+              "dataAt": 64,
+              "packed": 12205,
+              "packedSha256": "55f65270326590a46972142f4c5860a86e63774b6490ee1e9647fd3e2be4ba0d",
+              "flags": "8013",
+              "crc": "410635c3",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 3,
+              "headerAt": 20,
+              "headerSize": 44,
+              "dataAt": 64,
+              "packed": 7855,
+              "packedSha256": "e5899aba280c96b9cacb10feb887723b743ed98a54c0e23bd8b9e370bcc14e56",
+              "flags": "8011",
+              "crc": "a48302d1",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 23219,
+          "packedSha256": "aaeb21b8a59fecc787cf242297acf320c3007adb518df0257ea3bd31d5d8a732",
+          "decodedSha256": "9615b562e837ade81afc9604c8a2ccdc56b72cf30e50f1a99412391903b56cb1",
+          "decodedBytes": 50364,
+          "trace": {
+            "solid": true,
+            "groupHistoryBytes": 41332,
+            "firstPackedByte": "15",
+            "priorFileSelector": 1,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 341,
+                "delta": false
+              },
+              {
+                "startBit": 132240,
+                "endBit": 132789,
+                "delta": true
+              }
+            ],
+            "firstMatch": {
+              "main": 298,
+              "distance": 2590,
+              "length": 257,
+              "start_bit": 341,
+              "end_bit": 369,
+              "output_offset": 41332,
+              "distance_symbol": 22,
+              "low_symbol": 13,
+              "low": 13,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": {
+              "main": 298,
+              "distance": 2590,
+              "length": 257,
+              "start_bit": 341,
+              "end_bit": 369,
+              "output_offset": 41332,
+              "distance_symbol": 22,
+              "low_symbol": 13,
+              "low": 13,
+              "low_run_pending": 0
+            },
+            "terminal": {
+              "terminal_bit": 185734,
+              "next_file_new_table": 0,
+              "padding_bits": 4,
+              "output_offset": 91696
+            },
+            "seams": [
+              {
+                "byte": 3159,
+                "codes": [
+                  [
+                    25269,
+                    25277,
+                    "main",
+                    221
+                  ]
+                ],
+                "insideTable": null
+              },
+              {
+                "byte": 15364,
+                "codes": [
+                  [
+                    122906,
+                    122914,
+                    "main",
+                    248
+                  ]
+                ],
+                "insideTable": null
+              }
+            ]
+          }
+        },
+        "C-TAIL.BIN": {
+          "parts": [
+            {
+              "volume": 3,
+              "headerAt": 7919,
+              "headerSize": 42,
+              "dataAt": 7961,
+              "packed": 47,
+              "packedSha256": "f831fedee8759334401dc94f62499291dc2d3fa1b5b90f45524eb0d52c1a65c5",
+              "flags": "8010",
+              "crc": "ce4a1c9f",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 47,
+          "packedSha256": "f831fedee8759334401dc94f62499291dc2d3fa1b5b90f45524eb0d52c1a65c5",
+          "decodedSha256": "8488c89ae70a191874a63169b4fa790c7b1b589434ab268c48007be55f5ddbfe",
+          "decodedBytes": 649,
+          "trace": {
+            "solid": true,
+            "groupHistoryBytes": 91696,
+            "firstPackedByte": "4d",
+            "priorFileSelector": 0,
+            "directInPriorTable": true,
+            "tables": [],
+            "firstMatch": {
+              "main": 271,
+              "distance": 5,
+              "length": 3,
+              "start_bit": 48,
+              "end_bit": 65,
+              "output_offset": 91702,
+              "distance_symbol": 4,
+              "low_symbol": null,
+              "low": 3,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 357,
+              "next_file_new_table": 1,
+              "padding_bits": 5,
+              "output_offset": 92345
+            },
+            "seams": []
+          }
+        }
+      },
+      "oracles": {
+        "rar723": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "B-SECOND.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41332,
+              "sha256": "2e2c96b71443083c0b5b4bbf656ab91c7e9ca2ad28e764589c482bbf30320b81"
+            },
+            "B-SECOND.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 50364,
+              "sha256": "9615b562e837ade81afc9604c8a2ccdc56b72cf30e50f1a99412391903b56cb1"
+            },
+            "C-TAIL.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 649,
+              "sha256": "8488c89ae70a191874a63169b4fa790c7b1b589434ab268c48007be55f5ddbfe"
+            }
+          }
+        },
+        "sevenZip": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41332,
+              "sha256": "2e2c96b71443083c0b5b4bbf656ab91c7e9ca2ad28e764589c482bbf30320b81"
+            },
+            "B-SECOND.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 50364,
+              "sha256": "9615b562e837ade81afc9604c8a2ccdc56b72cf30e50f1a99412391903b56cb1"
+            },
+            "C-TAIL.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 649,
+              "sha256": "8488c89ae70a191874a63169b4fa790c7b1b589434ab268c48007be55f5ddbfe"
+            }
+          }
+        }
+      },
+      "standalonePackedAgreement": {
+        "A-FIRST.BIN": "f0df5bc26fe647e1eb68df0e71f6f19eabcc7489318a840dea10d39c22698587",
+        "B-SECOND.BIN": "aaeb21b8a59fecc787cf242297acf320c3007adb518df0257ea3bd31d5d8a732",
+        "C-TAIL.BIN": "f831fedee8759334401dc94f62499291dc2d3fa1b5b90f45524eb0d52c1a65c5"
+      }
+    },
+    "nativeReset": {
+      "volumes": [
+        {
+          "name": "set.part01.rar",
+          "mainFlags": "0119",
+          "endAt": 8172,
+          "endFlags": "400f",
+          "volumeCrc": "23f6b838",
+          "volumeOrdinal": 0,
+          "physicalBytes": 8192,
+          "memberNames": [
+            "A-FIRST.BIN"
+          ]
+        },
+        {
+          "name": "set.part02.rar",
+          "mainFlags": "0019",
+          "endAt": 8172,
+          "endFlags": "400f",
+          "volumeCrc": "d89851fd",
+          "volumeOrdinal": 1,
+          "physicalBytes": 8192,
+          "memberNames": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ]
+        },
+        {
+          "name": "set.part03.rar",
+          "mainFlags": "0019",
+          "endAt": 8172,
+          "endFlags": "400f",
+          "volumeCrc": "f097f883",
+          "volumeOrdinal": 2,
+          "physicalBytes": 8192,
+          "memberNames": [
+            "C-RESET.BIN"
+          ]
+        },
+        {
+          "name": "set.part04.rar",
+          "mainFlags": "0019",
+          "endAt": 4771,
+          "endFlags": "400e",
+          "volumeCrc": "0223659c",
+          "volumeOrdinal": 3,
+          "physicalBytes": 4791,
+          "memberNames": [
+            "C-RESET.BIN",
+            "D-NEXT.BIN"
+          ]
+        }
+      ],
+      "members": {
+        "A-FIRST.BIN": {
+          "parts": [
+            {
+              "volume": 0,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 8109,
+              "packedSha256": "b9b61a73ab2a64ae933634abe778f25fd9fcdcaeb65f3d8f5c6dc6add5729e1b",
+              "flags": "8002",
+              "crc": "83f07ff3",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 1,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 6286,
+              "packedSha256": "a65fe87f5173aa03e7856de398f0bea80ade3ff74c2b3148461d21fb9b9e57b7",
+              "flags": "8001",
+              "crc": "3057ab36",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 14395,
+          "packedSha256": "6661a0b2a775e564fe7a0907c684dc492008ed2f52ff02ac797d84a0ca15ba4e",
+          "decodedSha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f",
+          "decodedBytes": 16412,
+          "trace": {
+            "solid": false,
+            "groupHistoryBytes": 0,
+            "firstPackedByte": "3d",
+            "priorFileSelector": null,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 90,
+                "delta": false
+              },
+              {
+                "startBit": 114912,
+                "endBit": 115113,
+                "delta": true
+              }
+            ],
+            "firstMatch": {
+              "main": 284,
+              "distance": 8192,
+              "length": 26,
+              "start_bit": 115130,
+              "end_bit": 115146,
+              "output_offset": 16386,
+              "distance_symbol": 25,
+              "low_symbol": 15,
+              "low": 15,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 115146,
+              "next_file_new_table": 0,
+              "padding_bits": 7,
+              "output_offset": 16412
+            },
+            "seams": [
+              {
+                "byte": 8109,
+                "codes": [
+                  [
+                    64867,
+                    64874,
+                    "main",
+                    108
+                  ]
+                ],
+                "insideTable": null
+              }
+            ]
+          }
+        },
+        "B-NEXT.BIN": {
+          "parts": [
+            {
+              "volume": 1,
+              "headerAt": 6349,
+              "headerSize": 42,
+              "dataAt": 6391,
+              "packed": 59,
+              "packedSha256": "985223bc6a326d6744071c57185857c0eb86f19886ccca1ab349e98be190def1",
+              "flags": "8010",
+              "crc": "3057ab36",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 59,
+          "packedSha256": "985223bc6a326d6744071c57185857c0eb86f19886ccca1ab349e98be190def1",
+          "decodedSha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f",
+          "decodedBytes": 16412,
+          "trace": {
+            "solid": true,
+            "groupHistoryBytes": 16412,
+            "firstPackedByte": "bb",
+            "priorFileSelector": 0,
+            "directInPriorTable": true,
+            "tables": [],
+            "firstMatch": {
+              "main": 298,
+              "distance": 16412,
+              "length": 257,
+              "start_bit": 0,
+              "end_bit": 18,
+              "output_offset": 16412,
+              "distance_symbol": 28,
+              "low_symbol": 11,
+              "low": 11,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": {
+              "main": 298,
+              "distance": 16412,
+              "length": 257,
+              "start_bit": 0,
+              "end_bit": 18,
+              "output_offset": 16412,
+              "distance_symbol": 28,
+              "low_symbol": 11,
+              "low": 11,
+              "low_run_pending": 0
+            },
+            "terminal": {
+              "terminal_bit": 460,
+              "next_file_new_table": 1,
+              "padding_bits": 5,
+              "output_offset": 32824
+            },
+            "seams": []
+          }
+        },
+        "C-RESET.BIN": {
+          "parts": [
+            {
+              "volume": 1,
+              "headerAt": 6450,
+              "headerSize": 43,
+              "dataAt": 6493,
+              "packed": 1679,
+              "packedSha256": "2f9d2850b28963042bf35d09f470302dc54c348ae519918a3b7537b51a6c0a36",
+              "flags": "8002",
+              "crc": "b0647d65",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 2,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 8109,
+              "packedSha256": "7f1bc0a0d41c0ad42ddbf362b48fb3ab2f11296a57cc7b5755a7f1e0a0ff83dc",
+              "flags": "8003",
+              "crc": "ca03d838",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 3,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 4607,
+              "packedSha256": "f908e6347c7ac2acd985b924e4824c16cefb3aa6641fe77d72aad18e065c13e7",
+              "flags": "8001",
+              "crc": "3057ab36",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 14395,
+          "packedSha256": "6661a0b2a775e564fe7a0907c684dc492008ed2f52ff02ac797d84a0ca15ba4e",
+          "decodedSha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f",
+          "decodedBytes": 16412,
+          "trace": {
+            "solid": false,
+            "groupHistoryBytes": 0,
+            "firstPackedByte": "3d",
+            "priorFileSelector": null,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 90,
+                "delta": false
+              },
+              {
+                "startBit": 114912,
+                "endBit": 115113,
+                "delta": true
+              }
+            ],
+            "firstMatch": {
+              "main": 284,
+              "distance": 8192,
+              "length": 26,
+              "start_bit": 115130,
+              "end_bit": 115146,
+              "output_offset": 16386,
+              "distance_symbol": 25,
+              "low_symbol": 15,
+              "low": 15,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 115146,
+              "next_file_new_table": 0,
+              "padding_bits": 7,
+              "output_offset": 16412
+            },
+            "seams": [
+              {
+                "byte": 1679,
+                "codes": [
+                  [
+                    13430,
+                    13437,
+                    "main",
+                    72
+                  ]
+                ],
+                "insideTable": null
+              },
+              {
+                "byte": 9788,
+                "codes": [
+                  [
+                    78298,
+                    78305,
+                    "main",
+                    56
+                  ]
+                ],
+                "insideTable": null
+              }
+            ]
+          }
+        },
+        "D-NEXT.BIN": {
+          "parts": [
+            {
+              "volume": 3,
+              "headerAt": 4670,
+              "headerSize": 42,
+              "dataAt": 4712,
+              "packed": 59,
+              "packedSha256": "985223bc6a326d6744071c57185857c0eb86f19886ccca1ab349e98be190def1",
+              "flags": "8010",
+              "crc": "3057ab36",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 59,
+          "packedSha256": "985223bc6a326d6744071c57185857c0eb86f19886ccca1ab349e98be190def1",
+          "decodedSha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f",
+          "decodedBytes": 16412,
+          "trace": {
+            "solid": true,
+            "groupHistoryBytes": 16412,
+            "firstPackedByte": "bb",
+            "priorFileSelector": 0,
+            "directInPriorTable": true,
+            "tables": [],
+            "firstMatch": {
+              "main": 298,
+              "distance": 16412,
+              "length": 257,
+              "start_bit": 0,
+              "end_bit": 18,
+              "output_offset": 16412,
+              "distance_symbol": 28,
+              "low_symbol": 11,
+              "low": 11,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": {
+              "main": 298,
+              "distance": 16412,
+              "length": 257,
+              "start_bit": 0,
+              "end_bit": 18,
+              "output_offset": 16412,
+              "distance_symbol": 28,
+              "low_symbol": 11,
+              "low": 11,
+              "low_run_pending": 0
+            },
+            "terminal": {
+              "terminal_bit": 460,
+              "next_file_new_table": 1,
+              "padding_bits": 5,
+              "output_offset": 32824
+            },
+            "seams": []
+          }
+        }
+      },
+      "oracles": {
+        "rar723": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN",
+            "D-NEXT.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN",
+            "C-RESET.BIN",
+            "C-RESET.BIN",
+            "D-NEXT.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 16412,
+              "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+            },
+            "B-NEXT.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 16412,
+              "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 16412,
+              "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+            },
+            "D-NEXT.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 16412,
+              "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+            }
+          }
+        },
+        "sevenZip": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN",
+            "D-NEXT.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN",
+            "D-NEXT.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 16412,
+              "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+            },
+            "B-NEXT.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 16412,
+              "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 16412,
+              "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+            },
+            "D-NEXT.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 16412,
+              "sha256": "4907ad127c9dcce4b4d9d283446e3ae847e7d1bede76d37007cc41329f6ec61f"
+            }
+          }
+        }
+      },
+      "standalonePackedAgreement": {
+        "A-FIRST.BIN": "6661a0b2a775e564fe7a0907c684dc492008ed2f52ff02ac797d84a0ca15ba4e",
+        "B-NEXT.BIN": "985223bc6a326d6744071c57185857c0eb86f19886ccca1ab349e98be190def1",
+        "C-RESET.BIN": "6661a0b2a775e564fe7a0907c684dc492008ed2f52ff02ac797d84a0ca15ba4e",
+        "D-NEXT.BIN": "985223bc6a326d6744071c57185857c0eb86f19886ccca1ab349e98be190def1"
+      }
+    },
+    "direct-and-reset": {
+      "volumes": [
+        {
+          "name": "set.part1.rar",
+          "mainFlags": "0119",
+          "endAt": 1268,
+          "endFlags": "400f",
+          "volumeCrc": "cdba831f",
+          "volumeOrdinal": 0,
+          "physicalBytes": 1288,
+          "memberNames": [
+            "A-FIRST.BIN"
+          ]
+        },
+        {
+          "name": "set.part2.rar",
+          "mainFlags": "0019",
+          "endAt": 107,
+          "endFlags": "400f",
+          "volumeCrc": "f7a56b68",
+          "volumeOrdinal": 1,
+          "physicalBytes": 127,
+          "memberNames": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN"
+          ]
+        },
+        {
+          "name": "set.part3.rar",
+          "mainFlags": "0019",
+          "endAt": 313,
+          "endFlags": "400e",
+          "volumeCrc": "395f2634",
+          "volumeOrdinal": 2,
+          "physicalBytes": 333,
+          "memberNames": [
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ]
+        }
+      ],
+      "members": {
+        "A-FIRST.BIN": {
+          "parts": [
+            {
+              "volume": 0,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 1205,
+              "packedSha256": "9bb551c97502d69ef68a2f09daa8e765ef637bf16007f8e46d12238be8797177",
+              "flags": "8002",
+              "crc": "8543c69b",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 1,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 1,
+              "packedSha256": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+              "flags": "8001",
+              "crc": "9544ac37",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 1206,
+          "packedSha256": "a94125ebb8c239f31fa40c8842d70b32e3c113d3aa22826ff7c0fc74f6251abb",
+          "decodedSha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10",
+          "decodedBytes": 1065,
+          "trace": {
+            "solid": false,
+            "groupHistoryBytes": 0,
+            "firstPackedByte": "00",
+            "priorFileSelector": null,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 1189,
+                "delta": false
+              }
+            ],
+            "firstMatch": {
+              "main": 273,
+              "distance": 51,
+              "length": 5,
+              "start_bit": 9389,
+              "end_bit": 9408,
+              "output_offset": 1025,
+              "distance_symbol": 11,
+              "low_symbol": 2,
+              "low": 2,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 9637,
+              "next_file_new_table": 0,
+              "padding_bits": 0,
+              "output_offset": 1065
+            },
+            "seams": [
+              {
+                "byte": 1205,
+                "codes": [
+                  [
+                    9637,
+                    9646,
+                    "main",
+                    256
+                  ]
+                ],
+                "insideTable": null
+              }
+            ]
+          }
+        },
+        "B-NEXT.BIN": {
+          "parts": [
+            {
+              "volume": 1,
+              "headerAt": 64,
+              "headerSize": 42,
+              "dataAt": 106,
+              "packed": 1,
+              "packedSha256": "f8d20e598df20877e4d826246fc31ffb4615cbc059aec9ec8e5b28951d844a3f",
+              "flags": "8012",
+              "crc": "e5dad47d",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 2,
+              "headerAt": 20,
+              "headerSize": 42,
+              "dataAt": 62,
+              "packed": 22,
+              "packedSha256": "237b9b9543c286d7937f50e41ba94a921348d57b6208735c4141d54ea9d36583",
+              "flags": "8011",
+              "crc": "1472a8cd",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 23,
+          "packedSha256": "3a55c80ee517de516dee16d49104401e96753882d47a112203d653c4cd137f16",
+          "decodedSha256": "64f62ae1f003a4fb9c61e5ee72334dd96ed6d8a9d204ce0094061055223d117c",
+          "decodedBytes": 29,
+          "trace": {
+            "solid": true,
+            "groupHistoryBytes": 1065,
+            "firstPackedByte": "eb",
+            "priorFileSelector": 0,
+            "directInPriorTable": true,
+            "tables": [],
+            "firstMatch": {
+              "main": 258,
+              "distance": 9,
+              "length": 5,
+              "start_bit": 0,
+              "end_bit": 9,
+              "output_offset": 1065,
+              "distance_symbol": null,
+              "low_symbol": null,
+              "low": 10,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": {
+              "main": 258,
+              "distance": 9,
+              "length": 5,
+              "start_bit": 0,
+              "end_bit": 9,
+              "output_offset": 1065,
+              "distance_symbol": null,
+              "low_symbol": null,
+              "low": 10,
+              "low_run_pending": 0
+            },
+            "terminal": {
+              "terminal_bit": 171,
+              "next_file_new_table": 0,
+              "padding_bits": 2,
+              "output_offset": 1094
+            },
+            "seams": [
+              {
+                "byte": 1,
+                "codes": [
+                  [
+                    0,
+                    9,
+                    "main",
+                    258
+                  ]
+                ],
+                "insideTable": null
+              }
+            ]
+          }
+        },
+        "C-RESET.BIN": {
+          "parts": [
+            {
+              "volume": 2,
+              "headerAt": 84,
+              "headerSize": 43,
+              "dataAt": 127,
+              "packed": 186,
+              "packedSha256": "2dc1ab9ad1ee795face74af72a7bc4abe75a1e92efff8fc08ed1a6ea05b3945c",
+              "flags": "8000",
+              "crc": "8f0557c3",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 186,
+          "packedSha256": "2dc1ab9ad1ee795face74af72a7bc4abe75a1e92efff8fc08ed1a6ea05b3945c",
+          "decodedSha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff",
+          "decodedBytes": 41,
+          "trace": {
+            "solid": false,
+            "groupHistoryBytes": 0,
+            "firstPackedByte": "00",
+            "priorFileSelector": null,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 1189,
+                "delta": false
+              }
+            ],
+            "firstMatch": {
+              "main": 273,
+              "distance": 12,
+              "length": 5,
+              "start_bit": 1406,
+              "end_bit": 1422,
+              "output_offset": 26,
+              "distance_symbol": 6,
+              "low_symbol": null,
+              "low": 0,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 1471,
+              "next_file_new_table": 1,
+              "padding_bits": 7,
+              "output_offset": 41
+            },
+            "seams": []
+          }
+        }
+      },
+      "oracles": {
+        "rar723": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 1065,
+              "sha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10"
+            },
+            "B-NEXT.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 29,
+              "sha256": "64f62ae1f003a4fb9c61e5ee72334dd96ed6d8a9d204ce0094061055223d117c"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        },
+        "sevenZip": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 1065,
+              "sha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10"
+            },
+            "B-NEXT.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 29,
+              "sha256": "64f62ae1f003a4fb9c61e5ee72334dd96ed6d8a9d204ce0094061055223d117c"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        }
+      }
+    },
+    "delta-and-reset": {
+      "volumes": [
+        {
+          "name": "set.part1.rar",
+          "mainFlags": "0119",
+          "endAt": 1268,
+          "endFlags": "400f",
+          "volumeCrc": "cdba831f",
+          "volumeOrdinal": 0,
+          "physicalBytes": 1288,
+          "memberNames": [
+            "A-FIRST.BIN"
+          ]
+        },
+        {
+          "name": "set.part2.rar",
+          "mainFlags": "0019",
+          "endAt": 108,
+          "endFlags": "400f",
+          "volumeCrc": "c208672b",
+          "volumeOrdinal": 1,
+          "physicalBytes": 128,
+          "memberNames": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN"
+          ]
+        },
+        {
+          "name": "set.part3.rar",
+          "mainFlags": "0019",
+          "endAt": 393,
+          "endFlags": "400e",
+          "volumeCrc": "927aed39",
+          "volumeOrdinal": 2,
+          "physicalBytes": 413,
+          "memberNames": [
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ]
+        }
+      ],
+      "members": {
+        "A-FIRST.BIN": {
+          "parts": [
+            {
+              "volume": 0,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 1205,
+              "packedSha256": "9bb551c97502d69ef68a2f09daa8e765ef637bf16007f8e46d12238be8797177",
+              "flags": "8002",
+              "crc": "8543c69b",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 1,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 1,
+              "packedSha256": "a25513c7e0f6eaa80a3337ee18081b9e2ed09e00af8531c8f7bb2542764027e7",
+              "flags": "8001",
+              "crc": "9544ac37",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 1206,
+          "packedSha256": "824a83a1e7827e1795802108bd68d529637fa5415e7ed2063a812868c5f262fb",
+          "decodedSha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10",
+          "decodedBytes": 1065,
+          "trace": {
+            "solid": false,
+            "groupHistoryBytes": 0,
+            "firstPackedByte": "00",
+            "priorFileSelector": null,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 1189,
+                "delta": false
+              }
+            ],
+            "firstMatch": {
+              "main": 273,
+              "distance": 51,
+              "length": 5,
+              "start_bit": 9389,
+              "end_bit": 9408,
+              "output_offset": 1025,
+              "distance_symbol": 11,
+              "low_symbol": 2,
+              "low": 2,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 9637,
+              "next_file_new_table": 1,
+              "padding_bits": 0,
+              "output_offset": 1065
+            },
+            "seams": [
+              {
+                "byte": 1205,
+                "codes": [
+                  [
+                    9637,
+                    9646,
+                    "main",
+                    256
+                  ]
+                ],
+                "insideTable": null
+              }
+            ]
+          }
+        },
+        "B-NEXT.BIN": {
+          "parts": [
+            {
+              "volume": 1,
+              "headerAt": 64,
+              "headerSize": 42,
+              "dataAt": 106,
+              "packed": 2,
+              "packedSha256": "335d5d3529f1169f2846de3f5fed08e3a3abf8284e4088b7ad8a2bd7cc869945",
+              "flags": "8012",
+              "crc": "38741bde",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 2,
+              "headerAt": 20,
+              "headerSize": 42,
+              "dataAt": 62,
+              "packed": 102,
+              "packedSha256": "ad368bdb45835df8de0dd07c52ac81057a7104eac083e9dc126c5df805e408d0",
+              "flags": "8011",
+              "crc": "1472a8cd",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 104,
+          "packedSha256": "de4532eb4fa1faeeef592549dbe862a70f3e77265aa6292ee7c67091ffa39162",
+          "decodedSha256": "64f62ae1f003a4fb9c61e5ee72334dd96ed6d8a9d204ce0094061055223d117c",
+          "decodedBytes": 29,
+          "trace": {
+            "solid": true,
+            "groupHistoryBytes": 1065,
+            "firstPackedByte": "44",
+            "priorFileSelector": 1,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 658,
+                "delta": true
+              }
+            ],
+            "firstMatch": {
+              "main": 258,
+              "distance": 9,
+              "length": 5,
+              "start_bit": 658,
+              "end_bit": 666,
+              "output_offset": 1065,
+              "distance_symbol": null,
+              "low_symbol": null,
+              "low": 0,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": {
+              "main": 258,
+              "distance": 9,
+              "length": 5,
+              "start_bit": 658,
+              "end_bit": 666,
+              "output_offset": 1065,
+              "distance_symbol": null,
+              "low_symbol": null,
+              "low": 0,
+              "low_run_pending": 0
+            },
+            "terminal": {
+              "terminal_bit": 820,
+              "next_file_new_table": 1,
+              "padding_bits": 2,
+              "output_offset": 1094
+            },
+            "seams": [
+              {
+                "byte": 2,
+                "codes": [],
+                "insideTable": 0
+              }
+            ]
+          }
+        },
+        "C-RESET.BIN": {
+          "parts": [
+            {
+              "volume": 2,
+              "headerAt": 164,
+              "headerSize": 43,
+              "dataAt": 207,
+              "packed": 186,
+              "packedSha256": "2dc1ab9ad1ee795face74af72a7bc4abe75a1e92efff8fc08ed1a6ea05b3945c",
+              "flags": "8000",
+              "crc": "8f0557c3",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 186,
+          "packedSha256": "2dc1ab9ad1ee795face74af72a7bc4abe75a1e92efff8fc08ed1a6ea05b3945c",
+          "decodedSha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff",
+          "decodedBytes": 41,
+          "trace": {
+            "solid": false,
+            "groupHistoryBytes": 0,
+            "firstPackedByte": "00",
+            "priorFileSelector": null,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 1189,
+                "delta": false
+              }
+            ],
+            "firstMatch": {
+              "main": 273,
+              "distance": 12,
+              "length": 5,
+              "start_bit": 1406,
+              "end_bit": 1422,
+              "output_offset": 26,
+              "distance_symbol": 6,
+              "low_symbol": null,
+              "low": 0,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 1471,
+              "next_file_new_table": 1,
+              "padding_bits": 7,
+              "output_offset": 41
+            },
+            "seams": []
+          }
+        }
+      },
+      "oracles": {
+        "rar723": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 1065,
+              "sha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10"
+            },
+            "B-NEXT.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 29,
+              "sha256": "64f62ae1f003a4fb9c61e5ee72334dd96ed6d8a9d204ce0094061055223d117c"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        },
+        "sevenZip": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 1065,
+              "sha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10"
+            },
+            "B-NEXT.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 29,
+              "sha256": "64f62ae1f003a4fb9c61e5ee72334dd96ed6d8a9d204ce0094061055223d117c"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        }
+      }
+    },
+    "last-byte-history": {
+      "volumes": [
+        {
+          "name": "set.part1.rar",
+          "mainFlags": "0119",
+          "endAt": 235,
+          "endFlags": "400f",
+          "volumeCrc": "634de736",
+          "volumeOrdinal": 0,
+          "physicalBytes": 255,
+          "memberNames": [
+            "A-FIRST.BIN"
+          ]
+        },
+        {
+          "name": "set.part2.rar",
+          "mainFlags": "0019",
+          "endAt": 107,
+          "endFlags": "400f",
+          "volumeCrc": "0e4d0532",
+          "volumeOrdinal": 1,
+          "physicalBytes": 127,
+          "memberNames": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN"
+          ]
+        },
+        {
+          "name": "set.part3.rar",
+          "mainFlags": "0019",
+          "endAt": 299,
+          "endFlags": "400e",
+          "volumeCrc": "c3bf10a6",
+          "volumeOrdinal": 2,
+          "physicalBytes": 319,
+          "memberNames": [
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ]
+        }
+      ],
+      "members": {
+        "A-FIRST.BIN": {
+          "parts": [
+            {
+              "volume": 0,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 172,
+              "packedSha256": "0b4c3ee066afcc9f92ee6778e309177593b5aa05f3894fd3abf02064323e1f97",
+              "flags": "8002",
+              "crc": "a2060097",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 1,
+              "headerAt": 20,
+              "headerSize": 43,
+              "dataAt": 63,
+              "packed": 1,
+              "packedSha256": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+              "flags": "8001",
+              "crc": "3d55048b",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 173,
+          "packedSha256": "c5bdc6196c9067d63c856f95e317a7f945aea5ca1dba692c5e3575c4f6e7e8b8",
+          "decodedSha256": "6e23d293241b5bc21c8a07cd08c06463fa2218f36c4fd9db8ef09c142bedebad",
+          "decodedBytes": 23,
+          "trace": {
+            "solid": false,
+            "groupHistoryBytes": 0,
+            "firstPackedByte": "00",
+            "priorFileSelector": null,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 1189,
+                "delta": false
+              }
+            ],
+            "firstMatch": null,
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 1373,
+              "next_file_new_table": 0,
+              "padding_bits": 0,
+              "output_offset": 23
+            },
+            "seams": [
+              {
+                "byte": 172,
+                "codes": [
+                  [
+                    1373,
+                    1382,
+                    "main",
+                    256
+                  ]
+                ],
+                "insideTable": null
+              }
+            ]
+          }
+        },
+        "B-NEXT.BIN": {
+          "parts": [
+            {
+              "volume": 1,
+              "headerAt": 64,
+              "headerSize": 42,
+              "dataAt": 106,
+              "packed": 1,
+              "packedSha256": "94455e3ed9f716bea425ef99b51fae47128769a1a0cd04244221e4e14631ab83",
+              "flags": "8012",
+              "crc": "95b020f2",
+              "crcDomain": "part-packed"
+            },
+            {
+              "volume": 2,
+              "headerAt": 20,
+              "headerSize": 42,
+              "dataAt": 62,
+              "packed": 8,
+              "packedSha256": "5993ea17c478bc12c6d3ab35fdb7e05b6307f8b8c1b218e619ab27868360c623",
+              "flags": "8011",
+              "crc": "df014e43",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 9,
+          "packedSha256": "31f1669bd82476086a0f28af76f57a2d63aac6ec0f3f67accd16e4ed87a3a8de",
+          "decodedSha256": "533cd3ab24e230d8a28fee9e31e8f547e718979158846fde84dd007fbce476e3",
+          "decodedBytes": 7,
+          "trace": {
+            "solid": true,
+            "groupHistoryBytes": 23,
+            "firstPackedByte": "ee",
+            "priorFileSelector": 0,
+            "directInPriorTable": true,
+            "tables": [],
+            "firstMatch": {
+              "main": 263,
+              "distance": 1,
+              "length": 2,
+              "start_bit": 0,
+              "end_bit": 11,
+              "output_offset": 23,
+              "distance_symbol": null,
+              "low_symbol": null,
+              "low": 0,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": {
+              "main": 263,
+              "distance": 1,
+              "length": 2,
+              "start_bit": 0,
+              "end_bit": 11,
+              "output_offset": 23,
+              "distance_symbol": null,
+              "low_symbol": null,
+              "low": 0,
+              "low_run_pending": 0
+            },
+            "terminal": {
+              "terminal_bit": 54,
+              "next_file_new_table": 1,
+              "padding_bits": 7,
+              "output_offset": 30
+            },
+            "seams": [
+              {
+                "byte": 1,
+                "codes": [
+                  [
+                    0,
+                    9,
+                    "main",
+                    263
+                  ]
+                ],
+                "insideTable": null
+              }
+            ]
+          }
+        },
+        "C-RESET.BIN": {
+          "parts": [
+            {
+              "volume": 2,
+              "headerAt": 70,
+              "headerSize": 43,
+              "dataAt": 113,
+              "packed": 186,
+              "packedSha256": "2dc1ab9ad1ee795face74af72a7bc4abe75a1e92efff8fc08ed1a6ea05b3945c",
+              "flags": "8000",
+              "crc": "8f0557c3",
+              "crcDomain": "member-unpacked"
+            }
+          ],
+          "packedBytes": 186,
+          "packedSha256": "2dc1ab9ad1ee795face74af72a7bc4abe75a1e92efff8fc08ed1a6ea05b3945c",
+          "decodedSha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff",
+          "decodedBytes": 41,
+          "trace": {
+            "solid": false,
+            "groupHistoryBytes": 0,
+            "firstPackedByte": "00",
+            "priorFileSelector": null,
+            "directInPriorTable": false,
+            "tables": [
+              {
+                "startBit": 0,
+                "endBit": 1189,
+                "delta": false
+              }
+            ],
+            "firstMatch": {
+              "main": 273,
+              "distance": 12,
+              "length": 5,
+              "start_bit": 1406,
+              "end_bit": 1422,
+              "output_offset": 26,
+              "distance_symbol": 6,
+              "low_symbol": null,
+              "low": 0,
+              "low_run_pending": 0
+            },
+            "matchUsingPredecessor": null,
+            "terminal": {
+              "terminal_bit": 1471,
+              "next_file_new_table": 1,
+              "padding_bits": 7,
+              "output_offset": 41
+            },
+            "seams": []
+          }
+        }
+      },
+      "oracles": {
+        "rar723": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 23,
+              "sha256": "6e23d293241b5bc21c8a07cd08c06463fa2218f36c4fd9db8ef09c142bedebad"
+            },
+            "B-NEXT.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 7,
+              "sha256": "533cd3ab24e230d8a28fee9e31e8f547e718979158846fde84dd007fbce476e3"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        },
+        "sevenZip": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 23,
+              "sha256": "6e23d293241b5bc21c8a07cd08c06463fa2218f36c4fd9db8ef09c142bedebad"
+            },
+            "B-NEXT.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 7,
+              "sha256": "533cd3ab24e230d8a28fee9e31e8f547e718979158846fde84dd007fbce476e3"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        }
+      }
+    }
+  },
+  "controls": {
+    "wrong-table-selector-direct": {
+      "strictEnvelopeError": null,
+      "knownPlaintextTraceError": "PPMd block",
+      "oracles": {
+        "rar723": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 3,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 1065,
+              "sha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10"
+            },
+            "B-NEXT.BIN": {
+              "exit": 3,
+              "exact": false,
+              "bytes": 17,
+              "sha256": "7147b704df0385a1c57222d690d1fd59f34f68715e977d6c9e2e3c226e3e6c9e"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        },
+        "sevenZip": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 2,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 1065,
+              "sha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10"
+            },
+            "B-NEXT.BIN": {
+              "exit": 2,
+              "exact": false,
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        }
+      }
+    },
+    "wrong-table-selector-delta": {
+      "strictEnvelopeError": null,
+      "knownPlaintextTraceError": "literal mismatch at 1065, input bit=0",
+      "oracles": {
+        "rar723": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 3,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 1065,
+              "sha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10"
+            },
+            "B-NEXT.BIN": {
+              "exit": 3,
+              "exact": false,
+              "bytes": 29,
+              "sha256": "38f107ca5a15991b95644288cf90549f25f007205dca3ed1a53de9ae777319b1"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        },
+        "sevenZip": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 2,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 1065,
+              "sha256": "40cd7b93909f4d2640370c7db09600e61b989457c480b4e711efc11d1a831e10"
+            },
+            "B-NEXT.BIN": {
+              "exit": 2,
+              "exact": false,
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        }
+      }
+    },
+    "changed-history-rechecked": {
+      "strictEnvelopeError": null,
+      "knownPlaintextTraceError": "copy differs at offset 23",
+      "oracles": {
+        "rar723": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 3,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 23,
+              "sha256": "5d416e60a58b97e531be262b2be534b6bf669b55c3f65f4803e112ea5dbc00ac"
+            },
+            "B-NEXT.BIN": {
+              "exit": 3,
+              "exact": false,
+              "bytes": 7,
+              "sha256": "1ff4d9df8593c2eed8465b19dc9092af8f4e37bd2bcb7a78d175e805326e4019"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        },
+        "sevenZip": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 2,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 23,
+              "sha256": "5d416e60a58b97e531be262b2be534b6bf669b55c3f65f4803e112ea5dbc00ac"
+            },
+            "B-NEXT.BIN": {
+              "exit": 2,
+              "exact": false,
+              "bytes": 7,
+              "sha256": "1ff4d9df8593c2eed8465b19dc9092af8f4e37bd2bcb7a78d175e805326e4019"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        }
+      }
+    },
+    "predecessor-crc-contradiction": {
+      "strictEnvelopeError": "part-packed or complete decoded CRC does not match",
+      "knownPlaintextTraceError": null,
+      "oracles": {
+        "rar723": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 3,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 3,
+              "exact": true,
+              "bytes": 23,
+              "sha256": "6e23d293241b5bc21c8a07cd08c06463fa2218f36c4fd9db8ef09c142bedebad"
+            },
+            "B-NEXT.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 7,
+              "sha256": "533cd3ab24e230d8a28fee9e31e8f547e718979158846fde84dd007fbce476e3"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        },
+        "sevenZip": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "B-NEXT.BIN",
+            "C-RESET.BIN"
+          ],
+          "testExit": 2,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 2,
+              "exact": true,
+              "bytes": 23,
+              "sha256": "6e23d293241b5bc21c8a07cd08c06463fa2218f36c4fd9db8ef09c142bedebad"
+            },
+            "B-NEXT.BIN": {
+              "exit": 2,
+              "exact": true,
+              "bytes": 7,
+              "sha256": "533cd3ab24e230d8a28fee9e31e8f547e718979158846fde84dd007fbce476e3"
+            },
+            "C-RESET.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41,
+              "sha256": "d30a153da5ef31478f536ec9dbe1182fd5ad1d9dd6376199aaba9cbf31eff2ff"
+            }
+          }
+        }
+      }
+    },
+    "misstated-repeated-solid-bit": {
+      "strictEnvelopeError": "repeated member identity differs",
+      "knownPlaintextTraceError": null,
+      "oracles": {
+        "rar723": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "B-SECOND.BIN",
+            "B-SECOND.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41332,
+              "sha256": "2e2c96b71443083c0b5b4bbf656ab91c7e9ca2ad28e764589c482bbf30320b81"
+            },
+            "B-SECOND.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 50364,
+              "sha256": "9615b562e837ade81afc9604c8a2ccdc56b72cf30e50f1a99412391903b56cb1"
+            },
+            "C-TAIL.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 649,
+              "sha256": "8488c89ae70a191874a63169b4fa790c7b1b589434ab268c48007be55f5ddbfe"
+            }
+          }
+        },
+        "sevenZip": {
+          "listExit": 0,
+          "inventory": [
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "listedParts": [
+            "A-FIRST.BIN",
+            "B-SECOND.BIN",
+            "C-TAIL.BIN"
+          ],
+          "testExit": 0,
+          "members": {
+            "A-FIRST.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 41332,
+              "sha256": "2e2c96b71443083c0b5b4bbf656ab91c7e9ca2ad28e764589c482bbf30320b81"
+            },
+            "B-SECOND.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 50364,
+              "sha256": "9615b562e837ade81afc9604c8a2ccdc56b72cf30e50f1a99412391903b56cb1"
+            },
+            "C-TAIL.BIN": {
+              "exit": 0,
+              "exact": true,
+              "bytes": 649,
+              "sha256": "8488c89ae70a191874a63169b4fa790c7b1b589434ab268c48007be55f5ddbfe"
+            }
+          }
+        }
+      }
+    }
+  }
+}

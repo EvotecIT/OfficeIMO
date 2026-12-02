@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             for (int index = 1; index <= 12; index++) {
                 Assert.Contains("Step " + index, allText);
             }
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]

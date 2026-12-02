@@ -39,7 +39,9 @@ internal static partial class IWorkLegacyXmlReader {
             "SFWPDefaultOddFooterIdentifier", "kSFWPHasFootersProperty");
         return defaultHeaders == null && defaultFooters == null
             ? Array.Empty<IWorkPagesSection>()
-            : new[] { new IWorkPagesSection(0, null, null, null, null, defaultHeaders, defaultFooters) };
+            : new[] { new IWorkPagesSection(0, null, null, null, null,
+                defaultHeaders?.Select(content => new IWorkPagesRunningText(content, 1)).ToArray(),
+                defaultFooters?.Select(content => new IWorkPagesRunningText(content, 1)).ToArray()) };
 
         IReadOnlyList<IWorkTextContent>? ReadDefaultStory(XElement[] containers, string kind,
             string identifier, string enabledProperty) {

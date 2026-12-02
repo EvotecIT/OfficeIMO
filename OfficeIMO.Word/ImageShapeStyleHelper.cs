@@ -1,33 +1,12 @@
-using DocumentFormat.OpenXml.Vml;
-
 namespace OfficeIMO.Word {
-    /// <summary>
-    /// Helper class for getting and setting the style of a V.Shape object.
-    /// </summary>
-    /// <example>
-    /// This is a sample of how to use this class.
-    /// <code>
-    /// // Get the style
-    /// var style = ShapeStyleHelper.GetStyle(shape1);
-    ///
-    /// // Modify the style
-    /// style["position"] = "absolute";
-    /// style["margin-left"] = "0";
-    ///
-    /// // Set the style
-    /// ShapeStyleHelper.SetStyle(shape1, style);
-    /// </code>
-    /// </example>
+    /// <summary>Reads the CSS-like <c>style</c> attribute of a VML shape.</summary>
     internal static class ImageShapeStyleHelper {
         /// <summary>
-        /// Retrieves the style attributes of a <see cref="Shape"/> as a dictionary.
+        /// Splits a VML <c>style</c> attribute value into its declarations, keyed by property name.
         /// </summary>
-        /// <param name="shape">The VML <see cref="Shape"/> whose style should be parsed.</param>
+        /// <param name="styleValue">The attribute value, or null when the shape has none.</param>
         /// <returns>A dictionary containing style names and values.</returns>
-        public static Dictionary<string, string> GetStyle(Shape shape) {
-            ArgumentNullException.ThrowIfNull(shape);
-
-            string? styleValue = shape.Style?.Value;
+        public static Dictionary<string, string> GetStyle(string? styleValue) {
             if (string.IsNullOrWhiteSpace(styleValue)) {
                 return new Dictionary<string, string>();
             }
@@ -44,24 +23,6 @@ namespace OfficeIMO.Word {
                 pairs.Add(new KeyValuePair<string, string>(key, value));
             }
             return pairs.ToDictionary(kv => kv.Key, kv => kv.Value);
-        }
-
-        /// <summary>
-        /// Applies the provided style dictionary to the given <see cref="Shape"/>.
-        /// </summary>
-        /// <param name="shape">The VML <see cref="Shape"/> to update.</param>
-        /// <param name="style">The style dictionary to serialize and assign.</param>
-        public static void SetStyle(Shape shape, Dictionary<string, string> style) {
-            ArgumentNullException.ThrowIfNull(shape);
-            ArgumentNullException.ThrowIfNull(style);
-
-            if (style.Count == 0) {
-                shape.Style = null;
-                return;
-            }
-
-            if (shape.Style == null) shape.Style = new StringValue();
-            shape.Style.Value = string.Join(";", style.Select(kvp => $"{kvp.Key}:{kvp.Value}"));
         }
     }
 }

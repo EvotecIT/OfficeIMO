@@ -1,5 +1,7 @@
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
+using System.Xml.Linq;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -227,6 +229,47 @@ namespace OfficeIMO.Tests {
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue" && e.Id != "Sch_UnexpectedElementContentExpectingComplex").ToList();
                 Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
             }
+        }
+    }
+
+    public sealed partial class WordDocumentSettingsRoundTripTests {
+        [Fact]
+        public void PageNumberGalleriesKeepReservedControlIdsAndPendingNotesOnTheOwnedPackage() {
+            using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+            EditPart(fixture, "word/document.xml", root => {
+                XElement paragraph = root.Element(W + "body")!.Elements(W + "p").First();
+                paragraph.Add(new XElement(Mc + "AlternateContent",
+                    new XAttribute(XNamespace.Xmlns + "w14", W14),
+                    new XElement(Mc + "Choice", new XAttribute("Requires", "w14"), Control(611900)),
+                    new XElement(Mc + "Fallback", Control(611901)),
+                    new XComment("Keep the authored compatibility branches.")));
+                paragraph.Add(new XElement(Custom + "unrecognized", Control(9000000)));
+            });
+            using WordDocument document = WordDocument.Load(fixture);
+            WordFootNote note = document.FootNotes.First();
+            WordParagraph held = note.Paragraphs!.First();
+            var page = document.PageSetup.Header.AddPageNumber(WordPageNumberStyle.AccentBar);
+            document.AddSection();
+            page.AppendText("after the page field");
+            held.Text = "Pending note body";
+            Assert.Contains("Pending note body", document.FindFootnoteNode(note.ReferenceId).InnerText);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+
+            using var saved = new MemoryStream(document.ToBytes());
+            using WordDocument reopened = WordDocument.Load(saved);
+            Assert.Contains("Pending note body", reopened.FindFootnoteNode(note.ReferenceId).InnerText);
+            Assert.Contains(reopened.InspectFields(), field => field.FieldType == WordFieldType.Page);
+            WordPartView[] headers = WordPackageView.For(reopened).Main!.Parts(WordPackageView.HeaderRelationshipType).ToArray();
+            Assert.Contains(headers, part => part.Root.InnerText.Contains("after the page field"));
+            var controls = headers
+                .SelectMany(part => part.Root.DescendantElements(WordXml.W, "sdtPr"))
+                .Select(properties => properties.Child(WordXml.W, "id").WAttr("val")).OfType<string>();
+            Assert.Contains("9000001", controls);
+            Assert.Empty(reopened.OpenXmlSdkFallbacks);
+
+            static XElement Control(int id) => new(W + "sdt",
+                new XElement(W + "sdtPr", new XElement(W + "id", new XAttribute(W + "val", id))),
+                new XElement(W + "sdtContent", new XElement(W + "r", new XElement(W + "t", "Reserved control."))));
         }
     }
 }

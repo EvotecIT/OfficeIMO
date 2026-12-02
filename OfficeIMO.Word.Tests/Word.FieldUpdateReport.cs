@@ -50,6 +50,10 @@ namespace OfficeIMO.Tests {
             WordFieldUpdateResult outer = Assert.Single(report.Results, result => result.FieldType == WordFieldType.NumWords);
             Assert.Equal(WordFieldUpdateStatus.Updated, outer.Status);
             Assert.True(int.TryParse(outer.ResultText, out int wordCount) && wordCount >= 2);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.True(document.IsSdkDeferred);
+            using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Contains(reopened.InspectFields(), field => field.FieldType == WordFieldType.NumWords && field.ResultText == outer.ResultText);
         }
 
         [Fact]

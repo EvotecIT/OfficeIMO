@@ -15,7 +15,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     }
 
     /// <summary>Gets the number of styles the document defines.</summary>
-    public int Count => _document._ownedModel?.Styles.Count ?? WordStyleCatalog.For(_document).Count;
+    public int Count => (_document._ownedModel ?? _document.DisposedReadModel)?.Styles.Count ?? WordStyleCatalog.For(_document).Count;
 
     /// <summary>Gets a style by identifier.</summary>
     /// <exception cref="KeyNotFoundException">The document defines no style with this identifier.</exception>
@@ -30,7 +30,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     }
 
     /// <summary>Returns whether the document defines a style with this identifier.</summary>
-    public bool Contains(string styleId) => _document._ownedModel?.Styles.Contains(styleId) ?? WordStyleCatalog.For(_document).Contains(styleId);
+    public bool Contains(string styleId) => (_document._ownedModel ?? _document.DisposedReadModel)?.Styles.Contains(styleId) ?? WordStyleCatalog.For(_document).Contains(styleId);
 
     /// <summary>Adds a paragraph style, based on the document's default paragraph style.</summary>
     /// <param name="styleId">The identifier paragraphs store to use the style.</param>
@@ -70,6 +70,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     /// <returns><see langword="true"/> when the style existed and was removed.</returns>
     /// <exception cref="InvalidOperationException">The style is the default style of its type.</exception>
     public bool Remove(string styleId) {
+        if (_document.IsDisposed) return false;
         OfficeXmlNode styles = _document.GetStyleDefinitionsRoot();
         OfficeXmlNode style = default;
         foreach (OfficeXmlNode candidate in styles.Children(WordXml.W, "style")) {
@@ -123,21 +124,14 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    // Listing every style reads every definition, which the loaded part does at the same cost as parsing them one by one.
-    // Styles are edited in the package the SDK holds while table style regions still read the SDK's elements.
-    private IEnumerable<OfficeXmlNode> Definitions {
-        get {
-            _document.OpenSdkPackage(null);
-            return _document.GetStyleDefinitionsRoot().ModelChildren("style");
-        }
-    }
+    private IEnumerable<OfficeXmlNode> Definitions => _document.GetStyleDefinitionsRoot().ModelChildren("style");
 
     /// <summary>
     /// The streamed catalog of a read-only document, whose styles can never change, so finding one style does not
     /// load the styles part. An editable document's styles stay bound to its loaded definitions.
     /// </summary>
     private WordStyleCatalog? ReadOnlyCatalog =>
-        _document.FileOpenAccess == FileAccess.Read && WordStyleCatalog.For(_document) is { IsStreamed: true } catalog ? catalog : null;
+        _document._ownedModel == null && !_document.IsDisposed && _document.FileOpenAccess == FileAccess.Read && WordStyleCatalog.For(_document) is { IsStreamed: true } catalog ? catalog : null;
 
     internal WordStyle? FindById(string styleId) {
         OfficeXmlNode style = ReadOnlyCatalog is { } catalog
@@ -157,8 +151,9 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
 
     private OfficeXmlNode EnsureStyles() {
         if (_document.FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document's styles cannot be changed.");
-        _document.OpenSdkPackage(null);
-        return _document.GetStyleDefinitionsRoot(create: true);
+        OfficeXmlNode root = _document.GetStyleDefinitionsRoot(create: true);
+        if (root.IsNone) throw new InvalidDataException("The styles part has no WordprocessingML styles root.");
+        return root;
     }
 
     private WordStyle Add(string type, string styleId, string? name) {
@@ -182,6 +177,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
         if (type != "table") style.Append(style.CreateElement(W, "qFormat"));
         style = styles.Append(style);
         _document.InvalidateBuiltInStyleIndex();
+        _document.MarkStyleDefinitionsEdited();
         return new WordStyle(_document, style);
 
         static void AppendValue(OfficeXmlNode parent, string localName, string value) =>
@@ -189,7 +185,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     }
     private WordStyle GetOrAddLibraryStyle(string styleId) {
         EnsureStyles();
-        _document.EnsureStyleDefinition(styleId);
+        WordInlineStyles.Ensure(_document, styleId);
         return FindById(styleId) ?? throw new InvalidOperationException($"OfficeIMO has no definition of '{styleId}'.");
     }
 

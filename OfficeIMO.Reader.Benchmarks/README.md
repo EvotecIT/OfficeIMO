@@ -17,7 +17,11 @@ The corpus is generated deterministically during benchmark setup. Document creat
 
 ## Generate extraction evidence
 
-The `evidence` command writes a deterministic, format-neutral corpus for DOCX, XLSX, PPTX, PDF, HTML, CSV, JSON, XML, YAML, MSG, EPUB, ZIP, and malformed input. It evaluates Markdown retention separately from OfficeIMO-native tables, links, assets, and source locations, then records repeatability hashes, diagnostic runtime/allocation measurements, normalized input/output bytes, retained managed heap, sampled managed-heap peak, and working-set growth. Memory growth is measured in an isolated child process for each OfficeIMO case so one format cannot inherit another format's process peak:
+The `evidence` command writes generated DOCX, XLSX, PPTX, PDF, HTML, Markdown, CSV, JSON, XML, YAML, MSG, EPUB, ZIP, and malformed inputs, alongside two frozen PDF fixtures. It checks ordered content, values under named table columns on specific rows, and source locations attached to the matching content. Source-location probes read the JSON round trip, and PDF citation probes resolve the exact matching text to its physical page. The JSON report records each input's SHA-256 and producer.
+
+The frozen PDFs come from the [browser-printed column fixtures](../OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/BrowserColumns/SOURCE.md) and the [themed table row-band fixtures](../OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/TableRowBands/SOURCE.md). The browser fixture checks that wrapped paragraphs remain complete and in column order. The themed report checks wrapped risk text and verifies both the amount and blank owner cell on the total row. These cases measure the specified documents and behaviors. A general accuracy comparison requires an independently annotated corpus.
+
+The report lists failed probes alongside runtime and allocation measurements. Read the probe counts before interpreting the timings. Memory growth is measured in an isolated child process for each OfficeIMO case so one input cannot inherit another input's process peak.
 
 ```powershell
 dotnet run --project OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- evidence --output artifacts/reader-evidence

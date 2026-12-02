@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
 
                     Assert.Empty(presentation.Slides);
                     Assert.Empty(presentation.GetSections());
-                    if (!withOpaqueExtension) Assert.Empty(presentation.ValidateDocument());
+                    if (!withOpaqueExtension) Assert.Empty(presentation.ValidateWithSchema());
                     presentation.Save();
                 }
 
@@ -203,7 +203,7 @@ namespace OfficeIMO.Tests {
                     presentation.AddSection("Intro", startSlideIndex: 0);
                     presentation.Save();
 
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using PresentationDocument document = PresentationDocument.Open(filePath, false);

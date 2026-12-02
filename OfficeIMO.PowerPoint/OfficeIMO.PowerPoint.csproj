@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <DefineConstants>$(DefineConstants);OFFICEIMO_OWNED_CHARTS;OFFICEIMO_OWNED_XML</DefineConstants>
+        <DefineConstants>$(DefineConstants);OFFICEIMO_OWNED_XML</DefineConstants>
         <Description>Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft PowerPoint PPT, PPTX, PPTM, POT, PPS, and related presentations without Microsoft Office.</Description>
 
         <VersionPrefix>3.6.2</VersionPrefix>
@@ -49,7 +49,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="DocumentFormat.OpenXml" Version="[3.5.1, 4.0.0)" />
         <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'net472'" />
     </ItemGroup>
 
@@ -63,7 +62,6 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs" Link="SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\IOfficeChartPart.cs" Link="SharedSource\OpenXml\IOfficeChartPart.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeXmlThemeColors.cs" Link="SharedSource\OpenXml\OfficeXmlThemeColors.cs" />
-        <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlReadOnlyPackage.cs" Link="SharedSource\OpenXml\OfficeOpenXmlReadOnlyPackage.cs" />
     </ItemGroup>
 
     <ItemGroup>
@@ -89,7 +87,6 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartAxisNumberFormats.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartAxisNumberFormats.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartSeriesReader*.cs" Link="SharedSource\OpenXml\%(Filename)%(Extension)" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartWriter*.cs" Link="SharedSource\OpenXml\%(Filename)%(Extension)" />
-        <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlContractMappings.cs" Link="SharedSource\OpenXml\OfficeOpenXmlContractMappings.cs" />
     </ItemGroup>
 
     <ItemGroup>

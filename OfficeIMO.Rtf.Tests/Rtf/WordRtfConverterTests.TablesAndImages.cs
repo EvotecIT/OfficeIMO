@@ -554,7 +554,7 @@ public partial class WordRtfConverterTests {
         }
         Run imageRun = paragraph._run!;
         string relationshipId = imageRun.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single().Embed!.Value!;
-        DocumentFormat.OpenXml.Packaging.MainDocumentPart mainPart = word.OpenXmlDocument.MainDocumentPart!;
+        DocumentFormat.OpenXml.Packaging.MainDocumentPart mainPart = word._wordprocessingDocument.MainDocumentPart!;
         mainPart.DeletePart(mainPart.GetPartById(relationshipId));
         imageRun.Remove();
         paragraph._paragraph.Append(new DeletedRun(imageRun) { Author = "Reviewer" });

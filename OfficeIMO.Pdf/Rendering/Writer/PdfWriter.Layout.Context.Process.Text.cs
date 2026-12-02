@@ -163,6 +163,31 @@ internal static partial class PdfWriter {
             }
 
             int lineIndex = 0;
+            // Levels per line for the whole paragraph, so later page fragments and rewrapped remainders
+            // keep the direction resolved from the paragraph's first strong character.
+            int?[]? paragraphBidiLevels = null;
+            List<List<RichSeg>>? paragraphBidiLines = null;
+            bool bidiContinuesParagraph = false;
+            // Any other rewrap starts again from the paragraph's first line, so its levels resolve afresh.
+            int?[] CurrentParagraphBidiLevels() {
+                if (paragraphBidiLevels == null || !ReferenceEquals(paragraphBidiLines, lines) || paragraphBidiLevels.Length != lines.Count) {
+                    paragraphBidiLevels = ResolveRichParagraphBidiLevels(lines);
+                    paragraphBidiLines = lines;
+                    bidiContinuesParagraph = false;
+                }
+                return paragraphBidiLevels;
+            }
+            (int? Level, bool Continues) CarryParagraphBidiLevel() {
+                if (lineIndex >= lines.Count) return (null, false);
+                CurrentParagraphBidiLevels();
+                bool continues = lineIndex > 0 ? !lines[lineIndex - 1].Any(segment => segment.EndsWithHardBreak) : bidiContinuesParagraph;
+                return (paragraphBidiLevels![lineIndex], continues);
+            }
+            void ResetParagraphBidiLevels((int? Level, bool Continues) carried) {
+                paragraphBidiLevels = ResolveContinuedRichParagraphBidiLevels(lines, carried.Level, carried.Continues);
+                paragraphBidiLines = lines;
+                bidiContinuesParagraph = carried.Continues;
+            }
             bool firstSegment = true;
             bool firstLogicalLine = true;
             textFrame = GetParagraphTextFrame(paragraphStyle, currentOpts.MarginLeft.ToPoints(), width);
@@ -175,7 +200,7 @@ internal static partial class PdfWriter {
                     PdfParagraphStyle continuationStyle = paragraphStyle?.Clone() ?? new PdfParagraphStyle();
                     if (!firstLogicalLine) { continuationStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D); continuationStyle.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(0D); }
                     var remainingRuns = firstLogicalLine ? rpb.Runs : BuildTextRunsFromWrappedLines(lines, lineIndex, lines.Count - lineIndex);
-                    QueueColumnBalanceRemainder(new RichParagraphBlock(remainingRuns, rpb.Align, rpb.DefaultColor, continuationStyle), blockList, blockIndex,
+                    QueueColumnBalanceRemainder(new RichParagraphBlock(remainingRuns, rpb, continuationStyle), blockList, blockIndex,
                         forcePhysicalPage);
                 }
                 NewPage(preserveEmptyPage: preserveEmptyPage, forcePhysicalPage: forcePhysicalPage, firstBodyHeight: firstBodyHeight,
@@ -196,13 +221,15 @@ internal static partial class PdfWriter {
                         continuation.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(0D);
                         continuation.AnchoredCanvas = null;
                     }
-                    var remainder = new RichParagraphBlock(remaining, rpb.Align, rpb.DefaultColor, continuation);
+                    var remainder = new RichParagraphBlock(remaining, rpb, continuation);
                     var wrapped = WrapPictureParagraph(remainder, currentOpts.MarginLeft.ToPoints(), width, size, y, TrackExclusionPageStarts());
+                    var carriedBidi = CarryParagraphBidiLevel();
                     lines = wrapped.Lines;
                     lineHeights = wrapped.LineHeights;
                     floatingLineGaps = lines.Select(line => ((RichLine)line).FragmentTopGap).ToList();
                     floatingPageStarts = exclusionPageStarts == null ? null : new HashSet<int>(exclusionPageStarts);
                     lineIndex = 0;
+                    ResetParagraphBidiLevels(carriedBidi);
                     wrappedWidth = textFrame.Width;
                     return;
                 }
@@ -213,10 +240,12 @@ internal static partial class PdfWriter {
                         firstLogicalLine ? textFrame.FirstLineWidth : textFrame.Width,
                         firstLogicalLine ? textFrame.FirstLineX - textFrame.X : 0D, GetParagraphTabStopWidth(paragraphStyle), currentOpts,
                         paragraphStyle?.TabStops.ToArray(), lineSpacing: paragraphStyle?.LineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.UseWordJustificationSpacing == true && rpb.Align == OfficeAlignment.Justify ? paragraphStyle.JustificationMode : null, cancellationToken: cancellationToken);
+                    var carriedBidi = CarryParagraphBidiLevel();
                     lines = wrapped.Lines; lineHeights = wrapped.LineHeights;
                     floatingLineGaps = null;
                     floatingPageStarts = null;
                     lineIndex = 0; wrappedWidth = textFrame.Width;
+                    ResetParagraphBidiLevels(carriedBidi);
                     return;
                 }
             }
@@ -337,6 +366,7 @@ internal static partial class PdfWriter {
                     sliceLines.Add(lines[lineIndex + k]);
                     sliceHeights.Add(lineHeights[lineIndex + k]);
                 }
+                var sliceBidiLevels = new System.ArraySegment<int?>(CurrentParagraphBidiLevels(), lineIndex, take);
 
                 bool sliceStartsAtFirstLine = firstLogicalLine;
                 double firstLineTop = y - (floatingLineGaps?[lineIndex] ?? 0D);
@@ -353,12 +383,13 @@ internal static partial class PdfWriter {
                     firstLineX: sliceStartsAtFirstLine ? textFrame.FirstLineX : null,
                     firstLineWidth: sliceStartsAtFirstLine ? textFrame.FirstLineWidth : null,
                     topGaps: floatingLineGaps?.GetRange(lineIndex, take),
-                    hasFollowingParagraphLines: lineIndex + take < lines.Count);
+                    hasFollowingParagraphLines: lineIndex + take < lines.Count, bidiLevels: sliceBidiLevels);
                 WriteRichParagraph(sb, rpb, sliceLines, sliceHeights, currentOpts, FirstTextBaselineFromTop(paragraphFont, size, y), size, leading, currentPage!.Annotations, textFrame.X, textFrame.Width, sliceStartsAtFirstLine ? textFrame.FirstLineX : null, sliceStartsAtFirstLine ? textFrame.FirstLineWidth : null, rpb.StructureType, markedContentId, currentPage,
                     lineTopGaps: floatingLineGaps?.GetRange(lineIndex, take),
                     hasFollowingParagraphLines: lineIndex + take < lines.Count,
                     paragraphSpacingAfter: lineIndex + take == lines.Count ? spacingAfter : 0D,
-                    paragraphSpacingBefore: segmentSpacingBefore, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+                    paragraphSpacingBefore: segmentSpacingBefore, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
+                    paragraphBidiLevels: sliceBidiLevels);
                 y -= heightSum;
                 lineIndex += take;
                 runningAdmission = null;

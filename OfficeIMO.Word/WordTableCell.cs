@@ -149,19 +149,27 @@ namespace OfficeIMO.Word {
                 return attached;
             }
 
-            // Moving an existing paragraph uses the SDK's document and section checks and keeps its public handle.
-            if (paragraph != null) _document.OpenSdkPackage("Adding an existing paragraph to a table cell");
             OfficeXmlNode cell = CellNode;
             paragraph ??= new WordParagraph(_document, newParagraph: true, newRun: false);
-            EnsureParagraphCanBeInserted(cell, paragraph, "append a paragraph to the table cell");
+            WordParagraph.EnsureParagraphCanBeInserted(_document, cell, paragraph,
+                "append a paragraph to the table cell");
+            OfficeXmlNode content = paragraph.ParagraphNode;
+            if (cell.Tree != content.Tree || cell.IsSdk != content.IsSdk) {
+                _document.OpenSdkPackage("Adding a detached SDK paragraph to a table cell");
+                cell = CellNode;
+                content = paragraph.ParagraphNode;
+            }
+            if (content.Parent.Exists && (!removeExistingParagraphs || content.Parent != cell || !content.IsModelElement())) {
+                throw new InvalidOperationException("The paragraph is already attached.");
+            }
             RemoveExisting(cell);
-            cell.InsertBefore(paragraph.ParagraphNode, WordTableXml.TerminalExtension(cell));
+            cell.InsertBefore(content, WordTableXml.TerminalExtension(cell));
             paragraph.Parent = this;
             return paragraph;
 
             void RemoveExisting(OfficeXmlNode owner) {
                 if (!removeExistingParagraphs) return;
-                foreach (OfficeXmlNode child in owner.ModelChildren("p").ToArray()) child.Remove();
+                foreach (OfficeXmlNode child in owner.ModelChildren("p").ToArray()) child.RemoveKeepingLeadingMarkup();
             }
         }
 
@@ -395,7 +403,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode paragraph = cell.ModelChildren("p").LastOrDefault();
             if (paragraph.Exists && (removePrecedingParagraph || !HasMeaningfulParagraphContent(paragraph))) paragraph.Remove();
 
-            var table = new WordTable(_document, cell, rows, columns, tableStyle);
+            var table = WordTable.InsertAuthoredTable(_document, cell, WordTableXml.TerminalExtension(cell), rows, columns, tableStyle);
             // Word requires a trailing paragraph after a table in a cell.
             OfficeXmlNode trailing = WordTableXml.AppendContent(CellNode, "p");
             OfficeXmlNode spacing = WordTableXml.AppendContent(WordTableXml.AppendContent(trailing, "pPr"), "spacing");

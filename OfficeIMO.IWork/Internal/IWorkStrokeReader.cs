@@ -36,13 +36,14 @@ internal static class IWorkStrokeReader {
         return new IWorkBorderDeclaration(side, true);
     }
 
-    private static OfficeBorderSide? Decode(IWorkWireMessage stroke, ref bool valid) {
+    private static OfficeBorderSide? Decode(IWorkWireMessage stroke, ref bool valid, bool allowZeroMiterLimit = false) {
         valid = stroke.TotalFieldCount == Enumerable.Range(1, 6).Sum(stroke.FieldCount)
             && ValidScalar(stroke, 2, IWorkWireKind.Fixed32)
             && ValidScalar(stroke, 3, IWorkWireKind.Varint) && stroke.GetUnsigned(3).GetValueOrDefault() == 0
             && ValidScalar(stroke, 4, IWorkWireKind.Varint) && stroke.GetUnsigned(4).GetValueOrDefault() == 0
             && ValidScalar(stroke, 5, IWorkWireKind.Fixed32)
-            && (!stroke.HasField(5) || stroke.GetFloat(5) is float miter && Finite(miter) && miter > 0);
+            && (!stroke.HasField(5) || stroke.GetFloat(5) is float miter && Finite(miter)
+                && (miter > 0 || allowZeroMiterLimit && miter == 0));
         IWorkWireMessage? pattern = IWorkObjectIndex.TryGetMessage(stroke, 6, out bool malformed);
         valid &= !malformed && stroke.FieldCount(6) <= 1 && !stroke.HasUnexpectedWireKind(6, IWorkWireKind.Bytes)
             && (!stroke.HasField(6) || pattern != null);
@@ -70,6 +71,12 @@ internal static class IWorkStrokeReader {
 
     internal static bool ValidScalar(IWorkWireMessage message, int field, IWorkWireKind wire) =>
         message.FieldCount(field) <= 1 && !message.HasUnexpectedWireKind(field, wire);
+
+    internal static bool IsInvisible(IWorkWireMessage stroke) {
+        bool valid = true;
+        // Keynote can store a zero miter limit in an inactive picture border.
+        return Decode(stroke, ref valid, allowZeroMiterLimit: true) is { IsVisible: false } && valid;
+    }
 
     private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 }

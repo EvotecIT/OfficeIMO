@@ -37,7 +37,7 @@ public sealed class PowerPointPdfFontResetTests {
         }
         saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
         var actual = surface == "cell" ? reopened.Slides[0].Tables.Single().GetCell(0, 0).Paragraphs[0]
             : reopened.Slides[0].TextBoxes.Single().Paragraphs[0];
         var properties = Assert.Single(actual.ReadFixtureParagraph().Elements<A.Run>()).RunProperties!;

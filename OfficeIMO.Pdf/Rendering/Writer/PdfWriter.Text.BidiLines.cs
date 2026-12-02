@@ -35,8 +35,42 @@ internal static partial class PdfWriter {
         return levels;
     }
 
-    private static int? ResolveRichParagraphBidiLevel(List<List<RichSeg>> lines) =>
-        ResolveRichParagraphBidiLevel(lines, 0, lines.Count);
+    // Levels for rewrapped remaining lines. When the first remaining line continues a paragraph that
+    // started earlier, that paragraph keeps the level it resolved to; a level-less (left-to-right only)
+    // start becomes level 0 once right-to-left text appears in the remainder.
+    private static int?[] ResolveContinuedRichParagraphBidiLevels(List<List<RichSeg>> lines, int? continuedLevel, bool continues) {
+        int?[] levels = ResolveRichParagraphBidiLevels(lines);
+        if (!continues) return levels;
+        for (int index = 0; index < lines.Count; index++) {
+            levels[index] = continuedLevel ?? (levels[index].HasValue ? 0 : null);
+            if (lines[index].Any(segment => segment.EndsWithHardBreak)) break;
+        }
+        return levels;
+    }
+
+    // Whether the paragraph's first strong character is right-to-left. Line breaks count as spaces here,
+    // so a paragraph that starts in one direction keeps it on lines after a break.
+    private static bool ResolveRightToLeftParagraph(IReadOnlyList<PdfTextRun> runs) {
+        bool rightToLeft = false;
+        foreach (PdfTextRun run in runs) {
+            if (run.InlineElement == null && OfficeUnicodeBidi.ContainsRightToLeft(run.Text)) {
+                rightToLeft = true;
+                break;
+            }
+        }
+        if (!rightToLeft) return false;
+
+        var text = new StringBuilder();
+        foreach (PdfTextRun run in runs) {
+            if (run.InlineElement != null) {
+                text.Append('\uFFFC');
+                continue;
+            }
+            foreach (char character in run.Text) text.Append(character is '\n' or '\r' or '\u2029' or '\u0085' ? ' ' : character);
+        }
+        int[] scalars = OfficeUnicodeBidi.ToScalars(text.ToString(), out _);
+        return (OfficeUnicodeBidi.Resolve(scalars, paragraphLevel: null).ParagraphLevel & 1) == 1;
+    }
 
     private static int? ResolveRichParagraphBidiLevel(List<List<RichSeg>> lines, int start, int count) {
         bool rightToLeft = false;

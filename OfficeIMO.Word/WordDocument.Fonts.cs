@@ -1,8 +1,12 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
+        private static readonly OfficeXmlChildOrder FontChildOrder = WordXml.ChildOrder(WordXml.W,
+            "altName", "panose1", "charset", "family", "notTrueType", "pitch", "sig",
+            "embedRegular", "embedBold", "embedItalic", "embedBoldItalic");
         /// <summary>
         /// Embeds a font into the document.
         /// </summary>
@@ -19,24 +23,21 @@ namespace OfficeIMO.Word {
             byte[] fontData = File.ReadAllBytes(fontPath);
             OfficeIMO.Drawing.OfficeFontEmbeddingPermissions.EnsureFileEmbeddingAllowed(fontData, nameof(fontPath));
 
-            var mainPart = _wordprocessingDocument?.MainDocumentPart ?? throw new InvalidOperationException("Main document part is missing.");
-            var fontTablePart = mainPart.FontTablePart ?? mainPart.AddNewPart<FontTablePart>();
-            fontTablePart.Fonts ??= new Fonts();
+            if (FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document cannot embed a font.");
+            WordPartView main = WordPackageView.For(this).Main ?? throw new InvalidOperationException("Main document part is missing.");
+            WordPartView fontTable = main.EnsureFontTablePart();
+            OfficeXmlNode root = fontTable.RootNamed(WordXml.W, "fonts");
+            if (root.IsNone) throw new InvalidDataException("The font table has no WordprocessingML fonts root.");
 
-            var fontName = Path.GetFileNameWithoutExtension(fontPath);
-            var fontPart = fontTablePart.AddFontPart(FontPartType.FontTtf);
-            using (var stream = new MemoryStream(fontData, writable: false)) {
-                fontPart.FeedData(stream);
+            string fontName = Path.GetFileNameWithoutExtension(fontPath);
+            string relationshipId = fontTable.AddTrueTypeFont(fontData);
+            OfficeXmlNode font = root.ModelChildren("font").FirstOrDefault(candidate =>
+                string.Equals(candidate.WAttr("name"), fontName, StringComparison.OrdinalIgnoreCase));
+            if (font.IsNone) {
+                font = root.Append(root.CreateElement(WordXml.W, "font"));
+                font.SetAttribute(WordXml.W, "name", fontName);
             }
-            var relId = fontTablePart.GetIdOfPart(fontPart);
-
-            var font = fontTablePart.Fonts.Elements<Font>().FirstOrDefault(f => string.Equals(f.Name?.Value, fontName, StringComparison.OrdinalIgnoreCase));
-            if (font == null) {
-                font = new Font { Name = fontName };
-                fontTablePart.Fonts.Append(font);
-            }
-
-            font.EmbedRegularFont = new EmbedRegularFont { Id = relId };
+            WordXmlEdits.ReplaceChild(font, "embedRegular", FontChildOrder).SetAttribute(WordXml.R, "id", relationshipId);
         }
 
         /// <summary>

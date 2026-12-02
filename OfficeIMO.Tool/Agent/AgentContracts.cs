@@ -1,3 +1,5 @@
+using OfficeIMO.Tool.Commands.Reader;
+
 namespace OfficeIMO.Tool.Agent;
 
 /// <summary>Compact description of one local OfficeIMO-readable artifact.</summary>
@@ -22,6 +24,8 @@ public sealed class AgentInspectResult {
     public int AssetCount { get; set; }
     public int MetadataCount { get; set; }
     public int DiagnosticCount { get; set; }
+    /// <summary>Extraction status for a generic Reader result.</summary>
+    public ReaderToolExtraction? Extraction { get; set; }
     public int FolderCount { get; set; }
     public IReadOnlyList<AgentFolderSummary> Folders { get; set; } = Array.Empty<AgentFolderSummary>();
     public IReadOnlyList<AgentMetadataSummary> Metadata { get; set; } = Array.Empty<AgentMetadataSummary>();
@@ -50,6 +54,7 @@ public sealed class AgentDiagnosticSummary {
     public string Code { get; set; } = string.Empty;
     public string Severity { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
+    public AgentDocumentLocation? Location { get; set; }
 }
 
 /// <summary>Bounded search response for a document or email store.</summary>
@@ -65,6 +70,11 @@ public sealed class AgentSearchResult {
     public bool Truncated { get; set; }
     public int? ItemsScanned { get; set; }
     public bool? ScanLimitReached { get; set; }
+    /// <summary>True when document indexing, evaluation, or pagination reaches a work limit.</summary>
+    public bool? SearchLimitReached { get; set; }
+    /// <summary>Extraction status for the document searched.</summary>
+    public ReaderToolExtraction? Extraction { get; set; }
+    public IReadOnlyList<AgentDiagnosticSummary>? Diagnostics { get; set; }
     public IReadOnlyList<AgentSearchHit> Results { get; set; } = Array.Empty<AgentSearchHit>();
 }
 
@@ -97,6 +107,11 @@ public sealed class AgentSearchHit {
     public string? FolderId { get; set; }
     public string? MatchedFields { get; set; }
     public IReadOnlyList<int>? Pages { get; set; }
+    /// <summary>Source coordinates for the matching block.</summary>
+    public AgentDocumentLocation? Location { get; set; }
+    /// <summary>Zero-based UTF-16 position of the first matching range in the block text.</summary>
+    public int? MatchStart { get; set; }
+    public int? MatchLength { get; set; }
     /// <summary>BM25 relevance for ranked document hits; absent for literal matches and mailbox results.</summary>
     public double? Score { get; set; }
 }
@@ -115,6 +130,10 @@ public sealed class AgentFetchResult {
     public int ContentLength { get; set; }
     public int? NextCursor { get; set; }
     public bool Truncated { get; set; }
+    /// <summary>Source coordinates for the selected block or chunk.</summary>
+    public AgentDocumentLocation? Location { get; set; }
+    /// <summary>Extraction status for the source document.</summary>
+    public ReaderToolExtraction? Extraction { get; set; }
     public IReadOnlyList<AgentMetadataSummary> Metadata { get; set; } = Array.Empty<AgentMetadataSummary>();
     public IReadOnlyList<AgentDiagnosticSummary> Diagnostics { get; set; } = Array.Empty<AgentDiagnosticSummary>();
 }
