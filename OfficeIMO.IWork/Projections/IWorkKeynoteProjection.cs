@@ -193,6 +193,7 @@ internal static partial class IWorkKeynoteReader {
         var references = new IWorkSourceReferenceIssueCollector(source);
         var diagnostics = new List<IWorkDiagnostic>();
         var incompleteTextStorages = new HashSet<ulong>();
+        var incompleteLayoutOwners = new HashSet<ulong>();
         var slides = new List<IWorkKeynoteSlide>();
         var omittedUnits = new IWorkOmittedSourceUnits();
         IWorkObjectIndex index = source.Index;
@@ -358,7 +359,7 @@ internal static partial class IWorkKeynoteReader {
             }
             IWorkKeynoteSlide? projectedSlide = ReadSlide(source, index, slide, position, skipped,
                 projectionBudget, ref materializedCellCount, diagnostics,
-                ref supportsEditableReconstruction, omittedUnits, incompleteTextStorages, references);
+                ref supportsEditableReconstruction, omittedUnits, incompleteTextStorages, incompleteLayoutOwners, references);
             if (projectedSlide != null) slides.Add(projectedSlide);
             else omittedUnits.Add(new IWorkObjectIdentity(slide));
         }

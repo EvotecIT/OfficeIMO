@@ -6,6 +6,7 @@ namespace OfficeIMO.IWork.Internal;
 internal static class IWorkDrawingReader {
     private const uint PackageMetadataArchive = 11006;
     private const uint ImageArchive = 3005;
+    private const uint StandinCaptionArchive = 3097;
     private static readonly ConditionalWeakTable<IWorkSourceDocument, ImageLookup> ImageLookups = new();
 
     internal static IWorkGeometry? ReadGeometry(IWorkWireMessage drawable) {
@@ -123,7 +124,8 @@ internal static class IWorkDrawingReader {
     }
 
     internal static IWorkImageAsset? ReadImage(IWorkSourceDocument source,
-        IWorkArchiveRecord record, IWorkProjectionBudget projectionBudget, out bool complete) {
+        IWorkArchiveRecord record, IWorkProjectionBudget projectionBudget, out bool complete,
+        bool requirePlainLayoutImage = false) {
         complete = true;
         if (record.MessageType != ImageArchive) return null;
         IWorkWireMessage message;
@@ -194,6 +196,12 @@ internal static class IWorkDrawingReader {
         if (!geometryComplete) complete = false;
         bool hasMask = message.HasBytes(5);
         OfficeImageSourceCrop sourceCrop = default;
+        if (requirePlainLayoutImage && (geometry == null || message.HasField(5)
+            || data.Identifier != DataIdentifier(message, 11, out _)
+            || !IWorkKeynoteImageCropReader.IsUntransformed(drawable, geometry)
+            || !IWorkKeynoteImageCropReader.IsPlainRaster(source.Index, message, drawable, pixelWidth, pixelHeight))) {
+            complete = false;
+        }
         if (message.HasField(5)) {
             if (source.Kind == IWorkDocumentKind.Keynote && complete && geometry != null
                 && data.Identifier == DataIdentifier(message, 11, out _)
@@ -219,6 +227,17 @@ internal static class IWorkDrawingReader {
 
     internal static bool IsEditableOwnerImageMediaType(string mediaType) =>
         mediaType is "image/png" or "image/jpeg";
+
+    internal static bool HasPlainDrawableMetadata(IWorkObjectIndex index, IWorkWireMessage drawable) =>
+        !drawable.HasField(9) // pencil annotations
+        && HasEmptyCaption(index, drawable, 10, 12) && HasEmptyCaption(index, drawable, 11, 13);
+
+    private static bool HasEmptyCaption(IWorkObjectIndex index, IWorkWireMessage drawable,
+        int referenceField, int visibilityField) =>
+        IWorkStrokeReader.ValidScalar(drawable, visibilityField, IWorkWireKind.Varint)
+        && drawable.GetUnsigned(visibilityField).GetValueOrDefault() == 0
+        && (!drawable.HasField(referenceField)
+            || index.Dereference(drawable, referenceField) is { MessageType: StandinCaptionArchive, PayloadLength: 0 });
 
     private static ImageLookup CreateImageLookup(IWorkSourceDocument source) {
         var entries = new Dictionary<string, IWorkPackageEntry>(StringComparer.Ordinal);

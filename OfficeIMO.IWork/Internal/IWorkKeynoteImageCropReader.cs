@@ -4,7 +4,6 @@ namespace OfficeIMO.IWork.Internal;
 
 internal static class IWorkKeynoteImageCropReader {
     private const uint MaskArchive = 3006;
-    private const uint StandinCaptionArchive = 3097;
     private const uint MediaStyleArchive = 3016;
     private const ulong UnflippedGeometryFlags = 3;
 
@@ -33,7 +32,7 @@ internal static class IWorkKeynoteImageCropReader {
         }
         IWorkGeometry? viewport = IWorkDrawingReader.ReadGeometry(drawable, out bool complete, requirePositiveSize: true);
         if (!complete || viewport == null || !IsUntransformed(drawable, viewport)
-            || !IsRectangularMask(IWorkObjectIndex.TryGetMessage(mask, 2), viewport)) {
+            || !IsRectanglePathSource(IWorkObjectIndex.TryGetMessage(mask, 2), viewport.WidthPoints, viewport.HeightPoints)) {
             return false;
         }
 
@@ -54,34 +53,44 @@ internal static class IWorkKeynoteImageCropReader {
         return true;
     }
 
-    private static bool IsUntransformed(IWorkWireMessage drawable, IWorkGeometry frame) {
+    internal static bool IsUntransformed(IWorkWireMessage drawable, IWorkGeometry frame, bool allowAutoHeight = false) {
         IWorkWireMessage? geometry = IWorkObjectIndex.TryGetMessage(drawable, 1);
+        ulong expectedFlags = allowAutoHeight && frame.HeightPoints == 0 ? 1UL : UnflippedGeometryFlags;
         return frame.RotationDegrees == 0 && geometry != null
             && HasOnlyFields(geometry, 1, 2, 3, 4)
             && IWorkStrokeReader.ValidScalar(geometry, 3, IWorkWireKind.Varint)
-            && geometry.GetUnsigned(3) == UnflippedGeometryFlags
+            && geometry.GetUnsigned(3) == expectedFlags
             && ReadPoint(IWorkObjectIndex.TryGetMessage(geometry, 1), frame.LeftPoints, frame.TopPoints)
             && ReadPoint(IWorkObjectIndex.TryGetMessage(geometry, 2), frame.WidthPoints, frame.HeightPoints);
     }
 
-    private static bool IsRectangularMask(IWorkWireMessage? pathSource, IWorkGeometry viewport) {
+    internal static bool IsRectanglePathSource(IWorkWireMessage? pathSource, double? frameWidth = null, double? frameHeight = null) {
         if (pathSource == null || !HasOnlyFields(pathSource, 1, 2, 5)
             || !IsZeroFlag(pathSource, 1) || !IsZeroFlag(pathSource, 2)) {
             return false;
         }
         IWorkWireMessage? bezier = IWorkObjectIndex.TryGetMessage(pathSource, 5);
-        return bezier != null && HasOnlyFields(bezier, 2, 3)
-            && ReadPoint(IWorkObjectIndex.TryGetMessage(bezier, 2), viewport.WidthPoints, viewport.HeightPoints)
-            && IsRectanglePath(IWorkObjectIndex.TryGetMessage(bezier, 3), viewport.WidthPoints, viewport.HeightPoints);
+        IWorkWireMessage? size = bezier == null ? null : IWorkObjectIndex.TryGetMessage(bezier, 2);
+        double width = size?.GetFloat(1) ?? 0;
+        double height = size?.GetFloat(2) ?? 0;
+        return bezier != null && HasOnlyFields(bezier, 2, 3) && ReadPoint(size, width, height)
+            && width > 0 && height > 0 && !double.IsInfinity(width) && !double.IsInfinity(height)
+            && (!frameWidth.HasValue || width == frameWidth.Value) && (!frameHeight.HasValue || height == frameHeight.Value)
+            && IsRectanglePath(IWorkObjectIndex.TryGetMessage(bezier, 3), frameWidth, frameHeight);
     }
 
-    private static bool IsRectanglePath(IWorkWireMessage? path, double width, double height) {
+    private static bool IsRectanglePath(IWorkWireMessage? path, double? expectedWidth, double? expectedHeight) {
         if (path == null || path.TotalFieldCount is not (5 or 6)
             || path.TotalFieldCount != path.FieldCount(1)) {
             return false;
         }
         IReadOnlyList<IWorkWireMessage> elements = IWorkObjectIndex.TryGetMessages(path, 1);
-        return elements.Count == path.TotalFieldCount
+        if (elements.Count != path.TotalFieldCount) return false;
+        // Text boxes can use a normalized rectangular path with a separate native frame size.
+        IWorkWireMessage? corner = IWorkObjectIndex.TryGetMessage(elements[2], 2);
+        double width = expectedWidth ?? corner?.GetFloat(1) ?? 0;
+        double height = expectedHeight ?? corner?.GetFloat(2) ?? 0;
+        return width > 0 && height > 0 && !double.IsInfinity(width) && !double.IsInfinity(height)
             && IsPathPoint(elements[0], 1, 0, 0) // move
             && IsPathPoint(elements[1], 2, width, 0) // lines
             && IsPathPoint(elements[2], 2, width, height)
@@ -98,12 +107,12 @@ internal static class IWorkKeynoteImageCropReader {
         point != null && point.TotalFieldCount == 2 && point.FieldCount(1) == 1 && point.FieldCount(2) == 1
         && point.GetFloat(1) == x && point.GetFloat(2) == y;
 
-    private static bool IsPlainRaster(IWorkObjectIndex index, IWorkWireMessage image,
+    internal static bool IsPlainRaster(IWorkObjectIndex index, IWorkWireMessage image,
         IWorkWireMessage drawable, int pixelWidth, int pixelHeight) {
         // Exclude alternate media, image adjustments, Instant Alpha, background removal, and pencil annotations.
         if (!HasOnlyFields(image, 1, 3, 4, 5, 7, 9, 11, 12, 18, 19, 20)
-            || !IsZeroFlag(image, 7) || !IsZeroFlag(image, 18) || drawable.HasField(9)
-            || !HasEmptyCaption(index, drawable, 10, 12) || !HasEmptyCaption(index, drawable, 11, 13)
+            || !IsZeroFlag(image, 7) || !IsZeroFlag(image, 18)
+            || !IWorkDrawingReader.HasPlainDrawableMetadata(index, drawable)
             || !ReadPoint(IWorkObjectIndex.TryGetMessage(image, 9), pixelWidth, pixelHeight)
             || image.HasField(19) && !IsRectanglePath(IWorkObjectIndex.TryGetMessage(image, 19), pixelWidth, pixelHeight)) {
             return false;
@@ -129,12 +138,6 @@ internal static class IWorkKeynoteImageCropReader {
             && IWorkStrokeReader.ValidScalar(shadow, 6, IWorkWireKind.Varint) && shadow.GetUnsigned(6) == 0
             && IWorkObjectIndex.TryGetMessage(properties, 4) is { TotalFieldCount: 0 };
     }
-
-    private static bool HasEmptyCaption(IWorkObjectIndex index, IWorkWireMessage drawable,
-        int referenceField, int visibilityField) =>
-        IsZeroFlag(drawable, visibilityField)
-        && (!drawable.HasField(referenceField)
-            || index.Dereference(drawable, referenceField) is { MessageType: StandinCaptionArchive, PayloadLength: 0 });
 
     private static bool HasOnlyFields(IWorkWireMessage message, params int[] fields) =>
         message.TotalFieldCount == fields.Sum(message.FieldCount);

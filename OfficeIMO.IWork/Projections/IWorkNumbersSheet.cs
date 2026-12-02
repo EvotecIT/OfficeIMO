@@ -14,13 +14,21 @@ public sealed class IWorkNumbersDrawable {
         SourceIdentity = sourceIdentity;
     }
 
+    internal IWorkNumbersDrawable(IWorkNumbersChart chart) {
+        Kind = IWorkNumbersDrawableKind.Chart;
+        Chart = chart;
+        SourceIdentity = chart.SourceIdentity;
+    }
+
     /// <summary>Gets the drawable kind.</summary>
     public IWorkNumbersDrawableKind Kind { get; }
     /// <summary>Gets the table when <see cref="Kind"/> is <see cref="IWorkNumbersDrawableKind.Table"/>.</summary>
     public IWorkTable? Table { get; }
     /// <summary>Gets the text when <see cref="Kind"/> is <see cref="IWorkNumbersDrawableKind.TextBox"/>.</summary>
     public string? TextBox { get; }
-    /// <summary>Gets the table-info or text-storage identity of this projected content.</summary>
+    /// <summary>Gets the chart when <see cref="Kind"/> is <see cref="IWorkNumbersDrawableKind.Chart"/>.</summary>
+    public IWorkNumbersChart? Chart { get; }
+    /// <summary>Gets the native identity of this projected content.</summary>
     public IWorkObjectIdentity? SourceIdentity { get; }
 }
 
@@ -37,6 +45,8 @@ public sealed class IWorkNumbersSheet {
             ?? textBoxes.Select(text => new IWorkNumbersDrawable(text))
                 .Concat(tables.Select(table => new IWorkNumbersDrawable(table)));
         Drawables = System.Array.AsReadOnly(ordered.ToArray());
+        Charts = System.Array.AsReadOnly(Drawables.Where(drawable => drawable.Chart != null)
+            .Select(drawable => drawable.Chart!).ToArray());
     }
 
     /// <summary>Gets the source sheet name.</summary>
@@ -47,6 +57,8 @@ public sealed class IWorkNumbersSheet {
     public IReadOnlyList<IWorkTable> Tables { get; }
     /// <summary>Gets text-box content in drawable order.</summary>
     public IReadOnlyList<string> TextBoxes { get; }
-    /// <summary>Gets tables and text boxes in their shared source order.</summary>
+    /// <summary>Gets qualified linked charts in drawable order.</summary>
+    public IReadOnlyList<IWorkNumbersChart> Charts { get; }
+    /// <summary>Gets tables, text boxes and qualified charts in their shared source order.</summary>
     public IReadOnlyList<IWorkNumbersDrawable> Drawables { get; }
 }
