@@ -13,9 +13,10 @@ internal sealed partial class RarLegacyArchive {
     private const int SplitAfter = 2;
     private const int SolidFile = 0x10;
     private const int VolumeFlag = 1;
+    private const int SolidArchive = 8;
     private const int NewNaming = 0x10;
     private const int FirstVolume = 0x100;
-    private const int MainFlags = VolumeFlag | 8 | NewNaming | FirstVolume;
+    private const int MainFlags = VolumeFlag | SolidArchive | NewNaming | FirstVolume;
     private const int DirectoryDictionary = 0xe0;
     private const int LargeSizes = 0x100;
     private const int ExtendedTime = 0x1000;
@@ -73,7 +74,9 @@ internal sealed partial class RarLegacyArchive {
         int fieldsEnd = (flags & ExtendedTime) != 0 ? ReadExtendedTimeEnd(header, end) : end;
         if (fieldsEnd != header.Length)
             throw new NotSupportedException("The legacy RAR file header has unsupported extra fields.");
-        bool version29Header = flags == LongBlock || (flags == (LongBlock | ExtendedTime) && U16(header, end) is 0xc000 or 0xf000);
+        int independentFlags = flags & ~SolidFile;
+        bool version29Header = independentFlags == LongBlock ||
+            (independentFlags == (LongBlock | ExtendedTime) && U16(header, end) is 0xc000 or 0xf000);
         int depth = 1;
         for (int i = nameStart; i < end; i++) {
             if (header[i] < 0x20 || header[i] > 0x7e)
@@ -177,6 +180,7 @@ internal sealed partial class RarLegacyArchive {
         byte Host, uint Attributes, byte Version, byte Method, int Flags, bool IsDirectory, bool Version29Header) {
         internal bool StartsContinuation => (Flags & SplitBefore) != 0;
         internal bool HasContinuation => (Flags & SplitAfter) != 0;
+        internal bool HasSolidDependency => (Flags & SolidFile) != 0;
         internal bool HasDependency => (Flags & (SplitBefore | SplitAfter | SolidFile)) != 0;
 
         internal bool Matches(FileRecord other) => string.Equals(Name, other.Name, StringComparison.Ordinal) &&

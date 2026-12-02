@@ -54,7 +54,7 @@ internal sealed partial class RarLegacyArchive {
             if (volumeFlag && expectedNewNaming is bool expected && expected != newNaming)
                 throw Invalid("The legacy RAR volume names disagree with its declared naming scheme.");
             if (!volumeFlag && (first || newNaming || _volumes.Length != 1) ||
-                index != 0 && (first || !volumeFlag || (flags & (NewNaming | 8)) != (firstFlags & (NewNaming | 8))) ||
+                index != 0 && (first || !volumeFlag || (flags & (NewNaming | SolidArchive)) != (firstFlags & (NewNaming | SolidArchive))) ||
                 index == 0 && newNaming && !first)
                 throw Invalid("The legacy RAR main headers do not describe an ordered volume set.");
             bool needsSuccessor = IndexVolume(volume, index, volumeFlag, ref pending, token);
@@ -156,6 +156,7 @@ internal sealed partial class RarLegacyArchive {
     }
 
     internal byte[] ReadMember(int ordinal, CancellationToken token) {
+        if (HasSolidGroups) return ReadSelectedPayloads(PlanSelection(new[] { ordinal }, token), token)[ordinal];
         Member member = _members[ordinal];
         ArchiveLimits.Check(member.Length, int.MaxValue, nameof(ArchiveReadOptions.MaxEntryBytes));
         PrepareRead(member, token);
@@ -166,6 +167,10 @@ internal sealed partial class RarLegacyArchive {
     }
 
     internal void CopyMember(int ordinal, Stream privateOutput, CancellationToken token) {
+        if (HasSolidGroups) {
+            CopySelectedPayloads(PlanSelection(new[] { ordinal }, token), (_, copy) => copy(privateOutput), token);
+            return;
+        }
         Member member = _members[ordinal];
         PrepareRead(member, token);
         Transfer(member, privateOutput, token);
@@ -246,12 +251,16 @@ internal sealed partial class RarLegacyArchive {
         internal byte Method => Identity.Method;
         internal int? UnixMode => Identity.Host == 3 ? (int)(Identity.Attributes & 0x0fff) : null;
         internal bool IsDirectory => Identity.IsDirectory;
-        internal bool CanRead => Version29Decoder != null || !IsDirectory && Method == Stored && Identity.Version == VerifiedStoredVersion;
+        internal bool CanRead => StructuralIssue == null && (Version29Decoder != null || SolidContinuation ||
+            !IsDirectory && Method == Stored && Identity.Version == VerifiedStoredVersion);
         internal Rar29Decoder? Version29Decoder { get; set; }
+        internal int SolidGroupOrdinal { get; set; } = -1;
+        internal int SolidPreviousOrdinal { get; set; } = -1;
+        internal bool SolidContinuation { get; set; }
         internal string? StructuralIssue { get; set; }
         internal long ReadWork => Version29Decoder is { } decoder
             ? checked(PackedLength - decoder.PrefixBits / 8 + Length)
-            : PackedLength;
+            : SolidContinuation ? checked(PackedLength + Length) : PackedLength;
         internal IReadOnlyList<Part> Parts => _parts;
 
         internal void EnsureReadable() {

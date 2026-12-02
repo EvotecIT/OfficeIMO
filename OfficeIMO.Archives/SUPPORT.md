@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | `ArchiveReader.TraverseZip` | ZIP | Bounded metadata traversal with ingestion warnings; file content is not decoded or checksum-verified. |
 | `ArchiveReader.ReadZip` | ZIP | Strict metadata/path preflight and complete selected-content length, framing and CRC verification; selected arrays belong to the caller. Input streams stay open. No partial result or filesystem output. |
-| `ArchiveInspector.Open` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, ar, cpio, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. RAR5 groups share required predecessor work. |
+| `ArchiveInspector.Open` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, ar, cpio, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. RAR5 and supported legacy RAR groups share required predecessor work. |
 | `ArchiveInspection.Verify` / `CopyTo` | Same as inspection | Structured verification results include the integrity checks performed on each member. |
 | `ArchiveInspector.OpenVolumes` / `ArchiveExtractor.ExtractVolumes` | Explicitly ordered ZIP, 7z, CAB, legacy RAR and RAR5 paths | Uses the requested format's managed reader and its limits, inventory and extraction policies. Caller supplies every path in archive order. |
 | `ArchiveInspector.OpenRar5Volumes` | Explicitly ordered RAR5 paths or streams | One inventory and ordinal space for planning, verification, selected copy and grouped reads across volumes. Seekable inputs are restored; snapshots belong to the inspection. |
@@ -256,6 +256,12 @@ read as data. Recovery of damaged or zero-placeholder headers is unsupported.
   operation budget. PPMd and VM-filter commands remain unsupported. See the
   [general LZ evidence](../Build/Archives/RarLegacy/GeneralLz/V29-GENERAL-LZ-WIRE.md)
   and the [multi-member evidence](../Build/Archives/RarLegacy/MultiNonsolid/V29-MULTI-NONSOLID-WIRE.md).
+- The standalone solid profile also reads groups of those version-29 regular
+  members. Reads verify the CRC of each required predecessor and count shared
+  prefix work once per selection. `PlanRead` accounts for decoded predecessors
+  alongside selected bytes. Store payloads in the qualified interleaved layout
+  remain independently readable and do not enter the LZ history. See the
+  [solid state and independent replay](../Build/Archives/RarLegacy/Solid/README.md).
 - Unsupported compressed profiles return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
   The [independent fixture provenance](../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)
   records producer files and separately checked checksum cases.

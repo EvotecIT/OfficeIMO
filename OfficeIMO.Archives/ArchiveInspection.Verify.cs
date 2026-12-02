@@ -6,7 +6,7 @@ namespace OfficeIMO.Archives {
 
     public sealed partial class ArchiveInspection {
         /// <summary>Verifies selected members, or all members when ordinals is null, without extracting files.
-        /// CAB and 7z folders and required RAR5 solid prefixes are decoded once per selection.
+        /// CAB and 7z folders and required RAR solid prefixes are decoded once per selection.
         /// Unsupported sources and corrupt groups receive structured outcomes.
         /// Cancellation and resource exhaustion are terminal. This operation does not establish authenticity.</summary>
         public ArchiveVerificationResult Verify(IReadOnlyList<int>? ordinals = null, CancellationToken cancellationToken = default) {
@@ -36,7 +36,7 @@ namespace OfficeIMO.Archives {
                         continue;
                     }
                     if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
-                    int groupOrdinal = _rar5?.ReadGroup(ordinal)
+                    int groupOrdinal = _rar5?.ReadGroup(ordinal) ?? _rarLegacy?.ReadGroup(ordinal)
                         ?? (Format == ArchiveFormat.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
                     var key = (entry.CabinetName, groupOrdinal);
                     if (!groups.TryGetValue(key, out var group)) groups.Add(key, group = new List<ArchiveInspectionEntry>());
@@ -50,6 +50,12 @@ namespace OfficeIMO.Archives {
                         if (_rar5 != null) {
                             CopyRar5Selection(group.Select(entry => entry.Ordinal).ToArray(), Stream.Null, cancellationToken,
                                 ordinal => MarkVerified(Entries[ordinal]));
+                        } else if (_rarLegacy?.HasSolidGroups == true) {
+                            var selection = _rarLegacy.PlanSelection(group.Select(entry => entry.Ordinal).ToArray(), cancellationToken);
+                            CopyRarLegacySelection(selection, (ordinal, copy) => {
+                                copy(Stream.Null);
+                                MarkVerified(Entries[ordinal]);
+                            }, cancellationToken);
                         } else {
                             CopyMemberToPrivateSink(group[0], selectedBytes, Stream.Null, cancellationToken);
                             foreach (var entry in group) MarkVerified(entry);

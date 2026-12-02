@@ -6,7 +6,7 @@ namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveInspection {
     /// <summary>Stages complete selected members to a private temporary file and returns them in request order
-    /// only after the entire selection verifies. Shared folders and RAR5 predecessors are processed once.
+    /// only after the entire selection verifies. Shared folders and RAR solid predecessors are processed once.
     /// MaxTemporaryBytes covers the peak combined size of the output file and the active folder's BCJ2 intermediate files.
     /// The batch owns its read-only streams and temporary file independently of this inspection.</summary>
     /// <param name="ordinals">Distinct source ordinals from the inventory.</param>
@@ -27,7 +27,8 @@ public sealed partial class ArchiveInspection {
         lock (_gate) {
             if (skipUnsupportedLegacyProfiles && Format != ArchiveFormat.RarLegacy)
                 throw new InvalidOperationException("The discovered legacy RAR selection requires a legacy RAR archive.");
-            ArchiveReadPlan plan = PlanRead(ordinals, cancellationToken, out Rar5Archive.ReadSelection? rar5Plan);
+            ArchiveReadPlan plan = PlanRead(ordinals, cancellationToken, out Rar5Archive.ReadSelection? rar5Plan,
+                out RarLegacyArchive.ReadSelection? rarLegacyPlan);
             ArchiveLimits.Check(plan.SelectedBytes, maxSelectedBytes, nameof(maxSelectedBytes));
             ArchiveLimits.Check(plan.SelectedBytes, _limits.TemporaryBytes, nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
             var sevenZipFolders = _sevenZip is { } sevenZip
@@ -48,7 +49,11 @@ public sealed partial class ArchiveInspection {
                 IReadOnlyList<ArchiveInspectionEntry> verifiedEntries = plan.Entries;
                 long selectedBytes = plan.SelectedBytes;
                 if (rar5Plan != null) StageRar5Members(rar5Plan, spool, cancellationToken);
-                else if (sevenZipFolders != null) StageSevenZipMembers(plan, sevenZipFolders, spool, cancellationToken);
+                else if (rarLegacyPlan != null) {
+                    if (skipUnsupportedLegacyProfiles)
+                        verifiedEntries = StageDiscoveredSolidLegacyMembers(plan.Entries, rarLegacyPlan, spool, cancellationToken, out selectedBytes);
+                    else CopyRarLegacySelection(rarLegacyPlan, (ordinal, copy) => copy(spool.Destination(ordinal)), cancellationToken);
+                } else if (sevenZipFolders != null) StageSevenZipMembers(plan, sevenZipFolders, spool, cancellationToken);
                 else if (Format is ArchiveFormat.Cab or ArchiveFormat.Msi) StageCabinetMembers(plan, spool, cancellationToken);
                 else if (skipUnsupportedLegacyProfiles)
                     verifiedEntries = StageDiscoveredLegacyMembers(plan.Entries, spool, cancellationToken, out selectedBytes);
@@ -63,6 +68,24 @@ public sealed partial class ArchiveInspection {
                 return new ArchiveReadBatch(members, selectedBytes, decoded, DecompressionWorkBytes - workBefore, spool);
             } catch { spool.Dispose(); throw; }
         }
+    }
+
+    private IReadOnlyList<ArchiveInspectionEntry> StageDiscoveredSolidLegacyMembers(IReadOnlyList<ArchiveInspectionEntry> entries,
+        RarLegacyArchive.ReadSelection selection, ArchiveBatchSpool spool, CancellationToken token, out long selectedBytes) {
+        var verified = new HashSet<int>();
+        CopyRarLegacySelection(selection, (ordinal, copy) => {
+            copy(spool.Destination(ordinal));
+            verified.Add(ordinal);
+        }, token, skipUnsupportedProfiles: true);
+        var ordered = new List<ArchiveInspectionEntry>(verified.Count);
+        selectedBytes = 0;
+        foreach (ArchiveInspectionEntry entry in entries) {
+            token.ThrowIfCancellationRequested();
+            if (!verified.Contains(entry.Ordinal)) continue;
+            ordered.Add(entry);
+            selectedBytes = checked(selectedBytes + entry.Length);
+        }
+        return ordered;
     }
 
     private List<ArchiveInspectionEntry> StageDiscoveredLegacyMembers(IReadOnlyList<ArchiveInspectionEntry> entries,

@@ -25,8 +25,14 @@ public static partial class ArchiveReader {
         CancellationToken cancellationToken) {
         var results = new List<ArchiveEntryData>();
         var selection = SelectRarLegacy(archive, limits, cancellationToken);
-        foreach (int ordinal in selection)
-            results.Add(new ArchiveEntryData(archive.Members[ordinal].RelativePath, archive.ReadMember(ordinal, cancellationToken)));
+        var groupedPayloads = archive.HasSolidGroups
+            ? archive.ReadSelectedPayloads(archive.PlanSelection(selection, cancellationToken), cancellationToken)
+            : null;
+        foreach (int ordinal in selection) {
+            cancellationToken.ThrowIfCancellationRequested();
+            byte[] data = groupedPayloads == null ? archive.ReadMember(ordinal, cancellationToken) : groupedPayloads[ordinal];
+            results.Add(new ArchiveEntryData(archive.Members[ordinal].RelativePath, data));
+        }
         cancellationToken.ThrowIfCancellationRequested();
         return results.AsReadOnly();
     }

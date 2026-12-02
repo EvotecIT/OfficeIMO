@@ -1,0 +1,570 @@
+{
+  "direct-remaining-10": {
+    "archive": {
+      "sha256": "aa1a87e403272a2fcce6973395e705127e2e7e37c403d491460bbf06d08810f3",
+      "size": 1434
+    },
+    "plaintext": {
+      "A-FIRST.BIN": {
+        "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+        "size": 1105
+      },
+      "C-RESET.BIN": {
+        "sha256": "8ce3485d64339e7b814fc845dfcc218cf43132e2e1289d124b52459d020f33d2",
+        "size": 110
+      }
+    },
+    "readers": {
+      "rar723": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 3,
+            "sha256": "41976d671a6448729e9067f0aa167b18438fb35b6ceb5ba079c85d565f35f487",
+            "size": 110
+          }
+        },
+        "testExit": 3
+      },
+      "sevenZip": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 2,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "size": 0
+          }
+        },
+        "testExit": 2
+      }
+    }
+  },
+  "direct-remaining-15": {
+    "archive": {
+      "sha256": "adf1c8227d088d32e21e5315458838d2e0ec90fa4601aa54b3186517bada9134",
+      "size": 1472
+    },
+    "plaintext": {
+      "A-FIRST.BIN": {
+        "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+        "size": 1105
+      },
+      "C-RESET.BIN": {
+        "sha256": "c803d29ad0c0d21ee0002a4fd55be45974d85e2ccc493b46536e9b6585e388f8",
+        "size": 160
+      }
+    },
+    "readers": {
+      "rar723": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 3,
+            "sha256": "93d0ddfdcf64bc40309302f31e82a92d9da3d84ffba7e36a1da1f35aa79c5508",
+            "size": 151
+          }
+        },
+        "testExit": 3
+      },
+      "sevenZip": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 2,
+            "sha256": "93d0ddfdcf64bc40309302f31e82a92d9da3d84ffba7e36a1da1f35aa79c5508",
+            "size": 151
+          }
+        },
+        "testExit": 2
+      }
+    }
+  },
+  "direct-remaining-8": {
+    "archive": {
+      "sha256": "2adda890b4831310282734479ec63214660e16f97eb95363e6237b4d9481e32c",
+      "size": 1419
+    },
+    "plaintext": {
+      "A-FIRST.BIN": {
+        "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+        "size": 1105
+      },
+      "C-RESET.BIN": {
+        "sha256": "26855b4e7fb209dc333b848eabe8b40ac10901977c2fcb7f040fefd4bd4753b4",
+        "size": 90
+      }
+    },
+    "readers": {
+      "rar723": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 3,
+            "sha256": "5d42a1491c9e46bf105f271ba8ca8456cef8bcc5eab1ee493c3b116edbd8e6e1",
+            "size": 90
+          }
+        },
+        "testExit": 3
+      },
+      "sevenZip": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 2,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "size": 0
+          }
+        },
+        "testExit": 2
+      }
+    }
+  },
+  "direct-remaining-9": {
+    "archive": {
+      "sha256": "6d97d246752c6e6bf5a5214c2e99dc7ca2628f92e2e984209bac24689ed91322",
+      "size": 1427
+    },
+    "plaintext": {
+      "A-FIRST.BIN": {
+        "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+        "size": 1105
+      },
+      "C-RESET.BIN": {
+        "sha256": "ebdc987f2ce2ff7d9e93c2dd5f0f59529b80ee329b1be496930e0ee13e1508aa",
+        "size": 100
+      }
+    },
+    "readers": {
+      "rar723": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "C-RESET.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "ebdc987f2ce2ff7d9e93c2dd5f0f59529b80ee329b1be496930e0ee13e1508aa",
+            "size": 100
+          }
+        },
+        "testExit": 0
+      },
+      "sevenZip": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "C-RESET.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "ebdc987f2ce2ff7d9e93c2dd5f0f59529b80ee329b1be496930e0ee13e1508aa",
+            "size": 100
+          }
+        },
+        "testExit": 0
+      }
+    }
+  },
+  "store-remaining-10": {
+    "archive": {
+      "sha256": "26f5271d946034727774286b7a6f4e3d30d37098ff01fbb491a3e0f8e1ed7d61",
+      "size": 1526
+    },
+    "plaintext": {
+      "A-FIRST.BIN": {
+        "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+        "size": 1105
+      },
+      "B-STORE.STO": {
+        "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+        "size": 49
+      },
+      "C-RESET.BIN": {
+        "sha256": "8ce3485d64339e7b814fc845dfcc218cf43132e2e1289d124b52459d020f33d2",
+        "size": 110
+      }
+    },
+    "readers": {
+      "rar723": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "B-STORE.STO",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "B-STORE.STO": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+            "size": 49
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 3,
+            "sha256": "41976d671a6448729e9067f0aa167b18438fb35b6ceb5ba079c85d565f35f487",
+            "size": 110
+          }
+        },
+        "testExit": 3
+      },
+      "sevenZip": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "B-STORE.STO",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "B-STORE.STO": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+            "size": 49
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 2,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "size": 0
+          }
+        },
+        "testExit": 2
+      }
+    }
+  },
+  "store-remaining-15": {
+    "archive": {
+      "sha256": "9e9f9678f3aa2020b803cc2f2c35cacbf683c05dfbd4642ac4b97b778d722fa7",
+      "size": 1564
+    },
+    "plaintext": {
+      "A-FIRST.BIN": {
+        "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+        "size": 1105
+      },
+      "B-STORE.STO": {
+        "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+        "size": 49
+      },
+      "C-RESET.BIN": {
+        "sha256": "c803d29ad0c0d21ee0002a4fd55be45974d85e2ccc493b46536e9b6585e388f8",
+        "size": 160
+      }
+    },
+    "readers": {
+      "rar723": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "B-STORE.STO",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "B-STORE.STO": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+            "size": 49
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 3,
+            "sha256": "93d0ddfdcf64bc40309302f31e82a92d9da3d84ffba7e36a1da1f35aa79c5508",
+            "size": 151
+          }
+        },
+        "testExit": 3
+      },
+      "sevenZip": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "B-STORE.STO",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "B-STORE.STO": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+            "size": 49
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 2,
+            "sha256": "93d0ddfdcf64bc40309302f31e82a92d9da3d84ffba7e36a1da1f35aa79c5508",
+            "size": 151
+          }
+        },
+        "testExit": 2
+      }
+    }
+  },
+  "store-remaining-8": {
+    "archive": {
+      "sha256": "7e8e690fab44f2a4a3d70b76be7a40bcd9f87582e5c93c3d64ee9523afe3bb2e",
+      "size": 1511
+    },
+    "plaintext": {
+      "A-FIRST.BIN": {
+        "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+        "size": 1105
+      },
+      "B-STORE.STO": {
+        "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+        "size": 49
+      },
+      "C-RESET.BIN": {
+        "sha256": "26855b4e7fb209dc333b848eabe8b40ac10901977c2fcb7f040fefd4bd4753b4",
+        "size": 90
+      }
+    },
+    "readers": {
+      "rar723": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "B-STORE.STO",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "B-STORE.STO": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+            "size": 49
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 3,
+            "sha256": "5d42a1491c9e46bf105f271ba8ca8456cef8bcc5eab1ee493c3b116edbd8e6e1",
+            "size": 90
+          }
+        },
+        "testExit": 3
+      },
+      "sevenZip": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "B-STORE.STO",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "B-STORE.STO": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+            "size": 49
+          },
+          "C-RESET.BIN": {
+            "exact": false,
+            "exit": 2,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "size": 0
+          }
+        },
+        "testExit": 2
+      }
+    }
+  },
+  "store-remaining-9": {
+    "archive": {
+      "sha256": "70c4d5b98501c4f4db2eb92e600975970f79ac15e54371703cba0b1c75bb0610",
+      "size": 1519
+    },
+    "plaintext": {
+      "A-FIRST.BIN": {
+        "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+        "size": 1105
+      },
+      "B-STORE.STO": {
+        "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+        "size": 49
+      },
+      "C-RESET.BIN": {
+        "sha256": "ebdc987f2ce2ff7d9e93c2dd5f0f59529b80ee329b1be496930e0ee13e1508aa",
+        "size": 100
+      }
+    },
+    "readers": {
+      "rar723": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "B-STORE.STO",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "B-STORE.STO": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+            "size": 49
+          },
+          "C-RESET.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "ebdc987f2ce2ff7d9e93c2dd5f0f59529b80ee329b1be496930e0ee13e1508aa",
+            "size": 100
+          }
+        },
+        "testExit": 0
+      },
+      "sevenZip": {
+        "listExit": 0,
+        "names": [
+          "A-FIRST.BIN",
+          "B-STORE.STO",
+          "C-RESET.BIN"
+        ],
+        "selected": {
+          "A-FIRST.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "efa5781ed2ed4169634c0da79837dcdbe3064d74e428235749d5984d25f3c301",
+            "size": 1105
+          },
+          "B-STORE.STO": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "bce156088241238f083b1ea8b387489b9a24668885519faf8d2d1b6f9d9d1a77",
+            "size": 49
+          },
+          "C-RESET.BIN": {
+            "exact": true,
+            "exit": 0,
+            "sha256": "ebdc987f2ce2ff7d9e93c2dd5f0f59529b80ee329b1be496930e0ee13e1508aa",
+            "size": 100
+          }
+        },
+        "testExit": 0
+      }
+    }
+  }
+}

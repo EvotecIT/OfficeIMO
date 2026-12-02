@@ -140,6 +140,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="Fixtures/LegacyRarSolid/reader-solid-markdown.rar" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Archives.Tests\Fixtures\IndependentZipEncryption\aes256-7zip.zip" Link="Fixtures\ZipEncryption\aes256-7zip.zip" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

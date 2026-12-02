@@ -11,6 +11,15 @@ public sealed partial class ArchiveInspection {
     private RarLegacyVolumeSources? _rarLegacySnapshots;
     private RarLegacyArchive? _rarLegacy;
 
+    internal bool HasRarGroupedReads => _rar5 != null || _rarLegacy?.HasSolidGroups == true;
+
+    internal int RarReadGroup(int ordinal) => _rar5?.ReadGroup(ordinal) ?? _rarLegacy?.ReadGroup(ordinal) ?? ordinal;
+
+    internal int? RarLegacySolidGroup(int ordinal) {
+        int group = _rarLegacy?.Members[ordinal].SolidGroupOrdinal ?? -1;
+        return group < 0 ? null : group;
+    }
+
     internal ArchiveInspection(RarLegacyVolumeSources snapshots, ArchiveLimits limits, int directoryRecords, CancellationToken token) {
         _limits = limits;
         _directoryRecords = directoryRecords;
@@ -66,6 +75,53 @@ public sealed partial class ArchiveInspection {
             _rarLegacy.CopyMember(ordinal, sink, token);
         } finally {
             _readBytes += _rarLegacy.Expanded - before;
+        }
+    }
+
+    private void CopyRarLegacySelection(RarLegacyArchive.ReadSelection selection, Action<int, Action<Stream>> writeSelected,
+        CancellationToken token, bool skipUnsupportedProfiles = false) {
+        RarLegacyArchive archive = _rarLegacy!;
+        long before = archive.Expanded;
+        try {
+            archive.CopySelectedPayloads(selection, writeSelected, token, skipUnsupportedProfiles);
+        } finally {
+            _readBytes += archive.Expanded - before;
+        }
+    }
+
+    private ArchiveReadBatch ReadRarLegacySolidBatch(IReadOnlyList<int> ordinals, long maximum, CancellationToken token) {
+        ArgumentOutOfRangeException.ThrowIfNegative(maximum);
+        ArchiveReadPlan plan = PlanRead(ordinals, token, out _, out RarLegacyArchive.ReadSelection? selection);
+        ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
+        RarLegacyArchive archive = _rarLegacy!;
+        long before = archive.Expanded, workBefore = archive.Work;
+        var members = new List<ArchiveReadMember>(ordinals.Count);
+        try {
+            var payloads = archive.ReadSelectedPayloads(selection!, token);
+            foreach (ArchiveInspectionEntry entry in plan.Entries) {
+                token.ThrowIfCancellationRequested();
+                members.Add(new ArchiveReadMember(entry, new MemoryStream(payloads[entry.Ordinal], writable: false)));
+            }
+            token.ThrowIfCancellationRequested();
+            return new ArchiveReadBatch(members, plan.SelectedBytes, archive.Expanded - before, archive.Work - workBefore);
+        } catch {
+            foreach (ArchiveReadMember member in members) member.Content.Dispose();
+            throw;
+        } finally {
+            _readBytes += archive.Expanded - before;
+        }
+    }
+
+    internal void ReadRarLegacyMembersForIngestion(IReadOnlyList<int> ordinals, Action<int, byte[]> consume, CancellationToken token) {
+        lock (_gate) {
+            PlanRead(ordinals, token, out _, out RarLegacyArchive.ReadSelection? selection);
+            RarLegacyArchive archive = _rarLegacy!;
+            long before = archive.Expanded;
+            try {
+                archive.ReadSelectedPayloads(selection!, consume, token);
+            } finally {
+                _readBytes += archive.Expanded - before;
+            }
         }
     }
 }

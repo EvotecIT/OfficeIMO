@@ -80,7 +80,7 @@ public sealed partial class ArchiveInspection {
 
     private ArchiveReadBatch ReadRar5Batch(IReadOnlyList<int> ordinals, long maximum, CancellationToken token) {
         ArgumentOutOfRangeException.ThrowIfNegative(maximum);
-        ArchiveReadPlan plan = PlanRead(ordinals, token, out Rar5Archive.ReadSelection? selection);
+        ArchiveReadPlan plan = PlanRead(ordinals, token, out Rar5Archive.ReadSelection? selection, out _);
         ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
         Rar5Archive archive = _rar5!;
         long before = archive.Expanded, workBefore = archive.Work;
@@ -104,7 +104,7 @@ public sealed partial class ArchiveInspection {
     /// without discarding payloads already verified by this call.</summary>
     internal void ReadRar5MembersForIngestion(IReadOnlyList<int> ordinals, Action<int, byte[]> consume, CancellationToken token) {
         lock (_gate) {
-            PlanRead(ordinals, token, out Rar5Archive.ReadSelection? selection);
+            PlanRead(ordinals, token, out Rar5Archive.ReadSelection? selection, out _);
             ReadRar5Payloads(selection!, consume, token);
         }
     }

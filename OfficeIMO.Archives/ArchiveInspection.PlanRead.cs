@@ -1,10 +1,11 @@
 using OfficeIMO.Archives.Rar5;
+using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
     public sealed partial class ArchiveInspection {
         /// <summary>Plans a grouped read from immutable inventory without decoding, checking payload checksums,
-        /// consuming quotas or reserving future capacity. Shared CAB and 7z folders and required RAR5 solid prefixes
+        /// consuming quotas or reserving future capacity. Shared CAB and 7z folders and required RAR solid prefixes
         /// count once each. Separate OpenRead calls repeat their processing cost. Ordinals must be distinct and readable.
         /// The detached plan survives inspection disposal; actual reads still enforce their current limits.</summary>
         /// <param name="ordinals">Distinct source ordinals in the desired result order.</param>
@@ -14,10 +15,10 @@ namespace OfficeIMO.Archives {
         /// <exception cref="NotSupportedException">A selected source or compression is unsupported.</exception>
         /// <exception cref="ArchivePasswordException">A selected encrypted ZIP, 7z or RAR5 member has no password.</exception>
         public ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken = default) =>
-            PlanRead(ordinals, cancellationToken, out _);
+            PlanRead(ordinals, cancellationToken, out _, out _);
 
         private ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken,
-            out Rar5Archive.ReadSelection? rar5Plan) {
+            out Rar5Archive.ReadSelection? rar5Plan, out RarLegacyArchive.ReadSelection? rarLegacyPlan) {
             lock (_gate) {
                 ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
                 ArgumentNullException.ThrowIfNull(ordinals);
@@ -57,7 +58,7 @@ namespace OfficeIMO.Archives {
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + entry.Length);
                         work = checked(work + _package.WorkFor(ordinal));
-                    } else if (_rar5 != null) {
+                    } else if (_rar5 != null || _rarLegacy?.HasSolidGroups == true) {
                         continue;
                     } else if (_rarLegacy != null) {
                         _limits.CheckEntry(entry.Length);
@@ -85,10 +86,17 @@ namespace OfficeIMO.Archives {
                     }
                 }
                 rar5Plan = _rar5?.PlanSelection(entries.Select(entry => entry.Ordinal).ToArray(), cancellationToken);
+                rarLegacyPlan = _rarLegacy?.HasSolidGroups == true
+                    ? _rarLegacy.PlanSelection(entries.Select(entry => entry.Ordinal).ToArray(), cancellationToken)
+                    : null;
                 if (rar5Plan != null) {
                     decoded = rar5Plan.Expanded;
                     compressed = rar5Plan.Packed;
                     work = rar5Plan.MinimumWork;
+                } else if (rarLegacyPlan != null) {
+                    decoded = rarLegacyPlan.Expanded;
+                    compressed = rarLegacyPlan.Packed;
+                    work = rarLegacyPlan.MinimumWork;
                 }
                 cancellationToken.ThrowIfCancellationRequested();
                 return new ArchiveReadPlan(entries, selected, decoded, compressed, work,
