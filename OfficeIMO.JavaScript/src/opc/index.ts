@@ -126,6 +126,16 @@ export class OpcPackage {
     catch (error) { await this.discard(error); throw error; }
   }
   addRelationship(source: string, relationship: Relationship): void {
+    this.prepareRelationship(source, relationship)();
+  }
+  /** @internal Register a related part without retaining it if the relationship is rejected. */
+  addRelatedPart(part: PackagePart, source: string, relationship: Omit<Relationship, "target" | "external">): void {
+    const { uri, contentType, data } = part;
+    const commit = this.prepareRelationship(source, { ...relationship, target: uri });
+    this.addPart({ uri, contentType, data });
+    commit();
+  }
+  private prepareRelationship(source: string, relationship: Relationship): () => void {
     checkAbort(this.options.signal);
     this.open(); source = source === "/" ? source : partUri(source);
     const { id, type, target: requestedTarget, external } = relationship;
@@ -136,7 +146,10 @@ export class OpcPackage {
     if (external && (!target || /[\u0000-\u0020]/.test(target))) throw new TypeError("Invalid external relationship target.");
     const key = source.toLowerCase(), list = this.relationships.get(key) ?? new Map<string, Relationship>();
     if (list.has(id)) throw new TypeError("Duplicate relationship id: " + id);
-    list.set(id, { id, type, target, ...(external === undefined ? {} : { external }) }); this.relationships.set(key, list);
+    return () => {
+      list.set(id, { id, type, target, ...(external === undefined ? {} : { external }) });
+      this.relationships.set(key, list);
+    };
   }
   setProperties(core: CoreProperties = {}, app: AppProperties = {}): void {
     // Build and validate both documents before reserving any parts.

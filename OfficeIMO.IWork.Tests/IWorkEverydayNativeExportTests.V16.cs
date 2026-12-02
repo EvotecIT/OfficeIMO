@@ -14,10 +14,10 @@ public sealed partial class IWorkEverydayNativeExportTests {
     public void Pages_16_keeps_the_full_two_page_body_in_editable_DOCX() {
         VerifyManifest("everyday-v16/field-notes.json");
         var source = IWorkSourceDocument.Load(Corpus(Apple16 + "field-notes.pages"));
-        Assert.Throws<InvalidDataException>(() => source.ToWordResult());
-        using var result = source.ToWordResult(new() { AllowPartialEditableReconstruction = true });
-        Assert.True(result.Report.IsPartialEditableReconstruction);
-        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_PAGES_DOCX_PRECISION");
+        using var result = source.ToWordResult();
+        result.Report.RequireCompleteEditableReconstruction();
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_PAGES_DOCX_PRECISION"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         using var saved = new MemoryStream();
         result.Value.Save(saved);
         saved.Position = 0;
@@ -28,6 +28,10 @@ public sealed partial class IWorkEverydayNativeExportTests {
         Assert.Equal(67, expected.Length);
         Assert.Equal("End of inventory.", expected[^1]);
         Assert.Equal(expected, Paragraphs(actual));
+        W.PageSize expectedSize = apple.MainDocumentPart!.Document!.Body!.Descendants<W.PageSize>().Last();
+        W.PageSize actualSize = actual.MainDocumentPart!.Document!.Body!.Descendants<W.PageSize>().Last();
+        Assert.Equal(expectedSize.Width!.Value, actualSize.Width!.Value);
+        Assert.Equal(expectedSize.Height!.Value, actualSize.Height!.Value);
 
         static string[] Paragraphs(WordprocessingDocument document) =>
             document.MainDocumentPart!.Document!.Body!.Elements<W.Paragraph>().Select(Text)
@@ -38,10 +42,10 @@ public sealed partial class IWorkEverydayNativeExportTests {
     public void Keynote_16_keeps_ordered_slide_text_and_speaker_notes_in_editable_PPTX() {
         VerifyManifest("everyday-v16/briefing.json");
         var source = IWorkSourceDocument.Load(Corpus(Apple16 + "briefing.key"));
-        Assert.Throws<InvalidDataException>(() => source.ToPowerPointResult());
-        using var result = source.ToPowerPointResult(new() { AllowPartialEditableReconstruction = true });
-        Assert.True(result.Report.IsPartialEditableReconstruction);
-        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED");
+        using var result = source.ToPowerPointResult();
+        result.Report.RequireCompleteEditableReconstruction();
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_KEYNOTE_AUTO_HEIGHT_APPROXIMATED"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         using var saved = new MemoryStream();
         result.Value.Save(saved);
         saved.Position = 0;
@@ -55,6 +59,24 @@ public sealed partial class IWorkEverydayNativeExportTests {
             ("Record the totals", "Speaker cue 3")
         }, expected);
         Assert.Equal(expected, Slides(actual));
+
+        foreach (var (appleFrame, actualFrame) in TextFrames(apple).Zip(TextFrames(actual))) {
+            Assert.Equal(appleFrame.Offset!.X!.Value, actualFrame.Offset!.X!.Value);
+            Assert.Equal(appleFrame.Extents!.Cx!.Value, actualFrame.Extents!.Cx!.Value);
+            const long threePointsInEmu = 3 * 12700L;
+            Assert.InRange(Math.Abs(appleFrame.Offset.Y!.Value - actualFrame.Offset.Y!.Value), 0L, threePointsInEmu);
+            Assert.InRange(Math.Abs(appleFrame.Extents.Cy!.Value - actualFrame.Extents.Cy!.Value), 0L, threePointsInEmu);
+        }
+
+        static IEnumerable<A.Transform2D> TextFrames(PresentationDocument document) {
+            PresentationPart presentation = document.PresentationPart!;
+            return presentation.Presentation!.SlideIdList!.Elements<P.SlideId>().Select(id => {
+                var part = (SlidePart)presentation.GetPartById(id.RelationshipId!);
+                P.Shape shape = Assert.Single(part.Slide!.Descendants<P.Shape>(), candidate =>
+                    !string.IsNullOrWhiteSpace(candidate.TextBody?.InnerText));
+                return shape.ShapeProperties!.GetFirstChild<A.Transform2D>()!;
+            });
+        }
 
         static (string, string)[] Slides(PresentationDocument document) {
             var presentation = document.PresentationPart!;
@@ -74,12 +96,9 @@ public sealed partial class IWorkEverydayNativeExportTests {
     public void Numbers_16_keeps_ordered_tables_merges_and_cross_table_formula_caches_in_XLSX() {
         VerifyManifest("everyday-v16/inventory.json");
         var source = IWorkSourceDocument.Load(Corpus(Apple16 + "inventory.numbers"));
-        Assert.Throws<InvalidDataException>(() => source.ToExcelResult());
-        using var result = source.ToExcelResult(new() {
-            Mode = IWorkConversionMode.EditableOnly,
-            AllowPartialEditableReconstruction = true
-        });
-        IWorkTestPolicy.AssertCellPaddingOmission(result.Report);
+        using var result = source.ToExcelResult();
+        result.Report.RequireCompleteEditableReconstruction();
+        IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
         Assert.Empty(result.Report.SourceDeclarationIssues);
         Assert.Equal(new[] { (4, 3), (3, 2) }, result.Projection.Sheets.Single().Tables
             .Select(table => (table.RowCount, table.ColumnCount)));

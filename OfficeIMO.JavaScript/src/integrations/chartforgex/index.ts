@@ -37,7 +37,7 @@ export async function writeChartForgeXTo(capture: ChartForgeXCapture, format: Ch
   const { signal, onProgress, onDiagnostic, unsupported } = selected, limits = captureCommonLimits(selected.limits);
   if (unsupported !== undefined && unsupported !== "skip" && unsupported !== "reject") throw new TypeError("unsupported must be skip or reject.");
   checkAbort(signal);
-  const chart = prepareChart(capture), stream = { ...(signal ? { signal } : {}), ...(onProgress ? { onProgress } : {}) };
+  const chart = prepareChart(capture, format === "xlsx"), stream = { ...(signal ? { signal } : {}), ...(onProgress ? { onProgress } : {}) };
   if (format === "xlsx") {
     const input = captureFields(selected.xlsx ?? {}, ["dateMode", "compression", "creator", "created", "modified", "sheetName"]);
     const { sheetName = "Chart data", ...workbook } = input;

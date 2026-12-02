@@ -1,9 +1,11 @@
 using System.IO.Compression;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Documents;
 using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Reader.All;
+using OfficeIMO.Rtf;
 using OfficeIMO.Word;
 using Xunit;
 using static OfficeIMO.Reader.DocumentExtraction.Tests.ExtractionMappingTests;
@@ -288,7 +290,8 @@ public sealed class ExtractionFixtureTests {
         ExtractionDocumentSection guide = extracted.Sections.Single(section => section.Elements.FirstOrDefault() is ExtractionDocumentTextElement { Role: "heading" } heading && Text(heading) == "Guide");
         ExtractionDocumentSection steps = Assert.Single(guide.Elements.OfType<ExtractionDocumentSection>());
         Assert.Equal(2, Assert.IsType<ExtractionDocumentTextElement>(steps.Elements[0]).HeadingLevel);
-        Assert.Equal(2, steps.Elements.OfType<ExtractionDocumentTextElement>().Count(element => element.Role == "listItem"));
+        ExtractionDocumentSection list = Assert.Single(steps.Elements.OfType<ExtractionDocumentSection>());
+        Assert.Equal(new[] { "- Open", "- Close" }, list.Elements.OfType<ExtractionDocumentTextElement>().Where(element => element.Role == "listItem").Select(Text).ToArray());
         // The reader also projects the table from its text chunk; only one table may come out.
         ExtractionDocumentTableElement table = Assert.Single(extracted.EnumerateContent().OfType<ExtractionDocumentTableElement>());
         Assert.Contains(table, steps.Elements);
@@ -298,6 +301,92 @@ public sealed class ExtractionFixtureTests {
         ExtractionDocumentImageElement image = Assert.Single(steps.Elements.OfType<ExtractionDocumentImageElement>());
         Assert.Equal("Dot", image.AlternativeText);
         Assert.DoesNotContain(extracted.EnumerateContent(), element => element is ExtractionDocumentTextElement { Role: "image" });
+    }
+
+    [Fact]
+    public async Task HtmlLinksAreAttachedToTheirText() {
+        const string html = "<html><body><p>See the <a href=\"https://example.test/pricing\">pricing page</a> for details.</p></body></html>";
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(html), "links.html");
+
+        var paragraph = Assert.IsType<TextContent>(Assert.Single(extracted.EnumerateContent()).Content);
+        AssertLink(paragraph, "pricing page", "https://example.test/pricing");
+    }
+
+    [Fact]
+    public async Task HtmlLinkNamedByItsLabelIsNotAttachedToOtherText() {
+        const string html = "<html><body><p>Download: <a aria-label=\"Download\" href=\"https://example.test/guide\">Get the PDF</a></p></body></html>";
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(html), "label.html");
+
+        Assert.Null(Assert.Single(extracted.EnumerateContent()).Content!.Annotations);
+        Assert.Single(Assert.IsType<List<Dictionary<string, object?>>>(extracted.Metadata[OfficeIMOExtractionPropertyNames.Links]));
+    }
+
+    [Fact]
+    public async Task WordHyperlinksAreAttachedToTheirParagraph() {
+        byte[] bytes;
+        using (WordDocument document = WordDocument.Create()) {
+            WordParagraph paragraph = document.AddParagraph("Read the ");
+            paragraph.AddHyperLink("handbook", new Uri("https://example.test/handbook"));
+            bytes = document.ToBytes();
+        }
+
+        ExtractionDocument extracted = await ExtractAsync(bytes, "links.docx");
+
+        var paragraphText = Assert.IsType<TextContent>(Assert.Single(extracted.EnumerateContent(), element => Text(element).Contains("handbook")).Content);
+        AssertLink(paragraphText, "handbook", "https://example.test/handbook");
+    }
+
+    [Fact]
+    public async Task RtfNumberedItemsCarryTheirResolvedNumber() {
+        RtfDocument rtf = RtfDocument.Create();
+        RtfListLevel level = rtf.AddListDefinition(100, "Steps").AddLevel(RtfListKind.Decimal);
+        level.StartAt = 3;
+        rtf.AddListOverride(1, 100);
+        rtf.AddParagraph("First").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddParagraph("Second").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddParagraph("Point").SetList(listId: 2, level: 0, kind: RtfListKind.Bullet);
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "list.rtf");
+
+        Assert.Equal(new[] { "3. First", "4. Second", "- Point" },
+            extracted.EnumerateContent().OfType<ExtractionDocumentTextElement>().Where(element => element.Role == "listItem").Select(Text).ToArray());
+    }
+
+    [Fact]
+    public async Task RtfListKeepsCountingThroughATable() {
+        RtfDocument rtf = RtfDocument.Create();
+        rtf.AddListDefinition(100, "Steps").AddLevel(RtfListKind.Decimal);
+        rtf.AddListOverride(1, 100);
+        rtf.AddParagraph("Before").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Inside").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddParagraph("After").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "table-list.rtf");
+
+        Assert.Equal(new[] { "1. Before", "3. After" },
+            extracted.EnumerateContent().OfType<ExtractionDocumentTextElement>().Where(element => element.Role == "listItem").Select(Text).ToArray());
+    }
+
+    [Fact]
+    public async Task RtfHyperlinkIsMatchedOnItsDisplayTextNotItsScreenTip() {
+        RtfDocument rtf = RtfDocument.Create();
+        RtfParagraph paragraph = rtf.AddParagraph("Download: ");
+        paragraph.AddField("HYPERLINK \"https://example.test/guide\" \\o \"Download\"").AddText("Get the PDF");
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "link.rtf");
+
+        var text = Assert.IsType<TextContent>(Assert.Single(extracted.EnumerateContent(), element => Text(element).Contains("Get the PDF")).Content);
+        AssertLink(text, "Get the PDF", "https://example.test/guide");
+    }
+
+    internal static void AssertLink(TextContent text, string linkText, string uri) {
+        AIAnnotation annotation = Assert.Single(text.Annotations!);
+        var span = Assert.IsType<TextSpanAnnotatedRegion>(Assert.Single(annotation.AnnotatedRegions!));
+        Assert.Equal(linkText, text.Text.Substring(span.StartIndex!.Value, span.EndIndex!.Value - span.StartIndex.Value));
+        Assert.Equal("link", annotation.AdditionalProperties!["kind"]);
+        Assert.Equal(uri, annotation.AdditionalProperties["uri"]);
     }
 
     [Fact]

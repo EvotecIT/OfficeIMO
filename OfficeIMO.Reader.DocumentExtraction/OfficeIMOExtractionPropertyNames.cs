@@ -9,7 +9,7 @@ namespace OfficeIMO.Reader.DocumentExtraction;
 /// OfficeIMO types. The full OfficeIMO model stays available through <c>RawRepresentation</c>.
 /// </remarks>
 public static class OfficeIMOExtractionPropertyNames {
-    /// <summary>OfficeIMO block kind of a text element, such as <c>paragraph</c>, <c>list-item</c> or <c>speaker-notes</c>.</summary>
+    /// <summary>OfficeIMO block kind of a text element, such as <c>paragraph</c>, <c>list-item</c> or <c>speaker-notes</c>, before it is mapped to a role.</summary>
     public const string BlockKind = "officeimo.blockKind";
 
     /// <summary>Stable OfficeIMO block identifier within the read result.</summary>
@@ -91,8 +91,17 @@ public static class OfficeIMOExtractionPropertyNames {
     public const string OcrConfidence = "officeimo.ocrConfidence";
 
     /// <summary>
-    /// Document metadata key holding hyperlinks and internal links as a list of dictionaries with <c>kind</c>, <c>text</c>,
-    /// <c>uri</c>, <c>destinationName</c>, <c>destinationPage</c>, <c>page</c> and <c>blockAnchor</c> entries.
+    /// Internal destination name on a link annotation (<c>AIAnnotation.AdditionalProperties</c>), for links that point
+    /// inside the document rather than to a <c>uri</c>.
+    /// </summary>
+    public const string LinkDestinationName = "officeimo.destinationName";
+    /// <summary>One-based destination page on a link annotation, for links that point to a page of the document.</summary>
+    public const string LinkDestinationPage = "officeimo.destinationPage";
+    /// <summary>
+    /// Document metadata key holding every hyperlink and internal link the reader reported, as a list of dictionaries
+    /// with <c>kind</c>, <c>text</c>, <c>uri</c>, <c>destinationName</c>, <c>destinationPage</c>, <c>page</c> and
+    /// <c>blockAnchor</c> entries. Links that can be placed in a text element are also attached to it as annotations;
+    /// this list keeps the ones that cannot, such as PDF link areas and spreadsheet cell links.
     /// </summary>
     public const string Links = "officeimo.links";
 

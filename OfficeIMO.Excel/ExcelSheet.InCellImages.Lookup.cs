@@ -1,32 +1,39 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using Rich = DocumentFormat.OpenXml.Office2019.Excel.RichData;
-using RichRel = DocumentFormat.OpenXml.Office.Y2022.RichValueRel;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private sealed class InCellImageLookup {
-            private readonly Metadata _metadata;
-            private readonly List<MetadataBlock> _metadataBlocks;
-            private readonly List<FutureMetadataBlock> _futureBlocks;
-            private readonly List<Rich.RichValue> _richValues;
-            private readonly List<Rich.RichValueStructure> _structures;
-            private readonly List<RichRel.RichValueRelRelationship> _relationships;
-            private readonly ExtendedPart _relationshipPart;
+            private readonly OfficeXmlNode _metadata;
+            private readonly List<OfficeXmlNode> _metadataBlocks;
+            private readonly List<OfficeXmlNode> _futureBlocks;
+            private readonly List<OfficeXmlNode> _richValues;
+            private readonly List<OfficeXmlNode> _structures;
+            private readonly List<OfficeXmlNode> _relationships;
+            private readonly ExcelPartRef _relationshipPart;
+            internal ExcelPartRef MetadataPart { get; }
+            internal ExcelPartRef ValuePart { get; }
+            internal OfficeXmlNode RelationshipRoot { get; }
             private readonly RichImageIndex _index;
-            private readonly Dictionary<uint, (OpenXmlPart Part, string AltText)> _resolved =
-                new Dictionary<uint, (OpenXmlPart Part, string AltText)>();
+            private readonly Dictionary<uint, (ExcelPartRef Part, string AltText)> _resolved =
+                new Dictionary<uint, (ExcelPartRef Part, string AltText)>();
             private readonly HashSet<uint> _invalid = new HashSet<uint>();
 
             internal InCellImageLookup(
-                Metadata metadata,
-                List<MetadataBlock> metadataBlocks,
-                List<FutureMetadataBlock> futureBlocks,
-                List<Rich.RichValue> richValues,
-                List<Rich.RichValueStructure> structures,
-                List<RichRel.RichValueRelRelationship> relationships,
-                ExtendedPart relationshipPart) {
+                OfficeXmlNode metadata,
+                List<OfficeXmlNode> metadataBlocks,
+                List<OfficeXmlNode> futureBlocks,
+                List<OfficeXmlNode> richValues,
+                List<OfficeXmlNode> structures,
+                List<OfficeXmlNode> relationships,
+                ExcelPartRef relationshipPart,
+                ExcelPartRef metadataPart,
+                ExcelPartRef valuePart,
+                OfficeXmlNode relationshipRoot) {
+                MetadataPart = metadataPart;
+                ValuePart = valuePart;
+                RelationshipRoot = relationshipRoot;
                 _metadata = metadata;
                 _metadataBlocks = metadataBlocks;
                 _futureBlocks = futureBlocks;
@@ -34,27 +41,24 @@ namespace OfficeIMO.Excel {
                 _structures = structures;
                 _relationships = relationships;
                 _relationshipPart = relationshipPart;
-                _index = new RichImageIndex(OfficeXmlNode.FromSdk(metadata),
-                    index => OfficeXmlNode.FromSdk(metadataBlocks.ElementAtOrDefault(index)),
-                    index => OfficeXmlNode.FromSdk(futureBlocks.ElementAtOrDefault(index)),
-                    index => OfficeXmlNode.FromSdk(richValues.ElementAtOrDefault(index)),
-                    index => OfficeXmlNode.FromSdk(structures.ElementAtOrDefault(index)));
+                _index = new RichImageIndex(metadata, metadataBlocks.ElementAtOrDefault, futureBlocks.ElementAtOrDefault,
+                    richValues.ElementAtOrDefault, structures.ElementAtOrDefault);
             }
 
-            internal Metadata Metadata => _metadata;
-            internal IReadOnlyList<MetadataBlock> MetadataBlocks => _metadataBlocks;
-            internal IReadOnlyList<FutureMetadataBlock> FutureBlocks => _futureBlocks;
-            internal IReadOnlyList<Rich.RichValue> RichValues => _richValues;
-            internal IReadOnlyList<Rich.RichValueStructure> Structures => _structures;
-            internal IReadOnlyList<RichRel.RichValueRelRelationship> Relationships => _relationships;
-            internal ExtendedPart RelationshipPart => _relationshipPart;
+            internal OfficeXmlNode Metadata => _metadata;
+            internal IReadOnlyList<OfficeXmlNode> MetadataBlocks => _metadataBlocks;
+            internal IReadOnlyList<OfficeXmlNode> FutureBlocks => _futureBlocks;
+            internal IReadOnlyList<OfficeXmlNode> RichValues => _richValues;
+            internal IReadOnlyList<OfficeXmlNode> Structures => _structures;
+            internal IReadOnlyList<OfficeXmlNode> Relationships => _relationships;
+            internal ExcelPartRef RelationshipPart => _relationshipPart;
 
-            internal bool TryResolve(ExcelGridCell cell, out OpenXmlPart? imagePart, out string altText) {
-                imagePart = null;
+            internal bool TryResolve(ExcelGridCell cell, out ExcelPartRef imagePart, out string altText) {
+                imagePart = default;
                 altText = string.Empty;
                 uint metadataIndex = cell.ValueMetadataIndex ?? 0U;
                 if (metadataIndex == 0U || _invalid.Contains(metadataIndex)) return false;
-                if (_resolved.TryGetValue(metadataIndex, out (OpenXmlPart Part, string AltText) cached)) {
+                if (_resolved.TryGetValue(metadataIndex, out (ExcelPartRef Part, string AltText) cached)) {
                     imagePart = cached.Part;
                     altText = cached.AltText;
                     return true;
@@ -63,20 +67,15 @@ namespace OfficeIMO.Excel {
                     _invalid.Add(metadataIndex);
                     return false;
                 }
-                RichRel.RichValueRelRelationship relationship = _relationships[slot.RelationshipIndex];
-                if (relationship.Id?.Value is not string relationshipId) {
+                OfficeXmlNode relationship = _relationships[slot.RelationshipIndex];
+                if (RichRelationshipId(relationship) is not string relationshipId) {
                     _invalid.Add(metadataIndex);
                     return false;
                 }
-                try {
-                    imagePart = _relationshipPart.GetPartById(relationshipId);
-                } catch (ArgumentOutOfRangeException) {
+                imagePart = _relationshipPart.GetPartById(relationshipId);
+                if (imagePart.IsNone || !imagePart.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) {
                     _invalid.Add(metadataIndex);
-                    return false;
-                }
-                if (imagePart == null || !imagePart.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) {
-                    _invalid.Add(metadataIndex);
-                    imagePart = null;
+                    imagePart = default;
                     return false;
                 }
                 altText = slot.AltText;
@@ -99,8 +98,8 @@ namespace OfficeIMO.Excel {
                 int futureIndex,
                 int valueIndex,
                 int relationshipIndex,
-                Rich.RichValue value,
-                Rich.RichValueStructure structure,
+                OfficeXmlNode value,
+                OfficeXmlNode structure,
                 string altText) {
                 MetadataIndex = metadataIndex;
                 FutureIndex = futureIndex;
@@ -115,49 +114,36 @@ namespace OfficeIMO.Excel {
             internal int FutureIndex { get; }
             internal int ValueIndex { get; }
             internal int RelationshipIndex { get; }
-            internal Rich.RichValue Value { get; }
-            internal Rich.RichValueStructure Structure { get; }
+            internal OfficeXmlNode Value { get; }
+            internal OfficeXmlNode Structure { get; }
             internal string AltText { get; }
         }
 
         private bool TryCreateInCellImageLookup(out InCellImageLookup? lookup) {
             lookup = null;
-            WorkbookPart workbookPart = _excelDocument.WorkbookPartRoot;
-            CellMetadataPart? metadataPart = workbookPart.CellMetadataPart;
-            RdRichValuePart? valuePart = workbookPart.RdRichValueParts.FirstOrDefault();
-            RdRichValueStructurePart? structurePart = workbookPart.GetPartsOfType<RdRichValueStructurePart>()
-                .FirstOrDefault();
-            ExtendedPart? relationshipPart = workbookPart.Parts.Select(pair => pair.OpenXmlPart).OfType<ExtendedPart>()
-                .FirstOrDefault(part => string.Equals(part.RelationshipType, RichValueRelRelationshipType, StringComparison.Ordinal));
-            if (metadataPart == null || valuePart == null || structurePart == null || relationshipPart == null) {
-                return false;
-            }
+            ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+            ExcelPartRef metadataPart = workbook.FirstPartOfKind(ExcelPartKind.CellMetadata);
+            ExcelPartRef valuePart = workbook.FirstPartOfKind(ExcelPartKind.RichValues);
+            ExcelPartRef structurePart = workbook.FirstPartOfKind(ExcelPartKind.RichValueStructures);
+            ExcelPartRef relationshipPart = FindRichValueRelationshipPart(workbook);
+            if (metadataPart.IsNone || valuePart.IsNone || structurePart.IsNone || relationshipPart.IsNone) return false;
 
             ValidateInCellImageMetadataPart(metadataPart, "Cell metadata");
             ValidateInCellImageMetadataPart(valuePart, "Rich-value data");
             ValidateInCellImageMetadataPart(structurePart, "Rich-value structures");
 
-            Metadata? metadata = metadataPart.Metadata;
-            ValueMetadata? valueMetadata = metadata?.GetFirstChild<ValueMetadata>();
-            FutureMetadata? future = metadata?.Elements<FutureMetadata>()
-                .FirstOrDefault(item => string.Equals(item.Name?.Value, RichValueMetadataName, StringComparison.OrdinalIgnoreCase));
-            Rich.RichValueData? richValueData = valuePart.RichValueData;
-            Rich.RichValueStructures? structures = structurePart.RichValueStructures;
-            if (metadata == null
-                || valueMetadata == null
-                || future == null
-                || richValueData == null
-                || structures == null) {
-                return false;
-            }
-            lookup = new InCellImageLookup(
-                metadata,
-                valueMetadata.Elements<MetadataBlock>().ToList(),
-                future.Elements<FutureMetadataBlock>().ToList(),
-                richValueData.Elements<Rich.RichValue>().ToList(),
-                structures.Elements<Rich.RichValueStructure>().ToList(),
-                LoadRichValueRelationships(relationshipPart).Elements<RichRel.RichValueRelRelationship>().ToList(),
-                relationshipPart);
+            OfficeXmlNode metadata = metadataPart.Root;
+            OfficeXmlNode valueMetadata = metadata.Child(WorksheetMarkup, "valueMetadata");
+            OfficeXmlNode future = metadata.Children(WorksheetMarkup, "futureMetadata").ToList()
+                .FirstOrDefault(item => string.Equals(item.Attribute("name"), RichValueMetadataName, StringComparison.OrdinalIgnoreCase));
+            OfficeXmlNode values = valuePart.Root;
+            OfficeXmlNode structures = structurePart.Root;
+            if (valueMetadata.IsNone || future.IsNone || values.IsNone || structures.IsNone) return false;
+
+            OfficeXmlNode relationships = LoadRichValueRelationships(relationshipPart);
+            lookup = new InCellImageLookup(metadata, valueMetadata.Children(WorksheetMarkup, "bk").ToList(),
+                future.Children(WorksheetMarkup, "bk").ToList(), RichElements(values, "rv"), RichElements(structures, "s"),
+                RichRelationshipElements(relationships), relationshipPart, metadataPart, valuePart, relationships);
             return true;
         }
 
@@ -166,41 +152,35 @@ namespace OfficeIMO.Excel {
             Stream imageStream,
             string contentType,
             string altText,
-            out OpenXmlPart? resolvedImagePart) {
-            resolvedImagePart = null;
+            out ExcelPartRef resolvedImagePart) {
+            resolvedImagePart = default;
             if (!TryCreateInCellImageLookup(out InCellImageLookup? lookup)
                 || !lookup!.TryResolveSlot(cell.ValueMetadataIndex ?? 0U, out InCellImageSlot slot)
                 || !IsExclusiveInCellImageSlot(lookup, slot)) {
                 return false;
             }
-            RichRel.RichValueRelRelationship relationship = lookup.Relationships[slot.RelationshipIndex];
-            if (relationship.Id?.Value is not string relationshipId) return false;
-            OpenXmlPart currentImagePart;
-            try {
-                currentImagePart = lookup.RelationshipPart.GetPartById(relationshipId);
-            } catch (ArgumentOutOfRangeException) {
-                return false;
-            }
+            OfficeXmlNode relationship = lookup.Relationships[slot.RelationshipIndex];
+            if (RichRelationshipId(relationship) is not string relationshipId) return false;
+            ExcelPartRef currentImagePart = lookup.RelationshipPart.GetPartById(relationshipId);
             if (!currentImagePart.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) return false;
 
             if (imageStream.CanSeek) imageStream.Position = 0;
             if (string.Equals(currentImagePart.ContentType, contentType, StringComparison.OrdinalIgnoreCase)) {
-                currentImagePart.FeedData(imageStream);
+                currentImagePart.Feed(imageStream);
                 resolvedImagePart = currentImagePart;
             } else {
-                ExtendedPart replacement = lookup.RelationshipPart.AddExtendedPart(
+                ExcelPartRef replacement = lookup.RelationshipPart.AddExtendedPart(
                     ImageRelationshipType,
                     contentType,
                     GetImageExtension(contentType));
-                replacement.FeedData(imageStream);
-                relationship.Id = lookup.RelationshipPart.GetIdOfPart(replacement);
-                var relationships = new RichRel.RichValueRels(lookup.Relationships.Select(item => item.CloneNode(true)));
-                SaveExtendedRoot(lookup.RelationshipPart, relationships);
+                replacement.Feed(imageStream);
+                relationship.SetAttribute(OfficeXmlNamespaces.Relationships, "id", lookup.RelationshipPart.GetIdOfPart(replacement));
+                lookup.RelationshipPart.Feed(lookup.RelationshipRoot.OuterXmlPreservingMarkup());
                 lookup.RelationshipPart.DeletePart(currentImagePart);
                 resolvedImagePart = replacement;
             }
             SetRichValueAltText(slot.Value, slot.Structure, altText);
-            slot.Value.Ancestors<Rich.RichValueData>().FirstOrDefault()?.Save();
+            lookup.ValuePart.SaveRoot();
             return true;
         }
 
@@ -210,82 +190,59 @@ namespace OfficeIMO.Excel {
                 || !IsExclusiveInCellImageSlot(lookup, slot)) {
                 return false;
             }
-            string? relationshipId = lookup.Relationships[slot.RelationshipIndex].Id?.Value;
-            if (relationshipId == null) return false;
-            OpenXmlPart imagePart;
-            try {
-                imagePart = lookup.RelationshipPart.GetPartById(relationshipId);
-            } catch (ArgumentOutOfRangeException) {
-                return false;
-            }
-            Rich.RichValueData? valuesRoot = slot.Value.Ancestors<Rich.RichValueData>().FirstOrDefault();
-            FutureMetadata? futureRoot = lookup.FutureBlocks[slot.FutureIndex].Ancestors<FutureMetadata>().FirstOrDefault();
-            ValueMetadata? valueMetadata = lookup.Metadata.GetFirstChild<ValueMetadata>();
+            string? relationshipId = RichRelationshipId(lookup.Relationships[slot.RelationshipIndex]);
+            ExcelPartRef imagePart = lookup.RelationshipPart.GetPartById(relationshipId);
+            if (imagePart.IsNone) return false;
+            OfficeXmlNode valuesRoot = lookup.ValuePart.Root;
+            OfficeXmlNode futureRoot = lookup.FutureBlocks[slot.FutureIndex].Parent;
+            OfficeXmlNode valueMetadata = lookup.Metadata.Child(WorksheetMarkup, "valueMetadata");
 
-            foreach (Rich.RichValue value in lookup.RichValues) {
-                uint structureIndex = value.S?.Value ?? uint.MaxValue;
+            foreach (OfficeXmlNode value in lookup.RichValues) {
+                uint structureIndex = value.UInt32Attribute("s") ?? uint.MaxValue;
                 if (structureIndex > int.MaxValue) continue;
-                Rich.RichValueStructure? structure = lookup.Structures.ElementAtOrDefault((int)structureIndex);
+                OfficeXmlNode structure = lookup.Structures.ElementAtOrDefault((int)structureIndex);
                 if (TryGetImageRelationshipIndex(value, structure, out int index, out _)
                     && index > slot.RelationshipIndex) {
-                    SetImageRelationshipIndex(value, structure!, index - 1);
+                    SetImageRelationshipIndex(value, structure, index - 1);
                 }
             }
             lookup.RelationshipPart.DeletePart(imagePart);
-            var relationships = new RichRel.RichValueRels(lookup.Relationships
-                .Where((_, index) => index != slot.RelationshipIndex)
-                .Select(item => item.CloneNode(true)));
-            if (relationships.Elements<RichRel.RichValueRelRelationship>().Any()) {
-                SaveExtendedRoot(lookup.RelationshipPart, relationships);
+            lookup.Relationships[slot.RelationshipIndex].RemoveKeepingLeadingMarkup();
+            if (HasRichPartPayload(lookup.RelationshipRoot)) {
+                lookup.RelationshipPart.Feed(lookup.RelationshipRoot.OuterXmlPreservingMarkup());
             } else {
-                _excelDocument.WorkbookPartRoot.DeletePart(lookup.RelationshipPart);
+                ExcelPartRef.Workbook(_excelDocument).DeletePart(lookup.RelationshipPart);
             }
 
-            foreach (FutureMetadataBlock block in lookup.FutureBlocks) {
+            foreach (OfficeXmlNode block in lookup.FutureBlocks) {
                 if (TryGetRichValueIndex(block, out uint index) && index > (uint)slot.ValueIndex) {
                     SetRichValueIndex(block, index - 1U);
                 }
             }
-            slot.Value.Remove();
-            if (valuesRoot != null) {
-                if (valuesRoot.Elements<Rich.RichValue>().Any()) {
-                    valuesRoot.Count = (uint)valuesRoot.Elements<Rich.RichValue>().Count();
-                    valuesRoot.Save();
-                } else {
-                    RdRichValuePart? valuePart = _excelDocument.WorkbookPartRoot.RdRichValueParts
-                        .FirstOrDefault(part => ReferenceEquals(part.RichValueData, valuesRoot));
-                    if (valuePart != null) _excelDocument.WorkbookPartRoot.DeletePart(valuePart);
-                }
+            slot.Value.RemoveKeepingLeadingMarkup();
+            if (HasRichPartPayload(valuesRoot)) {
+                valuesRoot.SetUInt32Attribute("count", (uint)RichElements(valuesRoot, "rv").Count);
+                lookup.ValuePart.SaveRoot();
+            } else {
+                ExcelPartRef.Workbook(_excelDocument).DeletePart(lookup.ValuePart);
             }
 
-            foreach (MetadataBlock block in lookup.MetadataBlocks) {
-                foreach (MetadataRecord record in block.Elements<MetadataRecord>()) {
-                    if (IsRichValueMetadataType(lookup.Metadata, record.TypeIndex?.Value ?? 0U)
-                        && record.Val?.Value is uint index
+            foreach (OfficeXmlNode block in lookup.MetadataBlocks) {
+                foreach (OfficeXmlNode record in block.Children(WorksheetMarkup, "rc")) {
+                    if (IsRichValueMetadataType(lookup.Metadata, record.UInt32Attribute("t") ?? 0U)
+                        && record.UInt32Attribute("v") is uint index
                         && index > (uint)slot.FutureIndex) {
-                        record.Val = index - 1U;
+                        record.SetUInt32Attribute("v", index - 1U);
                     }
                 }
             }
-            lookup.FutureBlocks[slot.FutureIndex].Remove();
-            if (futureRoot != null) {
-                if (futureRoot.Elements<FutureMetadataBlock>().Any()) {
-                    futureRoot.Count = (uint)futureRoot.Elements<FutureMetadataBlock>().Count();
-                } else {
-                    futureRoot.Remove();
-                }
-            }
+            lookup.FutureBlocks[slot.FutureIndex].RemoveKeepingLeadingMarkup();
+            UpdateRichMetadataBlockCount(futureRoot);
 
             int removedMetadataIndex = checked((int)slot.MetadataIndex - 1);
-            lookup.MetadataBlocks[removedMetadataIndex].Remove();
-            if (valueMetadata != null) {
-                if (valueMetadata.Elements<MetadataBlock>().Any()) {
-                    valueMetadata.Count = (uint)valueMetadata.Elements<MetadataBlock>().Count();
-                } else {
-                    valueMetadata.Remove();
-                }
-            }
-            foreach (WorksheetPart worksheetPart in _excelDocument.WorkbookPartRoot.WorksheetParts) {
+            lookup.MetadataBlocks[removedMetadataIndex].RemoveKeepingLeadingMarkup();
+            UpdateRichMetadataBlockCount(valueMetadata);
+            foreach (ExcelPartRef worksheetPart in ExcelPartRef.WorksheetParts(_excelDocument)) {
                 bool changed = false;
                 foreach (ExcelGridCell candidate in ExcelWorksheetScan.CellMarkup(_excelDocument.GetWorksheetForPart(worksheetPart).GetOrCreateSheetData())) {
                     if (candidate.ValueMetadataIndex == slot.MetadataIndex) {
@@ -296,56 +253,50 @@ namespace OfficeIMO.Excel {
                         changed = true;
                     }
                 }
-                if (changed) worksheetPart.Worksheet?.Save();
+                if (changed) worksheetPart.SaveRoot();
             }
-            lookup.Metadata.Save();
+            lookup.MetadataPart.SaveRoot();
             return true;
         }
 
-        private static void SetRichValueIndex(FutureMetadataBlock block, uint valueIndex) =>
-            RichValueErrorLookup.FindValueBlock(OfficeXmlNode.FromSdk(block)).SetUInt32Attribute("i", valueIndex);
+        private static void SetRichValueIndex(OfficeXmlNode block, uint valueIndex) =>
+            RichValueErrorLookup.FindValueBlock(block).SetUInt32Attribute("i", valueIndex);
 
-        private static void SetImageRelationshipIndex(Rich.RichValue value, Rich.RichValueStructure structure, int relationshipIndex) {
-            OfficeXmlNode field = FindRichImageField(OfficeXmlNode.FromSdk(value), OfficeXmlNode.FromSdk(structure), "_rvRel:LocalImageIdentifier");
+        private static void SetImageRelationshipIndex(OfficeXmlNode value, OfficeXmlNode structure, int relationshipIndex) {
+            OfficeXmlNode field = FindRichImageField(value, structure, "_rvRel:LocalImageIdentifier");
             if (field.Exists) field.SetInnerText(relationshipIndex.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         private bool IsExclusiveInCellImageSlot(InCellImageLookup lookup, InCellImageSlot slot) {
-            int cellReferences = _excelDocument.WorkbookPartRoot.WorksheetParts
+            int cellReferences = ExcelPartRef.WorksheetParts(_excelDocument)
                 .SelectMany(part => ExcelWorksheetScan.CellMarkup(_excelDocument.GetWorksheetForPart(part).GetOrCreateSheetData()))
                 .Count(cell => cell.ValueMetadataIndex == slot.MetadataIndex);
             if (cellReferences != 1) return false;
             int futureReferences = lookup.MetadataBlocks.Count(block =>
-                block.Elements<MetadataRecord>().Any(record =>
-                    IsRichValueMetadataType(lookup.Metadata, record.TypeIndex?.Value ?? 0U)
-                    && record.Val?.Value == (uint)slot.FutureIndex));
+                block.Children(WorksheetMarkup, "rc").ToList().Any(record =>
+                    IsRichValueMetadataType(lookup.Metadata, record.UInt32Attribute("t") ?? 0U)
+                    && record.UInt32Attribute("v") == (uint)slot.FutureIndex));
             if (futureReferences != 1) return false;
             int valueReferences = lookup.FutureBlocks.Count(block =>
                 TryGetRichValueIndex(block, out uint index) && index == (uint)slot.ValueIndex);
             if (valueReferences != 1) return false;
-            string? relationshipId = lookup.Relationships[slot.RelationshipIndex].Id?.Value;
+            string? relationshipId = RichRelationshipId(lookup.Relationships[slot.RelationshipIndex]);
             if (relationshipId == null
                 || lookup.Relationships.Count(item => string.Equals(
-                    item.Id?.Value,
+                    RichRelationshipId(item),
                     relationshipId,
                     StringComparison.Ordinal)) != 1) {
                 return false;
             }
-            OpenXmlPart imagePart;
-            try {
-                imagePart = lookup.RelationshipPart.GetPartById(relationshipId);
-            } catch (ArgumentOutOfRangeException) {
-                return false;
-            }
-            OpenXmlPart[] imageParents = imagePart.GetParentParts().ToArray();
-            if (imageParents.Length != 1 || !ReferenceEquals(imageParents[0], lookup.RelationshipPart)) {
-                return false;
-            }
+            ExcelPartRef imagePart = lookup.RelationshipPart.GetPartById(relationshipId);
+            if (imagePart.IsNone) return false;
+            ExcelPartRef[] parents = imagePart.ParentParts().Take(2).ToArray();
+            if (parents.Length != 1 || parents[0] != lookup.RelationshipPart) return false;
             int relationshipReferences = 0;
-            foreach (Rich.RichValue value in lookup.RichValues) {
-                uint structureIndex = value.S?.Value ?? uint.MaxValue;
+            foreach (OfficeXmlNode value in lookup.RichValues) {
+                uint structureIndex = value.UInt32Attribute("s") ?? uint.MaxValue;
                 if (structureIndex > int.MaxValue) continue;
-                Rich.RichValueStructure? structure = lookup.Structures.ElementAtOrDefault((int)structureIndex);
+                OfficeXmlNode structure = lookup.Structures.ElementAtOrDefault((int)structureIndex);
                 if (TryGetImageRelationshipIndex(value, structure, out int index, out _)
                     && index == slot.RelationshipIndex) {
                     relationshipReferences++;
@@ -354,14 +305,25 @@ namespace OfficeIMO.Excel {
             return relationshipReferences == 1;
         }
 
-        private static bool TryGetRichValueIndex(FutureMetadataBlock? futureBlock, out uint valueIndex) {
-            valueIndex = RichValueErrorLookup.FindValueBlock(OfficeXmlNode.FromSdk(futureBlock)).UInt32Attribute("i") ?? uint.MaxValue;
+        private static bool TryGetRichValueIndex(OfficeXmlNode futureBlock, out uint valueIndex) {
+            valueIndex = RichValueErrorLookup.FindValueBlock(futureBlock).UInt32Attribute("i") ?? uint.MaxValue;
             return valueIndex != uint.MaxValue;
         }
 
-        private static bool TryGetImageRelationshipIndex(Rich.RichValue? value, Rich.RichValueStructure? structure,
-            out int relationshipIndex, out string altText) =>
-            TryGetImageRelationshipIndex(OfficeXmlNode.FromSdk(value), OfficeXmlNode.FromSdk(structure), out relationshipIndex, out altText);
+        private static void UpdateRichMetadataBlockCount(OfficeXmlNode container) {
+            if (container.IsNone) return;
+            if (HasRichPartPayload(container)) {
+                container.SetUInt32Attribute("count", (uint)container.Children(WorksheetMarkup, "bk").Count);
+            } else {
+                container.RemoveKeepingLeadingMarkup();
+            }
+        }
+
+        private static bool HasRichPartPayload(OfficeXmlNode root) {
+            if (root.FirstChild.Exists) return true;
+            byte[] markup = root.OuterXmlPreservingMarkup();
+            return OfficeXmlTree.HasCommentsOrInstructions(markup, 0, markup.Length);
+        }
 
         private static bool TryGetImageRelationshipIndex(OfficeXmlNode value, OfficeXmlNode structure,
             out int relationshipIndex, out string altText) {
@@ -375,8 +337,8 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static void SetRichValueAltText(Rich.RichValue value, Rich.RichValueStructure structure, string altText) {
-            OfficeXmlNode text = FindRichImageField(OfficeXmlNode.FromSdk(value), OfficeXmlNode.FromSdk(structure), "Text");
+        private static void SetRichValueAltText(OfficeXmlNode value, OfficeXmlNode structure, string altText) {
+            OfficeXmlNode text = FindRichImageField(value, structure, "Text");
             if (text.Exists) text.SetInnerText(altText);
         }
 

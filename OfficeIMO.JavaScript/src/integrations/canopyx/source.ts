@@ -33,11 +33,10 @@ export function canopyIdentityValue(value: ExportValue): CellValue {
   return original === undefined ? value.value : original;
 }
 
-// Grids accept any number of badges. Exports keep the first labels that stay readable and fit an Excel text cell,
-// and report how many were left out instead of failing the whole document.
+// Keep the first readable badges; a workbook with overflow preservation can store the complete label.
 const maximumBadges = 64, maximumCellText = 32767;
 
-function badgeText(input: unknown, text: string): { readonly labels: string | undefined; readonly dropped: number } {
+function badgeText(input: unknown, text: string, textLimit: number): { readonly labels: string | undefined; readonly dropped: number } {
   if (!Array.isArray(input)) throw new TypeError("Canopy cell badges must be an array of { text, tone?, title? }.");
   let labels = "", kept = 0, dropped = 0;
   for (const badge of input) {
@@ -45,9 +44,9 @@ function badgeText(input: unknown, text: string): { readonly labels: string | un
     if (typeof value !== "string") throw new TypeError("Canopy cell badges must be an array of { text, tone?, title? }.");
     const label = value.trim();
     if (!label) continue;
-    const next = labels ? labels + badgeSeparator + label : label;
-    if (kept >= maximumBadges || (text ? text.length + badgeSeparator.length : 0) + next.length > maximumCellText) { dropped++; continue; }
-    labels = next; kept++;
+    const length = label.length + (labels ? labels.length + badgeSeparator.length : 0) + (text ? text.length + badgeSeparator.length : 0);
+    if (kept >= maximumBadges || length > textLimit) { dropped++; continue; }
+    labels = labels ? labels + badgeSeparator + label : label; kept++;
   }
   return { labels: labels || undefined, dropped };
 }
@@ -81,6 +80,7 @@ export function prepareCanopyExport(capture: CanopyCapture, format: CanopyFormat
   // their visual loss without treating an ordinary report export as unsupported.
   const fallback = canopyDiagnostics(format, { ...options, unsupportedPresentation: "text" });
   const clock = options.xlsx?.dateMode ?? request.timeZone;
+  const badgeTextLimit = format === "xlsx" && options.xlsx?.oversizedText === "preserve" ? Infinity : maximumCellText;
   if (clock !== "utc" && clock !== "local") throw new TypeError("XLSX dateMode must be utc or local.");
   if (dateMode !== "preserve" && dateMode !== "typed" && dateMode !== "text") throw new TypeError("datetime must be preserve, typed or text.");
   const diagnostics = (items: readonly string[] | undefined, rowId?: string, columnId?: string): void => {
@@ -159,7 +159,7 @@ export function prepareCanopyExport(capture: CanopyCapture, format: CanopyFormat
         // History captures already carry their frozen latest scalar (or null).
         // Columns read by an emitted native rule keep the raw scalar the rule compares, so the label goes to the text only.
         const relativeLabel = spec.kind === "text" && cell.diagnostics?.includes("relative-link") && !ruleOperands.has(spec.id);
-        const badged = cell.badges === undefined ? undefined : badgeText(cell.badges, cell.text), badges = badged?.labels;
+        const badged = cell.badges === undefined ? undefined : badgeText(cell.badges, cell.text, badgeTextLimit), badges = badged?.labels;
         if (badged?.dropped) fallback({ code: "BADGES_TRUNCATED:" + badged.dropped, rowId: row.id, columnId: spec.id });
         const text = badges ? cell.text ? cell.text + badgeSeparator + badges : badges : cell.text;
         // Badges belong to the visible label, so a badged text cell exports that composed label rather than a raw/label hybrid.

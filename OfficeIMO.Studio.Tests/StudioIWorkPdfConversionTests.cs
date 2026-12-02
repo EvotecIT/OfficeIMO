@@ -12,8 +12,8 @@ public sealed partial class StudioIWorkConversionTests {
     [Theory]
     [InlineData("simple.pages", "pages-pdf", 1, "hello pages", 840)]
     [InlineData("simple.pages", "pages-pdf", 1, "hello pages", 1280)]
-    [InlineData("numbers-unpadded-scalar.numbers", "numbers-pdf", 1, "42", 840)]
-    [InlineData("numbers-unpadded-scalar.numbers", "numbers-pdf", 1, "42", 1280)]
+    [InlineData("simple.numbers", "numbers-pdf", 1, "Z", 840)]
+    [InlineData("simple.numbers", "numbers-pdf", 1, "Z", 1280)]
     [InlineData("complete.key", "keynote-pdf", 2, "hello keynote", 840)]
     [InlineData("complete.key", "keynote-pdf", 2, "hello keynote", 1280)]
     public async Task Explicit_PDF_choice_runs_complete_iwork_conversion_and_shows_shared_evidence(
@@ -62,33 +62,26 @@ public sealed partial class StudioIWorkConversionTests {
         }, CancellationToken.None);
     }
 
-    [Theory]
-    [InlineData("simple.numbers", "numbers-pdf", "IWORK_NUMBERS_CELL_PADDING_OMITTED")]
-    [InlineData("simple.key", "keynote-pdf", "speaker-notes-omitted")]
-    public async Task Complete_PDF_choice_rejects_native_content_omissions(string fixture, string route, string code) {
+    [Fact]
+    public async Task Default_Keynote_PDF_choice_rejects_omitted_speaker_notes() {
         using var session = TestAppBuilder.StartSession();
         await session.Dispatch(async () => {
             var services = ((App)Application.Current!).Services;
             Directory.CreateDirectory(services.Paths.Root);
-            string source = Path.Combine(services.Paths.Root, fixture);
-            File.Copy(Fixture(fixture), source);
+            string source = Path.Combine(services.Paths.Root, "simple.key");
+            File.Copy(Fixture("simple.key"), source);
             byte[] original = File.ReadAllBytes(source);
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: services);
             var queue = model.ConversionWorkbench;
-            queue.SelectedRoute = queue.Routes.Single(choice => choice.Route.Id == route);
+            queue.SelectedRoute = queue.Routes.Single(choice => choice.Route.Id == "keynote-pdf");
             Assert.True(queue.AddDroppedPaths([source]));
             ConversionJobViewModel job = Assert.Single(queue.Jobs);
             await queue.RunQueueCommand.ExecuteAsync(null);
             Assert.Equal(ConversionJobState.Failed, job.State);
             Assert.Null(job.OutputPath);
             Assert.Equal(original, File.ReadAllBytes(source));
-            if (route == "numbers-pdf") {
-                // Rejection during editable projection occurs before a conversion result exists.
-                Assert.Contains("padding", job.Summary!, StringComparison.OrdinalIgnoreCase);
-            } else {
-                Assert.Contains(job.ConversionEvidence!.Diagnostics, diagnostic =>
-                    diagnostic.Code == code && diagnostic.LossKind == OfficeConversionLossKind.Omission);
-            }
+            Assert.Contains(job.ConversionEvidence!.Diagnostics, diagnostic =>
+                diagnostic.Code == "speaker-notes-omitted" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
             Assert.False(job.SupportsIWorkOptions);
             return true;
         }, CancellationToken.None);

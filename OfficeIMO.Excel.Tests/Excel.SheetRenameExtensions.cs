@@ -13,8 +13,91 @@ namespace OfficeIMO.Tests {
         [InlineData(OfficeChartType.ColumnClustered, "barChart", "filteredBarSeries", ExcelFileFormat.Xlsb)]
         public void RenameWorksheetPersistsFilteredChartSeriesAndPreservesUnknownExtensions(
             OfficeChartType chartType, string chartName, string filteredName, ExcelFileFormat format) {
-            const string filterUri = "{02D57815-91ED-43CB-92C2-25804820EDAC}";
-            const string vendorUri = "urn:officeimo:opaque-filter";
+            var (source, original) = CreateFilteredChartFixture(chartType, chartName, filteredName);
+            var options = new ExcelSaveOptions { Format = format };
+            if (format == ExcelFileFormat.Xlsb) {
+                using var xlsx = ExcelDocument.Load(new MemoryStream(source));
+                source = xlsx.ToBytes(options);
+            }
+
+            using var document = ExcelDocument.Load(new MemoryStream(source));
+            document["Data"].Name = "Renamed Data";
+            byte[] saved = document.ToBytes(options);
+            using var reopened = ExcelDocument.Load(new MemoryStream(saved));
+            Assert.Equal(12D, reopened["Renamed Data"].Cell(2, 2).GetValue<double>());
+            var (_, savedChart) = ReadFilteredChartFixture(saved);
+            var extensions = Assert.Single(savedChart.Descendants(ClassicChartNamespace + chartName)).Element(ClassicChartNamespace + "extLst")!.Elements(ClassicChartNamespace + "ext").ToArray();
+            XElement recognized = extensions.Single(e => (string?)e.Attribute("uri") == ChartFilterExtensionUri);
+            XElement opaque = extensions.Single(e => (string?)e.Attribute("uri") == OpaqueChartFilterExtensionUri);
+            Assert.Equal(original.Select(formula => formula.Replace("'Data'!", "'Renamed Data'!")),
+                recognized.Descendants(ClassicChartNamespace + "f").Select(formula => formula.Value));
+            Assert.Equal(original, opaque.Descendants(ClassicChartNamespace + "f").Select(formula => formula.Value));
+            foreach (string kind in ChartReferenceKinds) {
+                Assert.Equal("'Renamed Data'!$B$2:$B$3", Assert.Single(recognized.Descendants(Chart2013Namespace + kind)).Element(Chart2013Namespace + "sqref")!.Value);
+                Assert.Equal("Data!$B$2:$B$3", Assert.Single(opaque.Descendants(Chart2013Namespace + kind)).Element(Chart2013Namespace + "sqref")!.Value);
+            }
+            Assert.Equal("'Renamed Data'!$A$1", Assert.Single(
+                Assert.Single(savedChart.Descendants(Chart2013Namespace + "filteredCategoryTitle")).Descendants(ClassicChartNamespace + "f")).Value);
+        }
+
+        private const string ChartFilterExtensionUri = "{02D57815-91ED-43CB-92C2-25804820EDAC}";
+        private const string OpaqueChartFilterExtensionUri = "urn:officeimo:opaque-filter";
+        private static readonly XNamespace ClassicChartNamespace = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+        private static readonly XNamespace Chart2013Namespace = "http://schemas.microsoft.com/office/drawing/2012/chart";
+        private static readonly string[] ChartReferenceKinds = { "fullRef", "levelRef", "formulaRef" };
+
+        [Theory]
+        [InlineData(OfficeChartType.ColumnClustered, "barChart", "filteredBarSeries")]
+        [InlineData(OfficeChartType.Pie, "pieChart", "filteredPieSeries")]
+        public void InsertRowsPersistsFilteredChartSeriesAndPreservesUnknownExtensions(
+            OfficeChartType chartType, string chartName, string filteredName) {
+            var (source, _) = CreateFilteredChartFixture(chartType, chartName, filteredName);
+            using var document = ExcelDocument.Load(new MemoryStream(source));
+            document["Data"].InsertRows(2);
+
+            byte[] saved = document.ToBytes();
+            using var reopened = ExcelDocument.Load(new MemoryStream(saved));
+            Assert.Equal(12D, reopened["Data"].Cell(3, 2).GetValue<double>());
+
+            var (_, sourceChart) = ReadFilteredChartFixture(source);
+            var (_, savedChart) = ReadFilteredChartFixture(saved);
+            XElement group = Assert.Single(savedChart.Descendants(ClassicChartNamespace + chartName));
+            Assert.Equal("'Data'!$B$3:$B$4", group.Element(ClassicChartNamespace + "ser")!.Element(ClassicChartNamespace + "val")!.Element(ClassicChartNamespace + "numRef")!.Element(ClassicChartNamespace + "f")!.Value);
+            XElement filtered = Assert.Single(group.Descendants(Chart2013Namespace + filteredName),
+                node => (string?)node.Parent!.Attribute("uri") == ChartFilterExtensionUri);
+            Assert.Equal("'Data'!$B$3:$B$4", filtered.Element(Chart2013Namespace + "ser")!.Element(ClassicChartNamespace + "val")!.Element(ClassicChartNamespace + "numRef")!.Element(ClassicChartNamespace + "f")!.Value);
+            foreach (string kind in ChartReferenceKinds) {
+                Assert.Equal("Data!$B$3:$B$4", Assert.Single(filtered.Descendants(Chart2013Namespace + kind)).Element(Chart2013Namespace + "sqref")!.Value);
+            }
+            Assert.True(XNode.DeepEquals(OpaqueFilter(sourceChart), OpaqueFilter(savedChart)));
+        }
+
+        [Fact]
+        public void InsertRowsRejectsOverflowInFilteredChartFullReference() {
+            var (source, _) = CreateFilteredChartFixture(
+                OfficeChartType.ColumnClustered, "barChart", "filteredBarSeries", "Data!$B$1048576");
+            using var document = ExcelDocument.Load(new MemoryStream(source));
+            Assert.Throws<InvalidOperationException>(() => document["Data"].InsertRows(2));
+
+            byte[] saved = document.ToBytes();
+            using var reopened = ExcelDocument.Load(new MemoryStream(saved));
+            Assert.Equal(12D, reopened["Data"].Cell(2, 2).GetValue<double>());
+            var (_, savedChart) = ReadFilteredChartFixture(saved);
+            XElement filtered = Assert.Single(savedChart.Descendants(Chart2013Namespace + "filteredBarSeries"),
+                node => (string?)node.Parent!.Attribute("uri") == ChartFilterExtensionUri);
+            Assert.Equal("Data!$B$1048576", Assert.Single(filtered.Descendants(Chart2013Namespace + "fullRef")).Element(Chart2013Namespace + "sqref")!.Value);
+        }
+
+        private static XElement OpaqueFilter(XDocument chart) {
+            var extension = new XElement(Assert.Single(chart.Descendants(ClassicChartNamespace + "ext"),
+                candidate => (string?)candidate.Attribute("uri") == OpaqueChartFilterExtensionUri));
+            // The SDK may spell the same namespace with a different prefix after saving the chart.
+            extension.DescendantsAndSelf().Attributes().Where(attribute => attribute.IsNamespaceDeclaration).Remove();
+            return extension;
+        }
+
+        private static (byte[] Source, string[] Formulas) CreateFilteredChartFixture(
+            OfficeChartType chartType, string chartName, string filteredName, string fullReference = "Data!$B$2:$B$3") {
             byte[] baseline;
             using (var seed = ExcelDocument.Create()) {
                 ExcelSheet data = seed.AddSheet("Data");
@@ -28,56 +111,30 @@ namespace OfficeIMO.Tests {
                 baseline = seed.ToBytes();
             }
 
-            XNamespace c = "http://schemas.openxmlformats.org/drawingml/2006/chart";
-            XNamespace c15 = "http://schemas.microsoft.com/office/drawing/2012/chart";
-            var (chartPath, chart) = ReadRenameFixtureChart(baseline);
+            var (chartPath, chart) = ReadFilteredChartFixture(baseline);
 
-            XElement group = Assert.Single(chart.Descendants(c + chartName));
-            XElement displayedSeries = Assert.Single(group.Elements(c + "ser"));
-            var filteredSeries = new XElement(displayedSeries) { Name = c15 + "ser" };
-            string[] original = filteredSeries.Descendants(c + "f").Select(formula => formula.Value).ToArray();
+            XElement group = Assert.Single(chart.Descendants(ClassicChartNamespace + chartName));
+            XElement displayedSeries = Assert.Single(group.Elements(ClassicChartNamespace + "ser"));
+            var filteredSeries = new XElement(displayedSeries) { Name = Chart2013Namespace + "ser" };
+            string[] original = filteredSeries.Descendants(ClassicChartNamespace + "f").Select(formula => formula.Value).ToArray();
             Assert.Contains("'Data'!$A$2:$A$3", original);
             Assert.Contains("'Data'!$B$2:$B$3", original);
-            string[] rangeKinds = { "fullRef", "levelRef", "formulaRef" };
-            filteredSeries.Element(c + "val")!.Element(c + "numRef")!.Add(new XElement(c + "extLst",
-                rangeKinds.Select(kind => new XElement(c + "ext", new XAttribute("uri", filterUri),
-                    new XElement(c15 + kind, new XElement(c15 + "sqref", "Data!$B$2:$B$3"))))));
-            var filtered = new XElement(c15 + filteredName, filteredSeries);
-            group.Add(new XElement(c + "extLst",
-                new XElement(c + "ext", new XAttribute("uri", filterUri), filtered),
-                new XElement(c + "ext", new XAttribute("uri", vendorUri), new XElement(filtered))));
-            displayedSeries.Add(new XElement(c + "extLst", new XElement(c + "ext", new XAttribute("uri", filterUri),
-                new XElement(c15 + "filteredCategoryTitle", new XElement(c15 + "cat",
-                    new XElement(c + "strRef", new XElement(c + "f", "'Data'!$A$1")))))));
+            filteredSeries.Element(ClassicChartNamespace + "val")!.Element(ClassicChartNamespace + "numRef")!.Add(new XElement(ClassicChartNamespace + "extLst",
+                ChartReferenceKinds.Select(kind => new XElement(ClassicChartNamespace + "ext", new XAttribute("uri", ChartFilterExtensionUri),
+                    new XElement(Chart2013Namespace + kind, new XElement(Chart2013Namespace + "sqref", kind == "fullRef" ? fullReference : "Data!$B$2:$B$3"))))));
+            var filtered = new XElement(Chart2013Namespace + filteredName, filteredSeries);
+            group.Add(new XElement(ClassicChartNamespace + "extLst",
+                new XElement(ClassicChartNamespace + "ext", new XAttribute("uri", ChartFilterExtensionUri), filtered),
+                new XElement(ClassicChartNamespace + "ext", new XAttribute("uri", OpaqueChartFilterExtensionUri), new XElement(filtered))));
+            displayedSeries.Add(new XElement(ClassicChartNamespace + "extLst", new XElement(ClassicChartNamespace + "ext", new XAttribute("uri", ChartFilterExtensionUri),
+                new XElement(Chart2013Namespace + "filteredCategoryTitle", new XElement(Chart2013Namespace + "cat",
+                    new XElement(ClassicChartNamespace + "strRef", new XElement(ClassicChartNamespace + "f", "'Data'!$A$1")))))));
 
-            var options = new ExcelSaveOptions { Format = format };
             byte[] source = ReplaceZipEntry(baseline, chartPath, System.Text.Encoding.UTF8.GetBytes(chart.ToString(SaveOptions.DisableFormatting)));
-            if (format == ExcelFileFormat.Xlsb) {
-                using var xlsx = ExcelDocument.Load(new MemoryStream(source));
-                source = xlsx.ToBytes(options);
-            }
-
-            using var document = ExcelDocument.Load(new MemoryStream(source));
-            document["Data"].Name = "Renamed Data";
-            byte[] saved = document.ToBytes(options);
-            using var reopened = ExcelDocument.Load(new MemoryStream(saved));
-            Assert.Equal(12D, reopened["Renamed Data"].Cell(2, 2).GetValue<double>());
-            var (_, savedChart) = ReadRenameFixtureChart(saved);
-            var extensions = Assert.Single(savedChart.Descendants(c + chartName)).Element(c + "extLst")!.Elements(c + "ext").ToArray();
-            XElement recognized = extensions.Single(e => (string?)e.Attribute("uri") == filterUri);
-            XElement opaque = extensions.Single(e => (string?)e.Attribute("uri") == vendorUri);
-            Assert.Equal(original.Select(formula => formula.Replace("'Data'!", "'Renamed Data'!")),
-                recognized.Descendants(c + "f").Select(formula => formula.Value));
-            Assert.Equal(original, opaque.Descendants(c + "f").Select(formula => formula.Value));
-            foreach (string kind in rangeKinds) {
-                Assert.Equal("'Renamed Data'!$B$2:$B$3", Assert.Single(recognized.Descendants(c15 + kind)).Element(c15 + "sqref")!.Value);
-                Assert.Equal("Data!$B$2:$B$3", Assert.Single(opaque.Descendants(c15 + kind)).Element(c15 + "sqref")!.Value);
-            }
-            Assert.Equal("'Renamed Data'!$A$1", Assert.Single(
-                Assert.Single(savedChart.Descendants(c15 + "filteredCategoryTitle")).Descendants(c + "f")).Value);
+            return (source, original);
         }
 
-        private static (string Path, XDocument Chart) ReadRenameFixtureChart(byte[] workbook) {
+        private static (string Path, XDocument Chart) ReadFilteredChartFixture(byte[] workbook) {
             using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(workbook));
             var entry = Assert.Single(archive.Entries, item => item.FullName.EndsWith("/charts/chart1.xml", StringComparison.Ordinal));
             using Stream xml = entry.Open();

@@ -25,7 +25,7 @@ public sealed class IWorkAppleExportQualificationTests {
         }
         using var result = IWorkSourceDocument.Load(sourcePath, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
         Assert.False(result.IsVisualFallback);
-        IWorkTestPolicy.AssertCellPaddingOmission(result.Report);
+        IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
         Assert.Empty(result.Report.SourceDeclarationIssues);
         Assert.Equal(2, result.WorksheetMappings.Count);
         Assert.Contains(result.Report.Diagnostics, diagnostic =>
@@ -75,7 +75,7 @@ public sealed class IWorkAppleExportQualificationTests {
     public void Numbers_percentage_formula_keeps_numeric_cache_and_percentage_style_after_save() {
         string corpus = Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus");
         using var result = IWorkSourceDocument.Load(Path.Combine(corpus, "numbers-parser", "test-10-formulas.numbers"), IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
-        IWorkTestPolicy.AssertCellPaddingOmission(result.Report);
+        IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
         Assert.Empty(result.Report.SourceDeclarationIssues);
         using var saved = new MemoryStream();
         result.Value.Save(saved); saved.Position = 0;
@@ -115,7 +115,7 @@ public sealed class IWorkAppleExportQualificationTests {
                 Hash(Path.Combine(references, artifact.GetProperty("path").GetString()!)));
         using var result = IWorkSourceDocument.Load(sourcePath, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
         Assert.False(result.IsVisualFallback);
-        IWorkTestPolicy.AssertCellPaddingOmission(result.Report);
+        IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
         Assert.Empty(result.Report.SourceDeclarationIssues);
         var tables = result.Projection.Sheets.SelectMany(sheet => sheet.Tables).ToArray();
         using var saved = new MemoryStream();

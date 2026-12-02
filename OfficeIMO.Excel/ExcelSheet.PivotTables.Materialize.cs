@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -22,20 +22,19 @@ namespace OfficeIMO.Excel {
             ExcelPivotMaterializationResult? result = null;
             Batch(_ => {
                 cancellationToken.ThrowIfCancellationRequested();
-                PivotTablePart requestedPart = _worksheetPart.PivotTableParts.FirstOrDefault(p =>
-                    string.Equals(p.ReadPivotTableDefinitionXml()?.Name, pivotTableName, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new ArgumentException("The pivot table was not found on this worksheet.", nameof(pivotTableName));
-                PivotTableCacheDefinitionPart cachePart = requestedPart.PivotTableCacheDefinitionPart
-                    ?? throw new InvalidOperationException("The pivot cache is missing.");
+                ExcelPartRef requestedPart = FindPivotForMaterialization(pivotTableName);
+                if (requestedPart.IsNone) throw new ArgumentException("The pivot table was not found on this worksheet.", nameof(pivotTableName));
+                ExcelPartRef cachePart = requestedPart.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition);
+                if (cachePart.IsNone) throw new InvalidOperationException("The pivot cache is missing.");
                 var views = _excelDocument.GetSheetsForLockedOperation()
-                    .SelectMany(sheet => sheet._worksheetPart.PivotTableParts
-                        .Where(part => ReferenceEquals(part.PivotTableCacheDefinitionPart, cachePart))
+                    .SelectMany(sheet => ExcelPartRef.WorksheetForMetadata(sheet).PartsOfKind(ExcelPartKind.Pivot)
+                        .Where(part => part.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition) == cachePart)
                         .Select(part => (Sheet: sheet, Part: part)))
-                    .OrderBy(view => ReferenceEquals(view.Part, requestedPart) ? 0 : 1)
+                    .OrderBy(view => view.Part == requestedPart ? 0 : 1)
                     .ThenBy(view => view.Sheet.Name, StringComparer.OrdinalIgnoreCase)
-                    .ThenBy(view => view.Part.ReadPivotTableDefinitionXml()?.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(view => view.Part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name, StringComparer.OrdinalIgnoreCase)
                     .ToArray();
-                var source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
+                var source = cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?.WorksheetSource;
                 if (views.Length > 1 && ExcelA1.TryParseRange(source?.Reference ?? "",
                         out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)
                     && (long)views.Length * (lastRow - firstRow) * (lastColumn - firstColumn + 1)
@@ -44,7 +43,7 @@ namespace OfficeIMO.Excel {
                 int remainingInputVisits = Math.Min(1_000_000, effective.MaximumAffectedCells);
                 int remainingOutputCells = remainingInputVisits;
                 int[] dateFilterFields = views.SelectMany(view =>
-                        view.Part.ReadPivotTableDefinitionXml()?.PivotFilters?.Elements<PivotXml.PivotFilter>()
+                        view.Part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.PivotFilters?.Elements<PivotXml.PivotFilter>()
                             ?? Enumerable.Empty<PivotXml.PivotFilter>())
                     .Where(filter => IsMaterializedPivotFixedDateFilter(filter) || IsMaterializedPivotCalendarFilter(filter)
                         || IsMaterializedPivotRelativeDateFilter(filter))
@@ -53,7 +52,7 @@ namespace OfficeIMO.Excel {
                 var prepared = new List<(ExcelSheet Sheet, PivotMaterializationPlan Plan)>();
                 foreach (var view in views) {
                     PivotMaterializationPlan current = view.Sheet.PreparePivotMaterialization(
-                        view.Part.ReadPivotTableDefinitionXml()?.Name
+                        view.Part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name
                             ?? throw new InvalidOperationException("A shared pivot view has no name."),
                         effective, remainingInputVisits, remainingOutputCells, dateFilterFields,
                         pivotReferenceDate, cancellationToken);
@@ -63,14 +62,15 @@ namespace OfficeIMO.Excel {
                         * (current.AffectedRight - current.Left + 1);
                 }
                 var plans = prepared.ToArray();
-                PivotMaterializationPlan plan = plans.Single(item => ReferenceEquals(item.Plan.Part, requestedPart)).Plan;
+                PivotMaterializationPlan plan = plans.Single(item => item.Plan.Part == requestedPart).Plan;
                 int affectedCells = ValidateCoordinatedPivotPlans(plans, effective);
                 ExcelMutationResult mutation;
                 try {
                     mutation = ApplyTransactionalMutation(token => {
-                        var recordPart = cachePart.PivotTableCacheRecordsPart ?? cachePart.AddNewPart<PivotTableCacheRecordsPart>();
+                        ExcelPartRef recordPart = cachePart.FirstPartOfKind(ExcelPartKind.PivotCacheRecords);
+                        if (recordPart.IsNone) recordPart = cachePart.AddNewPart(ExcelPartKind.PivotCacheRecords);
                         plan.Cache.Id = cachePart.GetIdOfPart(recordPart);
-                        recordPart.WritePivotXml(plan.Records.PreserveExtensionPayload(recordPart.ReadPivotCacheRecordsXml()));
+                        recordPart.WritePivotXml(plan.Records.PreserveExtensionPayload(recordPart.ReadPivotXml<PivotXml.PivotCacheRecords>()));
 
                         cachePart.WritePivotXml(plan.Cache);
                         using (BeginNoLock()) {
@@ -97,8 +97,8 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class PivotMaterializationPlan {
-            internal PivotTablePart Part = null!;
-            internal PivotTableCacheDefinitionPart CachePart = null!;
+            internal ExcelPartRef Part;
+            internal ExcelPartRef CachePart;
             internal PivotXml.PivotTableDefinition Definition = null!;
             internal PivotXml.PivotCacheDefinition Cache = null!;
             internal PivotXml.PivotCacheRecords Records = null!;
@@ -131,7 +131,7 @@ namespace OfficeIMO.Excel {
             }
             for (int left = 0; left < plans.Length; left++) {
                 for (int right = left + 1; right < plans.Length; right++) {
-                    if (!ReferenceEquals(plans[left].Sheet._worksheetPart, plans[right].Sheet._worksheetPart)) continue;
+                    if (ExcelPartRef.WorksheetForMetadata(plans[left].Sheet) != ExcelPartRef.WorksheetForMetadata(plans[right].Sheet)) continue;
                     PivotMaterializationPlan a = plans[left].Plan, b = plans[right].Plan;
                     if (a.Top <= b.AffectedBottom && a.AffectedBottom >= b.Top
                         && a.Left <= b.AffectedRight && a.AffectedRight >= b.Left)
@@ -147,7 +147,7 @@ namespace OfficeIMO.Excel {
             ClearHeaderCache();
             var dateStyles = new Dictionary<uint, uint>();
             var numberStyles = new Dictionary<(uint BaseStyle, uint Format), uint>();
-            var existingDateStyles = plan.DateCells.Count == 0 ? null : StylesCache.Build(OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(_excelDocument));
+            var existingDateStyles = plan.DateCells.Count == 0 ? null : StylesCache.Build(ExcelPartRef.Workbook(_excelDocument));
             for (int row = plan.Top; row <= plan.AffectedBottom; row++) {
                 token.ThrowIfCancellationRequested();
                 for (int column = plan.Left; column <= plan.AffectedRight; column++) {
@@ -172,18 +172,23 @@ namespace OfficeIMO.Excel {
                     }
                 }
             }
-            WorksheetRoot.Save();
+            SaveWorksheetMetadata();
             MarkRequiresSavePreparation();
         }
+
+        private ExcelPartRef FindPivotForMaterialization(string name) =>
+            ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).FirstOrDefault(part =>
+                string.Equals(part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name, name, StringComparison.OrdinalIgnoreCase));
 
         private PivotMaterializationPlan PreparePivotMaterialization(string name, ExcelMutationPlanOptions options,
             int remainingInputVisits, int remainingOutputCells, IReadOnlyList<int> dateFilterFields,
             DateTime referenceDate, CancellationToken token) {
-            var part = _worksheetPart.PivotTableParts.FirstOrDefault(p => string.Equals(p.ReadPivotTableDefinitionXml()?.Name, name, StringComparison.OrdinalIgnoreCase))
-                ?? throw new ArgumentException("The pivot table was not found on this worksheet.", nameof(name));
-            var definition = part.ReadPivotTableDefinitionXml() ?? throw new InvalidOperationException("The pivot definition is missing.");
-            var cachePart = part.PivotTableCacheDefinitionPart ?? throw new InvalidOperationException("The pivot cache is missing.");
-            var cache = cachePart.ReadPivotCacheDefinitionXml() ?? throw new InvalidOperationException("The pivot cache definition is missing.");
+            ExcelPartRef part = FindPivotForMaterialization(name);
+            if (part.IsNone) throw new ArgumentException("The pivot table was not found on this worksheet.", nameof(name));
+            var definition = part.ReadPivotXml<PivotXml.PivotTableDefinition>() ?? throw new InvalidOperationException("The pivot definition is missing.");
+            ExcelPartRef cachePart = part.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition);
+            if (cachePart.IsNone) throw new InvalidOperationException("The pivot cache is missing.");
+            var cache = cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>() ?? throw new InvalidOperationException("The pivot cache definition is missing.");
             var source = cache.CacheSource?.WorksheetSource;
             if (cache.CacheSource?.Type != PivotXml.SourceValues.Worksheet || source == null || source.Id != null || source.Name != null
                 || string.IsNullOrEmpty(source.Sheet) || !ExcelA1.TryParseRange(source.Reference ?? "", out int r1, out int c1, out int r2, out int c2))

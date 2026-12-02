@@ -57,7 +57,9 @@ internal static class IWorkDrawingReader {
         double top = position?.GetFloat(2) ?? 0;
         double width = size?.GetFloat(1) ?? 0;
         double height = size?.GetFloat(2) ?? 0;
-        double rotation = geometry.GetFloat(4) ?? 0;
+        // Native iWork angles increase counterclockwise. The shared geometry
+        // contract and DrawingML use clockwise degrees.
+        double rotation = -(geometry.GetFloat(4) ?? 0);
         if (position != null && (InvalidFloat(position, 1) || InvalidFloat(position, 2))
             || size != null && (InvalidFloat(size, 1) || InvalidFloat(size, 2))
             || InvalidFloat(geometry, 4)) {

@@ -8,6 +8,11 @@ using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private static bool HasUnknownConditionalAttributes(OfficeXmlNode node) =>
+            node.SdkElement is OpenXmlElement element && element.ExtendedAttributes.Any();
+
+        private static bool IsUnknownConditionalMarkup(OfficeXmlNode node) => node.SdkElement is OpenXmlUnknownElement;
+
         private static ExcelCellBorderInfo? BuildBorderSnapshot(Border? border, WorkbookPart? workbook) =>
             BuildBorderSnapshot(OfficeXmlNode.FromSdk(border), color => ExcelThemeColorResolver.Resolve(color.SdkElement as Color, workbook));
     }

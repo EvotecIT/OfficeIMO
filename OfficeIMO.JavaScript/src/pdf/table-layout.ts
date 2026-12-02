@@ -51,9 +51,8 @@ export class PdfTableLayout {
   private readonly structuredBandRows = new WeakMap<readonly PdfLayoutRow[], Promise<readonly (readonly PdfLayoutRow[])[]>>();
   /** Plain/alternate ordinary-data defaults, validated only when a column first needs them. */
   private readonly dataPresentations: (Readonly<CellPresentation> | undefined)[] = [];
-  constructor(readonly settings: PdfSettings, readonly fonts: PdfFontResources) {
+  constructor(readonly settings: PdfSettings, readonly fonts: PdfFontResources, projectedDetailWidths?: readonly number[]) {
     const { options, padding, fontSize, page, margins } = settings, columns = options.columns, available = page.width - margins.left - margins.right;
-    this.repeatedColumns = new Set(settings.repeatedColumns);
     let digit: number | undefined;
     if (options.columnWidths && options.columnWidths.length !== columns.length) throw new RangeError("columnWidths must declare one point width per column.");
     const minimum = typeof options.wideTable === "object" ? options.wideTable.minimumColumnWidth ?? 72 : 0;
@@ -61,8 +60,10 @@ export class PdfTableLayout {
       positive(column.width, "Column width", 255) * (digit ??= fonts.select().width(48) * fontSize / 1000) + padding * 2), "PDF column width"));
     const sum = widths.reduce((n, w) => n + w, 0);
     if (sum > available + .001 && options.wideTable === "reject") throw new RangeError("Table widths exceed the printable page width.");
-    this.bands = planTableBands(widths, settings);
-    this.widths = !this.bands && sum > available ? widths.map(w => w * available / sum) : widths;
+    const bands = planTableBands(widths, settings, projectedDetailWidths);
+    this.bands = bands?.bands;
+    this.repeatedColumns = new Set(bands?.repeatedColumns ?? settings.repeatedColumns);
+    this.widths = bands?.widths ?? (sum > available ? widths.map(w => w * available / sum) : widths);
     let left = margins.left;
     this.lefts = this.widths.map(width => { const position = left; left += width; return position; });
     if (this.widths.some(w => w <= padding * 2)) throw new RangeError("Page is too narrow for this many columns and the requested padding.");

@@ -19,6 +19,7 @@ Usage:
   officeimo convert <input.pages|input.numbers|input.key> [output.docx|output.xlsx|output.pptx|output.pdf]
                     [--iwork-mode auto|editable|visual] [--allow-partial]
                     [--allow-incomplete-preview] [--normalize-worksheet-names]
+                    [--keynote-pdf-layout notes|slides]
                     [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--force]
   officeimo convert <input> <output.md|output.markdown|output.json>
                     [--assets <directory>] [--max-input-bytes <bytes>] [--force]
@@ -41,6 +42,7 @@ on standard error. --select takes the rows from a path such as data.items, --col
 columns and their order, --root-name names the XML root, and --sheet and --range choose the XLSX cells.
 Apple Office and PDF output use the shared iWork workflow adapter and write structured JSON evidence.
 Apple PDF requires complete editable reconstruction; previews and partial policies are rejected.
+Choose --keynote-pdf-layout notes to include speaker notes, or slides to omit them with a diagnostic.
 Defaults reject partial editable reconstruction and previews without known complete coverage.
 Apple workflow conversion accepts ZIP files and directory bundles.
 Notebook .md output includes saved images through the shared conversion route. Use --assets or
@@ -155,6 +157,7 @@ internal sealed class ConvertRoute {
                     hasOutputLimit = true;
                     break;
                 case "--iwork-mode":
+                case "--keynote-pdf-layout":
                     _ = NextValue(args, ref index, token);
                     hasAppleOnlyOption = true;
                     break;

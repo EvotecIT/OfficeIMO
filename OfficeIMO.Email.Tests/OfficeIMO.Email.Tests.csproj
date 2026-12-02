@@ -46,6 +46,7 @@
     <EmbeddedResource Include="Fixtures\PromptInjection\*.eml" />
     <EmbeddedResource Include="Fixtures\Authentication\*.eml;Fixtures\Authentication\*.json" />
     <EmbeddedResource Include="Fixtures\Pgp\*.json" />
+    <EmbeddedResource Include="Fixtures\Thunderbird\*.msf" />
   </ItemGroup>
 
   <ItemGroup>

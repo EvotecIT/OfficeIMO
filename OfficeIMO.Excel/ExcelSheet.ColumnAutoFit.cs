@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Xml;
@@ -148,7 +148,6 @@ namespace OfficeIMO.Excel {
                 itemCount: workload,
                 overrideMode: mode,
                 sequentialCore: () => {
-                    var worksheet = WorksheetRoot;
                     var sheetData = GetOrCreateSheetData();
                     if (sheetData == null) return;
 
@@ -164,7 +163,7 @@ namespace OfficeIMO.Excel {
                     SetColumnWidthsCore(columnsList, computed);
 
                     if (EffectiveExecution.SaveWorksheetAfterAutoFit) {
-                        worksheet.Save();
+                        SaveWorksheetMetadata();
                     }
                     MarkRequiresSavePreparation();
                     _hasWorksheetMutations = false;
@@ -183,11 +182,10 @@ namespace OfficeIMO.Excel {
                 },
                 applySequential: () => {
                     ct.ThrowIfCancellationRequested();
-                    var worksheet = WorksheetRoot;
                     var applyWatch = EffectiveExecution.OnTiming == null ? null : System.Diagnostics.Stopwatch.StartNew();
                     SetColumnWidthsCore(columnsList, computed);
                     if (EffectiveExecution.SaveWorksheetAfterAutoFit) {
-                        worksheet.Save();
+                        SaveWorksheetMetadata();
                     }
                     MarkRequiresSavePreparation();
                     _hasWorksheetMutations = false;
@@ -201,25 +199,20 @@ namespace OfficeIMO.Excel {
         }
 
         private HashSet<int> GetAllColumnIndices() {
-            var worksheet = WorksheetRoot;
             ExcelWorksheetGrid? sheetData = GetOrCreateSheetData();
             if (sheetData == null) return new HashSet<int>();
 
-            var columns = worksheet.GetFirstChild<Columns>();
             HashSet<int> columnIndexes = new HashSet<int>();
 
             foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(sheetData)) {
                 if (cell.Column > 0) columnIndexes.Add(cell.Column);
             }
 
-            if (columns != null) {
-                foreach (var column in columns.Elements<Column>()) {
-                    uint min = column.Min?.Value ?? 0;
-                    uint max = column.Max?.Value ?? 0;
-                    for (uint i = min; i <= max; i++) {
-                        columnIndexes.Add((int)i);
-                    }
-                }
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode column in WorksheetMetadataRoot.Child(spreadsheet, "cols").Children(spreadsheet, "col")) {
+                uint min = ReadLayoutUInt32(column, "min") ?? 0U;
+                uint max = Math.Min(ReadLayoutUInt32(column, "max") ?? 0U, ExcelA1.MaxColumns);
+                for (uint index = min; index <= max; index++) columnIndexes.Add((int)index);
             }
 
             return columnIndexes;
@@ -342,14 +335,15 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (TableDefinitionPart part in _worksheetPart.TableDefinitionParts) {
-                Table? table = part.Table;
-                if (table == null || (table.HeaderRowCount?.Value ?? 1U) == 0U) continue;
-                Add(table.Reference?.Value, bold: true, filterButton: table.GetFirstChild<AutoFilter>() != null);
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode table = part.Root;
+                if (table.IsNone || (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) == 0U) continue;
+                Add(table.Attribute("ref"), bold: true, filterButton: table.Child(spreadsheet, "autoFilter").Exists);
             }
 
-            AutoFilter? sheetFilter = WorksheetRoot.GetFirstChild<AutoFilter>();
-            if (sheetFilter != null) Add(sheetFilter.Reference?.Value, bold: false, filterButton: true);
+            OfficeXmlNode sheetFilter = WorksheetMetadataRoot.Child(spreadsheet, "autoFilter");
+            if (sheetFilter.Exists) Add(sheetFilter.Attribute("ref"), bold: false, filterButton: true);
             return headers.Values.ToList();
         }
 
@@ -392,7 +386,7 @@ namespace OfficeIMO.Excel {
                 var width = CalculateColumnWidths([columnIndex], CancellationToken.None)[0];
                 SetColumnWidthCore(columnIndex, width);
                 if (EffectiveExecution.SaveWorksheetAfterAutoFit) {
-                    WorksheetRoot.Save();
+                    SaveWorksheetMetadata();
                 }
             });
         }

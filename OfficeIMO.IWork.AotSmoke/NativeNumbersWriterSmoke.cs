@@ -34,9 +34,9 @@ internal static class NativeNumbersWriterSmoke {
             && table.GetCell(3, 4)!.Kind == IWorkCellKind.Text && table.RowHeights[1] == 36
             && table.ColumnWidths[1] == 130 && empty.RowCount == 2 && empty.ColumnCount == 3 && empty.Cells.Count == 0,
             "Numbers scalar types, Unicode, dimensions or empty positions differ.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
-        Require(converted.Report.IsPartialEditableReconstruction
-            && converted.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_OMITTED")
+        using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly });
+        Require(!converted.Report.IsPartialEditableReconstruction
+            && converted.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED")
             && empty.GetPadding(2, 3)?.BottomPoints == 4, "Native Numbers region padding was silently discarded.");
         using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
@@ -52,7 +52,7 @@ internal static class NativeNumbersWriterSmoke {
         } catch (InvalidDataException) {
             Require(before.SequenceEqual(destination.ToArray()), "Numbers budget rejection mutated its destination.");
         }
-        Console.WriteLine($"PASS | native Numbers scalar creation | {AcceptedSha256} | {bytes.Length} bytes | deterministic sheets/tables, Decimal128, Unicode, booleans, empty grid, caller stream, saved/reopened XLSX, explicit padding omission and dense-grid bounds");
+        Console.WriteLine($"PASS | native Numbers scalar creation | {AcceptedSha256} | {bytes.Length} bytes | deterministic sheets/tables, Decimal128, Unicode, booleans, empty grid, caller stream, saved/reopened XLSX, reported padding approximation and dense-grid bounds");
     }
 
     private static void Require(bool condition, string message) {

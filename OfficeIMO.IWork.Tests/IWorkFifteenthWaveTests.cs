@@ -18,18 +18,17 @@ public sealed partial class IWorkBoundaryTests {
     }
 
     [Fact]
-    public void Keynote_table_rotation_is_applied_to_the_native_powerpoint_table() {
+    public void Keynote_table_rotation_is_saved_as_clockwise_PowerPoint_rotation() {
         using MemoryStream package = CreateKeynotePackageWithLargeTables(1,
             rotation: 30f, rows: 1, columns: 1);
 
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult();
 
-        Assert.Equal(30d, Assert.Single(Assert.Single(result.Value.Slides).Tables).Rotation);
         using var bytes = new MemoryStream();
         result.Value.Save(bytes);
         bytes.Position = 0;
         using PowerPointDocument reopened = PowerPointDocument.Load(bytes);
-        Assert.Equal(30d, Assert.Single(Assert.Single(reopened.Slides).Tables).Rotation);
+        Assert.Equal(-30d, Assert.Single(Assert.Single(reopened.Slides).Tables).Rotation);
     }
 
     [Fact]

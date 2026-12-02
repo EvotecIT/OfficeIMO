@@ -56,13 +56,17 @@ export class ZipWriter {
     this.options = Object.freeze(captured);
     this.owned = sink ? undefined : new BlobByteSink(); this.sink = sink ?? this.owned!;
   }
+  private checkAbort(): void {
+    checkAbort(this.lifetime.signal);
+    checkAbort(this.options.signal);
+  }
   /** Pending header/directory writes and source reads must also stop on explicit discard. */
   private async acceptance<T>(operation: () => T | PromiseLike<T>): Promise<T> {
     const signal = this.options.signal;
     const abort = () => this.lifetime.abort(signal?.reason);
     signal?.addEventListener("abort", abort, { once: true });
     try {
-      checkAbort(signal); checkAbort(this.lifetime.signal);
+      this.checkAbort();
       return await withAbort(Promise.resolve(operation()), this.lifetime.signal);
     } finally { signal?.removeEventListener("abort", abort); }
   }
@@ -100,14 +104,25 @@ export class ZipWriter {
     try {
       entry = new EntryWriter(this.options.compression ?? "auto", { write: bytes => this.emit(bytes) }, this.options.signal);
       await this.emit(this.local(encoded, entry, true));
+      this.checkAbort();
       const writer = entry;
-      let busy = false, closed = false, completion: Promise<EntryInfo> | undefined;
-      const discard = async (error: unknown) => { closed = true; this.state = "failed"; this.lifetime.abort(error); await writer.discard(error); this.owned?.discard(); this.active = undefined; };
-      return this.active = {
+      let busy = false, closed = false, completion: Promise<EntryInfo> | undefined, disposal: Promise<void> | undefined;
+      const discard = (error: unknown): Promise<void> => {
+        if (disposal) return disposal;
+        if (this.active !== opened) return Promise.resolve();
+        closed = true;
+        this.state = "failed";
+        this.lifetime.abort(error);
+        return disposal = writer.discard(error).finally(() => {
+          this.owned?.discard();
+          this.active = undefined;
+        });
+      };
+      const opened: ZipEntry = {
         write: async bytes => {
           if (busy || closed || this.state !== "writing") throw new OfficeIMOError("INVALID_STATE", "Await the current ZIP entry operation.");
           busy = true;
-          try { await writer.write(bytes); } catch (error) { await discard(error); throw error; } finally { busy = false; }
+          try { await writer.write(bytes); this.checkAbort(); } catch (error) { await discard(error); throw error; } finally { busy = false; }
         },
         close: () => {
           if (completion) return completion;
@@ -118,12 +133,14 @@ export class ZipWriter {
               const info = await writer.close(), descriptor = header(0x08074b50, 16);
               descriptor.data.setUint32(4, info.crc, true); descriptor.data.setUint32(8, info.compressedSize, true);
               descriptor.data.setUint32(12, info.size, true); await this.emit(descriptor.bytes);
+              this.checkAbort();
               this.record(encoded, info, offset, true); this.state = "open"; this.active = undefined; return info;
             } catch (error) { await discard(error); throw error; }
           })();
           return completion;
         }, discard
       };
+      return this.active = opened;
     } catch (error) { this.state = "failed"; await entry?.discard(error); this.owned?.discard(); throw error; }
   }
   async add(name: string, source: ZipEntrySource): Promise<void> {
@@ -131,7 +148,9 @@ export class ZipWriter {
     try {
       if (typeof source === "function") await this.acceptance(() => source(entry));
       else await this.acceptance(() => writeBytes(source, entry, this.lifetime.signal));
+      this.checkAbort();
       await entry.close();
+      this.checkAbort();
     } catch (error) { await entry.discard(error); throw error; }
   }
   get bytesWritten(): number { return this.offset; }
@@ -148,6 +167,7 @@ export class ZipWriter {
       data.setUint32(14, entry.crc, true); data.setUint32(18, entry.compressedSize, true); data.setUint32(22, entry.size, true);
       await this.emit(local);
       for (const bytes of entry.chunks) { checkAbort(this.options.signal); await this.emit(bytes); }
+      this.checkAbort();
       this.record(encoded, entry, offset, false); this.state = "open";
     } catch (error) { this.state = "failed"; this.owned?.discard(); throw error; }
   }
@@ -162,7 +182,7 @@ export class ZipWriter {
       const end = header(0x06054b50, 22);
       end.data.setUint16(8, this.central.length, true); end.data.setUint16(10, this.central.length, true);
       end.data.setUint32(12, this.offset - offset, true); end.data.setUint32(16, offset, true);
-      await this.emit(end.bytes); checkAbort(this.options.signal); this.state = "finished";
+      await this.emit(end.bytes); this.checkAbort(); this.state = "finished";
     } catch (error) { this.state = "failed"; this.owned?.discard(); throw error; }
   }
   async toBlob(type = "application/zip"): Promise<Blob> {

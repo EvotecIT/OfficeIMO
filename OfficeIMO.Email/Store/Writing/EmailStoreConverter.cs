@@ -52,4 +52,21 @@ public static class EmailStoreConverter {
         return new EmailStorePstMerger(sources, destinationPath,
             options ?? new EmailStorePstMergeOptions(), cancellationToken).Run();
     }
+
+    /// <summary>
+    /// Converts a whole PST, OST, mbox, Maildir or other readable store into an mbox tree or a Maildir tree.
+    /// Folder hierarchy, read/answered/flagged/deleted flags and dates are kept where the destination can hold them;
+    /// everything else is reported through the loss policy. Messages are streamed one at a time.
+    /// </summary>
+    public static EmailStoreMailboxConversionReport ConvertMailbox(string sourcePath,
+        string destinationDirectory, EmailStoreMailboxFormat format,
+        EmailStoreReaderOptions? readerOptions = null,
+        EmailStoreMailboxConversionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+        using EmailStoreSession session = EmailStoreSession.Open(Path.GetFullPath(sourcePath),
+            readerOptions, cancellationToken);
+        return session.ConvertMailbox(destinationDirectory, format, options, cancellationToken);
+    }
 }

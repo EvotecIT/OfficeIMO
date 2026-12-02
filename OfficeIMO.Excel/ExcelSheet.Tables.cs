@@ -1,9 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -464,9 +461,10 @@ namespace OfficeIMO.Excel {
                 if (indexedOverlap == true) {
                     throw new InvalidOperationException("The specified range overlaps with an existing table.");
                 }
+                ExcelPartRef worksheetPart = ExcelPartRef.WorksheetForMetadata(this);
                 if (indexedOverlap == null) {
-                    foreach (var existingPart in _worksheetPart.TableDefinitionParts) {
-                        var existingRange = existingPart.Table?.Reference?.Value;
+                    foreach (ExcelPartRef existingPart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
+                        string? existingRange = existingPart.Root.Attribute("ref");
                         if (string.IsNullOrEmpty(existingRange)) continue;
                         if (!ExcelA1.TryParseStrictRange(existingRange!, out int existingStartRow, out int existingStartColumn, out int existingEndRow, out int existingEndColumn)) continue;
 
@@ -490,8 +488,8 @@ namespace OfficeIMO.Excel {
                 EffectiveExecution.ReportTiming("AddTable.ScanExistingIds", swScan.Elapsed);
 
                 // Create the table part with a conventional relationship id (rIdN) to avoid Excel rewriting
-                string relIdNew = NextTableRelationshipId();
-                var tableDefinitionPart = _worksheetPart.AddNewPart<TableDefinitionPart>(relIdNew);
+                string relId = NextTableRelationshipId(worksheetPart);
+                ExcelPartRef tableDefinitionPart = worksheetPart.AddNewPart(ExcelPartKind.Table, relId);
 
                 if (string.IsNullOrWhiteSpace(name)) {
                     name = $"Table{tableId}";
@@ -504,16 +502,18 @@ namespace OfficeIMO.Excel {
                 // Reserve the final name in the workbook-level cache for fast uniqueness checks
                 _excelDocument.ReserveTableName(name);
 
-                var table = new Table {
-                    Id = tableId,
-                    Name = name,
-                    DisplayName = name,
-                    Reference = range,
-                    HeaderRowCount = hasHeader ? (uint)1 : (uint)0,
-                    TotalsRowShown = false
-                };
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlTree tableTree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), spreadsheet, "table");
+                var table = new OfficeXmlNode(tableTree, tableTree.Root);
+                table.SetUInt32Attribute("id", tableId);
+                table.SetAttribute("name", name);
+                table.SetAttribute("displayName", name);
+                table.SetAttribute("ref", range);
+                table.SetUInt32Attribute("headerRowCount", hasHeader ? 1U : 0U);
+                table.SetBooleanAttribute("totalsRowShown", false);
 
-                var tableColumns = new TableColumns { Count = columnsCount };
+                OfficeXmlNode tableColumns = table.CreateElement(spreadsheet, "tableColumns");
+                tableColumns.SetUInt32Attribute("count", columnsCount);
                 if (!TryAppendProvidedTableColumns(tableColumns, headerNames, columnsCount)) {
                     var usedHeaders = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
                     for (uint i = 0; i < columnsCount; i++) {
@@ -543,7 +543,7 @@ namespace OfficeIMO.Excel {
                         while (!usedHeaders.Add(candidate)) {
                             candidate = $"{baseName} ({suffix++})";
                         }
-                        tableColumns.Append(new TableColumn { Id = i + 1, Name = candidate });
+                        AppendTableColumnMarkup(tableColumns, i + 1, candidate);
 
                         bool shouldRewriteHeader = headerValueProvided
                             ? !string.Equals(headerValue, candidate, System.StringComparison.Ordinal)
@@ -555,69 +555,45 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                // SMART AUTOFILTER HANDLING
-                // Check if there's already a worksheet-level AutoFilter on this range
-                AutoFilter? existingWorksheetAutoFilter = WorksheetRoot.GetFirstChild<AutoFilter>();
-                bool hasExistingFilter = existingWorksheetAutoFilter?.Reference?.Value == range;
-                bool shouldIncludeAutoFilter = includeAutoFilter && hasHeader;
-
-                if (shouldIncludeAutoFilter) {
-                    // User wants AutoFilter on the table
-                    if (hasExistingFilter && existingWorksheetAutoFilter != null) {
-                        // MIGRATE: Move the existing worksheet AutoFilter to the table (preserving filter criteria)
-                        var tableAutoFilter = (AutoFilter)existingWorksheetAutoFilter.CloneNode(true);
-                        tableAutoFilter.Reference = range;
-
-                        // Remove from worksheet to avoid conflicts
-                        WorksheetRoot.RemoveChild(existingWorksheetAutoFilter);
-
-                        // Add to table
-                        table.Append(tableAutoFilter);
-                    } else {
-                        // No existing filter, just add a new one to the table
-                        table.Append(new AutoFilter { Reference = range });
-                    }
-                } else {
-                    // User doesn't want AutoFilter on the table
-                    if (hasExistingFilter && existingWorksheetAutoFilter != null) {
-                        // REMOVE: Excel doesn't allow worksheet AutoFilter and table on same range
-                        // We must remove the worksheet AutoFilter to avoid conflicts
-                        WorksheetRoot.RemoveChild(existingWorksheetAutoFilter);
-                        // Note: User explicitly set includeAutoFilter=false, so we honor that
-                    }
-                    // Don't add AutoFilter to the table
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
+                OfficeXmlNode worksheetFilter = SelectedWorksheetMetadataChildren(worksheet, "autoFilter").FirstOrDefault();
+                bool migrateFilter = worksheetFilter.Attribute("ref") == range;
+                if (includeAutoFilter && hasHeader) {
+                    OfficeXmlNode tableFilter = migrateFilter
+                        ? worksheetFilter.Clone(preserveMarkup: true)
+                        : table.CreateElement(spreadsheet, "autoFilter");
+                    tableFilter.SetAttribute("ref", range);
+                    table.Append(tableFilter);
                 }
+                if (migrateFilter) worksheetFilter.Remove();
 
                 table.Append(tableColumns);
+                OfficeXmlNode styleInfo = table.Append(table.CreateElement(spreadsheet, "tableStyleInfo"));
+                if (style != ExcelTableStyle.None) styleInfo.SetAttribute("name", style.ToString());
+                styleInfo.SetBooleanAttribute("showFirstColumn", false);
+                styleInfo.SetBooleanAttribute("showLastColumn", false);
+                styleInfo.SetBooleanAttribute("showRowStripes", true);
+                styleInfo.SetBooleanAttribute("showColumnStripes", false);
 
-                table.Append(new TableStyleInfo {
-                    Name = style == ExcelTableStyle.None ? null : new StringValue(style.ToString()),
-                    ShowFirstColumn = false,
-                    ShowLastColumn = false,
-                    ShowRowStripes = true,
-                    ShowColumnStripes = false
-                });
-
-                // The index of the tables already here takes the new one instead of being rebuilt by the next cell write.
+                // Keep the existing table index current for the next cell write.
                 TableHeaderIndex? layout = GetCurrentTableLayout();
                 _excelDocument.InvalidateTableLayouts();
-                tableDefinitionPart.Table = table;
+                OfficeXmlNode attachedTable = tableDefinitionPart.SetTableRoot(table);
 
-                var tableParts = WorksheetRoot.GetFirstChild<TableParts>();
-                if (tableParts == null) {
-                    tableParts = new TableParts();
-                    WorksheetRoot.Append(tableParts);
-                }
-                var relId = relIdNew;
-                // Avoid duplicate TablePart entries
-                bool hasPart = layout?.ContainsTablePart(relId) ?? tableParts.Elements<TablePart>().Any(tp => tp.Id?.Value == relId);
-                uint tablePartCount = tableParts.Count?.Value ?? (uint)tableParts.Elements<TablePart>().Count();
+                OfficeXmlNode tableParts = SelectedWorksheetMetadataChildren(worksheet, "tableParts").FirstOrDefault();
+                if (tableParts.IsNone) tableParts = worksheet.Append(worksheet.CreateElement(spreadsheet, "tableParts"));
+                bool hasPart = layout?.ContainsTablePart(relId)
+                    ?? SelectedWorksheetMetadataChildren(tableParts, "tablePart")
+                        .Any(part => part.Attribute(OfficeXmlNamespaces.Relationships, "id") == relId);
+                uint tablePartCount = ReadLayoutUInt32(tableParts, "count")
+                    ?? (uint)SelectedWorksheetMetadataChildren(tableParts, "tablePart").Count();
                 if (!hasPart) {
-                    tableParts.Append(new TablePart { Id = relId });
+                    OfficeXmlNode tablePart = tableParts.Append(tableParts.CreateElement(spreadsheet, "tablePart"));
+                    tablePart.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relId);
                     tablePartCount++;
                 }
-                tableParts.Count = tablePartCount;
-                layout?.Append(OfficeXmlNode.FromSdk(table), relId, _excelDocument.TableLayoutEpoch, OfficeXmlNode.FromSdk(tableParts));
+                tableParts.SetUInt32Attribute("count", tablePartCount);
+                layout?.Append(attachedTable, relId, _excelDocument.TableLayoutEpoch, tableParts);
 
                 bool promotedDirectSaveCandidate = _excelDocument.TryPromoteDirectTabularSaveCandidateToTable(
                     this,
@@ -626,7 +602,7 @@ namespace OfficeIMO.Excel {
                     hasHeader,
                     style,
                     includeAutoFilter,
-                    tableColumns.Elements<TableColumn>().Select(column => column.Name!.Value!).ToArray());
+                    tableColumns.Children(spreadsheet, "tableColumn").ToList().Select(column => column.Attribute("name")!).ToArray());
 
                 if (deferPartSave) {
                     if (promotedDirectSaveCandidate) {
@@ -653,18 +629,18 @@ namespace OfficeIMO.Excel {
         /// so the scan of every relationship runs again only when that number is already taken. Ids freed by removed
         /// parts are reused after the next scan.
         /// </summary>
-        private string NextTableRelationshipId() {
+        private string NextTableRelationshipId(ExcelPartRef worksheetPart) {
             WorksheetPersistenceState state = Persistence;
             if (state.NextTableRelationshipNumber > 0) {
                 string hinted = "rId" + state.NextTableRelationshipNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (!_worksheetPart.TryGetPartById(hinted, out _)) {
+                if (worksheetPart.GetPartById(hinted).IsNone) {
                     state.NextTableRelationshipNumber++;
                     return hinted;
                 }
             }
 
             var existing = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
-            foreach (IdPartPair pair in _worksheetPart.Parts) existing.Add(pair.RelationshipId ?? string.Empty);
+            foreach (var (relationshipId, _) in worksheetPart.Parts) existing.Add(relationshipId);
             int n = 1;
             string id;
             do { id = "rId" + n++; } while (existing.Contains(id));
@@ -672,7 +648,7 @@ namespace OfficeIMO.Excel {
             return id;
         }
 
-        private static bool TryAppendProvidedTableColumns(TableColumns tableColumns, IReadOnlyList<string>? headerNames, uint columnsCount) {
+        private static bool TryAppendProvidedTableColumns(OfficeXmlNode tableColumns, IReadOnlyList<string>? headerNames, uint columnsCount) {
             int count = checked((int)columnsCount);
             if (count > ProvidedHeaderTableColumnFastPathLimit || headerNames == null || headerNames.Count < count) {
                 return false;
@@ -692,10 +668,16 @@ namespace OfficeIMO.Excel {
             }
 
             for (uint i = 0; i < columnsCount; i++) {
-                tableColumns.Append(new TableColumn { Id = i + 1, Name = headerNames[(int)i] });
+                AppendTableColumnMarkup(tableColumns, i + 1, headerNames[(int)i]);
             }
 
             return true;
+        }
+
+        private static void AppendTableColumnMarkup(OfficeXmlNode tableColumns, uint id, string name) {
+            OfficeXmlNode column = tableColumns.Append(tableColumns.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "tableColumn"));
+            column.SetUInt32Attribute("id", id);
+            column.SetAttribute("name", name);
         }
 
         /// <summary>

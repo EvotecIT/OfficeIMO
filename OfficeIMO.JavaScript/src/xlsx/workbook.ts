@@ -261,11 +261,17 @@ export class Workbook {
   /** Total report data rows; excludes title/header/footer and preservation records. */
   get rowCount(): number { return this.sheets.reduce((sum, sheet) => sum + sheet.reportRowCount, 0); }
   addWorksheet<T = never>(name: string, options: SheetOptions<T> = {}): Worksheet<T> {
+    return this.registerWorksheet(name, options as unknown as SheetOptions, "report");
+  }
+  /** @internal Grouped details and summary cells already carry their final values. */
+  addResolvedWorksheet(name: string, options: SheetOptions): Worksheet {
+    return this.registerWorksheet(name, options, "resolved-report");
+  }
+  private registerWorksheet(name: string, options: SheetOptions, kind: "report" | "resolved-report"): Worksheet {
     return this.registration(() => {
       this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
-      // Validation/serialization use erased column metadata; projection later receives T rows.
-      const metadata = captureSheet(options as unknown as SheetOptions, this.settings.invalidCharacterPolicy);
-      const prepared = Worksheet.validate(this, metadata);
+      const metadata = captureSheet(options, this.settings.invalidCharacterPolicy);
+      const prepared = Worksheet.validate(this, metadata, kind === "report");
       let tableOptions = metadata.table;
       if (tableOptions && tableOptions.name === undefined) {
         let suffix = this.tableCount + 1;
@@ -275,9 +281,11 @@ export class Workbook {
       const table = tableOptions ? defineTable(this.tableCount + 1, tableOptions, metadata.columns ?? [], this.settings.invalidCharacterPolicy) : undefined;
       if (table && this.tableNames.has(table.name.toLowerCase())) throw new TypeError("Duplicate Excel table name: " + table.name);
       sheetName(name, this.names, this.settings.invalidCharacterPolicy, false);
-      const sheet = Worksheet.create(this, () => sheetName(name, this.names, this.settings.invalidCharacterPolicy, false), metadata, table, false, prepared.conditional, prepared.validations);
-      this.assertOpen();
-      this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
+      const sheet = Worksheet.create(this, () => {
+        this.assertOpen();
+        this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
+        return sheetName(name, this.names, this.settings.invalidCharacterPolicy, false);
+      }, metadata, table, kind, prepared.conditional, prepared.validations);
       this.names.add(sheet.name.toLowerCase());
       this.mergedRanges += sheet.mergeCount;
       this.conditionalFormats += sheet.conditionalFormatCount;
@@ -292,12 +300,11 @@ export class Workbook {
     const { uri, contentType, data, relationship } = part;
     const capturedRelationship = relationship && { id: relationship.id, type: relationship.type, source: relationship.source };
     this.assertOpen();
-    // Reserve now so collisions and invalid names fail at the call site.
-    this.package.addPart({ uri, contentType, data });
+    const definition = { uri, contentType, data };
     if (capturedRelationship) {
       const { source, id, type } = capturedRelationship;
-      this.package.addRelationship(source ?? "/xl/workbook.xml", { id, type, target: uri });
-    }
+      this.package.addRelatedPart(definition, source ?? "/xl/workbook.xml", { id, type });
+    } else this.package.addPart(definition);
   }
   /** Complete the archive and return counts. Does not close or dispose a caller-owned sink. */
   finish(): Promise<XlsxExportResult> {
@@ -347,7 +354,7 @@ export class Workbook {
           }
         }
         if (this.overflow) {
-          const sheet = Worksheet.create(this, this.overflow.sheetName, { columns: [{ header: "Sheet" }, { header: "Cell" }, { header: "Part" }, { header: "Text", width: 80, wrapText: true }, { header: "Parts" }], freezeHeader: true }, undefined, true);
+          const sheet = Worksheet.create(this, this.overflow.sheetName, { columns: [{ header: "Sheet" }, { header: "Cell" }, { header: "Part" }, { header: "Text", width: 80, wrapText: true }, { header: "Parts" }], freezeHeader: true }, undefined, "text-overflow");
           this.sheets.push(sheet);
           await sheet.finish(this.overflow.values()); const prepared = sheet.takePrepared();
           if (prepared) this.package.addPrepared("/xl/worksheets/sheet" + this.sheets.length + ".xml", formatType("worksheet"), prepared);

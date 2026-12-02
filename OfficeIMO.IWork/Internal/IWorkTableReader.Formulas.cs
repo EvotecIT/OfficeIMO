@@ -2,13 +2,16 @@ namespace OfficeIMO.IWork.Internal;
 
 internal static partial class IWorkTableReader {
     internal static void AssessFormulas(IReadOnlyList<IWorkTableCell> cells, string name, IWorkArchiveRecord model,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction,
+        bool requireEditableExpressions = false) {
         int incompleteCachedFormulaCount = cells.Count(cell => cell.Kind == IWorkCellKind.Formula
             && !cell.FormulaIsComplete && cell.Value != null);
         if (incompleteCachedFormulaCount > 0) {
             diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_TABLE_FORMULA_PARTIAL",
                 $"{incompleteCachedFormulaCount} formulas in table '{name}' retain typed cached values because their expressions were not reconstructed completely.",
-                model.EntryPath, model.Identifier));
+                model.EntryPath, model.Identifier,
+                requireEditableExpressions ? global::OfficeIMO.OfficeConversionLossKind.Omission : null));
+            if (requireEditableExpressions) supportsEditableReconstruction = false;
         }
         int incompleteFormulaCacheCount = cells.Count(cell => cell.Kind == IWorkCellKind.Formula
             && !cell.CachedValueIsComplete && cell.Value != null);

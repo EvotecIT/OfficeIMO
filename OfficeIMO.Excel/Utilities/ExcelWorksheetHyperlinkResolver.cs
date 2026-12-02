@@ -20,17 +20,16 @@ namespace OfficeIMO.Excel.Utilities {
 
         private static Dictionary<string, ExcelHyperlinkInfo> BuildMap(ExcelPartRef part,
             int firstBoundRow, int firstBoundColumn, int lastBoundRow, int lastBoundColumn) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode worksheet = part.Root;
             if (worksheet.IsNone) throw new InvalidOperationException("Worksheet is missing.");
-            OfficeXmlNode hyperlinks = worksheet.Child(spreadsheet, "hyperlinks");
+            OfficeXmlNode hyperlinks = ExcelSheet.SelectedWorksheetMetadataChildren(worksheet, "hyperlinks").FirstOrDefault();
             var map = new Dictionary<string, ExcelHyperlinkInfo>(StringComparer.OrdinalIgnoreCase);
             if (hyperlinks.IsNone) return map;
 
             var targets = part.Hyperlinks().Where(relationship => !string.IsNullOrWhiteSpace(relationship.Id))
                 .ToDictionary(relationship => relationship.Id, relationship => relationship.Target, StringComparer.OrdinalIgnoreCase);
             Uri? ResolveTarget(string id) => targets.TryGetValue(id, out Uri? uri) ? uri : null;
-            foreach (OfficeXmlNode hyperlink in hyperlinks.Children(spreadsheet, "hyperlink")) {
+            foreach (OfficeXmlNode hyperlink in ExcelSheet.SelectedWorksheetMetadataChildren(hyperlinks, "hyperlink")) {
                 string? reference = hyperlink.Attribute("ref");
                 if (string.IsNullOrWhiteSpace(reference)) continue;
                 ExcelHyperlinkInfo? snapshot = CreateSnapshot(hyperlink, ResolveTarget);
@@ -40,7 +39,7 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         /// <summary>Resolves both the external source and its optional document bookmark for public metadata.</summary>
-        private static ExcelHyperlinkInfo? CreateSnapshot(OfficeXmlNode hyperlink, Func<string, Uri?> resolveTarget) {
+        internal static ExcelHyperlinkInfo? CreateSnapshot(OfficeXmlNode hyperlink, Func<string, Uri?> resolveTarget) {
             string? relationshipId = hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id");
             Uri? resolved = !string.IsNullOrWhiteSpace(relationshipId) ? resolveTarget(relationshipId!) : null;
             bool isExternal = resolved != null;

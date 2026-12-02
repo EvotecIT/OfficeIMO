@@ -57,6 +57,24 @@ test("workbook and worksheet registration capture supported option and column pr
   await inherited.finish();
 });
 
+test("rejected worksheet registrations leave style capacity available for a corrected worksheet", async () => {
+  const book = new Workbook({ limits: { maxStyles: 3 } });
+  const columns = [{ header: "Value" }];
+  assert.throws(() => book.addWorksheet("Data", { columns,
+    title: { text: "Rejected", style: { fill: { color: "FF0000" } } }, table: { name: "A1" }
+  }), /Table names/);
+  assert.throws(() => book.addWorksheet("Data", { columns: [...columns, { header: "Extra", format: "0.0000" }] }),
+    error => error.code === "RESOURCE_LIMIT" && /cell style limit/.test(error.message));
+
+  const sheet = book.addWorksheet("Data", { columns });
+  await sheet.addRows([[42]]);
+  const zip = await readZip(await book.toBlob());
+  assert.equal((await book.finish()).sheets, 1);
+  assert.equal(sheet.name, "Data");
+  assert.match(zip.get("xl/worksheets/sheet1.xml").content, /r="A2"[^>]*><v>42<\/v>/);
+  assert.doesNotMatch(zip.get("xl/styles.xml").content, /FFFF0000|formatCode="0.0000"/);
+});
+
 test("chart and worksheet capture recheck preservation sheets allocated by a getter before committing", async () => {
   for (const registering of ["chart", "worksheet"]) {
     const book = new Workbook({ oversizedText: "preserve", limits: { maxSheets: 2 } });

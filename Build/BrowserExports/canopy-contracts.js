@@ -160,10 +160,8 @@ globalThis.runCanopyContracts = async function ({ regular, bold, workerScript })
       await canopySave('host-button', event.capture, event.format, { ...options, unsupportedPresentation: 'text', signal: event.signal });
     } });
   const diagnostic = grid.prepareExport({ scope: 'all', values: 'raw', locale: 'en-US', timeZone: 'utc' });
-  const strictError = await OfficeIMO.exportCanopy(diagnostic, 'xlsx', options).then(() => null, e => e);
-  canopyAssert(strictError && String(strictError).includes('custom-renderer'), 'Custom renderer was silently treated as portable.');
   const notices = [];
-  for (const format of formats) await canopySave('text-fallback', diagnostic, format, { ...options, unsupportedPresentation: 'text', onDiagnostic: notice => notices.push(notice.code) });
+  for (const format of formats) await canopySave('text-fallback', diagnostic, format, { ...options, onDiagnostic: notice => notices.push(notice.code) });
   canopyAssert(notices.includes('custom-renderer') && notices.includes('relative-link'), 'Text fallback lost its diagnostics.');
   const button = document.createElement('button'); button.id = 'canopy-host-export'; button.textContent = 'Export Excel with OfficeIMO';
   button.addEventListener('click', () => grid.exportToHost('xlsx', { scope: 'all', values: 'raw', locale: 'en-US', timeZone: 'utc' })

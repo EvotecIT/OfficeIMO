@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -290,7 +291,7 @@ namespace OfficeIMO.Excel {
         }
 
         private HashSet<int> CollectUsedVmlShapeBlocks(VmlDrawingPart excludedPart) {
-            ExcelSheet.CommitPendingCommentDrawings(WorkbookPartRoot);
+            ExcelSheet.CommitPendingCommentDrawings(ExcelPartRef.Workbook(this));
             var blocks = new HashSet<int>();
             var visited = new HashSet<VmlDrawingPart>();
             foreach (WorksheetPart worksheetPart in WorkbookPartRoot.WorksheetParts) {
@@ -516,7 +517,7 @@ namespace OfficeIMO.Excel {
             }
 
             private static void CopyPartData(OpenXmlPart sourcePart, OpenXmlPart targetPart) {
-                if (sourcePart is WorksheetPart worksheet && ExcelSheet.TryGetLoadedGrid(worksheet, out ExcelWorksheetGrid grid)) {
+                if (sourcePart is WorksheetPart worksheet && ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(worksheet), out ExcelWorksheetGrid grid)) {
                     using Stream output = targetPart.GetStream(FileMode.Create, FileAccess.Write);
                     ExcelSheet.WriteWorksheet(grid, output);
                     return;

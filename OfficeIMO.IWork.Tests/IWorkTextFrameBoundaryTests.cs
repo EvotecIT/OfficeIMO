@@ -108,12 +108,29 @@ public sealed partial class IWorkBoundaryTests {
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly })).Message);
     }
 
+    [Theory]
+    [InlineData(true, 914f, 146f, "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")]
+    [InlineData(false, 8.00001f, 146f, "IWORK_KEYNOTE_POWERPOINT_DESTINATION_UNSUPPORTED")]
+    [InlineData(false, 914f, -169080f, "IWORK_KEYNOTE_POWERPOINT_DESTINATION_UNSUPPORTED")]
+    public void Keynote_auto_height_uses_fallback_when_source_fit_or_destination_frame_is_unsupported(
+        bool shrinkToFit, float width, float centerY, string diagnosticCode) {
+        using var package = NativeTextFramePackage(VarintField(1, shrinkToFit ? 1UL : 0UL),
+            autoHeight: true, width: width, top: centerY);
+        using var result = IWorkSourceDocument.Load(package).ToPowerPointResult(
+            new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        Assert.True(result.IsVisualFallback);
+        Assert.Equal(!shrinkToFit, result.Projection.Slides[0].TextBoxes.Single().AutoHeightAnchor != null);
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == diagnosticCode);
+    }
+
     private static MemoryStream NativeTextFramePackage(byte[] childProperties,
-        int paginationField = 9, bool cyclicParent = false, bool connectedFlow = false) {
-        byte[] geometry = Message(BytesField(1, Message(FloatField(1, 55), FloatField(2, 146))),
-            BytesField(2, Message(FloatField(1, 914), FloatField(2, 260))));
+        int paginationField = 9, bool cyclicParent = false, bool connectedFlow = false,
+        bool autoHeight = false, float width = 914, float top = 146) {
+        byte[] geometry = Message(BytesField(1, Message(FloatField(1, 55), FloatField(2, top))),
+            BytesField(2, Message(FloatField(1, width), FloatField(2, autoHeight ? 0 : 260))),
+            autoHeight ? VarintField(3, 1) : Array.Empty<byte>());
         byte[] shape = Message(BytesField(1, Message(BytesField(1, geometry))), ReferenceField(2, 7));
-        byte[] info = Message(BytesField(1, shape), ReferenceField(2, 6),
+        byte[] info = Message(BytesField(1, shape), ReferenceField(autoHeight ? 4 : 2, 6),
             connectedFlow ? ReferenceField(3, 11) : Array.Empty<byte>());
         byte[] paragraphTable = Message(BytesField(1, Message(VarintField(1, 0), ReferenceField(2, 9))));
         byte[] padding = Message(FloatField(1, 4), FloatField(2, 4), FloatField(3, 4), FloatField(4, 4));
@@ -123,13 +140,13 @@ public sealed partial class IWorkBoundaryTests {
             ArchiveRecord(1, 1, Message(ReferenceField(2, 2))),
             ArchiveRecord(2, 2, KeynoteShow(Message(ReferenceField(2, 3)))),
             ArchiveRecord(3, 4, Message(ReferenceField(2, 4))),
-            ArchiveRecord(4, 5, Message(ReferenceField(5, 5))),
-            ArchiveRecord(5, 7, Message(BytesField(1, info))),
+            ArchiveRecord(4, 5, Message(ReferenceField(autoHeight ? 7 : 5, 5))),
+            ArchiveRecord(5, autoHeight ? 2011u : 7u, autoHeight ? info : Message(BytesField(1, info))),
             ArchiveRecord(6, 2001, Message(StringField(3, "Frame text"), BytesField(5, paragraphTable))),
             ArchiveRecord(7, 2025, Message(BytesField(1, Message(BytesField(1, Message(ReferenceField(3, 8))))), BytesField(11, childProperties))),
             ArchiveRecord(8, 2025, Message(BytesField(1, Message(BytesField(1, cyclicParent ? Message(ReferenceField(3, 7)) : Message()))),
                 BytesField(11, parentProperties))),
-            ArchiveRecord(9, 2022, Message(BytesField(12, Message(VarintField(paginationField, 1))))),
+            ArchiveRecord(9, 2022, Message(BytesField(12, autoHeight ? Message() : VarintField(paginationField, 1)))),
             ArchiveRecord(11, 2010, Message()));
         return CreatePackage(("Index/Slide.iwa", FrameIwa(records)), ("preview.png", ValidPreviewPng()));
     }

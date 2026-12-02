@@ -72,24 +72,24 @@ public sealed class IWorkKeynoteImageWritingTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(new MemoryStream(package));
         IWorkWireMessage metadata = IWorkProtobuf.Parse(Assert.Single(source.Records,
             record => record.MessageType == 11006).GetPayload(), new IWorkLoadOptions());
-        IWorkWireMessage[] resources = metadata.GetRepeatedMessages(4).ToArray();
-        Assert.Equal(2, resources.Length);
-        foreach (IWorkWireMessage resource in resources) {
-            // An empty DataAttributes record passed managed reading but Keynote
-            // rejected the package: native image data requires its class marker.
-            IWorkWireMessage attributes = resource.GetMessage(10)!;
-            Assert.NotNull(attributes);
-            IWorkWireMessage imageAttributes = attributes.GetMessage(100)!;
-            Assert.NotNull(imageAttributes);
-            Assert.Equal(24, imageAttributes.GetMessage(1)!.GetFloat(1));
-            Assert.Equal(16, imageAttributes.GetMessage(1)!.GetFloat(2));
-            Assert.Equal(0UL, imageAttributes.GetUnsigned(3));
-        }
+        IWorkWireMessage resource = Assert.Single(metadata.GetRepeatedMessages(4));
+        // A single native resource must register the image attributes and every placement.
+        IWorkWireMessage? imageAttributes = resource.GetMessage(10)?.GetMessage(100);
+        Assert.NotNull(imageAttributes);
+        Assert.Equal(24, imageAttributes.GetMessage(1)!.GetFloat(1));
+        Assert.Equal(16, imageAttributes.GetMessage(1)!.GetFloat(2));
+        Assert.Equal(0UL, imageAttributes.GetUnsigned(3));
+        IWorkWireMessage component = Assert.Single(metadata.GetRepeatedMessages(3));
+        IWorkWireMessage reference = Assert.Single(component.GetRepeatedMessages(7));
+        Assert.Equal(resource.GetUnsigned(1), reference.GetUnsigned(1));
+        Assert.Single(source.Entries, entry => entry.Path.StartsWith("Data/", StringComparison.Ordinal));
         IWorkKeynoteProjection projection = source.ReadKeynote();
         Assert.Empty(projection.SourceDeclarationIssues);
         IWorkKeynoteSlide sourceSlide = Assert.Single(projection.Slides);
         Assert.Equal(new[] { IWorkKeynoteDrawableKind.TextBox, IWorkKeynoteDrawableKind.Image,
             IWorkKeynoteDrawableKind.TextBox, IWorkKeynoteDrawableKind.Image }, sourceSlide.Drawables.Select(d => d.Kind));
+        Assert.Equal(sourceSlide.Images.Select(item => item.SourceIdentity!.RecordIdentifier),
+            reference.GetRepeatedMessages(2).Select(item => item.GetUnsigned(1)!.Value));
         IWorkImageAsset image = sourceSlide.Images[0];
         Assert.Equal(imageBytes, image.GetBytes());
         Assert.Equal("Native image 😀", image.AccessibilityDescription);

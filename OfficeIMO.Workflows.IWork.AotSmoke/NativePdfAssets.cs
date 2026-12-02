@@ -13,7 +13,7 @@ internal static class NativePdfAssets {
     internal static readonly Source Slides = new("keynote-preserved-paragraphs-edited-v15.4.key",
         "9FF8299C1ACFA80055368F0B541544273087B747E51D1F6AE43E1AB4D8771212", "keynote-pdf", 3);
     internal static readonly Source NativeNumbers = new("numbers-created-edited-v14.5.numbers",
-        "C907C567584786CE9C5183A376F61D813F3BF56757DE531CBDBFB1FEFB4FCFD6", "numbers-pdf", 0);
+        "C907C567584786CE9C5183A376F61D813F3BF56757DE531CBDBFB1FEFB4FCFD6", "numbers-pdf", 4);
     internal static readonly Source UnpaddedControl = new("numbers-unpadded-scalar.numbers",
         "95878A6826028FD6F49BADFF7885436FE78734A768212694539B9655F679D9F3", "numbers-pdf", 1);
 

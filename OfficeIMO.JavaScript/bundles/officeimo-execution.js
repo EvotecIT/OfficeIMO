@@ -1176,7 +1176,7 @@ _modules.set("3aeb365cb54a2f47af0ef0db0c06b8eab1c49f3bb740e70535ee0115d45ce698",
 return _exports;
 })();
 
-const _m1 = _modules.get("a6ecf64fa145e57d60bbe8ffd5b836113aa20d82c160798eff81976f3f19383e") ?? (() => {
+const _m1 = _modules.get("6d998c67eba4521162f89643ad64ea4079bd7edb8d60d4dded70e6da0bbd64e9") ?? (() => {
 const { checkAbort, inputRows, withAbort } = _m2;
 
 const { withDestination } = _m3;
@@ -1206,6 +1206,7 @@ async function executeWorkerExport(endpoint, rows, destination, options = {}) {
             const lifetime = new AbortController();
             const job = "export-" + ++sequence, iterator = inputRows(rows, lifetime.signal);
             let settled = false, reading = false, writing = false, exhausted = false, acceptedBytes = 0;
+            let nextRow;
             let pending;
             const post = (payload) => endpoint.postMessage({ protocol, job, ...payload });
             function cleanup() {
@@ -1214,9 +1215,12 @@ async function executeWorkerExport(endpoint, rows, destination, options = {}) {
                 endpoint.removeEventListener("messageerror", broken);
                 signal?.removeEventListener("abort", aborted);
                 // A producer's stuck or rejected cleanup must not replace or delay export completion.
-                if (!exhausted)
+                if (!exhausted) {
+                    lifetime.abort();
                     void iterator.return(undefined).catch(() => { });
+                }
                 pending = undefined;
+                nextRow = undefined;
             }
             function fail(error) {
                 if (settled)
@@ -1239,10 +1243,24 @@ async function executeWorkerExport(endpoint, rows, destination, options = {}) {
                 fail(error);
             } };
             const broken = event => fail(new Error(event.message || "Worker messaging failed."));
+            async function readRow() {
+                const item = await withAbort(iterator.next(), lifetime.signal);
+                checkAbort(lifetime.signal);
+                if (item.done)
+                    return null;
+                if (!Array.isArray(item.value) || item.value.length > limits.maxBatchCells)
+                    throw new OfficeIMOError("RESOURCE_LIMIT", "A worker row exceeds its message cell budget.");
+                const row = captureRow(item.value);
+                if (row.cells.length > limits.maxBatchCells || row.characters > limits.maxBatchCharacters)
+                    throw new OfficeIMOError("RESOURCE_LIMIT", "A worker row exceeds its message budget.");
+                return row;
+            }
             async function read(id) {
                 if (reading)
                     throw new OfficeIMOError("INVALID_STATE", "Only one worker row request may be pending.");
                 reading = true;
+                let timer;
+                let flush;
                 try {
                     const batch = [];
                     let cells = 0, characters = 0;
@@ -1250,19 +1268,24 @@ async function executeWorkerExport(endpoint, rows, destination, options = {}) {
                         let next = pending;
                         pending = undefined;
                         if (!next) {
-                            const item = await withAbort(iterator.next(), lifetime.signal);
+                            if (!nextRow)
+                                nextRow = readRow();
+                            // Batch readily available rows, then send them at the next task if the source
+                            // is still waiting. Keep the one pending read for the next worker request.
+                            if (batch.length)
+                                flush ??= new Promise(resolve => { timer = setTimeout(() => resolve(undefined), 0); });
+                            const ready = flush ? await Promise.race([nextRow, flush]) : await nextRow;
                             if (settled)
                                 return;
-                            if (item.done) {
+                            if (ready === undefined)
+                                break;
+                            nextRow = undefined;
+                            if (ready === null) {
                                 exhausted = true;
                                 break;
                             }
-                            if (!Array.isArray(item.value) || item.value.length > limits.maxBatchCells)
-                                throw new OfficeIMOError("RESOURCE_LIMIT", "A worker row exceeds its message cell budget.");
-                            next = captureRow(item.value);
+                            next = ready;
                         }
-                        if (next.cells.length > limits.maxBatchCells || next.characters > limits.maxBatchCharacters)
-                            throw new OfficeIMOError("RESOURCE_LIMIT", "A worker row exceeds its message budget.");
                         if (batch.length && (cells + next.cells.length > limits.maxBatchCells || characters + next.characters > limits.maxBatchCharacters)) {
                             pending = next;
                             break;
@@ -1275,6 +1298,8 @@ async function executeWorkerExport(endpoint, rows, destination, options = {}) {
                         post({ kind: "rows", id, rows: batch, done: exhausted });
                 }
                 finally {
+                    if (timer !== undefined)
+                        clearTimeout(timer);
                     reading = false;
                 }
             }
@@ -1348,7 +1373,7 @@ async function executeWorkerExport(endpoint, rows, destination, options = {}) {
     }
 }
 const _exports = Object.freeze({ executeWorkerExport: executeWorkerExport });
-_modules.set("a6ecf64fa145e57d60bbe8ffd5b836113aa20d82c160798eff81976f3f19383e", _exports);
+_modules.set("6d998c67eba4521162f89643ad64ea4079bd7edb8d60d4dded70e6da0bbd64e9", _exports);
 return _exports;
 })();
 
@@ -1508,10 +1533,10 @@ _modules.set("1debadc47480abb9b6d830fe7108967a2b45877aa9ce0e2ae81914f343463ede",
 return _exports;
 })();
 
-const _m0 = _modules.get("308d5786269159f42ac8f645d95770762aea52ac9df2e553cdcff37828664054") ?? (() => {
+const _m0 = _modules.get("83a506da824dcac7957d592c63f9e0a0813c981af0182ee7353fb7d1c97c135f") ?? (() => {
 
 const _exports = Object.freeze({ executeWorkerExport: _m1.executeWorkerExport, handleWorkerExports: _m17.handleWorkerExports });
-_modules.set("308d5786269159f42ac8f645d95770762aea52ac9df2e553cdcff37828664054", _exports);
+_modules.set("83a506da824dcac7957d592c63f9e0a0813c981af0182ee7353fb7d1c97c135f", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

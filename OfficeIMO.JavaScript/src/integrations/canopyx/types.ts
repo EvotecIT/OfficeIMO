@@ -87,7 +87,8 @@ export interface CanopyExportGroup {
   readonly groups?: readonly CanopyExportGroup[];
 }
 export interface CanopyExportGrouping {
-  readonly levels: readonly { readonly column: string; readonly direction: "asc" | "desc"; readonly title?: string }[];
+  /** Bucket definitions belong to the capture producer; the exported group ranges already describe their membership. */
+  readonly levels: readonly { readonly column: string; readonly direction: "asc" | "desc"; readonly title?: string; readonly bucket?: object }[];
   readonly aggregates: readonly { readonly id: string; readonly column: string; readonly operation: string; readonly label?: string }[];
   readonly totals: Readonly<Record<string, number | null>>;
   readonly groups: readonly CanopyExportGroup[];
@@ -155,7 +156,7 @@ export interface CanopySourceOptions {
   /** Genuine unsupported effects reject by default in XLSX/PDF; text accepts them with diagnostics. */
   readonly unsupportedPresentation?: "reject" | "text";
   readonly datetime?: "preserve" | "typed" | "text";
-  readonly xlsx?: Pick<XlsxOptions, "dateMode">;
+  readonly xlsx?: Pick<XlsxOptions, "dateMode" | "oversizedText">;
   readonly signal?: AbortSignal;
   readonly onDiagnostic?: (diagnostic: CanopyDiagnostic) => void;
 }

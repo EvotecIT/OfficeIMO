@@ -31,11 +31,18 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(3)]
     public void Ambiguous_missing_and_inactive_target_identities_never_bind_a_cached_formula(int defect) {
         using MemoryStream package = CrossBindingPackage(defect);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { NormalizeWorksheetNames = true });
+        var sourcePackage = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers);
+        var settings = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, NormalizeWorksheetNames = true };
+        Assert.Contains("expressions", Assert.Throws<InvalidDataException>(() => sourcePackage.ToExcelResult(settings)).Message);
+        settings.AllowPartialEditableReconstruction = true;
+        using var result = sourcePackage.ToExcelResult(settings);
         IWorkTableCell source = result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!;
         Assert.False(source.FormulaIsComplete);
         Assert.Equal(13d, source.Value);
-        Assert.Contains(result.Projection.Diagnostics, d => d.Code == "IWORK_TABLE_FORMULA_PARTIAL");
+        Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_TABLE_FORMULA_PARTIAL"
+            && d.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
+        Assert.True(result.Report.IsPartialEditableReconstruction);
+        Assert.Throws<InvalidOperationException>(() => result.Report.RequireCompleteEditableReconstruction());
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         Assert.Null(reopened.Sheets[0].GetFormulaText(1, 1));
@@ -161,12 +168,19 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Empty_target_body_uses_destination_fallback_instead_of_inventing_a_nonempty_range() {
         using MemoryStream package = CrossBindingPackage(shortNames: true, bodyReference: 1, emptyBody: true);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        var source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers);
+        using var result = source.ToExcelResult(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!.FormulaIsComplete);
         Assert.True(result.IsVisualFallback);
         Assert.Empty(result.WorksheetMappings);
         Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_TABLE_BODY_RANGE_APPROXIMATED");
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_EXCEL_DESTINATION_UNSUPPORTED");
+        using var partial = source.ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        Assert.True(partial.Report.IsPartialEditableReconstruction);
+        Assert.Equal(13d, partial.Value.Sheets[0].Cell(1, 1).GetValue<double>());
+        Assert.Null(partial.Value.Sheets[0].GetFormulaText(1, 1));
+        Assert.Contains(partial.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_EXCEL_FORMULA_OMITTED"
+            && d.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
     }
 
     private static MemoryStream CrossBindingPackage(int defect = 0, bool uncached = false, bool shortNames = false, bool unnamedTarget = false, int bodyReference = 0, bool ambiguousBodyMetadata = false, bool emptyBody = false, bool localBodyReference = false, byte[]? sourceCellPayload = null, byte[]? formulaPayload = null) {

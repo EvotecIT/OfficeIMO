@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
@@ -126,8 +126,8 @@ namespace OfficeIMO.Excel {
         public int? AboveAverageStdDev { get; set; }
 
         internal ExcelSheet? OwnerSheet { get; set; }
-        internal OpenXmlElement? OwnerContainer { get; set; }
-        internal OpenXmlElement? BackingRule { get; set; }
+        internal OfficeXmlNode OwnerContainer { get; set; }
+        internal OfficeXmlNode BackingRule { get; set; }
         internal string? ProjectedFormulaSignature { get; set; }
         internal string? ProjectedVisualSignature { get; set; }
         internal string? ProjectedStyleSignature { get; set; }

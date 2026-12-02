@@ -208,7 +208,7 @@ namespace OfficeIMO.Excel {
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
 #endif
         private bool CanDeferCellValue(int row, int column) =>
-            _worksheetPartValue == null && _deferredEntry != null && _excelDocument.IsSdkDeferred
+            _worksheetPartValue.IsNone && _deferredEntry != null && _excelDocument.IsSdkDeferred
             && row >= 1 && row <= ExcelA1.MaxRows && column >= 1 && column <= ExcelA1.MaxColumns
             && _excelDocument.FileOpenAccess != FileAccess.Read;
 

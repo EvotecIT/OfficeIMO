@@ -182,6 +182,33 @@ test("Canopy grouped relative links preserve raw identities and reject mismatche
   }
 });
 
+test("Canopy exports accepted numeric buckets and equivalent offset datetimes without changing detail cells", async () => {
+  const date = "2026-01-05T06:30:00.000Z";
+  const grouped = (detail, accepted) => capture([2, 3].map(value => ({ id: String(value), cells: {
+    Amount: cell(value, "Detail " + value), Seen: cell(detail, "Local clock")
+  } })), [column("Amount", "number"), column("Seen", "datetime")], { scope: "filtered", grouping: {
+    levels: [{ column: "Amount", direction: "asc", bucket: { kind: "width", width: 10, origin: 0 } }, { column: "Seen", direction: "asc" }],
+    aggregates: [], totals: {}, groups: [{ key: "bucket-0", value: 0, text: "Under ten", offset: 0, count: 2, aggregates: {}, groups: [
+      { key: accepted, value: accepted, text: "January instant", offset: 0, count: 2, aggregates: {} }
+    ] }]
+  } });
+  const input = grouped("2026-01-05T07:30:00+01:00", date);
+  const pdf = await inspectPdf(await exportCanopy(input, "pdf"));
+  const lines = pdf.pages.flatMap(page => page.lines);
+  for (const text of ["Under ten", "January instant", "Detail 2", "Detail 3", "Local clock"]) assert.ok(lines.includes(text), text);
+  const zip = await readZip(await exportCanopy(input, "xlsx")), xml = zip.get("xl/worksheets/sheet1.xml").content;
+  assert.match(xml, /Under ten[\s\S]*January instant/);
+  assert.deepEqual([...xml.matchAll(/<c r="B\d+"[^>]*><v>([23])<\/v><\/c>/g)].map(match => Number(match[1])), [2, 3]);
+  // The bucket owns the outer range; ordinary date membership still rejects a different instant.
+  input.request.grouping.groups[0].groups[0].value = "2026-01-05T06:31:00.000Z";
+  await assert.rejects(exportCanopy(input, "pdf"), /disagrees with its captured group/);
+  for (const format of ["pdf", "xlsx"]) {
+    const detail = "2026-01-05T07:30:00.000100000+01:00";
+    await exportCanopy(grouped(detail, "2026-01-05T06:30:00.0001Z"), format);
+    await assert.rejects(exportCanopy(grouped(detail, "2026-01-05T06:30:00.0002Z"), format), /disagrees with its captured group/);
+  }
+});
+
 test("Canopy capture preserves column order, own keys, nulls and reusable enumeration without query evaluation", async () => {
   const columns = [column("Amount", "number"), column("__proto__"), column("Name")];
   const rows = [{ id: "r1", cells: { Name: cell(null, "Missing"), ["__proto__"]: cell("Literal"), Amount: cell(12.5, "12.50 USD") } }];

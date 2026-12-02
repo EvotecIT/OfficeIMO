@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel.Pdf {
             IReadOnlyList<double> columnWidths,
             double virtualRightRoom,
             ExcelDateSystem dateSystem,
-            string emptyCellText) {
+            ExcelPdfExportOptions options) {
             var result = new WorksheetSceneTextPlan();
             WorksheetTextMeasurer? measurer = plan.TextMeasurer;
             if (measurer == null) return result;
@@ -50,19 +50,24 @@ namespace OfficeIMO.Excel.Pdf {
             int columns = Math.Min(values.GetLength(1), columnWidths.Count);
             var columnLeft = new double[columns + 1];
             for (int column = 0; column < columns; column++) columnLeft[column + 1] = columnLeft[column] + columnWidths[column];
+            bool shortenedInsetNumber = false;
+            bool replacedInsetNumber = false;
 
             for (int row = 0; row < rows; row++) {
                 for (int column = 0; column < columns; column++) {
                     object? value = values[row, column];
                     if (value == null || columnWidths[column] <= 0D) continue;
                     if (data.MergedCells?.GetRegion(row, column) != null) continue;
+                    var insets = GetWorksheetCellInsets(options, plan.SheetName, data.CellReferences?[row, column]);
                     ExcelCellStyleInfo? style = GetCellStyle(data.Styles, row, column);
                     if (style?.WrapText == true || style?.ShrinkToFit == true || style?.TextRotation is int rotation && rotation != 0) continue;
                     if (data.ConditionalFills?.Icons.ContainsKey((row, column)) == true) continue;
                     double available = columnWidths[column] - 2D * WorksheetCellPaddingX;
                     if (value is string text) {
+                        // Custom insets describe a fixed cell box, so its text does not spill.
+                        if (insets.HasValue) continue;
                         if (text.Length == 0 || text.IndexOf('\n') >= 0) continue;
-                        string displayed = FormatCellValue(value, style, emptyCellText, dateSystem);
+                        string displayed = FormatCellValue(value, style, options.EmptyCellText, dateSystem);
                         double textWidth = measurer.Measure(displayed, style) + GetIndentWidth(style, measurer);
                         if (textWidth <= available) continue;
                         TryAddTextOverflow(result, data, row, column, columns, columnLeft, textWidth - available,
@@ -71,15 +76,35 @@ namespace OfficeIMO.Excel.Pdf {
                     }
 
                     if (value is bool || !(value is DateTime || TryGetDouble(value, out _))) continue;
-                    // "####" is only decided with the workbook font's own metrics; with a
-                    // substitute font the column units are estimates and the value is kept.
-                    if (!plan.Geometry.MaximumDigitWidthPoints.HasValue) continue;
-                    // Excel's column width includes five pixels of margin around the text.
-                    double numberRoom = columnWidths[column] - 5D * 0.75D;
-                    string formatted = FormatCellValue(value, style, emptyCellText, dateSystem);
+                    // Excel's native hash decision uses its workbook font's metrics. An
+                    // explicit inset instead defines the drawable area in the rendered table.
+                    if (!insets.HasValue && !plan.Geometry.MaximumDigitWidthPoints.HasValue) continue;
+                    double numberRoom = columnWidths[column] - (insets is { } padding
+                        ? padding.Left + padding.Right + GetIndentWidth(style, measurer)
+                        : 5D * 0.75D);
+                    if (insets.HasValue && numberRoom <= 0D) continue;
+                    string formatted = FormatCellValue(value, style, options.EmptyCellText, dateSystem);
                     if (measurer.Measure(formatted, style) <= numberRoom + 0.01D) continue;
-                    result.TextOverrides[(row, column)] = FitNumericText(value, style, formatted, numberRoom, measurer);
+                    string? fitted = FitNumericText(value, style, formatted, numberRoom, measurer, mustFit: insets.HasValue);
+                    if (fitted == null) continue;
+                    result.TextOverrides[(row, column)] = fitted;
+                    if (insets.HasValue) {
+                        if (fitted[0] == '#') replacedInsetNumber = true;
+                        else shortenedInsetNumber = true;
+                    }
                 }
+            }
+
+            const string approximation = "worksheet-inset-number-display-approximated";
+            if (shortenedInsetNumber && !options.Warnings.Any(warning => warning.SheetName == plan.SheetName && warning.Feature == approximation)) {
+                AddWarning(options, plan.SheetName, approximation,
+                    "A shorter numeric display was used to fit the source cell insets.");
+            }
+            const string omission = "worksheet-inset-number-display-omitted";
+            if (replacedInsetNumber && !options.Warnings.Any(warning => warning.SheetName == plan.SheetName && warning.Feature == omission)) {
+                AddWarning(options, plan.SheetName, omission,
+                    "A numeric display was replaced with hash marks because it did not fit the source cell insets.",
+                    OfficeConversionLossKind.Omission);
             }
 
             return result;
@@ -186,7 +211,8 @@ namespace OfficeIMO.Excel.Pdf {
         /// Numbers never spill. Excel rounds a General number to the column width and
         /// fills any other number or date that does not fit with "#".
         /// </summary>
-        private static string FitNumericText(object value, ExcelCellStyleInfo? style, string formatted, double available, WorksheetTextMeasurer measurer) {
+        private static string? FitNumericText(object value, ExcelCellStyleInfo? style, string formatted, double available,
+            WorksheetTextMeasurer measurer, bool mustFit) {
             string? formatCode = style?.NumberFormatCode;
             bool general = string.IsNullOrWhiteSpace(formatCode) || string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase);
             if (general && value is not DateTime && TryGetDouble(value, out double number)) {
@@ -197,8 +223,14 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             double hashWidth = Math.Max(0.1D, measurer.Measure("#", style));
-            int count = Math.Max(1, (int)Math.Floor(available / hashWidth));
-            return new string('#', count);
+            int count = (int)Math.Floor(available / hashWidth);
+            if (!mustFit) return new string('#', Math.Max(1, count));
+            for (; count > 0; count--) {
+                string hashes = new string('#', count);
+                if (measurer.Measure(hashes, style) <= available) return hashes;
+            }
+            // Keep the original display so layout can report clipping if even one hash cannot fit.
+            return null;
         }
 
         /// <summary>Excel's General display of a number within a character budget, or null.</summary>
