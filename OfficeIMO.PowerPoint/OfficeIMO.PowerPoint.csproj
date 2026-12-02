@@ -49,7 +49,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="DocumentFormat.OpenXml" Version="[3.5.1, 4.0.0)" />
         <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'net472'" />
     </ItemGroup>
 
@@ -63,7 +62,6 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs" Link="SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\IOfficeChartPart.cs" Link="SharedSource\OpenXml\IOfficeChartPart.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeXmlThemeColors.cs" Link="SharedSource\OpenXml\OfficeXmlThemeColors.cs" />
-        <Compile Include="..\OfficeIMO.SharedSource\OpenXmlSdk\OfficeOpenXmlReadOnlyPackage.cs" Link="OpenXmlSdk\%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>
@@ -89,7 +87,6 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartAxisNumberFormats.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartAxisNumberFormats.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartSeriesReader*.cs" Link="SharedSource\OpenXml\%(Filename)%(Extension)" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartWriter*.cs" Link="SharedSource\OpenXml\%(Filename)%(Extension)" />
-        <Compile Include="..\OfficeIMO.SharedSource\OpenXmlSdk\OfficeOpenXmlContractMappings.cs" Link="OpenXmlSdk\%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>

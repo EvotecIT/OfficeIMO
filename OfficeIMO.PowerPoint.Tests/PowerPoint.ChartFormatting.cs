@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
                         .SetDataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd);
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests {
                         .SetDataLabelPosition(OfficeChartDataLabelPosition.BestFit);
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {

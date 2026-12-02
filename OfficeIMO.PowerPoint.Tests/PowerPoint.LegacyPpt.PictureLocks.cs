@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(projected.GetFirstChild<A.PictureLocks>()!
                     .NoChangeShapeType);
             });
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
     }
 }

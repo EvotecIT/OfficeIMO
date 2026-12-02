@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
             CustomDocumentProperty custom = ReadNativeProperty(reopened);
             Assert.Equal("ReleaseStatus", custom.Name!.Value);
             Assert.Equal("Ready", custom.VTLPWSTR!.Text);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
             CustomDocumentProperty custom = ReadNativeProperty(reopened);
             Assert.Equal("1.25", custom.VTFloat?.Text);
             Assert.Null(custom.VTDouble);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -201,7 +201,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Ready", Assert.Single(savedPackage
                     .CustomFilePropertiesPart!.Properties!
                     .Elements<CustomDocumentProperty>()).VTLPWSTR!.Text));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]

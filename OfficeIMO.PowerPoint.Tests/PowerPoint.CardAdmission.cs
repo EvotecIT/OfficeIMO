@@ -70,6 +70,6 @@ public sealed class PowerPointCardAdmissionTests {
         foreach (string line in lines) Assert.Equal(1, saved.Slides.SelectMany(slide => slide.TextBoxes).Count(box => box.Text.Contains(line, StringComparison.Ordinal)));
         using var pdf = saved.ToPdf(null, out var report);
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "text-box-overflow");
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 }

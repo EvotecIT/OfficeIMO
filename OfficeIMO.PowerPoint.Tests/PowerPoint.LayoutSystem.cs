@@ -380,7 +380,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
     
         [Fact]
@@ -408,7 +408,7 @@ namespace OfficeIMO.Tests {
                     "Slice " + index + " label contrast is below 3:1.");
             }
 
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
     
         [Fact]
@@ -456,7 +456,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(40D, top);
             Assert.Equal(600D, width);
             Assert.Equal(120D, height);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
             var defaults = reopened.GetLayoutPlaceholderTextBox(layout.MasterIndex, layout.LayoutIndex, PowerPointPlaceholderType.Title)!
                 .Paragraphs[0].ReadFixtureParagraph().ParagraphProperties!.GetFirstChild<A.DefaultRunProperties>()!;
             Assert.Equal(A.TextUnderlineValues.Double, defaults.Underline!.Value);

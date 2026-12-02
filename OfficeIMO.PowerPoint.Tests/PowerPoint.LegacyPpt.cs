@@ -351,12 +351,12 @@ namespace OfficeIMO.Tests {
             AssertLegacyPictureBounds(sourcePicture, picture);
             PowerPointPackageFixture.InspectSlide(slide, savedPart =>
                 Assert.Single(savedPart.ImageParts));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
 
             using MemoryStream pptx = new System.IO.MemoryStream(presentation.ToBytes());
             using PowerPointDocument reopened = PowerPointDocument.Load(pptx);
             Assert.Equal(expected, Assert.Single(reopened.Slides[0].Images).GetImageBytes());
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -420,7 +420,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(50000, pictures[4].BlipFill!.Blip!
                 .GetFirstChild<A.BiLevel>()!.Threshold!.Value);
             Assert.Null(pictures[4].BlipFill!.Blip!.GetFirstChild<A.Grayscale>());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
             Assert.True(presentation.AnalyzeLegacyPptWrite().CanWrite);
             Assert.Equal(File.ReadAllBytes(PictureEffectsFixturePath),
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
@@ -477,7 +477,7 @@ namespace OfficeIMO.Tests {
             P.Picture negative = new P.Picture(Encoding.UTF8.GetString(pictures[1].XmlElement.OuterXml()));
             Assert.Equal(-12500, negative.BlipFill!.SourceRectangle!.Left!.Value);
             Assert.Equal(-6247, negative.BlipFill.SourceRectangle.Top!.Value);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
             Assert.True(presentation.AnalyzeLegacyPptWrite().CanWrite);
             Assert.Equal(File.ReadAllBytes(CroppedPictureFixturePath),
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
@@ -731,7 +731,7 @@ namespace OfficeIMO.Tests {
             using var package = PowerPointPackageFixture.Open(presentation);
             Assert.Equal(legacy.Masters.Count(master => master.IsMainMaster),
                 package.PresentationPart!.SlideMasterParts.Count());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
             PowerPointSlide slide = Assert.Single(presentation.Slides);
             Assert.Equal("FFFFFF", presentation.GetThemeColor(PowerPointThemeColor.Light1));
             Assert.Equal("000000", presentation.GetThemeColor(PowerPointThemeColor.Dark1));

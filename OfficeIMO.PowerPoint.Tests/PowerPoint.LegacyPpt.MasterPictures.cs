@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
                 imageBytes, expectedHidden: true);
             AssertProjectedMasterPicture(ReadMasterShapesThroughView(NotesMaster(reopened), out _), imageBytes);
             AssertProjectedMasterPicture(ReadMasterShapesThroughView(HandoutMaster(reopened), out _), imageBytes);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
             Assert.Equal(bytes,
                 reopened.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(ReadMasterShapesThroughView(
                 MainMaster(reopened), out _),
                 shape => shape is PowerPointImage);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -143,7 +143,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             Assert.All(reopened.Slides, slide => Assert.Equal(imageBytes,
                 Assert.Single(slide.Images).GetImageBytes()));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]

@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("image/png", background.ImageContentType);
                 Assert.Equal(imageBytes, background.ImageBytes);
             });
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(binary,
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -211,7 +211,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PowerPointSlideBackgroundKind.SolidColor,
                 projected.Kind);
             Assert.Equal("445566", projected.Color);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -262,7 +262,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(reopenedInput);
             Assert.Equal(imageBytes,
                 Assert.Single(reopened.Slides).GetBackground().ImageBytes);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
             Assert.Equal(savedBytes,
                 reopened.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -434,7 +434,7 @@ namespace OfficeIMO.Tests {
                     background.Kind);
                 Assert.Equal("315274", background.Color);
             });
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -544,7 +544,7 @@ namespace OfficeIMO.Tests {
                     .BackgroundProperties!.GetFirstChild<A.GradientFill>());
             Assert.Equal(A.PathShadeValues.Shape, projectedShape
                 .GetFirstChild<A.PathGradientFill>()!.Path!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]

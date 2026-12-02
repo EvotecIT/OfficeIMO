@@ -45,7 +45,7 @@ public sealed class PowerPointChartAxisBindingsTests {
             .Scaling!.GetFirstChild<C.MaxAxisValue>()!.Val!.Value);
         Assert.Equal(200d, plot.Elements<C.ValueAxis>().Single(axis => axis.AxisId!.Val!.Value == secondaryId)
             .Scaling!.GetFirstChild<C.MaxAxisValue>()!.Val!.Value);
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 
     [Theory]
@@ -64,7 +64,7 @@ public sealed class PowerPointChartAxisBindingsTests {
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.All(snapshot.Data.Series, series => Assert.Equal(OfficeChartAxisGroup.Primary, series.AxisGroup));
         chart.UpdateData(snapshot.Data);
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 
     [Fact]
@@ -80,12 +80,12 @@ public sealed class PowerPointChartAxisBindingsTests {
             plot.GetFirstChild<C.ValueAxis>()!.Scaling!.AddChild(new C.MaxAxisValue { Val = 123 }, true);
             plot.GetFirstChild<C.ValueAxis>()!.AxisPosition!.Val = C.AxisPositionValues.Right;
         });
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
         chart.UpdateData(data);
         var value = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.ValueAxis>().Single();
         Assert.Equal(123d, value.Scaling!.GetFirstChild<C.MaxAxisValue>()!.Val!.Value);
         Assert.Equal(C.AxisPositionValues.Right, value.AxisPosition!.Val!.Value);
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 
     [Theory]
@@ -108,7 +108,7 @@ public sealed class PowerPointChartAxisBindingsTests {
             second.Elements<C.AxisId>().First().Val = 400001; second.Elements<C.AxisId>().Last().Val = 400002;
             plot.InsertAfter(second, first); plot.Append(horizontal, vertical);
         });
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
         string before = PowerPointPackageFixture.ReadChartSpace(chart).OuterXml;
         byte[] Workbook() {
             using var package = PowerPointPackageFixture.Open(document);
@@ -156,7 +156,7 @@ public sealed class PowerPointChartAxisBindingsTests {
         C.ScatterChart[] layers = plot.Elements<C.ScatterChart>().ToArray();
         Assert.Equal(2, layers.Length);
         Assert.All(layers, layer => Assert.Single(layer.Elements<C.ScatterChartSeries>()));
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 
     [Theory]
@@ -176,6 +176,6 @@ public sealed class PowerPointChartAxisBindingsTests {
         var plot = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.True(plot.GetFirstChild<C.LineChart>()!.GetFirstChild<C.DataLabels>()?.GetFirstChild<C.ShowValue>()?.Val?.Value);
         Assert.Equal(position, plot.GetFirstChild<C.ValueAxis>()!.AxisPosition!.Val!.Value);
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 }

@@ -19,7 +19,7 @@ public sealed class PowerPointShapeHyperlinkTests {
         shape.Hyperlink = fragment;
 
         Assert.Equal("#slide-2", shape.Hyperlink!.OriginalString);
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class PowerPointShapeHyperlinkTests {
         run.Hyperlink = fragment;
 
         Assert.Equal("#slide-2", run.Hyperlink!.OriginalString);
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class PowerPointShapeHyperlinkTests {
         PowerPointPackageFixture.InspectSlide(slide, savedPart =>
             Assert.DoesNotContain(savedPart.HyperlinkRelationships,
                 relationship => relationship.Id == replacementRelationshipId));
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 
     [Theory]
@@ -100,6 +100,6 @@ public sealed class PowerPointShapeHyperlinkTests {
         PowerPointPackageFixture.InspectSlide(source, savedPart =>
             Assert.DoesNotContain(savedPart.Parts,
                 pair => pair.RelationshipId == relationshipId));
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 }

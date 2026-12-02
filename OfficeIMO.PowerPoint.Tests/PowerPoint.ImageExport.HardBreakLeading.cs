@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
             paragraph.SetLineSpacing(OfficeLength.Points(20.25));
 
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
-            Assert.Empty(saved.ValidateDocument());
+            Assert.Empty(saved.ValidateWithSchema());
             PowerPointSlideVisualInfo snapshot = saved.Slides[0].CreateVisualSnapshot();
             AssertNoUnexpectedDiagnostics(snapshot.Diagnostics);
             Assert.NotNull(SingleText(snapshot, "Leading middle"));

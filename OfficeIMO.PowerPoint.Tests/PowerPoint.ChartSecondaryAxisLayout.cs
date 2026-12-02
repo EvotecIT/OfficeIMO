@@ -281,7 +281,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var persistedAxis = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.ValueAxis>()
             .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
         Assert.Equal(native, Appearance(persistedAxis));
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 
     [Fact]
@@ -332,7 +332,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         axis = Secondary(PowerPointPackageFixture.ReadChartSpace(chart));
         Assert.Equal(reversed, axis.Scaling!.GetFirstChild<C.Orientation>()?.Val?.Value == C.OrientationValues.MaxMin);
         Assert.Equal(!reversed, axis.Scaling.GetFirstChild<C.LogBase>()?.Val?.Value == 10);
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 
     [Fact]
@@ -349,7 +349,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
             .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).Scaling!;
         Assert.Equal(10D, scaling.GetFirstChild<C.LogBase>()?.Val?.Value);
         Assert.Equal(C.OrientationValues.MaxMin, scaling.GetFirstChild<C.Orientation>()?.Val?.Value);
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 
     [Theory]
@@ -372,7 +372,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         axis = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.ValueAxis>().Single();
         Assert.Equal(reversed, axis.Scaling!.GetFirstChild<C.Orientation>()?.Val?.Value == C.OrientationValues.MaxMin);
         Assert.Equal(!reversed, axis.Scaling.GetFirstChild<C.LogBase>()?.Val?.Value == 10);
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 
     [Fact]
@@ -480,7 +480,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         Assert.Equal(4, snapshot.Layout.SecondaryValueAxis!.Maximum);
         Assert.Equal("0%", snapshot.Layout.SecondaryValueAxis.NumberFormat);
         Assert.Equal("Secondary ratio", snapshot.Layout.SecondaryValueAxis.Title);
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
         using var persistedBytes = new MemoryStream(presentation.ToBytes());
         using var reopened = PowerPointDocument.Load(persistedBytes);
         Assert.True(reopened.Slides.Single().Charts.Single().TryGetOfficeSnapshot(out var persisted));

@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
                     new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
                 Assert.Contains(reopened.Slides.SelectMany(slide => slide.TextBoxes),
                     textBox => textBox.Text == "Edited after composition");
-                Assert.Empty(reopened.ValidateDocument());
+                Assert.Empty(reopened.ValidateWithSchema());
             } finally {
                 if (File.Exists(path)) File.Delete(path);
             }

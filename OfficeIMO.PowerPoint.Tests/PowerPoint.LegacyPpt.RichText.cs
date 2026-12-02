@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("333333", GetRunColor(secondParagraph));
             Assert.Equal("Arial", secondParagraph.RunProperties
                 .GetFirstChild<A.LatinFont>()!.Typeface!.Value);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
             Assert.True(presentation.AnalyzeLegacyPptWrite().CanWrite);
             Assert.Equal(source, presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -291,7 +291,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(A.TextUnderlineValues.Single,
                 paragraphs[1].Elements<A.Run>().Single()
                     .RunProperties!.Underline!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -370,7 +370,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(A.TextWrappingValues.None,
                 projectedBody.Wrap!.Value);
             Assert.True(projectedBody.AnchorCenter!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -471,7 +471,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(A.TextWrappingValues.Square,
                 projectedBody.Wrap!.Value);
             Assert.False(projectedBody.AnchorCenter?.Value ?? false);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -560,7 +560,7 @@ namespace OfficeIMO.Tests {
             Assert.True(reopenedRun.RunProperties!.Bold!.Value);
             Assert.Equal("OfficeIMO Appended", reopenedRun.RunProperties
                 .GetFirstChild<A.LatinFont>()!.Typeface!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]

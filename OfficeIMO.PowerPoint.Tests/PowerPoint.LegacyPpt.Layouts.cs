@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
                 reopenedBody.ShapePlaceholderSize);
             Assert.Equal(PowerPointPlaceholderDirection.Vertical,
                 reopenedBody.ShapePlaceholderOrientation);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -199,7 +199,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("tx", bodyLayout.Root.Attribute("type"));
             Assert.NotEqual(titleLayout.Name, bodyLayout.Name);
             Assert.Equal(PowerPointPackageFixture.MasterPart(titleLayout), PowerPointPackageFixture.MasterPart(bodyLayout));
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]
@@ -246,7 +246,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(LayoutToEmus(title.Bounds.Top), projectedTitle.Top.ToEmus());
             Assert.Equal(LayoutToEmus(body.Bounds.Left), projectedBody.Left.ToEmus());
             Assert.Equal(LayoutToEmus(body.Bounds.Top), projectedBody.Top.ToEmus());
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -328,7 +328,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(hiddenStream);
             Assert.False(reopened.Slides[0].PartRef.Root.BooleanAttribute("showMasterSp"));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -367,7 +367,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
             Assert.False(reopened.Slides[0].PartRef.Root.BooleanAttribute("showMasterSp"));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -462,7 +462,7 @@ namespace OfficeIMO.Tests {
                 reopenedTitle.PlaceholderSize);
             Assert.Equal(PowerPointPlaceholderDirection.Vertical,
                 reopenedTitle.PlaceholderOrientation);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -572,7 +572,7 @@ namespace OfficeIMO.Tests {
                 .Load(reopenedInput);
             Assert.All(reopened.Slides, slide =>
                 Assert.Equal(2, slide.Shapes.Count));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]

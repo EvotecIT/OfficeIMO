@@ -70,7 +70,7 @@ public sealed class PowerPointChartLabelProjectionTests {
         PowerPointChart explicitStyleChart = Assert.Single(explicitStyle.Slides[0].Charts);
         Assert.True(explicitStyleChart.TryGetOfficeSnapshot(out snapshot));
         Assert.Equal(OfficeColor.White, snapshot.Style.DataLabelTextColor);
-        Assert.Empty(explicitStyle.ValidateDocument());
+        Assert.Empty(explicitStyle.ValidateWithSchema());
     }
 
     [Fact]

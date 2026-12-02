@@ -83,8 +83,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             return Open(new MemoryStream(packageBytes, writable: false));
         }
 
-        internal static LegacyPptPackageView Open(Stream source, bool leaveOpen = false) {
-            OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: leaveOpen);
+        internal static LegacyPptPackageView Open(Stream source, bool leaveOpen = false, long maximumCharactersInPart = 0) {
+            OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, maximumCharactersInPart, leaveOpen: leaveOpen);
             try {
                 return new LegacyPptPackageView(package);
             } catch {

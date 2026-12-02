@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     presentation.SetThemeLatinFonts("Updated Major Latin", "Updated Minor Latin");
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -172,7 +172,7 @@ namespace OfficeIMO.Tests {
                         majorComplexScript: "Arial",
                         minorComplexScript: "Tahoma"));
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
                     presentation.Save();
                 }
                 using (PowerPointDocument cleared = PowerPointDocument.Load(filePath)) {
-                    Assert.Empty(cleared.ValidateDocument());
+                    Assert.Empty(cleared.ValidateWithSchema());
                     Assert.Equal("Arial", cleared.GetThemeFonts().MinorLatin);
                     Assert.Equal(string.Empty, cleared.GetThemeFonts().MajorLatin);
                     Assert.Equal(string.Empty, cleared.GetThemeFonts().MinorEastAsian);
