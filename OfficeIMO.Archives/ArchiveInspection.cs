@@ -138,7 +138,8 @@ public sealed partial class ArchiveInspection : IDisposable {
             ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
             ArchiveInspectionEntry entry = Entries[ordinal];
-            ThrowIfMemberStructureInvalid(entry);
+            ThrowIfRarLegacyStructureInvalid(entry);
+            ThrowIfRar5StructureInvalid(entry);
             if (entry.Diagnostic != null && entry.Diagnostic.Code is not (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired))
                 throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
             if (Format == ArchiveFormat.Zip) return OpenZipMember(ordinal, cancellationToken);

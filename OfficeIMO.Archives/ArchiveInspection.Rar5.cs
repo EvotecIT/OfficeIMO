@@ -1,5 +1,4 @@
 using OfficeIMO.Archives.Rar5;
-using OfficeIMO.Archives.RarLegacy;
 
 namespace OfficeIMO.Archives;
 
@@ -21,9 +20,8 @@ public sealed partial class ArchiveInspection {
         } catch { Dispose(); throw; }
     }
 
-    private static void ThrowIfMemberStructureInvalid(ArchiveInspectionEntry entry) {
-        if (entry.Diagnostic is { Code: Rar5StructuralDiagnostic or RarLegacyArchive.StructuralDiagnostic } issue)
-            throw new InvalidDataException(issue.Message);
+    private static void ThrowIfRar5StructureInvalid(ArchiveInspectionEntry entry) {
+        if (entry.Diagnostic is { Code: Rar5StructuralDiagnostic } issue) throw new InvalidDataException(issue.Message);
     }
 
     private IReadOnlyList<ArchiveInspectionEntry> ReadRar5Inventory(Rar5Archive archive, CancellationToken token) {

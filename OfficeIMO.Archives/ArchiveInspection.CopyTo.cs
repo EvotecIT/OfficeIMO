@@ -18,7 +18,8 @@ namespace OfficeIMO.Archives {
                 ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
                 ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
                 var entry = Entries[ordinal];
-                ThrowIfMemberStructureInvalid(entry);
+                ThrowIfRarLegacyStructureInvalid(entry);
+                ThrowIfRar5StructureInvalid(entry);
                 // The verified read classifies the missing credential after checking the stored pack where applicable.
                 if (entry.Diagnostic != null && entry.Diagnostic.Code is not (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired))
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);

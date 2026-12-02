@@ -3,6 +3,11 @@ using OfficeIMO.Archives.RarLegacy;
 namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveInspection {
+    private static void ThrowIfRarLegacyStructureInvalid(ArchiveInspectionEntry entry) {
+        if (entry.Diagnostic is { Code: RarLegacyArchive.StructuralDiagnostic } issue)
+            throw new InvalidDataException(issue.Message);
+    }
+
     private RarLegacyVolumeSources? _rarLegacySnapshots;
     private RarLegacyArchive? _rarLegacy;
 
