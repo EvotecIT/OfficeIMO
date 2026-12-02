@@ -80,6 +80,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             Initialize(folders, sourceFingerprint, initialCatalogLoss, state, cancellationToken);
         }
 
+        session.SetPstMailboxMigrationFolders(folders.Skip(state.FolderIndex).Select(folder => folder.Info.Key), cancellationToken);
         WriteMailboxes(session, folders, state, progress, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         if (state.HasLoss && _options.LossPolicy == EmailConversionLossPolicy.Block ||

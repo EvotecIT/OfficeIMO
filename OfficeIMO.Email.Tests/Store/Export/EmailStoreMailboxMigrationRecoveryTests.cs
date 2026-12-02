@@ -9,6 +9,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     private const uint InboxMessageNid = 0x604;
     private const uint ArchiveMessageNid = 0x624;
     private const string ReadFailed = "EMAIL_STORE_MAILBOX_MIGRATION_READ_FAILED";
+    private const string Duplicate = "EMAIL_STORE_MAILBOX_MIGRATION_DUPLICATE_ITEM";
 
     [Fact]
     public void MigrationTreatsNegativeFolderCountAsUnknown() {
@@ -36,6 +37,43 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
         string manifest = Path.Combine(fixture.Destination, "officeimo-mailbox-manifest.tsv");
         Assert.Contains(File.ReadLines(manifest),
             row => row.StartsWith("skip\t", StringComparison.Ordinal) && row.EndsWith(ReadFailed, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void StrictMigrationRejectsDuplicateSourceRowsEvenWhenTheFolderCountMatches() {
+        using var fixture = new Fixture(duplicateInboxReference: true, withoutMessageProperties: true);
+
+        EmailStoreMailboxMigrationReport result = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination);
+
+        Assert.False(result.IsCommitted);
+        Assert.True(result.HasLoss);
+        Assert.Equal(3, result.InspectedItems);
+        Assert.Equal(2, result.WrittenItems);
+        Assert.Equal(1, result.SkippedItems);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == Duplicate);
+        Assert.False(Directory.Exists(fixture.Destination));
+    }
+
+    [Fact]
+    public void ResumeSkipsDuplicateOfAnAlreadyCheckpointedMessage() {
+        using var fixture = new Fixture(duplicateInboxReference: true);
+        using var cancellation = new CancellationTokenSource();
+        Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.MigrateMailbox(fixture.Source,
+            fixture.Destination, Options(false), new CancelAfterFirstMessage(cancellation), cancellation.Token));
+
+        EmailStoreMailboxMigrationReport result = Migrate(fixture, resume: true);
+
+        AssertPublished(result);
+        Assert.True(result.WasResumed);
+        Assert.True(result.HasLoss);
+        Assert.Equal(3, result.InspectedItems);
+        Assert.Equal(1, result.SkippedItems);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == Duplicate);
+        string manifest = Path.Combine(fixture.Destination, "officeimo-mailbox-manifest.tsv");
+        Assert.Single(File.ReadLines(manifest),
+            row => row.StartsWith("skip\t", StringComparison.Ordinal) && row.EndsWith(Duplicate, StringComparison.Ordinal));
+        string inbox = Path.Combine(fixture.Destination, "Local Folders", "Root.sbd", "Inbox");
+        Assert.Equal("Inbox message", Assert.Single(new EmailMailboxReader().ReadEntries(inbox)).Entry.Document.Subject);
     }
 
     [Theory]
@@ -102,17 +140,19 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     private sealed class Fixture : IDisposable {
         private readonly string _root = Path.Combine(Path.GetTempPath(), "officeimo-mailbox-recovery-" + Guid.NewGuid().ToString("N"));
 
-        internal Fixture(bool negativeInboxCount = false, bool wrongFolderReference = false) {
+        internal Fixture(bool negativeInboxCount = false, bool wrongFolderReference = false,
+            bool duplicateInboxReference = false, bool withoutMessageProperties = false) {
             Directory.CreateDirectory(_root);
             try {
                 using var pst = new PstWriterFile(Source);
+                int inboxCount = wrongFolderReference || duplicateInboxReference ? 2 : 1;
                 var nodes = new[] {
                     Folder(pst, RootNid, RootNid, "Root", 0),
-                    Folder(pst, InboxNid, RootNid, "Inbox", negativeInboxCount ? -1 : wrongFolderReference ? 2 : 1),
+                    Folder(pst, InboxNid, RootNid, "Inbox", negativeInboxCount ? -1 : inboxCount),
                     Folder(pst, ArchiveNid, RootNid, "Archive", 1),
-                    Message(pst, InboxMessageNid, InboxNid, "Inbox message"),
-                    Message(pst, ArchiveMessageNid, ArchiveNid, "Archive message"),
-                    Contents(pst, InboxNid, wrongFolderReference
+                    Message(pst, InboxMessageNid, InboxNid, withoutMessageProperties ? null : "Inbox message"),
+                    Message(pst, ArchiveMessageNid, ArchiveNid, withoutMessageProperties ? null : "Archive message"),
+                    duplicateInboxReference ? DuplicateInboxContents(pst) : Contents(pst, InboxNid, wrongFolderReference
                         ? new[] { InboxMessageNid, ArchiveMessageNid } : new[] { InboxMessageNid }),
                     Contents(pst, ArchiveNid, new[] { ArchiveMessageNid })
                 };
@@ -134,8 +174,9 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
             PropertyNode(file, nid, parent, new MapiProperty(0x3001, MapiPropertyType.Unicode, name),
                 new MapiProperty(0x3602, MapiPropertyType.Integer32, count));
 
-        private static PstWriterNode Message(PstWriterFile file, uint nid, uint parent, string subject) =>
-            PropertyNode(file, nid, parent, new MapiProperty(0x001A, MapiPropertyType.Unicode, "IPM.Note"),
+        private static PstWriterNode Message(PstWriterFile file, uint nid, uint parent, string? subject) =>
+            subject == null ? PropertyNode(file, nid, parent) : PropertyNode(file, nid, parent,
+                new MapiProperty(0x001A, MapiPropertyType.Unicode, "IPM.Note"),
                 new MapiProperty(0x0037, MapiPropertyType.Unicode, subject),
                 new MapiProperty(0x1000, MapiPropertyType.Unicode, "Readable body"));
 
@@ -150,6 +191,36 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
                 messageIds.Select(nid => new PstWriterTableRow(nid, Array.Empty<MapiProperty>())),
                 65001, Array.Empty<MapiProperty>(), null, "migration recovery contents");
             return new PstWriterNode((folder & ~0x1FU) | 0x0EU, 0, table.DataBid, table.SubnodeBid);
+        }
+
+        // The two index entries point to different matrix rows, but both row ID cells
+        // name the same item. The normal writer always makes those cells distinct.
+        private static PstWriterNode DuplicateInboxContents(PstWriterFile file) {
+            const int rowSize = 5;
+            var heap = new PstWriterHeap(0x7C);
+            var rowIndex = new byte[16];
+            PstBinary.WriteUInt32(rowIndex, 0, InboxMessageNid);
+            PstBinary.WriteUInt32(rowIndex, 8, ArchiveMessageNid);
+            PstBinary.WriteUInt32(rowIndex, 12, 1);
+            var rowIndexHeader = new byte[8];
+            PstWriterBth.Complete(heap, rowIndexHeader, 4, 4, rowIndex);
+            var rowMatrix = new byte[2 * rowSize];
+            for (int offset = 0; offset < rowMatrix.Length; offset += rowSize) {
+                PstBinary.WriteUInt32(rowMatrix, offset, InboxMessageNid);
+                rowMatrix[offset + 4] = 0x80;
+            }
+            var info = new byte[30];
+            info[0] = 0x7C;
+            info[1] = 1;
+            PstBinary.WriteUInt16(info, 2, 4);
+            PstBinary.WriteUInt16(info, 4, 4);
+            PstBinary.WriteUInt16(info, 6, 4);
+            PstBinary.WriteUInt16(info, 8, rowSize);
+            PstBinary.WriteUInt32(info, 10, heap.Add(rowIndexHeader));
+            PstBinary.WriteUInt32(info, 14, heap.Add(rowMatrix));
+            PstBinary.WriteUInt32(info, 22, 0x67F20003); // PidTagLtpRowId
+            info[28] = 4;
+            return new PstWriterNode((InboxNid & ~0x1FU) | 0x0EU, 0, file.WriteDataTreeBlocks(heap.Build(heap.Add(info))));
         }
     }
 }

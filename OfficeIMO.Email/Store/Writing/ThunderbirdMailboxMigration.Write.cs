@@ -47,10 +47,14 @@ internal sealed partial class ThunderbirdMailboxMigration {
         CancellationToken cancellationToken) {
         int committed = state.FolderItems;
         int ordinal = 0;
+        var seenIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (EmailStoreItemReference reference in session.EnumerateItems(folder.Info.Key,
                      cancellationToken: cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (ordinal++ < committed) continue;
+            if (ordinal++ < committed) {
+                seenIds.Add(reference.Id);
+                continue;
+            }
             if (state.InspectedItems == _options.MaxItems) {
                 state.HasLoss = true;
                 journal.Append("note", ThunderbirdMigrationJournal.Number(folderIndex), "EMAIL_STORE_MAILBOX_MIGRATION_ITEM_LIMIT", "1");
@@ -59,8 +63,12 @@ internal sealed partial class ThunderbirdMailboxMigration {
                     LossSeverity);
                 return true;
             }
-            if (WriteItem(session, reference, folderIndex, state, writer, output, journal, cancellationToken))
+            if (!seenIds.Add(reference.Id)) {
+                SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_DUPLICATE_ITEM",
+                    "The source folder contains more than one row for this item.");
+            } else if (WriteItem(session, reference, folderIndex, state, writer, output, journal, cancellationToken)) {
                 state.WrittenItems = checked(state.WrittenItems + 1);
+            }
             state.InspectedItems = checked(state.InspectedItems + 1);
             state.FolderItems = checked(state.FolderItems + 1);
             if (state.FolderItems % _options.CheckpointInterval == 0) {

@@ -10,7 +10,8 @@ internal static class PstTestFileBuilder {
         bool corruptPageCrc = false, bool corruptBlockCrc = false,
         bool includeFixedNidSearchFolder = false, uint? inboxParentNid = null,
         long? attachmentDeclaredLength = null,
-        (byte[] Bytes, int InternetCodePage, int? MessageCodePage)? ansiSubject = null) {
+        (byte[] Bytes, int InternetCodePage, int? MessageCodePage)? ansiSubject = null,
+        bool includeFallbackArchive = false) {
         if (fourK && (!ost || ansi)) throw new ArgumentException("4K test stores must use the Unicode OST variant.");
         if (compressBlocks && !fourK) throw new ArgumentException("Only 4K test blocks can be compressed.");
         if (compressBlocks && cryptMethod != 0) throw new ArgumentException("The fixture does not combine compression and encoding.");
@@ -40,6 +41,11 @@ internal static class PstTestFileBuilder {
             nodeList.Add(new TestNode(0x2223, 0x122, CreatePropertyContext(
                 (0x3001, "External fixed-NID search"),
                 (0x3613, "IPF.Note"))));
+        }
+        if (includeFallbackArchive) {
+            nodeList.Add(new TestNode(0x8042, 0x122, CreatePropertyContext((0x3001, "Archive"))));
+            nodeList.Add(new TestNode(0x8024, 0x8042, CreatePropertyContext((0x0037, "Archive message"))));
+            nodeList.Add(new TestNode(0x8044, 0x8022, CreatePropertyContext((0x0037, "Second inbox message"))));
         }
         TestNode[] nodes = nodeList.ToArray();
 
