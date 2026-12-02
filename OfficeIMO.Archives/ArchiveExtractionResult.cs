@@ -1,12 +1,12 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>The container format detected from package bytes.</summary>
+/// <summary>The archive or single-file compression format.</summary>
 public enum ArchiveFormat {
     /// <summary>A Microsoft Cabinet archive.</summary>
     Cab,
     /// <summary>A Windows Installer database with embedded cabinets.</summary>
     Msi,
-    /// <summary>A single-disk ZIP archive with stored, Deflate, or unencrypted bzip2 or Zstandard members.</summary>
+    /// <summary>A single-disk ZIP archive.</summary>
     Zip,
     /// <summary>A POSIX ustar, pax, GNU or v7 TAR archive.</summary>
     Tar,
@@ -43,7 +43,9 @@ public enum ArchiveFormat {
     /// <summary>A single file compressed with bzip2 (.bz2) whose content is not a TAR archive.</summary>
     BZip2,
     /// <summary>A legacy RAR container identified by the RAR 4 marker.</summary>
-    RarLegacy
+    RarLegacy,
+    /// <summary>A single LZMA-alone member (.lzma).</summary>
+    LzmaAlone
 }
 
 /// <summary>A verified file published by an extraction operation.</summary>

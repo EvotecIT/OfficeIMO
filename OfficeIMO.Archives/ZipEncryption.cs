@@ -35,6 +35,7 @@ internal static partial class ZipEncryption {
     private const ushort Deflate = 8;
     internal const ushort Deflate64 = 9;
     internal const ushort BZip2 = 12;
+    internal const ushort Lzma = 14;
     internal const ushort Zstandard = 93;
     internal const ushort AesMethod = 99;
     private const ushort AesExtraId = 0x9901;
@@ -48,15 +49,16 @@ internal static partial class ZipEncryption {
 
     /// <summary>Resolves the member's scheme, or returns why it cannot be read.</summary>
     internal static ArchiveInspectionDiagnostic? Inspect(OfficeArchiveSafety.ZipCentralDirectoryRecord record, out ZipMemberScheme scheme,
-        bool allowDeflate64) {
+        bool allowReadOnlyMethods) {
         scheme = default;
         if ((record.Flags & 1) == 0) {
             if (record.CompressionMethod is not (Stored or Deflate or BZip2 or Zstandard)
-                && !(allowDeflate64 && record.CompressionMethod == Deflate64))
+                && !(allowReadOnlyMethods && record.CompressionMethod is Deflate64 or Lzma))
                 return new ArchiveInspectionDiagnostic("ZIP_COMPRESSION", "The ZIP member compression method is unsupported.");
             if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod,
-                allowZstandard: true, allowBZip2: true, allowDeflate64: allowDeflate64))
+                allowZstandard: true, allowBZip2: true, allowDeflate64: allowReadOnlyMethods, allowLzma: allowReadOnlyMethods))
                 return new ArchiveInspectionDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
+
             scheme = new ZipMemberScheme(ZipCipher.None, record.CompressionMethod, 0, checksCrc: true);
             return null;
         }
@@ -91,8 +93,8 @@ internal static partial class ZipEncryption {
     }
 
     /// <summary>Resolves the member's scheme, throwing <see cref="NotSupportedException"/> or <see cref="InvalidDataException"/>.</summary>
-    internal static ZipMemberScheme Describe(OfficeArchiveSafety.ZipCentralDirectoryRecord record, bool allowDeflate64) {
-        ArchiveInspectionDiagnostic? problem = Inspect(record, out ZipMemberScheme scheme, allowDeflate64);
+    internal static ZipMemberScheme Describe(OfficeArchiveSafety.ZipCentralDirectoryRecord record, bool allowReadOnlyMethods) {
+        ArchiveInspectionDiagnostic? problem = Inspect(record, out ZipMemberScheme scheme, allowReadOnlyMethods);
         if (problem == null) return scheme;
         if (problem.Code == "ZIP_AES_EXTRA" || problem.Code == "ZIP_ENCRYPTED_SIZE") throw new InvalidDataException(problem.Message);
         throw new NotSupportedException(problem.Message);
@@ -106,7 +108,8 @@ internal static partial class ZipEncryption {
         out long localEnd, long? nextRecordOffset = null) {
         long payload = OfficeArchiveSafety.ValidateEntryPayload(source, record, scheme.Encrypted, out byte[] localExtra, out localEnd,
             requireZeroLocalCrc: !scheme.ChecksCrc, nextRecordOffset: nextRecordOffset,
-            allowZstandard: scheme.Method == Zstandard, allowBZip2: scheme.Method == BZip2, allowDeflate64: scheme.Method == Deflate64);
+            allowZstandard: scheme.Method == Zstandard, allowBZip2: scheme.Method == BZip2, allowDeflate64: scheme.Method == Deflate64,
+            allowLzma: scheme.Method == Lzma);
         // The local header must carry the same AES field as the central one, so the two cannot select different
         // versions, key strengths or compression methods.
         if (scheme.Cipher == ZipCipher.WinZipAes
@@ -210,7 +213,7 @@ internal static partial class ZipEncryption {
         };
 
     internal static long AesWork(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
-        if (record.CompressionMethod != AesMethod || Inspect(record, out ZipMemberScheme scheme, allowDeflate64: false) != null) return 0;
+        if (record.CompressionMethod != AesMethod || Inspect(record, out ZipMemberScheme scheme, allowReadOnlyMethods: false) != null) return 0;
         // PBKDF2 computes full 20-byte SHA-1 blocks even for the trailing two-byte password verifier.
         int derivation = AesIterations * ((2 * scheme.KeyLength + AesVerifierLength + 19) / 20);
         return record.CompressedSize > long.MaxValue - derivation ? long.MaxValue : record.CompressedSize + derivation;

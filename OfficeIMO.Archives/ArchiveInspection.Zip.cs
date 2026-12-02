@@ -28,6 +28,7 @@ namespace OfficeIMO.Archives {
                     8 => ArchiveCompression.Deflate,
                     ZipEncryption.Deflate64 => ArchiveCompression.Deflate64,
                     ZipEncryption.BZip2 => ArchiveCompression.BZip2,
+                    ZipEncryption.Lzma => ArchiveCompression.Lzma,
                     ZipEncryption.Zstandard => ArchiveCompression.Zstandard,
                     _ => ArchiveCompression.Unknown
                 };

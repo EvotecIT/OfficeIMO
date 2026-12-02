@@ -651,11 +651,11 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Add further deterministic encoder profiles for Zstandard levels, LZMA, LZMA2 and xz, lzip, Brotli qualities and Deflate levels. Check exact output across platforms and target frameworks.
 - [ ] Connect newly supported containers and codecs to detection, inventory, planning, verified reads and extraction. Select Brotli by explicit format or a `.br` name because it has no signature.
 - [ ] Read ISO 9660 images with Joliet and Rock Ridge names, links and permissions, then write deterministic images.
-- [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods through the shared codecs.
+- [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add the xz ZIP method through the shared codecs.
 - [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify prefixed ZIP64, additional split ZIP64 tail layouts and other descriptor forms that cross a ZIP disk seam.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
 - [ ] Add LZMA and encoded headers to the 7z writer. Qualify optional AES-256 separately from deterministic unencrypted output.
-- [ ] Read legacy LZMA-alone and Unix compress streams.
+- [ ] Read Unix compress streams.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 - [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 

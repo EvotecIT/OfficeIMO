@@ -17,9 +17,9 @@ public sealed class ArchiveExtractionOptions {
     /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>
     public int MaxZipPrefixBytes { get; set; }
 
-    /// <summary>Allowed formats detected from package bytes. Null permits every supported format.
+    /// <summary>Allowed package formats. Null permits every supported format.
     /// A compression wrapper is refused before decoding when neither its single-file nor its TAR format is allowed.
-    /// Otherwise the decoded format is checked before publication.</summary>
+    /// Otherwise the decoded format is checked before publication. A .lzma path or source name selects LZMA-alone.</summary>
     public IReadOnlyCollection<ArchiveFormat>? AllowedFormats { get; set; }
     /// <summary>Maximum decoder history or block capacity. Defaults to 64 MiB, which
     /// covers zstd levels up to 19, <c>xz -9</c> and <c>lzip -9</c>. zstd levels 20 to 22 with <c>--ultra</c>, and

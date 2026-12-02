@@ -12,11 +12,12 @@ internal static partial class OfficeArchiveSafety {
     internal static bool HasSupportedZipFlags(ushort flags, ushort method, bool allowZstandard, bool allowBZip2) =>
         HasSupportedZipFlags(flags, method, allowZstandard, allowBZip2, allowDeflate64: false);
 
-    /// <summary>Supports UTF-8 names and descriptors, plus level hints for Deflate and opted-in Deflate64.</summary>
-    internal static bool HasSupportedZipFlags(ushort flags, ushort method, bool allowZstandard, bool allowBZip2, bool allowDeflate64) =>
+    /// <summary>Supports UTF-8 names and descriptors, plus method-specific flags for Deflate, Deflate64 and LZMA.</summary>
+    internal static bool HasSupportedZipFlags(ushort flags, ushort method, bool allowZstandard, bool allowBZip2,
+        bool allowDeflate64, bool allowLzma = false) =>
         (method == 0 || method == 8 || (allowDeflate64 && method == 9) ||
-            (allowZstandard && method == 93) || (allowBZip2 && method == 12)) &&
-        (flags & ~(method is 8 or 9 ? 0x080e : 0x0808)) == 0;
+            (allowZstandard && method == 93) || (allowBZip2 && method == 12) || (allowLzma && method == 14)) &&
+        (flags & ~(method switch { 8 or 9 => 0x080e, 14 => 0x080a, _ => 0x0808 })) == 0;
 
     private readonly struct ZipEntryCoordinates(ulong compressed, ulong expanded, ulong offset, uint disk, bool zip64) {
         internal ulong Compressed { get; } = compressed;
@@ -39,7 +40,8 @@ internal static partial class OfficeArchiveSafety {
             (long)coordinates.Compressed, (long)coordinates.Expanded, name, localOffset, memberBound, coordinates.Zip64,
             ReadZipUInt16(header, 12), ReadZipUInt16(header, 14), method == 99 ? extra : null,
             ReadZipUInt16(header, 4), ReadZipUInt32(header, 38), centralOffset, centralLength,
-            ReadZipUInt32(header, 20) == uint.MaxValue || ReadZipUInt32(header, 24) == uint.MaxValue);
+            usesZip64Sizes: ReadZipUInt32(header, 20) == uint.MaxValue || ReadZipUInt32(header, 24) == uint.MaxValue,
+            usesZip64Offset: ReadZipUInt32(header, 42) == uint.MaxValue);
     }
 
     private static bool TryResolveZip64Coordinates(ulong compressed, ulong expanded, ulong offset, uint disk,
@@ -108,18 +110,21 @@ internal static partial class OfficeArchiveSafety {
             nextRecordOffset, allowZstandard, allowBZip2, allowDeflate64: false);
 
     internal static long ValidateEntryPayload(Stream source, ZipCentralDirectoryRecord record, bool encrypted, out byte[] localExtra,
-        out long localEnd, bool requireZeroLocalCrc, long? nextRecordOffset, bool allowZstandard, bool allowBZip2, bool allowDeflate64) {
-        if (!encrypted && !HasSupportedZipFlags(record.Flags, record.CompressionMethod, allowZstandard, allowBZip2, allowDeflate64))
+        out long localEnd, bool requireZeroLocalCrc, long? nextRecordOffset, bool allowZstandard, bool allowBZip2,
+        bool allowDeflate64, bool allowLzma = false) {
+        if (!encrypted && !HasSupportedZipFlags(record.Flags, record.CompressionMethod, allowZstandard, allowBZip2, allowDeflate64, allowLzma))
             throw new InvalidDataException("ZIP entry uses unsupported compression flags.");
         long offset = record.LocalHeaderOffset;
         long bound = Math.Min(nextRecordOffset ?? record.PayloadUpperBound, record.PayloadUpperBound);
         var header = new byte[30];
         ReadZipLocalHeader(source, offset, bound, header);
         long payload = ValidateZipLocalHeader(source, record, header, bound, requireZeroLocalCrc);
-        bool strictDescriptorSizes = !encrypted && allowDeflate64 && record.CompressionMethod == 9;
+        bool lzmaDescriptor = !encrypted && allowLzma && record.CompressionMethod == 14;
+        bool strictDescriptorSizes = lzmaDescriptor || (!encrypted && allowDeflate64 && record.CompressionMethod == 9);
         localExtra = ValidateLocalIntegrity(source, header, offset, payload, bound, record.Crc32,
             record.CompressedSize, record.UncompressedSize, record.UsesZip64Sizes, out localEnd, encrypted,
-            nextRecordOffset.HasValue, strictDescriptorSizes);
+            nextRecordOffset.HasValue, strictDescriptorSizes,
+            allowWideDescriptorForZip64Offset: lzmaDescriptor && record.UsesZip64Offset);
         return payload;
     }
 
@@ -161,7 +166,7 @@ internal static partial class OfficeArchiveSafety {
     private static byte[] ValidateLocalIntegrity(Stream source, byte[] header, long offset, long payload, long bound,
         uint checksum, long compressedSize, long expandedSize, bool centralZip64, out long localEnd,
         bool encrypted = false, bool exactDescriptorWidth = false, bool strictDescriptorSizes = false,
-        bool volumeProfile = false) {
+        bool volumeProfile = false, bool allowWideDescriptorForZip64Offset = false) {
         if (!encrypted && ReadZipUInt16(header, 8) == 0 && compressedSize != expandedSize)
             throw new InvalidDataException("A stored ZIP member has inconsistent compressed and expanded sizes.");
         var extra = new byte[ReadZipUInt16(header, 28)];
@@ -191,7 +196,7 @@ internal static partial class OfficeArchiveSafety {
                 : zip64Offset >= 0;
             localEnd += ValidateZipDataDescriptor(source, localEnd, bound, checksum, compressedSize, expandedSize,
                 centralZip64 || localZip64, exactDescriptorWidth, strictLayout: strictDescriptorSizes,
-                volumeDescriptor: volumeProfile);
+                volumeDescriptor: volumeProfile, allowWideDescriptorForZip64Offset: allowWideDescriptorForZip64Offset);
         }
         return extra;
     }

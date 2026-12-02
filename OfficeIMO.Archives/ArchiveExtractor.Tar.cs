@@ -27,7 +27,7 @@ public static partial class ArchiveExtractor {
         bool entryLimit = limits.Entry <= limits.Expanded;
         ArchiveLimits.Check(length, entryLimit ? limits.Entry : limits.Expanded,
             entryLimit ? nameof(ArchiveExtractionOptions.MaxEntryBytes) : nameof(ArchiveExtractionOptions.MaxExpandedBytes));
-        limits.Operation.AdmitEntries(1);
+        if (codec != StreamCodec.LzmaAlone) limits.Operation.AdmitEntries(1);
         string name = StreamCodecs.FileName(codec, content.StoredName, sourceName);
         string path = new ArchivePaths(limits).Add(name);
         if (!limits.Select(path)) return;

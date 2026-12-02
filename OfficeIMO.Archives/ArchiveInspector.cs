@@ -31,7 +31,8 @@ public static partial class ArchiveInspector {
         return new ArchiveInspection(snapshots, limits, requested.MaxDirectoryRecords, cancellationToken);
     }
 
-    /// <summary>Snapshots one package and indexes its authored members without decoding their payloads. ZIP input above 64 MiB uses private temporary storage.</summary>
+    /// <summary>Snapshots one package and indexes its authored members. A .lzma package path selects a single LZMA-alone
+    /// member, decoded before its size is reported. ZIP input above 64 MiB uses private temporary storage.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
@@ -104,7 +105,8 @@ public static partial class ArchiveInspector {
             ArchiveLimits.Check(length, limits.Input, nameof(requested.MaxInputBytes));
             limits.Operation.AdmitInput(length);
             source.Position = 0;
-            ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix);
+            ArchiveFormat format = formatHint ?? (StreamCodecs.HasLzmaAloneName(sourceName)
+                ? ArchiveFormat.LzmaAlone : ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix));
             source.Position = 0;
             if (ArchiveInspection.UsesStreamInventory(format)) {
                 Stream snapshot = length > MaximumInMemorySnapshotBytes
