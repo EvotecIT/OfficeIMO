@@ -361,6 +361,9 @@ officeimo archive list backup.z01 --volume backup.z02 --volume backup.zip --volu
 officeimo archive verify backup.part1.rar --volume backup.part2.rar --volume-format rar5 --ordinal 0
 officeimo archive extract bundle.7z --output unpacked --entry notes/readme.txt
 
+# Read an encrypted archive using a password already set in the environment
+officeimo archive verify private.7z --password-env OFFICEIMO_ARCHIVE_PASSWORD
+
 # Read a prefixed ZIP with an explicit size limit
 officeimo archive list wrapped.zip --max-zip-prefix-bytes 262144
 

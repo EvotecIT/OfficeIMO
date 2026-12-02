@@ -24,7 +24,7 @@
           ],
           "summary": "Read the archive inventory.",
           "usage": [
-            "officeimo archive list <path> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>]"
+            "officeimo archive list <path> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>] [--password-env <name>]"
           ],
           "options": [
             {
@@ -38,6 +38,10 @@
             {
               "name": "--max-zip-prefix-bytes",
               "value": "<bytes>"
+            },
+            {
+              "name": "--password-env",
+              "value": "<name>"
             }
           ]
         },
@@ -48,7 +52,7 @@
           ],
           "summary": "Verify selected members or the full inventory.",
           "usage": [
-            "officeimo archive verify <path> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>] [--ordinal <number>]..."
+            "officeimo archive verify <path> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--ordinal <number>]..."
           ],
           "options": [
             {
@@ -62,6 +66,10 @@
             {
               "name": "--max-zip-prefix-bytes",
               "value": "<bytes>"
+            },
+            {
+              "name": "--password-env",
+              "value": "<name>"
             },
             {
               "name": "--ordinal",
@@ -76,7 +84,7 @@
           ],
           "summary": "Extract verified files into an absent or empty directory.",
           "usage": [
-            "officeimo archive extract <path> --output <directory> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>] [--entry <path>]..."
+            "officeimo archive extract <path> --output <directory> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]..."
           ],
           "options": [
             {
@@ -94,6 +102,10 @@
             {
               "name": "--max-zip-prefix-bytes",
               "value": "<bytes>"
+            },
+            {
+              "name": "--password-env",
+              "value": "<name>"
             },
             {
               "name": "--entry",
@@ -116,7 +128,12 @@
         {
           "name": "--max-zip-prefix-bytes",
           "value": "<bytes>",
-          "description": "Allow up to this many prepended bytes on a single classic ZIP. Default is zero."
+          "description": "Allow up to this many prepended bytes on a supported single-disk ZIP. Default is zero."
+        },
+        {
+          "name": "--password-env",
+          "value": "<name>",
+          "description": "Read the password for ZIP, 7z or RAR5 from a named environment variable."
         }
       ],
       "inputFormats": [

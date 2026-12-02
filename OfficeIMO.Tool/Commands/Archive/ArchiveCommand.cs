@@ -8,15 +8,16 @@ namespace OfficeIMO.Tool.Commands.Archive;
 internal static class ArchiveCommand {
     internal const string Usage = """
           officeimo archive list <path> [--volume <path>]... [--volume-format <format>]
-            [--max-zip-prefix-bytes <bytes>]
+            [--max-zip-prefix-bytes <bytes>] [--password-env <name>]
           officeimo archive verify <path> [--volume <path>]... [--volume-format <format>]
-            [--max-zip-prefix-bytes <bytes>] [--ordinal <number>]...
+            [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--ordinal <number>]...
           officeimo archive extract <path> --output <directory> [--volume <path>]... [--volume-format <format>]
-            [--max-zip-prefix-bytes <bytes>] [--entry <path>]...
+            [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]...
 
           --volume <path>                 Add a later volume in archive order. Multi-path input defaults to RAR5.
           --volume-format <format>        Select zip, 7z, cab, rar-legacy or rar5 for the supplied paths.
           --max-zip-prefix-bytes <bytes>  Allow up to this many prepended bytes on a supported single-disk ZIP. Default is zero.
+          --password-env <name>          Read the password for ZIP, 7z or RAR5 from a named environment variable.
         """;
 
     internal static async Task<int> RunAsync(string[] args, Stream output, TextWriter error, CancellationToken token) {
@@ -28,7 +29,8 @@ internal static class ArchiveCommand {
         try {
             Request request = Parse(args);
             token.ThrowIfCancellationRequested();
-            return request.Action == "extract" ? Extract(request, output, token) : Inspect(request, output, token);
+            string? password = EnvironmentVariablePassword.Read(request.PasswordEnvironmentVariable, "--password-env", allowEmpty: true);
+            return request.Action == "extract" ? Extract(request, password, output, token) : Inspect(request, password, output, token);
         } catch (OperationCanceledException) when (token.IsCancellationRequested) {
             return (int)OfficeImoToolExitCode.Cancelled;
         } catch (ArgumentException failure) {
@@ -47,8 +49,13 @@ internal static class ArchiveCommand {
         }
     }
 
-    private static int Inspect(Request request, Stream output, CancellationToken token) {
-        var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = request.MaxZipPrefixBytes };
+    private static int Inspect(Request request, string? password, Stream output, CancellationToken token) {
+        var options = new ArchiveInspectionOptions {
+            MaxZipPrefixBytes = request.MaxZipPrefixBytes,
+            ZipPassword = password,
+            SevenZipPassword = password,
+            Rar5Password = password
+        };
         using ArchiveInspection inspection = request.VolumeFormat is { } format
             ? ArchiveInspector.OpenVolumes(format, request.Paths, options, token)
             : ArchiveInspector.Open(request.Paths[0], options, token);
@@ -100,10 +107,13 @@ internal static class ArchiveCommand {
         if (entry.Diagnostic != null) json.WriteString("diagnostic", entry.Diagnostic.Code);
     }
 
-    private static int Extract(Request request, Stream output, CancellationToken token) {
+    private static int Extract(Request request, string? password, Stream output, CancellationToken token) {
         var options = new ArchiveExtractionOptions {
             IncludeFile = request.Entries.Count == 0 ? null : request.Entries.Contains,
-            MaxZipPrefixBytes = request.MaxZipPrefixBytes
+            MaxZipPrefixBytes = request.MaxZipPrefixBytes,
+            ZipPassword = password,
+            SevenZipPassword = password,
+            Rar5Password = password
         };
         ArchiveExtractionResult result = request.VolumeFormat is { } format
             ? ArchiveExtractor.ExtractVolumes(format, request.Paths, request.Destination!, options, token)
@@ -128,6 +138,7 @@ internal static class ArchiveCommand {
         var ordinals = new List<int>();
         var entries = new HashSet<string>(StringComparer.Ordinal);
         string? destination = null;
+        string? passwordEnvironmentVariable = null;
         ArchiveFormat? volumeFormat = null;
         int? maxZipPrefixBytes = null;
         for (int index = 2; index < args.Length; index++) {
@@ -137,6 +148,7 @@ internal static class ArchiveCommand {
             string value = args[index];
             switch (key) {
                 case "--volume": paths.Add(value); break;
+                case "--password-env" when passwordEnvironmentVariable == null: passwordEnvironmentVariable = value; break;
                 case "--volume-format" when volumeFormat == null: volumeFormat = ParseVolumeFormat(value); break;
                 case "--max-zip-prefix-bytes" when maxZipPrefixBytes == null &&
                     int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int limit):
@@ -152,7 +164,7 @@ internal static class ArchiveCommand {
         if (action == "extract" && string.IsNullOrWhiteSpace(destination))
             throw new ArgumentException("Archive extraction requires --output.");
         if (volumeFormat == null && paths.Count > 1) volumeFormat = ArchiveFormat.Rar5;
-        return new Request(action, paths, ordinals, entries, destination, volumeFormat, maxZipPrefixBytes ?? 0);
+        return new Request(action, paths, ordinals, entries, destination, volumeFormat, maxZipPrefixBytes ?? 0, passwordEnvironmentVariable);
     }
 
     private static ArchiveFormat ParseVolumeFormat(string value) => value.ToLowerInvariant() switch {
@@ -165,5 +177,5 @@ internal static class ArchiveCommand {
     };
 
     private sealed record Request(string Action, List<string> Paths, List<int> Ordinals, HashSet<string> Entries,
-        string? Destination, ArchiveFormat? VolumeFormat, int MaxZipPrefixBytes);
+        string? Destination, ArchiveFormat? VolumeFormat, int MaxZipPrefixBytes, string? PasswordEnvironmentVariable);
 }
