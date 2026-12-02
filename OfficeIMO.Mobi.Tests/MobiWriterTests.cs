@@ -22,16 +22,16 @@ public sealed class MobiWriterTests {
             "@font-face{font-family:Reading;src:url('../fonts/reading.ttf')}p{font-family:Reading;color:#123456}");
         string longText = string.Concat(Enumerable.Repeat("Écluse navigable 山🙂. ", 400));
         book.AddChapter("one", "EPUB/one.xhtml", "Entrée",
-            "<h1 id='start'>Canal</h1><h2 id='links'>Liens</h2><p><a href='two%20canal.xhtml#écluse'>Traversez</a></p><h2 id='route'>Trajet</h2><p>" + longText + "</p>", new[] { "reading" });
-        book.AddChapter("two", "EPUB/two canal.xhtml", "Sortie",
+            "<h1 id='start'>Canal</h1><h2 id='links'>Liens</h2><p><a href='two%2520canal.xhtml#écluse'>Traversez</a></p><h2 id='route'>Trajet</h2><p>" + longText + "</p>", new[] { "reading" });
+        book.AddChapter("two", "EPUB/two%20canal.xhtml", "Sortie",
             "<p>Déjà passé 🙂.</p><h2 id='écluse'>Dernière écluse</h2><p><img src='figures/cover.png' alt='Canal' /></p><h3 id='arrivee'>Arrivée</h3>");
         book.SetNavigation(new[] {
             new EpubNavigationEntry("Entrée", "EPUB/one.xhtml#start", new[] {
                 new EpubNavigationEntry("Liens", "EPUB/one.xhtml#links"),
                 new EpubNavigationEntry("Trajet", "EPUB/one.xhtml#route")
             }),
-            new EpubNavigationEntry("Dernière écluse", "EPUB/two%20canal.xhtml#%C3%A9cluse",
-                new[] { new EpubNavigationEntry("Arrivée", "EPUB/two%20canal.xhtml#arrivee") })
+            new EpubNavigationEntry("Dernière écluse", "EPUB/two%2520canal.xhtml#%C3%A9cluse",
+                new[] { new EpubNavigationEntry("Arrivée", "EPUB/two%2520canal.xhtml#arrivee") })
         });
         using var source = new MemoryStream();
         book.Save(source);
@@ -83,6 +83,137 @@ public sealed class MobiWriterTests {
         XElement anchor = Assert.Single(second.Descendants(), node => (string?)node.Attribute("id") == target.Fragment);
         Assert.Equal("Dernière écluse", anchor.Value);
         Assert.Contains(imported.Resources, item => item.Properties == "cover-image" && item.Data!.SequenceEqual(cover));
+    }
+
+    [Fact]
+    public void ReopensChapterAndNavigationWithLegacyNamedEntitiesAndPreservesCdata() {
+        var book = EpubPublication.Create("Named entities", "en");
+        book.AddChapter("main", "EPUB/main.xhtml", "Main", "<p>Placeholder</p>");
+        using var source = new MemoryStream();
+        book.Save(source);
+        using (var zip = new ZipArchive(source, ZipArchiveMode.Update, leaveOpen: true)) {
+            ReplaceEntry(zip, "EPUB/main.xhtml", """
+                <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+                <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Main</title></head>
+                <body><p id="start">First&mdash;second &amp; <![CDATA[&nbsp;]]></p></body></html>
+                """);
+            ReplaceEntry(zip, "EPUB/nav.xhtml", """
+                <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+                <head><title>Contents</title></head><body><nav epub:type="toc"><ol>
+                <li><a href="main.xhtml#start">Chapter&mdash;One</a></li>
+                </ol></nav></body></html>
+                """);
+        }
+        source.Position = 0;
+        using var azw3 = new MemoryStream();
+        Assert.False(MobiWriter.WriteAzw3(source, azw3, failOnLoss: true).HasLoss);
+        azw3.Position = 0;
+        var reopened = MobiReader.Import(azw3, "entities.azw3");
+        using var epub = new MemoryStream();
+        reopened.Value.Save(epub);
+        epub.Position = 0;
+        EpubDocument imported = EpubDocument.Load(epub);
+        Assert.Equal("First—second & &nbsp;", Assert.Single(imported.Chapters).Text);
+        var navigation = Assert.Single(imported.TableOfContents);
+        Assert.Equal("Chapter—One", navigation.Label);
+        Assert.NotEmpty(navigation.Fragment!);
+    }
+
+    [Fact]
+    public void RejectsEntitiesRedefinedByAnInternalDtdSubset() {
+        var book = EpubPublication.Create("Custom entity", "en");
+        book.AddChapter("main", "EPUB/main.xhtml", "Main", "<p>Placeholder</p>");
+        using var source = new MemoryStream();
+        book.Save(source);
+        using (var zip = new ZipArchive(source, ZipArchiveMode.Update, leaveOpen: true)) {
+            ReplaceEntry(zip, "EPUB/main.xhtml", """
+                <!DOCTYPE html [
+                  <!ENTITY mdash "different text">
+                  <!ENTITY unused "<!DOCTYPE html>">
+                ]>
+                <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Main</title></head>
+                <body><p>First&mdash;second</p></body></html>
+                """);
+        }
+        source.Position = 0;
+        using var azw3 = new MemoryStream();
+        Assert.Throws<InvalidDataException>(() => MobiWriter.WriteAzw3(source, azw3, failOnLoss: true));
+        Assert.Equal(0, azw3.Length);
+    }
+
+    [Theory]
+    [InlineData(64, "Innermost text")]
+    [InlineData(60, "<table><tr><td>Innermost text</td></tr></table>")]
+    public void ReopensTheMaximumBodyNestingAndRejectsAnExtraLevel(int divCount, string content) {
+        using var source = CreateNestedChapter(divCount);
+        using var azw3 = new MemoryStream();
+        MobiWriter.WriteAzw3(source, azw3, failOnLoss: true);
+        azw3.Position = 0;
+        var reopened = MobiReader.Import(azw3, "nested.azw3");
+        using var epub = new MemoryStream();
+        reopened.Value.Save(epub);
+        epub.Position = 0;
+        Assert.Equal("Innermost text", Assert.Single(EpubDocument.Load(epub).Chapters).Text);
+
+        using var tooDeep = CreateNestedChapter(divCount + 1);
+        using var rejected = new MemoryStream();
+        Assert.Throws<InvalidDataException>(() => MobiWriter.WriteAzw3(tooDeep, rejected));
+        Assert.Equal(0, rejected.Length);
+
+        MemoryStream CreateNestedChapter(int depth) {
+            var book = EpubPublication.Create("Nested chapter", "en");
+            string body = string.Concat(Enumerable.Repeat("<div>", depth)) + content +
+                string.Concat(Enumerable.Repeat("</div>", depth));
+            book.AddChapter("main", "EPUB/main.xhtml", "Main", body);
+            var source = new MemoryStream();
+            book.Save(source);
+            source.Position = 0;
+            return source;
+        }
+    }
+
+    [Theory]
+    [InlineData(true, "AZW3_SVG_LAYOUT_OMITTED")]
+    [InlineData(false, "AZW3_IMAGE_OMITTED")]
+    public void ReportsTheActualSvgWrapperLossAndRejectsItInStrictMode(bool includeImage, string lossCode) {
+        var book = EpubPublication.Create("Raster wrapper", "en");
+        byte[] raster = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4), OfficeImageExportFormat.Png);
+        book.AddResource("raster", "EPUB/raster.png", "image/png", raster);
+        const string wrapper = """
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 4 4">
+              <title>Wrapped raster</title><image href="raster.png"/>
+            </svg>
+            """;
+        book.AddChapter("main", "EPUB/main.xhtml", "Main", wrapper);
+        using var source = new MemoryStream();
+        book.Save(source);
+        if (!includeImage) {
+            using var zip = new ZipArchive(source, ZipArchiveMode.Update, leaveOpen: true);
+            ReplaceEntry(zip, "EPUB/main.xhtml",
+                "<html xmlns='http://www.w3.org/1999/xhtml'><head><title>Main</title></head><body>" +
+                wrapper.Replace("raster.png", "missing.png") + "</body></html>");
+        }
+        source.Position = 0;
+        using var strict = new MemoryStream();
+        var error = Assert.Throws<OfficeConversionException>(() => MobiWriter.WriteAzw3(source, strict, failOnLoss: true));
+        Assert.Equal(0, strict.Length);
+        Assert.Equal(lossCode, Assert.Single(error.Report.Diagnostics).Code);
+
+        source.Position = 0;
+        using var azw3 = new MemoryStream();
+        Assert.True(MobiWriter.WriteAzw3(source, azw3).HasLoss);
+        azw3.Position = 0;
+        var reopened = MobiReader.Import(azw3, "wrapper.azw3");
+        using var epub = new MemoryStream();
+        reopened.Value.Save(epub);
+        epub.Position = 0;
+        var imported = EpubDocument.Load(epub, new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = true });
+        if (includeImage) {
+            Assert.Contains("alt=\"Wrapped raster\"", Assert.Single(imported.Chapters).Html);
+            Assert.Contains(imported.Resources, item => item.Data?.SequenceEqual(raster) == true);
+        } else {
+            Assert.Equal("Wrapped raster", Assert.Single(imported.Chapters).Text);
+        }
     }
 
     [Fact]
@@ -161,6 +292,12 @@ public sealed class MobiWriterTests {
         Assert.DoesNotContain("<script", imported.Chapters[0].Html);
         Assert.DoesNotContain("Hidden SVG raster", imported.Chapters[0].Html);
         Assert.DoesNotContain("Hidden fallback text", imported.Chapters[0].Html);
+    }
+
+    private static void ReplaceEntry(ZipArchive archive, string path, string content) {
+        archive.GetEntry(path)!.Delete();
+        using var writer = new StreamWriter(archive.CreateEntry(path).Open(), new UTF8Encoding(false));
+        writer.Write(content);
     }
 
     private static Dictionary<int, byte[]> ReadExth(byte[] book, int header) {

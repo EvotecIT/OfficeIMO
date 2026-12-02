@@ -12,6 +12,7 @@ namespace OfficeIMO.Mobi;
 public static partial class MobiReader {
     /// <summary>Maximum Palm database input size.</summary>
     public const long MaximumInputBytes = 64L * 1024 * 1024;
+    internal const int MaximumBodyDepth = 64;
     private const string Component = "OfficeIMO.Mobi";
 
     /// <summary>Projects a Palm database stream into a writable EPUB publication with reported source losses.</summary>

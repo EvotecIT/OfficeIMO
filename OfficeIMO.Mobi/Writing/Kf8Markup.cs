@@ -47,12 +47,7 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
                 MaxInputCharacters = MobiHeader.MaximumExpandedText,
                 MaxHtmlNodes = Math.Max(1, 150_000 - _elements), MaxHtmlDepth = 68
             };
-            using var xml = XmlReader.Create(new StringReader(chapter.Html!), new XmlReaderSettings {
-                DtdProcessing = DtdProcessing.Ignore,
-                XmlResolver = null,
-                MaxCharactersInDocument = MobiHeader.MaximumExpandedText
-            });
-            XDocument tree = XDocument.Load(xml, LoadOptions.PreserveWhitespace);
+            XDocument tree = ParseXhtml(chapter.Html!);
             if (tree.Root?.Name != XName.Get("html", XhtmlNamespace))
                 throw new InvalidDataException("An EPUB XHTML chapter must have a namespaced html root.");
             _elements += tree.DescendantNodes().Count();
@@ -74,6 +69,30 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
             }
         });
         return parser.ParseDocument(chapter.Html!);
+    }
+
+    private XDocument ParseXhtml(string source) {
+        try {
+            return Load(source);
+        } catch (XmlException original) {
+            string normalized = EpubXhtmlNamedEntities.Normalize(source, token);
+            if (string.Equals(normalized, source, StringComparison.Ordinal))
+                throw new InvalidDataException("An EPUB XHTML chapter is not well-formed XML.", original);
+            try {
+                return Load(normalized);
+            } catch (XmlException exception) {
+                throw new InvalidDataException("An EPUB XHTML chapter is not well-formed XML.", exception);
+            }
+        }
+
+        static XDocument Load(string markup) {
+            using var xml = XmlReader.Create(new StringReader(markup), new XmlReaderSettings {
+                DtdProcessing = DtdProcessing.Ignore,
+                XmlResolver = null,
+                MaxCharactersInDocument = MobiHeader.MaximumExpandedText
+            });
+            return XDocument.Load(xml, LoadOptions.PreserveWhitespace);
+        }
     }
 
     private void RewriteHead(Part part, string? baseHref) {
@@ -136,12 +155,14 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
         while (pending.Count != 0) {
             token.ThrowIfCancellationRequested();
             var (element, depth) = pending.Pop();
-            if (depth > 64) throw new InvalidDataException("AZW3 chapter markup exceeds 64 levels.");
+            if (depth > MobiReader.MaximumBodyDepth)
+                throw new InvalidDataException("AZW3 chapter markup exceeds the supported body nesting limit.");
             string name = element.LocalName;
-            if (name == "svg") {
+            bool svgWrapper = name == "svg";
+            if (svgWrapper) {
                 IElement? raster = TryReplaceSvgImage(element);
-                omit("AZW3_SVG_OMITTED", "SVG vectors and SVG layout are outside this AZW3 profile. A simple raster wrapper retains its image.", part.Path);
                 if (raster == null) {
+                    omit("AZW3_SVG_OMITTED", "An inline SVG outside the supported raster wrapper profile was omitted.", part.Path);
                     element.Remove();
                     continue;
                 }
@@ -167,17 +188,21 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
                 omit("AZW3_RESPONSIVE_IMAGE_OMITTED", "The AZW3 profile retains the primary raster source only.", part.Path);
             RewriteAttributes(element, part, baseHref);
             if (name == "a" && href != null) AddLink(element, href, part, baseHref);
-            if (name == "img" && (src == null || !AddImage(element, src, part, baseHref))) {
-                omit("AZW3_IMAGE_OMITTED", "An EPUB image is missing or is outside the embedded PNG, JPEG and GIF profile.", part.Path);
-                var alt = element.Owner!.CreateElement("span");
-                alt.TextContent = element.GetAttribute("alt") ?? "";
-                if (element.GetAttribute("id") is { } imageId) alt.Id = imageId;
-                if (element.HasAttribute("hidden")) {
-                    alt.SetAttribute("hidden", "hidden");
-                    alt.SetAttribute("style", "display:none!important;");
+            if (name == "img") {
+                if (src == null || !AddImage(element, src, part, baseHref)) {
+                    omit("AZW3_IMAGE_OMITTED", "An EPUB image is missing or is outside the embedded PNG, JPEG and GIF profile.", part.Path);
+                    var alt = element.Owner!.CreateElement("span");
+                    alt.TextContent = element.GetAttribute("alt") ?? "";
+                    if (element.GetAttribute("id") is { } imageId) alt.Id = imageId;
+                    if (element.HasAttribute("hidden")) {
+                        alt.SetAttribute("hidden", "hidden");
+                        alt.SetAttribute("style", "display:none!important;");
+                    }
+                    element.Replace(alt);
+                    element = alt;
+                } else if (svgWrapper) {
+                    omit("AZW3_SVG_LAYOUT_OMITTED", "An SVG raster wrapper was replaced with an image without its SVG sizing and layout.", part.Path);
                 }
-                element.Replace(alt);
-                element = alt;
             }
             if (string.IsNullOrEmpty(element.Id) && !string.IsNullOrEmpty(legacyAnchor)) element.Id = legacyAnchor;
             if (element.Id is { Length: > 0 } id && !part.Anchors.ContainsKey(id)) {
@@ -189,7 +214,17 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
         }
 
         void PushChildren(IElement parent, int depth) {
-            for (int i = parent.Children.Length - 1; i >= 0; i--) pending.Push((parent.Children[i], depth));
+            for (int i = parent.Children.Length - 1; i >= 0; i--) {
+                IElement child = parent.Children[i];
+                // The Kindle HTML parser inserts row and column groups that XHTML can omit.
+                int implied = (parent.LocalName, child.LocalName) switch {
+                    ("table", "tr" or "col") => 1,
+                    ("table", "td" or "th") => 2,
+                    ("tbody" or "thead" or "tfoot", "td" or "th") => 1,
+                    _ => 0
+                };
+                pending.Push((child, depth + implied));
+            }
         }
     }
 

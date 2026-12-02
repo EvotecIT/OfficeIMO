@@ -164,11 +164,10 @@ internal sealed class Kf8Publication {
                     Omit("AZW3_TOC_OMITTED", "The AZW3 navigation depth limit is 32 levels.", item.Target);
                     continue;
                 }
-                // EPUB navigation stores a URL-encoded target relative to the container root.
-                EpubReference reference = EpubReference.Resolve("package.opf", item.Target ?? "");
+                // The EPUB reader already resolved and decoded the target and fragment.
                 if (string.IsNullOrWhiteSpace(item.Label) || Utf8.GetByteCount(item.Label) > 4096 ||
-                    item.IsRemote || reference.ContainerPath == null || reference.Query != null ||
-                    !TryFindTarget(reference.ContainerPath, item.Fragment, null, out var part, out var anchor)) {
+                    item.IsRemote || item.Target is not { } target ||
+                    !TryFindTarget(target, item.Fragment, null, out var part, out var anchor)) {
                     Omit("AZW3_TOC_OMITTED", "A navigation entry has no supported label or retained chapter target.", item.Target);
                     Add(item.Children, depth, parent);
                     continue;
