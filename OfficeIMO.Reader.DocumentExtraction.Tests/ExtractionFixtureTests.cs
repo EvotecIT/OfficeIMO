@@ -172,16 +172,31 @@ public sealed class ExtractionFixtureTests {
     }
 
     [Fact]
-    public async Task RtfNumberedItemsDoNotGetAPlaceholderNumber() {
+    public async Task RtfNumberedItemsCarryTheirResolvedNumber() {
         RtfDocument rtf = RtfDocument.Create();
+        RtfListLevel level = rtf.AddListDefinition(100, "Steps").AddLevel(RtfListKind.Decimal);
+        level.StartAt = 3;
+        rtf.AddListOverride(1, 100);
         rtf.AddParagraph("First").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
         rtf.AddParagraph("Second").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
         rtf.AddParagraph("Point").SetList(listId: 2, level: 0, kind: RtfListKind.Bullet);
 
         ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "list.rtf");
 
-        Assert.Equal(new[] { "First", "Second", "- Point" },
+        Assert.Equal(new[] { "3. First", "4. Second", "- Point" },
             extracted.EnumerateContent().OfType<ExtractionDocumentTextElement>().Where(element => element.Role == "listItem").Select(Text).ToArray());
+    }
+
+    [Fact]
+    public async Task RtfHyperlinkIsMatchedOnItsDisplayTextNotItsScreenTip() {
+        RtfDocument rtf = RtfDocument.Create();
+        RtfParagraph paragraph = rtf.AddParagraph("Download: ");
+        paragraph.AddField("HYPERLINK \"https://example.test/guide\" \\o \"Download\"").AddText("Get the PDF");
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "link.rtf");
+
+        var text = Assert.IsType<TextContent>(Assert.Single(extracted.EnumerateContent(), element => Text(element).Contains("Get the PDF")).Content);
+        AssertLink(text, "Get the PDF", "https://example.test/guide");
     }
 
     internal static void AssertLink(TextContent text, string linkText, string uri) {
