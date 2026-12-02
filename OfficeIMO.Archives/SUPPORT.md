@@ -24,7 +24,7 @@
 | `Lz4Archive.Decompress` / `Compress` / `CreateWriter` | LZ4 | Modern frames, independent and linked blocks, concatenation and skippable frames, and optional block and content checksums. History is bounded to 64 KiB. Legacy framing and preset dictionary IDs are unsupported. The writer emits deterministic independent 64 KiB blocks, with block and content checksums. |
 | `ZstandardArchive.Compress` / `CreateWriter` | Zstandard | Deterministic checksummed frames with a 64 KiB window, raw and RLE blocks, and block-local matches with predefined entropy tables. |
 | `BZip2Archive.Decompress` / `Compress` / `CreateWriter` | bzip2 | Concatenated nonrandomized members with block and stream checksums. Header levels 1–9, block workspace, compressed input, decoded output and work are bounded. The writer emits one deterministic BZh1 member with fixed raw block boundaries. `TarCompression.BZip2` uses that writer. |
-| `SevenZipArchiveWriter` | 7z | One independent Copy or LZMA2 stream per nonempty file, inline names and times, and checksums. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload in total and 32 MiB of encoded names. Path creation is atomic. |
+| `SevenZipArchiveWriter` | 7z | Independent Copy or LZMA2 streams by default. `Solid` groups nonempty files in one checksummed folder of up to 256 MiB. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload for independent streams and 32 MiB of encoded names. Path creation is atomic. |
 | `ZipArchiveWriter` / `ZipArchiveEditor` | ZIP | Stored, Deflate, or unencrypted bzip2 (method 12) or Zstandard (method 93), with data descriptors and ZIP64 sizes and offsets. Stored and Deflate support optional WinZip AES-256 AE-2. Unencrypted creation is reproducible. Transactional editing preserves retained payloads in unsigned single-disk ZIPs whose end record and declared comment reach EOF. |
 | `CabArchiveWriter` | CAB | One MSZIP folder, up to 65,535 files, a cabinet size limit of 2,147,483,647 bytes and an uncompressed folder limit of 65,535 × 32 KiB. Relative names up to 255 UTF-8 bytes, DOS timestamps, per-frame checksums, atomic file creation. |
 | `ArArchiveWriter` | ar | Flat regular files with BSD inline names when needed. It emits no linker index. |
@@ -135,8 +135,11 @@ consumption of all four inputs and a zero terminal range code. LZMA and LZMA2
 inputs observe MaxWindowBytes and spill to private temporary files above 8 MiB.
 Intermediate I/O and reconstruction count toward decompression work. The
 expanded byte count covers the final folder once.
-The writer emits plain headers and one stream per nonempty file. Copy is the
-default compression method. LZMA2 is opt-in.
+The writer emits plain headers and one stream per nonempty file by default.
+Copy is the default compression method. LZMA2 and `Solid` are independent
+options. A solid folder has packed, folder and member checksums. Empty files
+and directories occupy only metadata. Solid LZMA2 emits one complete stream.
+Its 64 KiB encoder chunks can cross member boundaries.
 Extraction preserves authored modification times and unfiltered empty directories.
 Unix execute bits can be restored on supported Unix runtimes.
 
