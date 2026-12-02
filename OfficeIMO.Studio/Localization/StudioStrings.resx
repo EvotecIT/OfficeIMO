@@ -1844,6 +1844,10 @@
   <data name="Conversion.Options.VisualHint" xml:space="preserve"><value>Visual pages preserve appearance as images. Page text is not editable; higher resolution increases file size.</value></data>
   <data name="Conversion.Options.WorksheetLayout" xml:space="preserve"><value>Worksheet layout</value></data>
   <data name="Conversion.Options.HtmlLayout" xml:space="preserve"><value>HTML layout</value></data>
+  <data name="Conversion.Options.EpubLayout" xml:space="preserve"><value>EPUB layout</value></data>
+  <data name="Conversion.Epub.Layout.Auto" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Conversion.Epub.Layout.Reflowable" xml:space="preserve"><value>Reflowable text</value></data>
+  <data name="Conversion.Epub.Layout.FixedLayout" xml:space="preserve"><value>Fixed page layout</value></data>
   <data name="Conversion.Options.CompressPdf" xml:space="preserve"><value>Compress PDF after conversion</value></data>
   <data name="Conversion.Options.Details" xml:space="preserve"><value>Conversion details</value></data>
   <data name="Conversion.Preview.Action" xml:space="preserve"><value>Preview output</value></data>

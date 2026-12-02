@@ -315,6 +315,13 @@
                 <TextBlock Text="{loc:Loc Conversion.Options.HtmlLayout}" FontWeight="SemiBold" />
                 <ComboBox ItemsSource="{Binding ConversionWorkbench.SelectedJob.HtmlProfiles}" SelectedItem="{Binding ConversionWorkbench.SelectedJob.HtmlProfile, Mode=TwoWay}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource ConversionModeLabel}}" TextWrapping="Wrap" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
               </StackPanel>
+              <StackPanel IsVisible="{Binding ConversionWorkbench.SelectedJob.IsPdfEpubExport}" Spacing="{StaticResource StudioSpaceXS}">
+                <TextBlock Text="{loc:Loc Conversion.Options.EpubLayout}" FontWeight="SemiBold" />
+                <ComboBox AutomationProperties.Name="{loc:Loc Conversion.Options.EpubLayout}"
+                          ItemsSource="{Binding ConversionWorkbench.SelectedJob.EpubLayouts}" SelectedItem="{Binding ConversionWorkbench.SelectedJob.EpubLayout, Mode=TwoWay}">
+                  <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource ConversionModeLabel}}" TextWrapping="Wrap" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
               <CheckBox IsVisible="{Binding ConversionWorkbench.SelectedJob.SupportsPdfCompression}" Content="{loc:Loc Conversion.Options.CompressPdf}" IsChecked="{Binding ConversionWorkbench.SelectedJob.CompressPdfOutput, Mode=TwoWay}" />
             </StackPanel>
           </StackPanel>

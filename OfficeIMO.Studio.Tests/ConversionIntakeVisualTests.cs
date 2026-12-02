@@ -3,9 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using OfficeIMO.Epub;
 using OfficeIMO.Pdf;
 using OfficeIMO.Studio.Features.Shell;
 using OfficeIMO.Studio.Features.Workflows;
+using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Tests;
 
@@ -69,6 +71,42 @@ public sealed class ConversionIntakeVisualTests {
                     Assert.True(action.IsEnabled);
                 }
                 Capture(window, $"conversion-completed-{width}.png");
+            } finally { window.Close(); }
+            return true;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task EpubLayoutSelectionAppliesToTheSavedPublication() {
+        using var files = new TextEditingReviewTests.Files();
+        PdfDocument.Create(document => document.Page(page =>
+            page.Content(content => content.AddParagraph("Selectable source text")))).Save(files.Source);
+        using var session = TestAppBuilder.StartSession();
+        await session.Dispatch(async () => {
+            var services = ((App)Application.Current!).Services;
+            using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: services);
+            var conversion = model.ConversionWorkbench;
+            conversion.SelectedRoute = conversion.Routes.Single(choice => choice.Route.Id == "pdf-epub");
+            Assert.True(conversion.AddDroppedPaths([files.Source]));
+            ConversionJobViewModel job = Assert.Single(conversion.Jobs);
+            var view = new ConversionWorkbenchView { DataContext = model };
+            var window = new Window { Content = view, Width = 960, Height = 720 };
+            try {
+                window.Show();
+                window.UpdateLayout();
+                ComboBox layout = Assert.Single(view.GetVisualDescendants().OfType<ComboBox>(),
+                    control => control.IsEffectivelyVisible && control.SelectedItem is PdfEpubLayout);
+                Assert.Equal(PdfEpubLayout.Auto, layout.SelectedItem);
+                layout.SelectedItem = PdfEpubLayout.FixedLayout;
+                layout.BringIntoView();
+                window.UpdateLayout();
+                Capture(window, "conversion-pdf-epub-layout.png");
+
+                await conversion.RunQueueCommand.ExecuteAsync(null);
+                Assert.Equal(ConversionJobState.Completed, job.State);
+                Assert.True(job.HasOutput, conversion.Status);
+                EpubDocument book = EpubDocument.Load(job.OutputPath!);
+                Assert.True(Assert.Single(book.Chapters).IsFixedLayout);
             } finally { window.Close(); }
             return true;
         }, CancellationToken.None);

@@ -2019,6 +2019,27 @@
       "hostExecutable":true
     },
     {
+      "id":"pdf-epub",
+      "source":"PDF",
+      "target":"EPUB",
+      "inputKind":"File",
+      "sourceExtensions":[ ".pdf" ],
+      "targetExtension":".epub",
+      "packageId":"OfficeIMO.Workflows",
+      "api":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "description":"Build a reflowable EPUB from reconstructed PDF text or preserve selected page images in a fixed-layout EPUB.",
+      "fidelity":"Semantic",
+      "textFormatting":"ReconstructedFromFixedLayout",
+      "textFormattingContract":"Reconstructs supported text and formatting from PDF logical or positioned content; it cannot recover source-only font semantics absent from the PDF.",
+      "supportLevel":"Targeted",
+      "supportEvidence":"The workflow reports pages requiring OCR, opens the generated EPUB, and retains resolvable local navigation and selected page order.",
+      "knownLimitations":"Reflow depends on recovered body text and reconstructs source layout. Auto uses fixed layout when a selected page has no recoverable body text. Fixed layout contains page images and does not retain selectable text or interactive PDF features. OCR requires a configured provider.",
+      "resultContract":"OfficeConversionReport",
+      "browserAvailable":false,
+      "agentDiscoverable":true,
+      "hostExecutable":true
+    },
+    {
       "id":"pdf-markdown",
       "source":"PDF",
       "target":"Markdown",

@@ -3060,6 +3060,18 @@
   <data name="Conversion.Options.HtmlLayout" xml:space="preserve">
     <value>Układ HTML</value>
   </data>
+  <data name="Conversion.Options.EpubLayout" xml:space="preserve">
+    <value>Układ EPUB</value>
+  </data>
+  <data name="Conversion.Epub.Layout.Auto" xml:space="preserve">
+    <value>Automatyczny</value>
+  </data>
+  <data name="Conversion.Epub.Layout.Reflowable" xml:space="preserve">
+    <value>Tekst dopasowany do ekranu</value>
+  </data>
+  <data name="Conversion.Epub.Layout.FixedLayout" xml:space="preserve">
+    <value>Stały układ strony</value>
+  </data>
   <data name="Conversion.Options.CompressPdf" xml:space="preserve">
     <value>Kompresuj PDF po konwersji</value>
   </data>

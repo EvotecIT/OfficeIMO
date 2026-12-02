@@ -40,7 +40,9 @@ public sealed partial class ConversionJobViewModel : ObservableObject {
     public ConversionRouteChoice Route { get; }
     public string RouteLabel => Route.Route.Source + " → " + Route.Route.Target;
     public string Engine => Route.Engine;
-    public string Fidelity => UsesRasterPages || SupportsIWorkOptions && IWorkMode == OfficeIMO.IWork.IWorkConversionMode.VisualOnly ? T("VisualFidelity", "Visual page images · review rendering and editability limits") : Route.Fidelity;
+    public string Fidelity => UsesRasterPages || IsPdfEpubExport && EpubLayout == PdfEpubLayout.FixedLayout ||
+        SupportsIWorkOptions && IWorkMode == OfficeIMO.IWork.IWorkConversionMode.VisualOnly
+        ? T("VisualFidelity", "Visual page images · review rendering and editability limits") : Route.Fidelity;
     public string KnownLimitations => Route.KnownLimitations;
 
     public OfficeConversionProfile OutputProfile { get; internal set; } = OfficeConversionProfile.Faithful;

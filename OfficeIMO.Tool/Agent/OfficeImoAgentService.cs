@@ -309,8 +309,14 @@ internal sealed partial class OfficeImoAgentService {
         OfficeIMO.IWork.IWorkConversionOptions? iworkOptions = null,
         long maximumInputBytes = 256L * 1024L * 1024L,
         long maximumOutputBytes = 512L * 1024L * 1024L,
-        OfficeConversionProfile outputProfile = OfficeConversionProfile.Faithful) {
+        OfficeConversionProfile outputProfile = OfficeConversionProfile.Faithful,
+        PdfEpubLayout? epubLayout = null) {
         string requested = format.ToLowerInvariant();
+        if (epubLayout.HasValue && (requested != "epub" || iworkOptions is not null ||
+            !string.Equals(OfficeConversionCapabilityCatalog.GetSourceExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)))
+            throw new AgentUsageException("EPUB layout applies to PDF-to-EPUB conversion.");
+        if (epubLayout is { } layout && !Enum.IsDefined(layout))
+            throw new AgentUsageException("Choose a supported EPUB layout.");
         if (requested is not ("markdown" or "md" or "json")) {
             if (IsIWorkPackage(_pathPolicy.ResolveInput(path)) || iworkOptions is not null) {
                 RequireDefaultOutputProfile(outputProfile);
@@ -318,7 +324,7 @@ internal sealed partial class OfficeImoAgentService {
                     maximumOutputBytes, cancellationToken).ConfigureAwait(false);
             }
             return await ConvertRouteAsync(path, outputPath, requested, overwrite, maximumInputBytes,
-                maximumOutputBytes, outputProfile, cancellationToken).ConfigureAwait(false);
+                maximumOutputBytes, outputProfile, cancellationToken, epubLayout).ConfigureAwait(false);
         }
         RequireDefaultOutputProfile(outputProfile);
         string inputPath = _pathPolicy.ResolveInput(path);
