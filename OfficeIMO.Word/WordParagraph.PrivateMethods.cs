@@ -30,6 +30,10 @@ namespace OfficeIMO.Word {
                 EnsureInlineRun();
                 return InlineRunNode;
             }
+            return SdkVerifyRunNode();
+        }
+
+        private OfficeXmlNode SdkVerifyRunNode() {
             OfficeXmlNode run = SdkInlineRunNode;
             if (!run.IsNone) return run;
             run = SdkParagraphNode.CreateElement(W, "r");
@@ -55,7 +59,7 @@ namespace OfficeIMO.Word {
                 if (run.IsNone) run = content.Append(content.CreateElement(W, "r"));
                 return run.GetOrPrependChild(W, "rPr");
             }
-            return VerifyRunNode().GetOrPrependChild(W, "rPr");
+            return SdkVerifyRunNode().GetOrPrependChild(W, "rPr");
         }
 
         private WordParagraph ConvertToTextWithBreaks(string text) {

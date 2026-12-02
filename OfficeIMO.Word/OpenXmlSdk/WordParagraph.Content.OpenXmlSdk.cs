@@ -146,9 +146,12 @@ namespace OfficeIMO.Word {
 
         private WordEmbeddedObject SdkEmbeddedObject() => new WordEmbeddedObject(_document, _run!);
 
-        internal OpenXmlElement Location() => (OpenXmlElement)StoryLocationNode().SdkElement!;
+        internal OpenXmlElement Location() {
+            _ = _paragraph;
+            return (OpenXmlElement)StoryLocationNode().SdkElement!;
+        }
 
-        internal Run VerifyRun() => (Run)VerifyRunNode().SdkElement!;
+        internal Run VerifyRun() => (Run)SdkVerifyRunNode().SdkElement!;
 
         internal RunProperties VerifyRunProperties() => (RunProperties)VerifyRunPropertiesNode().SdkElement!;
 
