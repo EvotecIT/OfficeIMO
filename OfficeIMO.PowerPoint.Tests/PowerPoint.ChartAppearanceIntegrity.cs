@@ -24,7 +24,7 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
         using var bytes = new MemoryStream(document.ToBytes());
         using var reopened = PowerPointDocument.Load(bytes);
         Assert.Equal(overrideWithStraightLine, reopened.Slides.Single().Charts.Single().TryGetOfficeSnapshot(out _));
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
     }
 
     [Theory]
@@ -48,7 +48,7 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
         // Office draws automatic markers on a line series without its own c:marker, whatever the group flag says.
         Assert.Equal(mode != 1, series.ShowMarkers);
         Assert.Equal(mode != 2, series.ConnectLine);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
         PowerPointPackageFixture.EditChartSpace(chart, space =>
             space.Descendants<C.LineChartSeries>().Single().GetFirstChild<C.Values>()!.Descendants<C.PointCount>().Single().Val = 50001);
         Assert.False(chart.TryGetOfficeSnapshot(out _));
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
         chart.UpdateData(data);
         Assert.Equal(A.PresetLineDashValues.LargeDash,
             PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.LineChartSeries>().Single().GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.GetFirstChild<A.PresetDash>()!.Val!.Value);
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 
     [Fact]
@@ -128,9 +128,9 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
         var series = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(e => e.LocalName == "ser");
         Assert.Null(series.GetFirstChild<C.Marker>()!.ChartShapeProperties!.GetFirstChild<A.NoFill>());
         Assert.Equal((byte)2, series.GetFirstChild<C.Marker>()!.Size!.Val!.Value);
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
         using var bytes = new MemoryStream(document.ToBytes());
         using PowerPointDocument reopened = PowerPointDocument.Load(bytes);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
     }
 }

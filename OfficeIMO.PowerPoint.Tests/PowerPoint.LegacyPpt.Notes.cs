@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument projected = PowerPointDocument.Load(input);
             Assert.Equal(expected, Normalize(projected.Slides[0].Notes.Text));
             Assert.False(NotesPart(projected.Slides[0]).Root.BooleanAttribute("showMasterSp"));
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]
@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
             Assert.False(NotesPart(reopened.Slides[0]).Root.BooleanAttribute("showMasterSp"));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         private static string Normalize(string value) => (value ?? string.Empty)

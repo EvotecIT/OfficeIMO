@@ -1,0 +1,212 @@
+{
+  "7zz": {
+    "data-blake-store/block-edge.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "632e8b73ecd1df7e5369bac7d29183bb3c6f22451a8cd47c2f9ceb831cfd8ca9"
+    },
+    "data-blake-store/stored.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4"
+    },
+    "data-crc-compressed/compressed.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "c9a94c7499723b5f6972f3922bf88f015bb4eb1df98a30a39c0c2d7325c528d5"
+    },
+    "data-crc-store/aligned.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "02fed2de4ae7fb8429cf38ee1ca13423f1eec8d184cca7a7797bf30d33a1ca62"
+    },
+    "data-crc-store/empty.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "data-crc-store/stored.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4"
+    },
+    "data-utf8-password/stored.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4"
+    },
+    "headers-blake-compressed/compressed.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "c9a94c7499723b5f6972f3922bf88f015bb4eb1df98a30a39c0c2d7325c528d5"
+    },
+    "headers-blake-store/block-edge.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "632e8b73ecd1df7e5369bac7d29183bb3c6f22451a8cd47c2f9ceb831cfd8ca9"
+    },
+    "headers-blake-store/stored.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4"
+    },
+    "headers-crc-store/aligned.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "02fed2de4ae7fb8429cf38ee1ca13423f1eec8d184cca7a7797bf30d33a1ca62"
+    },
+    "headers-crc-store/empty.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "headers-crc-store/stored.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4"
+    },
+    "headers-utf8-password/stored.bin": {
+      "exact": true,
+      "exit": 0,
+      "stderr": "",
+      "stdoutSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4"
+    }
+  },
+  "controls": {
+    "control-data-altered-check-valid-digest.rar": "4d0d7dc4411fec2c1612de2a79b6b13e3f8b8007749e234b3ed3e694d4af0c4f",
+    "control-data-bad-check-digest.rar": "2643af96f4573ffcee74c48c4a78335ee44fe04653536f93669709caf2dab1b8",
+    "control-data-damaged-ciphertext.rar": "ef5cb16e174cb7b607e7373e4f91f7198edbb1388266c805b2451d3f2f3e6c2a",
+    "control-data-exponent-0.rar": "c6ec251360f3abb35f0e75115354dded46c54d1df433f9743cc0c15dc20d178b",
+    "control-data-exponent-16.rar": "6cbe050c4782a97965723294ffc3166f6c522c52cf552041c04438d6c23b3465",
+    "control-data-exponent-255.rar": "243586a31cb7adc7ddd502494c44ae145743ec7bfca3a319fa20ebcc38b0d067",
+    "control-data-exponent-7.rar": "91772c1ef14d7ff2d3747feff64faa9d78d1f575fcd8b5db317c2be3d41443ed",
+    "control-data-extra-padding-block.rar": "1051914b4158bdca8bec8fb84a24df7e4ae91640bc9ce2ded4e37e78afa70aa1",
+    "control-data-nonzero-padding.rar": "590edd170ff6d7004bdd1e5f0687869a497c2cfead23f373e580a80ce5d2c40c",
+    "control-data-truncated-ciphertext.rar": "52da0d3ba690f36050e5084688279a2c2184603389745e962dd81c4d83c52302",
+    "control-header-damaged-iv.rar": "0ef766b68f5d95306be4ca144e2e7826bd94bb330a10067cc74f77797f9a107f"
+  },
+  "unrar": {
+    "data-altered-check-valid-digest": {
+      "exit": 11,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive control-data-altered-check-valid-digest.rar\n\nIncorrect password for stored.bin\nTotal errors: 1\n",
+      "stdout": ""
+    },
+    "data-bad-check-digest": {
+      "exactMemberSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+      "exit": 0,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive control-data-bad-check-digest.rar\n\nTesting     stored.bin                                                   \b\b\b\b100%\b\b\b\b\b  OK \nAll OK\n",
+      "stdout": ""
+    },
+    "data-damaged-ciphertext": {
+      "exit": 3,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive control-data-damaged-ciphertext.rar\n\nTesting     stored.bin                                                   \b\b\b\b100%\nstored.bin           - checksum error\nTotal errors: 1\n",
+      "stdout": ""
+    },
+    "data-empty-missing": {
+      "exit": 11,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive data-crc-store.rar\n\nIncorrect password for empty.bin\nTotal errors: 1\n",
+      "stdout": "",
+      "visibleFilename": false
+    },
+    "data-exponent-0": {
+      "exactMemberSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+      "exit": 0,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive control-data-exponent-0.rar\n\nTesting     stored.bin                                                   \b\b\b\b100%\b\b\b\b\b  OK \nAll OK\n",
+      "stdout": ""
+    },
+    "data-exponent-16": {
+      "exactMemberSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+      "exit": 0,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive control-data-exponent-16.rar\n\nTesting     stored.bin                                                   \b\b\b\b100%\b\b\b\b\b  OK \nAll OK\n",
+      "stdout": ""
+    },
+    "data-exponent-255": {
+      "exit": 2,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nUnknown encryption method in s: xc255\nTesting archive control-data-exponent-255.rar\n\nUnknown encryption method in s: xc255\nUnknown method in stored.bin\nYou may need a newer version of RAR.\nNo files to extract\n",
+      "stdout": ""
+    },
+    "data-exponent-7": {
+      "exactMemberSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+      "exit": 0,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive control-data-exponent-7.rar\n\nTesting     stored.bin                                                   \b\b\b\b100%\b\b\b\b\b  OK \nAll OK\n",
+      "stdout": ""
+    },
+    "data-extra-padding-block": {
+      "exactMemberSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+      "exit": 0,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive control-data-extra-padding-block.rar\n\nTesting     stored.bin                                                   \b\b\b\b100%\b\b\b\b\b  OK \nAll OK\n",
+      "stdout": ""
+    },
+    "data-list-missing": {
+      "exit": 0,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nArchive: data-crc-store.rar\nDetails: RAR 5\n\n        Name: stored.bin\n        Type: File\n        Size: 37\n Packed size: 48\n       Ratio: 129%\n  Attributes: -rwxrwxrwx\n   CRC32 MAC: AA742686\n     Host OS: Unix\n Compression: RAR 5.0(v50) -m0 -md=128k\n       Flags: encrypted \n\n        Name: aligned.bin\n        Type: File\n        Size: 32\n Packed size: 32\n       Ratio: 100%\n  Attributes: -rwxrwxrwx\n   CRC32 MAC: F7541847\n     Host OS: Unix\n Compression: RAR 5.0(v50) -m0 -md=128k\n       Flags: encrypted \n\n        Name: empty.bin\n        Type: File\n        Size: 0\n Packed size: 0\n       Ratio: 0%\n  Attributes: -rwxrwxrwx\n   CRC32 MAC: 0D460605\n     Host OS: Unix\n Compression: RAR 5.0(v50) -m0 -md=128k\n       Flags: encrypted \n\n",
+      "stdout": "",
+      "visibleFilename": true
+    },
+    "data-nonzero-padding": {
+      "exactMemberSha256": "806a772206e358c605b98b9cff457e33c257d6be8bd28fbb1a79a55ff9b42bd4",
+      "exit": 0,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive control-data-nonzero-padding.rar\n\nTesting     stored.bin                                                   \b\b\b\b100%\b\b\b\b\b  OK \nAll OK\n",
+      "stdout": ""
+    },
+    "data-test-missing": {
+      "exit": 11,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive data-crc-store.rar\n\nIncorrect password for stored.bin\nIncorrect password for aligned.bin\nIncorrect password for empty.bin\nTotal errors: 3\n",
+      "stdout": "",
+      "visibleFilename": true
+    },
+    "data-test-wrong": {
+      "exit": 11,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive data-crc-store.rar\n\nIncorrect password for stored.bin\nIncorrect password for aligned.bin\nIncorrect password for empty.bin\nTotal errors: 3\n",
+      "stdout": "",
+      "visibleFilename": true
+    },
+    "data-truncated-ciphertext": {
+      "exit": 3,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nTesting archive control-data-truncated-ciphertext.rar\n\nTesting     stored.bin                                                   \b\b\b\b100%\nstored.bin           - checksum error\nUnexpected end of archive\nTotal errors: 2\n",
+      "stdout": ""
+    },
+    "header-damaged-iv": {
+      "exit": 3,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nCorrupt header is found\nChecksum error in the encrypted file control-header-damaged-iv.rar. Corrupt file or wrong password.\nNo files to extract\n",
+      "stdout": ""
+    },
+    "header-list-missing": {
+      "exit": 11,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nIncorrect password for headers-crc-store.rar\nArchive: headers-crc-store.rar\nDetails: RAR 5, encrypted headers\n\n",
+      "stdout": "",
+      "visibleFilename": false
+    },
+    "header-test-missing": {
+      "exit": 11,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nIncorrect password for headers-crc-store.rar\nTotal errors: 1\n",
+      "stdout": "",
+      "visibleFilename": false
+    },
+    "header-test-wrong": {
+      "exit": 11,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nIncorrect password for headers-crc-store.rar\nTotal errors: 1\n",
+      "stdout": "",
+      "visibleFilename": false
+    },
+    "utf8-normalization-differs": {
+      "exit": 11,
+      "stderr": "\nUNRAR 7.23 freeware      Copyright (c) 1993-2026 Alexander Roshal\n\nIncorrect password for headers-utf8-password.rar\nTotal errors: 1\n",
+      "stdout": "",
+      "visibleFilename": false
+    }
+  }
+}

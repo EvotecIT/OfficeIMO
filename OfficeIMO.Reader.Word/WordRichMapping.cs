@@ -18,6 +18,8 @@ internal static class WordRichMapping {
         var blocks = new List<OfficeDocumentBlock>();
         var tables = new List<ReaderTable>();
         var links = new List<OfficeDocumentLink>();
+        var diagnostics = new List<OfficeDocumentDiagnostic>();
+        var bodyHeadings = new WordHeadingHierarchy();
         int sourceBlockIndex = 0;
         int tableIndex = 0;
         int linkIndex = 0;
@@ -28,24 +30,31 @@ internal static class WordRichMapping {
                 result.Source.Path,
                 "section-" + (sectionIndex + 1).ToString("D4", CultureInfo.InvariantCulture),
                 readerOptions,
+                bodyHeadings,
                 blocks,
                 tables,
                 links,
+                diagnostics,
                 ref sourceBlockIndex,
                 ref tableIndex,
                 ref linkIndex);
 
-            ProjectWordHeaderFooter(section.DefaultHeader, sectionIndex, result.Source.Path, readerOptions, blocks, tables, links, ref sourceBlockIndex, ref tableIndex, ref linkIndex);
-            ProjectWordHeaderFooter(section.FirstHeader, sectionIndex, result.Source.Path, readerOptions, blocks, tables, links, ref sourceBlockIndex, ref tableIndex, ref linkIndex);
-            ProjectWordHeaderFooter(section.EvenHeader, sectionIndex, result.Source.Path, readerOptions, blocks, tables, links, ref sourceBlockIndex, ref tableIndex, ref linkIndex);
-            ProjectWordHeaderFooter(section.DefaultFooter, sectionIndex, result.Source.Path, readerOptions, blocks, tables, links, ref sourceBlockIndex, ref tableIndex, ref linkIndex);
-            ProjectWordHeaderFooter(section.FirstFooter, sectionIndex, result.Source.Path, readerOptions, blocks, tables, links, ref sourceBlockIndex, ref tableIndex, ref linkIndex);
-            ProjectWordHeaderFooter(section.EvenFooter, sectionIndex, result.Source.Path, readerOptions, blocks, tables, links, ref sourceBlockIndex, ref tableIndex, ref linkIndex);
+            foreach (WordHeaderFooterInfo? headerFooter in new[] {
+                section.DefaultHeader, section.FirstHeader, section.EvenHeader,
+                section.DefaultFooter, section.FirstFooter, section.EvenFooter
+            }) {
+                if (headerFooter == null) continue;
+                string owner = "section-" + (sectionIndex + 1).ToString("D4", CultureInfo.InvariantCulture)
+                    + "-" + headerFooter.Kind + "-" + headerFooter.Variant;
+                ProjectWordElements(headerFooter.Elements, result.Source.Path, owner, readerOptions, new WordHeadingHierarchy(),
+                    blocks, tables, links, diagnostics, ref sourceBlockIndex, ref tableIndex, ref linkIndex);
+            }
         }
 
         if (options.IncludeFootnotes) {
             ProjectWordNotes(snapshot, result.Source.Path, blocks, links, ref sourceBlockIndex, ref linkIndex);
         }
+        if (diagnostics.Count > 0) result.Diagnostics = result.Diagnostics.Concat(diagnostics).ToArray();
 
         var metadata = new[] {
             BuildCountMetadataEntry("word-section-count", "word.structure", "SectionCount", snapshot.Sections.Count)
@@ -169,14 +178,14 @@ internal static class WordRichMapping {
         }
     }
 
-    private static IEnumerable<WordParagraphInfo> EnumerateWordParagraphs(IReadOnlyList<WordBlockInfo> elements) {
+    private static IEnumerable<WordParagraphInfo> EnumerateWordParagraphs(IEnumerable<WordBlockInfo> elements) {
         foreach (WordBlockInfo element in elements) {
             if (element is WordParagraphInfo paragraph) {
                 yield return paragraph;
             } else if (element is WordTableInfo table) {
                 foreach (WordTableRowInfo row in table.Rows) {
                     foreach (WordTableCellInfo cell in row.Cells) {
-                        foreach (WordParagraphInfo cellParagraph in cell.Paragraphs) yield return cellParagraph;
+                        foreach (WordParagraphInfo cellParagraph in EnumerateWordParagraphs(cell.Content)) yield return cellParagraph;
                     }
                 }
             }
@@ -227,37 +236,19 @@ internal static class WordRichMapping {
         noteIndex++;
     }
 
-    private static void ProjectWordHeaderFooter(
-        WordHeaderFooterInfo? headerFooter,
-        int sectionIndex,
-        string? sourcePath,
-        ReaderOptions options,
-        List<OfficeDocumentBlock> blocks,
-        List<ReaderTable> tables,
-        List<OfficeDocumentLink> links,
-        ref int sourceBlockIndex,
-        ref int tableIndex,
-        ref int linkIndex) {
-        if (headerFooter == null) return;
-        string owner = "section-" + (sectionIndex + 1).ToString("D4", CultureInfo.InvariantCulture)
-            + "-" + headerFooter.Kind + "-" + headerFooter.Variant;
-        ProjectWordElements(headerFooter.Elements, sourcePath, owner, options, blocks, tables, links, ref sourceBlockIndex, ref tableIndex, ref linkIndex);
-    }
-
     private static void ProjectWordElements(
         IReadOnlyList<WordBlockInfo> elements,
         string? sourcePath,
         string owner,
         ReaderOptions options,
+        WordHeadingHierarchy headings,
         List<OfficeDocumentBlock> blocks,
         List<ReaderTable> tables,
         List<OfficeDocumentLink> links,
+        List<OfficeDocumentDiagnostic> diagnostics,
         ref int sourceBlockIndex,
         ref int tableIndex,
         ref int linkIndex) {
-        var headingStack = new List<(int Level, string Text)>();
-        // The path changes only at headings, so most blocks share the previous value.
-        string? headingPath = null;
         for (int elementIndex = 0; elementIndex < elements.Count; elementIndex++) {
             WordBlockInfo element = elements[elementIndex];
             string anchor = "word-" + owner + "-block-" + elementIndex.ToString("D4", CultureInfo.InvariantCulture);
@@ -269,15 +260,9 @@ internal static class WordRichMapping {
             };
 
             if (element is WordParagraphInfo paragraph) {
-                int? headingLevel = ResolveWordHeadingLevel(paragraph);
-                if (headingLevel.HasValue) {
-                    for (int headingIndex = headingStack.Count - 1; headingIndex >= 0; headingIndex--) {
-                        if (headingStack[headingIndex].Level >= headingLevel.Value) headingStack.RemoveAt(headingIndex);
-                    }
-                    headingStack.Add((headingLevel.Value, string.IsNullOrWhiteSpace(paragraph.Text) ? "Heading " + headingLevel.Value.ToString(CultureInfo.InvariantCulture) : paragraph.Text));
-                    headingPath = BuildWordHeadingPath(headingStack);
-                }
-                location.HeadingPath = headingPath;
+                int? headingLevel = paragraph.AuthoredHeadingLevel;
+                if (headingLevel is int level) headings.Enter(level, paragraph.Text);
+                location.HeadingPath = headings.Path;
                 string kind = headingLevel.HasValue ? "heading" : paragraph.IsListItem ? "list-item" : "paragraph";
                 location.SourceBlockKind = kind;
                 blocks.Add(new OfficeDocumentBlock {
@@ -291,8 +276,11 @@ internal static class WordRichMapping {
                 });
                 AddWordParagraphLinks(paragraph, location, links, ref linkIndex);
             } else if (element is WordTableInfo table) {
-                location.HeadingPath = headingPath;
-                ReaderTable mapped = MapWordTable(table, location, tableIndex++, options.MaxTableRows);
+                location.HeadingPath = headings.Path;
+                ReaderLocation tableLocation = CloneWordLocation(location, "table", anchor);
+                tableLocation.TableIndex = tableIndex;
+                ReaderTable mapped = WordTableProjection.Map(table, tableLocation, tableIndex++, options.MaxTableRows);
+                if (WordTableProjection.DescribeFlattenedStructure(table, tableLocation) is { } diagnostic) diagnostics.Add(diagnostic);
                 blocks.Add(new OfficeDocumentBlock {
                     Id = anchor,
                     Kind = "table",
@@ -302,7 +290,7 @@ internal static class WordRichMapping {
                 tables.Add(mapped);
                 foreach (WordTableRowInfo row in table.Rows) {
                     foreach (WordTableCellInfo cell in row.Cells) {
-                        foreach (WordParagraphInfo cellParagraph in cell.Paragraphs) {
+                        foreach (WordParagraphInfo cellParagraph in EnumerateWordParagraphs(cell.Content)) {
                             AddWordParagraphLinks(cellParagraph, location, links, ref linkIndex);
                         }
                     }
@@ -330,25 +318,6 @@ internal static class WordRichMapping {
             });
             linkIndex++;
         }
-    }
-
-    private static ReaderTable MapWordTable(WordTableInfo table, ReaderLocation location, int tableIndex, int maxRows) {
-        ReaderLocation tableLocation = CloneWordLocation(location, "table", location.BlockAnchor);
-        tableLocation.TableIndex = tableIndex;
-        return WordTableProjection.Map(table, tableLocation, tableIndex, maxRows);
-    }
-
-    private static int? ResolveWordHeadingLevel(WordParagraphInfo paragraph) {
-        string style = paragraph.StyleName ?? paragraph.StyleId ?? string.Empty;
-        if (style.IndexOf("heading", StringComparison.OrdinalIgnoreCase) < 0) return null;
-        for (int i = style.Length - 1; i >= 0; i--) {
-            if (style[i] >= '1' && style[i] <= '9') return style[i] - '0';
-        }
-        return 1;
-    }
-
-    private static string? BuildWordHeadingPath(IReadOnlyList<(int Level, string Text)> headings) {
-        return ReaderHeadingPath.Combine(headings.Select(static heading => heading.Text));
     }
 
     private static ReaderLocation CloneWordLocation(ReaderLocation source, string kind, string? anchor) {

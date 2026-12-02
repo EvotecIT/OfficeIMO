@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
                             Variant = PowerPointClosingLayoutVariant.ActionPanel
                         });
 
-                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+                    List<OfficeOpenXmlValidationError> errors = presentation.ValidateWithSchema();
                     Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors.Select(error => error.Description)));
                     Assert.Equal(14, presentation.Slides.Count);
                     Assert.Equal(2, presentation.Slides.SelectMany(slide => slide.Charts).Count());
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
                 }
 
                 using (PowerPointDocument reopened = PowerPointDocument.Load(output)) {
-                    List<OfficeOpenXmlValidationError> errors = reopened.ValidateDocument();
+                    List<OfficeOpenXmlValidationError> errors = reopened.ValidateWithSchema();
                     Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors.Select(error => error.Description)));
                     PowerPointImage picture = reopened.Slides.SelectMany(slide => slide.Images).First();
                     Assert.Equal("Product dashboard showing deployment progress", picture.AltText);

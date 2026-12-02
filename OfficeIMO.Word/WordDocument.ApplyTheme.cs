@@ -74,9 +74,13 @@ public partial class WordDocument {
         ThemeTextRole context = cell.Exists
             ? IsThemeHeaderCell(cell, styles) ? ThemeTextRole.TableHeader : ThemeTextRole.Table
             : footer ? ThemeTextRole.Footer : ThemeTextRole.Body;
+        return ResolveAuthoredParagraphRole(paragraph, styles) ?? context;
+    }
+
+    private static ThemeTextRole? ResolveAuthoredParagraphRole(OfficeXmlNode paragraph, OfficeXmlNode styles) {
         OfficeXmlNode paragraphProperties = paragraph.WChild("pPr");
         if (paragraphProperties.WChild("outlineLvl").WInt32("val") is int directOutline)
-            return directOutline >= 0 && directOutline <= 8 ? (ThemeTextRole)(directOutline + 1) : context;
+            return directOutline >= 0 && directOutline <= 8 ? (ThemeTextRole)(directOutline + 1) : null;
         string? styleId = paragraphProperties.WChild("pStyle").WVal();
         OfficeXmlNode[] chain = WordRunFormatting.GetStyleChain(styles, styleId, "paragraph").ToArray();
         if (chain.Length == 0) {
@@ -92,10 +96,10 @@ public partial class WordDocument {
             if (id == "Subtitle") return ThemeTextRole.Subtitle;
             if (id == "OfficeIMOCodeBlock") return ThemeTextRole.Code;
             if (style.WChild("pPr").WChild("outlineLvl").WInt32("val") is int outline)
-                return outline >= 0 && outline <= 8 ? (ThemeTextRole)(outline + 1) : context;
+                return outline >= 0 && outline <= 8 ? (ThemeTextRole)(outline + 1) : null;
             if (WordThemeDefaults.TryHeadingLevel(id, out int level)) return (ThemeTextRole)level;
         }
-        return context;
+        return null;
     }
 
     private static string? BuiltInThemeStyleId(OfficeXmlNode style) =>

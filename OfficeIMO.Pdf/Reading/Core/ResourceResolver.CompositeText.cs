@@ -22,12 +22,12 @@ internal static partial class ResourceResolver {
         if (string.Equals(descendantSubtype, "CIDFontType2", StringComparison.Ordinal) && trueTypeProgram != null) {
             byte[]? cidToGlyph = TryReadCidToGlyphMap(font, objects);
             if (cidToGlyph != null) {
-                program = () => CreateTrueTypeCidText(trueTypeProgram, cidToGlyph);
+                program = CreateTrueTypeCidTextFactory(trueTypeProgram, cidToGlyph);
                 programBytes = trueTypeProgram;
             }
         } else if (string.Equals(descendantSubtype, "CIDFontType0", StringComparison.Ordinal) &&
             ResolveEmbeddedCffStream(font, objects, out _) != null) {
-            program = () => CreateCffCidText(font, objects);
+            program = CreateCffCidTextFactory(font, objects);
         }
         return collection == null && program == null ? null : new PdfCidTextFallback(collection, program, programBytes);
 
@@ -35,6 +35,17 @@ internal static partial class ResourceResolver {
             dictionary.Items.TryGetValue(key, out PdfObject? value) && ResolveObject(value, objects) is PdfStringObj text
                 ? text.Value
                 : string.Empty;
+    }
+
+    // The fallback lives as long as its font, and a text span kept by a caller keeps the font. The factories are
+    // built outside CreateCidTextFallback so they capture only what they read, and the CFF one holds the
+    // document's objects weakly.
+    private static Func<Func<int, string?>?> CreateTrueTypeCidTextFactory(byte[] program, byte[] cidToGlyph) =>
+        () => CreateTrueTypeCidText(program, cidToGlyph);
+
+    private static Func<Func<int, string?>?> CreateCffCidTextFactory(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects) {
+        var graph = new WeakReference<Dictionary<int, PdfIndirectObject>>(objects);
+        return () => graph.TryGetTarget(out Dictionary<int, PdfIndirectObject>? current) ? CreateCffCidText(font, current) : null;
     }
 
     private static bool HasIdentityToUnicode(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects) =>

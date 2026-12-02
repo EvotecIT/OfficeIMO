@@ -26,7 +26,9 @@ internal sealed partial class Rar5Archive {
             _token = token;
         }
 
-        internal int Read(byte[] buffer, int count) {
+        internal int Read(byte[] buffer, int count) => Read(buffer, 0, count);
+
+        internal int Read(byte[] buffer, int offset, int count) {
             if (_remaining == 0) {
                 if (_index == _member.Parts.Count - 1) return 0;
                 _part = _member.Parts[++_index];
@@ -36,11 +38,11 @@ internal sealed partial class Rar5Archive {
                     ? new PayloadVerification(_part.Integrity) : null;
             }
 
-            int read = _part.Source.Read(buffer, 0, (int)Math.Min(count, _remaining));
+            int read = _part.Source.Read(buffer, offset, (int)Math.Min(count, _remaining));
             _token.ThrowIfCancellationRequested();
             if (read == 0) throw Location(_part.Volume, _part.Offset, "The RAR5 packed data is truncated.");
             _remaining -= read;
-            _checksum?.Append(buffer, read);
+            _checksum?.Append(buffer, offset, read);
             if (_remaining == 0 && _checksum != null) {
                 try {
                     _checksum.Check(_member.Path, _part.Offset, _token);

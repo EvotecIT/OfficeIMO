@@ -18,7 +18,7 @@ public class PowerPointTextColorOpacityTests {
         else run.BackgroundColor = OfficeColor.Parse("33669980");
 
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
         var actual = saved.Slides.Single().TextBoxes.Single().Paragraphs.Single().Runs.Single();
         var properties = actual.ReadFixtureRunProperties()!;
         A.RgbColorModelHex rgb = target == "highlight"

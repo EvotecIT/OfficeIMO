@@ -12,14 +12,19 @@ public sealed class ArchiveExtractionOptions {
     public string? ZipPassword { get; set; }
     /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
     public string? SevenZipPassword { get; set; }
+    /// <summary>Password for qualified RAR5 AES-256 archives and ordered volume sets. Null means no password was supplied.</summary>
+    public string? Rar5Password { get; set; }
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
     public int MaxSevenZipPrefixBytes { get; set; }
+    /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>
+    public int MaxZipPrefixBytes { get; set; }
 
-    /// <summary>Allowed formats detected from package bytes. Null permits every supported format.
+    /// <summary>Allowed package formats. Null permits every supported format.
     /// A compression wrapper is refused before decoding when neither its single-file nor its TAR format is allowed.
-    /// Otherwise the decoded format is checked before publication.</summary>
+    /// Otherwise the decoded format is checked before publication. A .lzma path or source name selects LZMA-alone.</summary>
     public IReadOnlyCollection<ArchiveFormat>? AllowedFormats { get; set; }
-    /// <summary>Maximum decoder history or block capacity. Defaults to 64 MiB, which
+    /// <summary>Maximum history window, dictionary workspace or block capacity. Unix compress bounds its dictionary
+    /// and phrase workspace at eight bytes per code slot. Defaults to 64 MiB, which
     /// covers zstd levels up to 19, <c>xz -9</c> and <c>lzip -9</c>. zstd levels 20 to 22 with <c>--ultra</c>, and
     /// <c>--long</c> or an explicit <c>windowLog</c>, can declare 128 MiB or more and need a higher limit. RAR5 supports
     /// declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary and the unpacked
@@ -45,8 +50,8 @@ public sealed class ArchiveExtractionOptions {
     /// its complete CFDATA record size, and its expanded size plus any MSZIP dictionary replay.
     /// This bounds processing work rather than measuring exact CPU time.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
-    /// <summary>Maximum metadata bytes. Defaults to 64 MiB. Applies to MSI metadata streams and separately
-    /// to 7z or RAR5 headers and their retained portable-path indexes.</summary>
+    /// <summary>Maximum metadata bytes. Defaults to 64 MiB. Applies to MSI metadata streams, 7z and RAR5 indexes,
+    /// and the directory and local records examined across candidates when scanning explicit ZIP volumes or opt-in ZIP prefixes.</summary>
     public long MaxMetadataBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum rows per MSI metadata table.</summary>
     public int MaxTableRows { get; set; } = 200000;
@@ -60,4 +65,11 @@ public sealed class ArchiveExtractionOptions {
     /// MSI aliases invoke it once with their deterministic logical target.
     /// All member names remain subject to safety, collision and payload-consistency checks.</summary>
     public Func<string, bool>? IncludeFile { get; set; }
+
+    /// <summary>Copies these options with a replacement file selector. Any shared operation budget remains shared.</summary>
+    public ArchiveExtractionOptions WithFileSelection(Func<string, bool>? includeFile) {
+        var options = (ArchiveExtractionOptions)MemberwiseClone();
+        options.IncludeFile = includeFile;
+        return options;
+    }
 }

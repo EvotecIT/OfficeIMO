@@ -56,7 +56,7 @@ public sealed class PowerPointChartWorkbookBindingsTests {
         Assert.Empty(series[1].Elements<C.DataPoint>());
         Assert.Empty(series[1].Elements<C.DataLabels>());
         Assert.Empty(series[1].Elements<C.ErrorBars>());
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
     [Theory]
     [InlineData(0)]
@@ -139,11 +139,11 @@ public sealed class PowerPointChartWorkbookBindingsTests {
         var title = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<C.Chart>()!.Title!;
         Assert.Equal("Retained title", title.InnerText);
         Assert.Empty(title.Descendants<C.StringReference>());
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
         using var bytes = new MemoryStream(document.ToBytes());
         using var reopened = PowerPointDocument.Load(bytes);
         Assert.Equal("Retained title", PowerPointPackageFixture.ReadChartSpace(reopened.Slides.Single().Charts.Single()).GetFirstChild<C.Chart>()!.Title!.InnerText);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
     }
 
     [Theory]
@@ -158,7 +158,7 @@ public sealed class PowerPointChartWorkbookBindingsTests {
         var source = PowerPointPackageFixture.ReadChartSpace(pie).Descendants<C.PieChartSeries>().Single();
         PowerPointPackageFixture.EditChartSpace(chart, space =>
             space.GetFirstChild<C.Chart>()!.PlotArea!.AddChild(new C.Pie3DChart(source.CloneNode(true)), true));
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
         string before = PowerPointPackageFixture.ReadChartSpace(chart).OuterXml;
         byte[] workbookBefore = Workbook(chart);
         Assert.Throws<NotSupportedException>(() => {

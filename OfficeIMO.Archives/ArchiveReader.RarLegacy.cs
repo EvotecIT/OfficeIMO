@@ -3,15 +3,15 @@ using OfficeIMO.Archives.RarLegacy;
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveReader {
-    /// <summary>Reads selected stored files from an ordinary legacy RAR archive. The source is consumed from its
-    /// current position through EOF and left open.</summary>
+    /// <summary>Reads selected stored or supported compressed files from a standalone legacy RAR archive.
+    /// The source is consumed from its current position through EOF and left open.</summary>
     public static IReadOnlyList<ArchiveEntryData> ReadRarLegacy(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         return ReadRarLegacyVolumes(new[] { source }, options, cancellationToken);
     }
 
-    /// <summary>Reads selected stored files from a complete, explicitly ordered legacy RAR set. Each caller-owned
+    /// <summary>Reads selected supported files from a complete, explicitly ordered legacy RAR set. Each caller-owned
     /// volume is consumed from its current position through EOF and left open. Results follow authored order.</summary>
     public static IReadOnlyList<ArchiveEntryData> ReadRarLegacyVolumes(IReadOnlyList<Stream> volumes,
         ArchiveReadOptions? options = null, CancellationToken cancellationToken = default) {
@@ -25,8 +25,14 @@ public static partial class ArchiveReader {
         CancellationToken cancellationToken) {
         var results = new List<ArchiveEntryData>();
         var selection = SelectRarLegacy(archive, limits, cancellationToken);
-        foreach (int ordinal in selection)
-            results.Add(new ArchiveEntryData(archive.Members[ordinal].RelativePath, archive.ReadMember(ordinal, cancellationToken)));
+        var groupedPayloads = archive.HasSolidGroups
+            ? archive.ReadSelectedPayloads(archive.PlanSelection(selection, cancellationToken), cancellationToken)
+            : null;
+        foreach (int ordinal in selection) {
+            cancellationToken.ThrowIfCancellationRequested();
+            byte[] data = groupedPayloads == null ? archive.ReadMember(ordinal, cancellationToken) : groupedPayloads[ordinal];
+            results.Add(new ArchiveEntryData(archive.Members[ordinal].RelativePath, data));
+        }
         cancellationToken.ThrowIfCancellationRequested();
         return results.AsReadOnly();
     }
@@ -38,8 +44,7 @@ public static partial class ArchiveReader {
             token.ThrowIfCancellationRequested();
             var member = archive.Members[ordinal];
             if (member.IsDirectory || !limits.Select(member.RelativePath)) continue;
-            if (!member.CanRead)
-                throw new NotSupportedException($"The legacy RAR method or unpack version is unsupported for member '{member.Name}'.");
+            member.EnsureReadable();
             ArchiveLimits.Add(ref total, member.Length, limits.Expanded, nameof(ArchiveReadOptions.MaxExpandedBytes));
             selection.Add(ordinal);
         }

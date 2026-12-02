@@ -11,12 +11,12 @@ Lists archive members or runs the available integrity checks on their payloads.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Get-OfficeArchive [-LiteralPath] <string> [-AdditionalVolume <string[]>] [-Verify] [-Ordinal <int[]>] [-Options <ArchiveInspectionOptions>] [<CommonParameters>]
+Get-OfficeArchive [-LiteralPath] <string> [-AdditionalVolume <string[]>] [-VolumeFormat <ArchiveFormat>] [-Verify] [-Ordinal <int[]>] [-Options <ArchiveInspectionOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 Inventory preserves source order and does not extract files. With -Verify, the result reports the checks that
-passed and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.
+passed and any unsupported or unreadable members. Supply additional volumes in their original order.
 
 Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.
 
@@ -29,10 +29,16 @@ Get-OfficeArchive -LiteralPath ./documents.zip
 ```
 
 
+### EXAMPLE 2
+```powershell
+Get-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -VolumeFormat Zip -Verify
+```
+
+
 ## PARAMETERS
 
 ### -AdditionalVolume
-Additional RAR5 volume paths in archive order.
+Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.
 
 ```yaml
 Type: String[]
@@ -48,7 +54,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-Literal path to the archive or the first volume of a RAR5 set. Binds from the pipeline by property name, including FullName and PSPath.
+Literal path to the archive or its first volume. Binds from the pipeline by property name, including FullName and PSPath.
 
 ```yaml
 Type: String
@@ -64,7 +70,7 @@ Accept wildcard characters: False
 ```
 
 ### -Options
-Finite inspection limits and optional ZIP password.
+Finite inspection limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.
 
 ```yaml
 Type: ArchiveInspectionOptions
@@ -105,6 +111,22 @@ Type: SwitchParameter
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -VolumeFormat
+Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.
+
+```yaml
+Type: ArchiveFormat
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values: Zip, SevenZip, Cab, RarLegacy, Rar5
 
 Required: False
 Position: named

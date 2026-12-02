@@ -18,11 +18,11 @@ namespace OfficeIMO.Tests {
             cell.NoFill = true;
             Assert.Null(cell.FillColor);
             Assert.True(cell.NoFill);
-            Assert.Empty(source.ValidateDocument());
+            Assert.Empty(source.ValidateWithSchema());
             cell.FillColor = OfficeColor.Parse("0000FF");
             Assert.False(cell.NoFill);
             Assert.Equal(OfficeColor.Parse("0000FF"), cell.FillColor);
-            Assert.Empty(source.ValidateDocument());
+            Assert.Empty(source.ValidateWithSchema());
             cell.FillColor = null;
             Assert.Null(cell.FillColor);
             Assert.False(cell.NoFill);
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.Parse("008000"), cell.BorderColor);
             Assert.Equal(4, cell.PaddingLeft?.ToPoints());
             Assert.NotNull(cell.ReadFixtureCell().TableCellProperties!.GetFirstChild<ExtensionList>());
-            Assert.Empty(source.ValidateDocument());
+            Assert.Empty(source.ValidateWithSchema());
         }
     }
 }

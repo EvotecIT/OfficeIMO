@@ -26,6 +26,6 @@ public sealed class PowerPointChartExplodedSlicesTests {
         Assert.Equal((uint)25, PowerPointPackageFixture.ReadChartSpace(reopened.Slides.Single().Charts.Single()).Descendants<C.PieChartSeries>().Single()
             .Elements<C.DataPoint>().Single(point => point.Index!.Val!.Value == 0)
             .GetFirstChild<C.Explosion>()!.Val!.Value);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
     }
 }

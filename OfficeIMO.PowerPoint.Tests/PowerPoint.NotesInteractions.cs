@@ -58,7 +58,7 @@ public sealed class PowerPointNotesInteractionTests {
             Assert.Null(presentation.Presentation!.NotesMasterIdList);
             Assert.Empty(saved.DataParts);
         }
-        Assert.Empty(subject.ValidateDocument());
+        Assert.Empty(subject.ValidateWithSchema());
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public sealed class PowerPointNotesInteractionTests {
                 run.ClearHyperlink();
                 Assert.Equal(slidePart, notesPart.RelatedPart(PowerPointPartRef.SlideRelationshipType));
                 Assert.Equal(backlinkId, notesPart.RelationshipIdOf(slidePart, PowerPointPartRef.SlideRelationshipType));
-                Assert.Empty(presentation.ValidateDocument());
+                Assert.Empty(presentation.ValidateWithSchema());
                 presentation.Save();
             }
 
@@ -101,7 +101,7 @@ public sealed class PowerPointNotesInteractionTests {
                 part => part.Uri.OriginalString == actual.PartRef.Name);
             Assert.Same(savedSlidePart, savedSlidePart.NotesSlidePart!.SlidePart);
             Assert.Equal("Linked note", actual.Notes.Paragraphs.Single().Text);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }

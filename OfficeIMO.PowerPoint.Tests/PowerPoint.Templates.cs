@@ -382,7 +382,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide(layout);
                     slide.AddTextToPlaceholder(body, "Generated from the corporate layout");
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using PowerPointDocument reopened = PowerPointDocument.Load(outputPath);
@@ -541,7 +541,7 @@ namespace OfficeIMO.Tests {
                     }
                     presentation.AddSlide();
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using PresentationDocument package = PresentationDocument.Open(outputPath, false);
@@ -687,7 +687,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(namedLayout.LayoutIndex, rendered.LayoutIndex);
                     Assert.Equal("Corporate Test Theme", presentation.ThemeName);
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using PowerPointDocument reopened = PowerPointDocument.Load(outputPath);
@@ -718,7 +718,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(source.Masters.Sum(master => master.Layouts.Count),
                         result.Masters.Sum(master => master.Layouts.Count));
                     copied.Save();
-                    Assert.Empty(copied.ValidateDocument());
+                    Assert.Empty(copied.ValidateWithSchema());
                 }
             } finally {
                 Delete(outputPath);

@@ -1049,7 +1049,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentNullException>(() => comment.Created = null);
 
             Assert.Equal(created, comment.Created);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -1402,7 +1402,7 @@ namespace OfficeIMO.Tests {
                 new PowerPointCommentAuthor("Available", "A"), "Review");
 
             Assert.Equal(0U, GetClassicAuthor(presentation, "Available").Id!.Value);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -1424,7 +1424,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { 0U, (uint)uint.MaxValue }, presentation.GetClassicComments(slide)
                 .Select(comment => comment.Index).OrderBy(index => index));
             Assert.Equal(uint.MaxValue, GetClassicAuthor(presentation, "Reviewer").LastIndex!.Value);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -1556,7 +1556,7 @@ namespace OfficeIMO.Tests {
                 comment.Y = global::OfficeIMO.OfficeLength.Emus(long.MinValue));
             Assert.Equal(10L, comment.X.ToEmus());
             Assert.Equal(20L, comment.Y.ToEmus());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -1653,7 +1653,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PowerPointModernCommentStatus.Closed, currentReply.Status);
             PowerPointReviewReport report = reopened.InspectReviewComments();
             Assert.Equal(2, report.ModernCount);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
             Assert.Empty(PowerPointPackageFixture.Validate(reopened));
 
             current.Remove();
@@ -1687,7 +1687,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(comment.Created);
             Assert.NotNull(reply.Created);
             Assert.Single(comment.Replies);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -1734,7 +1734,7 @@ namespace OfficeIMO.Tests {
                     (PowerPointModernCommentStatus)999));
             Assert.Equal(new[] { "Alice" }, GetModernAuthorNames(presentation));
             Assert.Empty(comment.Replies);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -1789,7 +1789,7 @@ namespace OfficeIMO.Tests {
                 reopened.Slides[0])).Author.Initials);
             Assert.Equal(supplementaryCjk + "R", Assert.Single(
                 reopened.GetModernComments(reopened.Slides[0])).Author.Initials);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -1809,7 +1809,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(comment.Text, saved.Text);
             Assert.Equal(comment.X, saved.X);
             Assert.Equal(PowerPointModernCommentStatus.Resolved, Assert.Single(saved.Replies).Status);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -1833,7 +1833,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(savedPackage.PresentationPart!.Parts,
                     pair => pair.OpenXmlPart is PowerPointAuthorsPart));
             Assert.Empty(presentation.GetModernComments(slide));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]

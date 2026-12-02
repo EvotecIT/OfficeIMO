@@ -5,24 +5,25 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Reader.Word;
 
 internal static class WordTableProjection {
+    private const int MaximumProjectedCells = 1_000_000;
+
     internal static ReaderTable Map(
         WordTableInfo table,
         ReaderLocation location,
         int tableIndex,
         int maxRows) {
-        int columnCount = Math.Max(
-            table.ColumnCount,
-            table.Rows.Count == 0 ? 0 : table.Rows.Max(static row => row.Cells.Count));
         bool hasHeaderRow = table.RepeatHeaderRow && table.Rows.Count > 0;
+        int dataStart = hasHeaderRow ? 1 : 0;
+        int totalRowCount = Math.Max(0, table.Rows.Count - dataStart);
+        int emittedRowCount = maxRows > 0 ? Math.Min(totalRowCount, maxRows) : totalRowCount;
+        if (table.LogicalColumnCount > MaximumProjectedCells / (emittedRowCount + 1L))
+            throw new ReaderResourceLimitException("word.MaxProjectedCells", MaximumProjectedCells);
+
+        int columnCount = (int)table.LogicalColumnCount;
         IReadOnlyList<string> columns = hasHeaderRow
             ? BuildRowValues(table.Rows[0], columnCount, useFallbacks: true)
             : BuildFallbackColumns(columnCount);
-        int dataStart = hasHeaderRow ? 1 : 0;
-        int totalRowCount = Math.Max(0, table.Rows.Count - dataStart);
-        IEnumerable<WordTableRowInfo> sourceRows = table.Rows.Skip(dataStart);
-        bool truncated = maxRows > 0 && totalRowCount > maxRows;
-        if (truncated) sourceRows = sourceRows.Take(maxRows);
-        IReadOnlyList<IReadOnlyList<string>> rows = sourceRows
+        IReadOnlyList<IReadOnlyList<string>> rows = table.Rows.Skip(dataStart).Take(emittedRowCount)
             .Select(row => BuildRowValues(row, columnCount, useFallbacks: false))
             .ToArray();
         string? title = !string.IsNullOrWhiteSpace(table.Title)
@@ -38,7 +39,7 @@ internal static class WordTableProjection {
             ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows),
             Rows = rows,
             TotalRowCount = totalRowCount,
-            Truncated = truncated
+            Truncated = emittedRowCount < totalRowCount
         };
     }
 
@@ -48,22 +49,46 @@ internal static class WordTableProjection {
         bool useFallbacks) {
         var values = new string[columnCount];
         for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
-            WordTableCellInfo? cell = row.Cells.FirstOrDefault(candidate => candidate.ColumnIndex == columnIndex)
-                ?? (columnIndex < row.Cells.Count ? row.Cells[columnIndex] : null);
-            string value = cell == null
-                ? string.Empty
-                : string.Join(" ", cell.Paragraphs
-                    .Select(static paragraph => paragraph.Text)
-                    .Where(static text => !string.IsNullOrWhiteSpace(text)));
-            values[columnIndex] = string.IsNullOrWhiteSpace(value) && useFallbacks
-                ? "Column " + (columnIndex + 1).ToString(CultureInfo.InvariantCulture)
-                : value;
+            values[columnIndex] = useFallbacks ? ColumnLabel(columnIndex) : string.Empty;
+        }
+        foreach (WordTableCellInfo cell in row.Cells) {
+            string value = CellText(cell);
+            if (!string.IsNullOrWhiteSpace(value)) values[(int)cell.LogicalColumnIndex] = value;
         }
         return values;
     }
 
     private static IReadOnlyList<string> BuildFallbackColumns(int count) =>
-        Enumerable.Range(1, count)
-            .Select(index => "Column " + index.ToString(CultureInfo.InvariantCulture))
-            .ToArray();
+        Enumerable.Range(0, count).Select(ColumnLabel).ToArray();
+
+    private static string ColumnLabel(int columnIndex) =>
+        "Column " + (columnIndex + 1).ToString(CultureInfo.InvariantCulture);
+
+    internal static OfficeDocumentDiagnostic? DescribeFlattenedStructure(WordTableInfo table, ReaderLocation location) {
+        bool horizontal = table.HasGridSpans || table.HasHorizontalMerges;
+        bool vertical = table.HasVerticalMerges;
+        bool nested = table.Rows.Any(row => row.Cells.Any(cell => cell.HasNestedTables));
+        if (!horizontal && !vertical && !nested) return null;
+
+        var features = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (horizontal) features.Add("horizontalSpans", "true");
+        if (vertical) features.Add("verticalSpans", "true");
+        if (nested) features.Add("nestedTables", "true");
+        return new OfficeDocumentDiagnostic {
+            Category = OfficeDocumentDiagnosticCategory.Content,
+            Code = "word-table-structure-flattened",
+            Message = "The Word table uses merged cells or nested tables. The Reader row grid represents cell text in source order without the original structure.",
+            IsRecoverable = true,
+            Location = location,
+            Attributes = features
+        };
+    }
+
+    private static string CellText(WordTableCellInfo cell) => string.Join(" ", cell.Content
+        .Select(static block => block switch {
+            WordParagraphInfo paragraph => paragraph.Text,
+            WordTableInfo table => string.Join(Environment.NewLine, table.Rows.Select(row => string.Join(" | ", row.Cells.Select(CellText)))),
+            _ => string.Empty
+        })
+        .Where(static text => !string.IsNullOrWhiteSpace(text)));
 }

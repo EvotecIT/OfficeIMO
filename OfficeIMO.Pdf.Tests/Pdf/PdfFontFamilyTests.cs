@@ -391,8 +391,10 @@ public partial class PdfFontFamilyTests {
             .Distinct());
     }
 
-    [Fact]
-    public void PdfOptions_DocumentFontFallbackCoversCharactersTheChosenFamilyCannotDraw() {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PdfOptions_DocumentFontFallbackCoversCharactersTheChosenFamilyCannotDraw(bool familyFirst) {
         if (!new PdfCreateOptions().TryUseDefaultDocumentFontFallback(requireEmbeddedFont: true)) {
             return; // No installed document fallback font on this machine.
         }
@@ -400,8 +402,14 @@ public partial class PdfFontFamilyTests {
         var options = new PdfCreateOptions { CompressContentStreams = false };
         // The chosen face covers A and B. Ł needs the fallback without requiring complex-script shaping.
         byte[] chosenFont = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
-        options.UseFontFamily(new PdfEmbeddedFontFamily("Chosen Family", chosenFont));
-        options.UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+        var family = new PdfEmbeddedFontFamily("Chosen Family", chosenFont);
+        if (familyFirst) {
+            options.UseFontFamily(family);
+            options.UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+        } else {
+            options.UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+            options.UseFontFamily(family);
+        }
         options.ReportDiagnosticsTo(report);
 
         // The chosen family stays the document font, and the installed document family is kept as a run fallback.

@@ -2,6 +2,23 @@
 
 These package fixtures prove the bounded Pages, Numbers, and Keynote reader against files produced by multiple iWork generations. They remain read-only test inputs. Separate OfficeIMO-created native Keynote, Pages and Numbers fixtures qualify their bounded creation models.
 
+## Selected Keynote slide layout
+
+Keynote Creator Studio 16.0 saved two slides sharing a layout with an original PNG logo and a fixed text label. A second original PNG on slide 2 overlaps the logo. The retained native test copy removes unused Apple theme artwork and generated previews. Its selected records and image payloads match the Apple save. The Apple PPTX and PDF exports retain the same inherited branding and foreground order. The evidence records saved PPTX geometry, PDF text bounds and sampled colors on both slides. [Native layout files and provenance](native-exports/keynote-layout-inheritance-v16.0.json)
+
+## Linked Numbers column chart
+
+Numbers Creator Studio 16.0 (`M16.0-7052.0.68-2`) imported a project-authored Inventory workbook and saved it as a native Numbers file. The chart has three categories (Pens, Paper, Binders), two linked series (Units and Revenue) and a visible title and bottom legend. Numbers exported the workbook with one worksheet per source sheet. The project-authored fixture content is covered by the repository’s MIT license.
+
+| File | SHA-256 |
+| --- | --- |
+| [Native test source](native-exports/numbers-linked-column-chart-v16.numbers) | `5a49dccce5f8e2b84c96c77a00d539bd3cd9321f14408c230dc9937b788ecfeb` |
+| [Apple XLSX export](native-exports/numbers-linked-column-chart-v16.xlsx) | `4ac54439f46a0b5c60709a946d026e89c5bee002fa41e81f4803f3a79fe89d6a` |
+
+The original native save had SHA-256 `67829d40082f4c82823748fdd35663e62abf3c06f6f116b15717968359560dfe`. The test copy removes seven unused Apple preset images and three generated previews. All retained entries, including the complete IWA payloads, are byte-identical. Both copies produced the same chart bindings and caches in the saved XLSX checks.
+
+Independent decoding with numbers-parser 4.19.0 identified the native chart and its mediator. The Apple XLSX contains real cell references for the two series names, both sets of category labels and both value ranges. The saved OfficeIMO workbook matches those bindings and caches. A managed edit and recalculation changes `B3` from 9 to 13. After saving and reopening, OfficeIMO reads 13 through the range link. Excel for Mac 16.115.2 opens that workbook directly and renders the updated value. A subsequent edit to 22 in Excel changes the same bar, and an independent read of Excel’s saved chart XML finds 22 in the corresponding cache. This reference qualifies chart data and editability. Native Numbers styling and print placement remain open.
+
 ## Large native Keynote reference
 
 The [512-slide reference](native-exports/keynote-scale-512-v15.4.json) is an Apple

@@ -50,14 +50,24 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal("37e32e83c18819175942bb2bdbdd43a16ea9111d4df498307d50489bec4a4f9a", Sha256(output));
     }
 
+    [Fact]
+    public void ListsPublicHeadersWithoutTheMemberPassword() {
+        using var input = new MemoryStream(Fixture("encrypted-member.rar"), writable: false);
+
+        Rar5ArchiveEntry entry = Assert.Single(ArchiveReader.ListRar5(input));
+        Assert.Equal("notes/caf\u00e9.txt", entry.RelativePath);
+        Assert.False(entry.CanRead);
+    }
+
     [Theory]
-    [InlineData("encrypted-headers.rar", null)]
-    [InlineData("encrypted-member.rar", "notes/café.txt")]
-    public void IdentifiesHeaderAndMemberEncryption(string name, string? encryptedName) {
-        using var input = new MemoryStream(Fixture(name), writable: false);
-        var error = Assert.Throws<Rar5EncryptionNotSupportedException>(() => ArchiveReader.ListRar5(input));
-        Assert.Equal(encryptedName, error.EntryName);
-        Assert.True(error.ByteOffset >= 8);
+    [InlineData(null, false)]
+    [InlineData("incorrect-test-password", true)]
+    public void RequiresTheCorrectPasswordBeforeListingEncryptedHeaders(string? password, bool supplied) {
+        using var input = new MemoryStream(Fixture("encrypted-headers.rar"), writable: false);
+        var options = new ArchiveReadOptions { Rar5Password = password };
+
+        var failure = Assert.Throws<ArchivePasswordException>(() => ArchiveReader.ListRar5(input, options));
+        Assert.Equal(supplied, failure.PasswordSupplied);
     }
 
     [Theory]

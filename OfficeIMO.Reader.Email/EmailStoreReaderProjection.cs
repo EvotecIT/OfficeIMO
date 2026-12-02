@@ -16,7 +16,6 @@ internal static class EmailStoreReaderProjection {
         var diagnostics = readResult.Diagnostics.Select(MapDiagnostic).ToList();
         IReadOnlyDictionary<string, string> folderPaths = BuildFolderPaths(
             readResult.Store.Folders, diagnostics, cancellationToken);
-        int itemIndex = 0;
         int associatedItemCount = 0;
 
         foreach (global::OfficeIMO.Email.Store.EmailStoreFolder folder in readResult.Store.Folders) {
@@ -27,12 +26,12 @@ internal static class EmailStoreReaderProjection {
             foreach (EmailStoreItem item in folder.Items) {
                 cancellationToken.ThrowIfCancellationRequested();
                 documents.Add(item.Document);
-                logicalPaths.Add(BuildItemPath(sourceName, folderPath, "item", itemIndex++));
+                logicalPaths.Add(BuildItemPath(sourceName, folderPath, item.Id, item.IsAssociated, item.IsOrphaned));
             }
             foreach (EmailStoreItem item in folder.AssociatedItems) {
                 cancellationToken.ThrowIfCancellationRequested();
                 documents.Add(item.Document);
-                logicalPaths.Add(BuildItemPath(sourceName, folderPath, "associated", itemIndex++));
+                logicalPaths.Add(BuildItemPath(sourceName, folderPath, item.Id, item.IsAssociated, item.IsOrphaned));
                 associatedItemCount++;
             }
         }
@@ -96,9 +95,8 @@ internal static class EmailStoreReaderProjection {
                 string folderPath = folderPaths.TryGetValue(reference.FolderId, out string? value)
                     ? value
                     : "_unknown-folder";
-                string kind = reference.IsAssociated ? "associated" : reference.IsOrphaned ? "recovered" : "item";
                 documents.Add(item.Document);
-                logicalPaths.Add(BuildItemPath(sourceName, folderPath, kind, documents.Count - 1));
+                logicalPaths.Add(BuildItemPath(sourceName, folderPath, reference.Id, reference.IsAssociated, reference.IsOrphaned));
                 if (reference.IsAssociated) associatedItemCount++;
             } catch (Exception exception) when (
                 exception is InvalidDataException ||
@@ -253,10 +251,11 @@ internal static class EmailStoreReaderProjection {
         }
     }
 
-    internal static string BuildItemPath(string sourceName, string folderPath, string itemKind, int itemIndex) {
+    internal static string BuildItemPath(string sourceName, string folderPath, string itemId, bool isAssociated, bool isOrphaned) {
         string prefix = sourceName + "!/";
         if (!string.IsNullOrEmpty(folderPath)) prefix += folderPath + "/";
-        return prefix + itemKind + "-" + itemIndex.ToString("D6", CultureInfo.InvariantCulture);
+        string itemKind = isAssociated ? "associated" : isOrphaned ? "recovered" : "item";
+        return prefix + itemKind + "-" + Uri.EscapeDataString(itemId);
     }
 
     private static string EscapePathSegment(string? value) {

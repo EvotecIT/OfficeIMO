@@ -24,7 +24,7 @@ using System.Security.Cryptography;
 using System.Text;
 using OfficeIMO.JavaScript.Assets;
 var readable = new[] { JavaScriptAssets.Script, JavaScriptAssets.Module, JavaScriptAssets.XlsxScript,
-    JavaScriptAssets.XlsxModule, JavaScriptAssets.CsvScript, JavaScriptAssets.CsvModule, JavaScriptAssets.PdfScript, JavaScriptAssets.PdfModule, JavaScriptAssets.DataTablesScript, JavaScriptAssets.DataTablesModule,
+    JavaScriptAssets.XlsxModule, JavaScriptAssets.CsvScript, JavaScriptAssets.CsvModule, JavaScriptAssets.TabularImportModule, JavaScriptAssets.PdfScript, JavaScriptAssets.PdfModule, JavaScriptAssets.DataTablesScript, JavaScriptAssets.DataTablesModule,
     JavaScriptAssets.DataTablesAdapterScript, JavaScriptAssets.DataTablesAdapterModule, JavaScriptAssets.CanopyXScript, JavaScriptAssets.CanopyXModule,
     JavaScriptAssets.CanopyXAdapterScript, JavaScriptAssets.CanopyXAdapterModule, JavaScriptAssets.ChartForgeXScript, JavaScriptAssets.ChartForgeXModule,
     JavaScriptAssets.ChartForgeXAdapterScript, JavaScriptAssets.ChartForgeXAdapterModule, JavaScriptAssets.ExecutionScript, JavaScriptAssets.ExecutionModule };

@@ -12,7 +12,8 @@ param(
     # Also emit TryParseOpenXmlValue and ToOpenXmlToken methods that map between XML tokens and the OfficeIMO enum,
     # for code that reads or writes markup without loading the Open XML SDK.
     [switch] $EmitTokenParsers,
-    [string] $SdkOutputPath
+    [string] $SdkOutputPath,
+    [string] $MarkupKind = 'spreadsheet'
 )
 
 $frameworkPath = Join-Path $AssemblyDirectory 'DocumentFormat.OpenXml.Framework.dll'
@@ -82,7 +83,7 @@ foreach ($model in $models) {
     if ($SkipMappings -or ($model.OfficeType -in $TokenOnlyTypes)) {
         [void] $builder.AppendLine("/// <summary>Defines values used in Open XML drawing markup.</summary>")
     } elseif ($SdkOutputPath) {
-        [void] $builder.AppendLine("/// <summary>Defines values used in Open XML spreadsheet markup.</summary>")
+        [void] $builder.AppendLine("/// <summary>Defines values used in Open XML $MarkupKind markup.</summary>")
     } else {
         [void] $builder.AppendLine("/// <summary>Defines OfficeIMO values corresponding to $($model.OpenXmlType).</summary>")
     }

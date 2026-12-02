@@ -11,14 +11,14 @@ namespace OfficeIMO.Archives {
         public IReadOnlyList<ArchiveInspectionEntry> Entries { get; }
         /// <summary>Complete member bytes retained by the grouped read, without coalescing aliases.</summary>
         public long SelectedBytes { get; }
-        /// <summary>Declared decoded bytes, including shared folders and required RAR5 solid predecessors.
+        /// <summary>Declared decoded bytes, including shared folders and required RAR solid predecessors.
         /// This measures processing volume.</summary>
         public long DecodedBytes { get; }
-        /// <summary>Declared compressed payload bytes, including required shared folders and RAR5 solid prefixes.
+        /// <summary>Declared compressed payload bytes, including required shared folders and RAR solid prefixes.
         /// Container headers, input snapshots and checksum passes are outside this count.</summary>
         public long CompressedPayloadBytes { get; }
-        /// <summary>Planned work units. For 7z, RAR5 and ZIP Zstandard this is a lower bound that excludes additional work
-        /// discovered during decoding. The batch reports the actual charged units.</summary>
+        /// <summary>Planned work units. For 7z, RAR5, compressed legacy RAR and ZIP bzip2, Zstandard or XZ this is a lower bound
+        /// that excludes additional work discovered during decoding. The batch reports the actual charged units.</summary>
         public long DecompressionWorkBytes { get; }
         /// <summary>Distinct selected cabinet/folder pairs, including embedded MSI cabinets; zero for ZIP.</summary>
         public int CabinetFolderCount { get; }

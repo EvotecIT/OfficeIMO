@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
                 .Type?.Value == P.PlaceholderValues.SlideImage);
             Assert.Contains(projected, shape => shape.TextBody?.InnerText
                 == "Notes body default");
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -192,7 +192,7 @@ namespace OfficeIMO.Tests {
                     .BackgroundProperties!.GetFirstChild<A.SolidFill>());
             Assert.Equal("334455",
                 projectedBackground.RgbColorModelHex!.Val!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -258,7 +258,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.InspectSlide(reopened.Slides[0], savedPart =>
                 Assert.NotNull(savedPart.NotesSlidePart!.NotesSlide!.CommonSlideData!.Background!
                     .BackgroundProperties!.GetFirstChild<A.BlipFill>()));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -324,7 +324,7 @@ namespace OfficeIMO.Tests {
                 writable: false);
             using PowerPointDocument reopened = PowerPointDocument.Load(
                 reopenedInput);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
             Assert.Equal(savedBytes,
                 reopened.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }

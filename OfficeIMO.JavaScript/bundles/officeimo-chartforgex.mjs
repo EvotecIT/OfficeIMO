@@ -1505,14 +1505,9 @@ const _exports = Object.freeze({ partUri: partUri, relationshipPartUri: relation
 return _exports;
 })();
 
-const _m28 = (() => {
+const _m29 = (() => {
 const { OfficeIMOError } = _m2;
 
-const { ChunkedTextSink } = _m3;
-
-const xmlDeclaration = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-const xmlEscapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;",
-    "\r": "&#13;", "\n": "&#10;", "\t": "&#9;" };
 /** XML 1.0 characters; Unicode mode retains valid surrogate pairs. */
 function cleanXml(value, policy = "strip") {
     if (policy !== "strip" && policy !== "reject")
@@ -1522,6 +1517,22 @@ function cleanXml(value, policy = "strip") {
         throw new OfficeIMOError("INVALID_XML", "Text contains XML 1.0-invalid characters.");
     return text.replace(invalid, "");
 }
+const _exports = Object.freeze({ cleanXml: cleanXml });
+return _exports;
+})();
+
+const _m28 = (() => {
+const { OfficeIMOError } = _m2;
+
+const { ChunkedTextSink } = _m3;
+
+const { cleanXml } = _m29;
+
+
+
+const xmlDeclaration = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const xmlEscapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;",
+    "\r": "&#13;", "\n": "&#10;", "\t": "&#9;" };
 /** Escape data, including whitespace that XML parsers otherwise normalize. */
 function escapeXml(value, policy = "strip") {
     return cleanXml(value, policy).replace(/[&<>"'\r\n\t]/g, c => xmlEscapes[c]);
@@ -1582,7 +1593,7 @@ class XmlWriter {
     open() { if (this.closed)
         throw new OfficeIMOError("INVALID_STATE", "XML writer is closed."); }
 }
-const _exports = Object.freeze({ xmlDeclaration: xmlDeclaration, cleanXml: cleanXml, escapeXml: escapeXml, escapeOoxmlAttribute: escapeOoxmlAttribute, validateXmlName: validateXmlName, XmlWriter: XmlWriter });
+const _exports = Object.freeze({ cleanXml: _m29.cleanXml, xmlDeclaration: xmlDeclaration, escapeXml: escapeXml, escapeOoxmlAttribute: escapeOoxmlAttribute, validateXmlName: validateXmlName, XmlWriter: XmlWriter });
 return _exports;
 })();
 
@@ -1611,7 +1622,7 @@ const _exports = Object.freeze({ corePropertiesXml: corePropertiesXml, appProper
 return _exports;
 })();
 
-const _m31 = (() => {
+const _m32 = (() => {
 const crcTable = new Uint32Array(256).map((_, index) => {
     let value = index;
     for (let bit = 0; bit < 8; bit++)
@@ -1633,16 +1644,44 @@ const _exports = Object.freeze({ Crc32: Crc32 });
 return _exports;
 })();
 
-const _m30 = (() => {
+const _m33 = (() => {
+const zipLimit = 0xffffffff;
+const encoder = new TextEncoder();
+function validateEntryName(name) {
+    if (typeof name !== "string" || !name || /[\u0000-\u001f\\]/.test(name) || name.startsWith("/") ||
+        /^[A-Za-z]:/.test(name) || name.split("/").some(s => !s || s === "." || s === ".."))
+        throw new TypeError("ZIP entry names must be relative paths without empty, dot or parent segments.");
+    for (let i = 0; i < name.length; i++) {
+        const unit = name.charCodeAt(i);
+        if (unit >= 0xd800 && unit <= 0xdbff) {
+            const next = name.charCodeAt(++i);
+            if (!(next >= 0xdc00 && next <= 0xdfff))
+                throw new TypeError("ZIP entry names must contain well-formed Unicode.");
+        }
+        else if (unit >= 0xdc00 && unit <= 0xdfff)
+            throw new TypeError("ZIP entry names must contain well-formed Unicode.");
+    }
+    if (encoder.encode(name).length > 65535)
+        throw new RangeError("ZIP entry name exceeds 65,535 UTF-8 bytes.");
+    return name;
+}
+const _exports = Object.freeze({ zipLimit: zipLimit, validateEntryName: validateEntryName });
+return _exports;
+})();
+
+const _m31 = (() => {
 const { checkAbort, withAbort } = _m4;
 
 const { OfficeIMOError } = _m2;
 
-const { Crc32 } = _m31;
+const { Crc32 } = _m32;
+
+const { zipLimit } = _m33;
 
 
 
-const zipLimit = 0xffffffff;
+
+
 function zipSize(value) {
     if (!Number.isSafeInteger(value) || value < 0 || value >= zipLimit)
         throw new OfficeIMOError("ZIP64_REQUIRED", "Classic ZIP entries and archives must stay below 4 GiB; ZIP64 is not supported yet.");
@@ -1760,14 +1799,14 @@ class EntryWriter {
         this.reader?.releaseLock();
     }
 }
-const _exports = Object.freeze({ Crc32: _m31.Crc32, zipLimit: zipLimit, zipSize: zipSize, EntryWriter: EntryWriter });
+const _exports = Object.freeze({ Crc32: _m32.Crc32, zipLimit: _m33.zipLimit, zipSize: zipSize, EntryWriter: EntryWriter });
 return _exports;
 })();
 
-const _m29 = (() => {
+const _m30 = (() => {
 
 
-const { EntryWriter, zipSize } = _m30;
+const { EntryWriter, zipSize } = _m31;
 
 const { checkAbort, withAbort, pause, taskYieldDue } = _m4;
 
@@ -1777,25 +1816,11 @@ const { BlobByteSink, writeBytes } = _m3;
 
 const { captureFields } = _m10;
 
+const { validateEntryName } = _m33;
+
+
+
 const encoder = new TextEncoder();
-function validateEntryName(name) {
-    if (typeof name !== "string" || !name || /[\u0000-\u001f\\]/.test(name) || name.startsWith("/") ||
-        /^[A-Za-z]:/.test(name) || name.split("/").some(s => !s || s === "." || s === ".."))
-        throw new TypeError("ZIP entry names must be relative paths without empty, dot or parent segments.");
-    for (let i = 0; i < name.length; i++) {
-        const unit = name.charCodeAt(i);
-        if (unit >= 0xd800 && unit <= 0xdbff) {
-            const next = name.charCodeAt(++i);
-            if (!(next >= 0xdc00 && next <= 0xdfff))
-                throw new TypeError("ZIP entry names must contain well-formed Unicode.");
-        }
-        else if (unit >= 0xdc00 && unit <= 0xdfff)
-            throw new TypeError("ZIP entry names must contain well-formed Unicode.");
-    }
-    if (encoder.encode(name).length > 65535)
-        throw new RangeError("ZIP entry name exceeds 65,535 UTF-8 bytes.");
-    return name;
-}
 function header(signature, length, name = new Uint8Array()) {
     const bytes = new Uint8Array(length + name.length), data = new DataView(bytes.buffer);
     data.setUint32(0, signature, true);
@@ -2041,7 +2066,7 @@ class ZipWriter {
         return this.owned.toBlob(type);
     }
 }
-const _exports = Object.freeze({ Crc32: _m30.Crc32, validateEntryName: validateEntryName, ZipWriter: ZipWriter });
+const _exports = Object.freeze({ Crc32: _m31.Crc32, validateEntryName: _m33.validateEntryName, ZipWriter: ZipWriter });
 return _exports;
 })();
 
@@ -2054,7 +2079,7 @@ const { partUri, relationshipPartUri, relativePartTarget } = _m26;
 
 const { corePropertiesXml, appPropertiesXml } = _m27;
 
-const { ZipWriter } = _m29;
+const { ZipWriter } = _m30;
 
 const { ChunkedTextSink } = _m3;
 
@@ -2319,7 +2344,7 @@ const _exports = Object.freeze({ partUri: _m26.partUri, relationshipPartUri: _m2
 return _exports;
 })();
 
-const _m33 = (() => {
+const _m35 = (() => {
 function colorArgb(value) {
     if (typeof value !== "string" || !/^#?(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value))
         throw new TypeError("Color must be RGB or ARGB hex.");
@@ -2330,12 +2355,12 @@ const _exports = Object.freeze({ colorArgb: colorArgb });
 return _exports;
 })();
 
-const _m34 = (() => {
+const _m36 = (() => {
 const { OfficeIMOError } = _m2;
 
 const { cleanXml, escapeOoxmlAttribute } = _m28;
 
-const { colorArgb } = _m33;
+const { colorArgb } = _m35;
 
 /** @internal Reject unsupported properties rather than silently losing presentation. */
 function fields(value, allowed, label) {
@@ -2440,16 +2465,16 @@ const _exports = Object.freeze({ fields: fields, optionalBoolean: optionalBoolea
 return _exports;
 })();
 
-const _m32 = (() => {
+const _m34 = (() => {
 const { escapeOoxmlAttribute, cleanXml, xmlDeclaration } = _m28;
 
 const { OfficeIMOError } = _m2;
 
 const { captureFields } = _m10;
 
-const { colorArgb } = _m33;
+const { colorArgb } = _m35;
 
-const { DifferentialStyles } = _m34;
+const { DifferentialStyles } = _m36;
 
 
 
@@ -2686,11 +2711,11 @@ class StyleRegistry {
         }).join("") + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' + this.differential.toXml() + '</styleSheet>';
     }
 }
-const _exports = Object.freeze({ colorArgb: _m33.colorArgb, spreadsheetNamespace: spreadsheetNamespace, normalizeBorder: normalizeBorder, NumberFormats: NumberFormats, validateStylePatch: validateStylePatch, copyStylePatch: copyStylePatch, StyleRegistry: StyleRegistry });
+const _exports = Object.freeze({ colorArgb: _m35.colorArgb, spreadsheetNamespace: spreadsheetNamespace, normalizeBorder: normalizeBorder, NumberFormats: NumberFormats, validateStylePatch: validateStylePatch, copyStylePatch: copyStylePatch, StyleRegistry: StyleRegistry });
 return _exports;
 })();
 
-const _m36 = (() => {
+const _m38 = (() => {
 const { NotSupportedError } = _m2;
 
 const { cleanXml, escapeXml } = _m28;
@@ -2801,12 +2826,12 @@ const _exports = Object.freeze({ FormulaCell: FormulaCell, isSubtotalFormula: is
 return _exports;
 })();
 
-const _m35 = (() => {
+const _m37 = (() => {
 const { cleanXml, escapeXml } = _m28;
 
 const { assertExportValue, assertScalar } = _m5;
 
-const { FormulaCell } = _m36;
+const { FormulaCell } = _m38;
 
 const { copyExportValue } = _m13;
 
@@ -2906,7 +2931,7 @@ const _exports = Object.freeze({ Cell: Cell, assertXlsxValue: assertXlsxValue, c
 return _exports;
 })();
 
-const _m37 = (() => {
+const _m39 = (() => {
 const { captureFields } = _m10;
 
 /** Capture bounded disjoint ranges before asynchronous serialization; absent columns stay visible. */
@@ -2951,14 +2976,14 @@ const _exports = Object.freeze({ captureColumnOutlines: captureColumnOutlines, v
 return _exports;
 })();
 
-const _m40 = (() => {
+const _m42 = (() => {
 const { ChunkedTextSink } = _m3;
 
 const { escapeXml, xmlDeclaration } = _m28;
 
 const { officeRelationshipsNamespace } = _m25;
 
-const { columnName } = _m35;
+const { columnName } = _m37;
 
 const chartNamespace = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 const chartContentType = "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
@@ -3063,14 +3088,14 @@ const _exports = Object.freeze({ chartNamespace: chartNamespace, chartContentTyp
 return _exports;
 })();
 
-const _m39 = (() => {
+const _m41 = (() => {
 const { cleanXml, escapeXml, escapeOoxmlAttribute, xmlDeclaration } = _m28;
 
 const { copyExportLink } = _m7;
 
 const { officeRelationshipsNamespace } = _m25;
 
-const { chartAnchorXml } = _m40;
+const { chartAnchorXml } = _m42;
 
 const { captureFields } = _m10;
 
@@ -3140,10 +3165,10 @@ const _exports = Object.freeze({ copyDrawingAnchor: copyDrawingAnchor, cellPosit
 return _exports;
 })();
 
-const _m42 = (() => {
+const _m44 = (() => {
 const { OfficeIMOError } = _m2;
 
-const { cellPosition } = _m39;
+const { cellPosition } = _m41;
 
 function indexRows(regions) {
     if (!regions.length)
@@ -3244,12 +3269,12 @@ const _exports = Object.freeze({ MergeRegions: MergeRegions });
 return _exports;
 })();
 
-const _m43 = (() => {
+const _m45 = (() => {
 const { ExportCell } = _m5;
 
 const { tableSpans } = _m17;
 
-const { copyValue, columnName } = _m35;
+const { copyValue, columnName } = _m37;
 
 /** Bounded heading/footer values and relative merges captured before row production. */
 class StructuredRows {
@@ -3280,24 +3305,24 @@ const _exports = Object.freeze({ StructuredRows: StructuredRows });
 return _exports;
 })();
 
-const _m41 = (() => {
+const _m43 = (() => {
 const { ExportCell } = _m5;
 
 const { isDate } = _m6;
 
-const { Cell, cellText, columnName } = _m35;
+const { Cell, cellText, columnName } = _m37;
 
-const { FormulaCell } = _m36;
+const { FormulaCell } = _m38;
 
 const { escapeOoxmlAttribute } = _m28;
 
-const { MergeRegions } = _m42;
+const { MergeRegions } = _m44;
 
 const { OfficeIMOError } = _m2;
 
 const { createTotals } = _m12;
 
-const { StructuredRows } = _m43;
+const { StructuredRows } = _m45;
 
 /** @internal A computed formula with a numeric cache; no public arbitrary-formula input. */
 class ComputedTotal {
@@ -3480,8 +3505,8 @@ const _exports = Object.freeze({ ComputedTotal: ComputedTotal, ReportLayout: Rep
 return _exports;
 })();
 
-const _m45 = (() => {
-const { columnName } = _m35;
+const _m47 = (() => {
+const { columnName } = _m37;
 
 /** @internal Data-column selectors use stable keys or one-based worksheet columns. */
 function resolveDataColumn(columns, value, context = "Data") {
@@ -3510,10 +3535,10 @@ const _exports = Object.freeze({ resolveDataColumn: resolveDataColumn, qualified
 return _exports;
 })();
 
-const _m46 = (() => {
+const _m48 = (() => {
 const { OfficeIMOError } = _m2;
 
-const { columnName } = _m35;
+const { columnName } = _m37;
 
 const scopes = new WeakMap();
 /** @internal A format adapter owns this bounded list until worksheet completion. */
@@ -3556,18 +3581,18 @@ const _exports = Object.freeze({ retainDataRowRanges: retainDataRowRanges, dataR
 return _exports;
 })();
 
-const _m44 = (() => {
+const _m46 = (() => {
 const { cleanXml, escapeXml, escapeOoxmlAttribute } = _m28;
 
-const { cellPosition } = _m39;
+const { cellPosition } = _m41;
 
-const { colorArgb } = _m33;
+const { colorArgb } = _m35;
 
-const { fields, optionalBoolean, differentialXml } = _m34;
+const { fields, optionalBoolean, differentialXml } = _m36;
 
-const { resolveDataColumn } = _m45;
+const { resolveDataColumn } = _m47;
 
-const { dataRowReference } = _m46;
+const { dataRowReference } = _m48;
 
 function target(range, columns) {
     if (typeof range === "string") {
@@ -3725,18 +3750,18 @@ const _exports = Object.freeze({ prepareConditionalFormats: prepareConditionalFo
 return _exports;
 })();
 
-const _m47 = (() => {
+const _m49 = (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
 
 const { cleanXml, escapeOoxmlAttribute, escapeXml } = _m28;
 
-const { fields, optionalBoolean } = _m34;
+const { fields, optionalBoolean } = _m36;
 
-const { resolveDataColumn } = _m45;
+const { resolveDataColumn } = _m47;
 
-const { dataRowReference } = _m46;
+const { dataRowReference } = _m48;
 
 function message(value, maximum, name) {
     if (value === undefined)
@@ -3828,7 +3853,7 @@ const _exports = Object.freeze({ prepareDataValidations: prepareDataValidations,
 return _exports;
 })();
 
-const _m38 = (() => {
+const _m40 = (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m4;
 
 const { ChunkedTextSink, BlobByteSink } = _m3;
@@ -3839,37 +3864,37 @@ const { notifyProgress, notifySynchronously } = _m24;
 
 const { copyColumns, createRowProjector } = _m11;
 
-const { EntryWriter } = _m30;
+const { EntryWriter } = _m31;
 
 const { xmlDeclaration } = _m28;
 
 const { officeRelationshipsNamespace } = _m25;
 
-const { Cell, cellText, columnName, inlineText, excelDate, copyValue } = _m35;
+const { Cell, cellText, columnName, inlineText, excelDate, copyValue } = _m37;
 
-const { spreadsheetNamespace, colorArgb, validateStylePatch, copyStylePatch } = _m32;
+const { spreadsheetNamespace, colorArgb, validateStylePatch, copyStylePatch } = _m34;
 
-const { copyHyperlink, copyImage, hyperlinksXml, cellPosition } = _m39;
+const { copyHyperlink, copyImage, hyperlinksXml, cellPosition } = _m41;
 
 const { ExportCell, assertScalar } = _m5;
 
-const { ReportLayout, ComputedTotal, printXml } = _m41;
+const { ReportLayout, ComputedTotal, printXml } = _m43;
 
 const { cleanXml } = _m28;
 
-const { ConditionalFormats, prepareConditionalFormats } = _m44;
+const { ConditionalFormats, prepareConditionalFormats } = _m46;
 
 const { isDate } = _m6;
 
-const { FormulaCell, formulaXml, isSubtotalFormula } = _m36;
+const { FormulaCell, formulaXml, isSubtotalFormula } = _m38;
 
-const { prepareDataValidations, dataValidationsXml } = _m47;
+const { prepareDataValidations, dataValidationsXml } = _m49;
 
-const { qualifiedCell, qualifiedColumnRange, resolveDataColumn } = _m45;
+const { qualifiedCell, qualifiedColumnRange, resolveDataColumn } = _m47;
 
-const { dataRowRanges, dataRowCount } = _m46;
+const { dataRowRanges, dataRowCount } = _m48;
 
-const { captureColumnOutlines, columnOutlineMap, validateOutlinePositions } = _m37;
+const { captureColumnOutlines, columnOutlineMap, validateOutlinePositions } = _m39;
 
 const maximumHyperlinks = 65530;
 const builtInColumnTypes = new Set(["string", "number", "boolean", "date"]);
@@ -4623,18 +4648,18 @@ const _exports = Object.freeze({ Worksheet: Worksheet });
 return _exports;
 })();
 
-const _m48 = (() => {
+const _m50 = (() => {
 const { escapeOoxmlAttribute, escapeXml, xmlDeclaration } = _m28;
 
-const { cellText, columnName } = _m35;
+const { cellText, columnName } = _m37;
 
-const { spreadsheetNamespace } = _m32;
+const { spreadsheetNamespace } = _m34;
 
 const { ExportCell } = _m5;
 
-const { Cell } = _m35;
+const { Cell } = _m37;
 
-const { totalFormula } = _m41;
+const { totalFormula } = _m43;
 
 function defineTable(id, options, columns, policy) {
     const name = options.name ?? "Table" + id;
@@ -4669,7 +4694,7 @@ const _exports = Object.freeze({ defineTable: defineTable, tableXml: tableXml })
 return _exports;
 })();
 
-const _m49 = (() => {
+const _m51 = (() => {
 const { OfficeIMOError } = _m2;
 
 const { cleanXml } = _m28;
@@ -4736,7 +4761,7 @@ const _exports = Object.freeze({ TextOverflow: TextOverflow, clipText: clipText 
 return _exports;
 })();
 
-const _m51 = (() => {
+const _m53 = (() => {
 const { checkAbort } = _m4;
 
 const { NotSupportedError, OfficeIMOError } = _m2;
@@ -4867,18 +4892,18 @@ const _exports = Object.freeze({ captureChartRange: captureChartRange, prepareCh
 return _exports;
 })();
 
-const _m50 = (() => {
+const _m52 = (() => {
 const { checkAbort } = _m4;
 
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { cleanXml } = _m28;
 
-const { copyDrawingAnchor } = _m39;
+const { copyDrawingAnchor } = _m41;
 
 const { captureFields } = _m10;
 
-const { captureChartRange, prepareChartBinding } = _m51;
+const { captureChartRange, prepareChartBinding } = _m53;
 
 function fields(value, allowed, context) {
     if (!value || typeof value !== "object" || Array.isArray(value))
@@ -5052,35 +5077,35 @@ const { OpcPackage, officeRelationshipsNamespace, relationshipTypes, corePropert
 
 const { escapeOoxmlAttribute, cleanXml, xmlDeclaration } = _m28;
 
-const { StyleRegistry, spreadsheetNamespace, normalizeBorder } = _m32;
+const { StyleRegistry, spreadsheetNamespace, normalizeBorder } = _m34;
 
-const { sheetName, assertXlsxValue, copyValue } = _m35;
+const { sheetName, assertXlsxValue, copyValue } = _m37;
 
 const { copyColumns } = _m11;
 
 const { captureFields } = _m10;
 
-const { captureColumnOutlines } = _m37;
+const { captureColumnOutlines } = _m39;
 
 const { captureTableSpans } = _m17;
 
 const { assertExportValue } = _m5;
 
-const { Worksheet } = _m38;
+const { Worksheet } = _m40;
 
-const { defineTable, tableXml } = _m48;
+const { defineTable, tableXml } = _m50;
 
-const { copyHyperlink, drawingXml, drawingContentType } = _m39;
+const { copyHyperlink, drawingXml, drawingContentType } = _m41;
 
-const { TextOverflow } = _m49;
+const { TextOverflow } = _m51;
 
 const { captureWorkbookOptions, sheetOptionFields } = _m21;
 
-const { prepareChart } = _m50;
+const { prepareChart } = _m52;
 
-const { qualifiedColumnRange, resolveDataColumn } = _m45;
+const { qualifiedColumnRange, resolveDataColumn } = _m47;
 
-const { chartContentType, writeChartXml } = _m40;
+const { chartContentType, writeChartXml } = _m42;
 
 const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const formatType = (name) => "application/vnd.openxmlformats-officedocument.spreadsheetml." + name + "+xml";
@@ -5538,7 +5563,7 @@ const _exports = Object.freeze({ Workbook: Workbook });
 return _exports;
 })();
 
-const _m53 = (() => {
+const _m55 = (() => {
 const { ExportCell, assertScalar } = _m5;
 
 const { captureWorkbookOptions, sheetOptionFields } = _m21;
@@ -5590,14 +5615,14 @@ const _exports = Object.freeze({ portableSheet: portableSheet, portableWorkbook:
 return _exports;
 })();
 
-const _m52 = (() => {
+const _m54 = (() => {
 const { withDestination } = _m3;
 
 const { copyColumns } = _m11;
 
 const { Workbook } = _m23;
 
-const { portableSheet, portableWorkbook } = _m53;
+const { portableSheet, portableWorkbook } = _m55;
 
 const { captureFields } = _m10;
 
@@ -5648,22 +5673,22 @@ const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo 
 return _exports;
 })();
 
-const _m55 = (() => {
+const _m57 = (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { captureFields } = _m10;
 
 const { OfficeIMOError } = _m2;
 
-const { fields } = _m34;
+const { fields } = _m36;
 
 const { sheetOptionFields } = _m21;
 
-const { portableSheet } = _m53;
+const { portableSheet } = _m55;
 
-const { resolveDataColumn } = _m45;
+const { resolveDataColumn } = _m47;
 
-const { copyStylePatch } = _m32;
+const { copyStylePatch } = _m34;
 
 /** @internal */
 const groupedOptionFields = ["labelColumn", "subtotalLabel", "grandTotalLabel", "includeGrandTotal", "collapseGroups", "sheet", "groupStyle", "subtotalStyle", "grandTotalStyle", "conditionalFormats", "dataValidation"];
@@ -5740,7 +5765,7 @@ const _exports = Object.freeze({ groupedOptionFields: groupedOptionFields, prepa
 return _exports;
 })();
 
-const _m54 = (() => {
+const _m56 = (() => {
 const { groupedReportOperation } = _m8;
 
 const { checkAbort, withAbort } = _m4;
@@ -5751,15 +5776,15 @@ const { captureFields } = _m10;
 
 const { Workbook } = _m23;
 
-const { FormulaCell } = _m36;
+const { FormulaCell } = _m38;
 
-const { columnName } = _m35;
+const { columnName } = _m37;
 
 const { captureWorkbookLimits, workbookOptionFields } = _m21;
 
-const { retainDataRowRanges } = _m46;
+const { retainDataRowRanges } = _m48;
 
-const { groupedOptionFields, prepareGroupedSheet } = _m55;
+const { groupedOptionFields, prepareGroupedSheet } = _m57;
 
 const subtotalOperations = { average: 1, count: 2, max: 4, min: 5, sum: 9 };
 function label(value) {
@@ -5918,11 +5943,11 @@ return _exports;
 
 const _m22 = (() => {
 
-const _exports = Object.freeze({ Workbook: _m23.Workbook, writeXlsx: _m52.writeXlsx, writeXlsxTo: _m52.writeXlsxTo, writeGroupedXlsx: _m54.writeGroupedXlsx, writeGroupedXlsxTo: _m54.writeGroupedXlsxTo, addGroupedXlsx: _m54.addGroupedXlsx, createGroupedReport: _m8.createGroupedReport, Worksheet: _m38.Worksheet, Cell: _m35.Cell, FormulaCell: _m36.FormulaCell, StyleRegistry: _m32.StyleRegistry, NumberFormats: _m32.NumberFormats, saveBlob: _m1.saveBlob, ExportCell: _m5.ExportCell });
+const _exports = Object.freeze({ Workbook: _m23.Workbook, writeXlsx: _m54.writeXlsx, writeXlsxTo: _m54.writeXlsxTo, writeGroupedXlsx: _m56.writeGroupedXlsx, writeGroupedXlsxTo: _m56.writeGroupedXlsxTo, addGroupedXlsx: _m56.addGroupedXlsx, createGroupedReport: _m8.createGroupedReport, Worksheet: _m40.Worksheet, Cell: _m37.Cell, FormulaCell: _m38.FormulaCell, StyleRegistry: _m34.StyleRegistry, NumberFormats: _m34.NumberFormats, saveBlob: _m1.saveBlob, ExportCell: _m5.ExportCell });
 return _exports;
 })();
 
-const _m60 = (() => {
+const _m62 = (() => {
 /** @internal One type byte, an eight-byte offset/container number and a two-byte generation/index. */
 const pdfXrefEntryBytes = 11;
 function unsigned(bytes, offset, value, width) {
@@ -5957,12 +5982,12 @@ const _exports = Object.freeze({ pdfXrefEntryBytes: pdfXrefEntryBytes, pdfXrefCh
 return _exports;
 })();
 
-const _m59 = (() => {
+const _m61 = (() => {
 const { checkAbort, withAbort, pause, taskYieldDue } = _m4;
 
 const { OfficeIMOError } = _m2;
 
-const { pdfXrefChunks, pdfXrefEntryBytes } = _m60;
+const { pdfXrefChunks, pdfXrefEntryBytes } = _m62;
 
 const compactObjectCount = 256, compactObjectBytes = 32768;
 const compactIndexChunkEntries = 4096;
@@ -6285,7 +6310,7 @@ const _exports = Object.freeze({ pdfNumber: pdfNumber, unicodeHex: unicodeHex, P
 return _exports;
 })();
 
-const _m64 = (() => {
+const _m66 = (() => {
 /** @internal Bounded big-endian reader used for caller-provided TrueType programs. */
 class FontReader {
     bytes;
@@ -6314,8 +6339,8 @@ const _exports = Object.freeze({ FontReader: FontReader, checksum: checksum, ali
 return _exports;
 })();
 
-const _m65 = (() => {
-const { align4 } = _m64;
+const _m67 = (() => {
+const { align4 } = _m66;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
@@ -6538,12 +6563,12 @@ const _exports = Object.freeze({ subsetTrueType: subsetTrueType, subsetTrueTypeC
 return _exports;
 })();
 
-const _m63 = (() => {
+const _m65 = (() => {
 const { NotSupportedError } = _m2;
 
-const { FontReader } = _m64;
+const { FontReader } = _m66;
 
-const { subsetTrueType, subsetTrueTypeCooperatively } = _m65;
+const { subsetTrueType, subsetTrueTypeCooperatively } = _m67;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
@@ -6782,8 +6807,8 @@ const _exports = Object.freeze({ TrueTypeFont: TrueTypeFont });
 return _exports;
 })();
 
-const _m62 = (() => {
-const { TrueTypeFont } = _m63;
+const _m64 = (() => {
+const { TrueTypeFont } = _m65;
 
 const { beginTask, checkAbort } = _m4;
 
@@ -6845,7 +6870,7 @@ const _exports = Object.freeze({ fontProgram: fontProgram, PdfFont: PdfFont });
 return _exports;
 })();
 
-const _m67 = (() => {
+const _m69 = (() => {
 // Generated by scripts/pdf-widths.mjs from OfficeIMO.Pdf's Adobe AFM-derived metrics.
 const helveticaWidths = new Map([
     [32, [278, 278]],
@@ -7167,12 +7192,12 @@ const _exports = Object.freeze({ helveticaWidths: helveticaWidths });
 return _exports;
 })();
 
-const _m66 = (() => {
+const _m68 = (() => {
 const { OfficeIMOError } = _m2;
 
-const { PdfFont, fontProgram } = _m62;
+const { PdfFont, fontProgram } = _m64;
 
-const { helveticaWidths } = _m67;
+const { helveticaWidths } = _m69;
 
 const winAnsiExtras = new Map([0x20ac, 0, 0x201a, 0x192, 0x201e, 0x2026, 0x2020, 0x2021, 0x2c6, 0x2030, 0x160, 0x2039, 0x152, 0, 0x17d, 0, 0, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x2dc, 0x2122, 0x161, 0x203a, 0x153, 0, 0x17e, 0x178].map((cp, i) => [cp, i + 128]));
 /** @internal Called after scalar support succeeds when encoding a standard-font run. */
@@ -7235,14 +7260,14 @@ const _exports = Object.freeze({ standardCode: standardCode, resolveScalar: reso
 return _exports;
 })();
 
-const _m61 = (() => {
+const _m63 = (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
-const { fontProgram } = _m62;
+const { fontProgram } = _m64;
 
-const { resolveScalar, selectFont, standardCode, validateFonts } = _m66;
+const { resolveScalar, selectFont, standardCode, validateFonts } = _m68;
 
-const { pdfNumber, unicodeHex } = _m59;
+const { pdfNumber, unicodeHex } = _m61;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
@@ -7469,7 +7494,7 @@ const _exports = Object.freeze({ PdfFontResource: PdfFontResource, PdfFontResour
 return _exports;
 })();
 
-const _m69 = (() => {
+const _m71 = (() => {
 const { OfficeIMOError } = _m2;
 
 const { ExportCell, assertExportValue } = _m5;
@@ -7580,7 +7605,7 @@ const _exports = Object.freeze({ pdfBudgetText: pdfBudgetText, synchronousText: 
 return _exports;
 })();
 
-const _m71 = (() => {
+const _m73 = (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue, withAbort } = _m4;
@@ -7792,7 +7817,7 @@ const _exports = Object.freeze({ wrapShapedPdfText: wrapShapedPdfText });
 return _exports;
 })();
 
-const _m70 = (() => {
+const _m72 = (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { copyExportLink } = _m7;
@@ -7801,11 +7826,11 @@ const { checkAbort, pause, taskYieldDue } = _m4;
 
 const { presentation, color } = _m16;
 
-const { wrapShapedPdfText } = _m71;
+const { wrapShapedPdfText } = _m73;
 
-const { PdfFont } = _m62;
+const { PdfFont } = _m64;
 
-const { pdfBudgetText } = _m69;
+const { pdfBudgetText } = _m71;
 
 /** @internal Callers supply an owned, validated, frozen base presentation. A run list is a PDF presentation value, never an alternate shared table value model. */
 function capturePdfText(value, base, settings, fonts, countEmpty = true, reserveBudget = true) {
@@ -7987,10 +8012,10 @@ const _exports = Object.freeze({ capturePdfText: capturePdfText, wrapPdfText: wr
 return _exports;
 })();
 
-const _m72 = (() => {
+const _m74 = (() => {
 const { OfficeIMOError } = _m2;
 
-const { wrapPdfText } = _m70;
+const { wrapPdfText } = _m72;
 
 /** Plan before reading rows. Projected summaries prefer repeating their leading label and can fall back to detail widths. */
 function planTableBands(widths, settings, projectedDetailWidths) {
@@ -8102,7 +8127,7 @@ const _exports = Object.freeze({ planTableBands: planTableBands, projectBandRows
 return _exports;
 })();
 
-const _m68 = (() => {
+const _m70 = (() => {
 const { ExportCell } = _m5;
 
 const { copyExportLink } = _m7;
@@ -8113,11 +8138,11 @@ const { createTotals } = _m12;
 
 const { presentation, positive } = _m16;
 
-const { displayText, pdfBudgetText } = _m69;
+const { displayText, pdfBudgetText } = _m71;
 
-const { capturePdfText, wrapPdfText } = _m70;
+const { capturePdfText, wrapPdfText } = _m72;
 
-const { planTableBands, projectBandRows, alignBandBlocks } = _m72;
+const { planTableBands, projectBandRows, alignBandBlocks } = _m74;
 
 class PdfTableLayout {
     settings;
@@ -8337,7 +8362,7 @@ const _exports = Object.freeze({ PdfTableLayout: PdfTableLayout });
 return _exports;
 })();
 
-const _m74 = (() => {
+const _m76 = (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
@@ -8478,7 +8503,7 @@ const _exports = Object.freeze({ PdfTableBandFlow: PdfTableBandFlow });
 return _exports;
 })();
 
-const _m75 = (() => {
+const _m77 = (() => {
 /** @internal Source-cell identities survive page fragments and horizontal band projections.
  * Only column headers and still-owned row objects remain reachable from this table owner. */
 class PdfTableStructure {
@@ -8592,10 +8617,10 @@ const _exports = Object.freeze({ PdfTableStructure: PdfTableStructure });
 return _exports;
 })();
 
-const _m76 = (() => {
+const _m78 = (() => {
 const { OfficeIMOError } = _m2;
 
-const { pdfNumber, unicodeHex } = _m59;
+const { pdfNumber, unicodeHex } = _m61;
 
 const encoder = new TextEncoder();
 /** @internal URI actions are byte strings; tooltips are Unicode PDF text strings. */
@@ -8637,10 +8662,10 @@ const _exports = Object.freeze({ linkAnnotation: linkAnnotation });
 return _exports;
 })();
 
-const _m77 = (() => {
+const _m79 = (() => {
 const { OfficeIMOError } = _m2;
 
-const { unicodeHex } = _m59;
+const { unicodeHex } = _m61;
 
 const { captureFields } = _m10;
 
@@ -8685,7 +8710,7 @@ const _exports = Object.freeze({ captureBookmark: captureBookmark, captureSectio
 return _exports;
 })();
 
-const _m78 = (() => {
+const _m80 = (() => {
 const { settings } = _m16;
 
 /** @internal Every section derives from captured document defaults, never the preceding section. */
@@ -8703,28 +8728,28 @@ const _exports = Object.freeze({ sectionSettings: sectionSettings });
 return _exports;
 })();
 
-const _m73 = (() => {
+const _m75 = (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
 
-const { pdfNumber } = _m59;
+const { pdfNumber } = _m61;
 
 const { color } = _m16;
 
-const { PdfTableBandFlow } = _m74;
+const { PdfTableBandFlow } = _m76;
 
-const { PdfTableStructure } = _m75;
+const { PdfTableStructure } = _m77;
 
-const { wrapText, wrapTextCooperatively, synchronousText, pdfBudgetText } = _m69;
+const { wrapText, wrapTextCooperatively, synchronousText, pdfBudgetText } = _m71;
 
-const { linkAnnotation } = _m76;
+const { linkAnnotation } = _m78;
 
-const { unicodeHex } = _m59;
+const { unicodeHex } = _m61;
 
-const { captureSection, captureBookmark } = _m77;
+const { captureSection, captureBookmark } = _m79;
 
-const { sectionSettings } = _m78;
+const { sectionSettings } = _m80;
 
 /** @internal One page of drawing commands and O(page count) references, never the complete report body. */
 class PdfPages {
@@ -9459,7 +9484,7 @@ const _exports = Object.freeze({ PdfPages: PdfPages });
 return _exports;
 })();
 
-const _m80 = (() => {
+const _m82 = (() => {
 /** @internal Incremental PDF number tree: at most 64 entries/children per retained level. */
 class PdfParentTree {
     objects;
@@ -9521,14 +9546,14 @@ const _exports = Object.freeze({ PdfParentTree: PdfParentTree });
 return _exports;
 })();
 
-const _m79 = (() => {
+const _m81 = (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
 
-const { unicodeHex } = _m59;
+const { unicodeHex } = _m61;
 
-const { PdfParentTree } = _m80;
+const { PdfParentTree } = _m82;
 
 /** Same-page marked content uses integer K; cross-page MCR and annotation OBJR stay explicit. */
 function structureChild(child) {
@@ -9832,12 +9857,12 @@ const _exports = Object.freeze({ PdfStructure: PdfStructure, graphicAlternative:
 return _exports;
 })();
 
-const _m81 = (() => {
+const _m83 = (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
 
-const { pdfNumber, unicodeHex } = _m59;
+const { pdfNumber, unicodeHex } = _m61;
 
 /** @internal Bounded native bookmarks; destinations are captured only when their content is painted. */
 class PdfOutlines {
@@ -9895,18 +9920,18 @@ const _exports = Object.freeze({ PdfOutlines: PdfOutlines });
 return _exports;
 })();
 
-const _m58 = (() => {
-const { PdfObjects, unicodeHex } = _m59;
+const _m60 = (() => {
+const { PdfObjects, unicodeHex } = _m61;
 
-const { PdfFontResources } = _m61;
+const { PdfFontResources } = _m63;
 
-const { PdfTableLayout } = _m68;
+const { PdfTableLayout } = _m70;
 
-const { PdfPages } = _m73;
+const { PdfPages } = _m75;
 
-const { PdfStructure } = _m79;
+const { PdfStructure } = _m81;
 
-const { PdfOutlines } = _m81;
+const { PdfOutlines } = _m83;
 
 /** One resource/catalog owner shared by table convenience exports and composed documents. */
 class PdfWriteSession {
@@ -9962,7 +9987,7 @@ const _exports = Object.freeze({ PdfWriteSession: PdfWriteSession });
 return _exports;
 })();
 
-const _m57 = (() => {
+const _m59 = (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { beginTask, checkAbort, consumeRows, pause, taskYieldDue } = _m4;
@@ -9973,7 +9998,7 @@ const { createRowProjector } = _m11;
 
 const { settings } = _m16;
 
-const { PdfWriteSession } = _m58;
+const { PdfWriteSession } = _m60;
 
 async function writePdf(rows, configuration) {
     const sink = new BlobByteSink();
@@ -10030,12 +10055,12 @@ const _exports = Object.freeze({ writePdf: writePdf, writePdfTo: writePdfTo });
 return _exports;
 })();
 
-const _m85 = (() => {
+const _m87 = (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue, withAbort } = _m4;
 
-const { Crc32 } = _m31;
+const { Crc32 } = _m32;
 
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];
 const unsupportedChunks = new Set(["PLTE", "tRNS", "iCCP", "sRGB", "gAMA", "cHRM", "cICP", "mDCV", "cLLI", "sBIT", "eXIf", "acTL", "fcTL", "fdAT"]);
@@ -10324,12 +10349,12 @@ const _exports = Object.freeze({ pngPixels: pngPixels, pngEmbeddableSize: pngEmb
 return _exports;
 })();
 
-const _m84 = (() => {
+const _m86 = (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
-const { pngPixels, pngShape } = _m85;
+const { pngPixels, pngShape } = _m87;
 
 /** Shared document image resources; source objects are captured on first consumption. */
 class PdfDocumentImages {
@@ -10492,14 +10517,14 @@ const _exports = Object.freeze({ PdfDocumentImages: PdfDocumentImages, jpegSize:
 return _exports;
 })();
 
-const _m86 = (() => {
+const _m88 = (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
 const { color, positive } = _m16;
 
-const { pdfNumber: n } = _m59;
+const { pdfNumber: n } = _m61;
 
 /** Capture and serialize one bounded display path, with no markup parser or resource loading. */
 async function vectorCommands(block, settings, used) {
@@ -10578,14 +10603,14 @@ const _exports = Object.freeze({ vectorCommands: vectorCommands });
 return _exports;
 })();
 
-const _m87 = (() => {
+const _m89 = (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
 const { color, pdfDrawingMaxDepth, positive } = _m16;
 
-const { pdfNumber: n } = _m59;
+const { pdfNumber: n } = _m61;
 
 /** Portable drawings are an exact schema: unsupported data must never be silently discarded. */
 function record(value, keys, name) {
@@ -10898,20 +10923,20 @@ const _exports = Object.freeze({ checkDrawingBlock: checkDrawingBlock, prepareDr
 return _exports;
 })();
 
-const _m88 = (() => {
+const _m90 = (() => {
 const { OfficeIMOError } = _m2;
 
-const { capturePdfText, wrapPdfText } = _m70;
+const { capturePdfText, wrapPdfText } = _m72;
 
 const { positive } = _m16;
 
 const { resolveParagraphStyle } = _m18;
 
-const { captureBookmark } = _m77;
+const { captureBookmark } = _m79;
 
 const { captureFields } = _m10;
 
-const { pdfBudgetText } = _m69;
+const { pdfBudgetText } = _m71;
 
 /** @internal Copy public paragraph input before any cooperative layout or source enumeration. */
 function captureParagraph(block, settings, fonts, budgetOnPaint = false) {
@@ -10981,10 +11006,10 @@ const _exports = Object.freeze({ captureParagraph: captureParagraph, captureCapt
 return _exports;
 })();
 
-const _m89 = (() => {
-const { capturePdfText, wrapPdfText } = _m70;
+const _m91 = (() => {
+const { capturePdfText, wrapPdfText } = _m72;
 
-const { captureParagraph, prepareParagraph } = _m88;
+const { captureParagraph, prepareParagraph } = _m90;
 
 const { resolveParagraphStyle } = _m18;
 
@@ -11038,7 +11063,7 @@ const _exports = Object.freeze({ captureListOptions: captureListOptions, prepare
 return _exports;
 })();
 
-const _m91 = (() => {
+const _m93 = (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { captureFields } = _m10;
@@ -11089,22 +11114,22 @@ const _exports = Object.freeze({ verifiedGroupedPdfTotals: verifiedGroupedPdfTot
 return _exports;
 })();
 
-const _m90 = (() => {
+const _m92 = (() => {
 const { assertGroupedReportSource, groupedReportOperation } = _m8;
 
 const { consumeRows } = _m4;
 
 const { ExportCell } = _m5;
 
-const { captureGroupedPdfTableOptions, verifiedGroupedPdfTotals } = _m91;
+const { captureGroupedPdfTableOptions, verifiedGroupedPdfTotals } = _m93;
 
 const { settings } = _m16;
 
-const { PdfTableLayout } = _m68;
+const { PdfTableLayout } = _m70;
 
-const { captureCaption, captureParagraph, prepareParagraph } = _m88;
+const { captureCaption, captureParagraph, prepareParagraph } = _m90;
 
-const { synchronousText } = _m69;
+const { synchronousText } = _m71;
 
 /** @internal Render one analytical source in the existing document session. Retain one detail row and
  * at most four closing subtotals. All captions, rows, pages, bytes and fonts use the document owners. */
@@ -11354,7 +11379,7 @@ const _exports = Object.freeze({ renderGroupedPdfTable: renderGroupedPdfTable })
 return _exports;
 })();
 
-const _m83 = (() => {
+const _m85 = (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { OfficeIMOError } = _m2;
@@ -11369,27 +11394,27 @@ const { captureFields } = _m10;
 
 const { settings, captureWideTable } = _m16;
 
-const { pdfNumber: n } = _m59;
+const { pdfNumber: n } = _m61;
 
-const { PdfTableLayout } = _m68;
+const { PdfTableLayout } = _m70;
 
-const { PdfWriteSession } = _m58;
+const { PdfWriteSession } = _m60;
 
-const { PdfDocumentImages } = _m84;
+const { PdfDocumentImages } = _m86;
 
-const { vectorCommands } = _m86;
+const { vectorCommands } = _m88;
 
-const { graphicAlternative } = _m79;
+const { graphicAlternative } = _m81;
 
-const { checkDrawingBlock, prepareDrawing } = _m87;
+const { checkDrawingBlock, prepareDrawing } = _m89;
 
-const { captureParagraph, captureCaption, prepareParagraph, checkParagraphBuffer, paragraphStartHeight } = _m88;
+const { captureParagraph, captureCaption, prepareParagraph, checkParagraphBuffer, paragraphStartHeight } = _m90;
 
-const { captureListOptions, prepareListItem } = _m89;
+const { captureListOptions, prepareListItem } = _m91;
 
-const { captureSection } = _m77;
+const { captureSection } = _m79;
 
-const { renderGroupedPdfTable } = _m90;
+const { renderGroupedPdfTable } = _m92;
 
 const tableOptionFields = ["columns", "includeHeader", "headerRows", "footer", "headerPresentation", "footerPresentation", "alternateRowColor", "columnWidths", "wideTable", "formatValue", "formatRuns"];
 /** Capture typed columns for a single-use table source in a composed document. */
@@ -11649,18 +11674,18 @@ const _exports = Object.freeze({ pdfTable: pdfTable, writePdfDocument: writePdfD
 return _exports;
 })();
 
-const _m82 = (() => {
+const _m84 = (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { BlobByteSink } = _m3;
 
-const { writePdfDocumentTo } = _m83;
+const { writePdfDocumentTo } = _m85;
 
 const { pdfOptionFields } = _m16;
 
 const { captureFields } = _m10;
 
-const { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields, verifiedGroupedPdfTotals } = _m91;
+const { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields, verifiedGroupedPdfTotals } = _m93;
 
 
 
@@ -11700,14 +11725,14 @@ async function writeGroupedPdfToWithVerifiedTotals(report, destination, configur
     const block = resolveTotals === undefined ? table : Object.freeze({ ...table, [verifiedGroupedPdfTotals]: resolveTotals });
     return writePdfDocumentTo([block], destination, documentOptions);
 }
-const _exports = Object.freeze({ pdfGroupedTable: _m91.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo, writeGroupedPdfToWithVerifiedTotals: writeGroupedPdfToWithVerifiedTotals });
+const _exports = Object.freeze({ pdfGroupedTable: _m93.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo, writeGroupedPdfToWithVerifiedTotals: writeGroupedPdfToWithVerifiedTotals });
 return _exports;
 })();
 
-const _m92 = (() => {
-const { fontProgram } = _m62;
+const _m94 = (() => {
+const { fontProgram } = _m64;
 
-const { resolveScalar, selectFont, validateFonts } = _m66;
+const { resolveScalar, selectFont, validateFonts } = _m68;
 
 /**
  * Check one text run against the writer's selected font and scalar-layout rules.
@@ -11743,13 +11768,13 @@ const _exports = Object.freeze({ preflightPdfText: preflightPdfText });
 return _exports;
 })();
 
-const _m56 = (() => {
+const _m58 = (() => {
 
-const _exports = Object.freeze({ writePdf: _m57.writePdf, writePdfTo: _m57.writePdfTo, writeGroupedPdf: _m82.writeGroupedPdf, writeGroupedPdfTo: _m82.writeGroupedPdfTo, pdfGroupedTable: _m82.pdfGroupedTable, createGroupedReport: _m8.createGroupedReport, writePdfDocument: _m83.writePdfDocument, writePdfDocumentTo: _m83.writePdfDocumentTo, pdfTable: _m83.pdfTable, PdfFont: _m62.PdfFont, preflightPdfText: _m92.preflightPdfText, ExportCell: _m5.ExportCell, saveBlob: _m1.saveBlob });
+const _exports = Object.freeze({ writePdf: _m59.writePdf, writePdfTo: _m59.writePdfTo, writeGroupedPdf: _m84.writeGroupedPdf, writeGroupedPdfTo: _m84.writeGroupedPdfTo, pdfGroupedTable: _m84.pdfGroupedTable, createGroupedReport: _m8.createGroupedReport, writePdfDocument: _m85.writePdfDocument, writePdfDocumentTo: _m85.writePdfDocumentTo, pdfTable: _m85.pdfTable, PdfFont: _m64.PdfFont, preflightPdfText: _m94.preflightPdfText, ExportCell: _m5.ExportCell, saveBlob: _m1.saveBlob });
 return _exports;
 })();
 
-const _m93 = (() => {
+const _m95 = (() => {
 const { NotSupportedError } = _m2;
 
 function record(value, name) {
@@ -11861,12 +11886,12 @@ const _exports = Object.freeze({ prepareChart: prepareChart });
 return _exports;
 })();
 
-const _m95 = (() => {
+const _m97 = (() => {
 const { OfficeIMOError } = _m2;
 
-const { jpegSize } = _m84;
+const { jpegSize } = _m86;
 
-const { pngEmbeddableSize } = _m85;
+const { pngEmbeddableSize } = _m87;
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const values = new Int16Array(128).fill(-1);
@@ -11915,7 +11940,7 @@ const _exports = Object.freeze({ svgDataImage: svgDataImage });
 return _exports;
 })();
 
-const _m96 = (() => {
+const _m98 = (() => {
 const { NotSupportedError } = _m2;
 
 const attributePattern = /([A-Za-z_][\w.:-]*)\s*=\s*("([^"]*)"|'([^']*)')/y;
@@ -12045,7 +12070,7 @@ const _exports = Object.freeze({ parseSvgMarkup: parseSvgMarkup });
 return _exports;
 })();
 
-const _m97 = (() => {
+const _m99 = (() => {
 const identity = [1, 0, 0, 1, 0, 0];
 function multiply(m, n) {
     return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
@@ -12354,7 +12379,7 @@ const _exports = Object.freeze({ identity: identity, multiply: multiply, apply: 
 return _exports;
 })();
 
-const _m98 = (() => {
+const _m100 = (() => {
 const named = {
     black: "000000", white: "ffffff", red: "ff0000", green: "008000", blue: "0000ff", yellow: "ffff00", orange: "ffa500", purple: "800080",
     gray: "808080", grey: "808080", silver: "c0c0c0", maroon: "800000", navy: "000080", teal: "008080", olive: "808000", lime: "00ff00",
@@ -12507,8 +12532,8 @@ const _exports = Object.freeze({ alpha: alpha, parseColor: parseColor, flatten: 
 return _exports;
 })();
 
-const _m99 = (() => {
-const { standardCode } = _m66;
+const _m101 = (() => {
+const { standardCode } = _m68;
 
 const replacements = new Map([[0x2212, "-"], [0x2010, "-"], [0x2011, "-"], [0x2012, "-"], [0x2009, " "], [0x200a, " "],
     [0x202f, " "], [0x2007, " "], [0x2002, " "], [0x2003, " "], [0x200b, ""], [0x200e, ""], [0x200f, ""], [0x2060, ""], [0xfeff, ""]]);
@@ -12561,24 +12586,24 @@ const _exports = Object.freeze({ winAnsiText: winAnsiText });
 return _exports;
 })();
 
-const _m94 = (() => {
+const _m96 = (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
 
-const { pdfNumber } = _m59;
+const { pdfNumber } = _m61;
 
 const { capturePdfLimits, pdfDrawingLimits, pdfDrawingMaxDepth } = _m16;
 
-const { svgDataImage } = _m95;
+const { svgDataImage } = _m97;
 
-const { parseSvgMarkup } = _m96;
+const { parseSvgMarkup } = _m98;
 
-const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m97;
+const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m99;
 
-const { alpha, flatten, length, parseColor, parseStyle } = _m98;
+const { alpha, flatten, length, parseColor, parseStyle } = _m100;
 
-const { winAnsiText } = _m99;
+const { winAnsiText } = _m101;
 
 const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "paint-order",
     "stroke-dasharray", "stroke-dashoffset", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "alignment-baseline",
@@ -13440,10 +13465,10 @@ const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
 return _exports;
 })();
 
-const _m100 = (() => {
+const _m102 = (() => {
 const { ExportCell } = _m5;
 
-const { NumberFormats } = _m32;
+const { NumberFormats } = _m34;
 
 const { ExportBudget } = _m9;
 
@@ -13594,17 +13619,17 @@ const { captureCommonLimits, captureXlsxOptions, mergeAdapterLimits } = _m14;
 
 const { writeXlsxTo } = _m22;
 
-const { writePdfDocumentTo } = _m56;
+const { writePdfDocumentTo } = _m58;
 
 const { capturePdfLimits } = _m16;
 
-const { prepareChart } = _m93;
+const { prepareChart } = _m95;
 
-const { svgToPdfDrawing } = _m94;
+const { svgToPdfDrawing } = _m96;
 
-const { chartTable } = _m100;
+const { chartTable } = _m102;
 
-const { winAnsiText } = _m99;
+const { winAnsiText } = _m101;
 
 
 
@@ -13685,7 +13710,7 @@ async function exportChartForgeX(capture, format, options = {}) {
         throw error;
     }
 }
-const _exports = Object.freeze({ PdfFont: _m62.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
+const _exports = Object.freeze({ PdfFont: _m64.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
 return _exports;
 })();
 const { PdfFont, chartForgeXDrawing, writeChartForgeXTo, exportChartForgeX } = _m0;

@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
                     PowerPointShape line = presentation.Slides[0].GetShape("JoinedArrowLine")!;
                     line.SetLineEnds(null, OfficeLineMarkerKind.Triangle, PowerPointLineEndWidth.Medium, PowerPointLineEndLength.Medium);
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
                     line.OutlineDash = PowerPointLineDashStyle.DashDot;
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
             gradientShape.OutlineTransparency = null;
             gradient = PowerPointPackageFixture.ReadShapeMarkup(gradientShape).ShapeProperties!.GetFirstChild<A.Outline>()!.GetFirstChild<A.GradientFill>()!;
             Assert.DoesNotContain(gradient.Descendants<A.Alpha>(), _ => true);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -235,7 +235,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(nativeShape.ShapeStyle!.LineReference!.Descendants<A.Alpha>().SingleOrDefault());
             Assert.Null(nativeShape.ShapeProperties
                 .GetFirstChild<A.Outline>());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -294,7 +294,7 @@ namespace OfficeIMO.Tests {
             gradientShape.FillTransparency = null;
             gradient = PowerPointPackageFixture.ReadShapeMarkup(gradientShape).ShapeProperties!.GetFirstChild<A.GradientFill>()!;
             Assert.DoesNotContain(gradient.Descendants<A.Alpha>(), _ => true);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -336,7 +336,7 @@ namespace OfficeIMO.Tests {
             shape.FillTransparency = null;
             Assert.Null(PowerPointPackageFixture.ReadShapeMarkup(shape).ShapeProperties!.GetFirstChild<A.BlipFill>()!
                 .Blip!.GetFirstChild<A.AlphaModulationFixed>());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -380,7 +380,7 @@ namespace OfficeIMO.Tests {
                         StringComparison.Ordinal));
             Assert.Equal(20, shape.FillTransparency);
             Assert.Equal(30, shape.OutlineTransparency);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]

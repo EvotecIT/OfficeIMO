@@ -2,7 +2,7 @@ using OfficeIMO.Archives.Compression;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>A single-stream compression wrapper that can hold a TAR archive or one file.</summary>
+/// <summary>A single-stream compression wrapper for a file or TAR archive.</summary>
 internal enum StreamCodec {
     None,
     GZip,
@@ -10,14 +10,20 @@ internal enum StreamCodec {
     Xz,
     Lzip,
     Lz4,
-    BZip2
+    BZip2,
+    LzmaAlone,
+    UnixCompress
 }
 
 /// <summary>Detects and decompresses the single-stream codecs that wrap TAR archives and single files.</summary>
 internal static class StreamCodecs {
-    /// <summary>Identifies a codec from its magic bytes; eight bytes are enough for every codec.</summary>
+    internal static bool HasLzmaAloneName(string? sourceName) =>
+        sourceName?.EndsWith(Suffix(StreamCodec.LzmaAlone), StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Identifies wrappers with magic signatures using up to eight bytes.</summary>
     internal static StreamCodec Detect(byte[] bytes, int length) {
         if (GZipContent.HasSignature(bytes, length)) return StreamCodec.GZip;
+        if (length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x9d) return StreamCodec.UnixCompress;
         if (length >= 4 && bytes[0] == (byte)'B' && bytes[1] == (byte)'Z' && bytes[2] == (byte)'h'
             && bytes[3] >= (byte)'1' && bytes[3] <= (byte)'9') return StreamCodec.BZip2;
         if (length >= 4 && bytes[1] == 0xB5 && bytes[2] == 0x2F && bytes[3] == 0xFD && bytes[0] == 0x28) return StreamCodec.Zstandard;
@@ -79,6 +85,7 @@ internal static class StreamCodecs {
         StreamCodec.Lzip => ArchiveFormat.TarLzip,
         StreamCodec.Lz4 => ArchiveFormat.TarLz4,
         StreamCodec.BZip2 => ArchiveFormat.TarBZip2,
+        StreamCodec.UnixCompress => ArchiveFormat.TarUnixCompress,
         _ => ArchiveFormat.Tar
     };
 
@@ -90,6 +97,8 @@ internal static class StreamCodecs {
         StreamCodec.Lzip => ArchiveFormat.Lzip,
         StreamCodec.Lz4 => ArchiveFormat.Lz4,
         StreamCodec.BZip2 => ArchiveFormat.BZip2,
+        StreamCodec.LzmaAlone => ArchiveFormat.LzmaAlone,
+        StreamCodec.UnixCompress => ArchiveFormat.UnixCompress,
         _ => throw new ArgumentOutOfRangeException(nameof(codec))
     };
 
@@ -101,6 +110,8 @@ internal static class StreamCodecs {
         ArchiveFormat.TarLzip or ArchiveFormat.Lzip => StreamCodec.Lzip,
         ArchiveFormat.TarLz4 or ArchiveFormat.Lz4 => StreamCodec.Lz4,
         ArchiveFormat.TarBZip2 or ArchiveFormat.BZip2 => StreamCodec.BZip2,
+        ArchiveFormat.LzmaAlone => StreamCodec.LzmaAlone,
+        ArchiveFormat.TarUnixCompress or ArchiveFormat.UnixCompress => StreamCodec.UnixCompress,
         _ => StreamCodec.None
     };
 
@@ -112,6 +123,8 @@ internal static class StreamCodecs {
         StreamCodec.Lzip => ".lz",
         StreamCodec.Lz4 => ".lz4",
         StreamCodec.BZip2 => ".bz2",
+        StreamCodec.LzmaAlone => ".lzma",
+        StreamCodec.UnixCompress => ".Z",
         _ => string.Empty
     };
 
@@ -149,6 +162,11 @@ internal static class StreamCodecs {
                 break;
             case StreamCodec.BZip2:
                 BZip2Decoder.Decode(source, destination.Write, maximumOutput, limitName, budget, token, allowConcatenated: true);
+                break;
+            case StreamCodec.UnixCompress:
+                UnixCompressDecoder.Decode(source, destination,
+                    new CompressedStreamSettings(maximumOutput, limitName, limits.Window, budget, null, token));
+                checksummed = false;
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(codec));

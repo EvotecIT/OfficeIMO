@@ -12,11 +12,13 @@ internal static partial class DocumentReaderEngine {
         string sourceId,
         DateTime? lastWriteUtc,
         long? lengthBytes,
-        bool computeHashes) {
+        bool computeHashes,
+        string? descendantContainerPath = null) {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
 
         result.Source ??= new OfficeDocumentSource();
+        string? previousSourceId = result.Source.SourceId;
         result.Source.SourceId = sourceId;
         if (lastWriteUtc.HasValue) result.Source.LastWriteUtc = lastWriteUtc.Value.ToUniversalTime();
         if (lengthBytes.HasValue) result.Source.LengthBytes = lengthBytes;
@@ -25,6 +27,11 @@ internal static partial class DocumentReaderEngine {
         IReadOnlyList<ReaderChunk> chunks = result.Chunks ?? Array.Empty<ReaderChunk>();
         for (int index = 0; index < chunks.Count; index++) {
             ReaderChunk chunk = chunks[index];
+            // A container can give its descendants locations while attributing their text to its own bytes.
+            // Keep separately attributed source metadata only for recognized descendants with a distinct ID.
+            if (ReaderNestedContent.IsDescendantPath(chunk.Location.Path, descendantContainerPath) &&
+                !string.IsNullOrEmpty(chunk.SourceId) &&
+                !string.Equals(chunk.SourceId, previousSourceId, StringComparison.Ordinal)) continue;
             chunk.SourceId = sourceId;
             if (lastWriteUtc.HasValue) chunk.SourceLastWriteUtc = lastWriteUtc.Value.ToUniversalTime();
             if (lengthBytes.HasValue) chunk.SourceLengthBytes = lengthBytes;

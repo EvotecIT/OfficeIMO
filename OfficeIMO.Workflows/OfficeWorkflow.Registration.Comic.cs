@@ -16,9 +16,10 @@ public static partial class OfficeWorkflow {
             OfficeConversionOptions options, CancellationToken cancellationToken = default) {
             OfficeConversionReport written = UseDiskStaging
                 ? ComicWriter.WriteComicToStage(source, options.SourceName!, destination, options.MaximumInputBytes,
-                    options.MaximumOutputBytes, options.FailOnLoss, cancellationToken, sourceIsPrivateSnapshot: true)
+                    options.MaximumOutputBytes, options.FailOnLoss, cancellationToken, sourceIsPrivateSnapshot: true,
+                    sourcePassword: options.SourcePassword)
                 : ComicWriter.ExportCbz(source, options.SourceName!, destination, options.MaximumInputBytes,
-                    options.MaximumOutputBytes, options.FailOnLoss, cancellationToken);
+                    options.MaximumOutputBytes, options.FailOnLoss, options.SourcePassword, cancellationToken);
             return Task.FromResult(new OfficeConversionReport(options.SourceName!, options.TargetName!,
                 itemsWritten: written.ItemsWritten, diagnostics: written.Diagnostics));
         }

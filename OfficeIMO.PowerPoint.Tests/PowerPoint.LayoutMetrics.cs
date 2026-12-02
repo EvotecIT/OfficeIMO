@@ -23,6 +23,6 @@ public sealed class PowerPointLayoutMetricTests {
             Assert.Single(change.Paragraphs.SelectMany(paragraph => paragraph.Runs)).Color);
         Assert.DoesNotContain(Assert.Single(saved.Slides).CreateVisualSnapshot().Diagnostics,
             diagnostic => diagnostic.Code == "powerpoint-text-overflow");
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
     }
 }

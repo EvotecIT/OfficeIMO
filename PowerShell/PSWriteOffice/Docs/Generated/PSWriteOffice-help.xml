@@ -77136,7 +77136,7 @@ The result's Files collection lists the files that were published.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AdditionalVolume</maml:name>
           <maml:description>
-            <maml:para>Additional RAR5 volume paths in archive order.</maml:para>
+            <maml:para>Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -77162,7 +77162,7 @@ The result's Files collection lists the files that were published.</maml:para>
           <maml:description>
             <maml:para>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.&#xD;
 Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member&#xD;
-path before applying this filter, including unselected members. Omit this parameter to select all members.&#xD;
+path before applying this filter, including unselected members. When Options also selects files, both filters must match.&#xD;
 Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,&#xD;
 list the regular files explicitly.</maml:para>
           </maml:description>
@@ -77176,11 +77176,42 @@ list the regular files explicitly.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>LiteralPath</maml:name>
           <maml:description>
-            <maml:para>Literal path to the archive or the first volume of a RAR5 set.</maml:para>
+            <maml:para>Literal path to the archive or its first volume.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite extraction limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveExtractionOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>VolumeFormat</maml:name>
+          <maml:description>
+            <maml:para>Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Zip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SevenZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Cab</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveFormat</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -77213,7 +77244,7 @@ list the regular files explicitly.</maml:para>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>AdditionalVolume</maml:name>
         <maml:description>
-          <maml:para>Additional RAR5 volume paths in archive order.</maml:para>
+          <maml:para>Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -77239,7 +77270,7 @@ list the regular files explicitly.</maml:para>
         <maml:description>
           <maml:para>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.&#xD;
 Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member&#xD;
-path before applying this filter, including unselected members. Omit this parameter to select all members.&#xD;
+path before applying this filter, including unselected members. When Options also selects files, both filters must match.&#xD;
 Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,&#xD;
 list the regular files explicitly.</maml:para>
         </maml:description>
@@ -77253,11 +77284,42 @@ list the regular files explicitly.</maml:para>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
-          <maml:para>Literal path to the archive or the first volume of a RAR5 set.</maml:para>
+          <maml:para>Literal path to the archive or its first volume.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Options</maml:name>
+        <maml:description>
+          <maml:para>Finite extraction limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
+        <dev:type>
+          <maml:name>ArchiveExtractionOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>VolumeFormat</maml:name>
+        <maml:description>
+          <maml:para>Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Zip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SevenZip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Cab</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveFormat</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -77286,6 +77348,13 @@ list the regular files explicitly.</maml:para>
       <command:example>
         <maml:title>Extract two named ZIP members to a new folder.</maml:title>
         <dev:code>Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'one.txt','notes/two.txt'</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Extract a member from an ordered split ZIP.</maml:title>
+        <dev:code>Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -VolumeFormat Zip -Destination ./unpacked -Entry 'report.pdf'</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -93144,7 +93213,7 @@ and Set-OfficeYamlNode instead.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Inventory preserves source order and does not extract files. With -Verify, the result reports the checks that&#xD;
-passed and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.</maml:para>
+passed and any unsupported or unreadable members. Supply additional volumes in their original order.</maml:para>
       <maml:para>Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.</maml:para>
     </maml:description>
     <command:syntax>
@@ -93153,7 +93222,7 @@ passed and any unsupported or unreadable members. Supply additional RAR5 volumes
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AdditionalVolume</maml:name>
           <maml:description>
-            <maml:para>Additional RAR5 volume paths in archive order.</maml:para>
+            <maml:para>Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -93165,7 +93234,7 @@ passed and any unsupported or unreadable members. Supply additional RAR5 volumes
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
           <maml:name>LiteralPath</maml:name>
           <maml:description>
-            <maml:para>Literal path to the archive or the first volume of a RAR5 set. Binds from the pipeline by property name, including FullName and PSPath.</maml:para>
+            <maml:para>Literal path to the archive or its first volume. Binds from the pipeline by property name, including FullName and PSPath.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -93177,7 +93246,7 @@ passed and any unsupported or unreadable members. Supply additional RAR5 volumes
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Options</maml:name>
           <maml:description>
-            <maml:para>Finite inspection limits and optional ZIP password.</maml:para>
+            <maml:para>Finite inspection limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ArchiveInspectionOptions</command:parameterValue>
           <dev:type>
@@ -93212,13 +93281,32 @@ Verified with only Structure checks.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>VolumeFormat</maml:name>
+          <maml:description>
+            <maml:para>Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Zip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SevenZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Cab</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveFormat</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>AdditionalVolume</maml:name>
         <maml:description>
-          <maml:para>Additional RAR5 volume paths in archive order.</maml:para>
+          <maml:para>Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -93230,7 +93318,7 @@ Verified with only Structure checks.</maml:para>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
-          <maml:para>Literal path to the archive or the first volume of a RAR5 set. Binds from the pipeline by property name, including FullName and PSPath.</maml:para>
+          <maml:para>Literal path to the archive or its first volume. Binds from the pipeline by property name, including FullName and PSPath.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -93242,7 +93330,7 @@ Verified with only Structure checks.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Options</maml:name>
         <maml:description>
-          <maml:para>Finite inspection limits and optional ZIP password.</maml:para>
+          <maml:para>Finite inspection limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">ArchiveInspectionOptions</command:parameterValue>
         <dev:type>
@@ -93273,6 +93361,25 @@ Verified with only Structure checks.</maml:para>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>VolumeFormat</maml:name>
+        <maml:description>
+          <maml:para>Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Zip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SevenZip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Cab</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveFormat</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -93318,6 +93425,13 @@ Verified with only Structure checks.</maml:para>
         <maml:title>Inspect a ZIP and verify one source ordinal.</maml:title>
         <dev:code>Get-OfficeArchive -LiteralPath ./documents.zip&#xD;
             Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Verify an ordered split ZIP.</maml:title>
+        <dev:code>Get-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -VolumeFormat Zip -Verify</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

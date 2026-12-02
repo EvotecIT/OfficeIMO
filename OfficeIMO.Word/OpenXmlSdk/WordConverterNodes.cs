@@ -4,7 +4,6 @@ using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using V = DocumentFormat.OpenXml.Vml;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 
@@ -675,7 +674,7 @@ internal static class WordConverterNodes {
         WordDrawingLayoutReader.TryRead(drawing.IsModelElement() ? drawing : default, out layout);
 
     /// <summary>The VML shape's style declarations, as <see cref="ImageShapeStyleHelper.GetStyle"/>.</summary>
-    internal static Dictionary<string, string> VmlShapeStyle(OfficeXmlNode shape) => ImageShapeStyleHelper.GetStyle((V.Shape)shape.SdkElement!);
+    internal static Dictionary<string, string> VmlShapeStyle(OfficeXmlNode shape) => ImageShapeStyleHelper.GetStyle(shape.Attribute("style"));
 
     /// <summary>
     /// The <c>a:theme</c> root of the main document part of the package that holds <paramref name="element"/>, or

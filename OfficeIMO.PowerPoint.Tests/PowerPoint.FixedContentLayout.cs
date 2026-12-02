@@ -20,7 +20,7 @@ public sealed class PowerPointFixedContentLayoutTests {
         document.Save(bytes);
         bytes.Position = 0;
         using var saved = PowerPointDocument.Load(bytes);
-        Assert.Empty(saved.ValidateDocument());
+        Assert.Empty(saved.ValidateWithSchema());
         var slide = Assert.Single(saved.Slides);
         var fixedContent = Assert.Single(slide.Shapes, shape => shape.Name == "Fixed content");
         var title = Assert.Single(slide.TextBoxes, box => box.Text == "Manual composition");

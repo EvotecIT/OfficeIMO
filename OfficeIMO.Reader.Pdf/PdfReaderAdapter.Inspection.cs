@@ -17,9 +17,13 @@ internal static partial class PdfReaderAdapter {
 
     private static PdfInspectionReadResult? LoadInspection(PdfDocument pdf, SourceMetadata source, ReaderOptions readerOptions,
         ReaderPdfOptions pdfOptions, CancellationToken cancellationToken) {
-        if (readerOptions.Inspection is null) return null;
-        PdfInspectionReadResult inspection = WithNativeLimits(() => pdf.ReadForInspection(GetEffectiveReadOptions(readerOptions, pdfOptions), cancellationToken));
+        if (readerOptions.Inspection is null && !pdfOptions.AllowPartialPageResults) return null;
+        bool collectImagePlacements = ShouldAssessLeanOcr(readerOptions, pdfOptions);
+        PdfInspectionReadResult inspection = WithNativeLimits(() => pdf.ReadWithPageOutcomes(
+            GetEffectiveReadOptions(readerOptions, pdfOptions), collectImagePlacements,
+            recoverPageText: pdfOptions.AllowPartialPageResults, cancellationToken));
         SetInspectionSelections(source, inspection);
+        source.HasLeanOcrReviewEvidence = collectImagePlacements;
         return inspection;
     }
 
@@ -32,7 +36,7 @@ internal static partial class PdfReaderAdapter {
         source?.ProjectedPageSelectionIndexes is IReadOnlyList<int> indexes ? indexes[ordinal] : ordinal;
 
     private static IEnumerable<ReaderChunk> BuildInspectionWarningChunks(PdfInspectionReadResult? inspection,
-        SourceMetadata source) {
+        SourceMetadata source, bool includeWarningText) {
         if (inspection is null) yield break;
         foreach (PdfPageReadOutcome outcome in inspection.PageOutcomes) {
             if (outcome.Succeeded) continue;
@@ -41,7 +45,7 @@ internal static partial class PdfReaderAdapter {
                 Id = "pdf-inspection-failure-" + outcome.SelectionIndex.ToString("D4", CultureInfo.InvariantCulture),
                 Kind = ReaderInputKind.Pdf,
                 Location = InspectionLocation(source, outcome.PageNumber, outcome.SelectionIndex),
-                Text = message,
+                Text = includeWarningText ? message : string.Empty,
                 Warnings = new[] { message }
             }, source, computeHashes: false);
         }
@@ -50,17 +54,19 @@ internal static partial class PdfReaderAdapter {
     private static OfficeDocumentReadResult AddInspectionEvidence(OfficeDocumentReadResult result,
         IReadOnlyList<PdfLogicalPage> pages, PdfInspectionReadResult? inspection, ReaderOptions options,
         SourceMetadata source, CancellationToken cancellationToken) {
-        if (options.Inspection is null) return result;
-        var evidence = new ReaderInspectionMetadataBuilder(options, "pdf", cancellationToken);
-        evidence.Coverage("NativePageText", inspection is null ? "existing-projection" : inspection.CompletedAllSelectedPages ? "completed" : "partial",
+        if (options.Inspection is null && inspection is null) return result;
+        ReaderInspectionMetadataBuilder? evidence = options.Inspection is null
+            ? null : new ReaderInspectionMetadataBuilder(options, "pdf", cancellationToken);
+        evidence?.Coverage("NativePageText", inspection is null ? "existing-projection" : inspection.CompletedAllSelectedPages ? "completed" : "partial",
             inspection is null ? "supplied logical pages; original source completion is not reassessed"
                 : "selected source page occurrences; native text only; OCR is not performed");
         var diagnostics = result.Diagnostics.ToList();
         if (inspection is not null) {
-            evidence.Add("pdf.source.structure", "SourcePageCount", inspection.SourceInfo.PageCount.ToString(CultureInfo.InvariantCulture), "count");
-            evidence.Add("pdf.source.structure", "HeaderVersion", inspection.SourceInfo.HeaderVersion, "string");
-            evidence.Add("pdf.source.structure", "SourceFormFieldCount", inspection.SourceInfo.FormFieldCount.ToString(CultureInfo.InvariantCulture), "count");
-            evidence.Add("pdf.source.structure", "SourceFormWidgetCount", inspection.SourceInfo.FormWidgetCount.ToString(CultureInfo.InvariantCulture), "count");
+            evidence?.Add("pdf.source.structure", "SourcePageCount", inspection.SourceInfo.PageCount.ToString(CultureInfo.InvariantCulture), "count");
+            evidence?.Add("pdf.source.structure", "HeaderVersion", inspection.SourceInfo.HeaderVersion, "string");
+            evidence?.Add("pdf.source.structure", "SourceFormFieldCount", inspection.SourceInfo.FormFieldCount.ToString(CultureInfo.InvariantCulture), "count");
+            evidence?.Add("pdf.source.structure", "SourceFormWidgetCount", inspection.SourceInfo.FormWidgetCount.ToString(CultureInfo.InvariantCulture), "count");
+            List<OfficeDocumentMetadataEntry>? pageOutcomes = evidence is null ? new(inspection.PageOutcomes.Count) : null;
             foreach (PdfPageReadOutcome outcome in inspection.PageOutcomes) {
                 cancellationToken.ThrowIfCancellationRequested();
                 ReaderLocation location = InspectionLocation(source, outcome.PageNumber, outcome.SelectionIndex);
@@ -75,7 +81,19 @@ internal static partial class PdfReaderAdapter {
                 }
                 if (outcome.UnsupportedFilters.Count > 0) attributes["unsupportedFilters"] = string.Join(",", outcome.UnsupportedFilters);
                 if (!outcome.Succeeded) attributes["disposition"] = outcome.Page is null ? "Skipped" : "Partial";
-                evidence.Add("pdf.page-outcome", "NativeText", outcome.Status.ToString(), "outcome", location, attributes: attributes);
+                if (evidence is not null) {
+                    evidence.Add("pdf.page-outcome", "NativeText", outcome.Status.ToString(), "outcome", location, attributes: attributes);
+                } else {
+                    pageOutcomes!.Add(new OfficeDocumentMetadataEntry {
+                        Id = "pdf-page-outcome-" + attributes["selectionIndex"],
+                        Category = "pdf.page-outcome",
+                        Name = "NativeText",
+                        Value = outcome.Status.ToString(),
+                        ValueType = "outcome",
+                        Location = location,
+                        Attributes = attributes
+                    });
+                }
                 if (!outcome.Succeeded) {
                     diagnostics.Add(new OfficeDocumentDiagnostic {
                         Code = outcome.Status switch {
@@ -83,22 +101,25 @@ internal static partial class PdfReaderAdapter {
                             PdfPageReadStatus.DamagedContentStream => "pdf-page-damaged-content-stream",
                             _ => "pdf-page-unsupported-content-filter"
                         },
+                        Category = OfficeDocumentDiagnosticCategory.Content,
                         Severity = outcome.Page is null ? OfficeDocumentDiagnosticSeverity.Error : OfficeDocumentDiagnosticSeverity.Warning,
                         Message = GetInspectionFailureMessage(outcome),
                         IsRecoverable = true,
                         Location = location,
                         Attributes = attributes
                     });
+                }
+                if (evidence is not null && (!outcome.Succeeded || options.Projection == ReaderProjection.TextAndMetadata)) {
                     AddSourcePageStructure(evidence, inspection.SourceInfo.Pages[outcome.PageNumber - 1], location);
                 }
-                else if (options.Projection == ReaderProjection.TextAndMetadata) {
-                    AddSourcePageStructure(evidence, inspection.SourceInfo.Pages[outcome.PageNumber - 1], location);
-                }
+            }
+            if (pageOutcomes is not null) {
+                result.Metadata = result.Metadata.Concat(pageOutcomes).ToArray();
             }
             foreach (PdfRepairDiagnostic repair in inspection.RepairReport.Diagnostics) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string? objectId = repair.ObjectNumber?.ToString(CultureInfo.InvariantCulture);
-                evidence.Add("pdf.repair", repair.Code, repair.Message, "repair", sourceObjectId: objectId,
+                evidence?.Add("pdf.repair", repair.Code, repair.Message, "repair", sourceObjectId: objectId,
                     attributes: new Dictionary<string, string>(StringComparer.Ordinal) { ["disposition"] = repair.Disposition.ToString() });
                 diagnostics.Add(new OfficeDocumentDiagnostic {
                     Code = "pdf-repair-" + repair.Code,
@@ -107,6 +128,10 @@ internal static partial class PdfReaderAdapter {
                     Attributes = new Dictionary<string, string>(StringComparer.Ordinal) { ["disposition"] = repair.Disposition.ToString() }
                 });
             }
+        }
+        if (evidence is null) {
+            result.Diagnostics = diagnostics.AsReadOnly();
+            return result;
         }
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             PdfLogicalPage page = pages[pageIndex];

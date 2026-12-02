@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                 LegacyPptWritePreflightReport preflight = source.AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
-                var sourceErrors = source.ValidateDocument();
+                var sourceErrors = source.ValidateWithSchema();
                 PowerPointPackageFixture.InspectSlide(slide, savedPart =>
                     Assert.True(sourceErrors.Count == 0, string.Join(Environment.NewLine,
                         sourceErrors.Select(error => error.Description + " | "
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PowerPointClassicTextBuild.ByWord,
                 projectedSecond.TextBuild);
             Assert.True(projected.InspectAnimations().HasAnimations);
-            var projectedErrors = projected.ValidateDocument();
+            var projectedErrors = projected.ValidateWithSchema();
             Assert.True(projectedErrors.Count == 0, string.Join(Environment.NewLine,
                 projectedErrors.Select(error => error.Description + " | "
                     + error.Path)));
@@ -353,7 +353,7 @@ namespace OfficeIMO.Tests {
                         P.TriggerEventValues.OnClick
                         && condition.Descendants<P.SlideTarget>().Any()));
                 Assert.True(slide.HasOnlyClassicAnimationTiming());
-                Assert.Empty(source.ValidateDocument());
+                Assert.Empty(source.ValidateWithSchema());
                 pptx = source.ToBytes();
             }
 
@@ -365,7 +365,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(wave, reopened.Slides[0]
                 .GetClassicAnimationSoundBytes(
                     reopened.Slides[0].Shapes[0]));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -395,7 +395,7 @@ namespace OfficeIMO.Tests {
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
-                Assert.Empty(source.ValidateDocument());
+                Assert.Empty(source.ValidateWithSchema());
                 ppt = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
@@ -441,7 +441,7 @@ namespace OfficeIMO.Tests {
                     classic.SupportLevel);
                 Assert.Equal(1, classic.Count);
                 Assert.Empty(features.FindFeatures("Animations and timing"));
-                Assert.Empty(source.ValidateDocument());
+                Assert.Empty(source.ValidateWithSchema());
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 

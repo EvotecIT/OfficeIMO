@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(savedPart.Slide.Descendants<A.HyperlinkOnClick>(),
                     action => action.Action?.Value
                         == "ppaction://hlinkshowjump?jump=nextslide"));
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]
@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests {
             A.HyperlinkOnClick projectedLink = PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[0])
                 .Descendants<A.HyperlinkOnClick>().Single();
             Assert.Equal("Open the detailed report", projectedLink.Tooltip?.Value);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]

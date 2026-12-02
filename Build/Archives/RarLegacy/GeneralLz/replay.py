@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Reproduce selected clean-room v29 witnesses and verify them with pinned readers."""
+import argparse
+import ctypes
+import hashlib
+import itertools
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from independent_witnesses import duplicate_distances, sparse_alphabets
+from wire_witnesses import MEMBER, authored, native_plaintext
+
+
+PACKET = Path(__file__).resolve().parent
+REPO = PACKET.parents[3]
+FIXTURES = REPO / "OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/general-v29"
+
+
+def describe(data):
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+
+def run(tool, options, work):
+    env = dict(os.environ, TZ="UTC", LC_ALL="C.UTF-8")
+    env.pop("RARINISWITCHES", None)
+    return subprocess.run([tool, *options], cwd=work, env=env, stdin=subprocess.DEVNULL,
+                          capture_output=True, timeout=30, check=False)
+
+
+def generate_native(tool, output):
+    for stem, data in native_plaintext():
+        with tempfile.TemporaryDirectory(prefix="officeimo-rar29-producer-", dir=output) as temp:
+            work = Path(temp)
+            source = work / MEMBER
+            source.write_bytes(data)
+            source.chmod(0o644)
+            os.utime(source, (1577836800, 1577836800))
+            args = ["a", "-cfg-", "-idq", "-ep1", "-ma4", "-m3", "-mc-", "-md64k", "-s-", "-ts-",
+                    "native.rar", MEMBER]
+            result = run(tool, args, work)
+            if result.returncode:
+                raise ValueError(f"{stem}: RAR producer exit {result.returncode}: {result.stderr!r}")
+            yield stem, (work / "native.rar").read_bytes(), data
+
+
+def cli_observations(tools, archive):
+    name = archive.name
+    arguments = {
+        "rar723": (["t", "-cfg-", "-idq", "-p-", name], ["p", "-cfg-", "-idq", "-p-", name, MEMBER]),
+        "sevenZip": (["t", "-y", "-bsp0", name], ["x", "-so", "-y", "-bsp0", name, MEMBER]),
+    }
+    results = {}
+    for label, (check, extract) in arguments.items():
+        test = run(tools[label], check, archive.parent)
+        read = run(tools[label], extract, archive.parent)
+        results[label] = {"testExit": test.returncode, "readExit": read.returncode, **describe(read.stdout)}
+    return results
+
+
+class LibArchive:
+    def __init__(self, path):
+        self.library = ctypes.CDLL(str(path))
+        ptr = ctypes.c_void_p
+        integer = ctypes.c_int
+        size = ctypes.c_size_t
+        self.new = self.bind("archive_read_new", ptr)
+        self.enable_rar = self.bind("archive_read_support_format_rar", integer, ptr)
+        self.open = self.bind("archive_read_open_memory", integer, ptr, ptr, size)
+        self.header = self.bind("archive_read_next_header", integer, ptr, ctypes.POINTER(ptr))
+        self.name = self.bind("archive_entry_pathname", ctypes.c_char_p, ptr)
+        self.read = self.bind("archive_read_data", ctypes.c_ssize_t, ptr, ptr, size)
+        self.free = self.bind("archive_read_free", integer, ptr)
+
+    def bind(self, name, returns, *arguments):
+        call = getattr(self.library, name)
+        call.restype = returns
+        call.argtypes = arguments
+        return call
+
+    def observe(self, data, expected):
+        handle = self.new()
+        if not handle:
+            raise RuntimeError("Cannot create libarchive reader")
+        try:
+            file_bytes = ctypes.create_string_buffer(data)
+            if self.enable_rar(handle) or self.open(handle, file_bytes, len(data)):
+                raise RuntimeError("Cannot open the fixture using libarchive")
+            entry = ctypes.c_void_p()
+            status = self.header(handle, ctypes.byref(entry))
+            if status or self.name(entry) != MEMBER.encode("ascii"):
+                raise ValueError("Unexpected libarchive member")
+            output = bytearray()
+            buffer = ctypes.create_string_buffer(4096)
+            while True:
+                count = self.read(handle, buffer, len(buffer))
+                if count <= 0:
+                    break
+                output += buffer.raw[:count]
+                if len(output) > len(expected):
+                    raise ValueError("libarchive produced more bytes than fixture source")
+            end = self.header(handle, ctypes.byref(entry)) if count == 0 else None
+            return {"readEnd": count, "archiveEnd": end, **describe(output)}
+        finally:
+            self.free(handle)
+
+
+def collect(tools, output, fixtures=FIXTURES):
+    output.mkdir()
+    libarchive = LibArchive(tools["libarchive"])
+    cases = itertools.chain(generate_native(tools["rar624"], output), authored(), duplicate_distances(), sparse_alphabets())
+    observed = {}
+    for stem, archive, plaintext in cases:
+        filename = stem + ".rar"
+        if (fixtures / filename).read_bytes() != archive:
+            raise ValueError(f"{filename}: generated bytes differ from retained fixture")
+        evidence = output / filename
+        evidence.write_bytes(archive)
+        (output / (stem + ".bin")).write_bytes(plaintext)
+        readers = cli_observations(tools, evidence)
+        readers["libarchive"] = libarchive.observe(archive, plaintext)
+        observed[stem] = {"archive": describe(archive), "plaintext": describe(plaintext), "readers": readers}
+    if {p.stem for p in fixtures.glob("*.rar")} != set(observed):
+        raise ValueError("Generated and retained fixture sets differ")
+    return observed
+
+
+def check_provenance(evidence):
+    brief = (PACKET / "V29-GENERAL-LZ-WIRE.md").read_text(encoding="utf-8")
+    brief = brief.replace("../LITERAL-V29.md", "../OfficeIMO-rar-legacy-compression-spec/V29-LITERAL-ONLY-WIRE.md")
+    proof = (PACKET / "independent-proof.json").read_text(encoding="utf-8")
+    ids = evidence["frozenProof"]
+    for content, key in ((brief, "briefSha256"), (proof, "independentProofSha256")):
+        if describe(content.encode("utf-8"))["sha256"] != ids[key]:
+            raise ValueError(f"Retained proof changed: {key}")
+
+
+def main():
+    if sys.flags.optimize:
+        raise ValueError("Run the replay without Python optimization")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="new output directory on a Linux filesystem")
+    parser.add_argument("--rar624", type=Path, required=True)
+    parser.add_argument("--rar723", type=Path, required=True)
+    parser.add_argument("--seven-zip", type=Path, required=True)
+    parser.add_argument("--libarchive", type=Path, required=True)
+    args = parser.parse_args()
+    manifest = json.loads((PACKET / "evidence.json").read_text(encoding="utf-8"))
+    check_provenance(manifest)
+    tools = {name: path.resolve(strict=True) for name, path in (
+        ("rar624", args.rar624), ("rar723", args.rar723), ("sevenZip", args.seven_zip), ("libarchive", args.libarchive))}
+    for name, path in tools.items():
+        if describe(path.read_bytes())["sha256"] != manifest["tools"][name]["sha256"]:
+            raise ValueError(f"Pinned tool differs: {name}")
+    output = args.output.resolve()
+    measured = collect(tools, output)
+    expected_cases = manifest["cases"]
+    if expected_cases != measured:
+        differences = sorted(name for name in set(measured) | set(expected_cases)
+                             if measured.get(name) != expected_cases.get(name))
+        raise ValueError(f"Fixture or oracle observations changed: {', '.join(differences)}")
+    (output / "replay.json").write_text(json.dumps(measured, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    print(f"Reproduced {len(measured)} archives, plaintext identities, and outcomes from three pinned readers.")
+
+
+if __name__ == "__main__":
+    main()

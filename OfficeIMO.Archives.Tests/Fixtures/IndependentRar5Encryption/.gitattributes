@@ -1,0 +1,3 @@
+*.rar -text -diff
+*.bin -text -diff
+*.json text eol=lf

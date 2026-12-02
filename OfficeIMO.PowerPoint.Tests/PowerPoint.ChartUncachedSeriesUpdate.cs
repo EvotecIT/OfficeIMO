@@ -27,6 +27,6 @@ public sealed class PowerPointChartUncachedSeriesUpdateTests {
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Updated", snapshot.Data.Series.Single().Name);
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 }

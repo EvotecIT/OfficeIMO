@@ -174,7 +174,7 @@ public static partial class HtmlProvenance {
             DecodeHtml(data, options.CancellationToken, out _, out _),
             options,
             enforceUtf8Size: false,
-            new Uri(Path.GetFullPath(logicalFilePath)));
+            HtmlConversionDocument.CreateFileUri(Path.GetFullPath(logicalFilePath)));
     }
 
     /// <summary>Removes selected HTML provenance and provenance in supported embedded image data URIs.</summary>

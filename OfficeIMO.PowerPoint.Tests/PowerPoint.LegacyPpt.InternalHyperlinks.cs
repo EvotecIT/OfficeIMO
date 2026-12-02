@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Go to destination", projectedLink.Tooltip?.Value);
             Assert.True(projected.Slides[0].PartRef.TryGetRelationship(projectedLink.Id!.Value!, out var relationship));
             Assert.Equal(projected.Slides[1].PartRef, relationship.TargetPart);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(projectedMaster.TryGetRelationship(link.Attribute(r, "id")!, out var linkedSlide));
                 Assert.Equal(projected.Slides[0].PartRef, linkedSlide.TargetPart);
             });
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
 
             LegacyPptProjectionFingerprint fingerprint;
             using (LegacyPptPackageView view = LegacyPptPackageView.Capture(projected)) {

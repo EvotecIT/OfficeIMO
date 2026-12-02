@@ -31,6 +31,7 @@ internal static partial class PowerPointRichMapping {
         for (int slideIndex = 0; slideIndex < presentation.Slides.Count; slideIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             PowerPointSlide slide = presentation.Slides[slideIndex];
+            if (!options.IncludeHiddenSlides && slide.Hidden) continue;
             int slideNumber = slideIndex + 1;
             var slideBlocks = new List<OfficeDocumentBlock>();
             var slideTables = new List<ReaderTable>();
@@ -43,7 +44,7 @@ internal static partial class PowerPointRichMapping {
                 string shapeAnchor = "powerpoint-slide-" + slideNumber.ToString("D4", CultureInfo.InvariantCulture)
                     + "-shape-" + (shape.Id?.ToString(CultureInfo.InvariantCulture) ?? shapeIndex.ToString(CultureInfo.InvariantCulture));
                 ReaderLocation location = BuildPowerPointLocation(result.Source.Path, slideNumber, shapeIndex, ResolvePowerPointShapeKind(shape), shapeAnchor);
-                OfficeDocumentRegion region = BuildPowerPointRegion(shape);
+                OfficeDocumentRegion? region = BuildPowerPointRegion(shape, out bool? isAxisAligned);
 
                 if (shape is PowerPointTextBox textBox) {
                     ProjectPowerPointTextBox(textBox, location, region, slideBlocks, slideLinks, ref linkIndex);
@@ -58,7 +59,7 @@ internal static partial class PowerPointRichMapping {
                         Location = location,
                         Region = region
                     });
-                    AddPowerPointTableLinks(table, location, slideLinks, ref linkIndex);
+                    AddPowerPointTableLinks(table, location, region, slideLinks, ref linkIndex);
                 } else if (shape is PowerPointChart chart) {
                     chartCount++;
                     string chartText = shape.Name ?? "Chart";
@@ -73,13 +74,13 @@ internal static partial class PowerPointRichMapping {
                             SourceName = snapshot.Name,
                             Width = snapshot.Width.ToPoints(),
                             Height = snapshot.Height.ToPoints(),
-                            X = shape.Left.ToPoints(),
-                            Y = shape.Top.ToPoints(),
-                            PlacedWidth = shape.Width.ToPoints(),
-                            PlacedHeight = shape.Height.ToPoints(),
+                            X = region?.X,
+                            Y = region?.Y,
+                            PlacedWidth = region?.Width,
+                            PlacedHeight = region?.Height,
                             PlacementCount = 1,
-                            HasGeometry = true,
-                            IsAxisAligned = true,
+                            HasGeometry = region != null,
+                            IsAxisAligned = isAxisAligned,
                             Location = BuildPowerPointLocation(result.Source.Path, slideNumber, shapeIndex, "chart", shapeAnchor)
                         });
                     }
@@ -151,7 +152,7 @@ internal static partial class PowerPointRichMapping {
     private static void ProjectPowerPointTextBox(
         PowerPointTextBox textBox,
         ReaderLocation shapeLocation,
-        OfficeDocumentRegion region,
+        OfficeDocumentRegion? region,
         List<OfficeDocumentBlock> blocks,
         List<OfficeDocumentLink> links,
         ref int linkIndex) {
@@ -219,14 +220,14 @@ internal static partial class PowerPointRichMapping {
                 Location = location,
                 Region = region
             });
-            if (links != null) AddPowerPointInlineLinks(paragraph.Inlines, location, region!, links, ref linkIndex);
+            if (links != null) AddPowerPointInlineLinks(paragraph.Inlines, location, region, links, ref linkIndex);
         }
     }
 
     private static void AddPowerPointInlineLinks(
         IReadOnlyList<PowerPointInlineContent> inlines,
         ReaderLocation location,
-        OfficeDocumentRegion region,
+        OfficeDocumentRegion? region,
         List<OfficeDocumentLink> links,
         ref int linkIndex) {
         int runIndex = -1;
@@ -247,12 +248,13 @@ internal static partial class PowerPointRichMapping {
     private static void AddPowerPointTableLinks(
         PowerPointTable table,
         ReaderLocation location,
+        OfficeDocumentRegion? region,
         List<OfficeDocumentLink> links,
         ref int linkIndex) {
         foreach (PowerPointTableRow row in table.Rows) {
             foreach (PowerPointTableCell cell in row.Cells) {
                 foreach (PowerPointParagraph paragraph in cell.Paragraphs) {
-                    AddPowerPointRunLinks(paragraph.Runs, location, BuildPowerPointRegion(table), links, ref linkIndex);
+                    AddPowerPointRunLinks(paragraph.Runs, location, region, links, ref linkIndex);
                 }
             }
         }
@@ -261,7 +263,7 @@ internal static partial class PowerPointRichMapping {
     private static void AddPowerPointRunLinks(
         IReadOnlyList<PowerPointTextRun> runs,
         ReaderLocation location,
-        OfficeDocumentRegion region,
+        OfficeDocumentRegion? region,
         List<OfficeDocumentLink> links,
         ref int linkIndex) {
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
@@ -277,7 +279,7 @@ internal static partial class PowerPointRichMapping {
         }
     }
 
-    private static OfficeDocumentLink BuildPowerPointLink(string id, string uri, string? text, ReaderLocation location, OfficeDocumentRegion region) {
+    private static OfficeDocumentLink BuildPowerPointLink(string id, string uri, string? text, ReaderLocation location, OfficeDocumentRegion? region) {
         return new OfficeDocumentLink { Id = id, Kind = "uri", Uri = uri, Text = text, Location = location, Region = region };
     }
 
@@ -369,8 +371,11 @@ internal static partial class PowerPointRichMapping {
         return shape.ShapeContentType.ToString().ToLowerInvariant();
     }
 
-    private static OfficeDocumentRegion BuildPowerPointRegion(PowerPointShape shape) {
-        return new OfficeDocumentRegion { X = shape.Left.ToPoints(), Y = shape.Top.ToPoints(), Width = shape.Width.ToPoints(), Height = shape.Height.ToPoints() };
+    private static OfficeDocumentRegion? BuildPowerPointRegion(PowerPointShape shape, out bool? isAxisAligned) {
+        isAxisAligned = null;
+        if (!PowerPointGroupGeometry.TryGetSlideBounds(shape, out var bounds)) return null;
+        isAxisAligned = bounds.IsAxisAligned;
+        return new OfficeDocumentRegion { X = bounds.Left, Y = bounds.Top, Width = bounds.Width, Height = bounds.Height };
     }
 
     private static ReaderLocation BuildPowerPointLocation(string? path, int slide, int? sourceBlockIndex, string kind, string anchor) {

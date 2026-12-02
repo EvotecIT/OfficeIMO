@@ -13,7 +13,7 @@ public class PowerPointTabStopsTests {
         Assert.Throws<ArgumentException>(() => paragraph.SetTabStops(
             Enumerable.Range(1, 33).Select(index => new PowerPointTabStop(OfficeLength.Points(index)))));
         Assert.Equal(new double[] { 18, 72 }, paragraph.TabStops.Select(t => t.Position.ToPoints()));
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
         using var output = new MemoryStream();
         presentation.Save(output); output.Position = 0;
         using var reopened = PowerPointDocument.Load(output);
@@ -25,7 +25,7 @@ public class PowerPointTabStopsTests {
         Assert.Equal("A\tB", restored.Text);
         restored.SetTabStops(Enumerable.Range(1, 32).Select(index => new PowerPointTabStop(OfficeLength.Points(index))));
         Assert.Equal(32, restored.TabStops.Count);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
         Assert.Throws<ArgumentOutOfRangeException>(() => new PowerPointTabStop(global::OfficeIMO.OfficeLength.Emus((long)int.MaxValue + 1)));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(-1)));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(18), (PowerPointTabAlignment)9));

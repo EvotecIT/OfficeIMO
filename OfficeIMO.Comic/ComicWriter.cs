@@ -14,22 +14,28 @@ public static partial class ComicWriter {
     /// <exception cref="OfficeConversionException">A reported omission is disallowed by <paramref name="failOnLoss"/>.</exception>
     public static OfficeConversionReport ExportCbz(Stream source, string sourceName, Stream destination,
         long maximumInputBytes = ComicReader.MaximumInputBytes, long maximumOutputBytes = ComicReader.MaximumInputBytes,
-        bool failOnLoss = false, CancellationToken cancellationToken = default) {
+        bool failOnLoss = false, CancellationToken cancellationToken = default) =>
+        ExportCbz(source, sourceName, destination, maximumInputBytes, maximumOutputBytes, failOnLoss,
+            sourcePassword: null, cancellationToken);
+
+    /// <summary>Exports a verified CBZ from comic input, using the supplied source password for supported encryption.</summary>
+    public static OfficeConversionReport ExportCbz(Stream source, string sourceName, Stream destination,
+        long maximumInputBytes, long maximumOutputBytes, bool failOnLoss, string? sourcePassword, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable CBZ destination is required.", nameof(destination));
         if (maximumOutputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
         if (ComicReader.IsCbt(sourceName))
             return ExportCbt(source, sourceName, destination, maximumInputBytes, maximumOutputBytes, failOnLoss, cancellationToken);
         if (ComicReader.IsCbr(sourceName) || ComicReader.IsSevenZip(sourceName))
-            return ExportStagedComic(source, sourceName, destination, maximumInputBytes, maximumOutputBytes, failOnLoss, cancellationToken);
-        return ExportBufferedCbz(source, sourceName, destination, maximumInputBytes, maximumOutputBytes, failOnLoss, cancellationToken);
+            return ExportStagedComic(source, sourceName, destination, maximumInputBytes, maximumOutputBytes, failOnLoss, sourcePassword, cancellationToken);
+        return ExportBufferedCbz(source, sourceName, destination, maximumInputBytes, maximumOutputBytes, failOnLoss, cancellationToken, sourcePassword);
     }
 
     private static OfficeConversionReport ExportBufferedCbz(Stream source, string sourceName, Stream destination, long maximumInputBytes,
-        long maximumOutputBytes, bool failOnLoss, CancellationToken cancellationToken) {
+        long maximumOutputBytes, bool failOnLoss, CancellationToken cancellationToken, string? sourcePassword = null) {
         var diagnostics = new List<OfficeDiagnostic>();
         var (format, pages, comicInfo) = ComicReader.ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken,
-            reportHiddenMembers: true);
+            reportHiddenMembers: true, sourcePassword: sourcePassword);
         var entries = new List<ArchiveWriteEntry>(pages.Length + 1);
         foreach (ArchiveEntryData page in pages) {
             cancellationToken.ThrowIfCancellationRequested();
