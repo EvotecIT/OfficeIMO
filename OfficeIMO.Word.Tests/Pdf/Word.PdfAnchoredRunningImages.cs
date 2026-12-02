@@ -48,9 +48,12 @@ public partial class Word {
         // paragraphs, mark/run formatting and tabs. These comparisons always
         // exercise line placement and body reservation, including font fallback.
         using WordDocument ordinaryHeader = WordDocument.Load(new MemoryStream(source));
-        foreach (W.Drawing drawing in ordinaryHeader._wordprocessingDocument.MainDocumentPart!
-                     .HeaderParts.SelectMany(part => part.Header.Descendants<W.Drawing>()).ToArray()) {
-            drawing.Remove();
+        foreach (WordHeader header in ordinaryHeader.Sections
+                     .SelectMany(section => new[] { section.Headers.Default, section.Headers.First, section.Headers.Even })
+                     .OfType<WordHeader>().Distinct().ToArray()) {
+            header.Edit(ordinaryHeader, root => {
+                foreach (W.Drawing drawing in root.Descendants<W.Drawing>().ToArray()) drawing.Remove();
+            });
         }
         Assert.Empty(ordinaryHeader.ValidateDocument());
         using var ordinaryPdf = PdfPigDocument.Open(ordinaryHeader.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

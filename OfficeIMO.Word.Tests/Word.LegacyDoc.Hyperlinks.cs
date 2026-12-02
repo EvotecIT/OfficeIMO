@@ -11,36 +11,35 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    _ = document._wordprocessingDocument;
                     WordParagraph bodyParagraph = document.AddParagraph("Body ");
                     bodyParagraph.AddHyperLink("placeholder", new Uri("https://officeimo.net/body-bookmark"), addStyle: true);
-                    ReplaceHyperlinkDisplayWithBookmark(bodyParagraph.Hyperlink!._hyperlink, "71", "BodyHyperlinkBookmark", "BodyMarked");
+                    ReplaceHyperlinkDisplayWithBookmark(bodyParagraph, "71", "BodyHyperlinkBookmark", "BodyMarked");
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cellParagraph = table.Rows[0].Cells[0].AddParagraph("Cell ", removeExistingParagraphs: true);
                     cellParagraph.AddHyperLink("placeholder", new Uri("mailto:cell-bookmark@example.org"), addStyle: true);
-                    ReplaceHyperlinkDisplayWithBookmark(cellParagraph.Hyperlink!._hyperlink, "72", "CellHyperlinkBookmark", "CellMarked");
+                    ReplaceHyperlinkDisplayWithBookmark(cellParagraph, "72", "CellHyperlinkBookmark", "CellMarked");
 
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph headerParagraph = section.PageSetup.Header.AddParagraph("Header ");
                     headerParagraph.AddHyperLink("placeholder", new Uri("https://officeimo.net/header-bookmark"), addStyle: true);
-                    ReplaceHyperlinkDisplayWithBookmark(headerParagraph.Hyperlink!._hyperlink, "73", "HeaderHyperlinkBookmark", "HeaderMarked");
+                    ReplaceHyperlinkDisplayWithBookmark(headerParagraph, "73", "HeaderHyperlinkBookmark", "HeaderMarked");
 
                     WordParagraph footerParagraph = section.PageSetup.Footer.AddParagraph("Footer ");
                     footerParagraph.AddHyperLink("placeholder", new Uri("mailto:footer-bookmark@example.org"), addStyle: true);
-                    ReplaceHyperlinkDisplayWithBookmark(footerParagraph.Hyperlink!._hyperlink, "74", "FooterHyperlinkBookmark", "FooterMarked");
+                    ReplaceHyperlinkDisplayWithBookmark(footerParagraph, "74", "FooterHyperlinkBookmark", "FooterMarked");
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
                     WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
                     footnoteBody.AddHyperLink("placeholder", new Uri("https://officeimo.net/footnote-bookmark"), addStyle: true);
-                    ReplaceHyperlinkDisplayWithBookmark(footnoteBody.Hyperlink!._hyperlink, "75", "FootnoteHyperlinkBookmark", "FootnoteMarked");
+                    ReplaceHyperlinkDisplayWithBookmark(footnoteBody, "75", "FootnoteHyperlinkBookmark", "FootnoteMarked");
 
                     WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
                     endnoteBody.AddHyperLink("placeholder", new Uri("mailto:endnote-bookmark@example.org"), addStyle: true);
-                    ReplaceHyperlinkDisplayWithBookmark(endnoteBody.Hyperlink!._hyperlink, "76", "EndnoteHyperlinkBookmark", "EndnoteMarked");
+                    ReplaceHyperlinkDisplayWithBookmark(endnoteBody, "76", "EndnoteHyperlinkBookmark", "EndnoteMarked");
 
                     document.Save(docPath);
                 }
@@ -83,12 +82,15 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        private static void ReplaceHyperlinkDisplayWithBookmark(Hyperlink hyperlink, string id, string name, string text) {
-            hyperlink.RemoveAllChildren();
-            hyperlink.Append(
-                new BookmarkStart { Id = id, Name = name },
-                new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve }),
-                new BookmarkEnd { Id = id });
+        private static void ReplaceHyperlinkDisplayWithBookmark(WordParagraph paragraph, string id, string name, string text) {
+            paragraph.Edit(markup => {
+                Hyperlink hyperlink = markup.Descendants<Hyperlink>().Single();
+                hyperlink.RemoveAllChildren();
+                hyperlink.Append(
+                    new BookmarkStart { Id = id, Name = name },
+                    new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve }),
+                    new BookmarkEnd { Id = id });
+            });
         }
 
         private static void AssertBookmarkRoundTrip(WordDocument document, string bookmarkName) {

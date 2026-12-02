@@ -58,7 +58,7 @@ public partial class Word {
             WordParagraph run = paragraph.AddText(token);
             run.FontFamily = "Arial";
             run.FontSize = OfficeIMO.OfficeLength.Points(12);
-            run._run!.InsertAt(new W.Break(), run._run.RunProperties == null ? 0 : 1);
+            run.EditRun(markup => markup.InsertAt(new W.Break(), markup.RunProperties == null ? 0 : 1));
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
@@ -77,19 +77,23 @@ public partial class Word {
         WordParagraph second = first.AddParagraphAfterSelf();
         second.Text = "CELLB";
         foreach (WordParagraph paragraph in new[] { first, second }) {
-            W.ParagraphProperties properties = paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-            properties.SpacingBetweenLines = automatic
-                ? new W.SpacingBetweenLines { Before = "100", BeforeAutoSpacing = true, After = "100", AfterAutoSpacing = true }
-                : new W.SpacingBetweenLines { Before = paragraph == first ? "0" : "280", After = paragraph == first ? "0" : "0" };
+            bool isFirst = paragraph == first;
+            paragraph.Edit(p => {
+                W.ParagraphProperties properties = p.ParagraphProperties ??= new W.ParagraphProperties();
+                properties.SpacingBetweenLines = automatic
+                    ? new W.SpacingBetweenLines { Before = "100", BeforeAutoSpacing = true, After = "100", AfterAutoSpacing = true }
+                    : new W.SpacingBetweenLines { Before = isFirst ? "0" : "280", After = isFirst ? "0" : "0" };
+            });
         }
         if (contentControl) {
-            W.TableCell cell = (W.TableCell)first._paragraph.Parent!;
-            var content = new W.SdtContentBlock();
-            foreach (W.Paragraph cellParagraph in cell.Elements<W.Paragraph>().ToList()) {
-                cellParagraph.Remove();
-                content.Append(cellParagraph);
-            }
-            cell.Append(new W.SdtBlock(new W.SdtProperties(), content));
+            table.Rows[0].Cells[0].Edit(cell => {
+                var content = new W.SdtContentBlock();
+                foreach (W.Paragraph cellParagraph in cell.Elements<W.Paragraph>().ToList()) {
+                    cellParagraph.Remove();
+                    content.Append(cellParagraph);
+                }
+                cell.Append(new W.SdtBlock(new W.SdtProperties(), content));
+            });
         }
         WordParagraph after = document.AddParagraph("AFTER");
         after.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);

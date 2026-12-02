@@ -34,9 +34,9 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
         table.ConditionalFormattingFirstRow = false;
-        table._table.TableProperties!.TableCellMarginDefault = new W.TableCellMarginDefault(
+        table.Edit(t => t.TableProperties!.TableCellMarginDefault = new W.TableCellMarginDefault(
             new W.TopMargin { Width = "0", Type = W.TableWidthUnitValues.Dxa },
-            new W.BottomMargin { Width = "0", Type = W.TableWidthUnitValues.Dxa });
+            new W.BottomMargin { Width = "0", Type = W.TableWidthUnitValues.Dxa }));
         for (int row = 0; row < 2; row++) {
             WordParagraph paragraph = table.Rows[row].Cells[0].Paragraphs[0];
             paragraph.Text = row == 0 ? "DefaultInset" : "ExplicitZero";
@@ -77,14 +77,16 @@ public partial class Word {
             paragraph.FontFamily = "Arial";
             paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1);
-            paragraph._paragraph.RemoveAllChildren<W.Run>();
-            paragraph._paragraph.ParagraphProperties!.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(
-                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
-                new W.FontSize { Val = (fontSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) });
-            if (text.Length > 0)
-                paragraph._paragraph.Append(new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
-                    new W.FontSize { Val = (fontSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) }),
-                    new W.Text(text) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
+            paragraph.Edit(p => {
+                p.RemoveAllChildren<W.Run>();
+                p.ParagraphProperties!.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(
+                    new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
+                    new W.FontSize { Val = (fontSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) });
+                if (text.Length > 0)
+                    p.Append(new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
+                        new W.FontSize { Val = (fontSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) }),
+                        new W.Text(text) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
+            });
         }
         string xml = WordPartXml.Document(document).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

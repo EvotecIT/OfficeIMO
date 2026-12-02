@@ -14,8 +14,7 @@ public partial class Word {
     [InlineData(WordPdfTrackedChangeView.Markup)]
     public void SaveAsPdf_BodyAndEndnotesFollowTheSelectedRevisionView(WordPdfTrackedChangeView view) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        W.Paragraph body = source.AddParagraph("BODYREFERENCE")._paragraph;
-        AppendNoteRevisionVisibilityProbe(body, "BODY", firstRevisionId: 100);
+        source.AddParagraph("BODYREFERENCE").Edit(body => AppendNoteRevisionVisibilityProbe(body, "BODY", firstRevisionId: 100));
         source.AddParagraph("ENDREFERENCE").AddEndNote("ENDVISIBLE");
         WordPartXml.EditEndnotes(source, endnotes => {
             W.Paragraph note = endnotes.Elements<W.Endnote>().Single(item => item.Id?.Value > 0).Elements<W.Paragraph>().Single();

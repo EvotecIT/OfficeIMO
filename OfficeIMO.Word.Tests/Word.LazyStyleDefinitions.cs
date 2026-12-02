@@ -116,14 +116,13 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var input = CreateMinimalDocument(
             table: CreateUnstyledTable(), additionalStyles: new[] { authoredBase, authoredGrid });
         using WordDocument document = WordDocument.Load(input);
-        Styles original = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        string originalXml = original.OuterXml;
+        string originalXml = WordPartXml.Styles(document).OuterXml;
 
         Assert.Single(document.Tables).Style = WordTableStyle.TableGrid;
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);
-        Assert.Equal(originalXml, saved.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml);
+        Assert.Equal(CanonicalStylesXml(originalXml), CanonicalStylesXml(saved.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml));
         Assert.Equal(new[] { "ProjectBase", "TableGrid" }, GetTableStyleIds(saved.MainDocumentPart!));
         Assert.Empty(new OpenXmlValidator().Validate(saved));
     }
@@ -293,4 +292,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         new TableRow(new TableCell(
             new TableCellProperties(new TableCellWidth { Width = "2400", Type = TableWidthUnitValues.Dxa }),
             new Paragraph(new Run(new Text("Table text"))))));
+
+    private static string CanonicalStylesXml(string xml) =>
+        System.Xml.Linq.XElement.Parse(xml).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
 }

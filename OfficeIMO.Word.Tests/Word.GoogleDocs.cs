@@ -108,9 +108,11 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create(filePath);
             WordTable table = document.AddTable(2, 4);
             WordTableCell leadingCell = table.Rows[0].Cells[0];
-            leadingCell.SdkCell().TableCellProperties ??= new TableCellProperties();
-            leadingCell.SdkCell().TableCellProperties.GridSpan = new GridSpan { Val = 2 };
-            table.Rows[0].Cells[1].SdkCell().Remove();
+            table.Rows[0].Edit(row => {
+                TableCell[] cells = row.Elements<TableCell>().ToArray();
+                (cells[0].TableCellProperties ??= new TableCellProperties()).GridSpan = new GridSpan { Val = 2 };
+                cells[1].Remove();
+            });
 
             WordTableCell restartCell = table.Rows[0].Cells[1];
             restartCell.VerticalMerge = WordCellMerge.Restart;
@@ -133,16 +135,17 @@ namespace OfficeIMO.Tests {
             verticalRestart.VerticalMerge = WordCellMerge.Restart;
             verticalTable.Rows[1].AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridBefore { Val = 1 }));
             WordTableCell verticalContinuation = verticalTable.Rows[1].Cells[0];
-            verticalContinuation.SdkCell().TableCellProperties ??= new TableCellProperties();
-            verticalContinuation.SdkCell().TableCellProperties.VerticalMerge = new VerticalMerge();
-            verticalTable.Rows[1].Cells[1].SdkCell().Remove();
+            verticalTable.Rows[1].Edit(row => {
+                TableCell[] cells = row.Elements<TableCell>().ToArray();
+                (cells[0].TableCellProperties ??= new TableCellProperties()).VerticalMerge = new VerticalMerge();
+                cells[1].Remove();
+            });
 
             WordTable horizontalTable = document.AddTable(1, 3);
             WordTableCell horizontalRestart = horizontalTable.Rows[0].Cells[0];
             horizontalRestart.HorizontalMerge = WordCellMerge.Restart;
             WordTableCell horizontalContinuation = horizontalTable.Rows[0].Cells[1];
-            horizontalContinuation.SdkCell().TableCellProperties ??= new TableCellProperties();
-            horizontalContinuation.SdkCell().TableCellProperties.HorizontalMerge = new HorizontalMerge();
+            horizontalContinuation.Edit(cell => (cell.TableCellProperties ??= new TableCellProperties()).HorizontalMerge = new HorizontalMerge());
 
             Assert.Equal(WordCellMerge.Continue, verticalContinuation.VerticalMerge);
             Assert.Equal(2, verticalRestart.RowSpan);
@@ -3835,7 +3838,11 @@ namespace OfficeIMO.Tests {
             section.PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(18D);
             section.PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(27D);
             section.PageSetup.DifferentFirstPage = true;
-            section.PageNumberType.Start = 3;
+            WordPartXml.EditSectionProperties(section, properties => {
+                PageNumberType? pageNumbers = properties.GetFirstChild<PageNumberType>();
+                if (pageNumbers == null) properties.AddChild(pageNumbers = new PageNumberType(), true);
+                pageNumbers.Start = 3;
+            });
 
             document.AddParagraph("Section layout paragraph");
             return document;

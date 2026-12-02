@@ -28,9 +28,12 @@ public partial class Word {
         }
         int[] levels = { 0, 1, 2, 1, 2, 0, 2, 1, 2 };
         for (int index = 0; index < items.Length; index++) {
-            NumberingProperties properties = items[index]._paragraph.ParagraphProperties!.NumberingProperties!;
-            properties.NumberingId!.Val = instanceOverride ? 2 : 1;
-            properties.NumberingLevelReference!.Val = levels[index];
+            int level = levels[index];
+            items[index].Edit(p => {
+                NumberingProperties properties = p.ParagraphProperties!.NumberingProperties!;
+                properties.NumberingId!.Val = instanceOverride ? 2 : 1;
+                properties.NumberingLevelReference!.Val = level;
+            });
         }
         string[] values = childIndices.Split(',');
         string[] expected = { "12.", "12.1.", "12.1." + values[0] + ".", "12.2.", "12.2." + values[1] + ".",
@@ -55,9 +58,12 @@ public partial class Word {
         child.StartNumberingValue!.Val = 1; child.LevelText!.Val = "%1.%2.";
         child.NumberingFormat!.Val = NumberFormatValues.Decimal;
         for (int index = 1; index < items.Length; index++) {
-            NumberingProperties properties = items[index]._paragraph.ParagraphProperties!.NumberingProperties!;
-            properties.NumberingLevelReference!.Val = 1;
-            properties.NumberingId!.Val = returnToFirstInstance && index == 3 ? 1 : 2;
+            int numberId = returnToFirstInstance && index == 3 ? 1 : 2;
+            items[index].Edit(p => {
+                NumberingProperties properties = p.ParagraphProperties!.NumberingProperties!;
+                properties.NumberingLevelReference!.Val = 1;
+                properties.NumberingId!.Val = numberId;
+            });
         }
         var markers = WordDocumentTraversal.BuildListMarkers(document);
         Assert.Equal(new[] { "12.", "xii.1.", "xii.2.", returnToFirstInstance ? "12.3." : "xii.3." }, items.Select(item => markers[item].Marker));

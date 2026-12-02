@@ -138,12 +138,12 @@ public partial class Word {
             .AddEndNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
         document.AddParagraph(ZeroNoteFollowingBody);
         Assert.Empty(document.ValidateDocument());
-        W.EndnoteReference allocatedReference = Assert.Single(owner._paragraph.Descendants<W.EndnoteReference>());
+        W.EndnoteReference allocatedReference = Assert.Single(owner.Xml().Descendants<W.EndnoteReference>());
         Assert.True(allocatedReference.Id?.Value > 0);
         long sourceId = allocatedReference.Id!.Value;
         Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(),
             note => note.Id?.Value == sourceId);
-        string[] sourceOrder = owner._paragraph.Descendants().Where(element => element is W.EndnoteReference ||
+        string[] sourceOrder = owner.Xml().Descendants().Where(element => element is W.EndnoteReference ||
             (element is W.Text || element is DocumentFormat.OpenXml.Math.Text) && element.InnerText.Length > 0)
             .Select(element => element is W.EndnoteReference sourceReference ? "reference:" + sourceReference.Id!.Value : element.InnerText).ToArray();
         Assert.Equal(new[] { ZeroNotePrefix, "MATH", "reference:" + sourceId, ZeroNoteSuffix }, sourceOrder);
@@ -253,8 +253,8 @@ public partial class Word {
                 if (properties == null) { properties = new W.EndnoteDocumentWideProperties(); settings.AddChild(properties, true); }
                 properties.AddChild(new W.EndnoteSpecialReference { Id = -2 }, true);
             });
-            owner._paragraph.Append(new W.Run(new W.RunProperties(new W.Bold()),
-                new W.EndnoteReference(), new W.Text("MISSINGREFSUFFIX")));
+            owner.Edit(p => p.Append(new W.Run(new W.RunProperties(new W.Bold()),
+                new W.EndnoteReference(), new W.Text("MISSINGREFSUFFIX"))));
         } else {
             WordPartXml.EditFootnotes(document, footnotes => footnotes.PrependChild(new W.Footnote(
                 new W.Paragraph(new W.Run(new W.ContinuationSeparatorMark()))) {
@@ -265,15 +265,15 @@ public partial class Word {
                 if (properties == null) { properties = new W.FootnoteDocumentWideProperties(); settings.AddChild(properties, true); }
                 properties.AddChild(new W.FootnoteSpecialReference { Id = -2 }, true);
             });
-            owner._paragraph.Append(new W.Run(new W.RunProperties(new W.Bold()),
-                new W.FootnoteReference(), new W.Text("MISSINGREFSUFFIX")));
+            owner.Edit(p => p.Append(new W.Run(new W.RunProperties(new W.Bold()),
+                new W.FootnoteReference(), new W.Text("MISSINGREFSUFFIX"))));
         }
         // A reference without its required ID is deliberately malformed. It
         // must not resolve to zero or give removal authority over any story.
         Assert.NotEmpty(document.ValidateDocument());
         string definitionsBefore = OrdinaryZeroNoteSourceXml(document, endnote)[1];
         string settingsBefore = WordPartXml.Settings(document)!.OuterXml;
-        var expectedOwner = (W.Paragraph)owner._paragraph.CloneNode(true);
+        var expectedOwner = (W.Paragraph)owner.Xml().CloneNode(true);
         if (endnote) Assert.Single(expectedOwner.Descendants<W.EndnoteReference>()).Remove();
         else Assert.Single(expectedOwner.Descendants<W.FootnoteReference>()).Remove();
 
@@ -287,11 +287,20 @@ public partial class Word {
             malformed.Remove();
         }
 
-        Assert.Equal(expectedOwner.OuterXml, owner._paragraph.OuterXml);
+        Assert.Equal(CanonicalNoteOwnerXml(expectedOwner.OuterXml), CanonicalNoteOwnerXml(owner.Xml().OuterXml));
         Assert.Equal(definitionsBefore, OrdinaryZeroNoteSourceXml(document, endnote)[1]);
         Assert.Equal(settingsBefore, WordPartXml.Settings(document)!.OuterXml);
         AssertOrdinaryZeroNotePublicAccess(document, endnote);
         Assert.Empty(document.ValidateDocument());
+    }
+
+    /// <summary>The paragraph's markup with attributes in a fixed order and empty elements written alike.</summary>
+    private static string CanonicalNoteOwnerXml(string xml) {
+        System.Xml.Linq.XElement root = System.Xml.Linq.XElement.Parse(xml);
+        foreach (System.Xml.Linq.XElement element in root.DescendantsAndSelf()) {
+            element.ReplaceAttributes(element.Attributes().OrderBy(attribute => attribute.Name.ToString(), StringComparer.Ordinal).ToArray());
+        }
+        return root.ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
     }
 
     private static void AssertZeroNoteRemovalSurvivors(WordDocument document, bool endnote,

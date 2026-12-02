@@ -20,10 +20,10 @@ public sealed class WordTocFieldResultBoundaryTests {
             retained = document.TableOfContent!;
             for (int index = 0; index < headings; index++) {
                 document.AddParagraph("Chapter").SetStyle(WordParagraphStyles.Heading1);
-                if (kind == "figures") document.AddParagraph("Figure ")._paragraph.Append(
-                    new SimpleField(new Run(new Text("1"))) { Instruction = " SEQ Figure " }, new Run(new Text(" Chapter")));
-                if (kind == "index") document.AddParagraph("Chapter ")._paragraph.Append(
-                    new SimpleField(new Run(new Text(string.Empty))) { Instruction = " XE \"Chapter\" " });
+                if (kind == "figures") document.AddParagraph("Figure ").Edit(markup => markup.Append(
+                    new SimpleField(new Run(new Text("1"))) { Instruction = " SEQ Figure " }, new Run(new Text(" Chapter"))));
+                if (kind == "index") document.AddParagraph("Chapter ").Edit(markup => markup.Append(
+                    new SimpleField(new Run(new Text(string.Empty))) { Instruction = " XE \"Chapter\" " }));
             }
             Action refresh = () => {
                 if (kind == "figures") contents.RefreshListOfFigures();
@@ -93,14 +93,14 @@ public sealed class WordTocFieldResultBoundaryTests {
             document.AddParagraph("Evidence").SetStyle(WordParagraphStyles.Heading1);
             if (kind == "headings") { contents.RefreshEntries(); }
             if (kind == "figures") {
-                document.AddParagraph("Figure ")._paragraph.Append(
+                document.AddParagraph("Figure ").Edit(markup => markup.Append(
                     new SimpleField(new Run(new Text("1"))) { Instruction = " SEQ Figure " },
-                    new Run(new Text(" Boundary caption")));
+                    new Run(new Text(" Boundary caption"))));
                 contents.RefreshListOfFigures();
             }
             if (kind == "index") {
-                document.AddParagraph("Topic ")._paragraph.Append(
-                    new SimpleField(new Run(new Text(string.Empty))) { Instruction = " XE \"Boundary topic\" " });
+                document.AddParagraph("Topic ").Edit(markup => markup.Append(
+                    new SimpleField(new Run(new Text(string.Empty))) { Instruction = " XE \"Boundary topic\" " }));
                 contents.RefreshIndex();
             }
             document.Save(output);

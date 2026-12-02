@@ -33,7 +33,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void WordAuthoredNestedWingdingsMarkerIsProjectedWithoutPrivateUseCodepoint() {
         using WordDocument document = WordDocument.Load(IssueDocumentPath);
         WordParagraph nestedItem = document.Paragraphs.First(paragraph => paragraph.IsListItem);
-        nestedItem._paragraph.ParagraphProperties!.NumberingProperties!.NumberingLevelReference!.Val = 2;
+        nestedItem.Edit(p => p.ParagraphProperties!.NumberingProperties!.NumberingLevelReference!.Val = 2);
 
         WordDocumentTraversal.ListInfo info = WordDocumentTraversal.GetListInfo(nestedItem)!.Value;
         Assert.False(info.Ordered);
@@ -214,7 +214,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         AttachToList(first, list.NumberId);
         AttachToList(second, list.NumberId);
 
-        Assert.NotSame(first._paragraph, second._paragraph);
+        Assert.NotEqual(first.ParagraphNode, second.ParagraphNode);
         var markers = WordDocumentTraversal.BuildListMarkers(document);
         Assert.Equal("1.", markers[first].Marker);
         Assert.Equal("2.", markers[second].Marker);
@@ -310,9 +310,8 @@ public sealed partial class WordListMarkerSemanticsTests {
     }
 
     private static void AttachToList(WordParagraph paragraph, int numberId) {
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.NumberingProperties = new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = numberId });
+        paragraph.Edit(p => (p.ParagraphProperties ??= new ParagraphProperties()).NumberingProperties = new NumberingProperties(
+            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = numberId }));
     }
 
     [Fact]
@@ -391,11 +390,11 @@ public sealed partial class WordListMarkerSemanticsTests {
             StyleId = "Issue2510InheritedList"
         }));
         WordParagraph inherited = document.AddParagraph("Inherited bullet");
-        inherited._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510InheritedList" });
+        inherited.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510InheritedList" }));
         WordParagraph cancelled = document.AddParagraph("Plain paragraph");
-        cancelled._paragraph.ParagraphProperties = new ParagraphProperties(
+        cancelled.Edit(p => p.ParagraphProperties = new ParagraphProperties(
             new ParagraphStyleId { Val = "Issue2510InheritedList" },
-            new NumberingProperties(new NumberingId { Val = 0 }));
+            new NumberingProperties(new NumberingId { Val = 0 })));
 
         Assert.True(inherited.IsListItem);
         Assert.False(WordDocumentTraversal.GetListInfo(inherited)!.Value.Ordered);
@@ -416,11 +415,11 @@ public sealed partial class WordListMarkerSemanticsTests {
             Type = StyleValues.Paragraph, StyleId = "Issue2510SetterStyle"
         }));
         WordParagraph item = document.AddParagraph("Changed level");
-        item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510SetterStyle" });
+        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510SetterStyle" }));
 
         item.ListItemLevel = 1;
         Assert.Equal(1, item.ListItemLevel);
-        Assert.Equal(list.NumberId, item._paragraph.ParagraphProperties.NumberingProperties!.NumberingId!.Val!.Value);
+        Assert.Equal(list.NumberId, item.Xml().ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value);
         Assert.False(WordDocumentTraversal.GetListInfo(item)!.Value.Ordered);
         item.ListItemLevel = null;
         Assert.Equal(0, item.ListItemLevel);
@@ -439,10 +438,10 @@ public sealed partial class WordListMarkerSemanticsTests {
         });
 
         WordParagraph item = document.AddParagraph("Default style bullet");
-        item._paragraph.ParagraphProperties?.Remove();
+        item.Edit(p => p.ParagraphProperties?.Remove());
 
         Assert.True(item.IsListItem);
-        Assert.Null(item._paragraph.ParagraphProperties);
+        Assert.Null(item.Xml().ParagraphProperties);
         string html = document.ToHtml();
         Assert.Contains("<ul", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("<li", html, StringComparison.OrdinalIgnoreCase);
@@ -459,11 +458,11 @@ public sealed partial class WordListMarkerSemanticsTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510OnlyLevelLinked" });
         WordParagraph linked = document.AddParagraph("Level linked");
-        linked._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510OnlyLevelLinked" });
+        linked.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510OnlyLevelLinked" }));
         WordParagraph cancelled = document.AddParagraph("Cancelled");
-        cancelled._paragraph.ParagraphProperties = new ParagraphProperties(
+        cancelled.Edit(p => p.ParagraphProperties = new ParagraphProperties(
             new ParagraphStyleId { Val = "Issue2510OnlyLevelLinked" },
-            new NumberingProperties(new NumberingId { Val = 0 }));
+            new NumberingProperties(new NumberingId { Val = 0 })));
 
         Assert.True(linked.IsListItem);
         Assert.Equal(list.NumberId, linked._listNumberId);
@@ -503,7 +502,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510RawLink" }));
         WordParagraph item = document.AddParagraph("Raw linked item");
-        item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RawLink" });
+        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RawLink" }));
         Assert.False(item.IsListItem);
 
         WordPartXml.EditNumbering(document, numbering => {
@@ -531,7 +530,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         _ = document._wordprocessingDocument;
         list.Numbering.Levels[2].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510LinkedLevel" });
         WordParagraph item = document.AddParagraph("Linked square");
-        item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510LinkedLevel" });
+        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510LinkedLevel" }));
 
         WordDocumentTraversal.ListInfo info = WordDocumentTraversal.GetListInfo(item)!.Value;
         Assert.Equal(2, info.Level);

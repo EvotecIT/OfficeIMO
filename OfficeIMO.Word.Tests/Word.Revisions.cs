@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph();
-                paragraph._paragraph.Append(new Inserted() { Id = "1", Author = "Codex" });
+                paragraph.Edit(markup => markup.Append(new Inserted() { Id = "1", Author = "Codex" }));
                 document.Save();
             }
 
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
             DateTime revisionDate = new DateTime(2026, 6, 30, 12, 0, 0, DateTimeKind.Utc);
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph();
-                paragraph._paragraph.Append(new InsertedRun(
+                paragraph.Edit(markup => markup.Append(new InsertedRun(
                     new Run(new Text("AddedByAlice")),
                     new InsertedRun(new Run(new Text("NestedByBob"))) {
                         Author = "Bob",
@@ -195,7 +195,7 @@ namespace OfficeIMO.Tests {
                     Author = "Alice",
                     Date = revisionDate,
                     Id = "9101"
-                });
+                }));
                 document.Save();
             }
 
@@ -362,18 +362,19 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTable table = document.AddTable(1, 1);
-                Paragraph paragraph = table.FirstRow.FirstCell.Paragraphs[0]._paragraph;
-                paragraph.RemoveAllChildren<Run>();
-                paragraph.Append(new InsertedRun(
-                    new Run(new Text("Outer ") { Space = SpaceProcessingModeValues.Preserve }),
-                    new InsertedRun(new Run(new Text("Inner"))) {
-                        Id = "9102",
+                table.FirstRow.FirstCell.Paragraphs[0].Edit(paragraph => {
+                    paragraph.RemoveAllChildren<Run>();
+                    paragraph.Append(new InsertedRun(
+                        new Run(new Text("Outer ") { Space = SpaceProcessingModeValues.Preserve }),
+                        new InsertedRun(new Run(new Text("Inner"))) {
+                            Id = "9102",
+                            Author = "Alice",
+                            Date = revisionDate
+                        }) {
+                        Id = "9101",
                         Author = "Alice",
                         Date = revisionDate
-                    }) {
-                    Id = "9101",
-                    Author = "Alice",
-                    Date = revisionDate
+                    });
                 });
                 document.Save();
             }
@@ -896,35 +897,41 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create(path);
 
             WordParagraph runParagraph = document.AddParagraph(label + " run formatting target");
-            Run run = runParagraph._paragraph.Elements<Run>().First();
-            run.RunProperties = new RunProperties(new Bold());
-            run.RunProperties.RunPropertiesChange = new RunPropertiesChange(
-                new PreviousRunProperties(new Italic())) {
-                Id = "8201",
-                Author = author,
-                Date = revisionDate
-            };
+            runParagraph.Edit(markup => {
+                Run run = markup.Elements<Run>().First();
+                run.RunProperties = new RunProperties(new Bold());
+                run.RunProperties.RunPropertiesChange = new RunPropertiesChange(
+                    new PreviousRunProperties(new Italic())) {
+                    Id = "8201",
+                    Author = author,
+                    Date = revisionDate
+                };
+            });
 
             WordParagraph paragraph = document.AddParagraph(label + " paragraph formatting target");
-            paragraph._paragraph.ParagraphProperties = new ParagraphProperties(
-                new Justification { Val = JustificationValues.Center });
-            paragraph._paragraph.ParagraphProperties.ParagraphPropertiesChange = new ParagraphPropertiesChange(
-                new PreviousParagraphProperties(new Justification { Val = JustificationValues.Right })) {
-                Id = "8202",
-                Author = author,
-                Date = revisionDate
-            };
+            paragraph.Edit(markup => {
+                markup.ParagraphProperties = new ParagraphProperties(
+                    new Justification { Val = JustificationValues.Center });
+                markup.ParagraphProperties.ParagraphPropertiesChange = new ParagraphPropertiesChange(
+                    new PreviousParagraphProperties(new Justification { Val = JustificationValues.Right })) {
+                    Id = "8202",
+                    Author = author,
+                    Date = revisionDate
+                };
+            });
 
             WordTable table = document.AddTable(1, 1);
             table.Rows[0].Cells[0].Paragraphs[0].SetText(label + " table formatting target");
             table.CheckTableProperties();
-            table._table.TableProperties!.TableWidth = new TableWidth { Width = "5000", Type = TableWidthUnitValues.Pct };
-            table._table.TableProperties.TablePropertiesChange = new TablePropertiesChange(
-                new PreviousTableProperties(new TableWidth { Width = "2500", Type = TableWidthUnitValues.Pct })) {
-                Id = "8203",
-                Author = author,
-                Date = revisionDate
-            };
+            table.Edit(markup => {
+                markup.TableProperties!.TableWidth = new TableWidth { Width = "5000", Type = TableWidthUnitValues.Pct };
+                markup.TableProperties.TablePropertiesChange = new TablePropertiesChange(
+                    new PreviousTableProperties(new TableWidth { Width = "2500", Type = TableWidthUnitValues.Pct })) {
+                    Id = "8203",
+                    Author = author,
+                    Date = revisionDate
+                };
+            });
 
             WordTableRow row = table.Rows[0];
             var rowProperties = row.AddTableRowProperties();
@@ -938,13 +945,15 @@ namespace OfficeIMO.Tests {
 
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.AddTableCellProperties();
-            cell.SdkCell().TableCellProperties!.RemoveAllChildren<TableCellWidth>();
-            cell.SdkCell().TableCellProperties!.Append(new TableCellWidth { Width = "1800", Type = TableWidthUnitValues.Dxa });
-            cell.SdkCell().TableCellProperties.Append(new TableCellPropertiesChange(
-                new PreviousTableCellProperties(new TableCellWidth { Width = "1200", Type = TableWidthUnitValues.Dxa })) {
-                Id = "8205",
-                Author = author,
-                Date = revisionDate
+            cell.Edit(markup => {
+                markup.TableCellProperties!.RemoveAllChildren<TableCellWidth>();
+                markup.TableCellProperties!.Append(new TableCellWidth { Width = "1800", Type = TableWidthUnitValues.Dxa });
+                markup.TableCellProperties.Append(new TableCellPropertiesChange(
+                    new PreviousTableCellProperties(new TableCellWidth { Width = "1200", Type = TableWidthUnitValues.Dxa })) {
+                    Id = "8205",
+                    Author = author,
+                    Date = revisionDate
+                });
             });
 
             WordPartXml.EditBody(document, body => {

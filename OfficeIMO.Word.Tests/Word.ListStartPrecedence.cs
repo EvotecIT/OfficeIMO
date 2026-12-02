@@ -15,7 +15,7 @@ public partial class Word {
         list.AddItem("First"); list.AddItem("Second");
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         WordParagraph first = loaded.Paragraphs.First(paragraph => paragraph.Text == "First");
-        int numberId = first._paragraph.ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
+        int numberId = first.Xml().ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
         var numbering = WordPartXml.Numbering(loaded)!;
         NumberingInstance instance = numbering.Elements<NumberingInstance>().Single(item => item.NumberID!.Value == numberId);
         AbstractNum definition = numbering.Elements<AbstractNum>().Single(item => item.AbstractNumberId!.Value == instance.AbstractNumId!.Val!.Value);
