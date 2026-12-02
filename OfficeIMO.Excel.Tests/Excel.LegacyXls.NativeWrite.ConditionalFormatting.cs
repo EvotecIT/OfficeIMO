@@ -223,17 +223,17 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("ExternalCf");
                     sheet.Cell(1, 1).SetValue(5d);
 
-                    sheet.WorksheetPart.Worksheet!.Append(new OpenXmlConditionalFormatting(
-                        new OpenXmlConditionalFormattingRule(
-                            new OpenXmlFormula("COUNTIF('[Other.xlsx]Data'!$A$1:$A$3,\">0\")>0")) {
-                            Type = OpenXmlConditionalFormatValues.Expression,
-                            Priority = 1
-                        }) {
-                        SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A1:A1" }
-                    });
-                    sheet.WorksheetPart.Worksheet.Save();
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
+                        package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new OpenXmlConditionalFormatting(
+                            new OpenXmlConditionalFormattingRule(
+                                new OpenXmlFormula("COUNTIF('[Other.xlsx]Data'!$A$1:$A$3,\">0\")>0")) {
+                                Type = OpenXmlConditionalFormatValues.Expression,
+                                Priority = 1
+                            }) {
+                            SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A1:A1" }
+                        }));
 
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -265,17 +265,17 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("ExternalCfName");
                     sheet.Cell(1, 1).SetValue(5d);
 
-                    sheet.WorksheetPart.Worksheet!.Append(new OpenXmlConditionalFormatting(
-                        new OpenXmlConditionalFormattingRule(
-                            new OpenXmlFormula("COUNTIF([Other.xlsx]HasPositiveValues,\">0\")>0")) {
-                            Type = OpenXmlConditionalFormatValues.Expression,
-                            Priority = 1
-                        }) {
-                        SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A1:A1" }
-                    });
-                    sheet.WorksheetPart.Worksheet.Save();
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
+                        package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new OpenXmlConditionalFormatting(
+                            new OpenXmlConditionalFormattingRule(
+                                new OpenXmlFormula("COUNTIF([Other.xlsx]HasPositiveValues,\">0\")>0")) {
+                                Type = OpenXmlConditionalFormatValues.Expression,
+                                Priority = 1
+                            }) {
+                            SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A1:A1" }
+                        }));
 
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -308,17 +308,17 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("ExternalCfName");
                     sheet.Cell(1, 1).SetValue(5d);
 
-                    sheet.WorksheetPart.Worksheet!.Append(new OpenXmlConditionalFormatting(
-                        new OpenXmlConditionalFormattingRule(
-                            new OpenXmlFormula("COUNTIF('[Other.xlsx]Feb'!HasPositiveValues,\">0\")>0")) {
-                            Type = OpenXmlConditionalFormatValues.Expression,
-                            Priority = 1
-                        }) {
-                        SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A1:A1" }
-                    });
-                    sheet.WorksheetPart.Worksheet.Save();
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
+                        package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new OpenXmlConditionalFormatting(
+                            new OpenXmlConditionalFormattingRule(
+                                new OpenXmlFormula("COUNTIF('[Other.xlsx]Feb'!HasPositiveValues,\">0\")>0")) {
+                                Type = OpenXmlConditionalFormatValues.Expression,
+                                Priority = 1
+                            }) {
+                            SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A1:A1" }
+                        }));
 
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -345,21 +345,31 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedConditionalFormattingFormulaPayloadsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting formula token payload lengths outside BIFF8 limits", (document, sheet) => {
+            string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
+            try {
+                using ExcelDocument document = ExcelDocument.Create();
+                ExcelSheet sheet = document.AddSheet("Unsupported");
                 sheet.Cell(1, 1).SetValue("Conditioned");
                 string longLiteral = "\"" + new string('A', 255) + "\"";
                 string formula = string.Join("&", Enumerable.Repeat(longLiteral, 260));
 
                 sheet.Range("A1:A1").ConditionalFormat().Formula("A1<>\"\"");
-                OpenXmlConditionalFormattingRule rule = sheet.WorksheetPart.Worksheet!
-                    .Elements<OpenXmlConditionalFormatting>()
-                    .Last()
-                    .Elements<OpenXmlConditionalFormattingRule>()
-                    .Single();
-                rule.Priority = null;
-                rule.GetFirstChild<OpenXmlFormula>()!.Text = formula;
-                sheet.WorksheetPart.Worksheet.Save();
-            });
+                using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                    OpenXmlConditionalFormattingRule rule = package.WorkbookPart!.WorksheetParts.Single().Worksheet!
+                        .Elements<OpenXmlConditionalFormatting>()
+                        .Last()
+                        .Elements<OpenXmlConditionalFormattingRule>()
+                        .Single();
+                    rule.Priority = null;
+                    rule.GetFirstChild<OpenXmlFormula>()!.Text = formula;
+                });
+
+                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => edited.Save(xlsOutputPath));
+                Assert.Contains("conditional formatting formula token payload lengths outside BIFF8 limits", exception.Message, StringComparison.OrdinalIgnoreCase);
+                Assert.False(File.Exists(xlsOutputPath));
+            } finally {
+                TryDelete(xlsOutputPath);
+            }
         }
 
         [Fact]

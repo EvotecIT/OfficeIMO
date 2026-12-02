@@ -101,7 +101,7 @@ public sealed class ExcelXlsbDrawingTests {
         Assert.True(chart.TryGetData(out ExcelChartData chartData));
         Assert.Equal(new[] { "North", "South", "West" }, chartData.Categories);
         Assert.Equal(new[] { 10D, 20D, 30D }, chartData.Series[0].Values);
-        ChartPart part = Assert.Single(data.WorksheetPart.DrawingsPart!.ChartParts);
+        ChartPart part = Assert.Single(data.SdkWorksheetPart().DrawingsPart!.ChartParts);
         Assert.Equal(styled, part.GetPartsOfType<ChartStylePart>().Any());
         Assert.Equal(styled, part.GetPartsOfType<ChartColorStylePart>().Any());
     }
@@ -110,15 +110,16 @@ public sealed class ExcelXlsbDrawingTests {
     public void Editing_and_renaming_a_loaded_xlsb_keeps_its_drawing_parts() {
         const string chartNamespace = "http://schemas.openxmlformats.org/drawingml/2006/chart";
         const string opaqueFormula = "Values!$A$1";
-        byte[] xlsx = CreateXlsx(document => {
+        byte[] xlsx = SdkPackageSnapshot.Edit(CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             WriteSales(sheet);
             sheet.AddImage(8, 1, Png(), new ExcelImageOptions { ContentType = "image/png" });
             sheet.AddChart(OfficeChartType.Column, "A1:C4", new ExcelChartOptions { Row = 6, Column = 4 });
+        }), package => {
             var payload = new C.Formula(opaqueFormula);
             var extension = new C.ChartSpaceExtension { Uri = "urn:officeimo:test:rename-payload" };
             extension.Append(payload, new C.NumberReference(new C.Formula(opaqueFormula)));
-            ChartPart part = sheet.WorksheetPart.DrawingsPart!.ChartParts.Single();
+            ChartPart part = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single();
             part.ChartSpace!.AddChild(new C.ChartSpaceExtensionList(extension), true);
         });
         byte[] source = SaveAsXlsb(xlsx);
@@ -226,7 +227,7 @@ public sealed class ExcelXlsbDrawingTests {
     }
 
     private static string[] SeriesFormulas(ExcelSheet sheet) =>
-        sheet.WorksheetPart.DrawingsPart!.ChartParts
+        sheet.SdkWorksheetPart().DrawingsPart!.ChartParts
             .SelectMany(part => part.ChartSpace!.Descendants<C.Formula>())
             .Select(formula => formula.Text)
             .ToArray();

@@ -35,15 +35,15 @@ public sealed class ExcelXlsbCommentTests {
 
     [Fact]
     public void Plain_comment_text_without_runs_survives_native_xlsb_save() {
-        byte[] xlsx = CreateXlsx(document => {
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.SetComment("B2", "placeholder", "Alice");
-            // SpreadsheetML also allows comment text as a single <t> without formatting runs.
-            var text = sheet.WorksheetPart.WorksheetCommentsPart!.Comments!.CommentList!
-                .Elements<DocumentFormat.OpenXml.Spreadsheet.Comment>().Single().CommentText!;
-            text.RemoveAllChildren();
-            text.Append(new DocumentFormat.OpenXml.Spreadsheet.Text("Plain note"));
-        });
+        byte[] xlsx = SdkPackageSnapshot.Edit(
+            CreateXlsx(document => document.AddSheet("Data").SetComment("B2", "placeholder", "Alice")),
+            package => {
+                // SpreadsheetML also allows comment text as a single <t> without formatting runs.
+                var text = SingleCommentList(package)
+                    .Elements<DocumentFormat.OpenXml.Spreadsheet.Comment>().Single().CommentText!;
+                text.RemoveAllChildren();
+                text.Append(new DocumentFormat.OpenXml.Spreadsheet.Text("Plain note"));
+            });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
 
@@ -139,11 +139,11 @@ public sealed class ExcelXlsbCommentTests {
 
     [Fact]
     public void Native_write_refuses_processing_instruction_in_the_note_list() {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Data");
-        sheet.SetComment("A1", "Note", "Alice");
-        sheet.WorksheetPart.WorksheetCommentsPart!.Comments!.CommentList!.Append(
-            new DocumentFormat.OpenXml.OpenXmlMiscNode(System.Xml.XmlNodeType.ProcessingInstruction, "<?vendor preserve?>"));
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Data").SetComment("A1", "Note", "Alice");
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
+            SingleCommentList(package).Append(
+                new DocumentFormat.OpenXml.OpenXmlMiscNode(System.Xml.XmlNodeType.ProcessingInstruction, "<?vendor preserve?>")));
 
         var error = Assert.Throws<NotSupportedException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
         Assert.Contains("legacy comment content", error.Message);
@@ -173,6 +173,9 @@ public sealed class ExcelXlsbCommentTests {
         }
         return revised.ToArray();
     }
+
+    private static DocumentFormat.OpenXml.Spreadsheet.CommentList SingleCommentList(DocumentFormat.OpenXml.Packaging.SpreadsheetDocument package) =>
+        package.WorkbookPart!.WorksheetParts.Single().WorksheetCommentsPart!.Comments!.CommentList!;
 
     private static byte[] CreateXlsx(Action<ExcelDocument> build) {
         using ExcelDocument document = ExcelDocument.Create();

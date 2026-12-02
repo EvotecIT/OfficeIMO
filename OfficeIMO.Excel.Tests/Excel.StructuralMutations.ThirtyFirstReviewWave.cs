@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
                 sheet.Range("A1").CopyTo("B1");
 
                 Assert.Empty(sheet.GetInCellImages());
-                Assert.Empty(document.WorkbookPartRoot.RdRichValueParts);
+                Assert.Empty(document.SdkWorkbookPart().RdRichValueParts);
 
                 sheet.SetInCellImage(1, 3, TinyPng, altText: "Moved source");
                 sheet.Range("C1").MoveTo("D1");
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
                     new ExcelQueryExecutionPolicy { AllowExecution = true });
 
                 Assert.Empty(sheet.GetInCellImages());
-                Assert.Empty(document.WorkbookPartRoot.RdRichValueParts);
+                Assert.Empty(document.SdkWorkbookPart().RdRichValueParts);
                 Assert.Equal("Value", sheet.Cell(1, 1).GetValue<string>());
                 Assert.Equal("Updated", sheet.Cell(2, 1).GetValue<string>());
             }
@@ -106,32 +106,29 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue("Original");
             sheet.Cell(2, 1).SetValue("Keep");
             sheet.AddTable("A1:A2", true, "DataTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            Table table = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table!;
-            string originalXml = table.OuterXml;
+            string originalXml = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table!.OuterXml;
 
             ArgumentException exception = Assert.Throws<ArgumentException>(() =>
                 sheet.SetTableSchema("DataTable", new[] { new string('X', 32_768) }));
 
             Assert.Equal("columnNames", exception.ParamName);
-            Assert.Equal(originalXml, table.OuterXml);
+            Assert.Equal(originalXml, Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table!.OuterXml);
             Assert.Equal("Original", sheet.Cell(1, 1).GetValue<string>());
             Assert.Equal("Keep", sheet.Cell(2, 1).GetValue<string>());
         }
 
         [Fact]
         public void Test_FeatureReport_PreservesUnresolvableQueryTableParts() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            created.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
                 ConnectionName = "BrokenBinding",
-                WorksheetName = sheet.Name,
+                WorksheetName = "Data",
                 TableName = "BrokenResults",
                 ColumnNames = new[] { "Value" }
             });
-            QueryTablePart queryPart = Assert.Single(
-                Assert.Single(sheet.WorksheetPart.TableDefinitionParts).QueryTableParts);
-            queryPart.QueryTable!.ConnectionId = null;
-            queryPart.QueryTable.Save();
+            using var document = EditSheetPartAndLoad(created, "Data", part =>
+                Assert.Single(Assert.Single(part.TableDefinitionParts).QueryTableParts).QueryTable!.ConnectionId = null);
 
             ExcelFeatureReport report = document.InspectFeatures();
 

@@ -1,7 +1,10 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Pdf;
 using System.Globalization;
 using System.Reflection;
@@ -19,7 +22,7 @@ public partial class Excel {
     private static string DefaultAccentPdfColor(int accent) {
         using ExcelDocument document = ExcelDocument.Create();
         document.EnsureWorkbookTheme();
-        DocumentFormat.OpenXml.Drawing.ColorScheme scheme = document.OpenXmlDocument.WorkbookPart!.ThemePart!.Theme!.ThemeElements!.ColorScheme!;
+        DocumentFormat.OpenXml.Drawing.ColorScheme scheme = document.SdkSnapshot().WorkbookPart!.ThemePart!.Theme!.ThemeElements!.ColorScheme!;
         string hex = (accent == 1 ? scheme.Accent1Color!.RgbColorModelHex : scheme.Accent2Color!.RgbColorModelHex)!.Val!.Value!;
         OfficeColor color = OfficeColor.Parse("#" + hex);
         return string.Join(" ", new[] { color.R, color.G, color.B }.Select(channel =>
@@ -31,13 +34,17 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Status", new[] { 3d, 4d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.PieChart native = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.PieChart>().Single();
-        native.GetFirstChild<C.DataLabels>()!.AddChild(
-            new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd }, true);
-        native.GetFirstChild<C.DataLabels>()!.AddChild(new C.ShowCategoryName { Val = true }, true);
-        native.GetFirstChild<C.DataLabels>()!.AddChild(new C.ShowLeaderLines { Val = true }, true);
+        OfficeXmlNode chartSpace = Assert.Single(document.Sheets[0].WorksheetPart.FirstPartOfKind(ExcelPartKind.Drawings)
+            .PartsOfKind(ExcelPartKind.Chart)).Root;
+        OfficeXmlNode labels = chartSpace.Descendants(OfficeXmlNamespaces.Chart, "pieChart").Single()
+            .Child(OfficeXmlNamespaces.Chart, "dLbls");
+        Assert.True(labels.Exists);
+        string[] labelOrder = { "delete", "numFmt", "spPr", "txPr", "dLblPos", "showLegendKey", "showVal", "showCatName",
+            "showSerName", "showPercent", "showBubbleSize", "separator", "showLeaderLines", "leaderLines", "extLst" };
+        var order = new OfficeXmlChildOrder(labelOrder.Select(_ => OfficeXmlNamespaces.Chart).ToArray(), labelOrder);
+        labels.GetOrAddChild(OfficeXmlNamespaces.Chart, "dLblPos", order).SetAttribute("val", "outEnd");
+        labels.GetOrAddChild(OfficeXmlNamespaces.Chart, "showCatName", order).SetAttribute("val", "1");
+        labels.GetOrAddChild(OfficeXmlNamespaces.Chart, "showLeaderLines", order).SetAttribute("val", "1");
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(OfficeChartDataLabelPosition.OutsideEnd, snapshot.Layout!.DataLabelPosition);
         MethodInfo mapper = typeof(ExcelPdfConverterExtensions).GetMethod("CreateOfficeChartSnapshot",

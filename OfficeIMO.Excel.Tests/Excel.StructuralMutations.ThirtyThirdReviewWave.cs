@@ -38,9 +38,8 @@ namespace OfficeIMO.Tests {
                 TableName = "QueryResults",
                 ColumnNames = new[] { "Value" }
             });
-            Connections connections = document.WorkbookPartRoot.ConnectionsPart!.Connections!;
-            Assert.Single(connections.Elements<Connection>()).Remove();
-            connections.Save();
+            SdkMarkupEdits.Edit<ConnectionsPart>(document, SdkMarkupEdits.WorkbookPart(document, OfficeIMO.Excel.OpenXml.ExcelPartKind.Connections),
+                part => Assert.Single(part.Connections!.Elements<Connection>()).Remove());
 
             Assert.Empty(document.GetQueryBackedTables());
             ExcelFeatureFinding finding = Assert.Single(document.InspectFeatures()
@@ -60,20 +59,23 @@ namespace OfficeIMO.Tests {
                 1,
                 1,
                 ExcelModernChartType.Funnel);
-            ExtendedChartPart part = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ExtendedChartParts);
-            Cx.Series originalSeries = Assert.Single(part.ChartSpace!.Descendants<Cx.Series>());
-            string uniqueId = originalSeries.GetAttribute("uniqueId", string.Empty).Value;
-            var formatting = new Cx.ShapeProperties(
-                new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }));
-            originalSeries.InsertAfter(formatting, originalSeries.GetFirstChild<Cx.Text>());
+            string? uniqueId = null;
+            SdkMarkupEdits.Edit<ExtendedChartPart>(document, sheet.WorksheetPart.Drawings.FirstPartOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.ExtendedChart), part => {
+                Cx.Series originalSeries = Assert.Single(part.ChartSpace!.Descendants<Cx.Series>());
+                uniqueId = originalSeries.GetAttribute("uniqueId", string.Empty).Value;
+                var formatting = new Cx.ShapeProperties(
+                    new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }));
+                originalSeries.InsertAfter(formatting, originalSeries.GetFirstChild<Cx.Text>());
+            });
+            Assert.False(string.IsNullOrEmpty(uniqueId));
 
             chart.UpdateData(new ExcelChartData(
                 new[] { "A", "B" },
                 new[] { new ExcelChartSeries("Updated", new[] { 3d, 4d }) }));
 
-            Cx.Series updatedSeries = Assert.Single(part.ChartSpace.Descendants<Cx.Series>());
-            Assert.Same(originalSeries, updatedSeries);
-            Assert.Same(formatting, updatedSeries.GetFirstChild<Cx.ShapeProperties>());
+            ExtendedChartPart part = Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts);
+            Cx.Series updatedSeries = Assert.Single(part.ChartSpace!.Descendants<Cx.Series>());
+            Assert.Single(updatedSeries.Elements<Cx.ShapeProperties>());
             Assert.Equal("FF0000", updatedSeries.GetFirstChild<Cx.ShapeProperties>()!
                 .GetFirstChild<A.SolidFill>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
             Assert.Equal(uniqueId, updatedSeries.GetAttribute("uniqueId", string.Empty).Value);
@@ -83,21 +85,25 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_TableResize_MapsSortReferencesToDataBoundaryAboveTotalsRow() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.AddTable("A1:B4", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            Table table = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table!;
-            table.TotalsRowShown = true;
-            table.TotalsRowCount = 1U;
-            var sortState = new SortState(
-                new SortCondition { Reference = "A2:A3" }) {
-                Reference = "A1:B3"
-            };
-            table.InsertBefore(sortState, table.TableColumns);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet source = created.AddSheet("Data");
+            source.Cell(1, 1).SetValue("A");
+            source.Cell(1, 2).SetValue("B");
+            source.AddTable("A1:B4", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+            using ExcelDocument document = SdkMarkupEdits.EditTableAndLoad(created, "Data", authored => {
+                authored.TotalsRowShown = true;
+                authored.TotalsRowCount = 1U;
+                authored.InsertBefore(new SortState(
+                    new SortCondition { Reference = "A2:A3" }) {
+                    Reference = "A1:B3"
+                }, authored.TableColumns);
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             sheet.ResizeTable("Sales", "A1:B6");
+
+            Table table = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table!;
+            SortState sortState = table.GetFirstChild<SortState>()!;
 
             Assert.Equal("A1:B5", sortState.Reference!.Value);
             Assert.Equal("A2:A5", Assert.Single(sortState.Elements<SortCondition>()).Reference!.Value);
@@ -105,6 +111,8 @@ namespace OfficeIMO.Tests {
 
             sheet.ResizeTable("Sales", "A1:B4");
 
+            table = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table!;
+            sortState = table.GetFirstChild<SortState>()!;
             Assert.Equal("A1:B3", sortState.Reference!.Value);
             Assert.Equal("A2:A3", Assert.Single(sortState.Elements<SortCondition>()).Reference!.Value);
             Assert.Equal("A1:B3", table.GetFirstChild<AutoFilter>()!.Reference!.Value);

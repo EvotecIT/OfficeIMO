@@ -47,12 +47,12 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Protect();
             sheet.SetAllowedEditRange("Inputs", new[] { "A1" }, securityDescriptor: "existing");
-            string originalXml = sheet.WorksheetPart.Worksheet.OuterXml;
+            string originalXml = sheet.SdkWorksheetPart().Worksheet.OuterXml;
 
             ArgumentException descriptorException = Assert.Throws<ArgumentException>(() =>
                 sheet.SetAllowedEditRange("Inputs", new[] { "B2" }, securityDescriptor: "Bad\u0001Descriptor"));
             Assert.Equal("securityDescriptor", descriptorException.ParamName);
-            Assert.Equal(originalXml, sheet.WorksheetPart.Worksheet.OuterXml);
+            Assert.Equal(originalXml, sheet.SdkWorksheetPart().Worksheet.OuterXml);
 
             ArgumentException nameException = Assert.Throws<ArgumentException>(() =>
                 sheet.SetAllowedEditRange("Bad\u0001Name", new[] { "C3" }));

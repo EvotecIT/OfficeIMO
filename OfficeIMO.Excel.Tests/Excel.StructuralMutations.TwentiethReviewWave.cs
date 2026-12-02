@@ -6,21 +6,24 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_InCellImage_ReplacementDetachesPackageSharedImagePart() {
-            using var document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Images");
-            sheet.SetInCellImage(1, 1, TinyPng, altText: "Original");
-            ExtendedPart relationshipPart = document.WorkbookPartRoot.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .OfType<ExtendedPart>()
-                .Single(part => part.RelationshipType.EndsWith("/richValueRel", StringComparison.Ordinal));
-            OpenXmlPart sharedImagePart = Assert.Single(relationshipPart.Parts).OpenXmlPart;
+            using var source = ExcelDocument.Create();
+            source.AddSheet("Images").SetInCellImage(1, 1, TinyPng, altText: "Original");
             const string sharedRelationshipId = "rIdSharedInCellImage";
-            sheet.WorksheetPart.AddPart(sharedImagePart, sharedRelationshipId);
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                ExtendedPart relationshipPart = package.WorkbookPart!.Parts
+                    .Select(pair => pair.OpenXmlPart)
+                    .OfType<ExtendedPart>()
+                    .Single(part => part.RelationshipType.EndsWith("/richValueRel", StringComparison.Ordinal));
+                OpenXmlPart sharedImagePart = Assert.Single(relationshipPart.Parts).OpenXmlPart;
+                package.WorkbookPart.WorksheetParts.Single().AddPart(sharedImagePart, sharedRelationshipId);
+            });
+            ExcelSheet sheet = document.GetSheet("Images");
             byte[] replacement = TinyPng.Concat(new byte[] { 0 }).ToArray();
 
             sheet.SetInCellImage(1, 1, replacement, altText: "Replacement");
 
-            OpenXmlPart retainedSharedPart = sheet.WorksheetPart.GetPartById(sharedRelationshipId);
+            using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document);
+            OpenXmlPart retainedSharedPart = snapshot.Worksheet("Images").GetPartById(sharedRelationshipId);
             using Stream retainedStream = retainedSharedPart.GetStream(FileMode.Open, FileAccess.Read);
             using var retainedBuffer = new MemoryStream();
             retainedStream.CopyTo(retainedBuffer);

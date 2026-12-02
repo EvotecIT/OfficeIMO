@@ -33,10 +33,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Input Value", defined.Name);
             Assert.Contains(document.GetNamedStyles(), style => style.Name == "Input Value");
 
-            Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet stylesheet = document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             uint expectedFormat = stylesheet.CellStyles!.Elements<CellStyle>()
                 .Single(style => style.Name?.Value == "Input Value").FormatId!.Value;
-            Worksheet worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+            Worksheet worksheet = document.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet!;
             foreach (Cell cell in worksheet.Descendants<Cell>().Where(cell =>
                 cell.CellReference?.Value is "B2" or "C2" or "B3" or "C3")) {
                 CellFormat format = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Throws<InvalidOperationException>(() =>
                 sheet.ApplyNamedStyle("Input", "A1:C3", maximumCells: 8));
-            Assert.Empty(document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>());
+            Assert.Empty(document.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>());
         }
 
         [Fact]
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             ExcelNamedStyleInfo initial = sheet.DefineNamedStyle("Input", 1, 1);
             sheet.ApplyNamedStyle("Input", "B2:B2");
 
-            Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet stylesheet = document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             ExcelGridCell appliedBefore = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "B2");
             uint appliedStyleIndex = appliedBefore.StyleIndex!.Value;
@@ -83,7 +83,8 @@ namespace OfficeIMO.Tests {
                 .Single(cell => cell.Reference == "B2");
             ExcelGridCell newlyApplied = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "C2");
-            CellFormat updatedFormat = stylesheet.CellFormats.Elements<CellFormat>()
+            using DocumentFormat.OpenXml.Packaging.SpreadsheetDocument after = document.SdkSnapshot();
+            CellFormat updatedFormat = after.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>()
                 .ElementAt((int)appliedAfter.StyleIndex!.Value);
 
             Assert.Equal(initial.FormatId, redefined.FormatId);

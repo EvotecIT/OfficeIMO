@@ -236,7 +236,7 @@ namespace OfficeIMO.Tests {
             source.Position = 0;
             using var saved = new MemoryStream();
             using (var document = ExcelDocument.Load(source)) {
-                if (openSdk) _ = document.OpenXmlDocument;
+                if (openSdk) _ = document.SdkSnapshot();
                 ExcelSheetView view = document["Data"].View;
                 view.ZoomScale = 145;
                 Assert.Equal("A20", view.Inspect().TopLeftCell);

@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests
                 string[] expectedShared;
                 using (var fromFile = ExcelDocument.Load(filePath))
                 {
-                    expectedShared = fromFile._spreadSheetDocument.WorkbookPart!
+                    expectedShared = fromFile.SdkSnapshot().WorkbookPart!
                         .SharedStringTablePart!
                         .SharedStringTable!
                         .Elements<SharedStringItem>()
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("Stream Company", fromStream.ApplicationProperties.Company);
                 Assert.Equal("Stream Manager", fromStream.ApplicationProperties.Manager);
 
-                var actualShared = fromStream._spreadSheetDocument.WorkbookPart!
+                var actualShared = fromStream.SdkSnapshot().WorkbookPart!
                     .SharedStringTablePart!
                     .SharedStringTable!
                     .Elements<SharedStringItem>()
@@ -177,7 +177,7 @@ namespace OfficeIMO.Tests
                 string[] expectedShared;
                 using (var fromFile = ExcelDocument.Load(filePath))
                 {
-                    expectedShared = fromFile._spreadSheetDocument.WorkbookPart!
+                    expectedShared = fromFile.SdkSnapshot().WorkbookPart!
                         .SharedStringTablePart!
                         .SharedStringTable!
                         .Elements<SharedStringItem>()
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("Async Stream Company", fromStream.ApplicationProperties.Company);
                 Assert.Equal("Async Stream Manager", fromStream.ApplicationProperties.Manager);
 
-                var actualShared = fromStream._spreadSheetDocument.WorkbookPart!
+                var actualShared = fromStream.SdkSnapshot().WorkbookPart!
                     .SharedStringTablePart!
                     .SharedStringTable!
                     .Elements<SharedStringItem>()

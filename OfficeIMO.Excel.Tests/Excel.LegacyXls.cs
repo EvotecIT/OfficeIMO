@@ -1226,6 +1226,14 @@ namespace OfficeIMO.Tests {
             Assert.Contains("XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED", exception.Message, StringComparison.Ordinal);
         }
 
+        private static List<OfficeIMO.OpenXml.Internal.OfficeXmlNode> LegacyXlsChildElements(OfficeIMO.OpenXml.Internal.OfficeXmlNode parent, string localName) {
+            var children = new List<OfficeIMO.OpenXml.Internal.OfficeXmlNode>();
+            foreach (OfficeIMO.OpenXml.Internal.OfficeXmlNode child in parent.Children()) {
+                if (child.LocalName == localName) children.Add(child);
+            }
+            return children;
+        }
+
         [Fact]
         public void LegacyXls_LoadLegacyXls_ImportsAndProjectsPhase3LayoutRecords() {
             byte[] workbookStream = LegacyXlsTestWorkbookBuilder.CreatePhase3LayoutWorkbookStream();
@@ -1330,11 +1338,14 @@ namespace OfficeIMO.Tests {
             ExcelWorksheetViewInfo projectedView = projected.View.Inspect();
             Assert.Equal(120U, projectedView.ZoomScale);
             Assert.Equal(90U, projectedView.ZoomScaleNormal);
-            SheetView projectedSheetView = projected.WorksheetPart.Worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
-            foreach (PaneValues selectionPane in new[] { PaneValues.TopLeft, PaneValues.BottomRight, PaneValues.BottomLeft }) {
-                Selection selection = Assert.Single(projectedSheetView.Elements<Selection>(), item => item.Pane?.Value == selectionPane);
-                Assert.Equal("B3", selection.ActiveCell!.Value);
-                Assert.Equal("B3:C4", selection.SequenceOfReferences!.InnerText);
+            // The projected worksheet markup, read from the engine's own part before any save normalizes it.
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode projectedSheetView = Assert.Single(LegacyXlsChildElements(
+                Assert.Single(LegacyXlsChildElements(OfficeIMO.Excel.OpenXml.ExcelPartRef.Worksheet(projected).Root, "sheetViews")), "sheetView"));
+            foreach (string selectionPane in new[] { "topLeft", "bottomRight", "bottomLeft" }) {
+                OfficeIMO.OpenXml.Internal.OfficeXmlNode selection = Assert.Single(LegacyXlsChildElements(projectedSheetView, "selection"),
+                    item => item.Attribute("pane") == selectionPane);
+                Assert.Equal("B3", selection.Attribute("activeCell"));
+                Assert.Equal("B3:C4", selection.Attribute("sqref"));
             }
 
             using var output = new MemoryStream();
@@ -1402,7 +1413,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal((ushort)1200, legacySheet.SplitPane.LeftColumn);
             Assert.Equal((byte)0, legacySheet.SplitPane.ActivePane);
 
-            Pane projectedPane = result.Document.Sheets.Single().WorksheetPart.Worksheet
+            Pane projectedPane = result.Document.Sheets.Single().SdkWorksheetPart().Worksheet
                 .GetFirstChild<SheetViews>()!
                 .GetFirstChild<SheetView>()!
                 .GetFirstChild<Pane>()!;

@@ -296,10 +296,11 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
             sheet.SetArrayFormula("G1:H2", "SEQUENCE(2,2)");
-            document.WorkbookPartRoot.WorksheetParts.Single().Worksheet.AppendChild(
-                new DocumentFormat.OpenXml.Spreadsheet.MergeCells(
-                    new DocumentFormat.OpenXml.Spreadsheet.MergeCell { Reference = "G1:H1" }));
-            Assert.Equal(0, document.Calculate());
+            using ExcelDocument merged = SdkPackageSnapshot.EditAndLoad(document, package =>
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet.AppendChild(
+                    new DocumentFormat.OpenXml.Spreadsheet.MergeCells(
+                        new DocumentFormat.OpenXml.Spreadsheet.MergeCell { Reference = "G1:H1" })));
+            Assert.Equal(0, merged.Calculate());
         }
 
         [Fact]

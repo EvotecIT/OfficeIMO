@@ -59,97 +59,65 @@ public partial class Excel {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AuthoredPivotHandleReadsTheCurrentNameAfterAnSdkEdit(bool saveToFileFirst) {
-        string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-Pivot-" + Guid.NewGuid() + ".xlsx");
-        try {
-            using var document = ExcelDocument.Create();
-            ExcelPivotTable pivot = AddCompatibilityTestPivot(document);
-            if (saveToFileFirst) document.Save(path);
-            var part = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
-            part.PivotTableDefinition!.Name = "RenamedPivot";
-
-            Assert.Equal("RenamedPivot", pivot.Name);
-            pivot.Sheet.MaterializePivotTable(pivot.Name);
-            Assert.Equal(ExcelCellDataKind.Number, pivot.Sheet.GetPivotData(pivot.Name, "Revenue").Kind);
-        } finally {
-            if (File.Exists(path)) File.Delete(path);
-        }
-    }
-
-    [Theory]
     [InlineData(null)]
     [InlineData(999U)]
     public void PivotRefreshAcceptsOmittedCountsAndRejectsExplicitMismatches(uint? count) {
-        using var document = ExcelDocument.Create();
-        ExcelPivotTable pivot = AddCompatibilityTestPivot(document);
-        var part = pivot.Sheet.WorksheetPart.PivotTableParts.Single();
-        var definition = part.PivotTableDefinition!;
-        if (count is uint explicitCount) {
-            definition.PivotFields!.Count = explicitCount;
-            CommitPivotFixture(definition);
-            Assert.Throws<InvalidOperationException>(() => pivot.Sheet.MaterializePivotTable("SalesPivot"));
-            Assert.Equal(explicitCount, part.PivotTableDefinition!.PivotFields!.Count!.Value);
+        using var created = ExcelDocument.Create();
+        AddCompatibilityTestPivot(created);
+        using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+            var part = package.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
+            var definition = part.PivotTableDefinition!;
+            if (count is uint explicitCount) {
+                definition.PivotFields!.Count = explicitCount;
+            } else {
+                definition.PivotFields!.Count = null;
+                definition.DataFields!.Count = null;
+                part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.Count = null;
+            }
+        });
+        ExcelSheet sheet = document["Sales"];
+        if (count is uint expectedCount) {
+            Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("SalesPivot"));
+            var saved = sheet.SdkWorksheetPart().PivotTableParts.Single();
+            Assert.Equal(expectedCount, saved.PivotTableDefinition!.PivotFields!.Count!.Value);
         } else {
-            definition.PivotFields!.Count = null;
-            definition.DataFields!.Count = null;
-            CommitPivotFixture(definition);
-            var cache = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!;
-            cache.CacheFields!.Count = null;
-            CommitPivotFixture(cache);
-            pivot.Sheet.MaterializePivotTable("SalesPivot");
-            Assert.Equal(ExcelCellDataKind.Number, pivot.Sheet.GetPivotData("SalesPivot", "Revenue").Kind);
+            sheet.MaterializePivotTable("SalesPivot");
+            Assert.Equal(ExcelCellDataKind.Number, sheet.GetPivotData("SalesPivot", "Revenue").Kind);
         }
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExposedRecordsReadHonorsThePartLimitBeforeChangingTheSource(bool loadSdkRoot) {
+    public void RecordsReadHonorsThePartLimitBeforeChangingTheSource(bool paddingElement) {
         const int limit = 4096;
-        using var input = new MemoryStream();
+        byte[] input;
         using (var original = ExcelDocument.Create()) {
             AddCompatibilityTestPivot(original);
-            original.Save(input);
+            input = SdkPackageSnapshot.Edit(original, package => {
+                var records = package.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single()
+                    .PivotTableCacheDefinitionPart!.PivotTableCacheRecordsPart!;
+                if (paddingElement) {
+                    var padding = new DocumentFormat.OpenXml.OpenXmlUnknownElement("v", "padding", "urn:example:padding");
+                    padding.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "value", "", new string('x', limit)));
+                    records.PivotCacheRecords!.AppendChild(padding);
+                } else {
+                    string markup = "<pivotCacheRecords xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+                        + new string(' ', limit) + "</pivotCacheRecords>";
+                    using var replacement = new MemoryStream(Encoding.UTF8.GetBytes(markup));
+                    records.FeedData(replacement);
+                }
+            });
         }
 
-        using var document = ExcelDocument.Load(input, new ExcelLoadOptions {
+        using var document = ExcelDocument.Load(new MemoryStream(input), new ExcelLoadOptions {
             OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = limit }
         });
         ExcelSheet sheet = document["Sales"];
-        var records = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single()
-            .PivotTableCacheDefinitionPart!.PivotTableCacheRecordsPart!;
-        if (loadSdkRoot) {
-            var padding = new DocumentFormat.OpenXml.OpenXmlUnknownElement("v", "padding", "urn:example:padding");
-            padding.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "value", "", new string('x', limit)));
-            records.PivotCacheRecords!.AppendChild(padding);
-        } else {
-            records.UnloadRootElement();
-            string markup = "<pivotCacheRecords xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
-                + new string(' ', limit) + "</pivotCacheRecords>";
-            using var replacement = new MemoryStream(Encoding.UTF8.GetBytes(markup));
-            records.FeedData(replacement);
-        }
-
+        // The pivot reader applies the part limit through XmlReaderSettings.MaxCharactersInDocument.
         var error = Assert.Throws<XmlException>(() => sheet.UpdatePivotTableSource("SalesPivot", sheet, "A1:C5"));
-        Assert.Contains("configured character limit", error.Message, StringComparison.Ordinal);
+        Assert.Contains("MaxCharactersInDocument", error.Message, StringComparison.Ordinal);
         Assert.Equal("A1:C4", Assert.Single(document.GetPivotTables()).SourceRange);
-    }
-
-    [Fact]
-    public void RestoringExposedCacheBytesInvalidatesTheTypedPivotView() {
-        using var document = ExcelDocument.Create();
-        ExcelPivotTable pivot = AddCompatibilityTestPivot(document);
-        var cache = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single().PivotTableCacheDefinitionPart!;
-        byte[] originalCache = ReadPivotFixtureBytes(cache);
-        Assert.Equal("A1:C5", pivot.Sheet.UpdatePivotTableSource(pivot.Name, pivot.Sheet, "A1:C5").SourceRange);
-
-        cache.UnloadRootElement();
-        using var restored = new MemoryStream(originalCache);
-        cache.FeedData(restored);
-
-        Assert.Equal(3, pivot.Sheet.MaterializePivotTable(pivot.Name).SourceRecordCount);
     }
 
     [Theory]
@@ -157,18 +125,22 @@ public partial class Excel {
     [InlineData("source", 0)]
     [InlineData("rows", 0)]
     public void CacheReplacementClearsOldRowsFromBothCompatibilityBranches(string operation, int expectedRecords) {
-        using var document = ExcelDocument.Create();
-        ExcelPivotTable pivot = AddCompatibilityTestPivot(document);
-        var records = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single()
-            .PivotTableCacheDefinitionPart!.PivotTableCacheRecordsPart!;
-        WrapFirstCacheRecord(records);
+        using var created = ExcelDocument.Create();
+        AddCompatibilityTestPivot(created);
+        using var document = SdkPackageSnapshot.EditAndLoad(created, package =>
+            WrapFirstCacheRecord(package.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single()
+                .PivotTableCacheDefinitionPart!.PivotTableCacheRecordsPart!));
+        ExcelSheet sheet = document["Sales"];
 
         switch (operation) {
-            case "refresh": pivot.Sheet.MaterializePivotTable(pivot.Name); break;
-            case "source": pivot.Sheet.UpdatePivotTableSource(pivot.Name, pivot.Sheet, "A1:C5"); break;
-            case "rows": pivot.Sheet.InsertRows(1); break;
+            case "refresh": sheet.MaterializePivotTable("SalesPivot"); break;
+            case "source": sheet.UpdatePivotTableSource("SalesPivot", sheet, "A1:C5"); break;
+            case "rows": sheet.InsertRows(1); break;
         }
 
+        using var saved = SdkPackageSnapshot.Open(document);
+        var records = saved.WorkbookPart.WorksheetParts.Single().PivotTableParts.Single()
+            .PivotTableCacheDefinitionPart!.PivotTableCacheRecordsPart!;
         using Stream output = records.GetStream(FileMode.Open, FileAccess.Read);
         XElement root = XElement.Load(output);
         XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
@@ -177,72 +149,6 @@ public partial class Excel {
         Assert.Single(alternate.Descendants(XName.Get("preserved", "urn:example:pivot")));
         Assert.Equal(expectedRecords, root.Elements(root.Name.Namespace + "r").Count());
         Assert.Equal(expectedRecords, (int?)root.Attribute("count"));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ExposedCompatibilityRecordsDistinguishReorderingFromTypeReplacement(bool replaceItem) {
-        using var input = new MemoryStream();
-        using (var original = ExcelDocument.Create()) {
-            AddCompatibilityTestPivot(original);
-            var part = original.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
-            WrapFirstCacheRecord(part.PivotTableCacheDefinitionPart!.PivotTableCacheRecordsPart!, mixedRecord: true);
-            original.Save(input);
-        }
-
-        using var document = ExcelDocument.Load(input, PivotCompatibilityLoadOptions());
-        ExcelSheet sheet = document["Sales"];
-        var records = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single()
-            .PivotTableCacheDefinitionPart!.PivotTableCacheRecordsPart!;
-        byte[] before = ReadPivotFixtureBytes(records);
-        var row = records.PivotCacheRecords!.FirstChild!;
-        if (replaceItem) {
-            row.ReplaceChild(new DocumentFormat.OpenXml.Spreadsheet.NumberItem { Val = 42d }, row.FirstChild!);
-            using var saved = new MemoryStream();
-            document.Save(saved, new ExcelSaveOptions { SafePreflight = true });
-            XElement output = ReadSavedPivotXml(saved, records.Uri.OriginalString.TrimStart('/'));
-            XElement alternate = Assert.Single(output.Elements(PivotCompatibility + "AlternateContent"));
-            XElement selected = alternate.Element(PivotCompatibility + "Choice")!.Elements(output.Name.Namespace + "r").Single();
-            Assert.Equal(new[] { "n", "s", "n" }, selected.Elements().Select(cell => cell.Name.LocalName));
-            Assert.Equal(42d, (double?)selected.Elements().First().Attribute("v"));
-            XElement fallback = alternate.Element(PivotCompatibility + "Fallback")!.Elements(output.Name.Namespace + "r").Single();
-            Assert.Equal("East", (string?)fallback.Elements().First().Attribute("v"));
-            return;
-        }
-        var last = row.LastChild!;
-        last.Remove();
-        row.PrependChild(last);
-
-        var error = Assert.Throws<NotSupportedException>(() => sheet.UpdatePivotTableSource("SalesPivot", sheet, "A1:C5"));
-        Assert.Contains("reorder", error.Message, StringComparison.Ordinal);
-        Assert.Equal(before, ReadPivotFixtureBytes(records));
-    }
-
-    [Fact]
-    public void ExposedCompatibilityViewCanRemoveASourceRelationshipAttribute() {
-        using var input = new MemoryStream();
-        using (var original = ExcelDocument.Create()) {
-            AddCompatibilityTestPivot(original);
-            var part = original.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single()
-                .PivotTableCacheDefinitionPart!;
-            XElement root;
-            using (Stream source = part.GetStream(FileMode.Open, FileAccess.Read)) root = XElement.Load(source);
-            var cacheSource = root.Element(root.Name.Namespace + "cacheSource")!;
-            XNamespace relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-            cacheSource.Element(root.Name.Namespace + "worksheetSource")!.SetAttributeValue(relationships + "id", "rIdSource");
-            cacheSource.ReplaceWith(WrapCompatibilityChild(root, cacheSource));
-            WritePivotFixture(root, part);
-            original.Save(input);
-        }
-
-        using var document = ExcelDocument.Load(input, PivotCompatibilityLoadOptions());
-        var cache = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single()
-            .PivotTableCacheDefinitionPart!.PivotCacheDefinition!;
-        Assert.Equal("rIdSource", cache.CacheSource!.WorksheetSource!.Id!.Value);
-        cache.CacheSource.WorksheetSource.Id = null;
-
-        Assert.Equal(3, document["Sales"].MaterializePivotTable("SalesPivot").SourceRecordCount);
     }
 
     private static ExcelLoadOptions PivotCompatibilityLoadOptions() => new() {

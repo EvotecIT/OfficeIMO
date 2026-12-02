@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -100,15 +101,15 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Calc");
             sheet.Cell(1, 1).SetFormula("1+1");
-            CellMetadataPart metadataPart = document.WorkbookPartRoot.AddNewPart<CellMetadataPart>();
+            ExcelPartRef metadataPart = document.WorkbookPartRoot.AddNewPart(ExcelPartKind.CellMetadata);
             using (var payload = new MemoryStream(new byte[16 * 1024 * 1024 + 1], writable: false)) {
-                metadataPart.FeedData(payload);
+                metadataPart.Feed(payload);
             }
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(sheet.GetFormulaCells);
 
             Assert.Contains("Cell metadata exceeds", exception.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.False(metadataPart.IsRootElementLoaded);
+            Assert.False(metadataPart.IsRootLoaded);
         }
 
         [Fact]
@@ -157,10 +158,13 @@ namespace OfficeIMO.Tests {
 
             sheet.ApplyAutoFilterBlankCriteria("A1:B3", 0U);
 
-            Table table = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table!;
-            Assert.Equal(expectedFilterRange, table.AutoFilter?.Reference?.Value);
-            Assert.Single(table.AutoFilter!.Elements<FilterColumn>());
-            Assert.Null(sheet.WorksheetPart.Worksheet.GetFirstChild<AutoFilter>());
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                WorksheetPart worksheetPart = snapshot.Worksheet(sheet.Name);
+                Table table = Assert.Single(worksheetPart.TableDefinitionParts).Table!;
+                Assert.Equal(expectedFilterRange, table.AutoFilter?.Reference?.Value);
+                Assert.Single(table.AutoFilter!.Elements<FilterColumn>());
+                Assert.Null(worksheetPart.Worksheet.GetFirstChild<AutoFilter>());
+            }
             Assert.Empty(document.ValidateOpenXml());
         }
 

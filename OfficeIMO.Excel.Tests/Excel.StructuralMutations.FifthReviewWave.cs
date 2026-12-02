@@ -1,6 +1,9 @@
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using Xunit;
 using Cx = DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
@@ -10,39 +13,46 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_MutationSnapshot_RestoresThreadedCommentsAndChartsheetChartExRoots() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            data.AddThreadedComment("B1", "Keep", "Tester");
-            WorksheetThreadedCommentsPart threadedPart = Assert.Single(data.WorksheetPart.WorksheetThreadedCommentsParts);
-
-            ExtendedChartPart chartPart = AddChartsheetExtendedFormula(document, "Chart", "Data!B1");
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Data").AddThreadedComment("B1", "Keep", "Tester");
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
+                AddChartsheetExtendedFormula(package, "Chart", "Data!B1"));
+            ExcelSheet data = document.GetSheet("Data");
             using var cancellation = new CancellationTokenSource();
 
             Assert.Throws<OperationCanceledException>(() => data.ApplyTransactionalMutation(_ => {
-                Assert.Single(threadedPart.ThreadedComments!.Elements<Threaded.ThreadedComment>()).Ref = "C1";
-                Assert.Single(chartPart.ChartSpace!.Descendants<Cx.Formula>()).Text = "Data!C1";
+                OfficeXmlNode threaded = data.WorksheetPart.FirstPartOfKind(ExcelPartKind.ThreadedComments).Root;
+                Assert.Single(ElementsByLocalName(threaded, "threadedComment")).SetAttribute("ref", "C1");
+                OfficeXmlNode chart = ExcelPartRef.ChartsheetParts(document).Single()
+                    .FirstPartOfKind(ExcelPartKind.Drawings)
+                    .FirstPartOfKind(ExcelPartKind.ExtendedChart).Root;
+                Assert.Single(ElementsByLocalName(chart, "f")).SetInnerText("Data!C1");
                 cancellation.Cancel();
             }, 0, new ExcelMutationPlanOptions(), cancellation.Token));
 
+            using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document);
+            WorksheetThreadedCommentsPart threadedPart = Assert.Single(snapshot.Worksheet("Data").WorksheetThreadedCommentsParts);
             Assert.Equal("B1", Assert.Single(threadedPart.ThreadedComments!
                 .Elements<Threaded.ThreadedComment>()).Ref!.Value);
-            Assert.Equal("Data!B1", Assert.Single(chartPart.ChartSpace!
-                .Descendants<Cx.Formula>()).Text);
+            Assert.Equal("Data!B1", Assert.Single(ReadChartsheetExtendedChart(snapshot, "Chart").ChartSpace!
+                .Descendants(), element => element.LocalName == "f").InnerText);
         }
 
         [Fact]
         public void Test_StructuralMutations_RejectAffectedThreeDimensionalReferencesOnly() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet first = document.AddSheet("Q1");
-            ExcelSheet second = document.AddSheet("Q2");
-            ExcelSheet third = document.AddSheet("Q3");
-            ExcelSheet fourth = document.AddSheet("Q4");
-            ExcelSheet outside = document.AddSheet("Outside");
-            fourth.Cell(1, 2).SetValue(1);
-            ExtendedChartPart chartPart = AddChartsheetExtendedFormula(
-                document,
-                "Quarterly Chart",
-                "'Q1:Q4'!B1");
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Q1");
+            source.AddSheet("Q2");
+            source.AddSheet("Q3");
+            source.AddSheet("Q4").Cell(1, 2).SetValue(1);
+            source.AddSheet("Outside");
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
+                AddChartsheetExtendedFormula(package, "Quarterly Chart", "'Q1:Q4'!B1"));
+            ExcelSheet first = document.GetSheet("Q1");
+            ExcelSheet second = document.GetSheet("Q2");
+            ExcelSheet third = document.GetSheet("Q3");
+            ExcelSheet fourth = document.GetSheet("Q4");
+            ExcelSheet outside = document.GetSheet("Outside");
 
             Assert.Contains("3-D reference", Assert.Throws<InvalidOperationException>(
                 () => first.PlanInsertRows(1)).Message);
@@ -55,31 +65,49 @@ namespace OfficeIMO.Tests {
 
             Assert.NotNull(second.PlanCopyRange("A1", "B1"));
             Assert.NotNull(outside.PlanInsertColumns(1));
-            Assert.Equal("'Q1:Q4'!B1", Assert.Single(chartPart.ChartSpace!
-                .Descendants<Cx.Formula>()).Text);
+            using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document);
+            Assert.Equal("'Q1:Q4'!B1", Assert.Single(ReadChartsheetExtendedChart(snapshot, "Quarterly Chart").ChartSpace!
+                .Descendants(), element => element.LocalName == "f").InnerText);
         }
 
-        private static ExtendedChartPart AddChartsheetExtendedFormula(
-            ExcelDocument document,
+        private static void AddChartsheetExtendedFormula(
+            SpreadsheetDocument package,
             string sheetName,
             string formula) {
-            ChartsheetPart chartsheetPart = document.WorkbookPartRoot.AddNewPart<ChartsheetPart>();
+            WorkbookPart workbookPart = package.WorkbookPart!;
+            ChartsheetPart chartsheetPart = workbookPart.AddNewPart<ChartsheetPart>();
             DrawingsPart drawingsPart = chartsheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing = new Xdr.WorksheetDrawing();
             chartsheetPart.Chartsheet = new Chartsheet(
                 new DocumentFormat.OpenXml.Spreadsheet.Drawing {
                     Id = chartsheetPart.GetIdOfPart(drawingsPart)
                 });
-            uint nextSheetId = document.WorkbookRoot.Sheets!.Elements<Sheet>()
+            Sheets sheets = workbookPart.Workbook!.Sheets!;
+            uint nextSheetId = sheets.Elements<Sheet>()
                 .Max(sheet => sheet.SheetId?.Value ?? 0U) + 1U;
-            document.WorkbookRoot.Sheets.Append(new Sheet {
-                Id = document.WorkbookPartRoot.GetIdOfPart(chartsheetPart),
+            sheets.Append(new Sheet {
+                Id = workbookPart.GetIdOfPart(chartsheetPart),
                 SheetId = nextSheetId,
                 Name = sheetName
             });
             ExtendedChartPart chartPart = drawingsPart.AddNewPart<ExtendedChartPart>();
             chartPart.ChartSpace = new Cx.ChartSpace(new Cx.Formula(formula));
-            return chartPart;
+        }
+
+        /// <summary>The elements below <paramref name="root"/> with <paramref name="localName"/>, in any namespace.</summary>
+        private static List<OfficeXmlNode> ElementsByLocalName(OfficeXmlNode root, string localName) {
+            var found = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode child in root.Children()) {
+                if (child.LocalName == localName) found.Add(child);
+                found.AddRange(ElementsByLocalName(child, localName));
+            }
+            return found;
+        }
+
+        private static ExtendedChartPart ReadChartsheetExtendedChart(SdkPackageSnapshot snapshot, string sheetName) {
+            Sheet entry = snapshot.WorkbookPart.Workbook!.Sheets!.Elements<Sheet>().Single(item => item.Name?.Value == sheetName);
+            var chartsheetPart = (ChartsheetPart)snapshot.WorkbookPart.GetPartById(entry.Id!.Value!);
+            return Assert.Single(chartsheetPart.DrawingsPart!.ExtendedChartParts);
         }
     }
 }

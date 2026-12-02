@@ -34,10 +34,13 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 2).SetValue("Value");
             sheet.Cell(2, 1).SetValue("Only");
             sheet.Cell(2, 2).SetValue(1);
-            ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
-            X.Row invalidRow = new X.Row();
-            invalidRow.SetAttribute(new OpenXmlAttribute("r", string.Empty, "invalid"));
-            sheet.WorksheetPart.Worksheet!.GetFirstChild<X.SheetData>()!.Append(invalidRow);
+            sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
+            using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                X.Row invalidRow = new X.Row();
+                invalidRow.SetAttribute(new OpenXmlAttribute("r", string.Empty, "invalid"));
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet!.GetFirstChild<X.SheetData>()!.Append(invalidRow);
+            });
+            ExcelChart chart = edited["OneCell"].Charts.Single();
 
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
             Assert.True(snapshot.Width.ToPixels() > 0);
@@ -52,21 +55,31 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 2).SetValue("Value");
             sheet.Cell(2, 1).SetValue("Only");
             sheet.Cell(2, 2).SetValue(1);
-            ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
-            ReplaceChartAnchorWithTwoCell(
-                document,
-                new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("0"), new Xdr.RowOffset("0")),
-                new Xdr.ToMarker(new Xdr.ColumnId("1"), new Xdr.ColumnOffset("0"), new Xdr.RowId("1"), new Xdr.RowOffset("0")));
+            sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
+            using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                DocumentFormat.OpenXml.Packaging.WorksheetPart worksheetPart = package.WorkbookPart!.WorksheetParts.Single();
+                Xdr.WorksheetDrawing drawing = worksheetPart.DrawingsPart!.WorksheetDrawing!;
+                Xdr.OneCellAnchor oneCellAnchor = Assert.Single(drawing.Elements<Xdr.OneCellAnchor>());
+                Xdr.GraphicFrame frame = oneCellAnchor.GetFirstChild<Xdr.GraphicFrame>()!;
+                frame.Remove();
+                oneCellAnchor.Remove();
+                drawing.Append(new Xdr.TwoCellAnchor(
+                    new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("0"), new Xdr.RowOffset("0")),
+                    new Xdr.ToMarker(new Xdr.ColumnId("1"), new Xdr.ColumnOffset("0"), new Xdr.RowId("1"), new Xdr.RowOffset("0")),
+                    frame,
+                    new Xdr.ClientData()));
 
-            X.SheetData sheetData = sheet.WorksheetPart.Worksheet!.GetFirstChild<X.SheetData>()!;
-            X.Row duplicate = new X.Row { RowIndex = 1U };
-            sheetData.RemoveAllChildren<X.Row>();
-            for (int index = 0; index < 100_000; index++) {
-                sheetData.Append((X.Row)duplicate.CloneNode(true));
-            }
-            X.Row invalidRow = new X.Row();
-            invalidRow.SetAttribute(new OpenXmlAttribute("r", string.Empty, "invalid"));
-            sheetData.Append(invalidRow);
+                X.SheetData sheetData = worksheetPart.Worksheet!.GetFirstChild<X.SheetData>()!;
+                X.Row duplicate = new X.Row { RowIndex = 1U };
+                sheetData.RemoveAllChildren<X.Row>();
+                for (int index = 0; index < 100_000; index++) {
+                    sheetData.Append((X.Row)duplicate.CloneNode(true));
+                }
+                X.Row invalidRow = new X.Row();
+                invalidRow.SetAttribute(new OpenXmlAttribute("r", string.Empty, "invalid"));
+                sheetData.Append(invalidRow);
+            });
+            ExcelChart chart = edited["DuplicateRows"].Charts.Single();
 
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
             Assert.True(snapshot.Width.ToPixels() > 0);
@@ -76,15 +89,18 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ExcelChart_ImageExportCountsInvalidColumnDefinitionsAgainstWorkBudget() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("InvalidColumns");
-            X.Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-            var columns = new X.Columns();
-            var invalid = new X.Column();
-            for (int index = 0; index < 100_000; index++) {
-                columns.Append((X.Column)invalid.CloneNode(true));
-            }
-            columns.Append(new X.Column { Min = 1U, Max = 1U, Width = 50D, CustomWidth = true });
-            worksheet.InsertBefore(columns, worksheet.GetFirstChild<X.SheetData>());
+            document.AddSheet("InvalidColumns");
+            using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                X.Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+                var columns = new X.Columns();
+                var invalid = new X.Column();
+                for (int index = 0; index < 100_000; index++) {
+                    columns.Append((X.Column)invalid.CloneNode(true));
+                }
+                columns.Append(new X.Column { Min = 1U, Max = 1U, Width = 50D, CustomWidth = true });
+                worksheet.InsertBefore(columns, worksheet.GetFirstChild<X.SheetData>());
+            });
+            ExcelSheet sheet = edited["InvalidColumns"];
 
             ExcelWorksheetGeometryIndex geometry = sheet.ReadImagingGeometry(fonts: null);
 

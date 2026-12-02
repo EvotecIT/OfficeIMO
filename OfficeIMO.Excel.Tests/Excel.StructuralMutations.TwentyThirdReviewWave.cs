@@ -50,19 +50,15 @@ namespace OfficeIMO.Tests
             sheet.Cell(3, 1).SetValue("West");
             sheet.Cell(3, 2).SetValue(20d);
             sheet.AddPivotTable("A1:B3", "F5", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
-            PivotTableCacheDefinitionPart cachePart = sheet.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!;
-            SeedPivotCacheRecords(cachePart);
-            sheet.InsertColumnsTransactional(1);
-            Assert.Equal("B1:C3", cachePart.PivotCacheDefinition!.CacheSource!.WorksheetSource!.Reference!.Value);
-            AssertPivotCacheInvalidated(cachePart);
-            SeedPivotCacheRecords(cachePart);
-            sheet.InsertCells("A1:A3", ExcelCellShiftDirection.Right);
-            Assert.Equal("C1:D3", cachePart.PivotCacheDefinition.CacheSource.WorksheetSource!.Reference!.Value);
-            AssertPivotCacheInvalidated(cachePart);
-            SeedPivotCacheRecords(cachePart);
-            sheet.Range("C1:D3").MoveTo("A1");
-            Assert.Equal("A1:B3", cachePart.PivotCacheDefinition.CacheSource.WorksheetSource!.Reference!.Value);
-            AssertPivotCacheInvalidated(cachePart);
+            using ExcelDocument inserted = SdkPackageSnapshot.EditAndLoad(document, SeedPivotCacheRecords);
+            inserted.GetSheet("Data").InsertColumnsTransactional(1);
+            AssertPivotCacheInvalidated(inserted, "B1:C3");
+            using ExcelDocument shifted = SdkPackageSnapshot.EditAndLoad(inserted, SeedPivotCacheRecords);
+            shifted.GetSheet("Data").InsertCells("A1:A3", ExcelCellShiftDirection.Right);
+            AssertPivotCacheInvalidated(shifted, "C1:D3");
+            using ExcelDocument moved = SdkPackageSnapshot.EditAndLoad(shifted, SeedPivotCacheRecords);
+            moved.GetSheet("Data").Range("C1:D3").MoveTo("A1");
+            AssertPivotCacheInvalidated(moved, "A1:B3");
         }
 
         [Fact]
@@ -90,7 +86,8 @@ namespace OfficeIMO.Tests
                 sheet.SetInCellImage(1, 1, image);
                 Assert.True(sheet.RemoveInCellImage(1, 1));
 
-                WorkbookPart workbookPart = document.WorkbookPartRoot;
+                using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document);
+                WorkbookPart workbookPart = snapshot.WorkbookPart;
                 Assert.Empty(workbookPart.RdRichValueParts);
                 Assert.Null(workbookPart.CellMetadataPart!.Metadata!.GetFirstChild<ValueMetadata>());
                 Assert.DoesNotContain(workbookPart.Parts.Select(pair => pair.OpenXmlPart).OfType<ExtendedPart>(),
@@ -100,7 +97,9 @@ namespace OfficeIMO.Tests
             Assert.Empty(document.ValidateOpenXml());
         }
 
-        private static void SeedPivotCacheRecords(PivotTableCacheDefinitionPart cachePart) {
+        private static void SeedPivotCacheRecords(SpreadsheetDocument package) {
+            PivotTableCacheDefinitionPart cachePart = package.WorkbookPart!.WorksheetParts.Single()
+                .PivotTableParts.Single().PivotTableCacheDefinitionPart!;
             PivotCacheDefinition definition = cachePart.PivotCacheDefinition!;
             definition.RefreshOnLoad = false;
             definition.SaveData = true;
@@ -108,11 +107,13 @@ namespace OfficeIMO.Tests
             PivotTableCacheRecordsPart recordsPart = cachePart.PivotTableCacheRecordsPart
                 ?? cachePart.AddNewPart<PivotTableCacheRecordsPart>();
             recordsPart.PivotCacheRecords = new PivotCacheRecords(new PivotCacheRecord()) { Count = 1U };
-            recordsPart.PivotCacheRecords.Save();
-            definition.Save();
         }
 
-        private static void AssertPivotCacheInvalidated(PivotTableCacheDefinitionPart cachePart) {
+        private static void AssertPivotCacheInvalidated(ExcelDocument document, string expectedSourceReference) {
+            using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document);
+            PivotTableCacheDefinitionPart cachePart = snapshot.Worksheet("Data")
+                .PivotTableParts.Single().PivotTableCacheDefinitionPart!;
+            Assert.Equal(expectedSourceReference, cachePart.PivotCacheDefinition!.CacheSource!.WorksheetSource!.Reference!.Value);
             Assert.True(cachePart.PivotCacheDefinition!.RefreshOnLoad!.Value);
             Assert.False(cachePart.PivotCacheDefinition.SaveData!.Value);
             Assert.Equal(0U, cachePart.PivotCacheDefinition.RecordCount!.Value);

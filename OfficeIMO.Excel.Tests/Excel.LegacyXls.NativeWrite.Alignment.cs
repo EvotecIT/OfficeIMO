@@ -12,26 +12,29 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("Alignment");
+                using (ExcelDocument source = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = source.AddSheet("Alignment");
                     sheet.Cell(1, 1).SetValue("General horizontal");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
-                    var generalFormat = (CellFormat)baseFormat.CloneNode(true);
-                    generalFormat.Alignment = new Alignment {
-                        Horizontal = HorizontalAlignmentValues.General,
-                        Vertical = VerticalAlignmentValues.Center,
-                        WrapText = true
-                    };
-                    generalFormat.ApplyAlignment = true;
-                    stylesheet.CellFormats.Append(generalFormat);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
-                    stylesheet.Save();
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                        Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        Cell cell = package.WorkbookPart.WorksheetParts.Single().Worksheet.Descendants<Cell>().Single();
+                        uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                        CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
+                        var generalFormat = (CellFormat)baseFormat.CloneNode(true);
+                        generalFormat.Alignment = new Alignment {
+                            Horizontal = HorizontalAlignmentValues.General,
+                            Vertical = VerticalAlignmentValues.Center,
+                            WrapText = true
+                        };
+                        generalFormat.ApplyAlignment = true;
+                        stylesheet.CellFormats.Append(generalFormat);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
+                        stylesheet.Save();
+                        package.WorkbookPart.WorksheetParts.Single().Worksheet.Save();
+                    });
 
                     document.Save(xlsOutputPath);
                 }
@@ -49,8 +52,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((byte)1, cellFormat.VerticalAlignment);
                 Assert.True(cellFormat.WrapText);
 
-                ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
-                Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                using SdkPackageSnapshot projected = SdkPackageSnapshot.Open(result.Document);
+                Cell projectedCell = projected.WorkbookPart.WorksheetParts.Single().Worksheet.Descendants<Cell>().Single();
+                Stylesheet projectedStylesheet = projected.WorkbookPart.WorkbookStylesPart!.Stylesheet!;
                 CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Assert.True(projectedFormat.ApplyAlignment!.Value);
                 Assert.NotNull(projectedFormat.Alignment);

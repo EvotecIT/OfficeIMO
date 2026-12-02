@@ -3,6 +3,9 @@ using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Write;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using System.Text;
 using System.IO.Compression;
 using System.Xml.Linq;
 using Xunit;
@@ -58,11 +61,10 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
             sheet.AddManualRowPageBreak(20, save: false);
             sheet.AddManualRowPageBreak(35, save: false);
             sheet.AddManualColumnPageBreak(2, save: false);
-            sheet.WorksheetPart.Worksheet!.Append(new IgnoredErrors(
-                new IgnoredError { SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A5 C3" }, NumberStoredAsText = true },
-                new IgnoredError { SequenceOfReferences = new ListValue<StringValue> { InnerText = "D4" }, Formula = true, EvalError = true }));
-            sheet.EnsureWorksheetElementOrder();
         });
+        xlsx = EditWorksheet(xlsx, worksheet => worksheet.Append(new IgnoredErrors(
+            new IgnoredError { SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A5 C3" }, NumberStoredAsText = true },
+            new IgnoredError { SequenceOfReferences = new ListValue<StringValue> { InnerText = "D4" }, Formula = true, EvalError = true })));
 
         byte[] xlsb = SaveAsXlsb(xlsx);
 
@@ -70,7 +72,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         ExcelSheet data = reloaded["Data"];
         Assert.Equal(new[] { 20, 35 }, data.GetManualRowPageBreaks());
         Assert.Equal(new[] { 2 }, data.GetManualColumnPageBreaks());
-        IgnoredError[] ignored = data.WorksheetPart.Worksheet!.GetFirstChild<IgnoredErrors>()!.Elements<IgnoredError>().ToArray();
+        IgnoredError[] ignored = data.SdkWorksheetPart().Worksheet!.GetFirstChild<IgnoredErrors>()!.Elements<IgnoredError>().ToArray();
         Assert.Equal(2, ignored.Length);
         Assert.Equal("A1:A5 C3", ignored[0].SequenceOfReferences!.InnerText);
         Assert.True(ignored[0].NumberStoredAsText?.Value);
@@ -91,14 +93,15 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
             sheet.Cell(1, 1).SetValue(5);
             sheet.Range("A1:A5").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 1);
             sheet.AddManualRowPageBreak(10, save: false);
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+        });
+        xlsx = EditWorksheet(xlsx, worksheet => {
             worksheet.Append(new IgnoredErrors(new IgnoredError {
                 SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" },
                 NumberStoredAsText = true
             }));
             OpenXmlElement collection = Assert.Single(worksheet.ChildElements, child => child.LocalName == feature);
             collection.Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!-- keep feature note -->"));
-        });
+        }, orderElements: false);
         using var package = new ZipArchive(new MemoryStream(xlsx));
         using var reader = new StreamReader(package.GetEntry("xl/worksheets/sheet1.xml")!.Open());
         Assert.Contains("<!-- keep feature note -->", reader.ReadToEnd(), StringComparison.Ordinal);
@@ -116,12 +119,10 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         }));
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
         ExcelSheet sheet = loaded["Data"];
-        Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-        DataValidations original = worksheet.GetFirstChild<DataValidations>()!;
-        XElement markup = XElement.Parse(original.OuterXml);
-        XElement formula = Assert.Single(markup.Descendants(markup.Name.Namespace + "formula1"));
-        formula.Add(new XElement(XName.Get("metadata", "urn:xlsb:test")));
-        worksheet.ReplaceChild(new DataValidations(markup.ToString(SaveOptions.DisableFormatting)), original);
+        OfficeXmlNode validations = sheet.WorksheetMetadataRoot.Child(SpreadsheetNamespace, "dataValidations");
+        OfficeXmlNode formula = Assert.Single(validations.Descendants(OfficeXmlNamespaces.SpreadsheetML, "formula1"));
+        formula.Append(formula.CreateElement("urn:xlsb:test", "metadata", "t"));
+        Assert.Contains("urn:xlsb:test", new DataValidations(Encoding.UTF8.GetString(validations.OuterXml())).OuterXml, StringComparison.Ordinal);
         sheet.Cell(1, 1).SetValue(6);
 
         var exception = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(ExcelFileFormat.Xlsb));
@@ -134,10 +135,9 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue("12");
             sheet.AddManualRowPageBreak(10, save: false);
-            sheet.WorksheetPart.Worksheet!.Append(new IgnoredErrors(
-                new IgnoredError { SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }, NumberStoredAsText = true }));
-            sheet.EnsureWorksheetElementOrder();
         });
+        xlsx = EditWorksheet(xlsx, worksheet => worksheet.Append(new IgnoredErrors(
+            new IgnoredError { SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }, NumberStoredAsText = true })));
         byte[] source = SaveAsXlsb(xlsx);
 
         byte[] edited;
@@ -157,21 +157,18 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
     [Fact]
     public void Native_xlsb_rewrite_rejects_unknown_markup_nested_in_a_header_text_element() {
         const string headerText = "&CQuarterly";
-        byte[] source = SaveAsXlsb(CreateXlsx(document => {
+        byte[] source = SaveAsXlsb(EditWorksheet(CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue(1);
-            sheet.WorksheetPart.Worksheet!.Append(new HeaderFooter(new OddHeader(headerText)));
-            sheet.EnsureWorksheetElementOrder();
-        }));
+        }), worksheet => worksheet.Append(new HeaderFooter(new OddHeader(headerText)))));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
         ExcelSheet data = loaded["Data"];
-        Worksheet worksheet = data.WorksheetPart.Worksheet!;
-        HeaderFooter original = Assert.IsType<HeaderFooter>(worksheet.GetFirstChild<HeaderFooter>());
-        XElement markup = XElement.Parse(original.OuterXml);
-        markup.Element(markup.Name.Namespace + "oddHeader")!.Add(new XElement(XName.Get("vendor", "urn:xlsb:test")));
-        var changed = new HeaderFooter(markup.ToString(SaveOptions.DisableFormatting));
-        worksheet.ReplaceChild(changed, original);
+        OfficeXmlNode headerFooter = data.WorksheetMetadataRoot.Child(SpreadsheetNamespace, "headerFooter");
+        Assert.True(headerFooter.Exists);
+        OfficeXmlNode oddHeader = headerFooter.Child(SpreadsheetNamespace, "oddHeader");
+        oddHeader.Append(oddHeader.CreateElement("urn:xlsb:test", "vendor", "t"));
+        var changed = new HeaderFooter(Encoding.UTF8.GetString(headerFooter.OuterXml()));
         Assert.Equal(headerText, changed.OddHeader!.Text);
         Assert.Contains("urn:xlsb:test", changed.OuterXml, StringComparison.Ordinal);
         data.Cell(1, 1).SetValue(2);
@@ -185,10 +182,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).SetValue(1)));
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
         var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
-        using var destination = new CallbackMemoryStream(() => {
-            _ = loaded.OpenXmlDocument;
-            loaded["Data"].Cell(1, 1).SetValue(2);
-        });
+        using var destination = new CallbackMemoryStream(() => loaded["Data"].Cell(1, 1).SetValue(2));
         loaded.Save(destination, options);
         Assert.Equal(source, destination.ToArray());
 
@@ -284,6 +278,18 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         using (Stream entry = archive.GetEntry("xl/worksheets/sheet1.bin")!.Open()) entry.CopyTo(part);
         part.Position = 0;
         return XlsbRecordReader.ReadAll(part).Select(record => record.Type).ToArray();
+    }
+
+    private const string SpreadsheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
+    /// <summary>Edits the single worksheet of a saved workbook and saves it again through OfficeIMO.</summary>
+    private static byte[] EditWorksheet(byte[] xlsx, Action<Worksheet> edit, bool orderElements = true) {
+        byte[] edited = SdkPackageSnapshot.Edit(xlsx, package => edit(package.WorkbookPart!.WorksheetParts.Single().Worksheet!));
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(edited));
+        if (orderElements) {
+            foreach (ExcelSheet sheet in loaded.Sheets) sheet.EnsureWorksheetElementOrder();
+        }
+        return loaded.ToBytes();
     }
 
     private static byte[] CreateXlsx(Action<ExcelDocument> build) {

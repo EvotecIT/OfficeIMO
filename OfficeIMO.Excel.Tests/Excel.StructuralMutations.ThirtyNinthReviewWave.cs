@@ -37,13 +37,13 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetBold();
-            string originalStyles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.OuterXml;
+            string originalStyles = document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.OuterXml;
 
             ArgumentException exception = Assert.Throws<ArgumentException>(() =>
                 sheet.DefineNamedStyle("Bad\u0001Style", 1, 1));
 
             Assert.Equal("name", exception.ParamName);
-            Assert.Equal(originalStyles, document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.OuterXml);
+            Assert.Equal(originalStyles, document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.OuterXml);
             Assert.DoesNotContain(document.GetNamedStyles(), style => style.Name.Contains("Bad", StringComparison.Ordinal));
         }
 
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, successes);
             ExcelQueryBackedTableInfo query = Assert.Single(document.GetQueryBackedTables());
             Assert.StartsWith("Results", query.TableName, StringComparison.Ordinal);
-            Assert.Single(sheet.WorksheetPart.TableDefinitionParts);
+            Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts);
             Assert.Empty(document.ValidateOpenXml());
         }
 

@@ -40,8 +40,8 @@ public partial class Excel {
 
             IEnumerable<RejectsNullValueRow> ReadSavedRows() {
                 if (readPath.StartsWith("Dom", StringComparison.Ordinal)) {
-                    using var package = SpreadsheetDocument.Open(path, isEditable: true);
-                    using var dom = ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(package.WorkbookPart!), options);
+                    using var package = ExcelDocument.Load(path);
+                    using var dom = ExcelDocumentReader.Wrap(package.WorkbookPartRoot, options);
                     var domSheet = dom.GetSheet("Data");
                     return readPath == "DomMaterialized"
                         ? domSheet.ReadObjects<RejectsNullValueRow>("A1:B3", ExcelExecutionMode.Sequential).ToArray()

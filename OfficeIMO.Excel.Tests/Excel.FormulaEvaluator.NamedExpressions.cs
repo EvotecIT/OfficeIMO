@@ -45,8 +45,8 @@ namespace OfficeIMO.Tests {
             data.Cell(6, 1).SetValue(60d);
             Assert.Equal(1, document.Calculate());
             AssertFormulaCache(report, 1, 1, "360");
-            var name = Assert.Single(document.OpenXmlDocument.WorkbookPart!.Workbook.DefinedNames!.Elements<DefinedName>());
-            name.Text = "SUM(Data!$A$1:$A$6)+1";
+            Assert.Single(document.SdkSnapshot().WorkbookPart!.Workbook.DefinedNames!.Elements<DefinedName>());
+            AddFormulaName(document, "Total", "SUM(Data!$A$1:$A$6)+1");
             Assert.Equal(1, document.Calculate());
             AssertFormulaCache(report, 1, 1, "362");
             using var saved = new MemoryStream();
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
             document.Save(saved);
             saved.Position = 0;
             using var reopened = ExcelDocument.Load(saved);
-            Assert.Equal(3, reopened.OpenXmlDocument.WorkbookPart!.Workbook.DefinedNames!.Elements<DefinedName>().Count());
+            Assert.Equal(3, reopened.SdkSnapshot().WorkbookPart!.Workbook.DefinedNames!.Elements<DefinedName>().Count());
             AssertFormulaCache(reopened.Sheets[1], 1, 1, "352");
             Assert.Equal(1, reopened.Calculate());
             AssertFormulaCache(reopened.Sheets[1], 1, 1, "352");
@@ -155,11 +155,7 @@ namespace OfficeIMO.Tests {
             Assert.False(sheet.InspectFormulas().Formulas.Single(formula => formula.CellReference == "A1").IsSupportedByOfficeIMO);
         }
 
-        private static void AddFormulaName(ExcelDocument document, string name, string formula, uint? localSheet = null) {
-            var names = document.OpenXmlDocument.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
-            var definition = new DefinedName(formula) { Name = name };
-            if (localSheet.HasValue) definition.LocalSheetId = localSheet.Value;
-            names.Append(definition);
-        }
+        private static void AddFormulaName(ExcelDocument document, string name, string formula, uint? localSheet = null) =>
+            document.SetNamedFormula(name, formula, localSheet.HasValue ? document.Sheets[(int)localSheet.Value] : null, save: false);
     }
 }

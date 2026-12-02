@@ -256,18 +256,18 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("ExternalDv");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("ExternalDv");
                     sheet.Cell(1, 1).SetValue("Amount");
                     sheet.Cell(2, 1).SetValue(5d);
 
-                    sheet.WorksheetPart.Worksheet!.Append(new DocumentFormat.OpenXml.Spreadsheet.DataValidations(
-                        new DocumentFormat.OpenXml.Spreadsheet.DataValidation(
-                            new OpenXmlFormula1("COUNTIF('[Other.xlsx]Data'!$A$1:$A$3,\">0\")>0")) {
-                            Type = OpenXmlDataValidationValues.Custom,
-                            SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A2:A2" }
-                        }) { Count = 1U });
-                    sheet.WorksheetPart.Worksheet.Save();
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
+                        package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new DocumentFormat.OpenXml.Spreadsheet.DataValidations(
+                            new DocumentFormat.OpenXml.Spreadsheet.DataValidation(
+                                new OpenXmlFormula1("COUNTIF('[Other.xlsx]Data'!$A$1:$A$3,\">0\")>0")) {
+                                Type = OpenXmlDataValidationValues.Custom,
+                                SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A2:A2" }
+                            }) { Count = 1U }));
 
                     document.Save(xlsOutputPath);
                 }
@@ -297,18 +297,18 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("ExternalDvName");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("ExternalDvName");
                     sheet.Cell(1, 1).SetValue("Amount");
                     sheet.Cell(2, 1).SetValue(5d);
 
-                    sheet.WorksheetPart.Worksheet!.Append(new DocumentFormat.OpenXml.Spreadsheet.DataValidations(
-                        new DocumentFormat.OpenXml.Spreadsheet.DataValidation(
-                            new OpenXmlFormula1("COUNTIF([Other.xlsx]HasPositiveValues,\">0\")>0")) {
-                            Type = OpenXmlDataValidationValues.Custom,
-                            SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A2:A2" }
-                        }) { Count = 1U });
-                    sheet.WorksheetPart.Worksheet.Save();
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
+                        package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new DocumentFormat.OpenXml.Spreadsheet.DataValidations(
+                            new DocumentFormat.OpenXml.Spreadsheet.DataValidation(
+                                new OpenXmlFormula1("COUNTIF([Other.xlsx]HasPositiveValues,\">0\")>0")) {
+                                Type = OpenXmlDataValidationValues.Custom,
+                                SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A2:A2" }
+                            }) { Count = 1U }));
 
                     document.Save(xlsOutputPath);
                 }
@@ -338,18 +338,18 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("ExternalDvName");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("ExternalDvName");
                     sheet.Cell(1, 1).SetValue("Amount");
                     sheet.Cell(2, 1).SetValue(5d);
 
-                    sheet.WorksheetPart.Worksheet!.Append(new DocumentFormat.OpenXml.Spreadsheet.DataValidations(
-                        new DocumentFormat.OpenXml.Spreadsheet.DataValidation(
-                            new OpenXmlFormula1("COUNTIF('[Other.xlsx]Feb'!HasPositiveValues,\">0\")>0")) {
-                            Type = OpenXmlDataValidationValues.Custom,
-                            SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A2:A2" }
-                        }) { Count = 1U });
-                    sheet.WorksheetPart.Worksheet.Save();
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
+                        package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new DocumentFormat.OpenXml.Spreadsheet.DataValidations(
+                            new DocumentFormat.OpenXml.Spreadsheet.DataValidation(
+                                new OpenXmlFormula1("COUNTIF('[Other.xlsx]Feb'!HasPositiveValues,\">0\")>0")) {
+                                Type = OpenXmlDataValidationValues.Custom,
+                                SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A2:A2" }
+                            }) { Count = 1U }));
 
                     document.Save(xlsOutputPath);
                 }
@@ -377,19 +377,19 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedDataValidationFormulaPayloadsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation formula token payload lengths outside BIFF8 limits", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("Validated");
-                string longLiteral = "\"" + new string('A', 255) + "\"";
-                string formula = string.Join("&", Enumerable.Repeat(longLiteral, 260));
+            AssertNativeXlsSaveNotSupportedAfterSheetEdit("data validation formula token payload lengths outside BIFF8 limits",
+                sheet => sheet.Cell(1, 1).SetValue("Validated"),
+                worksheetPart => {
+                    string longLiteral = "\"" + new string('A', 255) + "\"";
+                    string formula = string.Join("&", Enumerable.Repeat(longLiteral, 260));
 
-                var validation = new DocumentFormat.OpenXml.Spreadsheet.DataValidation(new OpenXmlFormula1(formula)) {
-                    Type = OpenXmlDataValidationValues.Custom,
-                    SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A1" }
-                };
+                    var validation = new DocumentFormat.OpenXml.Spreadsheet.DataValidation(new OpenXmlFormula1(formula)) {
+                        Type = OpenXmlDataValidationValues.Custom,
+                        SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A1" }
+                    };
 
-                sheet.WorksheetPart.Worksheet!.Append(new DocumentFormat.OpenXml.Spreadsheet.DataValidations(validation) { Count = 1U });
-                sheet.WorksheetPart.Worksheet.Save();
-            });
+                    worksheetPart.Worksheet!.Append(new DocumentFormat.OpenXml.Spreadsheet.DataValidations(validation) { Count = 1U });
+                });
         }
 
         [Fact]
@@ -398,6 +398,30 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Validated");
                 sheet.Range("A1:A1").Validation().CustomFormula("A1<>\"\"", errorMessage: new string('A', 33000));
             });
+        }
+
+        /// <summary>
+        /// Saves a workbook authored by <paramref name="configure"/>, edits its only worksheet part with the SDK, loads the
+        /// result and checks that the native XLS save rejects it without writing the file.
+        /// </summary>
+        private static void AssertNativeXlsSaveNotSupportedAfterSheetEdit(string expectedMessagePart, Action<ExcelSheet> configure,
+            Action<DocumentFormat.OpenXml.Packaging.WorksheetPart> edit) {
+            string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
+
+            try {
+                using ExcelDocument created = ExcelDocument.Create();
+                configure(created.AddSheet("Unsupported"));
+                using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
+                    edit(package.WorkbookPart!.WorksheetParts.Single()));
+
+                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath));
+                Assert.True(
+                    exception.Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
+                    exception.Message);
+                Assert.False(File.Exists(xlsOutputPath));
+            } finally {
+                TryDelete(xlsOutputPath);
+            }
         }
     }
 }

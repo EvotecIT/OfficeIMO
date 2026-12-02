@@ -18,19 +18,22 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("Protected");
+                using (ExcelDocument source = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = source.AddSheet("Protected");
                     sheet.Cell(1, 1).SetValue("Protected range");
                     sheet.Cell(2, 3).SetValue("Second range");
                     sheet.Protect();
 
-                    sheet.WorksheetPart.Worksheet.AppendChild(new ProtectedRanges(
-                        new ProtectedRange {
-                            Name = "UnlockedBlock",
-                            Password = "BEEF",
-                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1 C2:D2" }
-                        }));
-                    sheet.WorksheetPart.Worksheet.Save();
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                        WorksheetPart worksheetPart = PreflightPackageEdits.Worksheet(package, "Protected");
+                        worksheetPart.Worksheet.AppendChild(new ProtectedRanges(
+                            new ProtectedRange {
+                                Name = "UnlockedBlock",
+                                Password = "BEEF",
+                                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1 C2:D2" }
+                            }));
+                        worksheetPart.Worksheet.Save();
+                    });
 
                     document.Save(xlsOutputPath);
                 }
@@ -46,9 +49,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "A1", "C2:D2" }, protectedRange.References);
                 AssertBiffRecordOccursBefore(xlsOutputPath, 0x0867, 0x0868);
 
+                using SdkPackageSnapshot projected = SdkPackageSnapshot.Open(result.Document);
                 ProtectedRange projectedRange = Assert.Single(
-                    result.Document.Sheets.Single()
-                        .WorksheetPart.Worksheet
+                    projected.Worksheet(result.Document.Sheets.Single().Name).Worksheet
                         .Elements<ProtectedRanges>()
                         .Single()
                         .Elements<ProtectedRange>());
@@ -67,16 +70,20 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("SingleProtected");
+                using (ExcelDocument source = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = source.AddSheet("SingleProtected");
                     sheet.Cell(1, 1).SetValue("Editable");
                     sheet.Protect();
-                    sheet.WorksheetPart.Worksheet.AppendChild(new ProtectedRanges(
-                        new ProtectedRange {
-                            Name = "OneCell",
-                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
-                        }));
-                    sheet.WorksheetPart.Worksheet.Save();
+
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                        WorksheetPart worksheetPart = PreflightPackageEdits.Worksheet(package, "SingleProtected");
+                        worksheetPart.Worksheet.AppendChild(new ProtectedRanges(
+                            new ProtectedRange {
+                                Name = "OneCell",
+                                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
+                            }));
+                        worksheetPart.Worksheet.Save();
+                    });
 
                     document.Save(xlsOutputPath);
                 }
@@ -96,159 +103,164 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedProtectedRangePayloadsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("protected range payload lengths outside BIFF8 limits", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("protected range payload lengths outside BIFF8 limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Protected range");
                 sheet.Protect();
-                sheet.WorksheetPart.Worksheet.AppendChild(new ProtectedRanges(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.AppendChild(new ProtectedRanges(
                     new ProtectedRange {
                         Name = new string('P', 9000),
                         SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1" }
                     }));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksProtectedRangeUnsupportedAttributesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("protected ranges with unsupported metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("protected ranges with unsupported metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Protected range metadata");
                 sheet.Protect();
+            }, (package, worksheetPart) => {
                 var protectedRange = new ProtectedRange {
                     Name = "UnlockedBlock",
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1" }
                 };
                 protectedRange.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
-                sheet.WorksheetPart.Worksheet.AppendChild(new ProtectedRanges(protectedRange));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.AppendChild(new ProtectedRanges(protectedRange));
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksProtectedRangeUnsupportedCollectionMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("protected ranges with unsupported metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("protected ranges with unsupported metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Protected range collection metadata");
                 sheet.Protect();
+            }, (package, worksheetPart) => {
                 var protectedRanges = new ProtectedRanges(
                     new ProtectedRange {
                         Name = "UnlockedBlock",
                         SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1" }
                     });
                 protectedRanges.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
-                sheet.WorksheetPart.Worksheet.AppendChild(protectedRanges);
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.AppendChild(protectedRanges);
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksModernWorkbookProtectionHashesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("modern workbook protection hashes", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("modern workbook protection hashes", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Modern workbook hash");
                 document.ProtectWorkbook(new ExcelWorkbookProtectionOptions {
                     ProtectStructure = true,
                     LegacyPasswordHash = "CAFE"
                 });
-
-                WorkbookProtection protection = document.WorkbookRoot.GetFirstChild<WorkbookProtection>()!;
+            }, (package, worksheetPart) => {
+                WorkbookProtection protection = package.WorkbookPart!.Workbook.GetFirstChild<WorkbookProtection>()!;
                 protection.SetAttribute(new OpenXmlAttribute("workbookAlgorithmName", string.Empty, "SHA-512"));
                 protection.SetAttribute(new OpenXmlAttribute("workbookHashValue", string.Empty, Convert.ToBase64String(new byte[] { 1, 2, 3, 4 })));
-                document.WorkbookRoot.Save();
+                package.WorkbookPart!.Workbook.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksModernWorkbookRevisionProtectionHashesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("workbook revision protection", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("workbook revision protection", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Revision protection");
                 document.ProtectWorkbook(new ExcelWorkbookProtectionOptions {
                     ProtectStructure = true,
                     LegacyPasswordHash = "CAFE"
                 });
-
-                WorkbookProtection protection = document.WorkbookRoot.GetFirstChild<WorkbookProtection>()!;
+            }, (package, worksheetPart) => {
+                WorkbookProtection protection = package.WorkbookPart!.Workbook.GetFirstChild<WorkbookProtection>()!;
                 protection.LockRevision = true;
                 protection.RevisionsPassword = "BEEF";
                 protection.SetAttribute(new OpenXmlAttribute("revisionsAlgorithmName", string.Empty, "SHA-512"));
                 protection.SetAttribute(new OpenXmlAttribute("revisionsHashValue", string.Empty, Convert.ToBase64String(new byte[] { 9, 8, 7, 6 })));
-                document.WorkbookRoot.Save();
+                package.WorkbookPart!.Workbook.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksModernWorksheetProtectionHashesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("modern worksheet protection hashes", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("modern worksheet protection hashes", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Modern worksheet hash");
                 sheet.Protect(new ExcelSheetProtectionOptions {
                     LegacyPasswordHash = "BEEF"
                 });
-
-                SheetProtection protection = sheet.WorksheetPart.Worksheet.Elements<SheetProtection>().Single();
+            }, (package, worksheetPart) => {
+                SheetProtection protection = worksheetPart.Worksheet.Elements<SheetProtection>().Single();
                 protection.SetAttribute(new OpenXmlAttribute("algorithmName", string.Empty, "SHA-512"));
                 protection.SetAttribute(new OpenXmlAttribute("hashValue", string.Empty, Convert.ToBase64String(new byte[] { 5, 6, 7, 8 })));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksInvalidWorkbookProtectionHashesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("invalid workbook protection password hashes", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("invalid workbook protection password hashes", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Invalid workbook hash");
                 document.ProtectWorkbook(new ExcelWorkbookProtectionOptions {
                     ProtectStructure = true,
                     LegacyPasswordHash = "CAFE"
                 });
-
-                WorkbookProtection protection = document.WorkbookRoot.GetFirstChild<WorkbookProtection>()!;
+            }, (package, worksheetPart) => {
+                WorkbookProtection protection = package.WorkbookPart!.Workbook.GetFirstChild<WorkbookProtection>()!;
                 protection.SetAttribute(new OpenXmlAttribute("workbookPassword", string.Empty, "10000"));
-                document.WorkbookRoot.Save();
+                package.WorkbookPart!.Workbook.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksInvalidWorksheetProtectionHashesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("invalid worksheet protection password hashes", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("invalid worksheet protection password hashes", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Invalid worksheet hash");
                 sheet.Protect(new ExcelSheetProtectionOptions {
                     LegacyPasswordHash = "BEEF"
                 });
-
-                SheetProtection protection = sheet.WorksheetPart.Worksheet.Elements<SheetProtection>().Single();
+            }, (package, worksheetPart) => {
+                SheetProtection protection = worksheetPart.Worksheet.Elements<SheetProtection>().Single();
                 protection.SetAttribute(new OpenXmlAttribute("password", string.Empty, "10000"));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksInvalidWriteReservationHashesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("invalid write-reservation password hashes", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("invalid write-reservation password hashes", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Invalid write reservation hash");
                 document.SetWriteReservation(new ExcelWorkbookWriteReservationOptions {
                     ReadOnlyRecommended = true,
                     UserName = "Reviewer"
                 });
-
-                FileSharing fileSharing = document.WorkbookRoot.GetFirstChild<FileSharing>()!;
+            }, (package, worksheetPart) => {
+                FileSharing fileSharing = package.WorkbookPart!.Workbook.GetFirstChild<FileSharing>()!;
                 fileSharing.SetAttribute(new OpenXmlAttribute("reservationPassword", string.Empty, "10000"));
-                document.WorkbookRoot.Save();
+                package.WorkbookPart!.Workbook.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksWorkbookExtensionMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("workbook extension metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("workbook extension metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Workbook extension metadata");
-                document.WorkbookRoot.Append(new WorkbookExtensionList(
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.Workbook.Append(new WorkbookExtensionList(
                     new WorkbookExtension { Uri = "{4F3E2D1C-0000-4000-8000-000000000001}" }));
-                document.WorkbookRoot.Save();
+                package.WorkbookPart!.Workbook.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksWorksheetExtensionMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("worksheet extension metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("worksheet extension metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Worksheet extension metadata");
-                sheet.WorksheetPart.Worksheet.Append(new WorksheetExtensionList(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new WorksheetExtensionList(
                     new WorksheetExtension { Uri = "{4F3E2D1C-0000-4000-8000-000000000002}" }));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
@@ -265,167 +277,173 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksIgnoredCalculatedColumnErrorsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("ignored calculated-column errors", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("ignored calculated-column errors", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Text number");
-                sheet.WorksheetPart.Worksheet.Append(new DocumentFormat.OpenXml.Spreadsheet.IgnoredErrors(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new DocumentFormat.OpenXml.Spreadsheet.IgnoredErrors(
                     new IgnoredError {
                         SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" },
                         CalculatedColumn = true
                     }));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksIgnoredErrorsUnsupportedCollectionMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("ignored errors with unsupported metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("ignored errors with unsupported metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Text number");
+            }, (package, worksheetPart) => {
                 var ignoredErrors = new DocumentFormat.OpenXml.Spreadsheet.IgnoredErrors(
                     new IgnoredError {
                         SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" },
                         NumberStoredAsText = true
                     });
                 ignoredErrors.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
-                sheet.WorksheetPart.Worksheet.Append(ignoredErrors);
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(ignoredErrors);
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedCellWatchReferencesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("cell watch references outside BIFF8 worksheet limits", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("cell watch references outside BIFF8 worksheet limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Watched");
-                sheet.WorksheetPart.Worksheet.Append(new CellWatches(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new CellWatches(
                     new CellWatch { CellReference = "XFD1048576" }));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksCellWatchesUnsupportedCollectionMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("cell watches with unsupported metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("cell watches with unsupported metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Watched");
+            }, (package, worksheetPart) => {
                 var cellWatches = new CellWatches(
                     new CellWatch { CellReference = "A1" });
                 cellWatches.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
-                sheet.WorksheetPart.Worksheet.Append(cellWatches);
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(cellWatches);
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAutoFilterDropdownControlMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("AutoFilter dropdown control metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("AutoFilter dropdown control metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Name");
                 sheet.Cell(2, 1).SetValue("Alpha");
                 sheet.Range("A1:A2").AutoFilter();
-
-                AutoFilter autoFilter = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<AutoFilter>());
+            }, (package, worksheetPart) => {
+                AutoFilter autoFilter = Assert.Single(worksheetPart.Worksheet.Elements<AutoFilter>());
                 autoFilter.Append(new FilterColumn(
                     new Filters(new Filter { Val = "Alpha" })) {
                     ColumnId = 0U,
                     HiddenButton = true
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAutoFilterExtensionMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("AutoFilter extension metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("AutoFilter extension metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Name");
                 sheet.Cell(2, 1).SetValue("Alpha");
                 sheet.Range("A1:A2").AutoFilter();
-
-                AutoFilter autoFilter = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<AutoFilter>());
+            }, (package, worksheetPart) => {
+                AutoFilter autoFilter = Assert.Single(worksheetPart.Worksheet.Elements<AutoFilter>());
                 autoFilter.Append(new ExtensionList(
                     new Extension { Uri = "{4F3E2D1C-0000-4000-8000-000000000004}" }));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAutoFilterSortMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("AutoFilter sort metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("AutoFilter sort metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Name");
                 sheet.Cell(2, 1).SetValue("Alpha");
                 sheet.Range("A1:A2").AutoFilter();
-
-                AutoFilter autoFilter = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<AutoFilter>());
+            }, (package, worksheetPart) => {
+                AutoFilter autoFilter = Assert.Single(worksheetPart.Worksheet.Elements<AutoFilter>());
                 autoFilter.Append(new SortState { Reference = "A1:A2" });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAutoFilterUnsupportedMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("AutoFilter metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("AutoFilter metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Name");
                 sheet.Cell(2, 1).SetValue("Alpha");
                 sheet.Range("A1:A2").AutoFilter();
-
-                AutoFilter autoFilter = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<AutoFilter>());
+            }, (package, worksheetPart) => {
+                AutoFilter autoFilter = Assert.Single(worksheetPart.Worksheet.Elements<AutoFilter>());
                 autoFilter.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAutoFilterColumnUnsupportedMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("AutoFilter column metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("AutoFilter column metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Name");
                 sheet.Cell(2, 1).SetValue("Alpha");
                 sheet.Range("A1:A2").AutoFilter();
-
-                AutoFilter autoFilter = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<AutoFilter>());
+            }, (package, worksheetPart) => {
+                AutoFilter autoFilter = Assert.Single(worksheetPart.Worksheet.Elements<AutoFilter>());
                 var filterColumn = new FilterColumn(
                     new Filters(new Filter { Val = "Alpha" })) {
                     ColumnId = 0U
                 };
                 filterColumn.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
                 autoFilter.Append(filterColumn);
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAutoFilterCriteriaUnsupportedMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("AutoFilter criteria metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("AutoFilter criteria metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Name");
                 sheet.Cell(2, 1).SetValue("Alpha");
                 sheet.Range("A1:A2").AutoFilter();
-
-                AutoFilter autoFilter = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<AutoFilter>());
+            }, (package, worksheetPart) => {
+                AutoFilter autoFilter = Assert.Single(worksheetPart.Worksheet.Elements<AutoFilter>());
                 var filters = new Filters(new Filter { Val = "Alpha" });
                 filters.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
                 autoFilter.Append(new FilterColumn(filters) {
                     ColumnId = 0U
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateAutoFilterCriteriaContainersBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("AutoFilter columns with multiple filter types", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("AutoFilter columns with multiple filter types", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Name");
                 sheet.Cell(2, 1).SetValue("Alpha");
                 sheet.Range("A1:A2").AutoFilter();
-
-                AutoFilter autoFilter = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<AutoFilter>());
+            }, (package, worksheetPart) => {
+                AutoFilter autoFilter = Assert.Single(worksheetPart.Worksheet.Elements<AutoFilter>());
                 autoFilter.Append(new FilterColumn(
                     new Filters(new Filter { Val = "Alpha" }),
                     new Filters(new Filter { Val = "Beta" })) {
                     ColumnId = 0U
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedAutoFilterDateGroupCriteriaBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("AutoFilter date-group criteria", (document, sheet) => {
-                AppendAutoFilterColumn(sheet, new Filters(
+            PreflightPackageEdits.AssertSaveNotSupported("AutoFilter date-group criteria", (document, sheet) => {
+                PrepareAutoFilterColumn(sheet);
+            }, (package, worksheetPart) => {
+                AppendAutoFilterColumn(worksheetPart, new Filters(
                     new DateGroupItem {
                         Year = 2026,
                         Month = 6,
@@ -443,8 +461,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAutoFilterDynamicCriteriaBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("dynamic, color, icon, or extension AutoFilter criteria", (document, sheet) => {
-                AppendAutoFilterColumn(sheet, new DynamicFilter {
+            PreflightPackageEdits.AssertSaveNotSupported("dynamic, color, icon, or extension AutoFilter criteria", (document, sheet) => {
+                PrepareAutoFilterColumn(sheet);
+            }, (package, worksheetPart) => {
+                AppendAutoFilterColumn(worksheetPart, new DynamicFilter {
                     Type = DynamicFilterValues.ThisMonth
                 });
             });
@@ -452,8 +472,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAutoFilterColorCriteriaBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("dynamic, color, icon, or extension AutoFilter criteria", (document, sheet) => {
-                AppendAutoFilterColumn(sheet, new ColorFilter {
+            PreflightPackageEdits.AssertSaveNotSupported("dynamic, color, icon, or extension AutoFilter criteria", (document, sheet) => {
+                PrepareAutoFilterColumn(sheet);
+            }, (package, worksheetPart) => {
+                AppendAutoFilterColumn(worksheetPart, new ColorFilter {
                     CellColor = true
                 });
             });
@@ -461,8 +483,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAutoFilterIconCriteriaBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("dynamic, color, icon, or extension AutoFilter criteria", (document, sheet) => {
-                AppendAutoFilterColumn(sheet, new IconFilter {
+            PreflightPackageEdits.AssertSaveNotSupported("dynamic, color, icon, or extension AutoFilter criteria", (document, sheet) => {
+                PrepareAutoFilterColumn(sheet);
+            }, (package, worksheetPart) => {
+                AppendAutoFilterColumn(worksheetPart, new IconFilter {
                     IconSet = IconSetValues.ThreeTrafficLights1,
                     IconId = 0U
                 });
@@ -471,8 +495,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAutoFilterEqualityListsOutsideBiffLimitBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("AutoFilter equality lists with more than two values", (document, sheet) => {
-                AppendAutoFilterColumn(sheet, new Filters(
+            PreflightPackageEdits.AssertSaveNotSupported("AutoFilter equality lists with more than two values", (document, sheet) => {
+                PrepareAutoFilterColumn(sheet);
+            }, (package, worksheetPart) => {
+                AppendAutoFilterColumn(worksheetPart, new Filters(
                     new Filter { Val = "Alpha" },
                     new Filter { Val = "Beta" },
                     new Filter { Val = "Gamma" }));
@@ -481,8 +507,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAutoFilterBlankPlusMultipleValuesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("AutoFilter blank criteria combined with more than one value", (document, sheet) => {
-                AppendAutoFilterColumn(sheet, new Filters(
+            PreflightPackageEdits.AssertSaveNotSupported("AutoFilter blank criteria combined with more than one value", (document, sheet) => {
+                PrepareAutoFilterColumn(sheet);
+            }, (package, worksheetPart) => {
+                AppendAutoFilterColumn(worksheetPart, new Filters(
                     new Filter { Val = "Alpha" },
                     new Filter { Val = "Beta" }) {
                     Blank = true
@@ -492,41 +520,44 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateWorksheetSingletonElementsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("multiple worksheet AutoFilter", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("multiple worksheet AutoFilter", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Name");
                 sheet.Cell(2, 1).SetValue("Alpha");
                 sheet.Range("A1:A2").AutoFilter();
-
-                sheet.WorksheetPart.Worksheet.Append(new AutoFilter { Reference = "B1:B2" });
-                sheet.WorksheetPart.Worksheet.Save();
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new AutoFilter { Reference = "B1:B2" });
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksCustomSheetViewsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("custom sheet views", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("custom sheet views", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Custom sheet view");
-                sheet.WorksheetPart.Worksheet.Append(new CustomSheetViews(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new CustomSheetViews(
                     new CustomSheetView { Guid = "{4F3E2D1C-0000-4000-8000-000000000003}" }));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksWorksheetScenariosWithoutChangedCellsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("worksheet scenario cell counts outside BIFF8 limits", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("worksheet scenario cell counts outside BIFF8 limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Scenario value");
-                sheet.WorksheetPart.Worksheet.Append(new Scenarios(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new Scenarios(
                     new Scenario { Name = "Best case" }));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDataConsolidationSourceReferencesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("external data consolidation source relationships", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("external data consolidation source relationships", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Consolidated");
-                sheet.WorksheetPart.Worksheet.Append(new DataConsolidate(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new DataConsolidate(
                     new DataReferences(
                         new DataReference {
                             Reference = "A1:A2",
@@ -534,12 +565,13 @@ namespace OfficeIMO.Tests {
                         })) {
                     Function = DataConsolidateFunctionValues.Sum
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
 
-            AssertNativeXlsSaveNotSupported("external data consolidation sheet-qualified source references", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("external data consolidation sheet-qualified source references", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Consolidated");
-                sheet.WorksheetPart.Worksheet.Append(new DataConsolidate(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new DataConsolidate(
                     new DataReferences(
                         new DataReference {
                             Reference = "A1:A2",
@@ -548,12 +580,13 @@ namespace OfficeIMO.Tests {
                         })) {
                     Function = DataConsolidateFunctionValues.Sum
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
 
-            AssertNativeXlsSaveNotSupported("named data consolidation source references with explicit cell ranges", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("named data consolidation source references with explicit cell ranges", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Consolidated");
-                sheet.WorksheetPart.Worksheet.Append(new DataConsolidate(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new DataConsolidate(
                     new DataReferences(
                         new DataReference {
                             Name = "LocalSource",
@@ -562,33 +595,34 @@ namespace OfficeIMO.Tests {
                         })) {
                     Function = DataConsolidateFunctionValues.Sum
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDataConsolidationSourceReferenceCollectionMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data consolidation source references", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("data consolidation source references", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Consolidated");
+            }, (package, worksheetPart) => {
                 var dataReferences = new DataReferences(
                     new DataReference {
                         Reference = "A1:A2",
                         Sheet = "Source"
                     });
                 dataReferences.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
-                sheet.WorksheetPart.Worksheet.Append(new DataConsolidate(dataReferences) {
+                worksheetPart.Worksheet.Append(new DataConsolidate(dataReferences) {
                     Function = DataConsolidateFunctionValues.Sum
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDataValidationCollectionMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation collection metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("data validation collection metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Amount");
                 sheet.Cell(2, 1).SetValue(5d);
-
+            }, (package, worksheetPart) => {
                 var validations = new DataValidations {
                     Count = 1U
                 };
@@ -600,19 +634,19 @@ namespace OfficeIMO.Tests {
                     Operator = DataValidationOperatorValues.Between,
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A2" }
                 });
-                sheet.WorksheetPart.Worksheet.Append(validations);
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(validations);
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateDataValidationCollectionsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("multiple worksheet data-validation collections", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("multiple worksheet data-validation collections", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Amount");
                 sheet.Cell(2, 1).SetValue(5d);
                 sheet.Cell(3, 1).SetValue(7d);
-
-                sheet.WorksheetPart.Worksheet.Append(new DataValidations(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new DataValidations(
                     new DataValidation(
                         new Formula1("1"),
                         new Formula2("10")) {
@@ -622,7 +656,7 @@ namespace OfficeIMO.Tests {
                     }) {
                     Count = 1U
                 });
-                sheet.WorksheetPart.Worksheet.Append(new DataValidations(
+                worksheetPart.Worksheet.Append(new DataValidations(
                     new DataValidation(
                         new Formula1("1"),
                         new Formula2("10")) {
@@ -632,16 +666,16 @@ namespace OfficeIMO.Tests {
                     }) {
                     Count = 1U
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateDataValidationFormula1ElementsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation formulas with duplicate Formula1 elements", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("data validation formulas with duplicate Formula1 elements", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Amount");
                 sheet.Cell(2, 1).SetValue(5d);
-
+            }, (package, worksheetPart) => {
                 var validation = new DataValidation(
                     new Formula1("1"),
                     new Formula1("2"),
@@ -650,17 +684,17 @@ namespace OfficeIMO.Tests {
                     Operator = DataValidationOperatorValues.Between,
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A2" }
                 };
-                sheet.WorksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateDataValidationFormula2ElementsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation formulas with duplicate Formula2 elements", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("data validation formulas with duplicate Formula2 elements", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Amount");
                 sheet.Cell(2, 1).SetValue(5d);
-
+            }, (package, worksheetPart) => {
                 var validation = new DataValidation(
                     new Formula1("1"),
                     new Formula2("10"),
@@ -669,25 +703,27 @@ namespace OfficeIMO.Tests {
                     Operator = DataValidationOperatorValues.Between,
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A2" }
                 };
-                sheet.WorksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_RejectsMalformedDataValidationFlag() {
-            using var document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Input");
+            using var source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Input");
             sheet.Cell(1, 1).SetValue("Count");
             sheet.Cell(2, 1).SetValue(5d);
 
-            var validation = new DataValidation(new Formula1("1"), new Formula2("10")) {
-                Type = DataValidationValues.Whole,
-                Operator = DataValidationOperatorValues.Between,
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2" }
-            };
-            validation.SetAttribute(new OpenXmlAttribute("showErrorMessage", string.Empty, "yes"));
-            sheet.WorksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                var validation = new DataValidation(new Formula1("1"), new Formula2("10")) {
+                    Type = DataValidationValues.Whole,
+                    Operator = DataValidationOperatorValues.Between,
+                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2" }
+                };
+                validation.SetAttribute(new OpenXmlAttribute("showErrorMessage", string.Empty, "yes"));
+                PreflightPackageEdits.Worksheet(package, "Input").Worksheet.Append(new DataValidations(validation) { Count = 1U });
+            });
 
             Assert.Throws<FormatException>(() =>
                 document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
@@ -695,10 +731,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDataValidationFormula1UnsupportedMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation formula metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("data validation formula metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Amount");
                 sheet.Cell(2, 1).SetValue(5d);
-
+            }, (package, worksheetPart) => {
                 var formula = new Formula1("1");
                 formula.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
                 var validation = new DataValidation(
@@ -708,17 +744,17 @@ namespace OfficeIMO.Tests {
                     Operator = DataValidationOperatorValues.Between,
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A2" }
                 };
-                sheet.WorksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDataValidationFormula2UnsupportedMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation formula metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("data validation formula metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Amount");
                 sheet.Cell(2, 1).SetValue(5d);
-
+            }, (package, worksheetPart) => {
                 var formula = new Formula2("10");
                 formula.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
                 var validation = new DataValidation(
@@ -728,17 +764,17 @@ namespace OfficeIMO.Tests {
                     Operator = DataValidationOperatorValues.Between,
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A2" }
                 };
-                sheet.WorksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDataValidationExtensionMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation extension metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("data validation extension metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Amount");
                 sheet.Cell(2, 1).SetValue(5d);
-
+            }, (package, worksheetPart) => {
                 var validation = new DataValidation(
                     new Formula1("1"),
                     new Formula2("10")) {
@@ -748,17 +784,17 @@ namespace OfficeIMO.Tests {
                 };
                 validation.Append(new ExtensionList(
                     new Extension { Uri = "{4F3E2D1C-0000-4000-8000-000000000005}" }));
-                sheet.WorksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDataValidationImeModeMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation IME mode metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("data validation IME mode metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Input");
                 sheet.Cell(2, 1).SetValue("Alpha");
-
+            }, (package, worksheetPart) => {
                 var validation = new DataValidation(
                     new Formula1("1"),
                     new Formula2("10")) {
@@ -767,15 +803,17 @@ namespace OfficeIMO.Tests {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A2" }
                 };
                 validation.SetAttribute(new OpenXmlAttribute("imeMode", string.Empty, "hiragana"));
-                sheet.WorksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDataValidationFormulasOutsideNativeSubsetBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation formulas outside the native XLS formula subset", (document, sheet) => {
-                AppendDataValidation(sheet, new DataValidation(
+            PreflightPackageEdits.AssertSaveNotSupported("data validation formulas outside the native XLS formula subset", (document, sheet) => {
+                PrepareDataValidation(sheet);
+            }, (package, worksheetPart) => {
+                AppendDataValidation(worksheetPart, new DataValidation(
                     new Formula1("SUM(Table1[Amount])>0")) {
                     Type = DataValidationValues.Custom,
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A2" }
@@ -785,8 +823,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksMissingRequiredDataValidationFormulasBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation formulas are required for this validation type", (document, sheet) => {
-                AppendDataValidation(sheet, new DataValidation {
+            PreflightPackageEdits.AssertSaveNotSupported("data validation formulas are required for this validation type", (document, sheet) => {
+                PrepareDataValidation(sheet);
+            }, (package, worksheetPart) => {
+                AppendDataValidation(worksheetPart, new DataValidation {
                     Type = DataValidationValues.Whole,
                     Operator = DataValidationOperatorValues.Between,
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A2" }
@@ -796,8 +836,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksInvalidDataValidationRangesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation ranges", (document, sheet) => {
-                AppendDataValidation(sheet, new DataValidation(
+            PreflightPackageEdits.AssertSaveNotSupported("data validation ranges", (document, sheet) => {
+                PrepareDataValidation(sheet);
+            }, (package, worksheetPart) => {
+                AppendDataValidation(worksheetPart, new DataValidation(
                     new Formula1("1"),
                     new Formula2("10")) {
                     Type = DataValidationValues.Whole,
@@ -809,9 +851,11 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksTooManyDataValidationRangesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation range counts outside BIFF8 limits", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("data validation range counts outside BIFF8 limits", (document, sheet) => {
+                PrepareDataValidation(sheet);
+            }, (package, worksheetPart) => {
                 string ranges = string.Join(" ", Enumerable.Range(1, 433).Select(row => "A" + row.ToString(CultureInfo.InvariantCulture)));
-                AppendDataValidation(sheet, new DataValidation(
+                AppendDataValidation(worksheetPart, new DataValidation(
                     new Formula1("1"),
                     new Formula2("10")) {
                     Type = DataValidationValues.Whole,
@@ -823,8 +867,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDataValidationRangesOutsideBiffLimitsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data validation ranges outside BIFF8 worksheet limits", (document, sheet) => {
-                AppendDataValidation(sheet, new DataValidation(
+            PreflightPackageEdits.AssertSaveNotSupported("data validation ranges outside BIFF8 worksheet limits", (document, sheet) => {
+                PrepareDataValidation(sheet);
+            }, (package, worksheetPart) => {
+                AppendDataValidation(worksheetPart, new DataValidation(
                     new Formula1("1"),
                     new Formula2("10")) {
                     Type = DataValidationValues.Whole,
@@ -836,10 +882,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksConditionalFormattingPivotMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting pivot metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting pivot metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
-
-                sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new ConditionalFormatting(
                     new ConditionalFormattingRule(
                         new Formula("A1>0")) {
                         Type = ConditionalFormatValues.Expression,
@@ -848,15 +894,15 @@ namespace OfficeIMO.Tests {
                     Pivot = true,
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1" }
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksConditionalFormattingExtensionMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting extension metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting extension metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
-
+            }, (package, worksheetPart) => {
                 var conditionalFormatting = new ConditionalFormatting(
                     new ConditionalFormattingRule(
                         new Formula("A1>0")) {
@@ -867,16 +913,16 @@ namespace OfficeIMO.Tests {
                 };
                 conditionalFormatting.Append(new ExtensionList(
                     new Extension { Uri = "{4F3E2D1C-0000-4000-8000-000000000006}" }));
-                sheet.WorksheetPart.Worksheet.Append(conditionalFormatting);
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(conditionalFormatting);
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksConditionalFormattingUnsupportedMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
-
+            }, (package, worksheetPart) => {
                 var conditionalFormatting = new ConditionalFormatting(
                     new ConditionalFormattingRule(
                         new Formula("A1>0")) {
@@ -886,16 +932,16 @@ namespace OfficeIMO.Tests {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1" }
                 };
                 conditionalFormatting.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
-                sheet.WorksheetPart.Worksheet.Append(conditionalFormatting);
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(conditionalFormatting);
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksConditionalFormattingRuleUnsupportedMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting rule metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting rule metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
-
+            }, (package, worksheetPart) => {
                 var rule = new ConditionalFormattingRule(
                     new Formula("A1>0")) {
                     Type = ConditionalFormatValues.Expression,
@@ -903,38 +949,38 @@ namespace OfficeIMO.Tests {
                 };
                 rule.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
 
-                sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(rule) {
+                worksheetPart.Worksheet.Append(new ConditionalFormatting(rule) {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1" }
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksConditionalFormattingFormulaUnsupportedMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting formula metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting formula metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
-
+            }, (package, worksheetPart) => {
                 var formula = new Formula("A1>0");
                 formula.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
 
-                sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(
+                worksheetPart.Worksheet.Append(new ConditionalFormatting(
                     new ConditionalFormattingRule(formula) {
                         Type = ConditionalFormatValues.Expression,
                         Priority = 1
                     }) {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1" }
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksConditionalFormattingDifferentialFormatsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting differential formats", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting differential formats", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
-
-                sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new ConditionalFormatting(
                     new ConditionalFormattingRule(
                         new Formula("A1>0")) {
                         Type = ConditionalFormatValues.Expression,
@@ -943,7 +989,7 @@ namespace OfficeIMO.Tests {
                     }) {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1" }
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
@@ -962,26 +1008,26 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedConditionalFormattingRuleTypesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting rule types outside the BIFF8 classic rule subset", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting rule types outside the BIFF8 classic rule subset", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
-
-                sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new ConditionalFormatting(
                     new ConditionalFormattingRule {
                         Type = ConditionalFormatValues.DataBar,
                         Priority = 1
                     }) {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1" }
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedConditionalFormattingOperatorsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting operators outside the BIFF8 classic rule subset", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting operators outside the BIFF8 classic rule subset", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Ready");
-
-                sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new ConditionalFormatting(
                     new ConditionalFormattingRule(
                         new Formula("\"Ready\"")) {
                         Type = ConditionalFormatValues.CellIs,
@@ -990,16 +1036,16 @@ namespace OfficeIMO.Tests {
                     }) {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1" }
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksConditionalFormattingFormulasOutsideNativeSubsetBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting formulas outside the native XLS formula subset", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting formulas outside the native XLS formula subset", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
-
-                sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new ConditionalFormatting(
                     new ConditionalFormattingRule(
                         new Formula("SUM(Table1[Amount])>0")) {
                         Type = ConditionalFormatValues.Expression,
@@ -1007,33 +1053,33 @@ namespace OfficeIMO.Tests {
                     }) {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1" }
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksConditionalFormattingFormulaBackedMultiRangesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting formula-backed rule ranges outside the native XLS subset", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting formula-backed rule ranges outside the native XLS subset", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
                 sheet.Cell(1, 3).SetValue(5d);
-
-                sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new ConditionalFormatting(
                     new ConditionalFormattingRule {
                         Type = ConditionalFormatValues.DuplicateValues,
                         Priority = 1
                     }) {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A1 C1:C1" }
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksInvalidConditionalFormattingRangesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting ranges", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting ranges", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
-
-                sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new ConditionalFormatting(
                     new ConditionalFormattingRule(
                         new Formula("A1>0")) {
                         Type = ConditionalFormatValues.Expression,
@@ -1041,17 +1087,18 @@ namespace OfficeIMO.Tests {
                     }) {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "NotARange" }
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksTooManyConditionalFormattingRangesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting range counts outside BIFF8 limits", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting range counts outside BIFF8 limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
+            }, (package, worksheetPart) => {
                 string ranges = string.Join(" ", Enumerable.Range(1, 8193).Select(row => "A" + row.ToString(CultureInfo.InvariantCulture)));
 
-                sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(
+                worksheetPart.Worksheet.Append(new ConditionalFormatting(
                     new ConditionalFormattingRule(
                         new Formula("A1>0")) {
                         Type = ConditionalFormatValues.Expression,
@@ -1059,16 +1106,16 @@ namespace OfficeIMO.Tests {
                     }) {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = ranges }
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksConditionalFormattingRangesOutsideBiffLimitsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("conditional formatting ranges outside BIFF8 worksheet limits", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("conditional formatting ranges outside BIFF8 worksheet limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(5d);
-
-                sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.Append(new ConditionalFormatting(
                     new ConditionalFormattingRule(
                         new Formula("A1>0")) {
                         Type = ConditionalFormatValues.Expression,
@@ -1076,59 +1123,63 @@ namespace OfficeIMO.Tests {
                     }) {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "XFE1:XFE1" }
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedWorksheetCalculationPropertiesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("worksheet calculation properties", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("worksheet calculation properties", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Sheet calculation");
+            }, (package, worksheetPart) => {
                 var properties = new SheetCalculationProperties {
                     FullCalculationOnLoad = true
                 };
                 properties.SetAttribute(new OpenXmlAttribute("unsupported", string.Empty, "1"));
-                sheet.WorksheetPart.Worksheet.Append(properties);
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(properties);
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedWorkbookCalculationPropertiesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("workbook calculation properties", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("workbook calculation properties", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Workbook calculation");
+            }, (package, worksheetPart) => {
                 var properties = new CalculationProperties { FullCalculationOnLoad = true };
                 properties.SetAttribute(new OpenXmlAttribute("unsupported", string.Empty, "1"));
-                document.WorkbookRoot.Append(properties);
-                document.WorkbookRoot.Save();
+                package.WorkbookPart!.Workbook.Append(properties);
+                package.WorkbookPart!.Workbook.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateWorkbookSingletonElementsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("multiple workbook calculation property elements", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("multiple workbook calculation property elements", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Duplicate workbook calculation");
-                document.WorkbookRoot.RemoveAllChildren<CalculationProperties>();
-                document.WorkbookRoot.Append(new CalculationProperties {
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.Workbook.RemoveAllChildren<CalculationProperties>();
+                package.WorkbookPart!.Workbook.Append(new CalculationProperties {
                     CalculationMode = CalculateModeValues.Manual
                 });
-                document.WorkbookRoot.Append(new CalculationProperties {
+                package.WorkbookPart!.Workbook.Append(new CalculationProperties {
                     CalculationMode = CalculateModeValues.Auto
                 });
-                document.WorkbookRoot.Save();
+                package.WorkbookPart!.Workbook.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedWorksheetPhoneticSettingsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("worksheet phonetic settings", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("worksheet phonetic settings", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Phonetic settings");
+            }, (package, worksheetPart) => {
                 var properties = new PhoneticProperties {
                     FontId = 0U
                 };
                 properties.SetAttribute(new OpenXmlAttribute("unsupported", string.Empty, "1"));
-                sheet.WorksheetPart.Worksheet.Append(properties);
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(properties);
+                worksheetPart.Worksheet.Save();
             });
         }
 
@@ -1163,9 +1214,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksCustomWorkbookViewsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("custom workbook views", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("custom workbook views", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Custom workbook view");
-                Workbook workbook = document.WorkbookRoot;
+            }, (package, worksheetPart) => {
+                Workbook workbook = package.WorkbookPart!.Workbook;
                 workbook.RemoveAllChildren<CustomWorkbookViews>();
                 var customWorkbookViews = new CustomWorkbookViews(new CustomWorkbookView());
                 Sheets? sheets = workbook.GetFirstChild<Sheets>();
@@ -1181,9 +1233,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksVbaProjectsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("VBA projects or macros", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("VBA projects or macros", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Macro workbook");
-                VbaProjectPart vbaProjectPart = document.WorkbookPartRoot.AddNewPart<VbaProjectPart>();
+            }, (package, worksheetPart) => {
+                VbaProjectPart vbaProjectPart = package.WorkbookPart!.AddNewPart<VbaProjectPart>();
                 using var stream = new MemoryStream(new byte[] { 1, 2, 3, 4 });
                 vbaProjectPart.FeedData(stream);
             });
@@ -1191,9 +1244,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksCustomXmlPartsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("custom XML parts", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("custom XML parts", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Custom XML");
-                CustomXmlPart customXmlPart = document.WorkbookPartRoot.AddCustomXmlPart(CustomXmlPartType.CustomXml);
+            }, (package, worksheetPart) => {
+                CustomXmlPart customXmlPart = package.WorkbookPart!.AddCustomXmlPart(CustomXmlPartType.CustomXml);
                 using var stream = new MemoryStream(Encoding.UTF8.GetBytes("<metadata><owner>OfficeIMO</owner></metadata>"));
                 customXmlPart.FeedData(stream);
             });
@@ -1201,17 +1255,19 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksWorkbookDataPartRelationshipsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data part relationships", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("data part relationships", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Workbook data relationship");
-                AddMediaDataReference(document, document.WorkbookPartRoot);
+            }, (package, worksheetPart) => {
+                AddMediaDataReference(package, package.WorkbookPart!);
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksWorksheetDataPartRelationshipsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data part relationships", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("data part relationships", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Worksheet data relationship");
-                AddMediaDataReference(document, sheet.WorksheetPart);
+            }, (package, worksheetPart) => {
+                AddMediaDataReference(package, worksheetPart);
             });
         }
 
@@ -1225,129 +1281,143 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksCommentObjectFillMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("comment object fill metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("comment object fill metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Custom comment fill");
                 sheet.SetLegacyComment(1, 1, "Supported text with unsupported fill", "Reviewer", visible: false, anchor: null);
-                SetCommentVmlFillColor(sheet, "#ffcccc");
+            }, (package, worksheetPart) => {
+                SetCommentVmlFillColor(worksheetPart, "#ffcccc");
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksCommentObjectLineMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("comment object line metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("comment object line metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Custom comment outline");
                 sheet.SetLegacyComment(1, 1, "Supported text with unsupported outline", "Reviewer", visible: false, anchor: null);
-                SetCommentVmlLineColor(sheet, "#cc0000");
+            }, (package, worksheetPart) => {
+                SetCommentVmlLineColor(worksheetPart, "#cc0000");
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksCommentObjectShadowMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("comment object shadow metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("comment object shadow metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Custom comment shadow");
                 sheet.SetLegacyComment(1, 1, "Supported text with unsupported shadow", "Reviewer", visible: false, anchor: null);
-                SetCommentVmlShadowColor(sheet, "#666666");
+            }, (package, worksheetPart) => {
+                SetCommentVmlShadowColor(worksheetPart, "#666666");
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksCommentObjectTextboxMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("comment object textbox metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("comment object textbox metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Custom comment textbox");
                 sheet.SetLegacyComment(1, 1, "Supported text with unsupported textbox", "Reviewer", visible: false, anchor: null);
-                SetCommentVmlTextboxStyle(sheet, "mso-direction-alt:auto;mso-fit-shape-to-text:t");
+            }, (package, worksheetPart) => {
+                SetCommentVmlTextboxStyle(worksheetPart, "mso-direction-alt:auto;mso-fit-shape-to-text:t");
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksCommentObjectClientMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("comment object client metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("comment object client metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Custom comment client data");
                 sheet.SetLegacyComment(1, 1, "Supported text with unsupported client data", "Reviewer", visible: false, anchor: null);
-                AddCommentVmlClientDataElement(sheet, "TextHAlign", "Center");
+            }, (package, worksheetPart) => {
+                AddCommentVmlClientDataElement(worksheetPart, "TextHAlign", "Center");
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksCommentObjectShapeMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("comment object shape metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("comment object shape metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Custom comment shape");
                 sheet.SetLegacyComment(1, 1, "Supported text with unsupported shape style", "Reviewer", visible: false, anchor: null);
-                SetCommentVmlShapeStyle(sheet, "position:absolute;margin-left:4pt;margin-top:0pt;width:108pt;height:59pt;z-index:1;visibility:hidden");
+            }, (package, worksheetPart) => {
+                SetCommentVmlShapeStyle(worksheetPart, "position:absolute;margin-left:4pt;margin-top:0pt;width:108pt;height:59pt;z-index:1;visibility:hidden");
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksCommentObjectPathMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("comment object shape metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("comment object shape metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Custom comment path");
                 sheet.SetLegacyComment(1, 1, "Supported text with unsupported path", "Reviewer", visible: false, anchor: null);
-                SetCommentVmlPathConnectType(sheet, "rect");
+            }, (package, worksheetPart) => {
+                SetCommentVmlPathConnectType(worksheetPart, "rect");
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksChartSheetsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("unsupported sheet types", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("unsupported sheet types", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Chart sheet marker");
-                document.WorkbookPartRoot.AddNewPart<ChartsheetPart>();
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.AddNewPart<ChartsheetPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDialogSheetsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("unsupported sheet types", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("unsupported sheet types", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Dialog sheet marker");
-                document.WorkbookPartRoot.AddNewPart<DialogsheetPart>();
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.AddNewPart<DialogsheetPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksMacroSheetsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("unsupported sheet types", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("unsupported sheet types", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Macro sheet marker");
-                document.WorkbookPartRoot.AddNewPart<MacroSheetPart>();
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.AddNewPart<MacroSheetPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksInternationalMacroSheetsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("unsupported sheet types", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("unsupported sheet types", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("International macro sheet marker");
-                document.WorkbookPartRoot.AddNewPart<InternationalMacroSheetPart>();
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.AddNewPart<InternationalMacroSheetPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksPivotTableMarkersBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("PivotTables", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("PivotTables", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Pivot marker");
-                document.WorkbookRoot.Append(new PivotCaches(
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.Workbook.Append(new PivotCaches(
                     new PivotCache {
                         CacheId = 1U,
                         Id = "rIdPivotCache"
                     }));
-                document.WorkbookRoot.Save();
+                package.WorkbookPart!.Workbook.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksExternalWorkbookLinksBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("external workbook links", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("external workbook links", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("External link");
-                document.WorkbookRoot.Append(new ExternalReferences(
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.Workbook.Append(new ExternalReferences(
                     new ExternalReference {
                         Id = "rIdExternalWorkbook"
                     }));
-                document.WorkbookRoot.Save();
+                package.WorkbookPart!.Workbook.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksConnectionsAndQueryTablesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("connections or query tables", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("connections or query tables", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Connection");
-                ExtendedPart connectionPart = document.WorkbookPartRoot.AddExtendedPart(
+            }, (package, worksheetPart) => {
+                ExtendedPart connectionPart = package.WorkbookPart!.AddExtendedPart(
                     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/connections",
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.connections+xml",
                     "xml");
@@ -1355,7 +1425,7 @@ namespace OfficeIMO.Tests {
                     connectionPart.FeedData(stream);
                 }
 
-                ExtendedPart queryTablePart = sheet.WorksheetPart.AddExtendedPart(
+                ExtendedPart queryTablePart = worksheetPart.AddExtendedPart(
                     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/queryTable",
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.queryTable+xml",
                     "xml");
@@ -1366,9 +1436,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksEmbeddedOlePackagesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("embedded OLE objects or packages", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("embedded OLE objects or packages", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Embedded package");
-                EmbeddedPackagePart embeddedPackagePart = sheet.WorksheetPart.AddEmbeddedPackagePart(EmbeddedPackagePartType.Xlsx);
+            }, (package, worksheetPart) => {
+                EmbeddedPackagePart embeddedPackagePart = worksheetPart.AddEmbeddedPackagePart(EmbeddedPackagePartType.Xlsx);
                 using var stream = new MemoryStream(new byte[] { 5, 6, 7, 8 });
                 embeddedPackagePart.FeedData(stream);
             });
@@ -1376,9 +1447,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksEmbeddedOleObjectsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("embedded OLE objects or packages", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("embedded OLE objects or packages", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Embedded object");
-                EmbeddedObjectPart embeddedObjectPart = sheet.WorksheetPart.AddEmbeddedObjectPart("application/vnd.openxmlformats-officedocument.oleObject");
+            }, (package, worksheetPart) => {
+                EmbeddedObjectPart embeddedObjectPart = worksheetPart.AddEmbeddedObjectPart("application/vnd.openxmlformats-officedocument.oleObject");
                 using var stream = new MemoryStream(new byte[] { 9, 10, 11, 12 });
                 embeddedObjectPart.FeedData(stream);
             });
@@ -1386,63 +1458,69 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksFormControlsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("form controls", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("form controls", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Form control");
+            }, (package, worksheetPart) => {
                 const string controlsXml = "<x:controls xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><x:control shapeId=\"1026\" name=\"ApproveButton\" r:id=\"rIdControl1\" /></x:controls>";
-                sheet.WorksheetPart.Worksheet.Append(new Controls(controlsXml));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(new Controls(controlsXml));
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksWorksheetSlicersBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("slicers or timelines", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("slicers or timelines", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Worksheet slicer");
-                sheet.WorksheetPart.AddNewPart<SlicersPart>();
+            }, (package, worksheetPart) => {
+                worksheetPart.AddNewPart<SlicersPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksWorksheetTimelinesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("slicers or timelines", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("slicers or timelines", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Worksheet timeline");
-                sheet.WorksheetPart.AddNewPart<TimeLinePart>();
+            }, (package, worksheetPart) => {
+                worksheetPart.AddNewPart<TimeLinePart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksWorkbookMetadataExtensionsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("workbook metadata extensions", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("workbook metadata extensions", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Metadata extension");
-                document.WorkbookPartRoot.AddNewPart<CellMetadataPart>();
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.AddNewPart<CellMetadataPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksRichDataFeaturesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("rich data features", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("rich data features", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Rich data");
-                document.WorkbookPartRoot.AddNewPart<RdRichValuePart>();
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.AddNewPart<RdRichValuePart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksRichStylesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("rich styles", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("rich styles", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Rich styles");
-                document.WorkbookPartRoot.AddNewPart<RichStylesPart>();
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.AddNewPart<RichStylesPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateCellFontPropertiesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("cell font properties with duplicate font name elements", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("cell font properties with duplicate font name elements", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Duplicate font");
                 sheet.Cell(1, 1).SetFontFamily("Arial");
-
-                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                uint baseStyleIndex = cell.StyleIndex ?? 0U;
+            }, (package, worksheetPart) => {
+                Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                Cell cell = worksheetPart.Worksheet.Descendants<Cell>().Single();
+                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var duplicateFont = new Font(
                     new FontName { Val = "Arial" },
@@ -1457,18 +1535,19 @@ namespace OfficeIMO.Tests {
                 stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
                 cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
                 stylesheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedCellFontMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("cell font properties with unsupported metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("cell font properties with unsupported metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Font metadata");
                 sheet.Cell(1, 1).SetFontFamily("Arial");
-
-                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                uint baseStyleIndex = cell.StyleIndex ?? 0U;
+            }, (package, worksheetPart) => {
+                Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                Cell cell = worksheetPart.Worksheet.Descendants<Cell>().Single();
+                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var metadataFont = new Font(new FontName { Val = "Arial" });
                 var scheme = new OpenXmlUnknownElement(string.Empty, "scheme", "http://schemas.openxmlformats.org/spreadsheetml/2006/main");
@@ -1484,18 +1563,19 @@ namespace OfficeIMO.Tests {
                 stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
                 cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
                 stylesheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateFillStyleChildrenBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("fill style with duplicate foreground color elements", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("fill style with duplicate foreground color elements", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Duplicate fill");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
-
-                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                uint baseStyleIndex = cell.StyleIndex ?? 0U;
+            }, (package, worksheetPart) => {
+                Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                Cell cell = worksheetPart.Worksheet.Descendants<Cell>().Single();
+                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var duplicateFill = new Fill(new PatternFill {
                     PatternType = PatternValues.Solid,
@@ -1513,18 +1593,19 @@ namespace OfficeIMO.Tests {
                 stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
                 cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
                 stylesheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateBorderStyleChildrenBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("border style with duplicate left border elements", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("border style with duplicate left border elements", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Duplicate border");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
-
-                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                uint baseStyleIndex = cell.StyleIndex ?? 0U;
+            }, (package, worksheetPart) => {
+                Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                Cell cell = worksheetPart.Worksheet.Descendants<Cell>().Single();
+                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var duplicateBorder = new Border(
                     new LeftBorder(new Color { Rgb = "FF123456" }) { Style = BorderStyleValues.Thin },
@@ -1539,18 +1620,19 @@ namespace OfficeIMO.Tests {
                 stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
                 cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
                 stylesheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateCellFormatAlignmentChildrenBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("cell-format style with duplicate alignment elements", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("cell-format style with duplicate alignment elements", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Duplicate alignment");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
-
-                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                uint baseStyleIndex = cell.StyleIndex ?? 0U;
+            }, (package, worksheetPart) => {
+                Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                Cell cell = worksheetPart.Worksheet.Descendants<Cell>().Single();
+                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var duplicateAlignmentFormat = (CellFormat)baseFormat.CloneNode(true);
                 duplicateAlignmentFormat.Append(
@@ -1561,18 +1643,19 @@ namespace OfficeIMO.Tests {
                 stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
                 cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
                 stylesheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateCellFormatProtectionChildrenBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("cell-format style with duplicate protection elements", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("cell-format style with duplicate protection elements", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Duplicate protection");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
-
-                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                uint baseStyleIndex = cell.StyleIndex ?? 0U;
+            }, (package, worksheetPart) => {
+                Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                Cell cell = worksheetPart.Worksheet.Descendants<Cell>().Single();
+                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var duplicateProtectionFormat = (CellFormat)baseFormat.CloneNode(true);
                 duplicateProtectionFormat.Append(
@@ -1583,39 +1666,44 @@ namespace OfficeIMO.Tests {
                 stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
                 cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
                 stylesheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksVolatileDependencyMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("volatile dependency metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("volatile dependency metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Volatile dependencies");
-                document.WorkbookPartRoot.AddNewPart<VolatileDependenciesPart>();
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.AddNewPart<VolatileDependenciesPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksRevisionOrUserDataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("revision or user data", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("revision or user data", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Revision tracking");
-                document.WorkbookPartRoot.AddNewPart<WorkbookRevisionHeaderPart>();
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.AddNewPart<WorkbookRevisionHeaderPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksAttachedToolbarsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("attached toolbars", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("attached toolbars", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Attached toolbar");
-                document.WorkbookPartRoot.AddNewPart<ExcelAttachedToolbarsPart>();
+            }, (package, worksheetPart) => {
+                package.WorkbookPart!.AddNewPart<ExcelAttachedToolbarsPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDigitalSignatureOriginPartsBeforeWriting() {
-            AssertNativeXlsSignedSaveBlocked((document, sheet) => {
+            PreflightPackageEdits.AssertSignedSaveBlocked(sheet => {
                 sheet.Cell(1, 1).SetValue("Signed workbook");
-                document._spreadSheetDocument.AddDigitalSignatureOriginPart();
-                DigitalSignatureOriginPart originPart = document._spreadSheetDocument.DigitalSignatureOriginPart!;
+            }, package => {
+                package.AddDigitalSignatureOriginPart();
+                DigitalSignatureOriginPart originPart = package.DigitalSignatureOriginPart!;
                 XmlSignaturePart signaturePart = originPart.AddNewPart<XmlSignaturePart>();
                 using var stream = new MemoryStream(Encoding.UTF8.GetBytes(
                     "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"><SignedInfo /></Signature>"));
@@ -1625,10 +1713,11 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDigitalSignatureApplicationPropertiesBeforeWriting() {
-            AssertNativeXlsSignedSaveBlocked((document, sheet) => {
+            PreflightPackageEdits.AssertSignedSaveBlocked(sheet => {
                 sheet.Cell(1, 1).SetValue("Signed workbook metadata");
-                ExtendedFilePropertiesPart appPart = document._spreadSheetDocument.ExtendedFilePropertiesPart
-                    ?? document._spreadSheetDocument.AddExtendedFilePropertiesPart();
+            }, package => {
+                ExtendedFilePropertiesPart appPart = package.ExtendedFilePropertiesPart
+                    ?? package.AddExtendedFilePropertiesPart();
                 appPart.Properties ??= new DocumentFormat.OpenXml.ExtendedProperties.Properties();
                 appPart.Properties.DigitalSignature = new DocumentFormat.OpenXml.ExtendedProperties.DigitalSignature();
                 appPart.Properties.Save();
@@ -1637,9 +1726,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksDirectWorksheetImagePartsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("drawings, images, or charts", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("drawings, images, or charts", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Direct image relationship");
-                ImagePart imagePart = sheet.WorksheetPart.AddImagePart(ImagePartType.Png);
+            }, (package, worksheetPart) => {
+                ImagePart imagePart = worksheetPart.AddImagePart(ImagePartType.Png);
                 using var stream = new MemoryStream(new byte[] { 0x89, 0x50, 0x4E, 0x47 });
                 imagePart.FeedData(stream);
             });
@@ -1647,17 +1737,19 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksModel3DReferencesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("drawings, images, or charts", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("drawings, images, or charts", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("3D model relationship");
-                sheet.WorksheetPart.AddNewPart<Model3DReferenceRelationshipPart>();
+            }, (package, worksheetPart) => {
+                worksheetPart.AddNewPart<Model3DReferenceRelationshipPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksSingleCellTablesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("tables", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("tables", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Single-cell table");
-                sheet.WorksheetPart.AddNewPart<SingleCellTablePart>();
+            }, (package, worksheetPart) => {
+                worksheetPart.AddNewPart<SingleCellTablePart>();
             });
         }
 
@@ -1672,10 +1764,11 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksTableDefinitionPartsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("tables", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("tables", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Name");
                 sheet.Cell(2, 1).SetValue("Alpha");
-                TableDefinitionPart tablePart = sheet.WorksheetPart.AddNewPart<TableDefinitionPart>("rIdTableDefinition");
+            }, (package, worksheetPart) => {
+                TableDefinitionPart tablePart = worksheetPart.AddNewPart<TableDefinitionPart>("rIdTableDefinition");
                 tablePart.Table = new Table {
                     Id = 1U,
                     Name = "NativeTable",
@@ -1688,10 +1781,11 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedCustomNumberFormatsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("custom number format lengths outside BIFF8 limits", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("custom number format lengths outside BIFF8 limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(123.45d);
-                WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart
-                    ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
+            }, (package, worksheetPart) => {
+                WorkbookStylesPart stylesPart = package.WorkbookPart!.WorkbookStylesPart
+                    ?? package.WorkbookPart!.AddNewPart<WorkbookStylesPart>();
                 Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                 stylesheet.NumberingFormats ??= new NumberingFormats();
                 stylesheet.Fonts ??= new Fonts(new Font());
@@ -1712,35 +1806,37 @@ namespace OfficeIMO.Tests {
                 });
                 stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
 
-                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
-                    .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
+                Cell cell = PreflightPackageEdits.Cell(worksheetPart, "A1");
                 cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
                 stylesheet.Save();
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksNamedSheetViewsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("named sheet views", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("named sheet views", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Named sheet view");
-                sheet.WorksheetPart.AddNewPart<NamedSheetViewsPart>();
+            }, (package, worksheetPart) => {
+                worksheetPart.AddNewPart<NamedSheetViewsPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksWorksheetSortMapsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("worksheet sort maps", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("worksheet sort maps", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Sort map");
-                sheet.WorksheetPart.AddNewPart<WorksheetSortMapPart>();
+            }, (package, worksheetPart) => {
+                worksheetPart.AddNewPart<WorksheetSortMapPart>();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksWorksheetCustomPropertiesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("worksheet custom properties", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("worksheet custom properties", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Worksheet custom property");
-                sheet.WorksheetPart.AddNewPart<CustomPropertyPart>("application/vnd.openxmlformats-officedocument.spreadsheetml.customProperty+xml");
+            }, (package, worksheetPart) => {
+                worksheetPart.AddNewPart<CustomPropertyPart>("application/vnd.openxmlformats-officedocument.spreadsheetml.customProperty+xml");
             });
         }
 
@@ -1756,29 +1852,27 @@ namespace OfficeIMO.Tests {
                 cell.InlineString = ExcelGridMarkup.Parse(new InlineString(
                     new Text("Displayed"),
                     new PhoneticProperties { FontId = 0U }).OuterXml);
-                sheet.WorksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksSharedStringPhoneticTextCellsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("phonetic cell text", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("phonetic cell text", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Shared phonetic text");
-                SharedStringTablePart sharedStringPart = document.WorkbookPartRoot.SharedStringTablePart
-                    ?? document.WorkbookPartRoot.AddNewPart<SharedStringTablePart>();
+            }, (package, worksheetPart) => {
+                SharedStringTablePart sharedStringPart = package.WorkbookPart!.SharedStringTablePart
+                    ?? package.WorkbookPart!.AddNewPart<SharedStringTablePart>();
                 sharedStringPart.SharedStringTable = new SharedStringTable(
                     new SharedStringItem(
                         new Text("Displayed"),
                         new PhoneticProperties { FontId = 0U }));
                 sharedStringPart.SharedStringTable.Save();
 
-                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
-                    .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
-                cell.ValueType = ExcelCellValueType.SharedString;
-                cell.ValueText = null;
-                cell.InlineString = default;
-                cell.ValueText = "0";
-                sheet.WorksheetPart.Worksheet.Save();
+                Cell cell = PreflightPackageEdits.Cell(worksheetPart, "A1");
+                cell.RemoveAllChildren<InlineString>();
+                cell.DataType = CellValues.SharedString;
+                cell.CellValue = new CellValue("0");
+                worksheetPart.Worksheet.Save();
             });
         }
 
@@ -1792,7 +1886,6 @@ namespace OfficeIMO.Tests {
                 cell.ValueText = null;
                 cell.InlineString = default;
                 cell.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text(new string('T', 32768))).OuterXml);
-                sheet.WorksheetPart.Worksheet.Save();
             });
         }
 
@@ -1807,22 +1900,22 @@ namespace OfficeIMO.Tests {
                 cell.ValueText = null;
                 cell.InlineString = default;
                 cell.ValueText = new string('F', 32768);
-                sheet.WorksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedHyperlinkPayloadsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("hyperlink payload lengths outside BIFF8 limits", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("hyperlink payload lengths outside BIFF8 limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Oversized internal link");
-                Hyperlinks hyperlinks = sheet.WorksheetPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault()
-                    ?? sheet.WorksheetPart.Worksheet.AppendChild(new Hyperlinks());
+            }, (package, worksheetPart) => {
+                Hyperlinks hyperlinks = worksheetPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault()
+                    ?? worksheetPart.Worksheet.AppendChild(new Hyperlinks());
                 hyperlinks.Append(new Hyperlink {
                     Reference = "A1",
                     Display = "Long jump",
                     Location = new string('A', 40000)
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
@@ -1830,38 +1923,40 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_BlocksOversizedHyperlinkTooltipsBeforeWriting() {
             AssertNativeXlsSaveNotSupported("hyperlink tooltips outside BIFF8 limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Oversized tooltip");
-                AddExternalHyperlink(sheet, "A1", "https://officeimo.net/legacy-xls", UriKind.Absolute, tooltip: new string('T', 256));
+                sheet.AddExternalHyperlinkReference("A1", "https://officeimo.net/legacy-xls", style: false, tooltip: new string('T', 256));
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksHyperlinkCollectionMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("hyperlink collection metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("hyperlink collection metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Hyperlink metadata");
-                Hyperlinks hyperlinks = sheet.WorksheetPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault()
-                    ?? sheet.WorksheetPart.Worksheet.AppendChild(new Hyperlinks());
+            }, (package, worksheetPart) => {
+                Hyperlinks hyperlinks = worksheetPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault()
+                    ?? worksheetPart.Worksheet.AppendChild(new Hyperlinks());
                 hyperlinks.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
                 hyperlinks.Append(new Hyperlink {
                     Reference = "A1",
                     Location = "Sheet1!A1"
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksHyperlinkUnsupportedMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("hyperlink metadata", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("hyperlink metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Hyperlink metadata");
-                Hyperlinks hyperlinks = sheet.WorksheetPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault()
-                    ?? sheet.WorksheetPart.Worksheet.AppendChild(new Hyperlinks());
+            }, (package, worksheetPart) => {
+                Hyperlinks hyperlinks = worksheetPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault()
+                    ?? worksheetPart.Worksheet.AppendChild(new Hyperlinks());
                 var hyperlink = new Hyperlink {
                     Reference = "A1",
                     Location = "Sheet1!A1"
                 };
                 hyperlink.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
                 hyperlinks.Append(hyperlink);
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
@@ -1892,37 +1987,43 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksNonCommentVmlShapesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("legacy VML drawings or shapes", (document, sheet) => {
+            PreflightPackageEdits.AssertSaveNotSupported("legacy VML drawings or shapes", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Comment plus shape");
                 sheet.SetLegacyComment(1, 1, "Supported comment", "Reviewer", visible: false, anchor: null);
-                AddVmlDrawing(sheet, "Button", row: 1, column: 0);
+            }, (package, worksheetPart) => {
+                AddVmlDrawing(worksheetPart, "Button", row: 1, column: 0);
             });
         }
 
-        private static void AppendAutoFilterColumn(ExcelSheet sheet, OpenXmlElement criteria) {
+        private static void PrepareAutoFilterColumn(ExcelSheet sheet) {
             sheet.Cell(1, 1).SetValue("Name");
             sheet.Cell(2, 1).SetValue("Alpha");
             sheet.Cell(3, 1).SetValue("Beta");
             sheet.Cell(4, 1).SetValue("Gamma");
             sheet.Range("A1:A4").AutoFilter();
+        }
 
-            AutoFilter autoFilter = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<AutoFilter>());
+        private static void AppendAutoFilterColumn(WorksheetPart worksheetPart, OpenXmlElement criteria) {
+            AutoFilter autoFilter = Assert.Single(worksheetPart.Worksheet.Elements<AutoFilter>());
             autoFilter.Append(new FilterColumn(criteria) {
                 ColumnId = 0U
             });
-            sheet.WorksheetPart.Worksheet.Save();
+            worksheetPart.Worksheet.Save();
         }
 
-        private static void AppendDataValidation(ExcelSheet sheet, DataValidation validation) {
+        private static void PrepareDataValidation(ExcelSheet sheet) {
             sheet.Cell(1, 1).SetValue("Amount");
             sheet.Cell(2, 1).SetValue(5d);
-            sheet.WorksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
-            sheet.WorksheetPart.Worksheet.Save();
         }
 
-        private static void AddVmlDrawing(ExcelSheet sheet, string objectType, int row, int column) {
-            VmlDrawingPart vmlPart = sheet.WorksheetPart.AddNewPart<VmlDrawingPart>();
-            string relationshipId = sheet.WorksheetPart.GetIdOfPart(vmlPart);
+        private static void AppendDataValidation(WorksheetPart worksheetPart, DataValidation validation) {
+            worksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
+            worksheetPart.Worksheet.Save();
+        }
+
+        private static void AddVmlDrawing(WorksheetPart worksheetPart, string objectType, int row, int column) {
+            VmlDrawingPart vmlPart = worksheetPart.AddNewPart<VmlDrawingPart>();
+            string relationshipId = worksheetPart.GetIdOfPart(vmlPart);
             string vml = $@"<xml xmlns:v=""urn:schemas-microsoft-com:vml"" xmlns:x=""urn:schemas-microsoft-com:office:excel"">
 <v:shape id=""_x0000_s1025"" type=""#_x0000_t201"" style=""position:absolute;margin-left:0;margin-top:0;width:80pt;height:20pt;z-index:1"">
 <x:ClientData ObjectType=""{objectType}""><x:Row>{row}</x:Row><x:Column>{column}</x:Column></x:ClientData>
@@ -1932,12 +2033,12 @@ namespace OfficeIMO.Tests {
                 vmlPart.FeedData(stream);
             }
 
-            sheet.WorksheetPart.Worksheet!.Append(new LegacyDrawing { Id = relationshipId });
-            sheet.WorksheetPart.Worksheet.Save();
+            worksheetPart.Worksheet!.Append(new LegacyDrawing { Id = relationshipId });
+            worksheetPart.Worksheet.Save();
         }
 
-        private static void SetCommentVmlLineColor(ExcelSheet sheet, string color) {
-            MutateCommentVmlShape(sheet, shape => {
+        private static void SetCommentVmlLineColor(WorksheetPart worksheetPart, string color) {
+            MutateCommentVmlShape(worksheetPart, shape => {
                 XNamespace v = "urn:schemas-microsoft-com:vml";
                 shape.SetAttributeValue("strokecolor", color);
                 XElement? stroke = shape.Element(v + "stroke");
@@ -1950,8 +2051,8 @@ namespace OfficeIMO.Tests {
             });
         }
 
-        private static void SetCommentVmlShadowColor(ExcelSheet sheet, string color) {
-            MutateCommentVmlShape(sheet, shape => {
+        private static void SetCommentVmlShadowColor(WorksheetPart worksheetPart, string color) {
+            MutateCommentVmlShape(worksheetPart, shape => {
                 XNamespace v = "urn:schemas-microsoft-com:vml";
                 XElement? shadow = shape.Element(v + "shadow");
                 if (shadow == null) {
@@ -1965,8 +2066,8 @@ namespace OfficeIMO.Tests {
             });
         }
 
-        private static void SetCommentVmlTextboxStyle(ExcelSheet sheet, string style) {
-            MutateCommentVmlShape(sheet, shape => {
+        private static void SetCommentVmlTextboxStyle(WorksheetPart worksheetPart, string style) {
+            MutateCommentVmlShape(worksheetPart, shape => {
                 XNamespace v = "urn:schemas-microsoft-com:vml";
                 XElement? textbox = shape.Element(v + "textbox");
                 if (textbox == null) {
@@ -1978,22 +2079,22 @@ namespace OfficeIMO.Tests {
             });
         }
 
-        private static void AddCommentVmlClientDataElement(ExcelSheet sheet, string localName, string value) {
-            MutateCommentVmlShape(sheet, shape => {
+        private static void AddCommentVmlClientDataElement(WorksheetPart worksheetPart, string localName, string value) {
+            MutateCommentVmlShape(worksheetPart, shape => {
                 XNamespace x = "urn:schemas-microsoft-com:office:excel";
                 XElement clientData = shape.Element(x + "ClientData")!;
                 clientData.Add(new XElement(x + localName, value));
             });
         }
 
-        private static void SetCommentVmlShapeStyle(ExcelSheet sheet, string style) {
-            MutateCommentVmlShape(sheet, shape => {
+        private static void SetCommentVmlShapeStyle(WorksheetPart worksheetPart, string style) {
+            MutateCommentVmlShape(worksheetPart, shape => {
                 shape.SetAttributeValue("style", style);
             });
         }
 
-        private static void SetCommentVmlPathConnectType(ExcelSheet sheet, string connectType) {
-            MutateCommentVmlShape(sheet, shape => {
+        private static void SetCommentVmlPathConnectType(WorksheetPart worksheetPart, string connectType) {
+            MutateCommentVmlShape(worksheetPart, shape => {
                 XNamespace v = "urn:schemas-microsoft-com:vml";
                 XElement? path = shape.Element(v + "path");
                 if (path == null) {
@@ -2005,8 +2106,8 @@ namespace OfficeIMO.Tests {
             });
         }
 
-        private static void SetCommentVmlFillColor(ExcelSheet sheet, string color) {
-            MutateCommentVmlShape(sheet, shape => {
+        private static void SetCommentVmlFillColor(WorksheetPart worksheetPart, string color) {
+            MutateCommentVmlShape(worksheetPart, shape => {
                 XNamespace v = "urn:schemas-microsoft-com:vml";
                 shape.SetAttributeValue("fillcolor", color);
                 XElement? fill = shape.Element(v + "fill");
@@ -2019,8 +2120,8 @@ namespace OfficeIMO.Tests {
             });
         }
 
-        private static void MutateCommentVmlShape(ExcelSheet sheet, Action<XElement> mutate) {
-            VmlDrawingPart vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
+        private static void MutateCommentVmlShape(WorksheetPart worksheetPart, Action<XElement> mutate) {
+            VmlDrawingPart vmlPart = Assert.Single(worksheetPart.VmlDrawingParts);
             XNamespace v = "urn:schemas-microsoft-com:vml";
             XDocument document;
             using (Stream stream = vmlPart.GetStream(FileMode.Open, FileAccess.Read)) {
@@ -2034,8 +2135,8 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        private static void AddMediaDataReference(ExcelDocument document, OpenXmlPartContainer container) {
-            MediaDataPart mediaDataPart = document._spreadSheetDocument.CreateMediaDataPart(MediaDataPartType.Mp3);
+        private static void AddMediaDataReference(SpreadsheetDocument package, OpenXmlPartContainer container) {
+            MediaDataPart mediaDataPart = package.CreateMediaDataPart(MediaDataPartType.Mp3);
             using (var stream = new MemoryStream(new byte[] { 0x49, 0x44, 0x33, 0x03 })) {
                 mediaDataPart.FeedData(stream);
             }
@@ -2056,6 +2157,51 @@ namespace OfficeIMO.Tests {
             MethodInfo addRelationship = addRelationshipDefinition!.MakeGenericMethod(typeof(AudioReferenceRelationship));
             addRelationship!.Invoke(container, new object[] { mediaDataPart });
             Assert.NotEmpty(container.DataPartReferenceRelationships);
+        }
+    }
+
+    /// <summary>Saves a workbook, edits the saved package with the Open XML SDK and runs the native XLS save on the reloaded copy.</summary>
+    file static class PreflightPackageEdits {
+        internal static WorksheetPart Worksheet(SpreadsheetDocument package, string sheetName) {
+            Sheet sheet = package.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().First(candidate => candidate.Name?.Value == sheetName);
+            return (WorksheetPart)package.WorkbookPart.GetPartById(sheet.Id!.Value!);
+        }
+
+        internal static Cell Cell(WorksheetPart worksheetPart, string reference) =>
+            worksheetPart.Worksheet.Descendants<Cell>().Single(cell => string.Equals(cell.CellReference?.Value, reference, StringComparison.OrdinalIgnoreCase));
+
+        internal static void AssertSaveNotSupported(string expectedMessagePart, Action<ExcelDocument, ExcelSheet> configure, Action<SpreadsheetDocument, WorksheetPart> edit) {
+            string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
+            try {
+                using ExcelDocument document = Load(configure, edit);
+                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath));
+                Assert.True(
+                    exception.Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
+                    exception.Message);
+                Assert.False(File.Exists(xlsOutputPath));
+            } finally {
+                if (File.Exists(xlsOutputPath)) File.Delete(xlsOutputPath);
+            }
+        }
+
+        internal static void AssertSignedSaveBlocked(Action<ExcelSheet> configure, Action<SpreadsheetDocument> edit) {
+            string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
+            try {
+                using ExcelDocument document = Load((_, sheet) => configure(sheet), (package, _) => edit(package), "Signed");
+                ExcelSignedWorkbookMutationException exception = Assert.Throws<ExcelSignedWorkbookMutationException>(() =>
+                    document.Save(xlsOutputPath));
+                Assert.True(exception.SignatureInfo.HasSignatures);
+                Assert.False(File.Exists(xlsOutputPath));
+            } finally {
+                if (File.Exists(xlsOutputPath)) File.Delete(xlsOutputPath);
+            }
+        }
+
+        private static ExcelDocument Load(Action<ExcelDocument, ExcelSheet> configure, Action<SpreadsheetDocument, WorksheetPart> edit, string sheetName = "Unsupported") {
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet(sheetName);
+            configure(source, sheet);
+            return SdkPackageSnapshot.EditAndLoad(source, package => edit(package, Worksheet(package, sheetName)));
         }
     }
 }

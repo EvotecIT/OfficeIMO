@@ -18,18 +18,20 @@ public sealed class ExcelXlsbStyleEditingTests {
         using var encrypted = new MemoryStream();
         if (encryptedSource) source.SaveEncrypted(encrypted, "test-password", ExcelFileFormat.Xlsb);
         using var document = encryptedSource ? ExcelDocument.LoadEncrypted(encrypted, "test-password") : ExcelDocument.Load(new MemoryStream(original));
-        var styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-        uint font = checked((uint)styles.Fonts!.ChildElements.Count);
-        styles.Fonts.Append(new Font(new Bold(), new Color { Rgb = "FF123456" }));
-        uint fill = checked((uint)styles.Fills!.ChildElements.Count);
-        styles.Fills.Append(new Fill(new PatternFill(new ForegroundColor { Rgb = "FFDAE8FC" }, new BackgroundColor { Indexed = 64 }) { PatternType = PatternValues.Solid }));
-        uint border = checked((uint)styles.Borders!.ChildElements.Count);
-        styles.Borders.Append(new Border(new LeftBorder(new Color { Rgb = "FF123456" }) { Style = BorderStyleValues.Double }));
-        styles.NumberingFormats ??= new NumberingFormats();
-        uint numberFormat = Math.Max(164U, styles.NumberingFormats.Elements<NumberingFormat>().Select(item => item.NumberFormatId!.Value).DefaultIfEmpty(163U).Max() + 1);
-        styles.NumberingFormats.Append(new NumberingFormat { NumberFormatId = numberFormat, FormatCode = "0.00000" });
-        uint format = checked((uint)styles.CellFormats!.ChildElements.Count);
-        styles.CellFormats.Append(new CellFormat { FontId = font, FillId = fill, BorderId = border, NumberFormatId = numberFormat, FormatId = 0, ApplyFont = true, ApplyFill = true, ApplyBorder = true, ApplyNumberFormat = true });
+        uint font = 0, fill = 0, border = 0, numberFormat = 0, format = 0;
+        EditStyles(document, styles => {
+            font = checked((uint)styles.Fonts!.ChildElements.Count);
+            styles.Fonts.Append(new Font(new Bold(), new Color { Rgb = "FF123456" }));
+            fill = checked((uint)styles.Fills!.ChildElements.Count);
+            styles.Fills.Append(new Fill(new PatternFill(new ForegroundColor { Rgb = "FFDAE8FC" }, new BackgroundColor { Indexed = 64 }) { PatternType = PatternValues.Solid }));
+            border = checked((uint)styles.Borders!.ChildElements.Count);
+            styles.Borders.Append(new Border(new LeftBorder(new Color { Rgb = "FF123456" }) { Style = BorderStyleValues.Double }));
+            styles.NumberingFormats ??= new NumberingFormats();
+            numberFormat = Math.Max(164U, styles.NumberingFormats.Elements<NumberingFormat>().Select(item => item.NumberFormatId!.Value).DefaultIfEmpty(163U).Max() + 1);
+            styles.NumberingFormats.Append(new NumberingFormat { NumberFormatId = numberFormat, FormatCode = "0.00000" });
+            format = checked((uint)styles.CellFormats!.ChildElements.Count);
+            styles.CellFormats.Append(new CellFormat { FontId = font, FillId = fill, BorderId = border, NumberFormatId = numberFormat, FormatId = 0, ApplyFont = true, ApplyFill = true, ApplyBorder = true, ApplyNumberFormat = true });
+        });
         document.Sheets[0].Cell(200, 3).SetValue(1.23456);
         document.Sheets[0].SetCellStyleIndex(200, 3, format, save: false);
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -38,7 +40,7 @@ public sealed class ExcelXlsbStyleEditingTests {
         Assert.True(snapshot.Bold);
         Assert.Equal("0.00000", snapshot.NumberFormatCode);
         Assert.Equal("solid", snapshot.FillPatternType);
-        var loadedStyles = reloaded.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+        var loadedStyles = reloaded.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         Assert.Equal(BorderStyleValues.Double, loadedStyles.Borders!.Elements<Border>().ElementAt((int)border).LeftBorder!.Style!.Value);
         using var before = new ZipArchive(new MemoryStream(original), ZipArchiveMode.Read);
         using var after = new ZipArchive(new MemoryStream(saved), ZipArchiveMode.Read);
@@ -58,10 +60,11 @@ public sealed class ExcelXlsbStyleEditingTests {
     public void Native_locale_number_format_records_survive_appended_styles(bool encrypted) {
         using var seed = ExcelDocument.Create();
         var sheet = seed.AddSheet("Data"); sheet.Cell(1, 1).SetValue(12.5D); sheet.Cell(1, 1).SetItalic();
-        var styles = seed.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-        styles.NumberingFormats ??= new NumberingFormats();
-        styles.NumberingFormats.Append(new NumberingFormat { NumberFormatId = 5, FormatCode = "\"PLN\" #,##0.00" });
-        styles.NumberingFormats.Count = (uint)styles.NumberingFormats.ChildElements.Count;
+        EditStyles(seed, styles => {
+            styles.NumberingFormats ??= new NumberingFormats();
+            styles.NumberingFormats.Append(new NumberingFormat { NumberFormatId = 5, FormatCode = "\"PLN\" #,##0.00" });
+            styles.NumberingFormats.Count = (uint)styles.NumberingFormats.ChildElements.Count;
+        });
         byte[] original = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var document = ExcelDocument.Load(new MemoryStream(original));
         document.Sheets[0].Cell(1, 1).SetBold();
@@ -70,7 +73,7 @@ public sealed class ExcelXlsbStyleEditingTests {
         else document.Save(output, ExcelFileFormat.Xlsb);
         using var copy = encrypted ? ExcelDocument.LoadEncrypted(output, "test-password") : ExcelDocument.Load(output);
         Assert.True(copy.Sheets[0].Cell(1, 1).GetStyle().Bold);
-        var retained = Assert.Single(copy.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!.Elements<NumberingFormat>());
+        var retained = Assert.Single(copy.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!.Elements<NumberingFormat>());
         Assert.Equal(5U, retained.NumberFormatId!.Value);
         Assert.Equal("\"PLN\" #,##0.00", retained.FormatCode!.Value);
     }
@@ -80,15 +83,16 @@ public sealed class ExcelXlsbStyleEditingTests {
         using var source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
         sheet.Cell(1, 1).SetValue(1);
-        var styles = source.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-        Font font = Assert.Single(styles.Fonts!.Elements<Font>());
-        font.Condense = new Condense();
-        font.Outline = new Outline();
+        EditStyles(source, styles => {
+            Font font = Assert.Single(styles.Fonts!.Elements<Font>());
+            font.Condense = new Condense();
+            font.Outline = new Outline();
+        });
         byte[] native = source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
         using var reopened = ExcelDocument.Load(new MemoryStream(native));
         Assert.True(reopened.IsSdkDeferred);
-        var projected = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+        var projected = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         var flags = Assert.Single(projected.Fonts!.Elements<Font>()).ChildElements
             .Where(child => child is Condense or Outline).Select(child => child.LocalName);
         Assert.Equal(new[] { "condense", "outline" }, flags);
@@ -101,9 +105,8 @@ public sealed class ExcelXlsbStyleEditingTests {
         var nativeOptions = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
         using var document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(nativeOptions)));
         document["Data"].Cell(1, 1).SetBold();
-        Fonts fonts = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!;
-        fonts.Elements<Font>().Last().Append(
-            new OpenXmlUnknownElement("vendor", "flag", "urn:officeimo:test:vendor"));
+        EditStyles(document, styles => styles.Fonts!.Elements<Font>().Last().Append(
+            new OpenXmlUnknownElement("vendor", "flag", "urn:officeimo:test:vendor")));
 
         NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToBytes(nativeOptions));
         Assert.Contains("font", error.Message);
@@ -111,7 +114,7 @@ public sealed class ExcelXlsbStyleEditingTests {
         using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }));
         using var reopened = ExcelDocument.Load(output);
         Assert.True(reopened["Data"].Cell(1, 1).GetStyle().Bold);
-        Fonts reopenedFonts = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!;
+        Fonts reopenedFonts = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!;
         Assert.Contains(reopenedFonts.Elements<Font>().Last().ChildElements,
             child => child.LocalName == "flag" && child.NamespaceUri == "urn:officeimo:test:vendor");
     }
@@ -120,13 +123,26 @@ public sealed class ExcelXlsbStyleEditingTests {
     public void Projected_native_chartsheets_have_valid_sheet_views() {
         string fixture = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xlsb");
         using var document = ExcelDocument.Load(fixture);
-        var parts = document.WorkbookPartRoot.ChartsheetParts.ToArray();
+        using var package = SdkPackageSnapshot.Open(document);
+        var parts = package.WorkbookPart.ChartsheetParts.ToArray();
         Assert.NotEmpty(parts);
         var validator = new DocumentFormat.OpenXml.Validation.OpenXmlValidator();
         foreach (var part in parts) {
             Assert.Equal(0U, Assert.Single(part.Chartsheet!.GetFirstChild<ChartSheetViews>()!.Elements<ChartSheetView>()).WorkbookViewId!.Value);
             Assert.Empty(validator.Validate(part.Chartsheet));
         }
+    }
+
+    /// <summary>
+    /// Edits the workbook's current stylesheet with the Open XML SDK and hands the edited markup back to the engine, as an
+    /// authored stylesheet would carry the change.
+    /// </summary>
+    private static void EditStyles(ExcelDocument document, Action<Stylesheet> edit) {
+        var current = ExcelDocument.ReadWorkbookStyles(OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document));
+        Assert.True(current.Exists);
+        var stylesheet = new Stylesheet(System.Text.Encoding.UTF8.GetString(current.OuterXml()));
+        edit(stylesheet);
+        document.ReplaceWorkbookStyles(ExcelStylesheet.Parse(System.Text.Encoding.UTF8.GetBytes(stylesheet.OuterXml)));
     }
 
     private static byte[] Read(ZipArchiveEntry entry) {

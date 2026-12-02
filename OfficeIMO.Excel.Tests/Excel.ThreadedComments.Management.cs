@@ -10,7 +10,6 @@ namespace OfficeIMO.Tests {
         public void ThreadedComments_InvalidXmlLeavesTheBoundCommentAndAuthorConsistent() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Review");
-            WorksheetPart bound = sheet.WorksheetPart;
 
             Exception? invalidText = Record.Exception(() => sheet.AddThreadedComment("A1", "invalid\u0001text", "Reviewer"));
             Assert.True(invalidText is System.Xml.XmlException or ArgumentException, invalidText?.ToString());
@@ -27,6 +26,8 @@ namespace OfficeIMO.Tests {
             ExcelThreadedCommentInfo current = Assert.Single(sheet.GetThreadedComments());
             Assert.Equal("Original", current.Text);
             Assert.Equal("Reviewer", current.Author);
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            WorksheetPart bound = snapshot.Worksheet("Review");
             var people = Assert.Single(Assert.Single(bound.GetParentParts().OfType<WorkbookPart>()).WorkbookPersonParts);
             using Stream peopleXml = people.GetStream(FileMode.Open, FileAccess.Read);
             using Stream commentsXml = Assert.Single(bound.WorksheetThreadedCommentsParts).GetStream(FileMode.Open, FileAccess.Read);
@@ -106,7 +107,7 @@ namespace OfficeIMO.Tests {
                     Assert.True(sheet.RemoveThreadedComment(firstReplyId));
                     Assert.Equal(2, sheet.RemoveThreadedCommentsAt("B2"));
                     Assert.Empty(sheet.GetThreadedComments());
-                    Assert.Empty(sheet.WorksheetPart.WorksheetThreadedCommentsParts);
+                    Assert.Empty(sheet.SdkWorksheetPart().WorksheetThreadedCommentsParts);
                     document.Save();
                 }
 

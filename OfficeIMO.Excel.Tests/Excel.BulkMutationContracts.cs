@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using System.Xml.Linq;
 using Xunit;
 
@@ -14,32 +15,38 @@ namespace OfficeIMO.Tests {
         [InlineData("richtext")]
         public void BulkMutation_wrapping_preserves_distinct_alignment_and_format_flags(string route) {
             using var stream = new MemoryStream();
-            using var document = ExcelDocument.Create(stream);
-            ExcelSheet sheet = document.AddSheet("Alignment");
-            sheet.Cell(1, 1).SetValue("First");
-            sheet.Cell(2, 1).SetValue("Second");
-            sheet.Cell(1, 1).SetBold();
-            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-            ExcelGridCell[] cells = { sheet.TryGetExistingCell(1, 1)!, sheet.TryGetExistingCell(2, 1)! };
+            using var source = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sourceSheet = source.AddSheet("Alignment");
+            sourceSheet.Cell(1, 1).SetValue("First");
+            sourceSheet.Cell(2, 1).SetValue("Second");
+            sourceSheet.Cell(1, 1).SetBold();
+            uint boldStyleIndex = sourceSheet.TryGetExistingCell(1, 1)!.StyleIndex!.Value;
             var expected = new List<CellFormat>();
-            for (int index = 0; index < cells.Length; index++) {
-                var format = (CellFormat)styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cells[0].StyleIndex!.Value).CloneNode(true);
-                format.ApplyProtection = true;
-                format.Protection = new Protection { Locked = false };
-                format.Alignment = new Alignment {
-                    Horizontal = index == 0 ? HorizontalAlignmentValues.Center : HorizontalAlignmentValues.Right,
-                    Vertical = VerticalAlignmentValues.Top,
-                    TextRotation = 25U,
-                    Indent = 2U
-                };
-                cells[index].StyleIndex = (uint)styles.CellFormats.Count();
-                styles.CellFormats.Append(format);
-                styles.CellFormats.Count = (uint)styles.CellFormats.Count();
-                var wrapped = (CellFormat)format.CloneNode(true);
-                wrapped.Alignment!.WrapText = true;
-                wrapped.ApplyAlignment = true;
-                expected.Add(wrapped);
-            }
+            var styleIndexes = new List<uint>();
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                for (int index = 0; index < 2; index++) {
+                    var format = (CellFormat)styles.CellFormats!.Elements<CellFormat>().ElementAt((int)boldStyleIndex).CloneNode(true);
+                    format.ApplyProtection = true;
+                    format.Protection = new Protection { Locked = false };
+                    format.Alignment = new Alignment {
+                        Horizontal = index == 0 ? HorizontalAlignmentValues.Center : HorizontalAlignmentValues.Right,
+                        Vertical = VerticalAlignmentValues.Top,
+                        TextRotation = 25U,
+                        Indent = 2U
+                    };
+                    styleIndexes.Add((uint)styles.CellFormats.Count());
+                    styles.CellFormats.Append(format);
+                    styles.CellFormats.Count = (uint)styles.CellFormats.Count();
+                    var wrapped = (CellFormat)format.CloneNode(true);
+                    wrapped.Alignment!.WrapText = true;
+                    wrapped.ApplyAlignment = true;
+                    expected.Add(wrapped);
+                }
+            });
+            ExcelSheet sheet = document.Sheets[0];
+            ExcelGridCell[] cells = { sheet.TryGetExistingCell(1, 1)!, sheet.TryGetExistingCell(2, 1)! };
+            for (int index = 0; index < cells.Length; index++) cells[index].StyleIndex = styleIndexes[index];
 
             sheet.Batch(target => {
                 if (route == "range") target.Range(1, 1, 2, 1).SetWrapText();
@@ -69,7 +76,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet first = document.Sheets[0];
             ExcelSheet second = document.Sheets[1];
             first.Cell(1, 1).SetBold();
-            Func<int> saves = TrackPartSaves(document, document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!);
+            Func<int> saves = TrackPartSaves(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles));
             Assert.Throws<InvalidOperationException>(() => first.Batch(target => {
                 target.Cell(1, 1).SetValue("Changed");
                 second.Batch(other => {
@@ -78,7 +85,8 @@ namespace OfficeIMO.Tests {
                 });
                 throw new InvalidOperationException("Callback failed after editing");
             }));
-            Assert.Equal(1, saves());
+            // The nested batches keep their style edits in the workbook's stylesheet; the document save writes the styles part.
+            Assert.Equal(0, saves());
             document.Save(stream);
             using var reopened = ExcelDocument.Load(stream);
             Assert.Equal("Changed", reopened.Sheets[0].Cell(1, 1).GetValue<string>());
@@ -98,17 +106,14 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 2).SetValue("Value");
                 sheet.Cell(2, 1).SetValue("First");
                 sheet.Cell(2, 2).SetValue(7);
-                WorksheetPart part = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
-                Func<int> worksheetSaves = TrackPartSaves(document, part);
+                Func<int> worksheetSaves = TrackPartSaves(sheet.WorksheetPart);
                 sheet.AddTable("A1:B2", true, "ReportTable", ExcelTableStyle.TableStyleMedium2);
-                TableDefinitionPart tablePart = part.TableDefinitionParts.Single();
-                Func<int> tableSaves = TrackPartSaves(document, tablePart);
+                Func<int> tableSaves = TrackPartSaves(Assert.Single(sheet.WorksheetPart.PartsOfKind(ExcelPartKind.Table)));
                 sheet.SetTableStyle("ReportTable", ExcelTableStyle.TableStyleMedium4);
                 sheet.SetTableStyle("ReportTable", ExcelTableStyle.TableStyleMedium9);
                 sheet.Cell(3, 2).SetFormula("SUM(B2:B2)");
                 sheet.SetComment(2, 1, "First comment");
-                WorksheetCommentsPart commentPart = part.WorksheetCommentsPart!;
-                Func<int> commentSaves = TrackPartSaves(document, commentPart);
+                Func<int> commentSaves = TrackPartSaves(sheet.WorksheetPart.FirstPartOfKind(ExcelPartKind.WorksheetComments));
                 sheet.SetComment(2, 1, "Replacement");
                 sheet.SetComment(3, 1, "Removed");
                 sheet.ClearComment(3, 1);
@@ -159,15 +164,18 @@ namespace OfficeIMO.Tests {
             // A font cannot be a child of a cell format. Validate the fixture before testing destination safety.
             sheet.Cell(2, 1).SetValue("Invalid");
             sheet.Cell(2, 1).SetBold();
-            document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().Last()
-                .Append(new DocumentFormat.OpenXml.Spreadsheet.Font());
-            Assert.NotEmpty(new OpenXmlValidator().Validate(document.OpenXmlDocument));
+            using ExcelDocument invalid = SdkPackageSnapshot.EditAndLoad(document, package =>
+                package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().Last()
+                    .Append(new DocumentFormat.OpenXml.Spreadsheet.Font()));
+            using (SdkPackageSnapshot invalidPackage = SdkPackageSnapshot.Open(invalid)) {
+                Assert.NotEmpty(new OpenXmlValidator().Validate(invalidPackage.Document));
+            }
             byte[] original = { 1, 2, 3, 4, 5 };
             using var destination = new MemoryStream();
             destination.Write(original, 0, original.Length);
             destination.Position = 2;
-            if (asynchronous) await Assert.ThrowsAsync<InvalidOperationException>(() => document.SaveAsync(destination, options: options));
-            else Assert.Throws<InvalidOperationException>(() => document.Save(destination, options));
+            if (asynchronous) await Assert.ThrowsAsync<InvalidOperationException>(() => invalid.SaveAsync(destination, options: options));
+            else Assert.Throws<InvalidOperationException>(() => invalid.Save(destination, options));
             Assert.Equal(original, destination.ToArray());
             Assert.Equal(2, destination.Position);
         }
@@ -199,17 +207,20 @@ namespace OfficeIMO.Tests {
         [InlineData("converter")]
         public void BulkMutation_number_format_ids_follow_imported_ids_in_every_style_scope(string scope) {
             using var stream = new MemoryStream();
-            using var document = ExcelDocument.Create(stream);
-            ExcelSheet sheet = document.AddSheet("Number formats");
-            sheet.Cell(1, 1).SetValue(12);
-            sheet.Cell(1, 1).SetBold();
-            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-            styles.NumberingFormats = new NumberingFormats(new NumberingFormat { NumberFormatId = 57U, FormatCode = "0.0" });
+            using var source = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sourceSheet = source.AddSheet("Number formats");
+            sourceSheet.Cell(1, 1).SetValue(12);
+            sourceSheet.Cell(1, 1).SetBold();
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
+                package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats =
+                    new NumberingFormats(new NumberingFormat { NumberFormatId = 57U, FormatCode = "0.0" }));
+            ExcelSheet sheet = document.Sheets[0];
             void Format() => sheet.Cell(1, 1).SetNumberFormat("0.000");
             if (scope == "batch") sheet.Batch(_ => Format());
             else if (scope == "converter") { using (sheet.BeginStyleBatch()) Format(); }
             else Format();
-            Assert.Equal(58U, styles.NumberingFormats.Elements<NumberingFormat>().Last().NumberFormatId!.Value);
+            Assert.Equal(58U, document.SdkWorkbookPart().WorkbookStylesPart!.Stylesheet!.NumberingFormats!
+                .Elements<NumberingFormat>().Last().NumberFormatId!.Value);
             document.Save(stream);
             using var package = SpreadsheetDocument.Open(stream, false);
             Assert.Equal(58U, package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!.Elements<NumberingFormat>().Last().NumberFormatId!.Value);
@@ -285,9 +296,7 @@ namespace OfficeIMO.Tests {
         public void BulkMutation_validated_save_rejects_missing_required_sheet_metadata_without_replacing_destination(string missing) {
             using var document = ExcelDocument.Create(new MemoryStream());
             document.AddSheet("Invalid").Cell(1, 1).SetValue("Value");
-            Sheet sheet = document.OpenXmlDocument.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().Single();
-            if (missing == "name") sheet.Name = null;
-            else sheet.SheetId = null;
+            Assert.True(document.Sheets.Single().SheetEntryMarkup.RemoveAttribute(missing == "name" ? "name" : "sheetId"));
             using var destination = new MemoryStream();
             byte[] original = { 7, 8, 9 };
             destination.Write(original, 0, original.Length);

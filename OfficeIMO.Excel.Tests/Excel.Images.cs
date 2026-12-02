@@ -294,17 +294,17 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_ExcelImage_TwoCellSizeUsesWorkbookDefaultFontWidth() {
-            string filePath = Path.Combine(_directoryWithFiles, "ExcelImage.RangeAnchor.DefaultFontWidth.xlsx");
             string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
 
-            using ExcelDocument document = ExcelDocument.Create(filePath);
-            SetDefaultWorkbookFont(document.OpenXmlDocument, "Consolas", 11);
-            ExcelSheet sheet = document.AddSheet("Images");
+            using ExcelDocument created = ExcelDocument.Create();
+            created.AddSheet("Images");
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => SetDefaultWorkbookFont(package, "Consolas", 11));
+            ExcelSheet sheet = document.Sheets[0];
 
             ExcelImage image = sheet.AddImage("A1:B1", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "FontSizedRange" });
             double regularWidth = image.Width.ToPixels();
-            SetDefaultWorkbookFont(document.OpenXmlDocument, "Consolas", 44);
-            ExcelImage large = sheet.AddImage("A2:B2", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "LargeFontSizedRange" });
+            using ExcelDocument enlarged = SdkPackageSnapshot.EditAndLoad(document, package => SetDefaultWorkbookFont(package, "Consolas", 44));
+            ExcelImage large = enlarged.Sheets[0].AddImage("A2:B2", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "LargeFontSizedRange" });
             OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadFontFamilyForText("Consolas", OfficeFontStyle.Regular, "0123456789", out _);
             if (font?.MatchesFamilyName("Consolas") == true) {
                 Assert.True(large.Width.ToPixels() > regularWidth);

@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0.2, copy.CropTopRatio, 3);
             Assert.Equal(0.05, copy.CropRightRatio, 3);
             Assert.Equal(0.15, copy.CropBottomRatio, 3);
-            Xdr.TwoCellAnchor copiedAnchor = sheet.WorksheetPart.DrawingsPart!.WorksheetDrawing!
+            Xdr.TwoCellAnchor copiedAnchor = sheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!
                 .Elements<Xdr.TwoCellAnchor>().Last();
             Assert.Equal(Xdr.EditAsValues.OneCell, copiedAnchor.EditAs!.Value);
         }

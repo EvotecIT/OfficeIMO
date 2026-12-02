@@ -18,17 +18,20 @@ namespace OfficeIMO.Tests {
 #else
             const int formulaCount = 8;
 #endif
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            ExcelSheet summary = CreateChartOwner(document, "Summary");
-            ChartPart chartPart = Assert.Single(summary.WorksheetPart.DrawingsPart!.ChartParts);
-            C.Formula template = chartPart.ChartSpace.Descendants<C.Formula>().First();
-            OpenXmlCompositeElement reference = Assert.IsAssignableFrom<OpenXmlCompositeElement>(template.Parent);
-            reference.RemoveAllChildren();
-            for (int index = 0; index < formulaCount; index++) {
-                reference.Append(new C.Formula("Summary!A1:A2"));
-            }
-            Assert.Equal(formulaCount, reference.Elements<C.Formula>().Count());
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            CreateChartOwner(created, "Summary");
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                ChartPart chartPart = Assert.Single(package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts);
+                C.Formula template = chartPart.ChartSpace.Descendants<C.Formula>().First();
+                OpenXmlCompositeElement reference = Assert.IsAssignableFrom<OpenXmlCompositeElement>(template.Parent);
+                reference.RemoveAllChildren();
+                for (int index = 0; index < formulaCount; index++) {
+                    reference.Append(new C.Formula("Summary!A1:A2"));
+                }
+                Assert.Equal(formulaCount, reference.Elements<C.Formula>().Count());
+            });
+            ExcelSheet data = document["Data"];
 
 #if EXCEL_PERFORMANCE_EVIDENCE
             var stopwatch = Stopwatch.StartNew();

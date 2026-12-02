@@ -10,29 +10,37 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_ModernChart_UpdateDataAllocatesAwayFromSharedChartPartRange() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart chart = sheet.AddModernChart(
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelModernChart authored = created.AddSheet("Dashboard").AddModernChart(
                 new ExcelChartData(
                     new[] { "A", "B" },
                     new[] { new ExcelChartSeries("Value", new[] { 1d, 2d }) }),
                 1,
                 1,
                 ExcelModernChartType.Funnel);
-            ExcelChartDataRange sharedRange = chart.DataRange!;
-            DrawingsPart drawingsPart = sheet.WorksheetPart.DrawingsPart!;
-            ExtendedChartPart originalPart = Assert.Single(drawingsPart.ExtendedChartParts);
-            ExtendedChartPart sharedPart = drawingsPart.AddNewPart<ExtendedChartPart>();
-            sharedPart.ChartSpace = (Cx.ChartSpace)originalPart.ChartSpace!.CloneNode(true);
-            sharedPart.ChartSpace.Save();
+            ExcelChartDataRange sharedRange = authored.DataRange!;
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Dashboard", worksheet => {
+                DrawingsPart drawingsPart = worksheet.WorksheetPart!.DrawingsPart!;
+                ExtendedChartPart originalPart = Assert.Single(drawingsPart.ExtendedChartParts);
+                ExtendedChartPart sharedPart = drawingsPart.AddNewPart<ExtendedChartPart>();
+                sharedPart.ChartSpace = (Cx.ChartSpace)originalPart.ChartSpace!.CloneNode(true);
+                sharedPart.ChartSpace.Save();
 
-            Xdr.OneCellAnchor duplicate = (Xdr.OneCellAnchor)drawingsPart.WorksheetDrawing!
-                .Elements<Xdr.OneCellAnchor>().Single().CloneNode(true);
-            duplicate.Descendants<Xdr.NonVisualDrawingProperties>().Single().Id = 99U;
-            duplicate.Descendants<Xdr.NonVisualDrawingProperties>().Single().Name = "Shared data chart";
-            duplicate.Descendants<Cx.RelId>().Single().Id = drawingsPart.GetIdOfPart(sharedPart);
-            drawingsPart.WorksheetDrawing.Append(duplicate);
-            drawingsPart.WorksheetDrawing.Save();
+                Xdr.OneCellAnchor duplicate = (Xdr.OneCellAnchor)drawingsPart.WorksheetDrawing!
+                    .Elements<Xdr.OneCellAnchor>().Single().CloneNode(true);
+                duplicate.Descendants<Xdr.NonVisualDrawingProperties>().Single().Id = 99U;
+                duplicate.Descendants<Xdr.NonVisualDrawingProperties>().Single().Name = "Shared data chart";
+                // Read back from a saved file, the SDK leaves the ChartEx reference as unknown markup inside the graphic data.
+                duplicate.Descendants().Single(element => element.LocalName == "chart"
+                        && element.NamespaceUri == "http://schemas.microsoft.com/office/drawing/2014/chartex")
+                    .SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("r", "id",
+                        "http://schemas.openxmlformats.org/officeDocument/2006/relationships", drawingsPart.GetIdOfPart(sharedPart)));
+                drawingsPart.WorksheetDrawing.Append(duplicate);
+                drawingsPart.WorksheetDrawing.Save();
+            });
+            ExcelSheet sheet = document.GetSheet("Dashboard");
+            ExcelModernChart chart = sheet.ModernCharts.First();
+            Assert.Equal(sharedRange.DataRangeA1, chart.DataRange!.DataRangeA1);
 
             chart.UpdateData(new ExcelChartData(
                 new[] { "A", "B" },
@@ -49,11 +57,11 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_ModernChart_MalformedDrawingRelationshipFailsBeforeBackingDataMutation() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Dashboard");
-            sheet.WorksheetPart.Worksheet.Append(
-                new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = "rIdMissing" });
-            sheet.WorksheetPart.Worksheet.Save();
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Dashboard");
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Dashboard", worksheet =>
+                worksheet.Append(new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = "rIdMissing" }));
+            ExcelSheet sheet = document.GetSheet("Dashboard");
 
             Assert.ThrowsAny<Exception>(() => sheet.AddModernChart(
                 new ExcelChartData(
@@ -64,7 +72,7 @@ namespace OfficeIMO.Tests {
                 ExcelModernChartType.Funnel));
 
             Assert.Single(document.Sheets);
-            Assert.Null(sheet.WorksheetPart.DrawingsPart);
+            Assert.Null(sheet.SdkWorksheetPart().DrawingsPart);
         }
 
         [Theory]

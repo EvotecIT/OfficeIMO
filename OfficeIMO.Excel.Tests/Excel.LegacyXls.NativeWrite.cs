@@ -288,18 +288,18 @@ namespace OfficeIMO.Tests {
                     sheet.View.ZoomScale = 125;
                     sheet.View.ZoomScaleNormal = 90;
                     sheet.View.Kind = ExcelWorksheetViewKind.PageBreakPreview;
-                    DocumentFormat.OpenXml.Spreadsheet.SheetView sheetView = sheet.WorksheetPart.Worksheet
-                        .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetViews>()!
-                        .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetView>()!;
-                    sheetView.ShowFormulas = true;
-                    sheetView.DefaultGridColor = false;
-                    sheetView.ColorId = 22U;
-                    sheetView.ShowOutlineSymbols = false;
-                    sheetView.TabSelected = true;
-                    sheetView.TopLeftCell = "D6";
-                    sheetView.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Pane>()!.State = DocumentFormat.OpenXml.Spreadsheet.PaneStateValues.FrozenSplit;
-
-                    document.Save(xlsOutputPath);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        DocumentFormat.OpenXml.Spreadsheet.SheetView sheetView = GetWorksheetPartByName(package, sheet.Name).Worksheet
+                            .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetViews>()!
+                            .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetView>()!;
+                        sheetView.ShowFormulas = true;
+                        sheetView.DefaultGridColor = false;
+                        sheetView.ColorId = 22U;
+                        sheetView.ShowOutlineSymbols = false;
+                        sheetView.TabSelected = true;
+                        sheetView.TopLeftCell = "D6";
+                        sheetView.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Pane>()!.State = DocumentFormat.OpenXml.Spreadsheet.PaneStateValues.FrozenSplit;
+                    });
                 }
 
                 using ExcelDocument loaded = ExcelDocument.Load(xlsOutputPath);
@@ -344,7 +344,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(90U, view.ZoomScaleNormal);
                 Assert.Equal(125U, loadedSheet.View.ZoomScale);
                 Assert.Equal("pageBreakPreview", view.View);
-                DocumentFormat.OpenXml.Spreadsheet.SheetView loadedSheetView = loadedSheet.WorksheetPart.Worksheet
+                DocumentFormat.OpenXml.Spreadsheet.SheetView loadedSheetView = loadedSheet.SdkWorksheetPart().Worksheet
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetViews>()!
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetView>()!;
                 DocumentFormat.OpenXml.Spreadsheet.Pane loadedPane = loadedSheetView.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Pane>()!;
@@ -415,15 +415,15 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("TabColor");
                     sheet.Cell(1, 1).SetValue("Tab color");
-                    DocumentFormat.OpenXml.Spreadsheet.Worksheet worksheet = sheet.WorksheetPart.Worksheet;
-                    DocumentFormat.OpenXml.Spreadsheet.SheetProperties sheetProperties =
-                        worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetProperties>()
-                        ?? worksheet.InsertAt(new DocumentFormat.OpenXml.Spreadsheet.SheetProperties(), 0);
-                    sheetProperties.TabColor = new DocumentFormat.OpenXml.Spreadsheet.TabColor {
-                        Rgb = "FF336699"
-                    };
-
-                    document.Save(xlsOutputPath);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        DocumentFormat.OpenXml.Spreadsheet.Worksheet worksheet = GetWorksheetPartByName(package, sheet.Name).Worksheet;
+                        DocumentFormat.OpenXml.Spreadsheet.SheetProperties sheetProperties =
+                            worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetProperties>()
+                            ?? worksheet.InsertAt(new DocumentFormat.OpenXml.Spreadsheet.SheetProperties(), 0);
+                        sheetProperties.TabColor = new DocumentFormat.OpenXml.Spreadsheet.TabColor {
+                            Rgb = "FF336699"
+                        };
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -439,14 +439,14 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(8, sheetExtensionMetadata.BodyByteCount);
 
                 DocumentFormat.OpenXml.Spreadsheet.SheetProperties projectedProperties = result.Document.Sheets.Single()
-                    .WorksheetPart
+                    .SdkWorksheetPart()
                     .Worksheet
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetProperties>()!;
                 Assert.Equal("FF336699", projectedProperties.TabColor!.Rgb!.Value);
 
                 using ExcelDocument normalLoaded = ExcelDocument.Load(xlsOutputPath);
                 DocumentFormat.OpenXml.Spreadsheet.SheetProperties normalProperties = normalLoaded.Sheets.Single()
-                    .WorksheetPart
+                    .SdkWorksheetPart()
                     .Worksheet
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetProperties>()!;
                 Assert.Equal("FF336699", normalProperties.TabColor!.Rgb!.Value);
@@ -466,20 +466,20 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("Split");
                     sheet.Cell(1, 1).SetValue("Split pane");
 
-                    DocumentFormat.OpenXml.Spreadsheet.Worksheet worksheet = sheet.WorksheetPart.Worksheet;
-                    DocumentFormat.OpenXml.Spreadsheet.SheetViews sheetViews = worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetViews>() ?? worksheet.InsertAt(new DocumentFormat.OpenXml.Spreadsheet.SheetViews(), 0);
-                    DocumentFormat.OpenXml.Spreadsheet.SheetView sheetView = sheetViews.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetView>() ?? sheetViews.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.SheetView { WorkbookViewId = 0U });
-                    sheetView.RemoveAllChildren<DocumentFormat.OpenXml.Spreadsheet.Pane>();
-                    sheetView.PrependChild(new DocumentFormat.OpenXml.Spreadsheet.Pane {
-                        State = DocumentFormat.OpenXml.Spreadsheet.PaneStateValues.Split,
-                        HorizontalSplit = 1200D,
-                        VerticalSplit = 900D,
-                        TopLeftCell = "C5",
-                        ActivePane = DocumentFormat.OpenXml.Spreadsheet.PaneValues.BottomRight
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        DocumentFormat.OpenXml.Spreadsheet.Worksheet worksheet = GetWorksheetPartByName(package, sheet.Name).Worksheet;
+                        DocumentFormat.OpenXml.Spreadsheet.SheetViews sheetViews = worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetViews>() ?? worksheet.InsertAt(new DocumentFormat.OpenXml.Spreadsheet.SheetViews(), 0);
+                        DocumentFormat.OpenXml.Spreadsheet.SheetView sheetView = sheetViews.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetView>() ?? sheetViews.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.SheetView { WorkbookViewId = 0U });
+                        sheetView.RemoveAllChildren<DocumentFormat.OpenXml.Spreadsheet.Pane>();
+                        sheetView.PrependChild(new DocumentFormat.OpenXml.Spreadsheet.Pane {
+                            State = DocumentFormat.OpenXml.Spreadsheet.PaneStateValues.Split,
+                            HorizontalSplit = 1200D,
+                            VerticalSplit = 900D,
+                            TopLeftCell = "C5",
+                            ActivePane = DocumentFormat.OpenXml.Spreadsheet.PaneValues.BottomRight
+                        });
+                        worksheet.Save();
                     });
-                    worksheet.Save();
-
-                    document.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -494,7 +494,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((ushort)2, legacySheet.SplitPane.LeftColumn);
                 Assert.Equal((byte)0, legacySheet.SplitPane.ActivePane);
 
-                DocumentFormat.OpenXml.Spreadsheet.Pane projectedPane = result.Document.Sheets.Single().WorksheetPart.Worksheet
+                DocumentFormat.OpenXml.Spreadsheet.Pane projectedPane = result.Document.Sheets.Single().SdkWorksheetPart().Worksheet
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetViews>()!
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetView>()!
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Pane>()!;
@@ -505,7 +505,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(DocumentFormat.OpenXml.Spreadsheet.PaneValues.BottomRight, projectedPane.ActivePane!.Value);
 
                 using ExcelDocument normalLoaded = ExcelDocument.Load(xlsOutputPath);
-                DocumentFormat.OpenXml.Spreadsheet.Pane normalPane = normalLoaded.Sheets.Single().WorksheetPart.Worksheet
+                DocumentFormat.OpenXml.Spreadsheet.Pane normalPane = normalLoaded.Sheets.Single().SdkWorksheetPart().Worksheet
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetViews>()!
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetView>()!
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Pane>()!;
@@ -527,30 +527,32 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("CodeNames");
                     sheet.Cell(1, 1).SetValue("Code name metadata");
 
-                    DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties workbookProperties =
-                        document.WorkbookRoot.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties>()
-                        ?? new DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties();
-                    if (workbookProperties.Parent == null) {
-                        DocumentFormat.OpenXml.Spreadsheet.Sheets? sheets = document.WorkbookRoot.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Sheets>();
-                        if (sheets != null) {
-                            document.WorkbookRoot.InsertBefore(workbookProperties, sheets);
-                        } else {
-                            document.WorkbookRoot.Append(workbookProperties);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        DocumentFormat.OpenXml.Spreadsheet.Workbook workbook = package.WorkbookPart!.Workbook;
+                        DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties workbookProperties =
+                            workbook.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties>()
+                            ?? new DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties();
+                        if (workbookProperties.Parent == null) {
+                            DocumentFormat.OpenXml.Spreadsheet.Sheets? sheets = workbook.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Sheets>();
+                            if (sheets != null) {
+                                workbook.InsertBefore(workbookProperties, sheets);
+                            } else {
+                                workbook.Append(workbookProperties);
+                            }
                         }
-                    }
 
-                    workbookProperties.CodeName = "ThisWorkbook";
+                        workbookProperties.CodeName = "ThisWorkbook";
 
-                    DocumentFormat.OpenXml.Spreadsheet.Worksheet worksheet = sheet.WorksheetPart.Worksheet;
-                    DocumentFormat.OpenXml.Spreadsheet.SheetProperties sheetProperties =
-                        worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetProperties>()
-                        ?? new DocumentFormat.OpenXml.Spreadsheet.SheetProperties();
-                    if (sheetProperties.Parent == null) {
-                        worksheet.InsertAt(sheetProperties, 0);
-                    }
+                        DocumentFormat.OpenXml.Spreadsheet.Worksheet worksheet = GetWorksheetPartByName(package, sheet.Name).Worksheet;
+                        DocumentFormat.OpenXml.Spreadsheet.SheetProperties sheetProperties =
+                            worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetProperties>()
+                            ?? new DocumentFormat.OpenXml.Spreadsheet.SheetProperties();
+                        if (sheetProperties.Parent == null) {
+                            worksheet.InsertAt(sheetProperties, 0);
+                        }
 
-                    sheetProperties.CodeName = "MetadataSheet";
-                    document.Save(xlsOutputPath);
+                        sheetProperties.CodeName = "MetadataSheet";
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -560,11 +562,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, result.ImportReport.WorkbookCodeNames["ThisWorkbook"]);
                 Assert.Equal(1, result.ImportReport.WorksheetCodeNames["MetadataSheet"]);
 
+                using var projected = SdkPackageSnapshot.Open(result.Document);
                 DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties projectedWorkbookProperties =
-                    result.Document.WorkbookRoot.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties>()!;
+                    projected.WorkbookPart.Workbook.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties>()!;
                 Assert.Equal("ThisWorkbook", projectedWorkbookProperties.CodeName!.Value);
                 DocumentFormat.OpenXml.Spreadsheet.SheetProperties projectedSheetProperties =
-                    result.Document.WorkbookPartRoot.WorksheetParts.Single().Worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetProperties>()!;
+                    projected.WorkbookPart.WorksheetParts.Single().Worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetProperties>()!;
                 Assert.Equal("MetadataSheet", projectedSheetProperties.CodeName!.Value);
             } finally {
                 TryDelete(openXmlPath);
@@ -584,19 +587,19 @@ namespace OfficeIMO.Tests {
                     summary.Cell(1, 1).SetValue("Tab id source");
                     data.Cell(1, 1).SetValue(42d);
 
-                    DocumentFormat.OpenXml.Spreadsheet.Sheet[] sheets =
-                        document.WorkbookRoot.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().ToArray();
-                    sheets[0].SheetId = 7U;
-                    sheets[1].SheetId = 9U;
-
-                    document.Save(xlsOutputPath);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        DocumentFormat.OpenXml.Spreadsheet.Sheet[] sheets =
+                            package.WorkbookPart!.Workbook.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().ToArray();
+                        sheets[0].SheetId = 7U;
+                        sheets[1].SheetId = 9U;
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
                 Assert.NotNull(result.Workbook.SheetTabIds);
                 Assert.Equal(new ushort[] { 7, 9 }, result.Workbook.SheetTabIds!.TabIds);
 
-                uint[] projectedSheetIds = result.Document.WorkbookRoot.Sheets!
+                uint[] projectedSheetIds = result.Document.SdkWorkbookPart().Workbook.Sheets!
                     .Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>()
                     .Select(sheet => sheet.SheetId!.Value)
                     .ToArray();
@@ -616,17 +619,17 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Calc");
                     sheet.Cell(1, 1).SetValue("Calculation settings");
-                    document.WorkbookRoot.Append(new DocumentFormat.OpenXml.Spreadsheet.CalculationProperties {
-                        CalculationMode = DocumentFormat.OpenXml.Spreadsheet.CalculateModeValues.AutoNoTable,
-                        IterateCount = 42U,
-                        FullPrecision = false,
-                        ReferenceMode = DocumentFormat.OpenXml.Spreadsheet.ReferenceModeValues.R1C1,
-                        IterateDelta = 0.005d,
-                        Iterate = true,
-                        CalculationOnSave = true
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        package.WorkbookPart!.Workbook.Append(new DocumentFormat.OpenXml.Spreadsheet.CalculationProperties {
+                            CalculationMode = DocumentFormat.OpenXml.Spreadsheet.CalculateModeValues.AutoNoTable,
+                            IterateCount = 42U,
+                            FullPrecision = false,
+                            ReferenceMode = DocumentFormat.OpenXml.Spreadsheet.ReferenceModeValues.R1C1,
+                            IterateDelta = 0.005d,
+                            Iterate = true,
+                            CalculationOnSave = true
+                        });
                     });
-
-                    document.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -639,7 +642,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(result.Workbook.CalculationSettings.IterationEnabled!.Value);
                 Assert.True(result.Workbook.CalculationSettings.RecalculateBeforeSave!.Value);
 
-                DocumentFormat.OpenXml.Spreadsheet.CalculationProperties projectedProperties = result.Document.WorkbookRoot
+                DocumentFormat.OpenXml.Spreadsheet.CalculationProperties projectedProperties = result.Document.SdkWorkbookPart().Workbook
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.CalculationProperties>()!;
                 Assert.Equal(DocumentFormat.OpenXml.Spreadsheet.CalculateModeValues.AutoNoTable, projectedProperties.CalculationMode!.Value);
                 Assert.Equal(42U, projectedProperties.IterateCount!.Value);
@@ -663,11 +666,10 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("SheetCalc");
                     sheet.Cell(1, 1).SetValue("Sheet recalc");
-                    sheet.WorksheetPart.Worksheet.Append(new DocumentFormat.OpenXml.Spreadsheet.SheetCalculationProperties {
-                        FullCalculationOnLoad = true
-                    });
-
-                    document.Save(xlsOutputPath);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package =>
+                        GetWorksheetPartByName(package, sheet.Name).Worksheet.Append(new DocumentFormat.OpenXml.Spreadsheet.SheetCalculationProperties {
+                            FullCalculationOnLoad = true
+                        }));
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -676,7 +678,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(worksheet.MetadataRecords, record => record.Kind == LegacyXlsWorksheetMetadataKind.Uncalced);
 
                 DocumentFormat.OpenXml.Spreadsheet.SheetCalculationProperties projectedProperties = result.Document.Sheets[0]
-                    .WorksheetPart
+                    .SdkWorksheetPart()
                     .Worksheet!
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetCalculationProperties>()!;
                 Assert.NotNull(projectedProperties);
@@ -696,13 +698,12 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Phonetic");
                     sheet.Cell(1, 1).SetValue("Worksheet phonetic defaults");
-                    sheet.WorksheetPart.Worksheet.Append(new DocumentFormat.OpenXml.Spreadsheet.PhoneticProperties {
-                        FontId = 0U,
-                        Type = DocumentFormat.OpenXml.Spreadsheet.PhoneticValues.Hiragana,
-                        Alignment = DocumentFormat.OpenXml.Spreadsheet.PhoneticAlignmentValues.Center
-                    });
-
-                    document.Save(xlsOutputPath);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package =>
+                        GetWorksheetPartByName(package, sheet.Name).Worksheet.Append(new DocumentFormat.OpenXml.Spreadsheet.PhoneticProperties {
+                            FontId = 0U,
+                            Type = DocumentFormat.OpenXml.Spreadsheet.PhoneticValues.Hiragana,
+                            Alignment = DocumentFormat.OpenXml.Spreadsheet.PhoneticAlignmentValues.Center
+                        }));
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -718,7 +719,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(worksheet.MetadataRecords, record => record.Kind == LegacyXlsWorksheetMetadataKind.PhoneticSettings);
 
                 DocumentFormat.OpenXml.Spreadsheet.PhoneticProperties projectedProperties = result.Document.Sheets[0]
-                    .WorksheetPart
+                    .SdkWorksheetPart()
                     .Worksheet!
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.PhoneticProperties>()!;
                 Assert.NotNull(projectedProperties);
@@ -741,25 +742,26 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("Options");
                     sheet.Cell(1, 1).SetValue("Workbook options");
 
-                    DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties workbookProperties =
-                        document.WorkbookRoot.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties>()
-                        ?? new DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties();
-                    if (workbookProperties.Parent == null) {
-                        DocumentFormat.OpenXml.Spreadsheet.Sheets? sheets = document.WorkbookRoot.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Sheets>();
-                        if (sheets != null) {
-                            document.WorkbookRoot.InsertBefore(workbookProperties, sheets);
-                        } else {
-                            document.WorkbookRoot.Append(workbookProperties);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        DocumentFormat.OpenXml.Spreadsheet.Workbook workbook = package.WorkbookPart!.Workbook;
+                        DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties workbookProperties =
+                            workbook.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties>()
+                            ?? new DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties();
+                        if (workbookProperties.Parent == null) {
+                            DocumentFormat.OpenXml.Spreadsheet.Sheets? sheets = workbook.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Sheets>();
+                            if (sheets != null) {
+                                workbook.InsertBefore(workbookProperties, sheets);
+                            } else {
+                                workbook.Append(workbookProperties);
+                            }
                         }
-                    }
 
-                    workbookProperties.BackupFile = true;
-                    workbookProperties.SaveExternalLinkValues = false;
-                    workbookProperties.ShowObjects = DocumentFormat.OpenXml.Spreadsheet.ObjectDisplayValues.None;
-                    workbookProperties.ShowBorderUnselectedTables = false;
-                    workbookProperties.RefreshAllConnections = true;
-
-                    document.Save(xlsOutputPath);
+                        workbookProperties.BackupFile = true;
+                        workbookProperties.SaveExternalLinkValues = false;
+                        workbookProperties.ShowObjects = DocumentFormat.OpenXml.Spreadsheet.ObjectDisplayValues.None;
+                        workbookProperties.ShowBorderUnselectedTables = false;
+                        workbookProperties.RefreshAllConnections = true;
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -769,7 +771,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(result.Workbook.HideBordersForInactiveTables!.Value);
                 Assert.True(result.Workbook.HasRefreshAllMarker);
 
-                DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties projectedProperties = result.Document.WorkbookRoot
+                DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties projectedProperties = result.Document.SdkWorkbookPart().Workbook
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties>()!;
                 Assert.True(projectedProperties.BackupFile!.Value);
                 Assert.False(projectedProperties.SaveExternalLinkValues!.Value);
@@ -851,9 +853,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksManualRowPageBreaksOutsideBiff8LimitsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("manual row page breaks outside BIFF8 worksheet limits", (document, sheet) => {
+            AssertNativeXlsSaveNotSupportedAfterPackageEdit("manual row page breaks outside BIFF8 worksheet limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Out-of-range row break");
-                sheet.WorksheetPart.Worksheet.AppendChild(new OpenXmlRowBreaks(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.AppendChild(new OpenXmlRowBreaks(
                     new OpenXmlBreak {
                         Id = 65536U,
                         Min = 0U,
@@ -863,15 +866,16 @@ namespace OfficeIMO.Tests {
                     Count = 1U,
                     ManualBreakCount = 1U
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksManualColumnPageBreaksOutsideBiff8LimitsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("manual column page breaks outside BIFF8 worksheet limits", (document, sheet) => {
+            AssertNativeXlsSaveNotSupportedAfterPackageEdit("manual column page breaks outside BIFF8 worksheet limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Out-of-range column break");
-                sheet.WorksheetPart.Worksheet.AppendChild(new OpenXmlColumnBreaks(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.AppendChild(new OpenXmlColumnBreaks(
                     new OpenXmlBreak {
                         Id = 257U,
                         Min = 0U,
@@ -881,15 +885,16 @@ namespace OfficeIMO.Tests {
                     Count = 1U,
                     ManualBreakCount = 1U
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksTerminalManualColumnPageBreakBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("manual column page breaks outside BIFF8 worksheet limits", (document, sheet) => {
+            AssertNativeXlsSaveNotSupportedAfterPackageEdit("manual column page breaks outside BIFF8 worksheet limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Terminal column break");
-                sheet.WorksheetPart.Worksheet.AppendChild(new OpenXmlColumnBreaks(
+            }, (package, worksheetPart) => {
+                worksheetPart.Worksheet.AppendChild(new OpenXmlColumnBreaks(
                     new OpenXmlBreak {
                         Id = 256U,
                         Min = 0U,
@@ -899,7 +904,7 @@ namespace OfficeIMO.Tests {
                     Count = 1U,
                     ManualBreakCount = 1U
                 });
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Save();
             });
         }
 
@@ -913,28 +918,28 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("Options");
                     sheet.Cell(1, 1).SetValue("Worksheet options");
 
-                    DocumentFormat.OpenXml.Spreadsheet.Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-                    DocumentFormat.OpenXml.Spreadsheet.SheetProperties? sheetProperties = worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetProperties>();
-                    if (sheetProperties == null) {
-                        sheetProperties = new DocumentFormat.OpenXml.Spreadsheet.SheetProperties();
-                        worksheet.InsertAt(sheetProperties, 0);
-                    }
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        DocumentFormat.OpenXml.Spreadsheet.Worksheet worksheet = GetWorksheetPartByName(package, sheet.Name).Worksheet!;
+                        DocumentFormat.OpenXml.Spreadsheet.SheetProperties? sheetProperties = worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetProperties>();
+                        if (sheetProperties == null) {
+                            sheetProperties = new DocumentFormat.OpenXml.Spreadsheet.SheetProperties();
+                            worksheet.InsertAt(sheetProperties, 0);
+                        }
 
-                    sheetProperties.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.OutlineProperties {
-                        ApplyStyles = true,
-                        SummaryBelow = false,
-                        SummaryRight = true
+                        sheetProperties.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.OutlineProperties {
+                            ApplyStyles = true,
+                            SummaryBelow = false,
+                            SummaryRight = true
+                        });
+                        sheetProperties.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.PageSetupProperties {
+                            FitToPage = true
+                        });
+                        worksheet.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.PrintOptions {
+                            GridLines = true,
+                            GridLinesSet = false
+                        });
+                        worksheet.Save();
                     });
-                    sheetProperties.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.PageSetupProperties {
-                        FitToPage = true
-                    });
-                    worksheet.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.PrintOptions {
-                        GridLines = true,
-                        GridLinesSet = false
-                    });
-                    worksheet.Save();
-
-                    document.Save(xlsOutputPath);
                 }
 
                 using (LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath)) {
@@ -954,7 +959,7 @@ namespace OfficeIMO.Tests {
 
                 using ExcelDocument loaded = ExcelDocument.Load(xlsOutputPath);
                 ExcelSheet loadedSheet = loaded.Sheets.Single();
-                DocumentFormat.OpenXml.Spreadsheet.Worksheet loadedWorksheet = loadedSheet.WorksheetPart.Worksheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Worksheet loadedWorksheet = loadedSheet.SdkWorksheetPart().Worksheet!;
                 DocumentFormat.OpenXml.Spreadsheet.OutlineProperties loadedOutline = loadedWorksheet
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetProperties>()!
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.OutlineProperties>()!;
@@ -1078,21 +1083,21 @@ namespace OfficeIMO.Tests {
                     document.AddSheet("Second").Cell(1, 1).SetValue("Second");
                     document.AddSheet("Third").Cell(1, 1).SetValue("Third");
                     document.SetActiveWorksheet("Third");
-                    DocumentFormat.OpenXml.Spreadsheet.WorkbookView workbookView = document.WorkbookRoot
-                        .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.BookViews>()!
-                        .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookView>()!;
-                    workbookView.XWindow = 123;
-                    workbookView.YWindow = 234;
-                    workbookView.WindowWidth = 6000U;
-                    workbookView.WindowHeight = 5000U;
-                    workbookView.Visibility = DocumentFormat.OpenXml.Spreadsheet.VisibilityValues.Hidden;
-                    workbookView.Minimized = true;
-                    workbookView.ShowHorizontalScroll = false;
-                    workbookView.ShowVerticalScroll = false;
-                    workbookView.ShowSheetTabs = false;
-                    workbookView.TabRatio = 725U;
-
-                    document.Save(xlsOutputPath);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        DocumentFormat.OpenXml.Spreadsheet.WorkbookView workbookView = package.WorkbookPart!.Workbook
+                            .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.BookViews>()!
+                            .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookView>()!;
+                        workbookView.XWindow = 123;
+                        workbookView.YWindow = 234;
+                        workbookView.WindowWidth = 6000U;
+                        workbookView.WindowHeight = 5000U;
+                        workbookView.Visibility = DocumentFormat.OpenXml.Spreadsheet.VisibilityValues.Hidden;
+                        workbookView.Minimized = true;
+                        workbookView.ShowHorizontalScroll = false;
+                        workbookView.ShowVerticalScroll = false;
+                        workbookView.ShowSheetTabs = false;
+                        workbookView.TabRatio = 725U;
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -1115,8 +1120,8 @@ namespace OfficeIMO.Tests {
                 Assert.False(window.SheetTabsVisible);
                 Assert.Equal((ushort)725, window.SheetTabRatio);
 
-                DocumentFormat.OpenXml.Spreadsheet.WorkbookView projectedView = result.Document
-                    .WorkbookRoot
+                using var projected = SdkPackageSnapshot.Open(result.Document);
+                DocumentFormat.OpenXml.Spreadsheet.WorkbookView projectedView = projected.WorkbookPart.Workbook
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.BookViews>()!
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookView>()!;
                 Assert.Equal(123, projectedView.XWindow!.Value);
@@ -1133,7 +1138,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(725U, projectedView.TabRatio!.Value);
 
                 bool[] selectedTabs = result.Document.Sheets
-                    .Select(sheet => sheet.WorksheetPart.Worksheet
+                    .Select(sheet => projected.Worksheet(sheet.Name).Worksheet
                         .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetViews>()!
                         .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetView>()!
                         .TabSelected!.Value)
@@ -1246,28 +1251,29 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Font bytes");
                     sheet.Cell(1, 1).SetFontFamily("Arial");
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
-                    var openXmlFont = new DocumentFormat.OpenXml.Spreadsheet.Font(
-                        new DocumentFormat.OpenXml.Spreadsheet.FontName { Val = "Arial" },
-                        new DocumentFormat.OpenXml.Spreadsheet.FontFamilyNumbering { Val = 2 });
-                    var charset = new DocumentFormat.OpenXml.OpenXmlUnknownElement(string.Empty, "charset", "http://schemas.openxmlformats.org/spreadsheetml/2006/main");
-                    charset.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("val", string.Empty, "238"));
-                    openXmlFont.AppendChild(charset);
-                    stylesheet.Fonts!.Append(openXmlFont);
-                    stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        OpenXmlWorksheetPart worksheetPart = GetWorksheetPartByName(package, sheet.Name);
+                        DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        DocumentFormat.OpenXml.Spreadsheet.Cell cell = worksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+                        uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                        DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
+                        var openXmlFont = new DocumentFormat.OpenXml.Spreadsheet.Font(
+                            new DocumentFormat.OpenXml.Spreadsheet.FontName { Val = "Arial" },
+                            new DocumentFormat.OpenXml.Spreadsheet.FontFamilyNumbering { Val = 2 });
+                        var charset = new DocumentFormat.OpenXml.OpenXmlUnknownElement(string.Empty, "charset", "http://schemas.openxmlformats.org/spreadsheetml/2006/main");
+                        charset.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("val", string.Empty, "238"));
+                        openXmlFont.AppendChild(charset);
+                        stylesheet.Fonts!.Append(openXmlFont);
+                        stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
 
-                    var format = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
-                    format.FontId = stylesheet.Fonts.Count!.Value - 1U;
-                    format.ApplyFont = true;
-                    stylesheet.CellFormats.Append(format);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
-                    stylesheet.Save();
-
-                    document.Save(xlsOutputPath);
+                        var format = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
+                        format.FontId = stylesheet.Fonts.Count!.Value - 1U;
+                        format.ApplyFont = true;
+                        stylesheet.CellFormats.Append(format);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
+                        stylesheet.Save();
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -1299,25 +1305,26 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Superscript");
                     sheet.Cell(1, 1).SetFontFamily("Arial");
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
-                    var openXmlFont = new DocumentFormat.OpenXml.Spreadsheet.Font(
-                        new DocumentFormat.OpenXml.Spreadsheet.FontName { Val = "Arial" },
-                        new DocumentFormat.OpenXml.Spreadsheet.VerticalTextAlignment { Val = DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentRunValues.Superscript });
-                    stylesheet.Fonts!.Append(openXmlFont);
-                    stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        OpenXmlWorksheetPart worksheetPart = GetWorksheetPartByName(package, sheet.Name);
+                        DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        DocumentFormat.OpenXml.Spreadsheet.Cell cell = worksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+                        uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                        DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
+                        var openXmlFont = new DocumentFormat.OpenXml.Spreadsheet.Font(
+                            new DocumentFormat.OpenXml.Spreadsheet.FontName { Val = "Arial" },
+                            new DocumentFormat.OpenXml.Spreadsheet.VerticalTextAlignment { Val = DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentRunValues.Superscript });
+                        stylesheet.Fonts!.Append(openXmlFont);
+                        stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
 
-                    var format = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
-                    format.FontId = stylesheet.Fonts.Count!.Value - 1U;
-                    format.ApplyFont = true;
-                    stylesheet.CellFormats.Append(format);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
-                    stylesheet.Save();
-
-                    document.Save(xlsOutputPath);
+                        var format = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
+                        format.FontId = stylesheet.Fonts.Count!.Value - 1U;
+                        format.ApplyFont = true;
+                        stylesheet.CellFormats.Append(format);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
+                        stylesheet.Save();
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -1332,7 +1339,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Arial", font.Name);
                 Assert.Equal(LegacyXlsFontEscapement.Superscript, font.Escapement);
 
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 DocumentFormat.OpenXml.Spreadsheet.Font projectedFont = projectedStylesheet.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().ElementAt((int)projectedFormat.FontId!.Value);
@@ -1354,28 +1361,29 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Option flags");
                     sheet.Cell(1, 1).SetFontFamily("Arial");
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
-                    var openXmlFont = new DocumentFormat.OpenXml.Spreadsheet.Font(
-                        new DocumentFormat.OpenXml.Spreadsheet.FontName { Val = "Arial" },
-                        new DocumentFormat.OpenXml.Spreadsheet.Outline(),
-                        new DocumentFormat.OpenXml.Spreadsheet.Shadow(),
-                        new DocumentFormat.OpenXml.Spreadsheet.Condense(),
-                        new DocumentFormat.OpenXml.Spreadsheet.Extend());
-                    stylesheet.Fonts!.Append(openXmlFont);
-                    stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        OpenXmlWorksheetPart worksheetPart = GetWorksheetPartByName(package, sheet.Name);
+                        DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        DocumentFormat.OpenXml.Spreadsheet.Cell cell = worksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+                        uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                        DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
+                        var openXmlFont = new DocumentFormat.OpenXml.Spreadsheet.Font(
+                            new DocumentFormat.OpenXml.Spreadsheet.FontName { Val = "Arial" },
+                            new DocumentFormat.OpenXml.Spreadsheet.Outline(),
+                            new DocumentFormat.OpenXml.Spreadsheet.Shadow(),
+                            new DocumentFormat.OpenXml.Spreadsheet.Condense(),
+                            new DocumentFormat.OpenXml.Spreadsheet.Extend());
+                        stylesheet.Fonts!.Append(openXmlFont);
+                        stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
 
-                    var format = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
-                    format.FontId = stylesheet.Fonts.Count!.Value - 1U;
-                    format.ApplyFont = true;
-                    stylesheet.CellFormats.Append(format);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
-                    stylesheet.Save();
-
-                    document.Save(xlsOutputPath);
+                        var format = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
+                        format.FontId = stylesheet.Fonts.Count!.Value - 1U;
+                        format.ApplyFont = true;
+                        stylesheet.CellFormats.Append(format);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
+                        stylesheet.Save();
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -1393,7 +1401,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(font.Condense);
                 Assert.True(font.Extend);
 
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 DocumentFormat.OpenXml.Spreadsheet.Font projectedFont = projectedStylesheet.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().ElementAt((int)projectedFormat.FontId!.Value);
@@ -1418,25 +1426,26 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Double underline");
                     sheet.Cell(1, 1).SetFontFamily("Arial");
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
-                    var openXmlFont = new DocumentFormat.OpenXml.Spreadsheet.Font(
-                        new DocumentFormat.OpenXml.Spreadsheet.FontName { Val = "Arial" },
-                        new DocumentFormat.OpenXml.Spreadsheet.Underline { Val = DocumentFormat.OpenXml.Spreadsheet.UnderlineValues.Double });
-                    stylesheet.Fonts!.Append(openXmlFont);
-                    stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        OpenXmlWorksheetPart worksheetPart = GetWorksheetPartByName(package, sheet.Name);
+                        DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        DocumentFormat.OpenXml.Spreadsheet.Cell cell = worksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+                        uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                        DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
+                        var openXmlFont = new DocumentFormat.OpenXml.Spreadsheet.Font(
+                            new DocumentFormat.OpenXml.Spreadsheet.FontName { Val = "Arial" },
+                            new DocumentFormat.OpenXml.Spreadsheet.Underline { Val = DocumentFormat.OpenXml.Spreadsheet.UnderlineValues.Double });
+                        stylesheet.Fonts!.Append(openXmlFont);
+                        stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
 
-                    var format = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
-                    format.FontId = stylesheet.Fonts.Count!.Value - 1U;
-                    format.ApplyFont = true;
-                    stylesheet.CellFormats.Append(format);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
-                    stylesheet.Save();
-
-                    document.Save(xlsOutputPath);
+                        var format = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
+                        format.FontId = stylesheet.Fonts.Count!.Value - 1U;
+                        format.ApplyFont = true;
+                        stylesheet.CellFormats.Append(format);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
+                        stylesheet.Save();
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -1451,7 +1460,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Arial", font.Name);
                 Assert.Equal((byte)0x02, font.UnderlineStyle);
 
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 DocumentFormat.OpenXml.Spreadsheet.Font projectedFont = projectedStylesheet.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().ElementAt((int)projectedFormat.FontId!.Value);
@@ -1510,26 +1519,27 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Patterned");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#EEEEEE"));
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
-                    var patternedFill = new DocumentFormat.OpenXml.Spreadsheet.Fill(new DocumentFormat.OpenXml.Spreadsheet.PatternFill {
-                        PatternType = DocumentFormat.OpenXml.Spreadsheet.PatternValues.DarkGrid,
-                        ForegroundColor = new DocumentFormat.OpenXml.Spreadsheet.ForegroundColor { Rgb = "FF123456" },
-                        BackgroundColor = new DocumentFormat.OpenXml.Spreadsheet.BackgroundColor { Rgb = "FFABCDEF" }
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        OpenXmlWorksheetPart worksheetPart = GetWorksheetPartByName(package, sheet.Name);
+                        DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        DocumentFormat.OpenXml.Spreadsheet.Cell cell = worksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+                        uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                        DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
+                        var patternedFill = new DocumentFormat.OpenXml.Spreadsheet.Fill(new DocumentFormat.OpenXml.Spreadsheet.PatternFill {
+                            PatternType = DocumentFormat.OpenXml.Spreadsheet.PatternValues.DarkGrid,
+                            ForegroundColor = new DocumentFormat.OpenXml.Spreadsheet.ForegroundColor { Rgb = "FF123456" },
+                            BackgroundColor = new DocumentFormat.OpenXml.Spreadsheet.BackgroundColor { Rgb = "FFABCDEF" }
+                        });
+                        stylesheet.Fills!.Append(patternedFill);
+                        stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
+                        var patternedFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
+                        patternedFormat.FillId = stylesheet.Fills.Count!.Value - 1;
+                        patternedFormat.ApplyFill = true;
+                        stylesheet.CellFormats.Append(patternedFormat);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
+                        stylesheet.Save();
                     });
-                    stylesheet.Fills!.Append(patternedFill);
-                    stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
-                    var patternedFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
-                    patternedFormat.FillId = stylesheet.Fills.Count!.Value - 1;
-                    patternedFormat.ApplyFill = true;
-                    stylesheet.CellFormats.Append(patternedFormat);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
-                    stylesheet.Save();
-
-                    document.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -1548,7 +1558,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("FFABCDEF", backgroundColor);
 
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 DocumentFormat.OpenXml.Spreadsheet.Fill projectedFill = projectedStylesheet.Fills!.Elements<DocumentFormat.OpenXml.Spreadsheet.Fill>().ElementAt((int)projectedFormat.FillId!.Value);
                 Assert.Equal(DocumentFormat.OpenXml.Spreadsheet.PatternValues.DarkGrid, projectedFill.PatternFill!.PatternType!.Value);
@@ -1618,26 +1628,27 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Extended alignment");
                     sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
-                    var alignedFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
-                    alignedFormat.Alignment = new DocumentFormat.OpenXml.Spreadsheet.Alignment {
-                        Horizontal = DocumentFormat.OpenXml.Spreadsheet.HorizontalAlignmentValues.Right,
-                        Vertical = DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentValues.Center,
-                        TextRotation = 45U,
-                        Indent = 3U,
-                        ShrinkToFit = true,
-                        ReadingOrder = 2U
-                    };
-                    alignedFormat.ApplyAlignment = true;
-                    stylesheet.CellFormats.Append(alignedFormat);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
-                    stylesheet.Save();
-
-                    document.Save(xlsOutputPath);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        OpenXmlWorksheetPart worksheetPart = GetWorksheetPartByName(package, sheet.Name);
+                        DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        DocumentFormat.OpenXml.Spreadsheet.Cell cell = worksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+                        uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                        DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
+                        var alignedFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
+                        alignedFormat.Alignment = new DocumentFormat.OpenXml.Spreadsheet.Alignment {
+                            Horizontal = DocumentFormat.OpenXml.Spreadsheet.HorizontalAlignmentValues.Right,
+                            Vertical = DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentValues.Center,
+                            TextRotation = 45U,
+                            Indent = 3U,
+                            ShrinkToFit = true,
+                            ReadingOrder = 2U
+                        };
+                        alignedFormat.ApplyAlignment = true;
+                        stylesheet.CellFormats.Append(alignedFormat);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
+                        stylesheet.Save();
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -1657,7 +1668,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((byte)2, cellFormat.ReadingOrder);
 
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Assert.True(projectedFormat.ApplyAlignment!.Value);
                 Assert.NotNull(projectedFormat.Alignment);
@@ -1792,22 +1803,23 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Unlocked hidden formula");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
-                    var protectedFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
-                    protectedFormat.Protection = new DocumentFormat.OpenXml.Spreadsheet.Protection {
-                        Locked = false,
-                        Hidden = true
-                    };
-                    protectedFormat.ApplyProtection = true;
-                    stylesheet.CellFormats.Append(protectedFormat);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
-                    stylesheet.Save();
-
-                    document.Save(xlsOutputPath);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        OpenXmlWorksheetPart worksheetPart = GetWorksheetPartByName(package, sheet.Name);
+                        DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        DocumentFormat.OpenXml.Spreadsheet.Cell cell = worksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+                        uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                        DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
+                        var protectedFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
+                        protectedFormat.Protection = new DocumentFormat.OpenXml.Spreadsheet.Protection {
+                            Locked = false,
+                            Hidden = true
+                        };
+                        protectedFormat.ApplyProtection = true;
+                        stylesheet.CellFormats.Append(protectedFormat);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
+                        stylesheet.Save();
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -1825,7 +1837,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(cellFormat.FormulaHidden);
 
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Assert.True(projectedFormat.ApplyProtection!.Value);
                 Assert.NotNull(projectedFormat.Protection);
@@ -1848,18 +1860,19 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("00123");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
-                    var quotePrefixFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
-                    quotePrefixFormat.QuotePrefix = true;
-                    stylesheet.CellFormats.Append(quotePrefixFormat);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
-                    stylesheet.Save();
-
-                    document.Save(xlsOutputPath);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        OpenXmlWorksheetPart worksheetPart = GetWorksheetPartByName(package, sheet.Name);
+                        DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        DocumentFormat.OpenXml.Spreadsheet.Cell cell = worksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+                        uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                        DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
+                        var quotePrefixFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
+                        quotePrefixFormat.QuotePrefix = true;
+                        stylesheet.CellFormats.Append(quotePrefixFormat);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
+                        stylesheet.Save();
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -1876,7 +1889,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(cellFormat.ApplyProtection);
 
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Assert.True(projectedFormat.QuotePrefix!.Value);
             } finally {
@@ -1887,13 +1900,14 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksGradientFillBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("gradient fills", (document, sheet) => {
+            AssertNativeXlsSaveNotSupportedAfterPackageEdit("gradient fills", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Gradient");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
+            }, (package, worksheetPart) => {
 
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                uint baseStyleIndex = cell.StyleIndex ?? 0U;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Cell cell = worksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
                 var gradientFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
                 var gradientFill = new DocumentFormat.OpenXml.Spreadsheet.Fill(
@@ -1925,32 +1939,33 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Theme color");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
-                    var themedFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
-                    var themedFill = new DocumentFormat.OpenXml.Spreadsheet.Fill(new DocumentFormat.OpenXml.Spreadsheet.PatternFill {
-                        PatternType = DocumentFormat.OpenXml.Spreadsheet.PatternValues.Solid,
-                        ForegroundColor = new DocumentFormat.OpenXml.Spreadsheet.ForegroundColor {
-                            Theme = 1U,
-                            Tint = 0.4D
-                        },
-                        BackgroundColor = new DocumentFormat.OpenXml.Spreadsheet.BackgroundColor {
-                            Indexed = 64U
-                        }
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        OpenXmlWorksheetPart worksheetPart = GetWorksheetPartByName(package, sheet.Name);
+                        DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        DocumentFormat.OpenXml.Spreadsheet.Cell cell = worksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+                        uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                        DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
+                        var themedFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
+                        var themedFill = new DocumentFormat.OpenXml.Spreadsheet.Fill(new DocumentFormat.OpenXml.Spreadsheet.PatternFill {
+                            PatternType = DocumentFormat.OpenXml.Spreadsheet.PatternValues.Solid,
+                            ForegroundColor = new DocumentFormat.OpenXml.Spreadsheet.ForegroundColor {
+                                Theme = 1U,
+                                Tint = 0.4D
+                            },
+                            BackgroundColor = new DocumentFormat.OpenXml.Spreadsheet.BackgroundColor {
+                                Indexed = 64U
+                            }
+                        });
+
+                        stylesheet.Fills!.Append(themedFill);
+                        stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
+                        themedFormat.FillId = stylesheet.Fills.Count!.Value - 1;
+                        themedFormat.ApplyFill = true;
+                        stylesheet.CellFormats.Append(themedFormat);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
+                        stylesheet.Save();
                     });
-
-                    stylesheet.Fills!.Append(themedFill);
-                    stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
-                    themedFormat.FillId = stylesheet.Fills.Count!.Value - 1;
-                    themedFormat.ApplyFill = true;
-                    stylesheet.CellFormats.Append(themedFormat);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
-                    stylesheet.Save();
-
-                    document.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -1976,13 +1991,14 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksStyleExtensionPayloadsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("cell-format style extension payloads", (document, sheet) => {
+            AssertNativeXlsSaveNotSupportedAfterPackageEdit("cell-format style extension payloads", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Style extension");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
+            }, (package, worksheetPart) => {
 
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                uint baseStyleIndex = cell.StyleIndex ?? 0U;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Cell cell = worksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
                 var extensionFormat = (DocumentFormat.OpenXml.Spreadsheet.CellFormat)baseFormat.CloneNode(true);
                 extensionFormat.Append(new DocumentFormat.OpenXml.Spreadsheet.ExtensionList(new DocumentFormat.OpenXml.Spreadsheet.Extension {
@@ -2866,12 +2882,10 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("PasswordOnly");
                     sheet.Cell(1, 1).SetValue("Password-only workbook protection metadata");
-                    document.WorkbookRoot.Append(new DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection {
-                        WorkbookPassword = "CAFE"
-                    });
-                    document.WorkbookRoot.Save();
-
-                    document.Save(xlsOutputPath);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package =>
+                        package.WorkbookPart!.Workbook.Append(new DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection {
+                            WorkbookPassword = "CAFE"
+                        }));
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -2884,7 +2898,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("CAFE", workbook.Protection.LegacyPasswordHash);
                 Assert.False(workbook.WindowsLocked);
 
-                DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection projectedProtection = result.Document.WorkbookRoot
+                DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection projectedProtection = result.Document.SdkWorkbookPart().Workbook
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection>()!;
                 Assert.Equal("CAFE", projectedProtection.WorkbookPassword!.Value);
                 Assert.False(projectedProtection.LockStructure!.Value);
@@ -2951,12 +2965,11 @@ namespace OfficeIMO.Tests {
                         LegacyPasswordHash = "CAFE"
                     });
 
-                    DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection protection = document.WorkbookRoot.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection>()!;
-                    protection.LockRevision = true;
-                    protection.RevisionsPassword = "BEEF";
-                    document.WorkbookRoot.Save();
-
-                    document.Save(xlsOutputPath);
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection protection = package.WorkbookPart!.Workbook.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection>()!;
+                        protection.LockRevision = true;
+                        protection.RevisionsPassword = "BEEF";
+                    });
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -2972,7 +2985,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(workbook.MetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.RevisionProtection);
                 Assert.Contains(workbook.MetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.RevisionProtectionPassword);
 
-                DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection projectedProtection = result.Document.WorkbookRoot.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection>()!;
+                DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection projectedProtection = result.Document.SdkWorkbookPart().Workbook.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection>()!;
                 Assert.True(projectedProtection.LockStructure!.Value);
                 Assert.Equal("CAFE", projectedProtection.WorkbookPassword!.Value);
                 Assert.True(projectedProtection.LockRevision!.Value);
@@ -3233,7 +3246,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(LegacyXlsAutoFilterOperator.LessThanOrEqual, amountCriteria.Conditions[1].Operator);
                 Assert.Equal("20", amountCriteria.Conditions[1].Value);
 
-                OpenXmlWorksheetPart worksheetPart = result.Document.Sheets[0].WorksheetPart;
+                OpenXmlWorksheetPart worksheetPart = result.Document.Sheets[0].SdkWorksheetPart();
                 OpenXmlAutoFilter autoFilter = Assert.Single(worksheetPart.Worksheet.Elements<OpenXmlAutoFilter>());
                 Assert.Equal("A1:C4", autoFilter.Reference!.Value);
                 List<OpenXmlFilterColumn> filterColumns = autoFilter.Elements<OpenXmlFilterColumn>().OrderBy(column => column.ColumnId?.Value ?? 0U).ToList();
@@ -3838,7 +3851,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("cached text");
                 ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(item => item.Reference == "A1");
                 cell.CellFormula = new ExcelGridFormula(formula);
-                sheet.WorksheetPart.Worksheet.Save();
+                sheet.MarkRequiresSavePreparation();
             });
         }
 
@@ -4065,7 +4078,7 @@ namespace OfficeIMO.Tests {
                     sharedFollower.CellFormula.Text = string.Empty;
                 }
 
-                sheet.WorksheetPart.Worksheet.Save();
+                sheet.MarkRequiresSavePreparation();
             });
         }
 
@@ -4107,10 +4120,12 @@ namespace OfficeIMO.Tests {
                 AddExternalHyperlink(sheet, "A1", "javascript:alert(1)", UriKind.Absolute);
             });
 
-            AssertNativeXlsSaveNotSupported("defined-name formulas outside the supported native XLS formula subset", (document, sheet) => {
+            AssertNativeXlsSaveNotSupportedAfterPackageEdit("defined-name formulas outside the supported native XLS formula subset", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Named");
-                document.WorkbookRoot.DefinedNames ??= new DocumentFormat.OpenXml.Spreadsheet.DefinedNames();
-                document.WorkbookRoot.DefinedNames.Append(new DocumentFormat.OpenXml.Spreadsheet.DefinedName {
+            }, (package, worksheetPart) => {
+                DocumentFormat.OpenXml.Spreadsheet.Workbook workbook = package.WorkbookPart!.Workbook;
+                workbook.DefinedNames ??= new DocumentFormat.OpenXml.Spreadsheet.DefinedNames();
+                workbook.DefinedNames.Append(new DocumentFormat.OpenXml.Spreadsheet.DefinedName {
                     Name = "FormulaName",
                     Text = "SUM(SalesTable[Amount])"
                 });
@@ -4493,14 +4508,9 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AddExternalHyperlink(ExcelSheet sheet, string reference, string target, UriKind uriKind, string? tooltip = null) {
-            DocumentFormat.OpenXml.Packaging.HyperlinkRelationship relationship = sheet.WorksheetPart.AddHyperlinkRelationship(new Uri(target, uriKind), true);
-            DocumentFormat.OpenXml.Spreadsheet.Hyperlinks hyperlinks = sheet.WorksheetPart.Worksheet.Elements<DocumentFormat.OpenXml.Spreadsheet.Hyperlinks>().FirstOrDefault()
-                ?? sheet.WorksheetPart.Worksheet.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.Hyperlinks());
-            hyperlinks.Append(new DocumentFormat.OpenXml.Spreadsheet.Hyperlink {
-                Reference = reference,
-                Id = relationship.Id,
-                Tooltip = string.IsNullOrWhiteSpace(tooltip) ? null : tooltip
-            });
+            // The hyperlink is attached without touching the cell value or style; the target keeps the given kind.
+            Assert.True(Uri.TryCreate(target, uriKind, out _), $"'{target}' is not a {uriKind} URI.");
+            sheet.AddExternalHyperlinkReference(reference, target, style: false, tooltip: string.IsNullOrWhiteSpace(tooltip) ? null : tooltip);
         }
 
         private static void AssertNativeXlsSaveNotSupported(string expectedMessagePart, Action<ExcelDocument, ExcelSheet> configure) {
@@ -4521,6 +4531,39 @@ namespace OfficeIMO.Tests {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);
             }
+        }
+
+        /// <summary>
+        /// Like <see cref="AssertNativeXlsSaveNotSupported"/>, but applies <paramref name="edit"/> to a saved copy of the
+        /// configured workbook and saves the reloaded result as XLS.
+        /// </summary>
+        private static void AssertNativeXlsSaveNotSupportedAfterPackageEdit(
+            string expectedMessagePart,
+            Action<ExcelDocument, ExcelSheet> configure,
+            Action<DocumentFormat.OpenXml.Packaging.SpreadsheetDocument, OpenXmlWorksheetPart> edit) {
+            string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
+
+            try {
+                using ExcelDocument original = ExcelDocument.Create();
+                ExcelSheet sheet = original.AddSheet("Unsupported");
+                configure(original, sheet);
+                using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original,
+                    package => edit(package, GetWorksheetPartByName(package, "Unsupported")));
+
+                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath));
+                Assert.True(
+                    exception.Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
+                    exception.Message);
+                Assert.False(File.Exists(xlsOutputPath));
+            } finally {
+                TryDelete(xlsOutputPath);
+            }
+        }
+
+        /// <summary>Applies <paramref name="edit"/> to a saved copy of <paramref name="document"/> and saves the reloaded result to <paramref name="path"/>.</summary>
+        private static void SaveAfterPackageEdit(ExcelDocument document, string path, Action<DocumentFormat.OpenXml.Packaging.SpreadsheetDocument> edit) {
+            using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, edit);
+            edited.Save(path);
         }
 
         private static void AssertNativeXlsSignedSaveBlocked(Action<ExcelDocument, ExcelSheet> configure) {

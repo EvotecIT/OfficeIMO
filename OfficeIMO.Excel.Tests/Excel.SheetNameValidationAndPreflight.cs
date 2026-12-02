@@ -97,48 +97,51 @@ namespace OfficeIMO.Tests {
             File.Delete(path);
         }
 
+        // The engine's worksheet markup without its cells, read without saving (a save runs preflight).
+        private static Worksheet ReadWorksheetMarkup(ExcelSheet sheet) =>
+            new Worksheet(System.Text.Encoding.UTF8.GetString(sheet.WorksheetMetadataRoot.OuterXml()));
+
         [Fact]
         public void Preflight_RemovesEmptyAndOrphanedWorksheetElements() {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (var doc = ExcelDocument.Create(path)) {
-                var sheet = doc.AddSheet("Preflight");
+                doc.AddSheet("Preflight");
 
-                // Use reflection to access internal WorksheetPart and Worksheet to simulate problematic structures
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                // Write the problematic structures into a saved copy and run preflight on the loaded workbook.
+                using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var ws = package.WorkbookPart!.WorksheetParts.First().Worksheet;
 
-                // 1) Empty Hyperlinks
-                ws.AppendChild(new Hyperlinks());
+                    // 1) Empty Hyperlinks
+                    ws.AppendChild(new Hyperlinks());
 
-                // 2) Empty MergeCells
-                ws.AppendChild(new MergeCells());
+                    // 2) Empty MergeCells
+                    ws.AppendChild(new MergeCells());
 
-                // 3) Orphaned Drawing ref
-                ws.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = "rId999" });
+                    // 3) Orphaned Drawing ref
+                    ws.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = "rId999" });
 
-                // 4) Orphaned LegacyDrawingHeaderFooter ref
-                ws.AppendChild(new LegacyDrawingHeaderFooter { Id = "rId998" });
+                    // 4) Orphaned LegacyDrawingHeaderFooter ref
+                    ws.AppendChild(new LegacyDrawingHeaderFooter { Id = "rId998" });
 
-                // 5) TableParts with invalid/duplicate ids
-                var parts = ws.Elements<TableParts>().FirstOrDefault();
-                if (parts == null) { parts = new TableParts(); ws.Append(parts); }
-                parts.Append(new TablePart { Id = "rId100" }); // invalid
-                parts.Append(new TablePart { Id = "rId100" }); // duplicate
-                parts.Count = (uint)parts.Elements<TablePart>().Count();
-
-                ws.Save();
+                    // 5) TableParts with invalid/duplicate ids
+                    var parts = ws.Elements<TableParts>().FirstOrDefault();
+                    if (parts == null) { parts = new TableParts(); ws.Append(parts); }
+                    parts.Append(new TablePart { Id = "rId100" }); // invalid
+                    parts.Append(new TablePart { Id = "rId100" }); // duplicate
+                    parts.Count = (uint)parts.Elements<TablePart>().Count();
+                });
 
                 // Run preflight via public API
-                doc.PreflightWorkbook();
+                edited.PreflightWorkbook();
 
-                // Re-fetch elements
-                ws = wsPart.Worksheet;
-                Assert.Null(ws.Elements<Hyperlinks>().FirstOrDefault());
-                Assert.Null(ws.Elements<MergeCells>().FirstOrDefault());
-                Assert.Null(ws.Elements<DocumentFormat.OpenXml.Spreadsheet.Drawing>().FirstOrDefault());
-                Assert.Null(ws.Elements<LegacyDrawingHeaderFooter>().FirstOrDefault());
+                // Read the engine's worksheet markup without saving, which would run preflight again.
+                Worksheet repaired = ReadWorksheetMarkup(edited.Sheets[0]);
+                Assert.Null(repaired.Elements<Hyperlinks>().FirstOrDefault());
+                Assert.Null(repaired.Elements<MergeCells>().FirstOrDefault());
+                Assert.Null(repaired.Elements<DocumentFormat.OpenXml.Spreadsheet.Drawing>().FirstOrDefault());
+                Assert.Null(repaired.Elements<LegacyDrawingHeaderFooter>().FirstOrDefault());
 
-                var partsAfter = ws.Elements<TableParts>().FirstOrDefault();
+                var partsAfter = repaired.Elements<TableParts>().FirstOrDefault();
                 Assert.Null(partsAfter); // all invalid/duplicate removed → container dropped
             }
             File.Delete(path);
@@ -152,22 +155,24 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Preflight");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                var dataValidations = new DataValidations();
-                dataValidations.SetAttribute(new OpenXmlAttribute("count", string.Empty, "5"));
-                ws.AppendChild(dataValidations);
+                    var dataValidations = new DataValidations();
+                    dataValidations.SetAttribute(new OpenXmlAttribute("count", string.Empty, "5"));
+                    ws.AppendChild(dataValidations);
 
-                var ignoredErrors = new IgnoredErrors();
-                ignoredErrors.SetAttribute(new OpenXmlAttribute("count", string.Empty, "3"));
-                ws.AppendChild(ignoredErrors);
-                ws.AppendChild(new CustomSheetViews());
-                ws.AppendChild(new ConditionalFormatting());
+                    var ignoredErrors = new IgnoredErrors();
+                    ignoredErrors.SetAttribute(new OpenXmlAttribute("count", string.Empty, "3"));
+                    ws.AppendChild(ignoredErrors);
+                    ws.AppendChild(new CustomSheetViews());
+                    ws.AppendChild(new ConditionalFormatting());
 
-                ws.Save();
-
-                doc.Save(savePath, new ExcelSaveOptions { DisableFastPackageWriter = true, SafePreflight = true });
+                    ws.Save();
+                })) {
+                    edited.Save(savePath, new ExcelSaveOptions { DisableFastPackageWriter = true, SafePreflight = true });
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -192,28 +197,31 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("CommentsPreflight");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                var commentsPart = wsPart.AddNewPart<WorksheetCommentsPart>();
-                commentsPart.Comments = new Comments(new Authors(), new CommentList());
-                commentsPart.Comments.Save();
+                    var commentsPart = wsPart.AddNewPart<WorksheetCommentsPart>();
+                    commentsPart.Comments = new Comments(new Authors(), new CommentList());
+                    commentsPart.Comments.Save();
 
-                var vmlPart = wsPart.AddNewPart<VmlDrawingPart>();
-                using (var stream = vmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
-                    using var writer = new StreamWriter(stream);
-                    writer.Write("<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\" />");
+                    var vmlPart = wsPart.AddNewPart<VmlDrawingPart>();
+                    using (var stream = vmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
+                        using var writer = new StreamWriter(stream);
+                        writer.Write("<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\" />");
+                    }
+
+                    var legacy = ws.GetFirstChild<LegacyDrawing>();
+                    if (legacy != null) {
+                        legacy.Remove();
+                    }
+
+                    ws.Append(new LegacyDrawing { Id = wsPart.GetIdOfPart(vmlPart) });
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath, new ExcelSaveOptions { ForceFullCalculationOnOpen = true });
                 }
-
-                var legacy = ws.GetFirstChild<LegacyDrawing>();
-                if (legacy != null) {
-                    legacy.Remove();
-                }
-
-                ws.Append(new LegacyDrawing { Id = wsPart.GetIdOfPart(vmlPart) });
-                ws.Save();
-
-                doc.Save(savePath, new ExcelSaveOptions { ForceFullCalculationOnOpen = true });
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -241,23 +249,26 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("HeaderFooterPreflight");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                ws.AppendChild(new HeaderFooter {
-                    OddHeader = new OddHeader("&CPlain header")
-                });
+                    ws.AppendChild(new HeaderFooter {
+                        OddHeader = new OddHeader("&CPlain header")
+                    });
 
-                var vmlPart = wsPart.AddNewPart<VmlDrawingPart>();
-                using (var stream = vmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
-                    using var writer = new StreamWriter(stream);
-                    writer.Write("<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\" />");
+                    var vmlPart = wsPart.AddNewPart<VmlDrawingPart>();
+                    using (var stream = vmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
+                        using var writer = new StreamWriter(stream);
+                        writer.Write("<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\" />");
+                    }
+
+                    ws.Append(new LegacyDrawingHeaderFooter { Id = wsPart.GetIdOfPart(vmlPart) });
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
                 }
-
-                ws.Append(new LegacyDrawingHeaderFooter { Id = wsPart.GetIdOfPart(vmlPart) });
-                ws.Save();
-
-                doc.Save(savePath);
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -284,18 +295,21 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("ConditionalFormattingPreflight");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                var conditional = new ConditionalFormatting();
-                conditional.Append(new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.CellIs,
-                    Priority = 1
-                });
-                ws.AppendChild(conditional);
-                ws.Save();
-
-                doc.Save(savePath);
+                    var conditional = new ConditionalFormatting();
+                    conditional.Append(new ConditionalFormattingRule {
+                        Type = ConditionalFormatValues.CellIs,
+                        Priority = 1
+                    });
+                    ws.AppendChild(conditional);
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -319,30 +333,33 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("ConditionalFormattingPriority");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                var first = new ConditionalFormatting {
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A2" }
-                };
-                first.Append(new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.CellIs,
-                    Priority = 9
-                });
+                    var first = new ConditionalFormatting {
+                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A2" }
+                    };
+                    first.Append(new ConditionalFormattingRule {
+                        Type = ConditionalFormatValues.CellIs,
+                        Priority = 9
+                    });
 
-                var second = new ConditionalFormatting {
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "B1:B2" }
-                };
-                second.Append(new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.ColorScale,
-                    Priority = 9
-                });
+                    var second = new ConditionalFormatting {
+                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "B1:B2" }
+                    };
+                    second.Append(new ConditionalFormattingRule {
+                        Type = ConditionalFormatValues.ColorScale,
+                        Priority = 9
+                    });
 
-                ws.Append(first);
-                ws.Append(second);
-                ws.Save();
-
-                doc.Save(savePath);
+                    ws.Append(first);
+                    ws.Append(second);
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -370,15 +387,18 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("DrawingPreflight");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                var drawingPart = wsPart.AddNewPart<DrawingsPart>();
-                drawingPart.WorksheetDrawing = new Xdr.WorksheetDrawing();
-                ws.Append(new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = wsPart.GetIdOfPart(drawingPart) });
-                ws.Save();
-
-                doc.Save(savePath);
+                    var drawingPart = wsPart.AddNewPart<DrawingsPart>();
+                    drawingPart.WorksheetDrawing = new Xdr.WorksheetDrawing();
+                    ws.Append(new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = wsPart.GetIdOfPart(drawingPart) });
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -403,44 +423,47 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("BrokenDrawing");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                var drawingPart = wsPart.AddNewPart<DrawingsPart>();
-                drawingPart.WorksheetDrawing = new Xdr.WorksheetDrawing(
-                    new Xdr.OneCellAnchor(
-                        new Xdr.FromMarker(
-                            new Xdr.ColumnId("0"),
-                            new Xdr.ColumnOffset("0"),
-                            new Xdr.RowId("0"),
-                            new Xdr.RowOffset("0")
-                        ),
-                        new Xdr.Extent { Cx = 9525, Cy = 9525 },
-                        new Xdr.Picture(
-                            new Xdr.NonVisualPictureProperties(
-                                new Xdr.NonVisualDrawingProperties { Id = 1U, Name = "Broken Picture" },
-                                new Xdr.NonVisualPictureDrawingProperties()
+                    var drawingPart = wsPart.AddNewPart<DrawingsPart>();
+                    drawingPart.WorksheetDrawing = new Xdr.WorksheetDrawing(
+                        new Xdr.OneCellAnchor(
+                            new Xdr.FromMarker(
+                                new Xdr.ColumnId("0"),
+                                new Xdr.ColumnOffset("0"),
+                                new Xdr.RowId("0"),
+                                new Xdr.RowOffset("0")
                             ),
-                            new Xdr.BlipFill(
-                                new A.Blip { Embed = "rIdMissing" },
-                                new A.Stretch(new A.FillRectangle())
-                            ),
-                            new Xdr.ShapeProperties(
-                                new A.Transform2D(
-                                    new A.Offset { X = 0, Y = 0 },
-                                    new A.Extents { Cx = 9525, Cy = 9525 }
+                            new Xdr.Extent { Cx = 9525, Cy = 9525 },
+                            new Xdr.Picture(
+                                new Xdr.NonVisualPictureProperties(
+                                    new Xdr.NonVisualDrawingProperties { Id = 1U, Name = "Broken Picture" },
+                                    new Xdr.NonVisualPictureDrawingProperties()
                                 ),
-                                new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle }
-                            )
-                        ),
-                        new Xdr.ClientData()
-                    )
-                );
-                drawingPart.WorksheetDrawing.Save();
-                ws.Append(new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = wsPart.GetIdOfPart(drawingPart) });
-                ws.Save();
-
-                doc.Save(savePath);
+                                new Xdr.BlipFill(
+                                    new A.Blip { Embed = "rIdMissing" },
+                                    new A.Stretch(new A.FillRectangle())
+                                ),
+                                new Xdr.ShapeProperties(
+                                    new A.Transform2D(
+                                        new A.Offset { X = 0, Y = 0 },
+                                        new A.Extents { Cx = 9525, Cy = 9525 }
+                                    ),
+                                    new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle }
+                                )
+                            ),
+                            new Xdr.ClientData()
+                        )
+                    );
+                    drawingPart.WorksheetDrawing.Save();
+                    ws.Append(new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = wsPart.GetIdOfPart(drawingPart) });
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -464,14 +487,17 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 doc.AddSheet("Data");
-                var workbook = doc._spreadSheetDocument.WorkbookPart!.Workbook;
-                workbook.DefinedNames = new DefinedNames(
-                    new DefinedName { Name = "_xlnm.Print_Area", LocalSheetId = 0U, Text = string.Empty },
-                    new DefinedName { Name = "_xlnm.Print_Titles", LocalSheetId = 0U, Text = "   " }
-                );
-                workbook.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var workbook = package.WorkbookPart!.Workbook;
+                    workbook.DefinedNames = new DefinedNames(
+                        new DefinedName { Name = "_xlnm.Print_Area", LocalSheetId = 0U, Text = string.Empty },
+                        new DefinedName { Name = "_xlnm.Print_Titles", LocalSheetId = 0U, Text = "   " }
+                    );
+                    workbook.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -494,14 +520,17 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 doc.AddSheet("Data");
                 doc.AddSheet("Summary");
-                var workbook = doc._spreadSheetDocument.WorkbookPart!.Workbook;
-                workbook.DefinedNames = new DefinedNames(
-                    new DefinedName { Name = "_xlnm.Print_Area", LocalSheetId = 0U, Text = "'Summary'!$A$1:$B$2" },
-                    new DefinedName { Name = "_xlnm.Print_Titles", LocalSheetId = 0U, Text = "'Summary'!$1:$1,'Summary'!$A:$A" }
-                );
-                workbook.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var workbook = package.WorkbookPart!.Workbook;
+                    workbook.DefinedNames = new DefinedNames(
+                        new DefinedName { Name = "_xlnm.Print_Area", LocalSheetId = 0U, Text = "'Summary'!$A$1:$B$2" },
+                        new DefinedName { Name = "_xlnm.Print_Titles", LocalSheetId = 0U, Text = "'Summary'!$1:$1,'Summary'!$A:$A" }
+                    );
+                    workbook.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -531,15 +560,18 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 2).SetValue(2d);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                ws.AppendChild(new AutoFilter {
-                    Reference = "A1:B3"
-                });
-                ws.Save();
-
-                doc.Save(savePath);
+                    ws.AppendChild(new AutoFilter {
+                        Reference = "A1:B3"
+                    });
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -574,15 +606,18 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(4, 2).SetValue(3d);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                ws.AppendChild(new AutoFilter {
-                    Reference = "A2:B4"
-                });
-                ws.Save();
-
-                doc.Save(savePath);
+                    ws.AppendChild(new AutoFilter {
+                        Reference = "A2:B4"
+                    });
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -608,17 +643,20 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Filters");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                var autoFilter = new AutoFilter();
-                var filterColumn = new FilterColumn { ColumnId = 0U };
-                filterColumn.Append(new Filters(new Filter { Val = "A" }));
-                autoFilter.Append(filterColumn);
-                ws.AppendChild(autoFilter);
-                ws.Save();
-
-                doc.Save(savePath);
+                    var autoFilter = new AutoFilter();
+                    var filterColumn = new FilterColumn { ColumnId = 0U };
+                    filterColumn.Append(new Filters(new Filter { Val = "A" }));
+                    autoFilter.Append(filterColumn);
+                    ws.AppendChild(autoFilter);
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -649,22 +687,25 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 2).SetValue(2d);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
-                var wsPart = sheet.WorksheetPart;
-                var tablePart = wsPart.TableDefinitionParts.Single();
-                var autoFilter = tablePart.Table!.AutoFilter!;
-                autoFilter.Reference = "A1:A3";
-                autoFilter.RemoveAllChildren<FilterColumn>();
-                var keep = new FilterColumn { ColumnId = 0U };
-                keep.Append(new Filters(new Filter { Val = "A" }));
-                var duplicate = new FilterColumn { ColumnId = 0U };
-                duplicate.Append(new Filters(new Filter { Val = "B" }));
-                var outOfRange = new FilterColumn { ColumnId = 9U };
-                outOfRange.Append(new Filters(new Filter { Val = "C" }));
-                var empty = new FilterColumn { ColumnId = 1U };
-                autoFilter.Append(keep, duplicate, outOfRange, empty);
-                tablePart.Table.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var tablePart = wsPart.TableDefinitionParts.Single();
+                    var autoFilter = tablePart.Table!.AutoFilter!;
+                    autoFilter.Reference = "A1:A3";
+                    autoFilter.RemoveAllChildren<FilterColumn>();
+                    var keep = new FilterColumn { ColumnId = 0U };
+                    keep.Append(new Filters(new Filter { Val = "A" }));
+                    var duplicate = new FilterColumn { ColumnId = 0U };
+                    duplicate.Append(new Filters(new Filter { Val = "B" }));
+                    var outOfRange = new FilterColumn { ColumnId = 9U };
+                    outOfRange.Append(new Filters(new Filter { Val = "C" }));
+                    var empty = new FilterColumn { ColumnId = 1U };
+                    autoFilter.Append(keep, duplicate, outOfRange, empty);
+                    tablePart.Table.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -700,13 +741,16 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 2).SetValue(2d);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
-                var wsPart = sheet.WorksheetPart;
-                var tableParts = wsPart.Worksheet.Elements<TableParts>().FirstOrDefault();
-                Assert.NotNull(tableParts);
-                wsPart.Worksheet.RemoveChild(tableParts!);
-                wsPart.Worksheet.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var tableParts = wsPart.Worksheet.Elements<TableParts>().FirstOrDefault();
+                    Assert.NotNull(tableParts);
+                    wsPart.Worksheet.RemoveChild(tableParts!);
+                    wsPart.Worksheet.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -739,12 +783,15 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 2).SetValue(2d);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
-                var wsPart = sheet.WorksheetPart;
-                var tablePart = wsPart.TableDefinitionParts.Single();
-                tablePart.Table!.Reference = "BadRange";
-                tablePart.Table.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var tablePart = wsPart.TableDefinitionParts.Single();
+                    tablePart.Table!.Reference = "BadRange";
+                    tablePart.Table.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -779,17 +826,20 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 3).SetValue("Two");
                 sheet.AddTable("A1:C3", hasHeader: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
-                var wsPart = sheet.WorksheetPart;
-                var tablePart = wsPart.TableDefinitionParts.Single();
-                tablePart.Table!.TableColumns = new TableColumns(
-                    new TableColumn { Id = 0U, Name = string.Empty },
-                    new TableColumn { Id = 1U, Name = "Name" },
-                    new TableColumn { Id = 1U, Name = string.Empty }) {
-                    Count = 3U
-                };
-                tablePart.Table.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var tablePart = wsPart.TableDefinitionParts.Single();
+                    tablePart.Table!.TableColumns = new TableColumns(
+                        new TableColumn { Id = 0U, Name = string.Empty },
+                        new TableColumn { Id = 1U, Name = "Name" },
+                        new TableColumn { Id = 1U, Name = string.Empty }) {
+                        Count = 3U
+                    };
+                    tablePart.Table.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -818,17 +868,20 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Protection");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                ws.AppendChild(new ProtectedRanges(
-                    new ProtectedRange {
-                        Name = "UnlockedBlock",
-                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:B2" }
-                    }));
-                ws.Save();
-
-                doc.Save(savePath);
+                    ws.AppendChild(new ProtectedRanges(
+                        new ProtectedRange {
+                            Name = "UnlockedBlock",
+                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:B2" }
+                        }));
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -854,38 +907,41 @@ namespace OfficeIMO.Tests {
                 var sheet = doc.AddSheet("Protection");
                 sheet.Protect();
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                var protectedRanges = new ProtectedRanges(
-                    new ProtectedRange {
-                        Name = "ValidRange",
-                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:B2" }
-                    },
-                    new ProtectedRange {
-                        Name = "ValidRange",
-                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "C1:D2" }
-                    },
-                    new ProtectedRange {
-                        Name = "MissingRef"
-                    },
-                    new ProtectedRange {
-                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "E1:F2" }
-                    },
-                    new ProtectedRange {
-                        Name = "BadRef",
-                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "NotACell" }
-                    });
+                    var protectedRanges = new ProtectedRanges(
+                        new ProtectedRange {
+                            Name = "ValidRange",
+                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:B2" }
+                        },
+                        new ProtectedRange {
+                            Name = "ValidRange",
+                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "C1:D2" }
+                        },
+                        new ProtectedRange {
+                            Name = "MissingRef"
+                        },
+                        new ProtectedRange {
+                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "E1:F2" }
+                        },
+                        new ProtectedRange {
+                            Name = "BadRef",
+                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "NotACell" }
+                        });
 
-                var existingRanges = ws.Elements<ProtectedRanges>().FirstOrDefault();
-                if (existingRanges != null) {
-                    ws.ReplaceChild(protectedRanges, existingRanges);
-                } else {
-                    ws.AppendChild(protectedRanges);
+                    var existingRanges = ws.Elements<ProtectedRanges>().FirstOrDefault();
+                    if (existingRanges != null) {
+                        ws.ReplaceChild(protectedRanges, existingRanges);
+                    } else {
+                        ws.AppendChild(protectedRanges);
+                    }
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
                 }
-                ws.Save();
-
-                doc.Save(savePath);
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -913,20 +969,23 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Protection");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                ws.AppendChild(new SheetProtection {
-                    Sheet = false,
-                    AutoFilter = true
-                });
-                ws.AppendChild(new SheetProtection {
-                    Sheet = true,
-                    Sort = true
-                });
-                ws.Save();
-
-                doc.Save(savePath);
+                    ws.AppendChild(new SheetProtection {
+                        Sheet = false,
+                        AutoFilter = true
+                    });
+                    ws.AppendChild(new SheetProtection {
+                        Sheet = true,
+                        Sort = true
+                    });
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -954,13 +1013,16 @@ namespace OfficeIMO.Tests {
                 var sheet = doc.AddSheet("Links");
                 sheet.SetHyperlink(1, 1, "https://example.com", display: "Example");
 
-                var wsPart = sheet.WorksheetPart;
-                var hyperlink = wsPart.Worksheet.Elements<Hyperlinks>().Single().Elements<Hyperlink>().Single();
-                var relationship = wsPart.HyperlinkRelationships.Single();
-                wsPart.DeleteReferenceRelationship(relationship);
-                wsPart.Worksheet.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var hyperlink = wsPart.Worksheet.Elements<Hyperlinks>().Single().Elements<Hyperlink>().Single();
+                    var relationship = wsPart.HyperlinkRelationships.Single();
+                    wsPart.DeleteReferenceRelationship(relationship);
+                    wsPart.Worksheet.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -986,11 +1048,14 @@ namespace OfficeIMO.Tests {
                 var sheet = doc.AddSheet("Links");
                 sheet.SetHyperlink(1, 1, "https://example.com/one", display: "One");
 
-                var wsPart = sheet.WorksheetPart;
-                wsPart.AddHyperlinkRelationship(new Uri("https://example.com/orphan"), true, "rId999");
-                wsPart.Worksheet.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    wsPart.AddHyperlinkRelationship(new Uri("https://example.com/orphan"), true, "rId999");
+                    wsPart.Worksheet.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1018,14 +1083,17 @@ namespace OfficeIMO.Tests {
                 sheet.SetHyperlink(1, 1, "https://example.com/one", display: "One");
                 sheet.SetHyperlink(1, 2, "https://example.com/two", display: "Two");
 
-                var wsPart = sheet.WorksheetPart;
-                var hyperlinks = wsPart.Worksheet.Elements<Hyperlinks>().Single();
-                var a1 = hyperlinks.Elements<Hyperlink>().First(hyperlink => hyperlink.Reference!.Value == "A1");
-                var b1 = hyperlinks.Elements<Hyperlink>().First(hyperlink => hyperlink.Reference!.Value == "B1");
-                hyperlinks.InsertAfter((Hyperlink)b1.CloneNode(true), a1);
-                wsPart.Worksheet.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var hyperlinks = wsPart.Worksheet.Elements<Hyperlinks>().Single();
+                    var a1 = hyperlinks.Elements<Hyperlink>().First(hyperlink => hyperlink.Reference!.Value == "A1");
+                    var b1 = hyperlinks.Elements<Hyperlink>().First(hyperlink => hyperlink.Reference!.Value == "B1");
+                    hyperlinks.InsertAfter((Hyperlink)b1.CloneNode(true), a1);
+                    wsPart.Worksheet.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1057,18 +1125,21 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 1).SetValue(2d);
                 sheet.Cell(3, 1).SetFormula("SUM(A1:A2)");
 
-                var workbookPart = doc._spreadSheetDocument.WorkbookPart!;
-                var chainPart = workbookPart.AddNewPart<CalculationChainPart>();
-                chainPart.CalculationChain = new CalculationChain();
-                chainPart.CalculationChain.InnerXml = "<x:c xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" r=\"A3\" i=\"999\" />";
-                workbookPart.Workbook.AppendChild(new CalculationProperties {
-                    CalculationId = 1U,
-                    ForceFullCalculation = false,
-                    FullCalculationOnLoad = false
-                });
-                workbookPart.Workbook.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var workbookPart = package.WorkbookPart!;
+                    var chainPart = workbookPart.AddNewPart<CalculationChainPart>();
+                    chainPart.CalculationChain = new CalculationChain();
+                    chainPart.CalculationChain.InnerXml = "<x:c xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" r=\"A3\" i=\"999\" />";
+                    workbookPart.Workbook.AppendChild(new CalculationProperties {
+                        CalculationId = 1U,
+                        ForceFullCalculation = false,
+                        FullCalculationOnLoad = false
+                    });
+                    workbookPart.Workbook.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1098,13 +1169,16 @@ namespace OfficeIMO.Tests {
                 var sheet = doc.AddSheet("Calc");
                 sheet.Cell(1, 1).SetValue("Value");
 
-                var workbookPart = doc._spreadSheetDocument.WorkbookPart!;
-                var chainPart = workbookPart.AddNewPart<CalculationChainPart>();
-                chainPart.CalculationChain = new CalculationChain();
-                chainPart.CalculationChain.InnerXml = "<x:c xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" r=\"A1\" i=\"1\" />";
-                workbookPart.Workbook.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var workbookPart = package.WorkbookPart!;
+                    var chainPart = workbookPart.AddNewPart<CalculationChainPart>();
+                    chainPart.CalculationChain = new CalculationChain();
+                    chainPart.CalculationChain.InnerXml = "<x:c xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" r=\"A1\" i=\"1\" />";
+                    workbookPart.Workbook.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1129,26 +1203,28 @@ namespace OfficeIMO.Tests {
                 var sheet = doc.AddSheet("Styles");
                 sheet.Cell(1, 1).SetValue("Value");
 
-                var workbookPart = doc._spreadSheetDocument.WorkbookPart!;
-                var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                stylesPart.Stylesheet = new Stylesheet(
-                    new Fonts(new Font()) { Count = 9U },
-                    new Fills(new Fill(new PatternFill { PatternType = PatternValues.None })) { Count = 1U },
-                    new Borders(new Border()) { Count = 7U },
-                    new CellStyleFormats(new CellFormat()) { Count = 4U },
-                    new CellFormats(
-                        new CellFormat {
-                            FontId = 8U,
-                            FillId = 5U,
-                            BorderId = 4U,
-                            FormatId = 3U
-                        }) { Count = 1U });
-                stylesPart.Stylesheet.Save();
-
-                var cell = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetWorksheetGridIncludingPendingCells()));
-                cell.StyleIndex = 42U;
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var workbookPart = package.WorkbookPart!;
+                    var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
+                    stylesPart.Stylesheet = new Stylesheet(
+                        new Fonts(new Font()) { Count = 9U },
+                        new Fills(new Fill(new PatternFill { PatternType = PatternValues.None })) { Count = 1U },
+                        new Borders(new Border()) { Count = 7U },
+                        new CellStyleFormats(new CellFormat()) { Count = 4U },
+                        new CellFormats(
+                            new CellFormat {
+                                FontId = 8U,
+                                FillId = 5U,
+                                BorderId = 4U,
+                                FormatId = 3U
+                            }) { Count = 1U });
+                    stylesPart.Stylesheet.Save();
+                })) {
+                    var cell = Assert.Single(ExcelWorksheetScan.Cells(edited.Sheets[0].GetWorksheetGridIncludingPendingCells()));
+                    cell.StyleIndex = 42U;
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1188,14 +1264,17 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Alpha");
                 sheet.Cell(2, 1).SetValue("Beta");
 
-                var workbookPart = doc._spreadSheetDocument.WorkbookPart!;
-                var sharedStringTable = workbookPart.SharedStringTablePart!.SharedStringTable!;
-                sharedStringTable.RemoveChild(sharedStringTable.Elements<SharedStringItem>().Last());
-                sharedStringTable.Count = 99U;
-                sharedStringTable.UniqueCount = 1U;
-                sharedStringTable.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var workbookPart = package.WorkbookPart!;
+                    var sharedStringTable = workbookPart.SharedStringTablePart!.SharedStringTable!;
+                    sharedStringTable.RemoveChild(sharedStringTable.Elements<SharedStringItem>().Last());
+                    sharedStringTable.Count = 99U;
+                    sharedStringTable.UniqueCount = 1U;
+                    sharedStringTable.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1227,14 +1306,17 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Alpha");
                 sheet.Cell(2, 1).SetValue("Beta");
 
-                var workbookPart = doc._spreadSheetDocument.WorkbookPart!;
-                var sharedStringTable = workbookPart.SharedStringTablePart!.SharedStringTable!;
-                sharedStringTable.RemoveChild(sharedStringTable.Elements<SharedStringItem>().Last());
-                sharedStringTable.Count = 2U;
-                sharedStringTable.UniqueCount = 2U;
-                sharedStringTable.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var workbookPart = package.WorkbookPart!;
+                    var sharedStringTable = workbookPart.SharedStringTablePart!.SharedStringTable!;
+                    sharedStringTable.RemoveChild(sharedStringTable.Elements<SharedStringItem>().Last());
+                    sharedStringTable.Count = 2U;
+                    sharedStringTable.UniqueCount = 2U;
+                    sharedStringTable.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1341,19 +1423,22 @@ namespace OfficeIMO.Tests {
                 var sheet = doc.AddSheet("View");
                 sheet.View.ShowGridlines = false;
 
-                var workbook = doc._spreadSheetDocument.WorkbookPart!.Workbook;
-                var workbookViews = workbook.GetFirstChild<BookViews>();
-                if (workbookViews != null) {
-                    workbook.RemoveChild(workbookViews);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var workbook = package.WorkbookPart!.Workbook;
+                    var workbookViews = workbook.GetFirstChild<BookViews>();
+                    if (workbookViews != null) {
+                        workbook.RemoveChild(workbookViews);
+                    }
+
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var sheetView = wsPart.Worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
+                    sheetView.WorkbookViewId = 8U;
+                    wsPart.Worksheet.Save();
+                    workbook.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
                 }
-
-                var wsPart = sheet.WorksheetPart;
-                var sheetView = wsPart.Worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
-                sheetView.WorkbookViewId = 8U;
-                wsPart.Worksheet.Save();
-                workbook.Save();
-
-                doc.Save(savePath);
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1383,20 +1468,23 @@ namespace OfficeIMO.Tests {
                 var sheet = doc.AddSheet("View");
                 sheet.View.ShowGridlines = false;
 
-                var wsPart = sheet.WorksheetPart;
-                var sheetView = wsPart.Worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
-                sheetView.Append(new Selection {
-                    Pane = PaneValues.TopRight,
-                    ActiveCell = "B1",
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "B1" }
-                });
-                sheetView.Append(new Selection {
-                    ActiveCell = "A1",
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
-                });
-                wsPart.Worksheet.Save();
-
-                doc.Save(savePath);
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var sheetView = wsPart.Worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
+                    sheetView.Append(new Selection {
+                        Pane = PaneValues.TopRight,
+                        ActiveCell = "B1",
+                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "B1" }
+                    });
+                    sheetView.Append(new Selection {
+                        ActiveCell = "A1",
+                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
+                    });
+                    wsPart.Worksheet.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1427,20 +1515,23 @@ namespace OfficeIMO.Tests {
                 var sheet = doc.AddSheet("Freeze");
                 sheet.View.Freeze(topRows: 1, leftColumns: 1);
 
-                var wsPart = sheet.WorksheetPart;
-                var sheetView = wsPart.Worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
-                var pane = sheetView.GetFirstChild<Pane>()!;
-                pane.TopLeftCell = "NotACell";
-                pane.ActivePane = PaneValues.TopLeft;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var sheetView = wsPart.Worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
+                    var pane = sheetView.GetFirstChild<Pane>()!;
+                    pane.TopLeftCell = "NotACell";
+                    pane.ActivePane = PaneValues.TopLeft;
 
-                sheetView.Append(new Selection {
-                    Pane = PaneValues.BottomRight,
-                    ActiveCell = "Bogus",
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "Bogus" }
-                });
-                wsPart.Worksheet.Save();
-
-                doc.Save(savePath);
+                    sheetView.Append(new Selection {
+                        Pane = PaneValues.BottomRight,
+                        ActiveCell = "Bogus",
+                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "Bogus" }
+                    });
+                    wsPart.Worksheet.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1479,28 +1570,30 @@ namespace OfficeIMO.Tests {
                 var sheet = doc.AddSheet("Print");
                 sheet.Cell(1, 1).SetValue("Value");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                ws.Append(new RowBreaks(
-                    new Break { Id = 5U, Min = 99U, Max = 1U },
-                    new Break { Id = 5U, Min = 0U, Max = 3U },
-                    new Break()) {
-                    Count = 99U,
-                    ManualBreakCount = 44U
-                });
+                    ws.Append(new RowBreaks(
+                        new Break { Id = 5U, Min = 99U, Max = 1U },
+                        new Break { Id = 5U, Min = 0U, Max = 3U },
+                        new Break()) {
+                        Count = 99U,
+                        ManualBreakCount = 44U
+                    });
 
-                ws.Append(new ColumnBreaks(
-                    new Break { Id = 2U, Min = 10U, Max = 1U },
-                    new Break { Id = 2U, Min = 0U, Max = 4U },
-                    new Break()) {
-                    Count = 88U,
-                    ManualBreakCount = 33U
-                });
-                ws.Save();
-
-                doc.RepairWorkbook(new ExcelWorkbookRepairOptions { Save = false });
-                doc.Save(savePath);
+                    ws.Append(new ColumnBreaks(
+                        new Break { Id = 2U, Min = 10U, Max = 1U },
+                        new Break { Id = 2U, Min = 0U, Max = 4U },
+                        new Break()) {
+                        Count = 88U,
+                        ManualBreakCount = 33U
+                    });
+                    ws.Save();
+                })) {
+                    edited.RepairWorkbook(new ExcelWorkbookRepairOptions { Save = false });
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1539,27 +1632,29 @@ namespace OfficeIMO.Tests {
         public void ManualPageBreaks_CanBeRemovedAndCleared() {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (var doc = ExcelDocument.Create(path)) {
-                var sheet = doc.AddSheet("Print");
-                sheet.Cell(1, 1).SetValue("Value");
+                var original = doc.AddSheet("Print");
+                original.Cell(1, 1).SetValue("Value");
 
-                Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddManualRowPageBreak(ExcelA1.MaxRows + 1, save: false));
-                Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddManualColumnPageBreak(ExcelA1.MaxColumns + 1, save: false));
+                Assert.Throws<ArgumentOutOfRangeException>(() => original.AddManualRowPageBreak(ExcelA1.MaxRows + 1, save: false));
+                Assert.Throws<ArgumentOutOfRangeException>(() => original.AddManualColumnPageBreak(ExcelA1.MaxColumns + 1, save: false));
 
-                sheet.AddManualRowPageBreak(3, save: false);
-                sheet.AddManualRowPageBreak(6, save: false);
-                sheet.AddManualColumnPageBreak(2, save: false);
-                sheet.AddManualColumnPageBreak(4, save: false);
+                original.AddManualRowPageBreak(3, save: false);
+                original.AddManualRowPageBreak(6, save: false);
+                original.AddManualColumnPageBreak(2, save: false);
+                original.AddManualColumnPageBreak(4, save: false);
 
-                var wsPart = sheet.WorksheetPart;
-                RowBreaks rowBreaks = wsPart.Worksheet.GetFirstChild<RowBreaks>()!;
-                rowBreaks.Append(new Break { Id = 9U, Min = 0U, Max = 16383U, ManualPageBreak = false });
-                rowBreaks.Count = 3U;
-                rowBreaks.ManualBreakCount = 2U;
+                using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    RowBreaks automaticBreaks = package.WorkbookPart!.WorksheetParts.First().Worksheet.GetFirstChild<RowBreaks>()!;
+                    automaticBreaks.Append(new Break { Id = 9U, Min = 0U, Max = 16383U, ManualPageBreak = false });
+                    automaticBreaks.Count = 3U;
+                    automaticBreaks.ManualBreakCount = 2U;
+                });
+                var sheet = edited.Sheets[0];
 
                 Assert.Equal(new[] { 3, 6 }, sheet.GetManualRowPageBreaks());
                 Assert.Equal(new[] { 2, 4 }, sheet.GetManualColumnPageBreaks());
                 Assert.False(sheet.RemoveManualRowPageBreak(9, save: false));
-                Assert.Contains(rowBreaks.Elements<Break>(), pageBreak => pageBreak.Id?.Value == 9U && pageBreak.ManualPageBreak?.Value != true);
+                Assert.Contains(ReadWorksheetMarkup(sheet).GetFirstChild<RowBreaks>()!.Elements<Break>(), pageBreak => pageBreak.Id?.Value == 9U && pageBreak.ManualPageBreak?.Value != true);
 
                 Assert.True(sheet.RemoveManualRowPageBreak(3, save: false));
                 Assert.False(sheet.RemoveManualRowPageBreak(99, save: false));
@@ -1572,7 +1667,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(sheet.ClearManualPageBreaks(save: false));
                 Assert.False(sheet.ClearManualPageBreaks(save: false));
                 Assert.Empty(sheet.GetManualRowPageBreaks());
-                Assert.Contains(rowBreaks.Elements<Break>(), pageBreak => pageBreak.Id?.Value == 9U && pageBreak.ManualPageBreak?.Value != true);
+                Assert.Contains(ReadWorksheetMarkup(sheet).GetFirstChild<RowBreaks>()!.Elements<Break>(), pageBreak => pageBreak.Id?.Value == 9U && pageBreak.ManualPageBreak?.Value != true);
             }
 
             File.Delete(path);
@@ -1586,19 +1681,20 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Value");
                 sheet.AddManualRowPageBreak(3, save: false);
 
-                var wsPart = sheet.WorksheetPart;
-                RowBreaks rowBreaks = wsPart.Worksheet.GetFirstChild<RowBreaks>()!;
-                rowBreaks.Append(new Break {
-                    Id = 10U,
-                    Min = 0U,
-                    Max = 16383U,
-                    ManualPageBreak = false
+                using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    RowBreaks rowBreaks = package.WorkbookPart!.WorksheetParts.First().Worksheet.GetFirstChild<RowBreaks>()!;
+                    rowBreaks.Append(new Break {
+                        Id = 10U,
+                        Min = 0U,
+                        Max = 16383U,
+                        ManualPageBreak = false
+                    });
+                    rowBreaks.Count = 2U;
+                    rowBreaks.ManualBreakCount = 1U;
                 });
-                rowBreaks.Count = 2U;
-                rowBreaks.ManualBreakCount = 1U;
 
-                Assert.True(sheet.ClearManualRowPageBreaks(save: false));
-                RowBreaks remaining = wsPart.Worksheet.GetFirstChild<RowBreaks>()!;
+                Assert.True(edited.Sheets[0].ClearManualRowPageBreaks(save: false));
+                RowBreaks remaining = ReadWorksheetMarkup(edited.Sheets[0]).GetFirstChild<RowBreaks>()!;
                 Break automatic = Assert.Single(remaining.Elements<Break>());
                 Assert.Equal(10U, automatic.Id!.Value);
                 Assert.False(automatic.ManualPageBreak!.Value);
@@ -1618,24 +1714,27 @@ namespace OfficeIMO.Tests {
                 var sheet = doc.AddSheet("Print");
                 sheet.Cell(1, 1).SetValue("Value");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
+                using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
+                    var wsPart = package.WorkbookPart!.WorksheetParts.First();
+                    var ws = wsPart.Worksheet;
 
-                ws.Append(new PrintOptions());
-                ws.Append(new PageMargins {
-                    Left = -1D,
-                    Right = -5D,
-                    Top = -2D,
-                    Bottom = -3D,
-                    Header = -4D,
-                    Footer = -6D
-                });
-                ws.Append(new PageSetup {
-                    Scale = 500U
-                });
-                ws.Save();
-
-                doc.Save(savePath);
+                    ws.Append(new PrintOptions());
+                    ws.Append(new PageMargins {
+                        Left = -1D,
+                        Right = -5D,
+                        Top = -2D,
+                        Bottom = -3D,
+                        Header = -4D,
+                        Footer = -6D
+                    });
+                    ws.Append(new PageSetup {
+                        Scale = 500U
+                    });
+                    ws.Save();
+                })) {
+                    edited.PreflightWorkbook();
+                    edited.Save(savePath);
+                }
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1674,18 +1773,15 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 2).SetValue("Value");
                 sheet.Cell(4, 3).SetValue("Other");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
-
-                var firstDimension = ws.GetFirstChild<SheetDimension>();
-                if (firstDimension == null) {
-                    firstDimension = ws.InsertAt(new SheetDimension { Reference = "Z99:Z100" }, 0);
-                } else {
-                    firstDimension.Reference = "Z99:Z100";
+                // Edit the open worksheet's own markup: the save repairs a sheet the workbook is editing.
+                const int spreadsheet = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML;
+                var ws = sheet.WorksheetMetadataRoot;
+                var firstDimension = ws.Child(spreadsheet, "dimension");
+                if (firstDimension.IsNone) {
+                    firstDimension = ExcelSheet.InsertWorksheetElement(ws, "dimension");
                 }
-
-                ws.InsertAfter(new SheetDimension { Reference = "BadRef" }, firstDimension);
-                ws.Save();
+                firstDimension.SetAttribute("ref", "Z99:Z100");
+                firstDimension.InsertAfterSelf(ws.CreateElement(spreadsheet, "dimension")).SetAttribute("ref", "BadRef");
 
                 doc.Save(savePath);
             }
@@ -1713,16 +1809,12 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Dimension");
 
-                var wsPart = sheet.WorksheetPart;
-                var ws = wsPart.Worksheet;
-                var sheetData = ws.GetFirstChild<SheetData>()!;
-                sheetData.RemoveAllChildren<Row>();
-
-                var row = new Row { RowIndex = 3U };
-                row.Append(new Cell { CellValue = new CellValue("Alpha"), DataType = CellValues.String });
-                row.Append(new Cell { CellValue = new CellValue("Beta"), DataType = CellValues.String });
-                sheetData.Append(row);
-                ws.Save();
+                // Edit the open worksheet's own cell grid: one row whose cells carry no references.
+                var sheetData = sheet.GetOrCreateSheetData();
+                var row = sheetData.AppendRow();
+                row.RowIndex = 3U;
+                row.Append(new ExcelGridCell { ValueType = ExcelCellValueType.String, ValueText = "Alpha" });
+                row.Append(new ExcelGridCell { ValueType = ExcelCellValueType.String, ValueText = "Beta" });
 
                 doc.Save(savePath);
             }

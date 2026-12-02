@@ -417,20 +417,22 @@ namespace OfficeIMO.Tests {
 
             const string fontName = "OfficeIMO Test Sans";
 
-            using (var document = ExcelDocument.Create(filePath)) {
+            using (var document = ExcelDocument.Create()) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).SetValue("Small");
                 sheet.Cell(2, 1).SetValue("Large text");
                 sheet.Cell(3, 1).SetValue("Short");
                 sheet.Cell(3, 2).SetValue("Tall\nText");
 
-                uint style = AddFontStyle(document.OpenXmlDocument, fontName, 20);
-                SetCellStyle(sheet, "A2", style);
-                SetCellStyle(sheet, "B3", style);
+                uint style = 0;
+                using var styled = SdkPackageSnapshot.EditAndLoad(document, package => style = AddFontStyle(package, fontName, 20));
+                var styledSheet = styled.Sheets[0];
+                SetCellStyle(styledSheet, "A2", style);
+                SetCellStyle(styledSheet, "B3", style);
 
-                sheet.AutoFitColumn(1);
-                sheet.AutoFitRow(3);
-                document.Save();
+                styledSheet.AutoFitColumn(1);
+                styledSheet.AutoFitRow(3);
+                styled.Save(filePath);
             }
 
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -473,18 +475,20 @@ namespace OfficeIMO.Tests {
 
             const string fontName = "OfficeIMO Test Sans";
 
-            using (var document = ExcelDocument.Create(filePath)) {
+            using (var document = ExcelDocument.Create()) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).SetValue("1234567890.12345");
                 sheet.Cell(1, 2).SetValue("12");
                 sheet.MaterializePendingDirectCellValues();
 
-                uint style = AddFontStyle(document.OpenXmlDocument, fontName, 20);
-                SetCellStyle(sheet, "A1", style);
-                SetCellStyle(sheet, "B1", style);
+                uint style = 0;
+                using var styled = SdkPackageSnapshot.EditAndLoad(document, package => style = AddFontStyle(package, fontName, 20));
+                var styledSheet = styled.Sheets[0];
+                SetCellStyle(styledSheet, "A1", style);
+                SetCellStyle(styledSheet, "B1", style);
 
-                sheet.AutoFitColumns();
-                document.Save();
+                styledSheet.AutoFitColumns();
+                styled.Save(filePath);
             }
 
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -502,36 +506,39 @@ namespace OfficeIMO.Tests {
         public void Test_AutoFit_ToleratesDuplicateCustomNumberFormatIds() {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.DuplicateNumberFormats.xlsx");
 
-            using (var document = ExcelDocument.Create(filePath)) {
+            using (var document = ExcelDocument.Create()) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).SetValue(1234.5d);
                 Assert.True(sheet.TryGetCellText(1, 1, out _));
 
-                var workbookPart = document._spreadSheetDocument.WorkbookPart!;
-                var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                stylesPart.Stylesheet ??= new Stylesheet(
-                    new Fonts(new DocumentFormat.OpenXml.Spreadsheet.Font()) { Count = 1 },
-                    new Fills(new Fill()) { Count = 1 },
-                    new Borders(new Border()) { Count = 1 },
-                    new CellFormats(new CellFormat()) { Count = 1 });
+                uint styleIndex = 0;
+                using var styled = SdkPackageSnapshot.EditAndLoad(document, package => {
+                    var workbookPart = package.WorkbookPart!;
+                    var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
+                    stylesPart.Stylesheet ??= new Stylesheet(
+                        new Fonts(new DocumentFormat.OpenXml.Spreadsheet.Font()) { Count = 1 },
+                        new Fills(new Fill()) { Count = 1 },
+                        new Borders(new Border()) { Count = 1 },
+                        new CellFormats(new CellFormat()) { Count = 1 });
 
-                var stylesheet = stylesPart.Stylesheet;
-                stylesheet.NumberingFormats ??= new NumberingFormats();
-                stylesheet.NumberingFormats.Append(new NumberingFormat { NumberFormatId = 164U, FormatCode = "0.0" });
-                stylesheet.NumberingFormats.Append(new NumberingFormat { NumberFormatId = 164U, FormatCode = "0.00" });
-                stylesheet.NumberingFormats.Count = (uint)stylesheet.NumberingFormats.ChildElements.Count;
+                    var stylesheet = stylesPart.Stylesheet;
+                    stylesheet.NumberingFormats ??= new NumberingFormats();
+                    stylesheet.NumberingFormats.Append(new NumberingFormat { NumberFormatId = 164U, FormatCode = "0.0" });
+                    stylesheet.NumberingFormats.Append(new NumberingFormat { NumberFormatId = 164U, FormatCode = "0.00" });
+                    stylesheet.NumberingFormats.Count = (uint)stylesheet.NumberingFormats.ChildElements.Count;
 
-                stylesheet.CellFormats ??= new CellFormats(new CellFormat()) { Count = 1 };
-                stylesheet.CellFormats.Append(new CellFormat { NumberFormatId = 164U, ApplyNumberFormat = true });
-                stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.ChildElements.Count;
+                    stylesheet.CellFormats ??= new CellFormats(new CellFormat()) { Count = 1 };
+                    stylesheet.CellFormats.Append(new CellFormat { NumberFormatId = 164U, ApplyNumberFormat = true });
+                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.ChildElements.Count;
+                    styleIndex = stylesheet.CellFormats.Count!.Value - 1;
+                    stylesPart.Stylesheet.Save();
+                });
+                var styledSheet = styled.Sheets[0];
+                styledSheet.TryGetExistingCell(1, 1)!.StyleIndex = styleIndex;
 
-                var cell = sheet.TryGetExistingCell(1, 1)!;
-                cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
-                stylesPart.Stylesheet.Save();
-
-                var exception = Record.Exception(() => sheet.AutoFitColumns());
+                var exception = Record.Exception(() => styledSheet.AutoFitColumns());
                 Assert.Null(exception);
-                document.Save();
+                styled.Save(filePath);
             }
         }
 

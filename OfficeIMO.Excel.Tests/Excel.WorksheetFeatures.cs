@@ -984,8 +984,9 @@ namespace OfficeIMO.Tests
             Assert.Equal(1, reloaded.ActiveWorksheetIndex);
             Assert.Equal("Second", reloaded.ActiveWorksheet!.Name);
             Assert.Equal("Second value", reloaded.ActiveWorksheet.Cell(1, 1).GetValue<string>());
-            Assert.Single(reloaded.OpenXmlDocument.WorkbookPart!.ChartsheetParts);
-            Assert.Equal(2U, reloaded.OpenXmlDocument.WorkbookPart.Workbook
+            using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(reloaded);
+            Assert.Single(snapshot.WorkbookPart.ChartsheetParts);
+            Assert.Equal(2U, snapshot.WorkbookPart.Workbook
                 .GetFirstChild<BookViews>()!.GetFirstChild<WorkbookView>()!.ActiveTab!.Value);
         }
 

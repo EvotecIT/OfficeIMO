@@ -136,17 +136,18 @@ public partial class Excel {
 
     [Fact]
     public void ValidateDocumentChecksTableStyleNameLength() {
-        using ExcelDocument workbook = ExcelDocument.Create();
-        ExcelSheet sheet = workbook.AddSheet("Data");
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet sheet = created.AddSheet("Data");
         sheet.Cell(1, 1).SetValue("Heading");
         sheet.Cell(2, 1).SetValue(1);
         sheet.AddTable("A1:A2", true, "DataTable");
-        var style = sheet.WorksheetPart.TableDefinitionParts.Single().Table!.TableStyleInfo!;
-        style.Name = new string('a', 256);
 
-        Assert.Contains(workbook.ValidateDocument(), error => error.Id == "table-style-name"
-            && error.Path == "/table/tableStyleInfo");
-        style.Name = new string('a', 255);
-        Assert.DoesNotContain(workbook.ValidateDocument(), error => error.Id == "table-style-name");
+        using (ExcelDocument workbook = SdkMarkupEdits.EditTableAndLoad(created, "Data", table => table.TableStyleInfo!.Name = new string('a', 256))) {
+            Assert.Contains(workbook.ValidateDocument(), error => error.Id == "table-style-name"
+                && error.Path == "/table/tableStyleInfo");
+        }
+        using (ExcelDocument workbook = SdkMarkupEdits.EditTableAndLoad(created, "Data", table => table.TableStyleInfo!.Name = new string('a', 255))) {
+            Assert.DoesNotContain(workbook.ValidateDocument(), error => error.Id == "table-style-name");
+        }
     }
 }

@@ -19,25 +19,25 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(2, 1).SetValue("2");
                     sheet.Cell(3, 3).SetValue("3");
 
-                    sheet.WorksheetPart.Worksheet.Append(new IgnoredErrors(
-                        new IgnoredError {
-                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:B2" },
-                            EvalError = true,
-                            EmptyCellReference = true,
-                            NumberStoredAsText = true,
-                            FormulaRange = true,
-                            Formula = true,
-                            TwoDigitTextYear = true,
-                            UnlockedFormula = true,
-                            ListDataValidation = true
-                        },
-                        new IgnoredError {
-                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "C3" },
-                            NumberStoredAsText = true
-                        }));
-                    sheet.WorksheetPart.Worksheet.Save();
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
+                        package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new IgnoredErrors(
+                            new IgnoredError {
+                                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:B2" },
+                                EvalError = true,
+                                EmptyCellReference = true,
+                                NumberStoredAsText = true,
+                                FormulaRange = true,
+                                Formula = true,
+                                TwoDigitTextYear = true,
+                                UnlockedFormula = true,
+                                ListDataValidation = true
+                            },
+                            new IgnoredError {
+                                SequenceOfReferences = new ListValue<StringValue> { InnerText = "C3" },
+                                NumberStoredAsText = true
+                            })));
 
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(numberAsText.EvaluationError);
 
                 IgnoredError[] projectedErrors = result.Document.Sheets.Single()
-                    .WorksheetPart.Worksheet
+                    .SdkWorksheetPart().Worksheet
                     .Elements<IgnoredErrors>()
                     .Single()
                     .Elements<IgnoredError>()

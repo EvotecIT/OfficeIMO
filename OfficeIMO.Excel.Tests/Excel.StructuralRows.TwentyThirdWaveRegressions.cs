@@ -55,22 +55,28 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_RenumbersSelectionActiveCellId() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            var selection = new Selection {
-                ActiveCell = "B5",
-                ActiveCellId = 1U,
-                SequenceOfReferences = new ListValue<StringValue> {
-                    InnerText = "A2 B5"
-                }
-            };
-            var views = new SheetViews(
-                new SheetView(selection) { WorkbookViewId = 0U });
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            sheet.WorksheetPart.Worksheet.InsertBefore(views, sheetData);
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Data");
+            using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
+                var selection = new Selection {
+                    ActiveCell = "B5",
+                    ActiveCellId = 1U,
+                    SequenceOfReferences = new ListValue<StringValue> {
+                        InnerText = "A2 B5"
+                    }
+                };
+                var views = new SheetViews(
+                    new SheetView(selection) { WorkbookViewId = 0U });
+                worksheet.RemoveAllChildren<SheetViews>();
+                worksheet.InsertBefore(views, worksheet.GetFirstChild<SheetData>()!);
+            });
+            ExcelSheet sheet = document["Data"];
 
             sheet.DeleteRows(2);
 
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            Selection selection = snapshot.Worksheet("Data").Worksheet.GetFirstChild<SheetViews>()!.Descendants<Selection>().Single();
             Assert.Equal("B4", selection.ActiveCell!.Value);
             Assert.Equal("B4", selection.SequenceOfReferences!.InnerText);
             Assert.Equal(0U, selection.ActiveCellId!.Value);
@@ -78,30 +84,37 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_InvalidatesInvariantDynamicNameChartCaches() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("One");
-            sheet.Cell(2, 2).SetValue(1);
-            sheet.Cell(3, 1).SetValue("Two");
-            sheet.Cell(3, 2).SetValue(2);
-            document.WorkbookRoot.DefinedNames = new DefinedNames(
-                new DefinedName("OFFSET(Data!$A$1,0,0,COUNTA(Data!$A:$A),1)") {
-                    Name = "SeriesData"
-                });
-            sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
-            ChartPart chartPart = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts);
-            C.Formula formula = chartPart.ChartSpace.Descendants<C.Formula>()
-                .First(item => item.Parent!.ChildElements.Any(element =>
-                    element.LocalName.EndsWith("Cache", System.StringComparison.OrdinalIgnoreCase)));
-            formula.Text = "SeriesData";
-            Assert.Contains(
-                formula.Parent!.ChildElements,
-                element => element.LocalName.EndsWith("Cache", System.StringComparison.OrdinalIgnoreCase));
+            using var source = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sourceSheet = source.AddSheet("Data");
+            sourceSheet.Cell(1, 1).SetValue("Category");
+            sourceSheet.Cell(1, 2).SetValue("Value");
+            sourceSheet.Cell(2, 1).SetValue("One");
+            sourceSheet.Cell(2, 2).SetValue(1);
+            sourceSheet.Cell(3, 1).SetValue("Two");
+            sourceSheet.Cell(3, 2).SetValue(2);
+            sourceSheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+            using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                package.WorkbookPart!.Workbook.DefinedNames = new DefinedNames(
+                    new DefinedName("OFFSET(Data!$A$1,0,0,COUNTA(Data!$A:$A),1)") {
+                        Name = "SeriesData"
+                    });
+                ChartPart chartPart = Assert.Single(package.WorkbookPart.WorksheetParts.Single().DrawingsPart!.ChartParts);
+                C.Formula edited = chartPart.ChartSpace.Descendants<C.Formula>()
+                    .First(item => item.Parent!.ChildElements.Any(element =>
+                        element.LocalName.EndsWith("Cache", System.StringComparison.OrdinalIgnoreCase)));
+                edited.Text = "SeriesData";
+                Assert.Contains(
+                    edited.Parent!.ChildElements,
+                    element => element.LocalName.EndsWith("Cache", System.StringComparison.OrdinalIgnoreCase));
+            });
+            ExcelSheet sheet = document["Data"];
 
             sheet.DeleteRows(3);
 
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            C.Formula formula = Assert.Single(
+                Assert.Single(snapshot.Worksheet("Data").DrawingsPart!.ChartParts).ChartSpace.Descendants<C.Formula>(),
+                item => item.Text == "SeriesData");
             Assert.Equal("SeriesData", formula.Text);
             Assert.DoesNotContain(
                 formula.Parent!.ChildElements,

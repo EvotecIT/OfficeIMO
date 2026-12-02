@@ -16,16 +16,18 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("Consolidation");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("Consolidation");
                     sheet.Cell(1, 1).SetValue("Value");
-                    sheet.WorksheetPart.Worksheet.Append(new DataConsolidate {
-                        Function = DataConsolidateFunctionValues.Maximum,
-                        LeftLabels = true,
-                        TopLabels = true,
-                        Link = true
+
+                    using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
+                        worksheet.Append(new DataConsolidate {
+                            Function = DataConsolidateFunctionValues.Maximum,
+                            LeftLabels = true,
+                            TopLabels = true,
+                            Link = true
+                        });
                     });
-                    sheet.WorksheetPart.Worksheet.Save();
 
                     document.Save(xlsOutputPath);
                 }
@@ -42,7 +44,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(worksheet.DataConsolidationSettings.LinksToSourceData);
 
                 DataConsolidate projected = result.Document.Sheets.Single()
-                    .WorksheetPart.Worksheet
+                    .SdkWorksheetPart().Worksheet
                     .Elements<DataConsolidate>()
                     .Single();
                 Assert.Equal(DataConsolidateFunctionValues.Maximum, projected.Function!.Value);
@@ -61,15 +63,17 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("Consolidation");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("Consolidation");
                     sheet.Cell(1, 1).SetValue("Region");
                     sheet.Cell(2, 1).SetValue("North");
-                    sheet.WorksheetPart.Worksheet.Append(new DataConsolidate {
-                        Function = DataConsolidateFunctionValues.Sum,
-                        StartLabels = true
+
+                    using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
+                        worksheet.Append(new DataConsolidate {
+                            Function = DataConsolidateFunctionValues.Sum,
+                            StartLabels = true
+                        });
                     });
-                    sheet.WorksheetPart.Worksheet.Save();
 
                     document.Save(xlsOutputPath);
                 }
@@ -86,7 +90,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(worksheet.DataConsolidationSettings.LinksToSourceData);
 
                 DataConsolidate projected = result.Document.Sheets.Single()
-                    .WorksheetPart.Worksheet
+                    .SdkWorksheetPart().Worksheet
                     .Elements<DataConsolidate>()
                     .Single();
                 Assert.Equal(DataConsolidateFunctionValues.Sum, projected.Function!.Value);
@@ -125,23 +129,25 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet source = document.AddSheet("Source");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet source = created.AddSheet("Source");
                     source.Cell(1, 1).SetValue("Region");
                     source.Cell(2, 1).SetValue("North");
                     source.Cell(2, 2).SetValue(12d);
 
-                    ExcelSheet sheet = document.AddSheet("Consolidation");
+                    ExcelSheet sheet = created.AddSheet("Consolidation");
                     sheet.Cell(1, 1).SetValue("Consolidated");
-                    sheet.WorksheetPart.Worksheet.Append(new DataConsolidate(
-                        new DataReferences(
-                            new DataReference {
-                                Sheet = "Source",
-                                Reference = "A1:B2"
-                            })) {
-                        Function = DataConsolidateFunctionValues.Sum
+
+                    using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
+                        worksheet.Append(new DataConsolidate(
+                            new DataReferences(
+                                new DataReference {
+                                    Sheet = "Source",
+                                    Reference = "A1:B2"
+                                })) {
+                            Function = DataConsolidateFunctionValues.Sum
+                        });
                     });
-                    sheet.WorksheetPart.Worksheet.Save();
 
                     document.Save(xlsOutputPath);
                 }
@@ -156,7 +162,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("A1:B2", reference.CellRange);
 
                 ExcelSheet projectedSheet = result.Document.Sheets.Single(sheet => sheet.Name == "Consolidation");
-                DataConsolidate projected = projectedSheet.WorksheetPart.Worksheet
+                DataConsolidate projected = projectedSheet.SdkWorksheetPart().Worksheet
                     .Elements<DataConsolidate>()
                     .Single();
                 DataReference projectedReference = projected.GetFirstChild<DataReferences>()!
@@ -176,28 +182,29 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet source = document.AddSheet("Source");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet source = created.AddSheet("Source");
                     source.Cell(1, 1).SetValue("Region");
                     source.Cell(2, 1).SetValue("North");
                     source.Cell(2, 2).SetValue(12d);
 
-                    document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-                    document.WorkbookRoot.DefinedNames.Append(new DefinedName("'Source'!$A$1:$B$2") {
-                        Name = "ConsolidationSource"
-                    });
 
-                    ExcelSheet sheet = document.AddSheet("Consolidation");
+                    ExcelSheet sheet = created.AddSheet("Consolidation");
                     sheet.Cell(1, 1).SetValue("Consolidated");
-                    sheet.WorksheetPart.Worksheet.Append(new DataConsolidate(
-                        new DataReferences(
-                            new DataReference {
-                                Name = "ConsolidationSource"
-                            })) {
-                        Function = DataConsolidateFunctionValues.Sum
+
+                    using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
+                        workbookPart.Workbook.DefinedNames ??= new DefinedNames();
+                        workbookPart.Workbook.DefinedNames.Append(new DefinedName("'Source'!$A$1:$B$2") {
+                            Name = "ConsolidationSource"
+                        });
+                        worksheet.Append(new DataConsolidate(
+                            new DataReferences(
+                                new DataReference {
+                                    Name = "ConsolidationSource"
+                                })) {
+                            Function = DataConsolidateFunctionValues.Sum
+                        });
                     });
-                    sheet.WorksheetPart.Worksheet.Save();
-                    document.WorkbookRoot.Save();
 
                     document.Save(xlsOutputPath);
                 }
@@ -218,7 +225,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(result.Workbook.DefinedNames, name => name.Name == "ConsolidationSource" && name.Reference == "'Source'!$A$1:$B$2");
 
                 ExcelSheet projectedSheet = result.Document.Sheets.Single(sheet => sheet.Name == "Consolidation");
-                DataConsolidate projected = projectedSheet.WorksheetPart.Worksheet
+                DataConsolidate projected = projectedSheet.SdkWorksheetPart().Worksheet
                     .Elements<DataConsolidate>()
                     .Single();
                 DataReference projectedReference = projected.GetFirstChild<DataReferences>()!
@@ -239,30 +246,31 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet source = document.AddSheet("Source");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet source = created.AddSheet("Source");
                     source.Cell(1, 1).SetValue("Region");
                     source.Cell(2, 1).SetValue("North");
                     source.Cell(2, 2).SetValue(12d);
 
-                    document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-                    document.WorkbookRoot.DefinedNames.Append(new DefinedName("$A$1:$B$2") {
-                        Name = "LocalSource",
-                        LocalSheetId = 0
-                    });
 
-                    ExcelSheet sheet = document.AddSheet("Consolidation");
+                    ExcelSheet sheet = created.AddSheet("Consolidation");
                     sheet.Cell(1, 1).SetValue("Consolidated");
-                    sheet.WorksheetPart.Worksheet.Append(new DataConsolidate(
-                        new DataReferences(
-                            new DataReference {
-                                Name = "LocalSource",
-                                Sheet = "Source"
-                            })) {
-                        Function = DataConsolidateFunctionValues.Sum
+
+                    using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
+                        workbookPart.Workbook.DefinedNames ??= new DefinedNames();
+                        workbookPart.Workbook.DefinedNames.Append(new DefinedName("$A$1:$B$2") {
+                            Name = "LocalSource",
+                            LocalSheetId = 0
+                        });
+                        worksheet.Append(new DataConsolidate(
+                            new DataReferences(
+                                new DataReference {
+                                    Name = "LocalSource",
+                                    Sheet = "Source"
+                                })) {
+                            Function = DataConsolidateFunctionValues.Sum
+                        });
                     });
-                    sheet.WorksheetPart.Worksheet.Save();
-                    document.WorkbookRoot.Save();
 
                     document.Save(xlsOutputPath);
                 }
@@ -278,7 +286,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(result.Workbook.DefinedNames, name => name.Name == "LocalSource" && name.LocalSheetIndex == 0);
 
                 ExcelSheet projectedSheet = result.Document.Sheets.Single(sheet => sheet.Name == "Consolidation");
-                DataConsolidate projected = projectedSheet.WorksheetPart.Worksheet
+                DataConsolidate projected = projectedSheet.SdkWorksheetPart().Worksheet
                     .Elements<DataConsolidate>()
                     .Single();
                 DataReference projectedReference = projected.GetFirstChild<DataReferences>()!
@@ -299,21 +307,23 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("Consolidation");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("Consolidation");
                     sheet.Cell(1, 1).SetValue("Consolidated");
-                    ExternalRelationship relationship = sheet.WorksheetPart.AddExternalRelationship(
-                        ExternalLinkPathRelationshipType,
-                        new Uri("../Data/Budget.xls", UriKind.Relative));
-                    sheet.WorksheetPart.Worksheet.Append(new DataConsolidate(
-                        new DataReferences(
-                            new DataReference {
-                                Reference = "B2:D4",
-                                Id = relationship.Id
-                            })) {
-                        Function = DataConsolidateFunctionValues.Sum
+
+                    using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
+                        ExternalRelationship relationship = worksheet.WorksheetPart!.AddExternalRelationship(
+                            ExternalLinkPathRelationshipType,
+                            new Uri("../Data/Budget.xls", UriKind.Relative));
+                        worksheet.Append(new DataConsolidate(
+                            new DataReferences(
+                                new DataReference {
+                                    Reference = "B2:D4",
+                                    Id = relationship.Id
+                                })) {
+                            Function = DataConsolidateFunctionValues.Sum
+                        });
                     });
-                    sheet.WorksheetPart.Worksheet.Save();
 
                     document.Save(xlsOutputPath);
                 }
@@ -334,10 +344,11 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, result.ImportReport.DataConsolidationReferencesBySource["../Data/Budget.xls"]);
 
                 ExcelSheet projectedSheet = result.Document.Sheets.Single(sheet => sheet.Name == "Consolidation");
-                ExternalRelationship projectedRelationship = Assert.Single(projectedSheet.WorksheetPart.ExternalRelationships);
+                WorksheetPart projectedPart = projectedSheet.SdkWorksheetPart();
+                ExternalRelationship projectedRelationship = Assert.Single(projectedPart.ExternalRelationships);
                 Assert.Equal(ExternalLinkPathRelationshipType, projectedRelationship.RelationshipType);
                 Assert.Equal("../Data/Budget.xls", projectedRelationship.Uri.OriginalString);
-                DataReference projectedReference = projectedSheet.WorksheetPart.Worksheet
+                DataReference projectedReference = projectedPart.Worksheet
                     .Elements<DataConsolidate>()
                     .Single()
                     .GetFirstChild<DataReferences>()!
@@ -359,21 +370,23 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("Consolidation");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("Consolidation");
                     sheet.Cell(1, 1).SetValue("Consolidated");
-                    ExternalRelationship relationship = sheet.WorksheetPart.AddExternalRelationship(
-                        ExternalLinkPathRelationshipType,
-                        new Uri("../Data/Budget.xls", UriKind.Relative));
-                    sheet.WorksheetPart.Worksheet.Append(new DataConsolidate(
-                        new DataReferences(
-                            new DataReference {
-                                Name = "ExternalBudget",
-                                Id = relationship.Id
-                            })) {
-                        Function = DataConsolidateFunctionValues.Sum
+
+                    using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
+                        ExternalRelationship relationship = worksheet.WorksheetPart!.AddExternalRelationship(
+                            ExternalLinkPathRelationshipType,
+                            new Uri("../Data/Budget.xls", UriKind.Relative));
+                        worksheet.Append(new DataConsolidate(
+                            new DataReferences(
+                                new DataReference {
+                                    Name = "ExternalBudget",
+                                    Id = relationship.Id
+                                })) {
+                            Function = DataConsolidateFunctionValues.Sum
+                        });
                     });
-                    sheet.WorksheetPart.Worksheet.Save();
 
                     document.Save(xlsOutputPath);
                 }
@@ -393,10 +406,11 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, result.ImportReport.DataConsolidationNamesBySource["../Data/Budget.xls"]);
 
                 ExcelSheet projectedSheet = result.Document.Sheets.Single(sheet => sheet.Name == "Consolidation");
-                ExternalRelationship projectedRelationship = Assert.Single(projectedSheet.WorksheetPart.ExternalRelationships);
+                WorksheetPart projectedPart = projectedSheet.SdkWorksheetPart();
+                ExternalRelationship projectedRelationship = Assert.Single(projectedPart.ExternalRelationships);
                 Assert.Equal(ExternalLinkPathRelationshipType, projectedRelationship.RelationshipType);
                 Assert.Equal("../Data/Budget.xls", projectedRelationship.Uri.OriginalString);
-                DataReference projectedReference = projectedSheet.WorksheetPart.Worksheet
+                DataReference projectedReference = projectedPart.Worksheet
                     .Elements<DataConsolidate>()
                     .Single()
                     .GetFirstChild<DataReferences>()!
@@ -414,19 +428,30 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedDataConsolidationSourceReferencePayloadsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("data consolidation source reference payload lengths outside BIFF8 limits", (document, sheet) => {
+            string openXmlPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
+            string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
+            try {
+                using ExcelDocument created = ExcelDocument.Create(openXmlPath);
+                ExcelSheet sheet = created.AddSheet("Unsupported");
                 sheet.Cell(1, 1).SetValue("Consolidated");
                 string oversizedSheetName = new string('\u0100', 33000);
-                sheet.WorksheetPart.Worksheet.Append(new DataConsolidate(
-                    new DataReferences(
-                        new DataReference {
-                            Sheet = oversizedSheetName,
-                            Reference = "A1:A1"
-                        })) {
-                    Function = DataConsolidateFunctionValues.Sum
+                using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, worksheet => {
+                    worksheet.Append(new DataConsolidate(
+                        new DataReferences(
+                            new DataReference {
+                                Sheet = oversizedSheetName,
+                                Reference = "A1:A1"
+                            })) {
+                        Function = DataConsolidateFunctionValues.Sum
+                    });
                 });
-                sheet.WorksheetPart.Worksheet.Save();
-            });
+                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath));
+                Assert.True(exception.Message.Contains("data consolidation source reference payload lengths outside BIFF8 limits", StringComparison.OrdinalIgnoreCase), exception.Message);
+                Assert.False(File.Exists(xlsOutputPath));
+            } finally {
+                TryDelete(openXmlPath);
+                TryDelete(xlsOutputPath);
+            }
         }
     }
 }

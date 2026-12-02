@@ -133,15 +133,15 @@ namespace OfficeIMO.Tests {
             Assert.Contains(workbook.UnsupportedFeatures, feature =>
                 feature.Kind == LegacyXlsUnsupportedFeatureKind.ExternalReference
                 && feature.DetailCode == "ExternalReference:ExternalWorkbook");
-            Assert.DoesNotContain(document.WorkbookPartRoot.Parts,
-                pair => pair.OpenXmlPart is ExternalWorkbookPart);
+            // Saving a workbook with unsupported legacy content is blocked, so read the engine's own package.
+            Assert.Empty(document.WorkbookPartRoot.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.ExternalWorkbook));
 
             byte[] consolidationStream = LegacyXlsTestWorkbookBuilder.CreatePhase5ExternalReferencesWorkbookStream();
             byte[] consolidationCompound = LegacyXlsCompoundTestBuilder.CreateWorkbookCompoundFile(consolidationStream);
             using ExcelDocument consolidationDocument = ExcelDocument.LoadLegacyXls(new MemoryStream(consolidationCompound));
-            Assert.All(consolidationDocument.WorkbookPartRoot.WorksheetParts, worksheetPart =>
-                Assert.DoesNotContain(worksheetPart.ExternalRelationships,
-                    relationship => relationship.RelationshipType ==
+            Assert.All(OfficeIMO.Excel.OpenXml.ExcelPartRef.WorksheetParts(consolidationDocument), worksheetPart =>
+                Assert.DoesNotContain(worksheetPart.ExternalRelationships(),
+                    relationship => relationship.Type ==
                         "http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath"));
         }
 

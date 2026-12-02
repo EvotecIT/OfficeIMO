@@ -99,14 +99,21 @@ public sealed class ExcelSpreadsheetXmlTests {
     public void Xml_export_decodes_native_string_leaves_before_emitting_text_and_formula_caches(bool expandedStorage) {
         string payload = expandedStorage ? string.Concat(Enumerable.Repeat("_x0041_", 5000)) : "word _x005F_x0041_ _x0042_ &#xD; 😀";
         string expected = expandedStorage ? new string('A', 5000) : "word _x0041_ B \r 😀";
-        using var document = ExcelDocument.Load(new MemoryStream(ExcelXStringPersistenceTests.CreateNativeStringFixture(payload)));
-        var worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet;
-        worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetData>()!.Elements<DocumentFormat.OpenXml.Spreadsheet.Row>().Single()
-            .Append(new DocumentFormat.OpenXml.Spreadsheet.Cell {
-                CellReference = "G1", DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.String,
-                CellFormula = new DocumentFormat.OpenXml.Spreadsheet.CellFormula("\"cached\""),
-                CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue(payload.Replace("&#xD;", "\r"))
-            });
+        byte[] fixture = SdkPackageSnapshot.Edit(ExcelXStringPersistenceTests.CreateNativeStringFixture(payload), package => {
+            // Written as XML text with entitized line breaks, so the cached carriage return survives parsing.
+            var worksheetPart = package.WorkbookPart!.WorksheetParts.Single();
+            XDocument worksheet;
+            using (Stream stream = worksheetPart.GetStream(FileMode.Open, FileAccess.Read)) worksheet = XDocument.Load(stream);
+            XNamespace main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            worksheet.Root!.Element(main + "sheetData")!.Elements(main + "row").Single().Add(
+                new XElement(main + "c", new XAttribute("r", "G1"), new XAttribute("t", "str"),
+                    new XElement(main + "f", "\"cached\""),
+                    new XElement(main + "v", payload.Replace("&#xD;", "\r"))));
+            using Stream target = worksheetPart.GetStream(FileMode.Create, FileAccess.Write);
+            using XmlWriter writer = XmlWriter.Create(target, new XmlWriterSettings { NewLineHandling = NewLineHandling.Entitize });
+            worksheet.Save(writer);
+        });
+        using var document = ExcelDocument.Load(new MemoryStream(fixture));
 
         byte[] output = document.ExportSpreadsheetXml().Value;
 
@@ -129,7 +136,7 @@ public sealed class ExcelSpreadsheetXmlTests {
     [InlineData("_xFFFF_")]
     public void Xml_export_rejects_unrepresentable_text_without_rewriting_source_payloads(string payload) {
         using var document = ExcelDocument.Load(new MemoryStream(ExcelXStringPersistenceTests.CreateNativeStringFixture(payload)));
-        var workbook = document.OpenXmlDocument.WorkbookPart!;
+        var workbook = document.SdkSnapshot().WorkbookPart!;
         var cells = workbook.WorksheetParts.Single().Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().ToArray();
         string[] before = cells.Select(cell => cell.OuterXml).ToArray();
         string sharedBefore = workbook.SharedStringTablePart!.SharedStringTable!.OuterXml;
@@ -137,8 +144,10 @@ public sealed class ExcelSpreadsheetXmlTests {
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() => document.ExportSpreadsheetXml());
 
         Assert.Contains("XML Spreadsheet cannot represent cell text", exception.Message, StringComparison.Ordinal);
-        Assert.Equal(before, cells.Select(cell => cell.OuterXml).ToArray());
-        Assert.Equal(sharedBefore, workbook.SharedStringTablePart.SharedStringTable.OuterXml);
+        using SdkPackageSnapshot after = SdkPackageSnapshot.Open(document);
+        Assert.Equal(before, after.WorkbookPart.WorksheetParts.Single().Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>()
+            .Select(cell => cell.OuterXml).ToArray());
+        Assert.Equal(sharedBefore, after.WorkbookPart.SharedStringTablePart!.SharedStringTable!.OuterXml);
     }
 
     [Theory]
@@ -281,7 +290,7 @@ public sealed class ExcelSpreadsheetXmlTests {
         byte[] source = Workbook("<Names><NamedRange ss:Name='Rate' ss:RefersTo='=1'/></Names>" +
             "<Worksheet ss:Name='Data'><Names><NamedRange ss:Name='Rate' ss:RefersTo='=2'/></Names></Worksheet>");
         using var document = ExcelDocument.ImportSpreadsheetXml(source, new() { MaxNames = 2 }).Value;
-        Assert.Equal(2, document.OpenXmlDocument.WorkbookPart!.Workbook.DefinedNames!.ChildElements.Count);
+        Assert.Equal(2, document.SdkSnapshot().WorkbookPart!.Workbook.DefinedNames!.ChildElements.Count);
         Assert.Throws<InvalidDataException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxNames = 1 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxNames = 0 }));
 

@@ -198,15 +198,17 @@ namespace OfficeIMO.Tests
             sheet.AddPivotTable("A1:B4", "E4", options: new ExcelPivotTableOptions { Name = "Grouped", RowFields = new[] { "Product" } });
             sheet.AddPivotTable("A1:B4", "J4", options: new ExcelPivotTableOptions { Name = "Grouped", RowFields = new[] { "Product" } });
             string renamed = document.GetPivotTables().Single(pivot => pivot.Name != "Grouped").Name;
-            var target = sheet.WorksheetPart.PivotTableParts.Single(pivot => pivot.PivotTableDefinition?.Name?.Value == renamed);
+            var target = sheet.SdkWorksheetPart().PivotTableParts.Single(pivot => pivot.PivotTableDefinition?.Name?.Value == renamed);
             string beforeDefinition = target.PivotTableDefinition!.OuterXml;
             string beforeCache = target.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
             Assert.Throws<ArgumentException>(() => sheet.AddPivotManualGrouping(renamed, "Product", "Product2", new Dictionary<string, string[]> { ["Fruit"] = new[] { "Apple", "Unknown" } }));
-            Assert.Equal(beforeDefinition, target.PivotTableDefinition.OuterXml);
-            Assert.Equal(beforeCache, target.PivotTableCacheDefinitionPart.PivotCacheDefinition.OuterXml);
+            target = sheet.SdkWorksheetPart().PivotTableParts.Single(pivot => pivot.PivotTableDefinition?.Name?.Value == renamed);
+            Assert.Equal(beforeDefinition, target.PivotTableDefinition!.OuterXml);
+            Assert.Equal(beforeCache, target.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml);
             sheet.AddPivotManualGrouping(renamed, "Product", "Product2", new Dictionary<string, string[]> { ["Fruit"] = new[] { "Apple", "Pear" } });
-            Assert.Equal(2, sheet.WorksheetPart.PivotTableParts.Single(pivot => pivot.PivotTableDefinition?.Name?.Value == "Grouped").PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.ChildElements.Count);
-            Assert.Equal(3, target.PivotTableCacheDefinitionPart.PivotCacheDefinition.CacheFields!.ChildElements.Count);
+            var savedPivots = sheet.SdkWorksheetPart().PivotTableParts.ToArray();
+            Assert.Equal(2, savedPivots.Single(pivot => pivot.PivotTableDefinition?.Name?.Value == "Grouped").PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.ChildElements.Count);
+            Assert.Equal(3, savedPivots.Single(pivot => pivot.PivotTableDefinition?.Name?.Value == renamed).PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.ChildElements.Count);
         }
     }
 }

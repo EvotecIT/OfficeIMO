@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using Xunit;
 using Cx = DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 
@@ -99,9 +101,9 @@ namespace OfficeIMO.Tests
             double originalValue = backingSheet
                 .Cell(range.SeriesStartRow, range.SeriesStartColumn)
                 .GetValue<double>();
-            ExtendedChartPart part = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ExtendedChartParts);
-            part.ChartSpace!.Descendants<Cx.PlotArea>().Single().Remove();
-            part.ChartSpace.Save();
+            OfficeXmlNode chartSpace = Assert.Single(sheet.WorksheetPart.FirstPartOfKind(ExcelPartKind.Drawings)
+                .PartsOfKind(ExcelPartKind.ExtendedChart)).Root;
+            Assert.Single(ElementsByLocalName(chartSpace, "plotArea")).Remove();
 
             Assert.Throws<InvalidOperationException>(() => chart.UpdateData(new ExcelChartData(
                 new[] { "A" },

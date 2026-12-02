@@ -12,47 +12,49 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    document.AddSheet("First").Cell(1, 1).SetValue("First");
-                    document.AddSheet("Second").Cell(1, 1).SetValue("Second");
+                using (ExcelDocument source = ExcelDocument.Create(openXmlPath)) {
+                    source.AddSheet("First").Cell(1, 1).SetValue("First");
+                    source.AddSheet("Second").Cell(1, 1).SetValue("Second");
 
-                    Workbook workbook = document.WorkbookRoot;
-                    workbook.RemoveAllChildren<BookViews>();
-                    var bookViews = new BookViews(
-                        new WorkbookView {
-                            ActiveTab = 1U,
-                            FirstSheet = 1U,
-                            XWindow = 12,
-                            YWindow = 34,
-                            WindowWidth = 6000U,
-                            WindowHeight = 4000U,
-                            ShowHorizontalScroll = false,
-                            ShowVerticalScroll = true,
-                            ShowSheetTabs = true,
-                            TabRatio = 650U
-                        },
-                        new WorkbookView {
-                            ActiveTab = 0U,
-                            FirstSheet = 0U,
-                            XWindow = 56,
-                            YWindow = 78,
-                            WindowWidth = 7000U,
-                            WindowHeight = 4500U,
-                            Visibility = VisibilityValues.Hidden,
-                            Minimized = true,
-                            ShowHorizontalScroll = true,
-                            ShowVerticalScroll = false,
-                            ShowSheetTabs = false,
-                            TabRatio = 500U
-                        });
-                    Sheets? sheets = workbook.GetFirstChild<Sheets>();
-                    if (sheets != null) {
-                        workbook.InsertBefore(bookViews, sheets);
-                    } else {
-                        workbook.Append(bookViews);
-                    }
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                        Workbook workbook = package.WorkbookPart!.Workbook;
+                        workbook.RemoveAllChildren<BookViews>();
+                        var bookViews = new BookViews(
+                            new WorkbookView {
+                                ActiveTab = 1U,
+                                FirstSheet = 1U,
+                                XWindow = 12,
+                                YWindow = 34,
+                                WindowWidth = 6000U,
+                                WindowHeight = 4000U,
+                                ShowHorizontalScroll = false,
+                                ShowVerticalScroll = true,
+                                ShowSheetTabs = true,
+                                TabRatio = 650U
+                            },
+                            new WorkbookView {
+                                ActiveTab = 0U,
+                                FirstSheet = 0U,
+                                XWindow = 56,
+                                YWindow = 78,
+                                WindowWidth = 7000U,
+                                WindowHeight = 4500U,
+                                Visibility = VisibilityValues.Hidden,
+                                Minimized = true,
+                                ShowHorizontalScroll = true,
+                                ShowVerticalScroll = false,
+                                ShowSheetTabs = false,
+                                TabRatio = 500U
+                            });
+                        Sheets? sheets = workbook.GetFirstChild<Sheets>();
+                        if (sheets != null) {
+                            workbook.InsertBefore(bookViews, sheets);
+                        } else {
+                            workbook.Append(bookViews);
+                        }
 
-                    workbook.Save();
+                        workbook.Save();
+                    });
                     document.Save(xlsOutputPath);
                 }
 
@@ -87,7 +89,8 @@ namespace OfficeIMO.Tests {
                 Assert.False(secondWindow.SheetTabsVisible);
                 Assert.Equal((ushort)500, secondWindow.SheetTabRatio);
 
-                WorkbookView[] projectedViews = result.Document.WorkbookRoot
+                using SdkPackageSnapshot projected = SdkPackageSnapshot.Open(result.Document);
+                WorkbookView[] projectedViews = projected.WorkbookPart.Workbook
                     .GetFirstChild<BookViews>()!
                     .Elements<WorkbookView>()
                     .ToArray();
@@ -114,51 +117,53 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("Views");
+                using (ExcelDocument source = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = source.AddSheet("Views");
                     sheet.Cell(1, 1).SetValue("Equivalent worksheet views");
 
-                    Worksheet worksheet = sheet.WorksheetPart.Worksheet;
-                    worksheet.RemoveAllChildren<SheetViews>();
-                    var sheetViews = new SheetViews(
-                        new SheetView {
-                            WorkbookViewId = 0U,
-                            ShowGridLines = false,
-                            ShowRowColHeaders = false,
-                            ShowZeros = false,
-                            RightToLeft = true,
-                            DefaultGridColor = false,
-                            ColorId = 22U,
-                            ShowOutlineSymbols = false,
-                            TabSelected = true,
-                            View = SheetViewValues.PageBreakPreview,
-                            ZoomScale = 125U,
-                            ZoomScaleNormal = 90U,
-                            TopLeftCell = "D6"
-                        },
-                        new SheetView {
-                            WorkbookViewId = 1U,
-                            ShowGridLines = false,
-                            ShowRowColHeaders = false,
-                            ShowZeros = false,
-                            RightToLeft = true,
-                            DefaultGridColor = false,
-                            ColorId = 22U,
-                            ShowOutlineSymbols = false,
-                            TabSelected = true,
-                            View = SheetViewValues.PageBreakPreview,
-                            ZoomScale = 125U,
-                            ZoomScaleNormal = 90U,
-                            TopLeftCell = "D6"
-                        });
-                    SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-                    if (sheetData != null) {
-                        worksheet.InsertBefore(sheetViews, sheetData);
-                    } else {
-                        worksheet.InsertAt(sheetViews, 0);
-                    }
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                        Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
+                        worksheet.RemoveAllChildren<SheetViews>();
+                        var sheetViews = new SheetViews(
+                            new SheetView {
+                                WorkbookViewId = 0U,
+                                ShowGridLines = false,
+                                ShowRowColHeaders = false,
+                                ShowZeros = false,
+                                RightToLeft = true,
+                                DefaultGridColor = false,
+                                ColorId = 22U,
+                                ShowOutlineSymbols = false,
+                                TabSelected = true,
+                                View = SheetViewValues.PageBreakPreview,
+                                ZoomScale = 125U,
+                                ZoomScaleNormal = 90U,
+                                TopLeftCell = "D6"
+                            },
+                            new SheetView {
+                                WorkbookViewId = 1U,
+                                ShowGridLines = false,
+                                ShowRowColHeaders = false,
+                                ShowZeros = false,
+                                RightToLeft = true,
+                                DefaultGridColor = false,
+                                ColorId = 22U,
+                                ShowOutlineSymbols = false,
+                                TabSelected = true,
+                                View = SheetViewValues.PageBreakPreview,
+                                ZoomScale = 125U,
+                                ZoomScaleNormal = 90U,
+                                TopLeftCell = "D6"
+                            });
+                        SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
+                        if (sheetData != null) {
+                            worksheet.InsertBefore(sheetViews, sheetData);
+                        } else {
+                            worksheet.InsertAt(sheetViews, 0);
+                        }
 
-                    worksheet.Save();
+                        worksheet.Save();
+                    });
                     document.Save(xlsOutputPath);
                 }
 
@@ -175,7 +180,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(90U, view.ZoomScaleNormal);
                 Assert.Equal("pageBreakPreview", view.View);
 
-                SheetView loadedSheetView = loadedSheet.WorksheetPart.Worksheet
+                SheetView loadedSheetView = loadedSheet.SdkWorksheetPart().Worksheet
                     .GetFirstChild<SheetViews>()!
                     .GetFirstChild<SheetView>()!;
                 Assert.False(loadedSheetView.DefaultGridColor!.Value);
@@ -195,65 +200,67 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("Views");
+                using (ExcelDocument source = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = source.AddSheet("Views");
                     sheet.Cell(1, 1).SetValue("Divergent worksheet views");
 
-                    Worksheet worksheet = sheet.WorksheetPart.Worksheet;
-                    worksheet.RemoveAllChildren<SheetViews>();
-                    var sheetViews = new SheetViews(
-                        new SheetView {
-                            WorkbookViewId = 0U,
-                            ShowFormulas = true,
-                            ShowGridLines = false,
-                            ShowRowColHeaders = false,
-                            ShowZeros = false,
-                            RightToLeft = true,
-                            DefaultGridColor = false,
-                            ColorId = 22U,
-                            ShowOutlineSymbols = false,
-                            TabSelected = true,
-                            View = SheetViewValues.Normal,
-                            ZoomScaleNormal = 90U,
-                            TopLeftCell = "D6"
-                        },
-                        new SheetView {
-                            WorkbookViewId = 1U,
-                            ShowFormulas = false,
-                            ShowGridLines = true,
-                            ShowRowColHeaders = true,
-                            ShowZeros = true,
-                            RightToLeft = false,
-                            DefaultGridColor = true,
-                            ShowOutlineSymbols = true,
-                            TabSelected = false,
-                            View = SheetViewValues.PageBreakPreview,
-                            ZoomScale = 125U,
-                            ZoomScaleNormal = 110U,
-                            TopLeftCell = "B3"
-                        },
-                        new SheetView {
-                            WorkbookViewId = 2U,
-                            ShowFormulas = false,
-                            ShowGridLines = false,
-                            ShowRowColHeaders = true,
-                            ShowZeros = true,
-                            RightToLeft = false,
-                            DefaultGridColor = true,
-                            ShowOutlineSymbols = false,
-                            TabSelected = false,
-                            View = SheetViewValues.Normal,
-                            ZoomScale = 140U,
-                            TopLeftCell = "E7"
-                        });
-                    SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-                    if (sheetData != null) {
-                        worksheet.InsertBefore(sheetViews, sheetData);
-                    } else {
-                        worksheet.InsertAt(sheetViews, 0);
-                    }
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                        Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
+                        worksheet.RemoveAllChildren<SheetViews>();
+                        var sheetViews = new SheetViews(
+                            new SheetView {
+                                WorkbookViewId = 0U,
+                                ShowFormulas = true,
+                                ShowGridLines = false,
+                                ShowRowColHeaders = false,
+                                ShowZeros = false,
+                                RightToLeft = true,
+                                DefaultGridColor = false,
+                                ColorId = 22U,
+                                ShowOutlineSymbols = false,
+                                TabSelected = true,
+                                View = SheetViewValues.Normal,
+                                ZoomScaleNormal = 90U,
+                                TopLeftCell = "D6"
+                            },
+                            new SheetView {
+                                WorkbookViewId = 1U,
+                                ShowFormulas = false,
+                                ShowGridLines = true,
+                                ShowRowColHeaders = true,
+                                ShowZeros = true,
+                                RightToLeft = false,
+                                DefaultGridColor = true,
+                                ShowOutlineSymbols = true,
+                                TabSelected = false,
+                                View = SheetViewValues.PageBreakPreview,
+                                ZoomScale = 125U,
+                                ZoomScaleNormal = 110U,
+                                TopLeftCell = "B3"
+                            },
+                            new SheetView {
+                                WorkbookViewId = 2U,
+                                ShowFormulas = false,
+                                ShowGridLines = false,
+                                ShowRowColHeaders = true,
+                                ShowZeros = true,
+                                RightToLeft = false,
+                                DefaultGridColor = true,
+                                ShowOutlineSymbols = false,
+                                TabSelected = false,
+                                View = SheetViewValues.Normal,
+                                ZoomScale = 140U,
+                                TopLeftCell = "E7"
+                            });
+                        SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
+                        if (sheetData != null) {
+                            worksheet.InsertBefore(sheetViews, sheetData);
+                        } else {
+                            worksheet.InsertAt(sheetViews, 0);
+                        }
 
-                    worksheet.Save();
+                        worksheet.Save();
+                    });
                     document.Save(xlsOutputPath);
                 }
 
@@ -305,7 +312,7 @@ namespace OfficeIMO.Tests {
                 Assert.Null(legacySheet.WindowViews[2].ZoomScale);
                 Assert.Equal(140U, legacySheet.WindowViews[2].ZoomScaleNormal);
 
-                SheetView[] projectedViews = result.Document.Sheets.Single().WorksheetPart.Worksheet
+                SheetView[] projectedViews = result.Document.Sheets.Single().SdkWorksheetPart().Worksheet
                     .GetFirstChild<SheetViews>()!
                     .Elements<SheetView>()
                     .ToArray();

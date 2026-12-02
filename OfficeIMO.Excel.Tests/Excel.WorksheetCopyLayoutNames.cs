@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
-                WorksheetPart sourcePart = sourceDocument.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
+                OfficeIMO.Excel.OpenXml.ExcelPartRef sourcePart = OfficeIMO.Excel.OpenXml.ExcelPartRef.WorksheetParts(sourceDocument).Single();
                 if (merge) {
                     targetDocument.MergeWorkbookFrom(sourceDocument, new ExcelWorkbookMergeOptions {
                         TargetSheetNames = new Dictionary<string, string> { ["Data"] = "Copy" }
@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
                     targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy");
                 }
 
-                Assert.False(sourcePart.IsRootElementLoaded);
+                Assert.False(sourcePart.IsRootLoaded);
                 targetDocument.Save();
             }
 
@@ -315,7 +315,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet copy = target.CopyWorksheetFrom(source, "Data", "Copy");
             copy.SetDefaultColumnWidth(ExcelColumnWidth.Characters(20));
 
-            Assert.Equal(new[] { (2U, 20D), (3U, 20D) }, copy.WorksheetPart.Worksheet!.GetFirstChild<Columns>()!.Elements<Column>()
+            Assert.Equal(new[] { (2U, 20D), (3U, 20D) }, copy.SdkWorksheetPart().Worksheet!.GetFirstChild<Columns>()!.Elements<Column>()
                 .Select(column => (column.Min!.Value, column.Width!.Value)).ToArray());
         }
 

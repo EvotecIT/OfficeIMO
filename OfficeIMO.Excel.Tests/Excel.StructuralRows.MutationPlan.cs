@@ -87,12 +87,11 @@ namespace OfficeIMO.Tests {
                 }
 
                 using var document = ExcelDocument.Load(path);
-                Sheet unrelatedSheet = document.WorkbookRoot.Sheets!
-                    .Elements<Sheet>()
-                    .Single(sheet => sheet.Name?.Value == "Unrelated");
-                WorksheetPart unrelatedPart = (WorksheetPart)document.WorkbookPartRoot
-                    .GetPartById(unrelatedSheet.Id!);
-                Assert.False(unrelatedPart.IsRootElementLoaded);
+                string? unrelatedId = document["Unrelated"].SheetEntryMarkup
+                    .Attribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships, "id");
+                OfficeIMO.Excel.OpenXml.ExcelPartRef unrelatedPart = document.WorkbookPartRoot.GetPartById(unrelatedId);
+                Assert.True(unrelatedPart.Exists);
+                Assert.False(unrelatedPart.IsRootLoaded);
 
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                     document["Target"].PlanInsertRows(
@@ -100,7 +99,7 @@ namespace OfficeIMO.Tests {
                         options: new ExcelMutationPlanOptions { MaximumScannedElements = 50 }));
 
                 Assert.Contains("exceeded its limit", exception.Message, StringComparison.Ordinal);
-                Assert.False(unrelatedPart.IsRootElementLoaded);
+                Assert.False(unrelatedPart.IsRootLoaded);
             } finally {
                 File.Delete(path);
             }
@@ -133,9 +132,9 @@ namespace OfficeIMO.Tests {
             sheet.SetComment(2, 1, "Review", author: "Tester");
             int baseline = sheet.PlanInsertRows(2).ScannedElements;
 
-            VmlDrawingPart vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
+            OfficeIMO.Excel.OpenXml.ExcelPartRef vmlPart = Assert.Single(sheet.WorksheetPart.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.VmlDrawing));
             XDocument vml;
-            using (Stream source = vmlPart.GetStream()) {
+            using (Stream source = vmlPart.OpenRead()) {
                 vml = XDocument.Load(source);
             }
             XNamespace vmlNamespace = "urn:schemas-microsoft-com:vml";
@@ -145,8 +144,9 @@ namespace OfficeIMO.Tests {
                         vmlNamespace + "shape",
                         new XAttribute("id", $"_budget_shape_{index}")));
             }
-            using (Stream destination = vmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
+            using (var destination = new MemoryStream()) {
                 vml.Save(destination);
+                vmlPart.Feed(destination.ToArray());
             }
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
@@ -189,8 +189,8 @@ namespace OfficeIMO.Tests {
 
                 using var document = ExcelDocument.Load(path);
                 ExcelSheet sheet = document["Data"];
-                VmlDrawingPart unloadedVmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
-                Assert.False(unloadedVmlPart.IsRootElementLoaded);
+                OfficeIMO.Excel.OpenXml.ExcelPartRef unloadedVmlPart = Assert.Single(sheet.WorksheetPart.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.VmlDrawing));
+                Assert.False(unloadedVmlPart.IsRootLoaded);
 
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                     sheet.PlanInsertRows(
@@ -201,7 +201,7 @@ namespace OfficeIMO.Tests {
                         }));
 
                 Assert.Contains("decompressed XML bytes", exception.Message, StringComparison.Ordinal);
-                Assert.False(unloadedVmlPart.IsRootElementLoaded);
+                Assert.False(unloadedVmlPart.IsRootLoaded);
                 Assert.Equal("Commented", sheet.Cell(2, 1).GetValue<string>());
             } finally {
                 File.Delete(path);
@@ -228,15 +228,18 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_MutationPlanBudgetsMalformedSheetEntriesBeforeRelationshipLookup() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            Sheets sheets = Assert.IsType<Sheets>(document.WorkbookRoot.Sheets);
-            for (uint index = 0; index < 10; index++) {
-                sheets.Append(new Sheet {
-                    Name = "Malformed" + index,
-                    SheetId = 100U + index
-                });
-            }
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", (workbookPart, _) => {
+                Sheets sheets = Assert.IsType<Sheets>(workbookPart.Workbook.Sheets);
+                for (uint index = 0; index < 10; index++) {
+                    sheets.Append(new Sheet {
+                        Name = "Malformed" + index,
+                        SheetId = 100U + index
+                    });
+                }
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.PlanDeleteRows(
@@ -268,19 +271,22 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_MutationPlanRespectsDefinedNameScope() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            document.AddSheet("Other");
-            var globalName = new DefinedName("'Data'!$A$5:$B$7") {
-                Name = "DataRows"
-            };
-            var otherLocalName = new DefinedName("$A$2:$B$3") {
-                Name = "OtherRows",
-                LocalSheetId = 1U
-            };
-            document.WorkbookRoot.DefinedNames = new DefinedNames(
-                globalName,
-                otherLocalName);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            created.AddSheet("Other");
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", (workbookPart, _) => {
+                var globalName = new DefinedName("'Data'!$A$5:$B$7") {
+                    Name = "DataRows"
+                };
+                var otherLocalName = new DefinedName("$A$2:$B$3") {
+                    Name = "OtherRows",
+                    LocalSheetId = 1U
+                };
+                workbookPart.Workbook.DefinedNames = new DefinedNames(
+                    globalName,
+                    otherLocalName);
+            });
+            ExcelSheet data = document.GetSheet("Data");
 
             ExcelRowMutationPlan plan = data.PlanDeleteRows(2);
 
@@ -288,23 +294,27 @@ namespace OfficeIMO.Tests {
                 plan.Impacts,
                 impact => impact.Category == "defined-names");
             Assert.Equal(1, names.ItemCount);
-            Assert.Equal("'Data'!$A$5:$B$7", globalName.Text);
-            Assert.Equal("$A$2:$B$3", otherLocalName.Text);
+            DefinedNames savedNames = document.SdkWorkbookPart().Workbook.DefinedNames!;
+            Assert.Equal("'Data'!$A$5:$B$7", savedNames.Elements<DefinedName>().Single(name => name.Name == "DataRows").Text);
+            Assert.Equal("$A$2:$B$3", savedNames.Elements<DefinedName>().Single(name => name.Name == "OtherRows").Text);
         }
 
         [Fact]
         public void Test_StructuralRows_MutationPlanUsesImplicitCellCoordinates() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Header");
-            sheet.Cell(2, 1).SetValue(10);
-            sheet.Cell(3, 1).SetValue(20);
-            foreach (Row row in sheet.WorksheetPart.Worksheet.Descendants<Row>()) {
-                row.RowIndex = null;
-                foreach (Cell cell in row.Elements<Cell>()) {
-                    cell.CellReference = null;
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet source = created.AddSheet("Data");
+            source.Cell(1, 1).SetValue("Header");
+            source.Cell(2, 1).SetValue(10);
+            source.Cell(3, 1).SetValue(20);
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => {
+                foreach (Row row in worksheet.Descendants<Row>()) {
+                    row.RowIndex = null;
+                    foreach (Cell cell in row.Elements<Cell>()) {
+                        cell.CellReference = null;
+                    }
                 }
-            }
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(2);
 
@@ -380,8 +390,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanTraversesReverseOrderedThreadedCommentChain() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            WorksheetThreadedCommentsPart threadedPart =
-                sheet.WorksheetPart.AddNewPart<WorksheetThreadedCommentsPart>();
+            OfficeIMO.Excel.OpenXml.ExcelPartRef threadedPart =
+                sheet.WorksheetPart.AddNewPart(OfficeIMO.Excel.OpenXml.ExcelPartKind.ThreadedComments);
             var threadedComments = new Threaded.ThreadedComments();
             const int commentCount = 128;
             string[] ids = Enumerable.Range(0, commentCount)
@@ -396,7 +406,7 @@ namespace OfficeIMO.Tests {
                 };
                 threadedComments.Append(comment);
             }
-            threadedPart.ThreadedComments = threadedComments;
+            threadedPart.Feed(System.Text.Encoding.UTF8.GetBytes(threadedComments.OuterXml));
 
             ExcelRowMutationPlan plan = sheet.PlanDeleteRows(3);
 
@@ -410,8 +420,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanBudgetsThreadedCommentsBeforeCollectingThem() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            WorksheetThreadedCommentsPart threadedPart =
-                sheet.WorksheetPart.AddNewPart<WorksheetThreadedCommentsPart>();
+            OfficeIMO.Excel.OpenXml.ExcelPartRef threadedPart =
+                sheet.WorksheetPart.AddNewPart(OfficeIMO.Excel.OpenXml.ExcelPartKind.ThreadedComments);
             var threadedComments = new Threaded.ThreadedComments();
             for (int index = 0; index < 128; index++) {
                 threadedComments.Append(new Threaded.ThreadedComment(
@@ -420,7 +430,7 @@ namespace OfficeIMO.Tests {
                     Ref = "A3"
                 });
             }
-            threadedPart.ThreadedComments = threadedComments;
+            threadedPart.Feed(System.Text.Encoding.UTF8.GetBytes(threadedComments.OuterXml));
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.PlanDeleteRows(
@@ -430,24 +440,29 @@ namespace OfficeIMO.Tests {
                     }));
 
             Assert.Contains("exceeded its limit", exception.Message, StringComparison.Ordinal);
-            Assert.Equal(128, threadedPart.ThreadedComments.Elements<Threaded.ThreadedComment>().Count());
+            Assert.Equal(128, Assert.Single(sheet.SdkWorksheetPart().WorksheetThreadedCommentsParts)
+                .ThreadedComments!.Elements<Threaded.ThreadedComment>().Count());
         }
 
         [Fact]
         public void Test_StructuralRows_MutationPlanIncludesChartsHostedOnOtherSheets() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            ExcelSheet summary = document.AddSheet("Summary");
-            data.Cell(5, 1).SetValue(10);
-            data.Cell(6, 1).SetValue(20);
-            summary.Cell(1, 1).SetValue("Label");
-            summary.Cell(1, 2).SetValue("Value");
-            summary.Cell(2, 1).SetValue("One");
-            summary.Cell(2, 2).SetValue(1);
-            summary.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
-            ChartPart chartPart = Assert.Single(summary.WorksheetPart.DrawingsPart!.ChartParts);
-            C.Formula formula = chartPart.ChartSpace.Descendants<C.Formula>().First();
-            formula.Text = "Data!A5:A6";
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet source = created.AddSheet("Data");
+            ExcelSheet authored = created.AddSheet("Summary");
+            source.Cell(5, 1).SetValue(10);
+            source.Cell(6, 1).SetValue(20);
+            authored.Cell(1, 1).SetValue("Label");
+            authored.Cell(1, 2).SetValue("Value");
+            authored.Cell(2, 1).SetValue("One");
+            authored.Cell(2, 2).SetValue(1);
+            authored.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Summary", worksheet => {
+                ChartPart chartPart = Assert.Single(worksheet.WorksheetPart!.DrawingsPart!.ChartParts);
+                C.Formula formula = chartPart.ChartSpace.Descendants<C.Formula>().First();
+                formula.Text = "Data!A5:A6";
+                chartPart.ChartSpace.Save();
+            });
+            ExcelSheet data = document.GetSheet("Data");
 
             ExcelRowMutationPlan plan = data.PlanInsertRows(5);
 
@@ -459,12 +474,17 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_MutationPlanIncludesPivotSourcesHostedOnOtherSheets() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = CreatePivotSheet(document);
-            ExcelSheet summary = document.AddSheet("Summary");
-            PivotTablePart pivotPart = Assert.Single(data.WorksheetPart.PivotTableParts);
-            summary.WorksheetPart.AddPart(pivotPart);
-            data.WorksheetPart.DeletePart(pivotPart);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            CreatePivotSheet(created);
+            created.AddSheet("Summary");
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", (workbookPart, worksheet) => {
+                WorksheetPart dataPart = worksheet.WorksheetPart!;
+                PivotTablePart pivotPart = Assert.Single(dataPart.PivotTableParts);
+                Sheet summaryEntry = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name?.Value == "Summary");
+                ((WorksheetPart)workbookPart.GetPartById(summaryEntry.Id!.Value!)).AddPart(pivotPart);
+                dataPart.DeletePart(pivotPart);
+            });
+            ExcelSheet data = document.GetSheet("Data");
 
             ExcelRowMutationPlan plan = data.PlanInsertRows(2);
 
@@ -476,15 +496,17 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_MutationPlanBudgetsEveryPivotDefinitionElement() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = CreatePivotSheet(document);
-            PivotTablePart pivotPart = Assert.Single(sheet.WorksheetPart.PivotTableParts);
-            PivotFields pivotFields = Assert.IsType<PivotFields>(
-                pivotPart.PivotTableDefinition!.GetFirstChild<PivotFields>());
-            for (int index = 0; index < 256; index++) {
-                pivotFields.Append(new PivotField());
-            }
-            pivotFields.Count = (uint)pivotFields.ChildElements.Count;
+            using var created = ExcelDocument.Create(new MemoryStream());
+            CreatePivotSheet(created);
+            using ExcelDocument document = SdkMarkupEdits.EditPivotAndLoad(created, "Data", pivotPart => {
+                PivotFields pivotFields = Assert.IsType<PivotFields>(
+                    pivotPart.PivotTableDefinition!.GetFirstChild<PivotFields>());
+                for (int index = 0; index < 256; index++) {
+                    pivotFields.Append(new PivotField());
+                }
+                pivotFields.Count = (uint)pivotFields.ChildElements.Count;
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.PlanInsertRows(
@@ -494,7 +516,10 @@ namespace OfficeIMO.Tests {
                     }));
 
             Assert.Contains("exceeded its limit", exception.Message, StringComparison.Ordinal);
-            Assert.Equal(258, pivotFields.ChildElements.Count);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                Assert.Equal(258, SdkMarkupEdits.PivotPart(snapshot, "Data").PivotTableDefinition!
+                    .GetFirstChild<PivotFields>()!.ChildElements.Count);
+            }
         }
 
         [Fact]
@@ -539,21 +564,22 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_MutationPlanIncludesOffice2010ValidationAndFormatting() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue(1);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data").Cell(2, 1).SetValue(1);
             var validation = new X14.DataValidation(
                 new Xm.ReferenceSequence("B2:B3"));
             var formatting = new X14.ConditionalFormatting(
                 new Xm.ReferenceSequence("C2:C3"));
-            sheet.WorksheetPart.Worksheet.Append(
-                new ExtensionList(
-                    new Extension(validation) {
-                        Uri = "{CCE6A557-97BC-4B89-ADB6-D9C93CAAB3DF}"
-                    },
-                    new Extension(formatting) {
-                        Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}"
-                    }));
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet =>
+                worksheet.Append(
+                    new ExtensionList(
+                        new Extension(validation) {
+                            Uri = "{CCE6A557-97BC-4B89-ADB6-D9C93CAAB3DF}"
+                        },
+                        new Extension(formatting) {
+                            Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}"
+                        })));
+            ExcelSheet sheet = document.GetSheet("Data");
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(2);
 

@@ -104,12 +104,18 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            AddVertical270ShapeTextObject(sheet);
-            return new ExcelBaselineFixture(document, sheet);
+            ExcelDocument edited;
+            using (document) {
+                edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                    Sheet entry = package.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().First(candidate => candidate.Name?.Value == sheet.Name);
+                    AddVertical270ShapeTextObject((WorksheetPart)package.WorkbookPart.GetPartById(entry.Id!.Value!));
+                });
+            }
+
+            return new ExcelBaselineFixture(edited, edited[sheet.Name]);
         }
 
-        private static void AddVertical270ShapeTextObject(ExcelSheet sheet) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
+        private static void AddVertical270ShapeTextObject(WorksheetPart worksheetPart) {
             DrawingsPart drawingsPart = worksheetPart.DrawingsPart ?? worksheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
 

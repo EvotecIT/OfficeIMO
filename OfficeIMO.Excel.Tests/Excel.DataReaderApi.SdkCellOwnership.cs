@@ -16,25 +16,28 @@ namespace OfficeIMO.Excel.Tests {
         [InlineData("style", "cell")]
         [InlineData("formula", "cell")]
         public void DataReader_BorrowedSdkIgnoresExtensionOwnedCellReferences(string kind, string placement) {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Number");
-            sheet.Cell(2, 1).SetValue(1);
-            document.Save();
-            Worksheet worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!;
-            var payload = new OpenXmlUnknownElement("e", "metadata", "urn:officeimo:cell-ownership");
-            payload.Append(CreateSdkOwnershipCell(kind));
-            worksheet.AddNamespaceDeclaration("e", "urn:officeimo:cell-ownership");
-            worksheet.MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "e" };
-            if (placement == "worksheet") {
-                worksheet.Append(new WorksheetExtensionList(new WorksheetExtension(payload) {
-                    Uri = "{564B230A-5555-4000-8000-000000000001}"
-                }));
-            } else {
-                Row row = worksheet.GetFirstChild<SheetData>()!.Elements<Row>().Last();
-                if (placement == "row") row.Append(payload);
-                else row.Elements<Cell>().First().Append(payload);
-            }
+            using var original = ExcelDocument.Create(new MemoryStream());
+            var originalSheet = original.AddSheet("Data");
+            originalSheet.Cell(1, 1).SetValue("Number");
+            originalSheet.Cell(2, 1).SetValue(1);
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+                var payload = new OpenXmlUnknownElement("e", "metadata", "urn:officeimo:cell-ownership");
+                payload.Append(CreateSdkOwnershipCell(kind));
+                worksheet.AddNamespaceDeclaration("e", "urn:officeimo:cell-ownership");
+                worksheet.MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "e" };
+                if (placement == "worksheet") {
+                    worksheet.Append(new WorksheetExtensionList(new WorksheetExtension(payload) {
+                        Uri = "{564B230A-5555-4000-8000-000000000001}"
+                    }));
+                } else {
+                    Row row = worksheet.GetFirstChild<SheetData>()!.Elements<Row>().Last();
+                    if (placement == "row") row.Append(payload);
+                    else row.Elements<Cell>().First().Append(payload);
+                }
+                worksheet.Save();
+            });
+            var sheet = document.Sheets[0];
 
             using DbDataReader reader = document.CreateDataReader(new ExcelReaderOptions { UseCachedFormulaResult = false });
             Assert.Equal(1, reader.FieldCount);
@@ -44,20 +47,22 @@ namespace OfficeIMO.Excel.Tests {
             Assert.False(reader.Read());
             reader.Close();
             sheet.Cell(3, 1).SetValue(2);
-            Assert.NotNull(document.OpenXmlDocument.WorkbookPart);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) Assert.NotNull(snapshot.WorkbookPart);
         }
 
         [Fact]
         public void DataReader_BorrowedSdkEmptySheetIgnoresExtensionOwnedCells() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            document.AddSheet("Empty");
-            document.Save();
-            Worksheet worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!;
-            var payload = new OpenXmlUnknownElement("e", "metadata", "urn:officeimo:cell-ownership");
-            payload.Append(CreateSdkOwnershipCell("number"));
-            worksheet.Append(new WorksheetExtensionList(new WorksheetExtension(payload) {
-                Uri = "{564B230A-5555-4000-8000-000000000001}"
-            }));
+            using var original = ExcelDocument.Create(new MemoryStream());
+            original.AddSheet("Empty");
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+                var payload = new OpenXmlUnknownElement("e", "metadata", "urn:officeimo:cell-ownership");
+                payload.Append(CreateSdkOwnershipCell("number"));
+                worksheet.Append(new WorksheetExtensionList(new WorksheetExtension(payload) {
+                    Uri = "{564B230A-5555-4000-8000-000000000001}"
+                }));
+                worksheet.Save();
+            });
 
             using DbDataReader reader = document.CreateDataReader();
             Assert.Equal(0, reader.FieldCount);

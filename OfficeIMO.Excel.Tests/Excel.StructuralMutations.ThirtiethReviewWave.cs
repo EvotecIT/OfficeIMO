@@ -31,10 +31,12 @@ namespace OfficeIMO.Tests {
 
             sheet.Cell(1, 1).SetValue("Replacement");
 
-            Assert.Empty(document.WorkbookPartRoot.RdRichValueParts);
-            Assert.Null(document.WorkbookPartRoot.CellMetadataPart!.Metadata!.GetFirstChild<ValueMetadata>());
-            Assert.DoesNotContain(document.WorkbookPartRoot.Parts.Select(pair => pair.OpenXmlPart).OfType<ExtendedPart>(),
-                part => part.RelationshipType.EndsWith("/richValueRel", StringComparison.Ordinal));
+            using (var saved = SdkPackageSnapshot.Open(document)) {
+                Assert.Empty(saved.WorkbookPart.RdRichValueParts);
+                Assert.Null(saved.WorkbookPart.CellMetadataPart!.Metadata!.GetFirstChild<ValueMetadata>());
+                Assert.DoesNotContain(saved.WorkbookPart.Parts.Select(pair => pair.OpenXmlPart).OfType<ExtendedPart>(),
+                    part => part.RelationshipType.EndsWith("/richValueRel", StringComparison.Ordinal));
+            }
 
             sheet.SetInCellImage(2, 1, TinyPng, altText: "Shared");
             sheet.Range("A2").CopyTo("B2");
@@ -48,19 +50,20 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_InCellImage_RichValueRelationshipMetadataReadIsBounded() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Images");
-            sheet.SetInCellImage(1, 1, TinyPng);
-            ExtendedPart relationshipPart = document.WorkbookPartRoot.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .OfType<ExtendedPart>()
-                .Single(part => part.RelationshipType.EndsWith("/richValueRel", StringComparison.Ordinal));
-            using (Stream stream = relationshipPart.GetStream(FileMode.Create, FileAccess.Write)) {
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Images").SetInCellImage(1, 1, TinyPng);
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                ExtendedPart relationshipPart = package.WorkbookPart!.Parts
+                    .Select(pair => pair.OpenXmlPart)
+                    .OfType<ExtendedPart>()
+                    .Single(part => part.RelationshipType.EndsWith("/richValueRel", StringComparison.Ordinal));
+                using Stream stream = relationshipPart.GetStream(FileMode.Create, FileAccess.Write);
                 byte[] block = Enumerable.Repeat((byte)' ', 8192).ToArray();
                 for (int index = 0; index <= (16 * 1024 * 1024) / block.Length; index++) {
                     stream.Write(block, 0, block.Length);
                 }
-            }
+            });
+            ExcelSheet sheet = document["Images"];
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(() => sheet.GetInCellImages());
 
@@ -69,54 +72,60 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_TableConnectionWithoutQueryPart_TargetsWorksheetParameterRemapping() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            ExcelQueryBackedTableInfo source = document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            ExcelQueryBackedTableInfo source = created.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
                 ConnectionName = "ImportedTableConnection",
-                WorksheetName = sheet.Name,
+                WorksheetName = "Data",
                 TableName = "ImportedResults",
                 ColumnNames = new[] { "Value" }
             });
-            TableDefinitionPart tablePart = Assert.Single(sheet.WorksheetPart.TableDefinitionParts);
-            QueryTablePart queryPart = Assert.Single(tablePart.QueryTableParts);
-            tablePart.Table!.ConnectionId = source.ConnectionId;
-            tablePart.DeletePart(queryPart);
-            Assert.Equal(source.ConnectionId, tablePart.Table!.ConnectionId!.Value);
-            Connection connection = document.WorkbookPartRoot.ConnectionsPart!.Connections!
-                .Elements<Connection>().Single(item => item.Id?.Value == source.ConnectionId);
-            var parameter = new Parameter {
-                Name = "Input",
-                ParameterType = ParameterValues.Cell,
-                Cell = "A5"
-            };
-            connection.Append(new Parameters(parameter) { Count = 1U });
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                TableDefinitionPart tablePart = Assert.Single(workbookPart.WorksheetParts.Single().TableDefinitionParts);
+                QueryTablePart queryPart = Assert.Single(tablePart.QueryTableParts);
+                tablePart.Table!.ConnectionId = source.ConnectionId;
+                tablePart.DeletePart(queryPart);
+                Assert.Equal(source.ConnectionId, tablePart.Table!.ConnectionId!.Value);
+                Connection connection = workbookPart.ConnectionsPart!.Connections!
+                    .Elements<Connection>().Single(item => item.Id?.Value == source.ConnectionId);
+                connection.Append(new Parameters(new Parameter {
+                    Name = "Input",
+                    ParameterType = ParameterValues.Cell,
+                    Cell = "A5"
+                }) { Count = 1U });
+            });
+            ExcelSheet sheet = document["Data"];
 
             sheet.InsertColumnsTransactional(1);
 
-            Assert.Equal("B5", parameter.Cell!.Value);
+            Assert.Equal("B5", ReadSavedConnectionParameterCell(document));
         }
 
         [Fact]
         public void Test_RemoveQueryBackedTable_PreservedTableDropsNativeBindingAttributes() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            ExcelQueryBackedTableInfo source = document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            ExcelQueryBackedTableInfo source = created.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
                 ConnectionName = "DetachConnection",
-                WorksheetName = sheet.Name,
+                WorksheetName = "Data",
                 TableName = "DetachResults",
                 ColumnNames = new[] { "First", "Second" }
             });
-            Table table = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table!;
-            table.ConnectionId = source.ConnectionId;
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package =>
+                Assert.Single(package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts).Table!.ConnectionId = source.ConnectionId);
+            ExcelSheet sheet = document["Data"];
+            Table table = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table!;
             Assert.NotNull(table.ConnectionId);
             Assert.All(table.TableColumns!.Elements<TableColumn>(), column => Assert.NotNull(column.QueryTableFieldId));
 
             Assert.True(document.RemoveQueryBackedTable(source.TableName, preserveTable: true));
 
             Assert.Equal("A1:B1", sheet.GetTableRange(source.TableName));
-            Assert.Null(table.ConnectionId);
-            Assert.All(table.TableColumns!.Elements<TableColumn>(), column => Assert.Null(column.QueryTableFieldId));
-            Assert.Empty(sheet.WorksheetPart.TableDefinitionParts.Single().QueryTableParts);
+            TableDefinitionPart savedTable = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts);
+            Assert.Null(savedTable.Table!.ConnectionId);
+            Assert.All(savedTable.Table!.TableColumns!.Elements<TableColumn>(), column => Assert.Null(column.QueryTableFieldId));
+            Assert.Empty(savedTable.QueryTableParts);
             Assert.Empty(document.ValidateOpenXml());
         }
     }

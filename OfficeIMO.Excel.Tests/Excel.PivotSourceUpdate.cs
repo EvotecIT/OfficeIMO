@@ -70,37 +70,45 @@ namespace OfficeIMO.Tests
         {
             string sourceKind = useNamedSource ? "Named" : "External";
             string filePath = Path.Combine(_directoryWithFiles, $"ExcelPivotTable.UpdateSource.{sourceKind}.xlsx");
-            using (ExcelDocument document = ExcelDocument.Create(filePath))
+            using (ExcelDocument created = ExcelDocument.Create())
             {
-                ExcelSheet original = document.AddSheet("Original");
-                WritePivotSource(original, "Region", "Product", "Sales", 3);
-                original.AddPivotTable("A1:C4", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
-                PivotTableCacheDefinitionPart cachePart = original.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!;
-                PivotCacheDefinition cache = cachePart.PivotCacheDefinition!;
-                WorksheetSource source = cache.CacheSource!.WorksheetSource!;
-                source.Sheet = null;
-                source.Reference = null;
-                if (useNamedSource)
-                {
-                    source.Name = "ExistingNamedSource";
-                }
-                else
-                {
-                    ExternalRelationship relationship = cachePart.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath", new Uri("https://example.test/source.xlsx"), "rIdExternalSource");
-                    source.Id = relationship.Id;
-                }
-                CommitPivotFixture(cache);
+                ExcelSheet createdSheet = created.AddSheet("Original");
+                WritePivotSource(createdSheet, "Region", "Product", "Sales", 3);
+                createdSheet.AddPivotTable("A1:C4", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
+                using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                    WorkbookPart workbookPart = package.WorkbookPart!;
+                    Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name?.Value == "Original");
+                    PivotTableCacheDefinitionPart editedCachePart = ((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).PivotTableParts.Single().PivotTableCacheDefinitionPart!;
+                    PivotCacheDefinition cache = editedCachePart.PivotCacheDefinition!;
+                    WorksheetSource editedSource = cache.CacheSource!.WorksheetSource!;
+                    editedSource.Sheet = null;
+                    editedSource.Reference = null;
+                    if (useNamedSource)
+                    {
+                        editedSource.Name = "ExistingNamedSource";
+                    }
+                    else
+                    {
+                        ExternalRelationship relationship = editedCachePart.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath", new Uri("https://example.test/source.xlsx"), "rIdExternalSource");
+                        editedSource.Id = relationship.Id;
+                    }
+                });
 
+                ExcelSheet original = document["Original"];
                 ExcelSheet expanded = document.AddSheet("Expanded");
                 WritePivotSource(expanded, "Region", "Product", "Sales", 4);
                 original.UpdatePivotTableSource("SalesPivot", expanded, "A1:C5");
-                source = cachePart.PivotCacheDefinition!.CacheSource!.WorksheetSource!;
-                Assert.Equal("Expanded", source.Sheet!.Value);
-                Assert.Equal("A1:C5", source.Reference!.Value);
-                Assert.Null(source.Name);
-                Assert.Null(source.Id);
-                Assert.Empty(cachePart.ExternalRelationships);
-                document.Save();
+                using (var snapshot = SdkPackageSnapshot.Open(document))
+                {
+                    PivotTableCacheDefinitionPart cachePart = snapshot.Worksheet("Original").PivotTableParts.Single().PivotTableCacheDefinitionPart!;
+                    WorksheetSource source = cachePart.PivotCacheDefinition!.CacheSource!.WorksheetSource!;
+                    Assert.Equal("Expanded", source.Sheet!.Value);
+                    Assert.Equal("A1:C5", source.Reference!.Value);
+                    Assert.Null(source.Name);
+                    Assert.Null(source.Id);
+                    Assert.Empty(cachePart.ExternalRelationships);
+                }
+                document.Save(filePath);
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))

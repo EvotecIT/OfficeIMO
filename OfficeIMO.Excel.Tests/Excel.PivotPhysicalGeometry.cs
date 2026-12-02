@@ -44,7 +44,7 @@ public sealed class ExcelPivotPhysicalGeometryTests {
         }
         using var stream = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = ExcelDocument.Load(stream);
-        var drawing = reopened["Dashboard"].WorksheetPart.DrawingsPart!.WorksheetDrawing!;
+        var drawing = reopened["Dashboard"].SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!;
         Xdr.Extent extent = Assert.Single(drawing.Descendants<Xdr.Extent>());
         Assert.Equal(width.ToEmus(), extent.Cx!.Value);
         Assert.Equal(height.ToEmus(), extent.Cy!.Value);

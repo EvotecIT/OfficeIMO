@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((ushort)4, anchor.EndRow);
                 Assert.Equal((ushort)40, anchor.EndDy);
 
-                VmlDrawingPart vmlPart = Assert.Single(result.Document.Sheets[0].WorksheetPart.VmlDrawingParts);
+                VmlDrawingPart vmlPart = Assert.Single(result.Document.Sheets[0].SdkWorksheetPart().VmlDrawingParts);
                 using var reader = new StreamReader(vmlPart.GetStream());
                 string vml = reader.ReadToEnd();
                 Assert.Contains("<x:Anchor>1, 10, 2, 20, 3, 30, 4, 40</x:Anchor>", vml, StringComparison.OrdinalIgnoreCase);
@@ -362,7 +362,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedCommentRichTextRunMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("comment rich-text run metadata", (document, sheet) => {
+            AssertNativeXlsSaveNotSupportedAfterSheetEdit("comment rich-text run metadata", sheet => {
                 sheet.Cell(1, 1).SetValue("Comment");
                 sheet.SetCommentRichText(
                     1,
@@ -373,13 +373,12 @@ namespace OfficeIMO.Tests {
                         }
                     },
                     "Reviewer");
-
-                Run run = sheet.WorksheetPart.WorksheetCommentsPart!
+            }, worksheetPart => {
+                Run run = worksheetPart.WorksheetCommentsPart!
                     .Comments!
                     .Descendants<Run>()
                     .Single();
                 run.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
-                sheet.WorksheetPart.WorksheetCommentsPart.Comments.Save();
             });
         }
     }

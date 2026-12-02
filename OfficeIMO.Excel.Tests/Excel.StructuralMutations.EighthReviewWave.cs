@@ -1,6 +1,9 @@
+using System.Text;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 using Xnsv = DocumentFormat.OpenXml.Office2021.Excel.NamedSheetViews;
 
@@ -42,10 +45,10 @@ namespace OfficeIMO.Tests {
             string shiftedCell) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            Parameter parameter = AttachCellBackedConnection(document, sheet, parameterCell);
+            AddRawCellBackedConnection(document, sheet, parameterCell);
 
             sheet.InsertCells(insertionCell, direction);
-            Assert.Equal(shiftedCell, parameter.Cell!.Value);
+            Assert.Equal(shiftedCell, SavedConnectionParameterCell(document));
 
             ExcelCellShiftDirection deletionDirection = direction == ExcelCellShiftDirection.Down
                 ? ExcelCellShiftDirection.Up
@@ -53,7 +56,7 @@ namespace OfficeIMO.Tests {
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => sheet.PlanDeleteCells(shiftedCell, deletionDirection));
             Assert.Contains("connection parameter", exception.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal(shiftedCell, parameter.Cell!.Value);
+            Assert.Equal(shiftedCell, SavedConnectionParameterCell(document));
         }
 
         [Fact]
@@ -61,21 +64,21 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.SetComment(1, 1, "Move me", author: "Tester");
-            VmlDrawingPart vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
-            int[] before = ReadCommentVmlAnchor(vmlPart);
+            int[] before = SavedCommentVmlAnchor(sheet);
 
             sheet.Range("A1").MoveTo("B1");
 
             Assert.False(sheet.HasComment(1, 1));
             Assert.True(sheet.HasComment(1, 2));
-            int[] after = ReadCommentVmlAnchor(vmlPart);
+            int[] after = SavedCommentVmlAnchor(sheet);
             Assert.Equal(before[0] + 1, after[0]);
             Assert.Equal(before[4] + 1, after[4]);
 
             sheet.DeleteCells("B1", ExcelCellShiftDirection.Left);
 
-            Assert.Null(sheet.WorksheetPart.WorksheetCommentsPart);
-            Assert.Empty(sheet.WorksheetPart.VmlDrawingParts);
+            WorksheetPart saved = sheet.SdkWorksheetPart();
+            Assert.Null(saved.WorksheetCommentsPart);
+            Assert.Empty(saved.VmlDrawingParts);
         }
 
         [Fact]
@@ -84,34 +87,36 @@ namespace OfficeIMO.Tests {
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet summary = document.AddSheet("Summary");
             data.Cell(2, 2).SetValue("Target");
-            var hyperlink = new Hyperlink { Reference = "D1", Location = "Data!B2" };
-            summary.WorksheetPart.Worksheet.Append(new Hyperlinks(hyperlink));
+            var hyperlinks = ExcelSheet.InsertWorksheetElement(summary.WorksheetMetadataRoot, "hyperlinks");
+            var hyperlink = hyperlinks.Append(hyperlinks.CreateElement(hyperlinks.NamespaceId, "hyperlink"));
+            hyperlink.SetAttribute("ref", "D1");
+            hyperlink.SetAttribute("location", "Data!B2");
 
             data.InsertColumnsTransactional(2);
-            Assert.Equal("Data!C2", hyperlink.Location!.Value);
+            Assert.Equal("Data!C2", SavedHyperlinkLocation(summary));
 
             data.InsertCells("C2", ExcelCellShiftDirection.Down);
-            Assert.Equal("Data!C3", hyperlink.Location!.Value);
+            Assert.Equal("Data!C3", SavedHyperlinkLocation(summary));
 
             data.Range("C3").MoveTo("E5");
-            Assert.Equal("Data!E5", hyperlink.Location!.Value);
+            Assert.Equal("Data!E5", SavedHyperlinkLocation(summary));
         }
 
         [Fact]
         public void Test_StructuralMutations_RemapNamedSheetViewFilterRanges() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            Xnsv.NsvFilter filter = AddNamedSheetViewFilter(sheet, "A1:C10");
+            SetRawNamedSheetViewFilter(sheet, "A1:C10");
 
             sheet.DeleteColumnsTransactional(3);
-            Assert.Equal("A1:B10", filter.Ref!.Value);
+            Assert.Equal("A1:B10", SavedNamedSheetViewFilterRange(sheet));
 
-            filter.Ref = "A1:A10";
+            SetRawNamedSheetViewFilter(sheet, "A1:A10");
             sheet.InsertCells("A1", ExcelCellShiftDirection.Down);
-            Assert.Equal("A2:A11", filter.Ref!.Value);
+            Assert.Equal("A2:A11", SavedNamedSheetViewFilterRange(sheet));
 
             sheet.Range("A2:A11").MoveTo("C2");
-            Assert.Equal("C2:C11", filter.Ref!.Value);
+            Assert.Equal("C2:C11", SavedNamedSheetViewFilterRange(sheet));
         }
 
         [Theory]
@@ -127,14 +132,10 @@ namespace OfficeIMO.Tests {
             formulaCell.ValueText = "2";
             formulaCell.CellFormula!.CalculateCell = false;
             if (workbookLevel) {
-                CalculationProperties calculation = document.WorkbookRoot.GetFirstChild<CalculationProperties>()
-                    ?? document.WorkbookRoot.AppendChild(new CalculationProperties());
-                calculation.FullCalculationOnLoad = true;
-                calculation.ForceFullCalculation = true;
+                document.ConfigureFullCalculationOnOpen();
             } else {
-                sheet.WorksheetPart.Worksheet.Append(new SheetCalculationProperties {
-                    FullCalculationOnLoad = true
-                });
+                ExcelSheet.InsertWorksheetElement(sheet.WorksheetMetadataRoot, "sheetCalcPr")
+                    .SetBooleanAttribute("fullCalcOnLoad", true);
             }
 
             ExcelFormulaCellInfo formula = Assert.Single(sheet.GetFormulaCells());
@@ -145,5 +146,58 @@ namespace OfficeIMO.Tests {
             Assert.True(formula.State.HasFlag(ExcelFormulaState.Deferred));
             Assert.False(formula.State.HasFlag(ExcelFormulaState.Evaluated));
         }
+
+        /// <summary>Adds a connection with a cell-backed parameter and a worksheet query table through the workbook's own parts.</summary>
+        private static void AddRawCellBackedConnection(ExcelDocument document, ExcelSheet sheet, string cellReference) {
+            var connections = new Connections(
+                new Connection(
+                    new Parameters(new Parameter {
+                        Name = "Input",
+                        ParameterType = ParameterValues.Cell,
+                        Cell = cellReference
+                    }) { Count = 1U }) {
+                    Id = 1U,
+                    Name = "Query",
+                    Type = 5U,
+                    RefreshedVersion = 7
+                });
+            document.WorkbookPartRoot.AddNewPart(ExcelPartKind.Connections).Feed(Encoding.UTF8.GetBytes(connections.OuterXml));
+            ExcelPartRef.WorksheetForMetadata(sheet).AddNewPart(ExcelPartKind.QueryTable)
+                .Feed(Encoding.UTF8.GetBytes(new QueryTable { Name = "Query", ConnectionId = 1U }.OuterXml));
+        }
+
+        private static string? SavedConnectionParameterCell(ExcelDocument document) =>
+            document.SdkWorkbookPart().ConnectionsPart!.Connections!.Descendants<Parameter>().Single().Cell?.Value;
+
+        private static int[] SavedCommentVmlAnchor(ExcelSheet sheet) {
+            using Stream stream = Assert.Single(sheet.SdkWorksheetPart().VmlDrawingParts).GetStream();
+            XNamespace x = "urn:schemas-microsoft-com:office:excel";
+            return Assert.Single(XDocument.Load(stream).Descendants(x + "Anchor"))
+                .Value.Split(',')
+                .Select(value => int.Parse(value.Trim(), System.Globalization.CultureInfo.InvariantCulture))
+                .ToArray();
+        }
+
+        private static string? SavedHyperlinkLocation(ExcelSheet sheet) =>
+            sheet.SdkWorksheetPart().Worksheet.GetFirstChild<Hyperlinks>()!.Elements<Hyperlink>().Single().Location?.Value;
+
+        /// <summary>Writes a single named sheet view whose filter covers <paramref name="reference"/> into the worksheet's own part.</summary>
+        private static void SetRawNamedSheetViewFilter(ExcelSheet sheet, string reference) {
+            var views = new Xnsv.NamedSheetViews(new Xnsv.NamedSheetView(new Xnsv.NsvFilter {
+                FilterId = "{956D1A31-7677-46F9-BA3B-C56A2CA5EB48}",
+                Ref = reference
+            }) {
+                Name = "Saved filter",
+                Id = "{82030999-1976-4F4D-A705-9218D481B69D}"
+            });
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(sheet);
+            ExcelPartRef part = worksheet.FirstPartOfKind(ExcelPartKind.NamedSheetViews);
+            if (part.IsNone) part = worksheet.AddNewPart(ExcelPartKind.NamedSheetViews);
+            part.SetRootMarkup(Encoding.UTF8.GetBytes(views.OuterXml));
+        }
+
+        private static string? SavedNamedSheetViewFilterRange(ExcelSheet sheet) =>
+            sheet.SdkWorksheetPart().GetPartsOfType<NamedSheetViewsPart>().Single()
+                .NamedSheetViews!.Descendants<Xnsv.NsvFilter>().Single().Ref?.Value;
     }
 }

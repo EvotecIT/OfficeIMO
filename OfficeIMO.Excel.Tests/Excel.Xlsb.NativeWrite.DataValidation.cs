@@ -58,7 +58,7 @@ public sealed class ExcelXlsbDataValidationTests {
 
     [Fact]
     public void Data_validation_messages_flags_and_ranges_survive_native_xlsb_save() {
-        byte[] xlsx = CreateXlsx(document => {
+        byte[] xlsx = SdkPackageSnapshot.Edit(CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Range("A1:A3").Validation().List(new[] { "Yes", "No" }, allowBlank: false);
             sheet.SetDataValidationMessages("A1", new ExcelDataValidationMessageOptions {
@@ -66,7 +66,8 @@ public sealed class ExcelXlsbDataValidationTests {
                 ErrorStyle = ExcelDataValidationErrorStyle.Warning, SuppressDropDown = true
             });
             sheet.Range("D4").Validation().CustomFormula("=LEN($D$4)<10");
-            DataValidation custom = sheet.WorksheetPart.Worksheet!.GetFirstChild<DataValidations>()!.Elements<DataValidation>().Last();
+        }), package => {
+            DataValidation custom = package.WorkbookPart!.WorksheetParts.Single().Worksheet!.GetFirstChild<DataValidations>()!.Elements<DataValidation>().Last();
             custom.SequenceOfReferences!.InnerText = "D4 F6:G7";
             custom.ImeMode = DataValidationImeModeValues.Hiragana;
             custom.ErrorStyle = DataValidationErrorStyleValues.Information;
@@ -91,7 +92,7 @@ public sealed class ExcelXlsbDataValidationTests {
         Assert.Equal("LEN($D$4)<10", custom.Formula1);
         Assert.Equal("information", custom.ErrorStyle);
         Assert.False(custom.ShowInputMessage);
-        DataValidation customElement = reloaded["Data"].WorksheetPart.Worksheet!.GetFirstChild<DataValidations>()!.Elements<DataValidation>().Last();
+        DataValidation customElement = reloaded["Data"].SdkWorksheetPart().Worksheet!.GetFirstChild<DataValidations>()!.Elements<DataValidation>().Last();
         Assert.Equal(DataValidationImeModeValues.Hiragana, customElement.ImeMode!.Value);
     }
 

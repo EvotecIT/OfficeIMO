@@ -16,12 +16,11 @@ namespace OfficeIMO.Tests
             var sheet = document.GetSheet("Sum");
             document.GetSheet("Source").Cell(2, column).SetFormula("IF(TRUE,1,2)");
             document.GetSheet("Source").ClearCachedFormulaResults();
-            string before = sheet.WorksheetPart.Worksheet.OuterXml;
-            var cache = sheet.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!;
-            string cacheBefore = cache.PivotCacheDefinition!.OuterXml;
+            (string before, string cacheBefore) = ReadPivotWorksheetAndCacheXml(sheet);
             Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotSum"));
-            Assert.Equal(before, sheet.WorksheetPart.Worksheet.OuterXml);
-            Assert.Equal(cacheBefore, cache.PivotCacheDefinition!.OuterXml);
+            (string after, string cacheAfter) = ReadPivotWorksheetAndCacheXml(sheet);
+            Assert.Equal(before, after);
+            Assert.Equal(cacheBefore, cacheAfter);
         }
 
         [Fact]
@@ -41,14 +40,14 @@ namespace OfficeIMO.Tests
                 Assert.Equal("F1:I6", result.OutputRange);
                 Assert.True(result.Mutation.PackageIsValid, string.Join(Environment.NewLine, result.Mutation.Diagnostics.Select(d => d.Message)));
                 Assert.Equal(48d, sheet.GetPivotData("SalesPivot", "Metric").Value);
-                var cache = sheet.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!;
+                var cache = sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableCacheDefinitionPart!;
                 Assert.Equal(cache.GetIdOfPart(cache.PivotTableCacheRecordsPart!), cache.PivotCacheDefinition!.Id!.Value);
                 document.Save();
             }
 
             using var reopened = ExcelDocument.Load(path);
             Assert.Equal(48d, reopened.GetSheet("Sales").GetPivotData("SalesPivot", "Metric").Value);
-            Assert.Equal(8U, reopened.GetSheet("Sales").WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.RecordCount!.Value);
+            Assert.Equal(8U, reopened.GetSheet("Sales").SdkWorksheetPart().PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.RecordCount!.Value);
         }
 
         [Theory]
@@ -99,7 +98,7 @@ namespace OfficeIMO.Tests
                 var actual = reopened.GetSheet("Lookups").ReadRange($"B{firstRow}:B{firstRow + 8}");
                 for (int index = 0; index < 9; index++) AssertPivotLookupOracleValue(expected[index, 0], actual[index, 0]);
                 using var model = ExcelDocument.Load(output);
-                Assert.Equal(8U, model.GetSheet(function.ToString()).WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotTableCacheRecordsPart!.PivotCacheRecords!.Count!.Value);
+                Assert.Equal(8U, model.GetSheet(function.ToString()).SdkWorksheetPart().PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotTableCacheRecordsPart!.PivotCacheRecords!.Count!.Value);
             } finally { if (File.Exists(output)) File.Delete(output); }
         }
 
@@ -130,7 +129,7 @@ namespace OfficeIMO.Tests
             using var oracle = ExcelDocumentReader.Open(PivotLookupOraclePath);
             var sheet = document.GetSheet(name);
             if (name == "RowsOnly") {
-                var importedField = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!.PivotFields!.Elements<PivotField>().First();
+                var importedField = sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableDefinition!.PivotFields!.Elements<PivotField>().First();
                 Assert.True(importedField.SumSubtotal!.Value);
                 Assert.True(importedField.CountASubtotal!.Value);
             }
@@ -138,7 +137,7 @@ namespace OfficeIMO.Tests
             Assert.Equal(range, result.OutputRange);
             Assert.True(result.Mutation.PackageIsValid, string.Join(Environment.NewLine, result.Mutation.Diagnostics.Select(d => d.Message)));
             if (name == "RowsOnly") {
-                var normalizedField = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!.PivotFields!.Elements<PivotField>().First();
+                var normalizedField = sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableDefinition!.PivotFields!.Elements<PivotField>().First();
                 Assert.False(normalizedField.SumSubtotal!.Value);
                 Assert.False(normalizedField.CountASubtotal!.Value);
                 Assert.True(normalizedField.DefaultSubtotal!.Value);
@@ -150,7 +149,7 @@ namespace OfficeIMO.Tests
             for (int index = 0; index < count; index++) AssertPivotLookupOracleValue(expected[index, 0], lookup.Cell(firstRow + index, 1).GetValue().Value);
             document.Save(Path.Combine(_directoryWithFiles, name + ".Materialized.xlsx"));
             if (name == "Keys") {
-                var shared = sheet.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.Elements<CacheField>().First().SharedItems!;
+                var shared = sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.Elements<CacheField>().First().SharedItems!;
                 Assert.Equal(7U, shared.Count!.Value);
                 Assert.Single(shared.Elements<NumberItem>());
                 Assert.Single(shared.Elements<BooleanItem>());
@@ -164,10 +163,10 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Load(PivotLookupOraclePath);
             var sheet = document.GetSheet("Sum");
             byte[] before = CapturePivotWorksheet(sheet);
-            string cacheBefore = sheet.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
+            string cacheBefore = sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
             Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotSum", new ExcelMutationPlanOptions { MaximumAffectedCells = 1 }));
             Assert.Equal(before, CapturePivotWorksheet(sheet));
-            Assert.Equal(cacheBefore, sheet.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml);
+            Assert.Equal(cacheBefore, sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml);
             Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotSum", new ExcelMutationPlanOptions { MaximumSnapshotCharacters = 1 }));
             Assert.Equal(before, CapturePivotWorksheet(sheet));
             document.GetSheet("Source").Cell(7, 2).SetValue("C");
@@ -176,6 +175,14 @@ namespace OfficeIMO.Tests
             Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotSum"));
             Assert.Equal(collisionBefore, CapturePivotWorksheet(sheet));
             Assert.Equal("keep", sheet.Cell(3, 5).GetValue().Value);
+        }
+
+        /// <summary>The saved worksheet and pivot cache definition markup of the single pivot table on <paramref name="sheet"/>.</summary>
+        private static (string Worksheet, string Cache) ReadPivotWorksheetAndCacheXml(ExcelSheet sheet) {
+            using var snapshot = SdkPackageSnapshot.Open(sheet.Document);
+            var worksheet = snapshot.Worksheet(sheet.Name);
+            return (worksheet.Worksheet.OuterXml,
+                worksheet.PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml);
         }
 
         private static byte[] CapturePivotWorksheet(ExcelSheet sheet) {

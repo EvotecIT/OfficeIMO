@@ -153,14 +153,14 @@ public sealed class ExcelXlsbCalculationSaveTests {
         if (encryptedOutput) document.SaveEncrypted(output, "test-password", ExcelFileFormat.Xlsb, options);
         else document.Save(output, ExcelFileFormat.Xlsb, options);
         using var loaded = encryptedOutput ? ExcelDocument.LoadEncrypted(output, "test-password") : ExcelDocument.Load(output);
-        Assert.Equal(4, loaded.WorkbookPartRoot.ChartsheetParts.Count());
+        Assert.Equal(4, OfficeIMO.Excel.OpenXml.ExcelPartRef.ChartsheetParts(loaded).Count());
         Assert.Equal(document.ExtractMacros(), loaded.ExtractMacros());
         var cell = loaded.Sheets[0].TryGetExistingCell(200, 4)!;
         Assert.Equal("1+2", cell.CellFormula?.Text);
         if (mode == "clear") Assert.Equal(string.Empty, loaded.Sheets[0].GetCellText(cell));
         else Assert.Equal(mode == "evaluate" ? "3" : "99", cell.ValueText);
         if (mode != "evaluate") {
-            Assert.True(loaded.WorkbookRoot.CalculationProperties?.FullCalculationOnLoad?.Value);
+            Assert.True(loaded.WorkbookRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "calcPr").BooleanAttribute("fullCalcOnLoad"));
             var native = XlsbWorkbookReader.Load(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })).Worksheets[0].Cells.Single(item => item.Row == 200 && item.Column == 4);
             Assert.Equal(2, native.FormulaPayloadBytes![0] & 3);
         }
@@ -173,7 +173,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
         byte[] cleared = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb,  ClearCachedFormulaResultsBeforeSave = true });
         using var blank = ExcelDocument.Load(new MemoryStream(cleared));
         Assert.Equal(string.Empty, blank.Sheets[0].GetCellText(blank.Sheets[0].TryGetExistingCell(1, 1)!));
-        Assert.True(blank.WorkbookRoot.CalculationProperties?.FullCalculationOnLoad?.Value);
+        Assert.True(blank.WorkbookRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "calcPr").BooleanAttribute("fullCalcOnLoad"));
         blank.Calculation.EvaluateFormulasBeforeSave = true;
         using var calculated = ExcelDocument.Load(new MemoryStream(blank.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
         Assert.Equal(3D, calculated.Sheets[0].Cell(1, 1).GetValue<double>());

@@ -48,15 +48,22 @@ public sealed class ExcelChartSeriesPaintTests
         sheet.Cell(3, 2).SetValue(4);
         var chart = sheet.AddChart(OfficeChartType.Line3D, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = null, IncludeCachedData = true, HasHeaders = true });
         chart.SetSeriesFillColor(0, OfficeColor.Parse("0000FF")).SetSeriesLineColor(0, OfficeColor.Parse("FF0000"), OfficeLength.Points(3));
+        ExcelDocument? edited = null;
         if (!fill)
             chart.SetSeriesNoFill(0, noLine: !outline);
         else if (!outline)
         {
-            var line = sheet.WorksheetPart.DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<DocumentFormat.OpenXml.Drawing.Outline>().First();
-            line.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>();
-            line.AddChild(new DocumentFormat.OpenXml.Drawing.NoFill(), true);
+            edited = SdkPackageSnapshot.EditAndLoad(document, package =>
+            {
+                var line = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
+                    .ChartSpace!.Descendants<DocumentFormat.OpenXml.Drawing.Outline>().First();
+                line.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>();
+                line.AddChild(new DocumentFormat.OpenXml.Drawing.NoFill(), true);
+            });
+            chart = edited["Paint"].Charts.Single();
         }
 
+        using var editedDocument = edited;
         Assert.True(chart.TryGetSnapshot(out var native));
         Assert.True(ExcelRangeImageRenderer.TryCreateOfficeChartSnapshot(native, 640, 360, null, "Paint", out var snapshot));
         var series = Assert.Single(snapshot!.Data.Series);

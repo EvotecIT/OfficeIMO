@@ -22,6 +22,7 @@
     <Compile Include="..\OfficeIMO.TestAssets\Pdf\PdfOperatorSearchText.cs" Link="Pdf\PdfOperatorSearchText.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\Pdf\OfficeSvgPartDamage.cs" Link="Pdf\OfficeSvgPartDamage.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
     <PackageReference Include="OpenMcdf" Version="3.1.4" />
     <PackageReference Include="PdfPig" Version="0.1.14" />
     <PackageReference Include="xunit" Version="2.9.3" />

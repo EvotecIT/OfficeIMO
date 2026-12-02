@@ -89,19 +89,20 @@ namespace OfficeIMO.Tests {
         private static byte[] CreateDistinctStyleWorkbook(int count) {
             using var document = ExcelDocument.Create();
             document.AddSheet("Data");
-            WorkbookPart workbook = document.OpenXmlDocument.WorkbookPart!;
-            Stylesheet styles = workbook.WorkbookStylesPart!.Stylesheet!;
-            SheetData data = workbook.WorksheetParts.Single().Worksheet.GetFirstChild<SheetData>()!;
-            for (uint index = 1; index <= count; index++) {
-                styles.Fonts!.Append(new Font(new FontName { Val = $"Font {index}" }));
-                styles.CellFormats!.Append(new CellFormat { FontId = index, FormatId = 0U, ApplyFont = true });
-                data.Append(new Row(new Cell { CellReference = $"A{index}", StyleIndex = index, CellValue = new CellValue("1") }) {
-                    RowIndex = index
-                });
-            }
-            styles.Fonts!.Count = (uint)count + 1U;
-            styles.CellFormats!.Count = (uint)count + 1U;
-            return document.ToBytes();
+            return SdkPackageSnapshot.Edit(document, package => {
+                WorkbookPart workbook = package.WorkbookPart!;
+                Stylesheet styles = workbook.WorkbookStylesPart!.Stylesheet!;
+                SheetData data = workbook.WorksheetParts.Single().Worksheet.GetFirstChild<SheetData>()!;
+                for (uint index = 1; index <= count; index++) {
+                    styles.Fonts!.Append(new Font(new FontName { Val = $"Font {index}" }));
+                    styles.CellFormats!.Append(new CellFormat { FontId = index, FormatId = 0U, ApplyFont = true });
+                    data.Append(new Row(new Cell { CellReference = $"A{index}", StyleIndex = index, CellValue = new CellValue("1") }) {
+                        RowIndex = index
+                    });
+                }
+                styles.Fonts!.Count = (uint)count + 1U;
+                styles.CellFormats!.Count = (uint)count + 1U;
+            });
         }
 
         /// <summary>One worksheet holding each stored cell kind the reader converts.</summary>
