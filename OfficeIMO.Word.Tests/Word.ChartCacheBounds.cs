@@ -13,12 +13,14 @@ public sealed class WordChartCacheBoundsTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B", "C" }, new[] {
             new OfficeSeries("Short", new[] { 1d, 2d, 3d }), new OfficeSeries("Long", new[] { 4d, 5d, 6d }) }));
-        var series = chart.ChartPart!.ChartSpace!.Descendants<C.LineChartSeries>().ToArray();
-        series[0].GetFirstChild<C.CategoryAxisData>()!.Remove();
-        var cache = series[0].GetFirstChild<C.Values>()!.Descendants<C.NumberingCache>().Single();
-        cache.PointCount!.Val = 1;
-        foreach (var point in cache.Elements<C.NumericPoint>().Skip(1).ToArray()) point.Remove();
-        if (!laterHasLabels) series[1].GetFirstChild<C.CategoryAxisData>()!.Remove();
+        WordChartXml.Edit(document, chart, space => {
+            var series = space.Descendants<C.LineChartSeries>().ToArray();
+            series[0].GetFirstChild<C.CategoryAxisData>()!.Remove();
+            var cache = series[0].GetFirstChild<C.Values>()!.Descendants<C.NumberingCache>().Single();
+            cache.PointCount!.Val = 1;
+            foreach (var point in cache.Elements<C.NumericPoint>().Skip(1).ToArray()) point.Remove();
+            if (!laterHasLabels) series[1].GetFirstChild<C.CategoryAxisData>()!.Remove();
+        });
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         Assert.Equal(laterHasLabels ? new[] { "A", "B", "C" } : new[] { "Category 1", "Category 2", "Category 3" }, snapshot.Data.Categories);
         Assert.Equal(new[] { 1d, 0d, 0d }, snapshot.Data.Series[0].Values);
@@ -34,9 +36,11 @@ public sealed class WordChartCacheBoundsTests {
         using WordDocument document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B" },
             new[] { new OfficeSeries("Status", new[] { 1d, 2d }) }));
-        C.NumberingCache cache = chart.ChartPart!.ChartSpace!.Descendants<C.NumberingCache>().Single();
-        if (changeIndex) cache.Elements<C.NumericPoint>().Last().Index = value;
-        else cache.PointCount!.Val = value;
+        WordChartXml.Edit(document, chart, space => {
+            C.NumberingCache cache = space.Descendants<C.NumberingCache>().Single();
+            if (changeIndex) cache.Elements<C.NumericPoint>().Last().Index = value;
+            else cache.PointCount!.Val = value;
+        });
         Assert.False(chart.TryGetSnapshot(out _));
     }
 
@@ -45,8 +49,8 @@ public sealed class WordChartCacheBoundsTests {
         using WordDocument document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B", "C" },
             new[] { new OfficeSeries("Status", new[] { 1d, 2d, 3d }) }));
-        C.NumberingCache cache = chart.ChartPart!.ChartSpace!.Descendants<C.NumberingCache>().Single();
-        cache.Elements<C.NumericPoint>().ElementAt(1).Remove();
+        WordChartXml.Edit(document, chart, space =>
+            space.Descendants<C.NumberingCache>().Single().Elements<C.NumericPoint>().ElementAt(1).Remove());
         Assert.True(chart.TryGetSnapshot(out WordChartInfo snapshot));
         Assert.Equal(new[] { 1d, 0d, 3d }, snapshot.Data.Series.Single().Values);
     }

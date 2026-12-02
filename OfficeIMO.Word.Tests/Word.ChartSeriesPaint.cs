@@ -109,12 +109,14 @@ public sealed class WordChartSeriesPaintTests {
             showMarkers: false, strokeWidth: global::OfficeIMO.OfficeLength.Points(3), strokeDashStyle: OfficeStrokeDashStyle.Dash);
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B" }, new[] { series }));
-        var outline = chart.ChartPart!.ChartSpace!.Descendants<DocumentFormat.OpenXml.Drawing.Outline>().First();
-        outline.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>();
-        outline.AddChild(new DocumentFormat.OpenXml.Drawing.GradientFill(
-            new DocumentFormat.OpenXml.Drawing.GradientStopList(
-                new DocumentFormat.OpenXml.Drawing.GradientStop(new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "0000FF" }) { Position = 0 },
-                new DocumentFormat.OpenXml.Drawing.GradientStop(new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "FF0000" }) { Position = 100000 })), true);
+        WordChartXml.Edit(document, chart, space => {
+            var outline = space.Descendants<DocumentFormat.OpenXml.Drawing.Outline>().First();
+            outline.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>();
+            outline.AddChild(new DocumentFormat.OpenXml.Drawing.GradientFill(
+                new DocumentFormat.OpenXml.Drawing.GradientStopList(
+                    new DocumentFormat.OpenXml.Drawing.GradientStop(new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "0000FF" }) { Position = 0 },
+                    new DocumentFormat.OpenXml.Drawing.GradientStop(new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "FF0000" }) { Position = 100000 })), true);
+        });
         Assert.Empty(document.ValidateDocument());
         chart.SetSeriesColor(0, OfficeColor.Green);
         Assert.Empty(document.ValidateDocument());
