@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel.IWork;
 /// <summary>Projects Apple Numbers sources into editable OfficeIMO Excel workbooks.</summary>
 public static partial class ExcelIWorkConverter {
     private static NumbersToExcelResult ProjectNumbers(IWorkSourceDocument source,
-        IWorkConversionOptions? options = null) {
+        IWorkConversionOptions? options = null, bool renderSourcePadding = false) {
         CancellationToken cancellationToken = source.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
         IWorkConversionOptions settings = (options ?? new IWorkConversionOptions()).Clone();
@@ -41,13 +41,8 @@ public static partial class ExcelIWorkConverter {
                     "Mixed formula-result styles, incomplete rich-text formatting, paragraph layout, list markers, mixed run links, highlights, character tracking, or transparent colors cannot be represented in XLSX; uniform formula-result fonts and alignment are retained as whole-cell formatting. Source paragraphs and runs remain available on the iWork projection.")
             }).ToArray();
         }
-        if (editable && projection.Sheets.SelectMany(sheet => sheet.Tables).Any(table => table.CellPaddings.Any())) {
-            destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_CELL_PADDING_OMITTED",
-                    "Four-sided native cell padding remains on the source projection; XLSX cell alignment has no equivalent padding setting.",
-                    lossKind: global::OfficeIMO.OfficeConversionLossKind.Omission)
-            }).ToArray();
-        }
+        if (editable) destinationDiagnostics = destinationDiagnostics.Concat(
+            WorkbookLayoutDiagnostics(projection, renderSourcePadding)).ToArray();
         if (editable && projection.Sheets.SelectMany(sheet => sheet.Tables).SelectMany(TableParagraphStyles)
             .Any(HasUnsupportedTableTextStyle)) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
@@ -121,6 +116,8 @@ public static partial class ExcelIWorkConverter {
         }
         if (!editable && mode == IWorkConversionMode.EditableOnly) {
             throw new InvalidDataException(destinationLimitation
+                ?? projection.Diagnostics.FirstOrDefault(diagnostic =>
+                    diagnostic.Code == "IWORK_TABLE_FORMULA_PARTIAL")?.Message
                 ?? "The Numbers source has no supported editable content.");
         }
 
@@ -140,8 +137,9 @@ public static partial class ExcelIWorkConverter {
             Dictionary<IWorkTableCell, string>? preparedFormulas = null;
             if (editable) {
                 preparedTables = CreateTableWorksheets(document, projection, worksheetMappings, nameMode, cancellationToken);
-                preparedFormulas = BindExcelFormulas(projection, preparedTables, cancellationToken, out string? formulaLimitation, out long boundedBodyFormulaCount);
-                if (formulaLimitation != null) {
+                preparedFormulas = BindExcelFormulas(projection, preparedTables, settings.AllowPartialEditableReconstruction,
+                    cancellationToken, out string? formulaLimitation, out int omittedExpressions, out long boundedBodyFormulaCount);
+                if (formulaLimitation != null && !settings.AllowPartialEditableReconstruction) {
                     if (mode == IWorkConversionMode.EditableOnly) throw new NotSupportedException(formulaLimitation);
                     preview = source.PreferredRasterPreview;
                     if (preview == null) throw new NotSupportedException(formulaLimitation + " The source has no raster preview.");
@@ -149,11 +147,19 @@ public static partial class ExcelIWorkConverter {
                     destinationDiagnostics = new[] { new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
                         "IWORK_NUMBERS_EXCEL_DESTINATION_UNSUPPORTED", formulaLimitation) };
                     document.Dispose(); document = ExcelDocument.Create(); worksheetMappings.Clear(); editable = false;
-                } else if (boundedBodyFormulaCount > 0) {
-                    destinationDiagnostics = destinationDiagnostics.Concat(new[] { new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
-                        "IWORK_NUMBERS_TABLE_BODY_RANGE_APPROXIMATED",
-                        boundedBodyFormulaCount + " formula(s) use explicit ranges over the current Numbers table body, excluding header columns or header/footer rows. Native named-axis labels and automatic table expansion are not preserved.",
-                        lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation) }).ToArray();
+                } else {
+                    if (omittedExpressions > 0) {
+                        destinationDiagnostics = destinationDiagnostics.Concat(new[] { new IWorkDiagnostic(
+                            IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_EXCEL_FORMULA_OMITTED",
+                            omittedExpressions + " formula expression(s) could not be bound within XLSX limits. Supported cached values remain as constants.",
+                            lossKind: global::OfficeIMO.OfficeConversionLossKind.Omission) }).ToArray();
+                    }
+                    if (boundedBodyFormulaCount > 0) {
+                        destinationDiagnostics = destinationDiagnostics.Concat(new[] { new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                            "IWORK_NUMBERS_TABLE_BODY_RANGE_APPROXIMATED",
+                            boundedBodyFormulaCount + " formula(s) use explicit ranges over the current Numbers table body, excluding header columns or header/footer rows. Native named-axis labels and automatic table expansion are not preserved.",
+                            lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation) }).ToArray();
+                    }
                 }
             }
             if (editable) {
@@ -411,9 +417,6 @@ public static partial class ExcelIWorkConverter {
                         : cell.Value as string ?? (cell.Kind == IWorkCellKind.Formula ? cell.DisplayText : null);
                     if (text?.Length > 32_767) {
                         return $"Numbers table '{table.Name}' contains text longer than the XLSX cell limit of 32,767 characters.";
-                    }
-                    if (cell.FormulaDefinition == null && cell.FormulaIsComplete && cell.Formula?.Length > 8192) {
-                        return $"Numbers table '{table.Name}' contains a formula longer than the XLSX limit of 8,192 characters.";
                     }
                     if ((cell.Kind == IWorkCellKind.DateTime
                             || cell.Kind == IWorkCellKind.Formula && cell.ValueKind == IWorkCellKind.DateTime)

@@ -41,24 +41,30 @@ namespace OfficeIMO.Core.Internal {
             throw UnixPublicationError(sourcePath, targetPath, linkError, darwin);
         }
 
-        private static bool? TryRenameExclusiveUnix(string sourcePath, string targetPath, bool darwin) {
+        private static bool? TryRenameExclusiveUnix(string sourcePath, string targetPath, bool darwin) =>
+            TryRenameUnix(sourcePath, targetPath, darwin, exchange: false);
+
+        private static bool? TryRenameUnix(string sourcePath, string targetPath, bool darwin, bool exchange) {
             try {
                 const int linuxCurrentDirectory = -100; // AT_FDCWD
                 const uint linuxNoReplace = 1; // RENAME_NOREPLACE
+                const uint linuxExchange = 2; // RENAME_EXCHANGE
                 const uint darwinExclusive = 4; // RENAME_EXCL
+                const uint darwinExchange = 2; // RENAME_SWAP
                 int error;
                 do {
                     int result = darwin
-                        ? RenameExclusiveDarwin(sourcePath, targetPath, darwinExclusive)
-                        : RenameExclusiveLinux(linuxCurrentDirectory, sourcePath, linuxCurrentDirectory, targetPath, linuxNoReplace);
+                        ? RenameDarwin(sourcePath, targetPath, exchange ? darwinExchange : darwinExclusive)
+                        : RenameLinux(linuxCurrentDirectory, sourcePath, linuxCurrentDirectory, targetPath,
+                            exchange ? linuxExchange : linuxNoReplace);
                     if (result == 0) return true;
                     error = Marshal.GetLastWin32Error();
                 } while (error == UnixInterrupted);
-                if (error == UnixAlreadyExists) return false;
+                if (exchange ? error == UnixNoEntry : error == UnixAlreadyExists) return false;
                 bool unsupported = IsUnixOperationUnsupported(error, darwin) || (!darwin && error == UnixInvalidArgument);
                 if (!unsupported) throw UnixPublicationError(sourcePath, targetPath, error, darwin);
             } catch (EntryPointNotFoundException) {
-                // Older Unix runtimes can lack exclusive rename.
+                // Older Unix runtimes can lack exclusive rename or exchange.
             }
             return null;
         }
@@ -93,11 +99,11 @@ namespace OfficeIMO.Core.Internal {
         }
 
         [DllImport("libc", EntryPoint = "renameat2", SetLastError = true, CharSet = CharSet.Ansi)]
-        private static extern int RenameExclusiveLinux(int sourceDirectory, string sourcePath, int targetDirectory,
+        private static extern int RenameLinux(int sourceDirectory, string sourcePath, int targetDirectory,
             string targetPath, uint flags);
 
         [DllImport("libc", EntryPoint = "renamex_np", SetLastError = true, CharSet = CharSet.Ansi)]
-        private static extern int RenameExclusiveDarwin(string sourcePath, string targetPath, uint flags);
+        private static extern int RenameDarwin(string sourcePath, string targetPath, uint flags);
 
         [DllImport("libc", EntryPoint = "link", SetLastError = true, CharSet = CharSet.Ansi)]
         private static extern int LinkUnix(string sourcePath, string targetPath);

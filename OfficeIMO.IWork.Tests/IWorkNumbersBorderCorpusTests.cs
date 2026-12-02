@@ -14,11 +14,9 @@ public sealed partial class IWorkBoundaryTests {
         var expected = decoded.RootElement;
         Assert.Equal(expected.GetProperty("sourceSha256").GetString(), BorderCorpusHash(source));
         Assert.Equal(expected.GetProperty("nativeXlsxSha256").GetString(), BorderCorpusHash(reference));
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
-        Assert.True(result.Report.IsPartialEditableReconstruction);
-        Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_CELL_PADDING_OMITTED"
-            && d.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
-        Assert.Throws<InvalidOperationException>(() => result.Report.RequireCompleteEditableReconstruction());
+        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ToExcelResult();
+        IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
+        result.Report.RequireCompleteEditableReconstruction();
         Assert.False(result.IsVisualFallback);
         var table = Assert.Single(Assert.Single(result.Projection.Sheets).Tables);
         Assert.True(table.HasBorderDeclarations);

@@ -23,16 +23,22 @@ public static partial class PowerPointPdfConverterExtensions {
             RenderEmptySlide(pdf, pageWidth, pageHeight);
             return;
         }
+        const double margin = 54D;
+        const double notesGap = 48D;
+        const double minimumNotesHeight = 36D;
+        double availableWidth = pageWidth - margin * 2D;
+        double availableHeight = pageHeight - margin * 2D;
+        double slideAspect = presentation.SlideSize.Width.ToPoints() / presentation.SlideSize.Height.ToPoints();
+        double slideWidth = Math.Min(availableWidth, (availableHeight - notesGap - minimumNotesHeight) * slideAspect);
+        double slideHeight = slideWidth / slideAspect;
+        double slideLeft = margin + (availableWidth - slideWidth) / 2D;
+        double notesTop = margin + slideHeight + notesGap;
         for (int index = 0; index < slides.Count; index++) {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (index > 0) pdf.PageBreak();
             var item = slides[index];
             pdf.Canvas(canvas => {
-                double margin = 54D;
-                double availableWidth = pageWidth - margin * 2D;
-                double slideHeight = availableWidth * presentation.SlideSize.Height.ToPoints() /
-                    presentation.SlideSize.Width.ToPoints();
-                RenderSnapshotThumbnail(canvas, item.Slide, item.Number, margin, margin, availableWidth,
+                RenderSnapshotThumbnail(canvas, item.Slide, item.Number, slideLeft, margin, slideWidth,
                     slideHeight, options);
                 canvas.Text("Slide " + item.Number.ToString(CultureInfo.InvariantCulture), global::OfficeIMO.OfficeLength.Points(margin),
                     global::OfficeIMO.OfficeLength.Points(margin + slideHeight + 18D), global::OfficeIMO.OfficeLength.Points(availableWidth), global::OfficeIMO.OfficeLength.Points(18D), fontSize: global::OfficeIMO.OfficeLength.Points(10D),
@@ -40,8 +46,8 @@ public static partial class PowerPointPdfConverterExtensions {
                 string notes = string.Empty;
                 if (options.IncludeSpeakerNotes) item.Slide.Notes.TryGetText(out notes);
                 RenderSpeakerNotes(canvas, string.IsNullOrWhiteSpace(notes) ? "No speaker notes." : notes,
-                    margin, margin + slideHeight + 48D, availableWidth,
-                    Math.Max(36D, pageHeight - margin * 2D - slideHeight - 48D), 12D,
+                    margin, notesTop, availableWidth,
+                    pageHeight - margin - notesTop, 12D,
                     global::OfficeIMO.OfficeColor.FromRgb(35, 42, 52), item.Number, options);
             });
         }

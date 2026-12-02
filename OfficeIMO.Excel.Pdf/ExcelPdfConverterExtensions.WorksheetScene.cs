@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel.Pdf {
                 double virtualRoom = lastColumnPage && !plan.ClipToExportRange
                     ? Math.Max(0D, (pageRight - (tableX + tableWidth * scale)) / Math.Max(0.0001D, scale))
                     : 0D;
-                textPlan = CreateWorksheetSceneTextPlan(plan, chunk, pageData, paintColumnWidths, virtualRoom, dateSystem, options.EmptyCellText);
+                textPlan = CreateWorksheetSceneTextPlan(plan, chunk, pageData, paintColumnWidths, virtualRoom, dateSystem, options);
                 if (textPlan.OverflowRight > tableWidth) {
                     clipWidth = Math.Min(pageRight - sceneX, Math.Max(clipWidth, tableX - sceneX + textPlan.OverflowRight * scale));
                 }
@@ -232,6 +232,7 @@ namespace OfficeIMO.Excel.Pdf {
             style.CellPaddingRight = null;
             style.CellPaddingTop = null;
             style.CellPaddingBottom = null;
+            ApplyWorksheetCellInsets(style, plan.SheetName, data, options, scale);
             style.FontSize = global::OfficeIMO.OfficeLength.Points(GetDefaultTableFontSize(options) * scale);
             style.HeaderFontSize = style.FontSize;
             style.FooterFontSize = style.FontSize;

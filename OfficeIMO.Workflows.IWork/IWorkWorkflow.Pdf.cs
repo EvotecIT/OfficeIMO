@@ -1,5 +1,4 @@
 using System.Globalization;
-using OfficeIMO.Excel.IWork;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.IWork;
 using OfficeIMO.Pdf;
@@ -28,20 +27,23 @@ public static partial class IWorkWorkflow {
                 || !options.UseWorksheetHeadersAndFooters || !options.UseWorksheetHyperlinks
                 || !options.UseWorksheetCellStyles || !options.UseWorksheetMergedCells)
                 throw new NotSupportedException("Complete Numbers PDF conversion requires worksheet content, styles, hyperlinks, images, charts, headers and footers to remain enabled.");
-            using NumbersToExcelResult editable = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToExcelResult(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), cancellationToken: token);
-            editable.Report.RequireCompleteEditableReconstruction();
-            return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(options, token), editable.Report, editable.Source, output, token);
+            using IWorkSourceDocument source = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers,
+                Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
+            return SaveNumbersPdf(source, CompleteEditableOptions(settings?.ConversionOptions ?? conversion), options, output, token);
         });
         Add("keynote-pdf", (input, output, limits, settings, token) => {
             PowerPointPdfExportOptions options = settings?.KeynotePdfOptions ?? new IWorkWorkflowSettings().KeynotePdfOptions;
-            if (!options.IncludeHiddenSlides || options.PageLayout != PowerPointPdfPageLayout.Slides)
-                throw new NotSupportedException("Complete Keynote PDF conversion requires the slides layout with every slide included.");
+            bool slidesOnly = options.PageLayout == PowerPointPdfPageLayout.Slides;
+            bool notesPages = options.PageLayout == PowerPointPdfPageLayout.NotesPages && options.IncludeSpeakerNotes;
+            if (!options.IncludeHiddenSlides || !(slidesOnly || notesPages))
+                throw new NotSupportedException("Keynote PDF requires every slide in the slides layout or the notes-page layout with speaker notes enabled.");
             if (!options.IncludeTextBoxes || !options.IncludePictures || !options.IncludeAutoShapes
                 || !options.IncludeTables || !options.IncludeCharts || !options.IncludeSmartArt || !options.IncludeSlideBackgrounds)
                 throw new NotSupportedException("Complete Keynote PDF conversion requires every supported slide content type and background to remain enabled.");
             using KeynoteToPowerPointResult editable = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToPowerPointResult(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), cancellationToken: token);
             editable.Report.RequireCompleteEditableReconstruction();
-            return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(options, token), editable.Report, editable.Source, output, token);
+            return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(options, token), editable.Report, editable.Source, output, token,
+                allowSpeakerNotesOmission: slidesOnly && !options.IncludeSpeakerNotes);
         });
 
         void Add(string route, OfficeWorkflowConfiguredConverter<IWorkWorkflowSettings> converter) => registrations.Add(
@@ -58,14 +60,15 @@ public static partial class IWorkWorkflow {
     }
 
     private static OfficeWorkflowConversionEvidence SavePdf(Func<PdfDocumentConversionResult> createPdf,
-        IWorkConversionReport source, IWorkSourceDocument captured, Stream output, CancellationToken token) {
+        IWorkConversionReport source, IWorkSourceDocument captured, Stream output, CancellationToken token,
+        bool allowSpeakerNotesOmission = false) {
         var facts = Evidence(source, captured).Facts.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         facts["conversionStages"] = "iwork-editable,pdf";
         IReadOnlyList<OfficeConversionReport> reports = new OfficeConversionReport[] { source };
         try {
             PdfDocumentConversionResult pdf = createPdf().WithSourceConversionReport(source);
             reports = pdf.ConversionReports;
-            RequireCompletePdfContent(pdf.Report);
+            RequireCompletePdfContent(pdf.Report, allowSpeakerNotesOmission);
             PdfSaveResult saved = pdf.TrySaveWithEvidenceAsync(output, token).GetAwaiter().GetResult();
             reports = saved.ConversionReports;
             token.ThrowIfCancellationRequested();
@@ -73,7 +76,7 @@ public static partial class IWorkWorkflow {
             facts["pdfOutputBytes"] = saved.BytesWritten.ToString(CultureInfo.InvariantCulture);
             token.ThrowIfCancellationRequested();
             // Saving can add font/encoding/layout evidence. Copy it after serialization.
-            RequireCompletePdfContent(saved.Report);
+            RequireCompletePdfContent(saved.Report, allowSpeakerNotesOmission);
             return new OfficeWorkflowConversionEvidence(reports, facts);
         } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
             facts["conversionFailureStage"] = "pdf";
@@ -82,9 +85,11 @@ public static partial class IWorkWorkflow {
         }
     }
 
-    private static void RequireCompletePdfContent(PdfConversionReport report) {
-        if (report.Warnings.Any(warning => warning.LossKind is OfficeConversionLossKind.Omission or OfficeConversionLossKind.Failure
-            || warning.LayoutDiagnostic?.Kind is PdfLayoutDiagnosticKind.ClippedContent or PdfLayoutDiagnosticKind.SkippedContent))
+    private static void RequireCompletePdfContent(PdfConversionReport report, bool allowSpeakerNotesOmission) {
+        if (report.Warnings.Any(warning => warning.LossKind == OfficeConversionLossKind.Failure
+            || warning.LayoutDiagnostic?.Kind is PdfLayoutDiagnosticKind.ClippedContent or PdfLayoutDiagnosticKind.SkippedContent
+            || warning.LossKind == OfficeConversionLossKind.Omission
+                && !(allowSpeakerNotesOmission && warning.Code == "speaker-notes-omitted")))
             throw new InvalidOperationException("The PDF stage reported omitted, clipped or failed content; complete-document publication was rejected.");
     }
 }

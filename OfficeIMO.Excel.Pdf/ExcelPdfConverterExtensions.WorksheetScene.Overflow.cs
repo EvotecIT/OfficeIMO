@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel.Pdf {
             IReadOnlyList<double> columnWidths,
             double virtualRightRoom,
             ExcelDateSystem dateSystem,
-            string emptyCellText) {
+            ExcelPdfExportOptions options) {
             var result = new WorksheetSceneTextPlan();
             WorksheetTextMeasurer? measurer = plan.TextMeasurer;
             if (measurer == null) return result;
@@ -56,13 +56,16 @@ namespace OfficeIMO.Excel.Pdf {
                     object? value = values[row, column];
                     if (value == null || columnWidths[column] <= 0D) continue;
                     if (data.MergedCells?.GetRegion(row, column) != null) continue;
+                    // The composing format supplied its own cell box. Let table layout
+                    // fit that content instead of applying Excel's spill or hash rules.
+                    if (GetWorksheetCellInsets(options, plan.SheetName, data.CellReferences?[row, column]).HasValue) continue;
                     ExcelCellStyleInfo? style = GetCellStyle(data.Styles, row, column);
                     if (style?.WrapText == true || style?.ShrinkToFit == true || style?.TextRotation is int rotation && rotation != 0) continue;
                     if (data.ConditionalFills?.Icons.ContainsKey((row, column)) == true) continue;
                     double available = columnWidths[column] - 2D * WorksheetCellPaddingX;
                     if (value is string text) {
                         if (text.Length == 0 || text.IndexOf('\n') >= 0) continue;
-                        string displayed = FormatCellValue(value, style, emptyCellText, dateSystem);
+                        string displayed = FormatCellValue(value, style, options.EmptyCellText, dateSystem);
                         double textWidth = measurer.Measure(displayed, style) + GetIndentWidth(style, measurer);
                         if (textWidth <= available) continue;
                         TryAddTextOverflow(result, data, row, column, columns, columnLeft, textWidth - available,
@@ -76,7 +79,7 @@ namespace OfficeIMO.Excel.Pdf {
                     if (!plan.Geometry.MaximumDigitWidthPoints.HasValue) continue;
                     // Excel's column width includes five pixels of margin around the text.
                     double numberRoom = columnWidths[column] - 5D * 0.75D;
-                    string formatted = FormatCellValue(value, style, emptyCellText, dateSystem);
+                    string formatted = FormatCellValue(value, style, options.EmptyCellText, dateSystem);
                     if (measurer.Measure(formatted, style) <= numberRoom + 0.01D) continue;
                     result.TextOverrides[(row, column)] = FitNumericText(value, style, formatted, numberRoom, measurer);
                 }

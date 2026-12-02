@@ -353,6 +353,15 @@ internal static partial class IWorkPagesReader {
             }
             if (text.PlainText.Length == 0 && hyperlink == null
                 && accessibilityDescription == null) continue;
+            IWorkTextBoxLayout? layout = IWorkTextBoxLayoutReader.Read(index, shape,
+                projectionBudget, references, out bool layoutComplete);
+            if (!layoutComplete) {
+                supportsEditableReconstruction = false;
+                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    "IWORK_PAGES_TEXT_FRAME_UNSUPPORTED",
+                    "A Pages text box declares unsupported or unreadable text-frame formatting.",
+                    shape.EntryPath, shape.Identifier));
+            }
             if (!geometryComplete || !IWorkDrawingReader.HasPositiveSize(geometry)) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PAGES_DRAWABLE_UNSUPPORTED")) {
@@ -363,7 +372,8 @@ internal static partial class IWorkPagesReader {
                 }
             }
             if (text.Paragraphs.Count == 0) projectionBudget.AddTextItem();
-            var textBox = new IWorkTextBox(text, geometry, hyperlink, accessibilityDescription, new IWorkObjectIdentity(shape));
+            var textBox = new IWorkTextBox(text, geometry, hyperlink, accessibilityDescription,
+                new IWorkObjectIdentity(shape), layout);
             textBoxes.Add(textBox);
             projectedTextBoxes.Add(shape.Identifier, textBox);
         }
@@ -562,6 +572,9 @@ internal static partial class IWorkPagesReader {
                 references, diagnostics, ref supportsEditableReconstruction);
             bool hideFirstPageHeadersAndFooters = ReadSectionSelectionFlag(sectionMessage, section, 28,
                 references, diagnostics, ref supportsEditableReconstruction);
+            bool inheritsPreviousPageText = sectionIndex > 0 && ReadSectionSelectionFlag(sectionMessage,
+                section, 17, references, diagnostics, ref supportsEditableReconstruction);
+            bool hasPositionedPageText = false;
             foreach (int field in new[] {
                          FirstPageTemplateField, EvenPageTemplateField, DefaultPageTemplateField
                      }) {
@@ -604,27 +617,34 @@ internal static partial class IWorkPagesReader {
                         archive.EntryPath, archive.Identifier));
                     continue;
                 }
-                AddSectionStorageText(index, archiveMessage, 1, archive, headers, new HashSet<ulong>(),
+                bool positionedHeaders = AddSectionStorageText(index, archiveMessage, 1, archive, headers,
                     textCache, projectionBudget, references, diagnostics, incompleteTextStorages, omittedUnits, ref supportsEditableReconstruction);
-                AddSectionStorageText(index, archiveMessage, 2, archive, footers, new HashSet<ulong>(),
+                bool positionedFooters = AddSectionStorageText(index, archiveMessage, 2, archive, footers,
                     textCache, projectionBudget, references, diagnostics, incompleteTextStorages, omittedUnits, ref supportsEditableReconstruction);
+                bool selected = field == DefaultPageTemplateField
+                    || field == FirstPageTemplateField && differentFirstPage && !hideFirstPageHeadersAndFooters
+                    || field == EvenPageTemplateField && differentOddAndEvenPages;
+                hasPositionedPageText |= selected && (positionedHeaders || positionedFooters);
             }
             sections.Add(new IWorkPagesSection(sectionIndex++,
                 firstPageHeaders, firstPageFooters, evenPageHeaders, evenPageFooters,
                 defaultPageHeaders, defaultPageFooters, differentFirstPage,
-                differentOddAndEvenPages, hideFirstPageHeadersAndFooters));
+                differentOddAndEvenPages, hideFirstPageHeadersAndFooters,
+                hasPositionedPageText, inheritsPreviousPageText));
         }
     }
 
-    private static void AddSectionStorageText(IWorkObjectIndex index, IWorkWireMessage message, int field,
-        IWorkArchiveRecord archive, List<IWorkTextContent> destination, HashSet<ulong> seen,
+    private static bool AddSectionStorageText(IWorkObjectIndex index, IWorkWireMessage message, int field,
+        IWorkArchiveRecord archive, List<IWorkTextContent> destination,
         Dictionary<ulong, IWorkTextContent> textCache, IWorkProjectionBudget projectionBudget,
         IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics, HashSet<ulong> incompleteTextStorages,
         List<IWorkObjectIdentity> omittedUnits,
         ref bool supportsEditableReconstruction) {
+        var storagePositions = new List<int>();
         IReadOnlyList<IWorkArchiveRecord> storages = references.ReadAll(
-            archive, message, field, out int unresolvedStorageCount, allowedType: type => type == TextStorageArchive);
+            archive, message, field, out int unresolvedStorageCount, allowedType: type => type == TextStorageArchive,
+            resolvedPositions: storagePositions);
         if (unresolvedStorageCount > 0) {
             supportsEditableReconstruction = false;
             diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
@@ -632,7 +652,10 @@ internal static partial class IWorkPagesReader {
                 "A Pages header or footer contains an unresolved text reference; editable reconstruction is incomplete.",
                 archive.EntryPath, archive.Identifier));
         }
-        foreach (IWorkArchiveRecord storage in storages) {
+        var seen = new HashSet<ulong>();
+        bool hasPositionedPageText = false;
+        for (int storageIndex = 0; storageIndex < storages.Count; storageIndex++) {
+            IWorkArchiveRecord storage = storages[storageIndex];
             if (storage.MessageType != TextStorageArchive) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PAGES_HEADER_FOOTER_UNSUPPORTED")) {
@@ -674,7 +697,11 @@ internal static partial class IWorkPagesReader {
             }
             if (reused) projectionBudget.AddTextContentUse(text, includeCharacters: true);
             destination.Add(text);
+            // Disabled native header/footer slots can contain only a paragraph terminator.
+            hasPositionedPageText |= storagePositions[storageIndex] > 1
+                && !string.IsNullOrWhiteSpace(text.PlainText);
         }
+        return hasPositionedPageText;
     }
 
     internal static string StorageText(IWorkWireMessage storage, IWorkProjectionBudget projectionBudget,

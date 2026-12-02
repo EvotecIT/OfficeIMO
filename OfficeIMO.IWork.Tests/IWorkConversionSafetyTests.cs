@@ -1,8 +1,125 @@
+using System.IO.Compression;
 using OfficeIMO.IWork;
 
 namespace OfficeIMO.IWork.Tests;
 
 public sealed partial class IWorkBoundaryTests {
+    [Theory]
+    [InlineData(IWorkDocumentKind.Pages, "nim-iwork/simple.pages")]
+    [InlineData(IWorkDocumentKind.Numbers, "nim-iwork/simple.numbers")]
+    [InlineData(IWorkDocumentKind.Keynote, "nim-iwork/simple.key")]
+    public async Task Adapter_path_saves_keep_the_original_package(IWorkDocumentKind kind, string fixture) {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-iwork-source-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, Path.GetFileName(fixture));
+        byte[] expected = File.ReadAllBytes(Fixture(fixture));
+        try {
+            File.WriteAllBytes(path, expected);
+            using var source = IWorkSourceDocument.Load(path, kind);
+            string inputAlias = Path.Combine(directory, ".", Path.GetFileName(path));
+            ArgumentException synchronous = Assert.Throws<ArgumentException>(() => {
+                _ = kind switch {
+                    IWorkDocumentKind.Pages => source.SaveAsWord(inputAlias),
+                    IWorkDocumentKind.Numbers => source.SaveAsExcel(inputAlias),
+                    _ => source.SaveAsPowerPoint(inputAlias)
+                };
+            });
+            Assert.Equal("path", synchronous.ParamName);
+            ArgumentException asynchronous = await Assert.ThrowsAsync<ArgumentException>(() => kind switch {
+                IWorkDocumentKind.Pages => source.SaveAsWordAsync(path),
+                IWorkDocumentKind.Numbers => source.SaveAsExcelAsync(path),
+                _ => source.SaveAsPowerPointAsync(path)
+            });
+            Assert.Equal("path", asynchronous.ParamName);
+            Assert.Equal(expected, File.ReadAllBytes(path));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Adapter_path_save_cannot_add_output_inside_the_source_bundle() {
+        string bundle = Path.Combine(Path.GetTempPath(), "officeimo-iwork-source-" + Guid.NewGuid().ToString("N") + ".pages");
+        string moved = bundle + ".moved";
+        string relocatedMember = bundle + ".member";
+        try {
+            ZipFile.ExtractToDirectory(Fixture("nim-iwork/simple.pages"), bundle);
+            using var source = IWorkSourceDocument.Load(bundle);
+            string destination = Path.Combine(bundle, "new", "converted.docx");
+
+            Assert.Throws<ArgumentException>(() => source.SaveAsWord(destination));
+            Assert.False(Directory.Exists(Path.GetDirectoryName(destination)));
+
+            Directory.Move(bundle, moved);
+            string movedDestination = Path.Combine(moved, "converted.docx");
+            Assert.Throws<ArgumentException>(() => source.SaveAsWord(movedDestination));
+            Assert.False(File.Exists(movedDestination));
+
+            string member = Directory.EnumerateFiles(moved, "*", SearchOption.AllDirectories).First();
+            byte[] memberBytes = File.ReadAllBytes(member);
+            File.Move(member, relocatedMember);
+            Assert.Throws<ArgumentException>(() => source.SaveAsWord(relocatedMember));
+            Assert.Equal(memberBytes, File.ReadAllBytes(relocatedMember));
+        } finally {
+            if (Directory.Exists(bundle)) Directory.Delete(bundle, recursive: true);
+            if (Directory.Exists(moved)) Directory.Delete(moved, recursive: true);
+            File.Delete(relocatedMember);
+        }
+    }
+
+    [Fact]
+    public void Adapter_path_save_recognizes_the_original_file_after_it_is_renamed() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-iwork-source-" + Guid.NewGuid().ToString("N") + ".pages");
+        string moved = path + ".moved";
+        byte[] expected = File.ReadAllBytes(Fixture("nim-iwork/simple.pages"));
+        try {
+            File.WriteAllBytes(path, expected);
+            using var source = IWorkSourceDocument.Load(path);
+            File.Move(path, moved);
+
+            Assert.Throws<ArgumentException>(() => source.SaveAsWord(moved));
+            Assert.Equal(expected, File.ReadAllBytes(moved));
+        } finally {
+            File.Delete(path);
+            File.Delete(moved);
+        }
+    }
+
+    [Fact]
+    public async Task Adapter_path_save_can_replace_a_separate_destination() {
+        string destination = Path.Combine(Path.GetTempPath(), "officeimo-iwork-output-" + Guid.NewGuid().ToString("N") + ".docx");
+        try {
+            using var source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"));
+            File.WriteAllText(destination, "previous output");
+
+            OfficeConversionReport report = await source.SaveAsWordAsync(destination);
+
+            Assert.Equal(Path.GetFullPath(destination), report.OutputPath);
+            using var saved = OfficeIMO.Word.WordDocument.Load(destination);
+            Assert.Contains(saved.Paragraphs, paragraph => paragraph.Text == "hello pages");
+        } finally {
+            File.Delete(destination);
+        }
+    }
+
+    [Fact]
+    public void Synchronous_adapter_stream_save_observes_cancellation_during_output() {
+        using var source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"));
+        using var operation = new CancellationTokenSource();
+        using var stream = new CancellingConversionStream(operation);
+
+        Assert.Throws<OperationCanceledException>(() => source.SaveAsWord(stream, cancellationToken: operation.Token));
+        Assert.True(stream.CanWrite);
+        Assert.NotEqual(0, stream.Length);
+    }
+
+    private sealed class CancellingConversionStream(CancellationTokenSource operation) : MemoryStream {
+        public override void Write(byte[] buffer, int offset, int count) {
+            base.Write(buffer, offset, count);
+            operation.Cancel();
+        }
+    }
+
     [Theory]
     [InlineData(IWorkDocumentKind.Pages, "pages")]
     [InlineData(IWorkDocumentKind.Numbers, "numbers")]

@@ -29,7 +29,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Functions", 1, 1, 42d, hasFormula: true,
                 formulaPayload: FunctionPayload(index, arguments))
         });
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult(new() { AllowPartialEditableReconstruction = true });
         IWorkTableCell source = Assert.Single(Assert.Single(Assert.Single(result.Projection.Sheets).Tables).Cells);
         Assert.False(source.FormulaIsComplete);
         Assert.True(source.CachedValueIsComplete);

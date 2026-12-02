@@ -19,6 +19,9 @@ namespace OfficeIMO.Excel.Pdf {
 
         internal CancellationToken CancellationToken { get; set; }
 
+        // A composed converter can provide layout data that has no XLSX representation.
+        internal Func<string, int, int, (double Left, double Top, double Right, double Bottom)?>? WorksheetCellInsets { get; set; }
+
         private int _headerRowCount = 1;
         private bool _headerRowCountSpecified;
         private int? _maxRowsPerSheet;

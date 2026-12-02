@@ -47,6 +47,23 @@ namespace OfficeIMO.Core.Internal {
             WriteBuffer(destination, bytes, 0, bytes.Length);
         }
 
+        /// <summary>Copies a complete artifact with cancellation. Cancellation after writes begin can leave a partial destination.</summary>
+        internal static void WriteAllBytesWithCancellation(Stream destination, byte[] bytes, CancellationToken cancellationToken) {
+            if (!cancellationToken.CanBeCanceled) {
+                WriteAllBytes(destination, bytes);
+                return;
+            }
+            ArgumentNullException.ThrowIfNull(destination);
+            ArgumentNullException.ThrowIfNull(bytes);
+            EnsureWritable(destination);
+            cancellationToken.ThrowIfCancellationRequested();
+            PrepareDestination(destination);
+            CopyBytes(destination, bytes, cancellationToken);
+            destination.Flush();
+            cancellationToken.ThrowIfCancellationRequested();
+            RewindDestination(destination);
+        }
+
         /// <summary>
         /// Writes a complete artifact from an existing buffer segment without copying it or closing the destination.
         /// Seekable streams are truncated before byte emission and rewound after success, so a destination that

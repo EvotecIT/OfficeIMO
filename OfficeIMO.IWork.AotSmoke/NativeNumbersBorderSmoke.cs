@@ -11,10 +11,10 @@ internal static class NativeNumbersBorderSmoke {
         using var expected = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "native-numbers-borders-decode.json")));
         Require(Hash(source) == expected.RootElement.GetProperty("sourceSha256").GetString(), "Native border source hash changed.");
         Require(Hash(reference) == expected.RootElement.GetProperty("nativeXlsxSha256").GetString(), "Native border XLSX hash changed.");
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
-        Require(result.Report.IsPartialEditableReconstruction
-            && result.Report.Diagnostics.Any(d => d.Code == "IWORK_NUMBERS_CELL_PADDING_OMITTED"
-                && d.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission), "Native padding loss was hidden.");
+        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ToExcelResult();
+        Require(!result.Report.IsPartialEditableReconstruction
+            && result.Report.Diagnostics.Any(d => d.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"
+                && d.LossKind == global::OfficeIMO.OfficeConversionLossKind.Approximation), "Native padding approximation was not reported.");
         Require(!result.IsVisualFallback, "Numbers borders unexpectedly used visual fallback.");
         var table = result.Projection.Sheets.Single().Tables.Single();
         Require(table.RowCount == 4 && table.ColumnCount == 4 && table.HeaderRowCount == 1
@@ -51,7 +51,7 @@ internal static class NativeNumbersBorderSmoke {
         Require(edges == 64 && !reopened.ValidateOpenXml().Any(), "Saved border workbook failed validation.");
         Require(Hash(source) == expected.RootElement.GetProperty("sourceSha256").GetString(), "Conversion modified native borders.");
         Require(Hash(reference) == expected.RootElement.GetProperty("nativeXlsxSha256").GetString(), "Readback modified native border XLSX.");
-        Console.WriteLine("PASS | native Numbers table borders | 64 independently decoded edges, hidden edge, later edit, saved/native indexed-palette XLSX and explicit native padding loss");
+        Console.WriteLine("PASS | native Numbers table borders | 64 independently decoded edges, hidden edge, later edit, saved/native indexed-palette XLSX and reported native padding approximation");
     }
 
     private static ExcelBorderSideInfo? Side(ExcelCellBorderInfo border, string name) => name switch {

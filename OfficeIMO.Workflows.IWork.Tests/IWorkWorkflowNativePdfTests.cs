@@ -210,7 +210,7 @@ public sealed partial class IWorkWorkflowTests {
     [InlineData("numbers-preserved-scalars-edited-v14.5.numbers")]
     [InlineData("numbers-duration-seconds-v14.5.numbers")]
     [InlineData("numbers-duration-milliseconds-v14.5.numbers")]
-    public async Task Native_numbers_region_padding_prevents_complete_pdf_publication(string fixture) {
+    public async Task Native_numbers_region_padding_can_publish_complete_editable_PDF_content(string fixture) {
         using var files = new Files("numbers", "pdf");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Corpus", fixture), files.Input, overwrite: true);
         string sourceHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(files.Input)));
@@ -221,10 +221,25 @@ public sealed partial class IWorkWorkflowTests {
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 
-        Assert.False(result.Succeeded);
-        Assert.Equal("keep existing", File.ReadAllText(files.Output));
-        Assert.Contains("padding", result.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "conversion-output-reopened");
+        Assert.True(result.Succeeded, result.Summary + "; " + string.Join("; ",
+            result.ConversionEvidence?.Diagnostics.Select(item => item.Code + ": " + item.Message) ?? []));
+        var evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);
+        Assert.Equal("False", evidence.Facts["partialEditableReconstruction"]);
+        Assert.DoesNotContain(evidence.Diagnostics, item => item.Code.StartsWith("IWORK_NUMBERS_CELL_PADDING_", StringComparison.Ordinal)
+            || item.LossKind is OfficeConversionLossKind.Omission or OfficeConversionLossKind.Failure);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "conversion-output-reopened");
+        using var output = File.OpenRead(files.Output);
+        var pdf = PdfDocument.Load(output);
+        Assert.NotEmpty(pdf.Pages);
+        Assert.Contains(pdf.Pages, page => !string.IsNullOrWhiteSpace(page.ExtractText()));
+        if (fixture == "numbers-created-edited-v14.5.numbers") {
+            Assert.Equal(4, pdf.Pages.Count);
+            Assert.Contains("20.75", pdf.Pages[0].ExtractText());
+            Assert.Contains("Zażółć 😀", pdf.Pages[1].ExtractText());
+            Assert.Contains("=literal", pdf.Pages[1].ExtractText());
+            Assert.Contains("Totals", pdf.Pages[2].ExtractText());
+            Assert.True(string.IsNullOrWhiteSpace(pdf.Pages[3].ExtractText()));
+        }
         Assert.Equal(sourceHash, Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(files.Input))));
         Assert.Empty(Directory.GetFiles(files.Root, "*.tmp"));
     }

@@ -52,7 +52,7 @@ public static partial class WordIWorkConverter {
     private static bool CanApplyInlineTableGeometry(IWorkTable table, IWorkPageLayout? pageLayout,
         HashSet<ulong> standaloneTables, CancellationToken cancellationToken) {
         if (table.SourceIdentity == null || !standaloneTables.Contains(table.SourceIdentity.RecordIdentifier)
-            || table.Geometry is not { } geometry || pageLayout == null || !CanApplyPageLayout(pageLayout, true)
+            || table.Geometry is not { } geometry || pageLayout == null || !CanApplyPageLayout(pageLayout)
             || table.AutoResizeRows != false || table.MergedRanges.Count != 0
             || Math.Abs(geometry.LeftPoints) > 0.000001d || Math.Abs(geometry.TopPoints) > 0.000001d
             || Math.Abs(geometry.RotationDegrees) > 0.000001d
