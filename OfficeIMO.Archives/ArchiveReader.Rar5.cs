@@ -1,16 +1,19 @@
 using OfficeIMO.Archives.Rar5;
+using OfficeIMO.Archives.RarLegacy;
 
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveReader {
-    /// <summary>Reads a ZIP or 7z by its leading magic, with RAR5 (including SFX) as the fallback.</summary>
-    internal static (ArchiveFormat Format, IReadOnlyList<ArchiveEntryData> Entries) ReadZipSevenZipOrRar5(
+    /// <summary>Reads ZIP, 7z or stored legacy RAR by its leading magic, with RAR5 (including SFX) as the fallback.</summary>
+    internal static (ArchiveFormat Format, IReadOnlyList<ArchiveEntryData> Entries) ReadZipSevenZipOrRar(
         Stream source, ArchiveReadOptions options, CancellationToken token) {
         ArchiveLimits limits = options.Limits();
         using Stream snapshot = Snapshot(source, limits, token);
         return ArchiveExtractor.DetectLeadingMagic(snapshot, token) switch {
             ArchiveFormat.Zip => (ArchiveFormat.Zip, Read(snapshot, limits, token, inputAdmitted: true)),
             ArchiveFormat.SevenZip => (ArchiveFormat.SevenZip, ReadSevenZip(snapshot, limits, token)),
+            ArchiveFormat.RarLegacy => (ArchiveFormat.RarLegacy,
+                ReadRarLegacy(RarLegacyArchive.Open(new[] { snapshot }, limits, token), limits, token)),
             _ => (ArchiveFormat.Rar5, ReadRar5(Rar5Archive.Open(snapshot, limits, token), token))
         };
     }
