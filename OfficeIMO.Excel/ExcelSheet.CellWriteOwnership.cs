@@ -22,11 +22,10 @@ namespace OfficeIMO.Excel {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode list = TableRelationshipList;
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
-            bool allowCache = !_excelDocument.IsOpenXmlDocumentExposed;
             int count = 0;
             foreach (OfficeXmlNode _ in list.Children(spreadsheet, "tablePart")) count++;
             var cached = _tableDefinitionParts;
-            if (allowCache && cached != null && list.Equals(_tableDefinitionPartsList) && count == _tableDefinitionPartsListCount) {
+            if (cached != null && list.Equals(_tableDefinitionPartsList) && count == _tableDefinitionPartsListCount) {
                 bool current = true;
                 foreach ((string id, ExcelPartRef part) in cached) {
                     if (worksheet.GetPartById(id).Equals(part)) continue;
@@ -45,11 +44,9 @@ namespace OfficeIMO.Excel {
             }
 
             var result = parts.ToArray();
-            if (allowCache) {
-                _tableDefinitionParts = result;
-                _tableDefinitionPartsList = list;
-                _tableDefinitionPartsListCount = count;
-            }
+            _tableDefinitionParts = result;
+            _tableDefinitionPartsList = list;
+            _tableDefinitionPartsListCount = count;
             return result;
         }
 
@@ -160,9 +157,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Gets the worksheet's table index, rebuilding it when tables changed; null once the package is handed out.</summary>
+        /// <summary>Gets the worksheet's table index, rebuilding it when tables changed.</summary>
         private TableHeaderIndex? GetCurrentTableLayout() {
-            if (_excelDocument.IsOpenXmlDocumentExposed) return null;
             OfficeXmlNode list = TableRelationshipList;
             int epoch = _excelDocument.TableLayoutEpoch;
             TableHeaderIndex? index = Persistence.TableHeaders;
@@ -362,12 +358,14 @@ namespace OfficeIMO.Excel {
             internal bool OriginalFingerprintAttempted;
             internal byte[]? OriginalFingerprint;
             internal bool OriginalScanAttempted;
+            // The worksheet tree the grid attached when it read the stored part; see OpenOriginalWorksheetRead.
+            internal OfficeXmlTree? StoredShellTree;
             internal readonly HashSet<long> WrittenOwners = new HashSet<long>();
         }
 
         private DynamicSpillOwnership? _spillOwnership;
 
-        private DynamicSpillOwnership SpillOwnership => _spillOwnership ??= DynamicSpillOwnership.ByPart.GetOrCreateValue(ExcelPartRef.WorksheetForMetadata(this).SdkPart!);
+        private DynamicSpillOwnership SpillOwnership => _spillOwnership ??= DynamicSpillOwnership.ByPart.GetOrCreateValue(ExcelPartRef.WorksheetForMetadata(this).Identity!);
 
         private Dictionary<long, DynamicSpillCacheSnapshot> DynamicSpillCacheSnapshots =>
             SpillOwnership.Cells;
@@ -519,10 +517,30 @@ namespace OfficeIMO.Excel {
         private const string StrictSpreadsheetMainNamespace = "http://purl.oclc.org/ooxml/spreadsheetml/main";
 
         private void CaptureOriginalDynamicSpillFingerprintIfSafe() {
-            // Workbook-only edits leave this part untouched. Once the raw package
-            // is exposed or its root loaded, prior external edits are ambiguous.
-            if (!_excelDocument.IsOpenXmlDocumentExposed && !ExcelPartRef.WorksheetForMetadata(this).IsRootLoaded)
+            // Workbook-only edits leave this part untouched. Once its root is loaded or its bytes are replaced,
+            // prior edits are ambiguous.
+            ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
+            if (!part.IsRootLoaded && part.IsStored)
                 CaptureOriginalDynamicSpillFingerprint();
+        }
+
+        /// <summary>Records the tree the grid attached while the worksheet part still held its stored content.</summary>
+        private void RememberStoredWorksheetShell(OfficeXmlNode shell) {
+            if (shell.Tree is { } tree
+                && DynamicSpillOwnership.ByPart.TryGetValue(ExcelPartRef.WorksheetForMetadata(this).Identity!, out DynamicSpillOwnership? ownership)
+                && ownership.OriginalFingerprint != null)
+                ownership.StoredShellTree = tree;
+        }
+
+        // Once the grid owns sheetData, the part's tree holds only the worksheet shell. While the part has not been
+        // replaced since then, its stored member is still the content the worksheet was loaded from.
+        private Stream OpenOriginalWorksheetRead() {
+            ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
+            if (part.IsRootLoaded && (part.IsStored
+                || SpillOwnership.StoredShellTree is { } shell && part.HoldsTree(shell))
+                && part.OpenStoredRead() is { } stored)
+                return stored;
+            return part.OpenRead();
         }
 
         // A fingerprint costs no retained copy of a loaded worksheet. It also prevents a
@@ -568,10 +586,20 @@ namespace OfficeIMO.Excel {
 
         private byte[]? ReadBoundedWorksheetFingerprint() {
             try {
-                using Stream stream = ExcelPartRef.WorksheetForMetadata(this).OpenRead();
-                if (!stream.CanSeek || stream.Length > MaxOriginalDynamicSpillXmlBytes) return null;
+                using Stream stream = OpenOriginalWorksheetRead();
+                if (stream.CanSeek && stream.Length > MaxOriginalDynamicSpillXmlBytes) return null;
+                // A stored package member decodes as a forward-only stream, so the bound is enforced while hashing.
                 using SHA256 sha = SHA256.Create();
-                return sha.ComputeHash(stream);
+                byte[] chunk = new byte[81920];
+                long total = 0;
+                int read;
+                while ((read = stream.Read(chunk, 0, chunk.Length)) > 0) {
+                    total += read;
+                    if (total > MaxOriginalDynamicSpillXmlBytes) return null;
+                    sha.TransformBlock(chunk, 0, read, null, 0);
+                }
+                sha.TransformFinalBlock(chunk, 0, 0);
+                return sha.Hash;
             } catch (Exception ex) when (ex is IOException || ex is InvalidOperationException
                 || ex is NotSupportedException) {
                 return null;
@@ -639,9 +667,19 @@ namespace OfficeIMO.Excel {
             var buffer = new ExcelPartBuffer();
             try {
                 ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
-                using (Stream stream = part.OpenRead()) {
-                    if (!stream.CanSeek || stream.Length > MaxOriginalDynamicSpillXmlBytes) return false;
-                    buffer.ReadFrom(stream);
+                using (Stream stream = OpenOriginalWorksheetRead()) {
+                    if (stream.CanSeek) {
+                        if (stream.Length > MaxOriginalDynamicSpillXmlBytes) return false;
+                        buffer.ReadFrom(stream);
+                    } else {
+                        // A stored package member decodes as a forward-only stream, so the bound is enforced while reading.
+                        byte[] chunk = new byte[81920];
+                        int read;
+                        while ((read = stream.Read(chunk, 0, chunk.Length)) > 0) {
+                            if (buffer.ContentLength + (long)read > MaxOriginalDynamicSpillXmlBytes) return false;
+                            buffer.Write(chunk, 0, read);
+                        }
+                    }
                 }
                 var reader = new OfficeXmlPullReader(buffer.Buffer, buffer.ContentLength,
                     processMarkupCompatibility: part.ProcessesMarkupCompatibility);

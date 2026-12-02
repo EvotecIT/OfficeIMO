@@ -264,10 +264,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 2).SetValue(-1234);
             sheet.Cell(1, 3).SetValue(new DateTime(2026, 6, 24).ToOADate());
             sheet.Cell(1, 4).SetValue(1.5);
-            ApplyBuiltInNumberFormatId(document, sheet, "A1", 10U);
-            ApplyBuiltInNumberFormatId(document, sheet, "B1", 37U);
-            ApplyBuiltInNumberFormatId(document, sheet, "C1", 14U);
-            ApplyBuiltInNumberFormatId(document, sheet, "D1", 46U);
+            using ExcelDocument edited = ApplyBuiltInNumberFormatIds(document, sheet.Name, ("A1", 10U), ("B1", 37U), ("C1", 14U), ("D1", 46U));
+            sheet = edited.Sheets[0];
 
             ExcelRange range = sheet.Range("A1:D1");
             ExcelImageExportOptions options = new() { ShowGridlines = false };
@@ -657,11 +655,12 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             sheet.Cell(1, 1).SetValue("Indented");
-            ApplyCellTextIndentStyle(document, sheet, "A1", 3U);
+            using ExcelDocument edited = ApplyCellTextIndentStyle(document, sheet.Name, "A1", 3U);
+            sheet = edited.Sheets[0];
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo visualSnapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
-            ExcelWorkbookInfo inspectionSnapshot = document.Inspect();
+            ExcelWorkbookInfo inspectionSnapshot = edited.Inspect();
             ExcelCellStyleInfo directStyle = sheet.Cell(1, 1).GetStyle();
             OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
@@ -686,11 +685,12 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue("Theme");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
-            ApplyThemeBackedCellStyle(document, sheet);
+            using ExcelDocument edited = ApplyThemeBackedCellStyle(document, sheet.Name);
+            sheet = edited.Sheets[0];
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo visualSnapshot = range.CreateVisualSnapshot();
-            ExcelWorkbookInfo inspectionSnapshot = document.Inspect();
+            ExcelWorkbookInfo inspectionSnapshot = edited.Inspect();
             ExcelCellStyleInfo directStyle = sheet.Cell(1, 1).GetStyle();
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
             OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
@@ -907,8 +907,9 @@ namespace OfficeIMO.Tests {
                     Priority = priority
                 });
             }
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-            worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>());
+            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
+                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
+            sheet = edited.Sheets[0];
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot();
 
@@ -937,8 +938,9 @@ namespace OfficeIMO.Tests {
                     Priority = 1,
                     StopIfTrue = true
                 });
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-            worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>());
+            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
+                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
+            sheet = edited.Sheets[0];
 
             IReadOnlyList<ExcelConditionalFormattingInfo> retained =
                 sheet.GetConditionalFormattingRules("A1", 1, out bool truncated);
@@ -962,8 +964,9 @@ namespace OfficeIMO.Tests {
             var poison = new ConditionalFormattingRule { Type = ConditionalFormatValues.Expression };
             poison.SetAttribute(new OpenXmlAttribute("priority", string.Empty, "not-an-integer"));
             conditional.Append(poison);
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-            worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>());
+            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
+                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
+            sheet = edited.Sheets[0];
 
             IReadOnlyList<ExcelConditionalFormattingInfo> retained =
                 sheet.GetConditionalFormattingRules("A1", 1, out bool truncated);
@@ -976,12 +979,14 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportBoundsSkippedConditionalContainers() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("SkippedContainers");
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-            for (int index = 0; index < 10; index++) {
-                worksheet.InsertAfter(new ConditionalFormatting {
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "B" + (index + 1) }
-                }, worksheet.GetFirstChild<SheetData>());
-            }
+            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet => {
+                for (int index = 0; index < 10; index++) {
+                    worksheet.InsertAfter(new ConditionalFormatting {
+                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "B" + (index + 1) }
+                    }, worksheet.GetFirstChild<SheetData>());
+                }
+            });
+            sheet = edited.Sheets[0];
 
             IReadOnlyList<ExcelConditionalFormattingInfo> retained =
                 sheet.GetConditionalFormattingRules("A1", 1, out bool truncated);
@@ -1002,8 +1007,9 @@ namespace OfficeIMO.Tests {
                 Type = ConditionalFormatValues.Expression,
                 Priority = 1
             });
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-            worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>());
+            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
+                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
+            sheet = edited.Sheets[0];
 
             IReadOnlyList<ExcelConditionalFormattingInfo> retained =
                 sheet.GetConditionalFormattingRules("A1", 1, out bool truncated);
@@ -1026,8 +1032,9 @@ namespace OfficeIMO.Tests {
                     Priority = priority
                 });
             }
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-            worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>());
+            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
+                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
+            sheet = edited.Sheets[0];
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1000").CreateVisualSnapshot();
 
@@ -1073,8 +1080,9 @@ namespace OfficeIMO.Tests {
             };
             malformedRule.SetAttribute(new OpenXmlAttribute("priority", null!, "not-an-integer"));
             conditional.Append(malformedRule);
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-            worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>());
+            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
+                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
+            sheet = edited.Sheets[0];
             var cells = new CountingVisualCellList(200_001);
             var diagnostics = new List<OfficeImageExportDiagnostic>();
 
@@ -1455,13 +1463,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Formatted");
+            var formats = new List<(string, uint)>();
             for (int row = 1; row <= 3; row++) {
                 double value = row / 10D;
                 sheet.Cell(row, 1).SetValue(value);
                 sheet.Cell(row, 2).SetValue(value);
-                ApplyBuiltInNumberFormatId(document, sheet, "A" + row.ToString(CultureInfo.InvariantCulture), 10U);
-                ApplyBuiltInNumberFormatId(document, sheet, "B" + row.ToString(CultureInfo.InvariantCulture), 10U);
+                formats.Add(("A" + row.ToString(CultureInfo.InvariantCulture), 10U));
+                formats.Add(("B" + row.ToString(CultureInfo.InvariantCulture), 10U));
             }
+            using ExcelDocument edited = ApplyBuiltInNumberFormatIds(document, sheet.Name, formats.ToArray());
+            sheet = edited.Sheets[0];
 
             sheet.Range("A1:A3").ConditionalFormat().DataBar(OfficeColor.Blue);
             sheet.Range("B1:B3").ConditionalFormat().IconSet(ExcelIconSet.ThreeTrafficLights1, showValue: true, reverseIconOrder: false);
@@ -1664,7 +1675,7 @@ namespace OfficeIMO.Tests {
             sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.Range("A1:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
-            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OfficeXmlNode.FromSdk(new X.DifferentialFormat(
+            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OwnedNode(new X.DifferentialFormat(
                 new X.Font(
                     new X.Bold(),
                     new X.Italic(),
@@ -1716,7 +1727,7 @@ namespace OfficeIMO.Tests {
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
-            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OfficeXmlNode.FromSdk(new X.DifferentialFormat(
+            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OwnedNode(new X.DifferentialFormat(
                 new X.Border(
                     new X.LeftBorder(new X.Color { Rgb = "FFFF0000" }) { Style = X.BorderStyleValues.Thick },
                     new X.RightBorder(new X.Color { Rgb = "FFFF0000" }) { Style = X.BorderStyleValues.Thick },
@@ -1769,7 +1780,7 @@ namespace OfficeIMO.Tests {
             italic.SetAttribute(new OpenXmlAttribute("val", string.Empty, "0"));
             var underline = new X.Underline();
             underline.SetAttribute(new OpenXmlAttribute("val", string.Empty, "0"));
-            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OfficeXmlNode.FromSdk(new X.DifferentialFormat(
+            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OwnedNode(new X.DifferentialFormat(
                 new X.Font(bold, italic, underline, new X.Color { Rgb = "FFFF0000" }))));
             sheet.SetLastConditionalFormattingRuleDifferentialFormatId(differentialFormatId);
 
@@ -1793,7 +1804,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue(20);
             sheet.Range("A1:A1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
 
-            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OfficeXmlNode.FromSdk(new X.DifferentialFormat(
+            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OwnedNode(new X.DifferentialFormat(
                 new X.Font(new X.Underline { Val = X.UnderlineValues.None }))));
             sheet.SetLastConditionalFormattingRuleDifferentialFormatId(differentialFormatId);
 
@@ -1817,7 +1828,9 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
             sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.Equal, "\"Hot\"", fillColor: global::OfficeIMO.OfficeColor.Parse("FEE2E2"));
             sheet.Range("B1:B2").ConditionalFormat().Formula("MOD(B1,2)=0", fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
-            AddMalformedTimePeriodRuleWithFill(sheet, "B1:B2");
+            sheet.Range("B1:B2").ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Today, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
+            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet => RemoveTimePeriodFromRule(worksheet, "B1:B2"));
+            sheet = edited.Sheets[0];
 
             ExcelRange range = sheet.Range("A1:B2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -1938,7 +1951,8 @@ namespace OfficeIMO.Tests {
             sheet.Range("A1:A5").ConditionalFormat().AboveAverage(fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             sheet.Range("B1:B5").ConditionalFormat().AboveAverage(aboveAverage: false, fillColor: global::OfficeIMO.OfficeColor.Parse("DBEAFE"), equalAverage: true);
             sheet.Range("C1:C5").ConditionalFormat().AboveAverage(aboveAverage: true, equalAverage: false, fillColor: global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
-            MarkAboveAverageRuleAsStdDev(sheet, "C1:C5", stdDev: 1);
+            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet => MarkAboveAverageRuleAsStdDev(worksheet, "C1:C5", stdDev: 1));
+            sheet = edited.Sheets[0];
 
             ExcelRange range = sheet.Range("A1:C5");
             ExcelImageExportOptions options = new ExcelImageExportOptions { ShowGridlines = false };
@@ -3350,7 +3364,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 2).SetValue(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "No Markers" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
-            GetFirstChartPart(document).ChartSpace.Descendants<C.LineChartSeries>().First().RemoveAllChildren<C.Marker>();
+            EditFirstChartPart(document, chartPart => chartPart.ChartSpace.Descendants<C.LineChartSeries>().First().RemoveAllChildren<C.Marker>());
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:H9").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
@@ -3420,8 +3434,11 @@ namespace OfficeIMO.Tests {
 
             sheet.Range("A1:A3").ConditionalFormat().DataBar(OfficeColor.Blue);
             sheet.Range("B1:B3").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Green);
-            SetFirstDataBarThresholdFormula(sheet, "A1");
-            SetFirstColorScaleThresholdFormula(sheet, "B1");
+            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet => {
+                SetFirstDataBarThresholdFormula(worksheet, "A1");
+                SetFirstColorScaleThresholdFormula(worksheet, "B1");
+            });
+            sheet = edited.Sheets[0];
 
             OfficeImageExportResult png = sheet.Range("A1:B3").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
 
@@ -4822,116 +4839,135 @@ namespace OfficeIMO.Tests {
         }
 
         private static void SetFirstChartValueGridlineDash(ExcelDocument document, A.PresetLineDashValues dashStyle) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            C.ValueAxis valueAxis = chartPart.ChartSpace.Descendants<C.ValueAxis>().First();
-            C.MajorGridlines majorGridlines = valueAxis.GetFirstChild<C.MajorGridlines>() ?? new C.MajorGridlines();
-            if (majorGridlines.Parent == null) {
-                valueAxis.Append(majorGridlines);
-            }
+            EditFirstChartPart(document, chartPart => {
+                C.ValueAxis valueAxis = chartPart.ChartSpace.Descendants<C.ValueAxis>().First();
+                C.MajorGridlines majorGridlines = valueAxis.GetFirstChild<C.MajorGridlines>() ?? new C.MajorGridlines();
+                if (majorGridlines.Parent == null) {
+                    valueAxis.Append(majorGridlines);
+                }
 
-            C.ChartShapeProperties properties = majorGridlines.GetFirstChild<C.ChartShapeProperties>() ?? new C.ChartShapeProperties();
-            if (properties.Parent == null) {
-                majorGridlines.Append(properties);
-            }
+                C.ChartShapeProperties properties = majorGridlines.GetFirstChild<C.ChartShapeProperties>() ?? new C.ChartShapeProperties();
+                if (properties.Parent == null) {
+                    majorGridlines.Append(properties);
+                }
 
-            SetPresetDash(properties, dashStyle);
-            chartPart.ChartSpace.Save();
+                SetPresetDash(properties, dashStyle);
+            });
         }
 
         private static void SetFirstChartValueAxisDash(ExcelDocument document, A.PresetLineDashValues dashStyle) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            C.ValueAxis valueAxis = chartPart.ChartSpace.Descendants<C.ValueAxis>().First();
-            C.ShapeProperties properties = valueAxis.GetFirstChild<C.ShapeProperties>() ?? new C.ShapeProperties();
-            if (properties.Parent == null) {
-                valueAxis.Append(properties);
-            }
-
-            SetPresetDash(properties, dashStyle);
-            chartPart.ChartSpace.Save();
+            // An axis line call writes its own c:spPr next to the one the chart was built with, and the image export
+            // reads only the one it wrote. The dash goes into that element in the live chart markup, since a saved and
+            // reloaded copy no longer knows which c:spPr the call wrote.
+            const int Chart = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Chart;
+            const int DrawingML = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode valueAxis = GetFirstChartPartRef(document).Root.Descendants(Chart, "valAx").First();
+            OfficeXmlNode properties = default;
+            foreach (OfficeXmlNode candidate in valueAxis.Children(Chart, "spPr")) properties = candidate;
+            Assert.True(properties.Exists);
+            OfficeXmlNode outline = properties.Child(DrawingML, "ln");
+            Assert.True(outline.Exists);
+            outline.RemoveChildren(DrawingML, "prstDash");
+            outline.Append(outline.CreateElement(DrawingML, "prstDash")).SetAttribute("val", ((IEnumValue)dashStyle).Value);
         }
 
         private static void SetFirstChartSeriesDash(ExcelDocument document, A.PresetLineDashValues dashStyle) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            C.LineChartSeries series = chartPart.ChartSpace.Descendants<C.LineChartSeries>().First();
-            C.ChartShapeProperties properties = series.GetFirstChild<C.ChartShapeProperties>() ?? new C.ChartShapeProperties();
-            if (properties.Parent == null) {
-                series.Append(properties);
-            }
+            EditFirstChartPart(document, chartPart => {
+                C.LineChartSeries series = chartPart.ChartSpace.Descendants<C.LineChartSeries>().First();
+                C.ChartShapeProperties properties = series.GetFirstChild<C.ChartShapeProperties>() ?? new C.ChartShapeProperties();
+                if (properties.Parent == null) {
+                    series.Append(properties);
+                }
 
-            SetPresetDash(properties, dashStyle);
-            chartPart.ChartSpace.Save();
+                SetPresetDash(properties, dashStyle);
+            });
         }
 
         private static void SetFirstChartSeriesNoLine(ExcelDocument document) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            C.LineChartSeries series = chartPart.ChartSpace.Descendants<C.LineChartSeries>().First();
-            C.ChartShapeProperties properties = series.GetFirstChild<C.ChartShapeProperties>() ?? new C.ChartShapeProperties();
-            if (properties.Parent == null) {
-                series.Append(properties);
-            }
+            EditFirstChartPart(document, chartPart => {
+                C.LineChartSeries series = chartPart.ChartSpace.Descendants<C.LineChartSeries>().First();
+                C.ChartShapeProperties properties = series.GetFirstChild<C.ChartShapeProperties>() ?? new C.ChartShapeProperties();
+                if (properties.Parent == null) {
+                    series.Append(properties);
+                }
 
-            A.Outline outline = properties.GetFirstChild<A.Outline>() ?? new A.Outline();
-            outline.RemoveAllChildren();
-            outline.Append(new A.NoFill());
-            if (outline.Parent == null) {
-                properties.Append(outline);
-            }
+                A.Outline outline = properties.GetFirstChild<A.Outline>() ?? new A.Outline();
+                outline.RemoveAllChildren();
+                outline.Append(new A.NoFill());
+                if (outline.Parent == null) {
+                    properties.Append(outline);
+                }
 
-            chartPart.ChartSpace.Save();
+            });
         }
 
         private static void SetFirstChartSeriesIndex(ExcelDocument document, uint index) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            OpenXmlCompositeElement series = chartPart.ChartSpace.Descendants<C.LineChartSeries>().Cast<OpenXmlCompositeElement>().First();
-            C.Index indexElement = series.GetFirstChild<C.Index>() ?? new C.Index();
-            indexElement.Val = index;
-            if (indexElement.Parent == null) {
-                series.InsertAt(indexElement, 0);
-            }
+            EditFirstChartPart(document, chartPart => {
+                OpenXmlCompositeElement series = chartPart.ChartSpace.Descendants<C.LineChartSeries>().Cast<OpenXmlCompositeElement>().First();
+                C.Index indexElement = series.GetFirstChild<C.Index>() ?? new C.Index();
+                indexElement.Val = index;
+                if (indexElement.Parent == null) {
+                    series.InsertAt(indexElement, 0);
+                }
 
-            C.Order orderElement = series.GetFirstChild<C.Order>() ?? new C.Order();
-            orderElement.Val = index;
-            if (orderElement.Parent == null) {
-                series.InsertAfter(orderElement, indexElement);
-            }
+                C.Order orderElement = series.GetFirstChild<C.Order>() ?? new C.Order();
+                orderElement.Val = index;
+                if (orderElement.Parent == null) {
+                    series.InsertAfter(orderElement, indexElement);
+                }
 
-            chartPart.ChartSpace.Save();
+            });
         }
 
-        private static void SetFirstDataBarThresholdFormula(ExcelSheet sheet, string formula) {
-            DataBar dataBar = sheet.WorksheetPart.Worksheet.Descendants<DataBar>().First();
+        private static void SetFirstDataBarThresholdFormula(Worksheet worksheet, string formula) {
+            DataBar dataBar = worksheet.Descendants<DataBar>().First();
             ConditionalFormatValueObject threshold = dataBar.Elements<ConditionalFormatValueObject>().First();
             threshold.Type = ConditionalFormatValueObjectValues.Formula;
             threshold.Val = formula;
-            sheet.WorksheetPart.Worksheet.Save();
         }
 
-        private static void SetFirstColorScaleThresholdFormula(ExcelSheet sheet, string formula) {
-            ColorScale colorScale = sheet.WorksheetPart.Worksheet.Descendants<ColorScale>().First();
+        private static void SetFirstColorScaleThresholdFormula(Worksheet worksheet, string formula) {
+            ColorScale colorScale = worksheet.Descendants<ColorScale>().First();
             ConditionalFormatValueObject threshold = colorScale.Elements<ConditionalFormatValueObject>().First();
             threshold.Type = ConditionalFormatValueObjectValues.Formula;
             threshold.Val = formula;
-            sheet.WorksheetPart.Worksheet.Save();
         }
 
+        /// <summary>Applies <paramref name="edit"/> to a saved copy of the named worksheet and loads the result.</summary>
+        private static ExcelDocument ImageExportEditWorksheet(ExcelDocument document, string sheetName, Action<Worksheet> edit) =>
+            ImageExportEditPackage(document, sheetName, (_, worksheet) => edit(worksheet));
+
+        private static ExcelDocument ImageExportEditPackage(ExcelDocument document, string sheetName, Action<WorkbookPart, Worksheet> edit) =>
+            SdkPackageSnapshot.EditAndLoad(document, package => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().First(candidate => candidate.Name?.Value == sheetName);
+                Worksheet worksheet = ((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).Worksheet;
+                edit(workbookPart, worksheet);
+                worksheet.Save();
+                workbookPart.WorkbookStylesPart?.Stylesheet?.Save();
+            });
+
+        private static void ImageExportSetCellStyle(Worksheet worksheet, string cellReference, uint styleIndex) =>
+            worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == cellReference).StyleIndex = styleIndex;
+
         private static void SetFirstChartAreaNoFill(ExcelDocument document) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            C.ShapeProperties properties = chartPart.ChartSpace.GetFirstChild<C.ShapeProperties>() ?? new C.ShapeProperties();
-            if (properties.Parent == null) {
-                chartPart.ChartSpace.Append(properties);
-            }
+            EditFirstChartPart(document, chartPart => {
+                C.ShapeProperties properties = chartPart.ChartSpace.GetFirstChild<C.ShapeProperties>() ?? new C.ShapeProperties();
+                if (properties.Parent == null) {
+                    chartPart.ChartSpace.Append(properties);
+                }
 
-            properties.RemoveAllChildren<A.SolidFill>();
-            properties.RemoveAllChildren<A.NoFill>();
-            properties.PrependChild(new A.NoFill());
-            A.Outline outline = properties.GetFirstChild<A.Outline>() ?? new A.Outline();
-            outline.RemoveAllChildren();
-            outline.Append(new A.NoFill());
-            if (outline.Parent == null) {
-                properties.Append(outline);
-            }
+                properties.RemoveAllChildren<A.SolidFill>();
+                properties.RemoveAllChildren<A.NoFill>();
+                properties.PrependChild(new A.NoFill());
+                A.Outline outline = properties.GetFirstChild<A.Outline>() ?? new A.Outline();
+                outline.RemoveAllChildren();
+                outline.Append(new A.NoFill());
+                if (outline.Parent == null) {
+                    properties.Append(outline);
+                }
 
-            chartPart.ChartSpace.Save();
+            });
         }
 
         private static void MoveFirstChartToAbsoluteAnchor(string filePath, int xPixels, int yPixels, int widthPixels, int heightPixels) {
@@ -4955,42 +4991,66 @@ namespace OfficeIMO.Tests {
         }
 
         private static void SetFirstChartAreaDash(ExcelDocument document, A.PresetLineDashValues dashStyle) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            C.ShapeProperties properties = chartPart.ChartSpace.GetFirstChild<C.ShapeProperties>() ?? new C.ShapeProperties();
-            if (properties.Parent == null) {
-                chartPart.ChartSpace.Append(properties);
-            }
+            EditFirstChartPart(document, chartPart => {
+                C.ShapeProperties properties = chartPart.ChartSpace.GetFirstChild<C.ShapeProperties>() ?? new C.ShapeProperties();
+                if (properties.Parent == null) {
+                    chartPart.ChartSpace.Append(properties);
+                }
 
-            SetPresetDash(properties, dashStyle);
-            chartPart.ChartSpace.Save();
+                SetPresetDash(properties, dashStyle);
+            });
         }
 
         private static void SetFirstChartPlotAreaDash(ExcelDocument document, A.PresetLineDashValues dashStyle) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            C.PlotArea plotArea = chartPart.ChartSpace.Descendants<C.PlotArea>().First();
-            C.ShapeProperties properties = plotArea.GetFirstChild<C.ShapeProperties>() ?? new C.ShapeProperties();
-            if (properties.Parent == null) {
-                plotArea.Append(properties);
-            }
+            EditFirstChartPart(document, chartPart => {
+                C.PlotArea plotArea = chartPart.ChartSpace.Descendants<C.PlotArea>().First();
+                C.ShapeProperties properties = plotArea.GetFirstChild<C.ShapeProperties>() ?? new C.ShapeProperties();
+                if (properties.Parent == null) {
+                    plotArea.Append(properties);
+                }
 
-            SetPresetDash(properties, dashStyle);
-            chartPart.ChartSpace.Save();
+                SetPresetDash(properties, dashStyle);
+            });
         }
 
         private static void AddFirstChartTitleTextEffect(ExcelDocument document) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            A.RunProperties runProperties = chartPart.ChartSpace.Descendants<A.RunProperties>().First();
-            runProperties.Append(new A.EffectList());
-            chartPart.ChartSpace.Save();
+            EditFirstChartPart(document, chartPart => {
+                A.RunProperties runProperties = chartPart.ChartSpace.Descendants<A.RunProperties>().First();
+                runProperties.Append(new A.EffectList());
+            });
         }
 
-        private static ChartPart GetFirstChartPart(ExcelDocument document) =>
-            document.WorkbookPartRoot
-                .WorksheetParts
-                .Select(part => part.DrawingsPart)
-                .Where(part => part != null)
-                .SelectMany(part => part!.ChartParts)
+        /// <summary>The engine's first worksheet chart part.</summary>
+        private static OfficeIMO.Excel.OpenXml.ExcelPartRef GetFirstChartPartRef(ExcelDocument document) =>
+            OfficeIMO.Excel.OpenXml.ExcelPartRef.WorksheetParts(document)
+                .Select(part => part.Drawings)
+                .Where(part => part.Exists)
+                .SelectMany(part => part.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.Chart))
                 .First();
+
+        /// <summary>The engine's first worksheet drawings part.</summary>
+        private static OfficeIMO.Excel.OpenXml.ExcelPartRef GetFirstDrawingsPartRef(ExcelDocument document) =>
+            OfficeIMO.Excel.OpenXml.ExcelPartRef.WorksheetParts(document)
+                .Select(part => part.Drawings)
+                .First(part => part.Exists);
+
+        private static void EditFirstChartPart(ExcelDocument document, Action<ChartPart> edit) =>
+            EditEnginePart<ChartPart>(document, GetFirstChartPartRef(document), part => {
+                edit(part);
+                part.ChartSpace.Save();
+            });
+
+        private static void EditFirstDrawingsPart(ExcelDocument document, Action<DrawingsPart> edit) =>
+            EditEnginePart<DrawingsPart>(document, GetFirstDrawingsPartRef(document), part => {
+                edit(part);
+                part.WorksheetDrawing.Save();
+            });
+
+        private static void EditEnginePart<TPart>(ExcelDocument document, OfficeIMO.Excel.OpenXml.ExcelPartRef target, Action<TPart> edit)
+            where TPart : OpenXmlPart => SdkMarkupEdits.Edit(document, target, edit);
+
+        /// <summary>An SDK element as an engine-owned element, for calling the engine's node-based internals.</summary>
+        private static OfficeXmlNode OwnedNode(OpenXmlElement element) => SdkMarkupEdits.Owned(element);
 
         private static void SetPresetDash(OpenXmlCompositeElement properties, A.PresetLineDashValues dashStyle) {
             A.Outline outline = properties.GetFirstChild<A.Outline>() ?? new A.Outline();
@@ -5001,25 +5061,22 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        private static void AddMalformedTimePeriodRuleWithFill(ExcelSheet sheet, string range) {
-            sheet.Range(range).ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Today, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
-            ConditionalFormattingRule rule = sheet.WorksheetPart.Worksheet!
+        private static void RemoveTimePeriodFromRule(Worksheet worksheet, string range) {
+            ConditionalFormattingRule rule = worksheet
                 .Elements<ConditionalFormatting>()
                 .Where(conditional => string.Equals(conditional.SequenceOfReferences?.InnerText, range, StringComparison.Ordinal))
                 .SelectMany(conditional => conditional.Elements<ConditionalFormattingRule>())
                 .First(item => item.Type?.Value == ConditionalFormatValues.TimePeriod);
             rule.TimePeriod = null;
-            sheet.WorksheetPart.Worksheet.Save();
         }
 
-        private static void MarkAboveAverageRuleAsStdDev(ExcelSheet sheet, string range, int stdDev) {
-            ConditionalFormattingRule rule = sheet.WorksheetPart.Worksheet!
+        private static void MarkAboveAverageRuleAsStdDev(Worksheet worksheet, string range, int stdDev) {
+            ConditionalFormattingRule rule = worksheet
                 .Elements<ConditionalFormatting>()
                 .Where(conditional => string.Equals(conditional.SequenceOfReferences?.InnerText, range, StringComparison.Ordinal))
                 .SelectMany(conditional => conditional.Elements<ConditionalFormattingRule>())
                 .First(item => item.Type?.Value == ConditionalFormatValues.AboveAverage);
             rule.StdDev = stdDev;
-            sheet.WorksheetPart.Worksheet.Save();
         }
 
         private static void AddTwoCellAnchoredImage(
@@ -5223,9 +5280,9 @@ namespace OfficeIMO.Tests {
             worksheetPart.Worksheet.Save();
         }
 
-        private static void ApplyThemeBackedCellStyle(ExcelDocument document, ExcelSheet sheet) {
+        private static ExcelDocument ApplyThemeBackedCellStyle(ExcelDocument document, string sheetName) {
             document.EnsureWorkbookThemeAndStyles();
-            WorkbookPart workbookPart = document.OpenXmlDocument.WorkbookPart!;
+            return ImageExportEditPackage(document, sheetName, (workbookPart, worksheet) => {
             Stylesheet stylesheet = workbookPart.WorkbookStylesPart!.Stylesheet!;
 
             Fonts fonts = stylesheet.Fonts ??= new Fonts();
@@ -5268,14 +5325,13 @@ namespace OfficeIMO.Tests {
             });
             formats.Count = (uint)formats.Elements<CellFormat>().Count();
 
-            ExcelGridCell cell = sheet.TryGetExistingCell(1, 1)!;
-            cell.StyleIndex = styleIndex;
-            stylesheet.Save();
+            ImageExportSetCellStyle(worksheet, "A1", styleIndex);
+            });
         }
 
-        private static void ApplyCellTextIndentStyle(ExcelDocument document, ExcelSheet sheet, string cellReference, uint indent) {
+        private static ExcelDocument ApplyCellTextIndentStyle(ExcelDocument document, string sheetName, string cellReference, uint indent) {
             document.EnsureWorkbookThemeAndStyles();
-            WorkbookPart workbookPart = document.OpenXmlDocument.WorkbookPart!;
+            return ImageExportEditPackage(document, sheetName, (workbookPart, worksheet) => {
             Stylesheet stylesheet = workbookPart.WorkbookStylesPart!.Stylesheet!;
             CellFormats formats = stylesheet.CellFormats ??= new CellFormats(new CellFormat());
             uint styleIndex = (uint)formats.Elements<CellFormat>().Count();
@@ -5293,32 +5349,29 @@ namespace OfficeIMO.Tests {
             });
             formats.Count = (uint)formats.Elements<CellFormat>().Count();
 
-            var (row, column) = ExcelA1.ParseCellRef(cellReference);
-            ExcelGridCell cell = sheet.TryGetExistingCell(row, column)!;
-            cell.StyleIndex = styleIndex;
-            stylesheet.Save();
+            ImageExportSetCellStyle(worksheet, cellReference, styleIndex);
+            });
         }
 
-        private static void ApplyBuiltInNumberFormatId(ExcelDocument document, ExcelSheet sheet, string cellReference, uint numberFormatId) {
+        private static ExcelDocument ApplyBuiltInNumberFormatIds(ExcelDocument document, string sheetName, params (string CellReference, uint NumberFormatId)[] cells) {
             document.EnsureWorkbookThemeAndStyles();
-            WorkbookPart workbookPart = document.OpenXmlDocument.WorkbookPart!;
-            Stylesheet stylesheet = workbookPart.WorkbookStylesPart!.Stylesheet!;
-            CellFormats formats = stylesheet.CellFormats ??= new CellFormats(new CellFormat());
-            uint styleIndex = (uint)formats.Elements<CellFormat>().Count();
-            formats.Append(new CellFormat {
-                NumberFormatId = numberFormatId,
-                FontId = 0U,
-                FillId = 0U,
-                BorderId = 0U,
-                FormatId = 0U,
-                ApplyNumberFormat = true
+            return ImageExportEditPackage(document, sheetName, (workbookPart, worksheet) => {
+                Stylesheet stylesheet = workbookPart.WorkbookStylesPart!.Stylesheet!;
+                CellFormats formats = stylesheet.CellFormats ??= new CellFormats(new CellFormat());
+                foreach ((string cellReference, uint numberFormatId) in cells) {
+                    uint styleIndex = (uint)formats.Elements<CellFormat>().Count();
+                    formats.Append(new CellFormat {
+                        NumberFormatId = numberFormatId,
+                        FontId = 0U,
+                        FillId = 0U,
+                        BorderId = 0U,
+                        FormatId = 0U,
+                        ApplyNumberFormat = true
+                    });
+                    formats.Count = (uint)formats.Elements<CellFormat>().Count();
+                    ImageExportSetCellStyle(worksheet, cellReference, styleIndex);
+                }
             });
-            formats.Count = (uint)formats.Elements<CellFormat>().Count();
-
-            var (row, column) = ExcelA1.ParseCellRef(cellReference);
-            ExcelGridCell cell = sheet.TryGetExistingCell(row, column)!;
-            cell.StyleIndex = styleIndex;
-            stylesheet.Save();
         }
 
         private static void AssertPixelNear(OfficeRasterImage image, int x, int y, OfficeColor expected, int tolerance) {

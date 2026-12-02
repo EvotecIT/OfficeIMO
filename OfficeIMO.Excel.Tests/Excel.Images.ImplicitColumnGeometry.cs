@@ -16,13 +16,15 @@ namespace OfficeIMO.Tests {
         [InlineData(15U, null, 336)]
         [InlineData(12U, 13D, 273)]
         public void ExcelImage_RangeUsesImplicitColumnGeometryBeforeAndAfterSave(uint baseWidth, double? storedWidth, int expectedPixels) {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("ImplicitWidth");
-            SetMissingGridFont(document);
-            sheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
-            X.SheetFormatProperties format = sheet.WorksheetPart.Worksheet.GetFirstChild<X.SheetFormatProperties>()!;
-            format.BaseColumnWidth = baseWidth;
-            format.DefaultColumnWidth = storedWidth.HasValue ? new DocumentFormat.OpenXml.DoubleValue(storedWidth.Value) : null;
+            using ExcelDocument created = ExcelDocument.Create();
+            created.AddSheet("ImplicitWidth").SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
+            using ExcelDocument document = ImageExportEditPackage(created, "ImplicitWidth", (workbook, worksheet) => {
+                SetMissingGridFont(workbook);
+                X.SheetFormatProperties format = worksheet.GetFirstChild<X.SheetFormatProperties>()!;
+                format.BaseColumnWidth = baseWidth;
+                format.DefaultColumnWidth = storedWidth.HasValue ? new DocumentFormat.OpenXml.DoubleValue(storedWidth.Value) : null;
+            });
+            ExcelSheet sheet = document.Sheets[0];
 
             ExcelImage image = sheet.AddImage("A1:C2", OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.SteelBlue)));
             Assert.Equal(expectedPixels, image.Width.ToPixels());
@@ -35,25 +37,32 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ExcelChart_TwoCellAnchorUsesImplicitWidthAndRefreshesWhenBaseChanges() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("ImplicitChart");
-            SetMissingGridFont(document);
-            sheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Only");
-            sheet.Cell(2, 2).SetValue(1);
-            X.SheetFormatProperties format = sheet.WorksheetPart.Worksheet.GetFirstChild<X.SheetFormatProperties>()!;
-            format.BaseColumnWidth = 8U;
-            format.DefaultColumnWidth = null;
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelSheet createdSheet = created.AddSheet("ImplicitChart");
+            createdSheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
+            createdSheet.Cell(1, 1).SetValue("Category");
+            createdSheet.Cell(1, 2).SetValue("Value");
+            createdSheet.Cell(2, 1).SetValue("Only");
+            createdSheet.Cell(2, 2).SetValue(1);
+            using ExcelDocument document = ImageExportEditPackage(created, "ImplicitChart", (workbook, worksheet) => {
+                SetMissingGridFont(workbook);
+                X.SheetFormatProperties format = worksheet.GetFirstChild<X.SheetFormatProperties>()!;
+                format.BaseColumnWidth = 8U;
+                format.DefaultColumnWidth = null;
+            });
+            ExcelSheet sheet = document.Sheets[0];
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
             ReplaceChartAnchorWithTwoCell(document,
                 new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("0"), new Xdr.RowOffset("0")),
                 new Xdr.ToMarker(new Xdr.ColumnId("3"), new Xdr.ColumnOffset("0"), new Xdr.RowId("2"), new Xdr.RowOffset("0")));
 
+            // The anchor is rewritten as drawing markup, so the chart is read again from the edited part.
+            chart = Assert.Single(sheet.Charts);
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo before));
             Assert.Equal(192, before.Width.ToPixels());
-            format.BaseColumnWidth = 12U;
+            using ExcelDocument widened = ImageExportEditWorksheet(document, "ImplicitChart",
+                worksheet => worksheet.GetFirstChild<X.SheetFormatProperties>()!.BaseColumnWidth = 12U);
+            chart = Assert.Single(widened.Sheets[0].Charts);
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo after));
             Assert.Equal(288, after.Width.ToPixels());
         }
@@ -63,15 +72,17 @@ namespace OfficeIMO.Tests {
         [InlineData(false)]
         [InlineData(true)]
         public void ExcelDrawing_StoredColumnWidthAppliesRegardlessOfCustomWidthFlag(bool? customWidth) {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("StoredWidth");
-            SetMissingGridFont(document);
-            sheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
-            sheet.WorksheetPart.Worksheet.GetFirstChild<X.SheetFormatProperties>()!.BaseColumnWidth = 8U;
-            sheet.WorksheetPart.Worksheet.AddChild(new X.Columns(new X.Column {
-                Min = 1U, Max = 1U, Width = 20D,
-                CustomWidth = customWidth.HasValue ? new DocumentFormat.OpenXml.BooleanValue(customWidth.Value) : null
-            }), true);
+            using ExcelDocument created = ExcelDocument.Create();
+            created.AddSheet("StoredWidth").SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
+            using ExcelDocument document = ImageExportEditPackage(created, "StoredWidth", (workbook, worksheet) => {
+                SetMissingGridFont(workbook);
+                worksheet.GetFirstChild<X.SheetFormatProperties>()!.BaseColumnWidth = 8U;
+                worksheet.AddChild(new X.Columns(new X.Column {
+                    Min = 1U, Max = 1U, Width = 20D,
+                    CustomWidth = customWidth.HasValue ? new DocumentFormat.OpenXml.BooleanValue(customWidth.Value) : null
+                }), true);
+            });
+            ExcelSheet sheet = document.Sheets[0];
             sheet.Cell(1, 1).SetValue("Category");
             sheet.Cell(1, 2).SetValue("Value");
             sheet.Cell(2, 1).SetValue("Only");
@@ -81,6 +92,9 @@ namespace OfficeIMO.Tests {
             ReplaceChartAnchorWithTwoCell(document,
                 new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("0"), new Xdr.RowOffset("0")),
                 new Xdr.ToMarker(new Xdr.ColumnId("1"), new Xdr.ColumnOffset("0"), new Xdr.RowId("2"), new Xdr.RowOffset("0")));
+            // The anchor is rewritten as drawing markup, so the drawings are read again from the edited part.
+            image = Assert.Single(sheet.Images);
+            chart = Assert.Single(sheet.Charts);
 
             Assert.Equal(140, image.Width.ToPixels());
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo before));
@@ -93,11 +107,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(140, reopened.Sheets[0].Range("A1:A2").ToImage(OfficeImageExportFormat.Png).Width);
         }
 
-        private static void SetMissingGridFont(ExcelDocument document) {
+        private static void SetMissingGridFont(WorkbookPart workbook) {
             // This exercises the supported seven-pixel missing-font fallback on every host;
             // installed-face measurements are independently compared with native Excel.
-            WorkbookStylesPart part = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart
-                ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
+            WorkbookStylesPart part = workbook.WorkbookStylesPart ?? workbook.AddNewPart<WorkbookStylesPart>();
             part.Stylesheet ??= new X.Stylesheet(new X.Fonts(new X.Font(
                 new X.FontName { Val = "OfficeIMO Missing Grid Font 28b06c8d" }, new X.FontSize { Val = 11D })),
                 new X.Fills(new X.Fill()), new X.Borders(new X.Border()), new X.CellFormats(new X.CellFormat()));

@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -18,13 +19,16 @@ public sealed class ExcelXlsbModelFidelityTests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue("Wrapped");
             sheet.Cell(1, 1).SetWrapText();
-            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            sheet.Cell(2, 1).SetValue("Top");
+        });
+        uint topFormat = 0U;
+        xlsx = EditXlsx(xlsx, package => {
+            Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             styles.CellFormats!.Append(new CellFormat(new Alignment { Vertical = VerticalAlignmentValues.Top }) {
                 FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 0U, FormatId = 0U, ApplyAlignment = true
             });
-            sheet.Cell(2, 1).SetValue("Top");
-            sheet.SetCellStyleIndex(2, 1, (uint)styles.CellFormats.ChildElements.Count - 1, save: false);
-        });
+            topFormat = (uint)styles.CellFormats.ChildElements.Count - 1;
+        }, loaded => loaded["Data"].SetCellStyleIndex(2, 1, topFormat, save: false));
 
         byte[] xlsb = SaveAsXlsb(xlsx, out uint wrappedStyle, out uint topStyle);
 
@@ -42,7 +46,9 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void Built_in_and_custom_cell_styles_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             document.AddSheet("Data").Cell(1, 1).SetValue("Styled");
-            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+        });
+        xlsx = EditXlsx(xlsx, package => {
+            Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             styles.CellStyleFormats!.Append(
                 new CellFormat { FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 0U },
                 new CellFormat { FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 10U, ApplyNumberFormat = true });
@@ -55,7 +61,7 @@ public sealed class ExcelXlsbModelFidelityTests {
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
 
-        CellStyle[] cellStyles = reloaded.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellStyles!.Elements<CellStyle>().ToArray();
+        CellStyle[] cellStyles = reloaded.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellStyles!.Elements<CellStyle>().ToArray();
         Assert.Equal(new[] { "Normal", "Good", "Report total" }, cellStyles.Select(style => style.Name?.Value));
         Assert.Equal(new uint?[] { 0U, 1U, 2U }, cellStyles.Select(style => style.FormatId?.Value));
         Assert.Equal(new uint?[] { 0U, 26U, null }, cellStyles.Select(style => style.BuiltinId?.Value));
@@ -92,7 +98,9 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void Sheet_view_settings_and_selection_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             document.AddSheet("Data").Cell(1, 1).SetValue(0);
-            SheetView view = document["Data"].WorksheetPart.Worksheet!.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
+        });
+        xlsx = EditXlsx(xlsx, package => {
+            SheetView view = package.WorkbookPart!.WorksheetParts.Single().Worksheet!.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
             view.RemoveAllChildren();
             view.ShowZeros = false;
             view.RightToLeft = true;
@@ -107,7 +115,7 @@ public sealed class ExcelXlsbModelFidelityTests {
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
 
-        SheetView actual = reloaded["Data"].WorksheetPart.Worksheet!.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
+        SheetView actual = reloaded["Data"].SdkWorksheetPart().Worksheet!.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
         Assert.False(actual.ShowZeros?.Value);
         Assert.True(actual.RightToLeft?.Value);
         Assert.False(actual.ShowRowColHeaders?.Value);
@@ -133,8 +141,8 @@ public sealed class ExcelXlsbModelFidelityTests {
                 new ExcelRichTextRun("italic") { Italic = true, FontFamily = "Arial", FontSize = OfficeLength.Points(14) }
             };
             sheet.Cell(1, 1).SetRichText(runs);
-            if (sharedString) MoveInlineTextToSharedStrings(document, sheet);
         });
+        if (sharedString) xlsx = MoveInlineTextToSharedStrings(xlsx);
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
 
@@ -273,8 +281,9 @@ public sealed class ExcelXlsbModelFidelityTests {
 
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(xlsb));
         ExcelSheet sheet = document["Data"];
-        CommentText text = sheet.WorksheetPart.WorksheetCommentsPart!.Comments!.Descendants<CommentText>().Single();
-        text.AddNamespaceDeclaration("alias", text.NamespaceUri);
+        OfficeXmlNode text = Assert.Single(sheet.WorksheetPart.FirstPartOfKind(ExcelPartKind.WorksheetComments).Root
+            .Descendants(OfficeXmlNamespaces.SpreadsheetML, "text"));
+        text.DeclareNamespace("alias", text.NamespaceUri);
         sheet.SetComment("B1", "New note", "Alice");
 
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -307,8 +316,8 @@ public sealed class ExcelXlsbModelFidelityTests {
 
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(xlsb));
         ExcelSheet sheet = document["Data"];
-        Table table = sheet.WorksheetPart.TableDefinitionParts.Single().Table!;
-        table.AddNamespaceDeclaration("alias", table.NamespaceUri);
+        OfficeXmlNode table = sheet.WorksheetPart.FirstPartOfKind(ExcelPartKind.Table).Root;
+        table.DeclareNamespace("alias", table.NamespaceUri);
         sheet.Cell(2, 1).SetValue(2);
 
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -349,8 +358,9 @@ public sealed class ExcelXlsbModelFidelityTests {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
-            MoveInlineTextToSharedStrings(document, sheet);
-            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+        });
+        xlsx = MoveInlineTextToSharedStrings(xlsx, loaded => {
+            ExcelGridCell cell = ExcelWorksheetScan.Cells(loaded.Sheets[0].GetOrCreateSheetData()).Single();
             cell.ValueText = " " + cell.ValueText! + " ";
         });
 
@@ -378,7 +388,9 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void A_cell_style_with_extensions_is_refused() {
         byte[] xlsx = CreateXlsx(document => {
             document.AddSheet("Data").Cell(1, 1).SetValue(1);
-            CellStyle normal = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellStyles!.Elements<CellStyle>().First();
+        });
+        xlsx = EditXlsx(xlsx, package => {
+            CellStyle normal = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellStyles!.Elements<CellStyle>().First();
             normal.Append(new ExtensionList(new Extension { Uri = "{00000000-0000-0000-0000-000000000001}" }));
         });
 
@@ -467,15 +479,24 @@ public sealed class ExcelXlsbModelFidelityTests {
         return package.ToArray();
     }
 
-    private static void MoveInlineTextToSharedStrings(ExcelDocument document, ExcelSheet sheet) {
-        ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(item => item.InlineString.Exists);
-        SharedStringTablePart part = document.WorkbookPartRoot.SharedStringTablePart ?? document.WorkbookPartRoot.AddNewPart<SharedStringTablePart>();
-        part.SharedStringTable ??= new SharedStringTable();
-        var inline = new InlineString(System.Text.Encoding.UTF8.GetString(cell.InlineString.OuterXmlPreservingMarkup()));
-        part.SharedStringTable.Append(new SharedStringItem(inline.ChildElements.Select(item => item.CloneNode(true))));
-        int index = part.SharedStringTable.Elements<SharedStringItem>().Count() - 1;
-        cell.InlineString = default;
-        cell.ValueType = ExcelCellValueType.SharedString;
-        cell.ValueText = index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>Edits a saved workbook with the SDK, loads the result, optionally continues on it, and saves it again.</summary>
+    private static byte[] EditXlsx(byte[] xlsx, Action<SpreadsheetDocument> edit, Action<ExcelDocument>? then = null) {
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(SdkPackageSnapshot.Edit(xlsx, edit)));
+        then?.Invoke(loaded);
+        return loaded.ToBytes();
     }
+
+    /// <summary>Moves the single inline-string cell of the first worksheet into the shared string table.</summary>
+    private static byte[] MoveInlineTextToSharedStrings(byte[] xlsx, Action<ExcelDocument>? then = null) =>
+        EditXlsx(xlsx, package => {
+            WorkbookPart workbook = package.WorkbookPart!;
+            Cell cell = workbook.WorksheetParts.First().Worksheet!.Descendants<Cell>().Single(item => item.InlineString != null);
+            SharedStringTablePart part = workbook.SharedStringTablePart ?? workbook.AddNewPart<SharedStringTablePart>();
+            part.SharedStringTable ??= new SharedStringTable();
+            part.SharedStringTable.Append(new SharedStringItem(cell.InlineString!.ChildElements.Select(item => item.CloneNode(true))));
+            int index = part.SharedStringTable.Elements<SharedStringItem>().Count() - 1;
+            cell.InlineString = null;
+            cell.DataType = CellValues.SharedString;
+            cell.CellValue = new CellValue(index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }, then);
 }

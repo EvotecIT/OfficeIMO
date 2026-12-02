@@ -3,12 +3,6 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     internal static class OpenXmlWorkbookElementOrder {
-        internal static void InsertInOrder(object workbook, object element) {
-            ArgumentNullException.ThrowIfNull(workbook);
-            ArgumentNullException.ThrowIfNull(element);
-            InsertInOrder(OfficeXmlNode.FromSdk(workbook), OfficeXmlNode.FromSdk(element));
-        }
-
         internal static void InsertInOrder(OfficeXmlNode workbook, OfficeXmlNode element) {
             int order = OrderOf(element.LocalName);
             for (OfficeXmlNode child = workbook.FirstChild; child.Exists; child = child.NextSibling) {

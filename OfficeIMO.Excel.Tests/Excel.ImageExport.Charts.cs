@@ -11,10 +11,7 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class ExcelImageExportTests {
         /// <summary>An SDK element as the engine's element handle, for calling the engine's node-based internals.</summary>
-        private static object ChartNode(DocumentFormat.OpenXml.OpenXmlElement element) =>
-            typeof(ExcelDocument).Assembly.GetType("OfficeIMO.OpenXml.Internal.OfficeXmlNode")!
-                .GetMethod("FromSdk", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
-                .Invoke(null, new object?[] { element })!;
+        private static object ChartNode(DocumentFormat.OpenXml.OpenXmlElement element) => OwnedNode(element);
 
         [Fact]
         public void ExcelChart_ImageExportClampsUntrustedLineWidths() {
@@ -58,6 +55,8 @@ namespace OfficeIMO.Tests {
                 document,
                 new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("0"), new Xdr.RowOffset("0")),
                 new Xdr.ToMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("9525"), new Xdr.RowId("0"), new Xdr.RowOffset("9525")));
+            // The anchor is rewritten as markup, so the chart is read again from the edited drawing.
+            chart = Assert.Single(sheet.Charts);
 
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
             Assert.Equal(1, snapshot.Width.ToPixels());
@@ -77,6 +76,8 @@ namespace OfficeIMO.Tests {
                 document,
                 new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("0"), new Xdr.RowOffset("0")),
                 new Xdr.ToMarker(new Xdr.ColumnId("1"), new Xdr.ColumnOffset("0"), new Xdr.RowId("1"), new Xdr.RowOffset("0")));
+            // The anchor is rewritten as markup, so the chart is read again from the edited drawing.
+            chart = Assert.Single(sheet.Charts);
 
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo before));
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(30D));
@@ -100,6 +101,8 @@ namespace OfficeIMO.Tests {
                 document,
                 new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("100000"), new Xdr.RowOffset("0")),
                 new Xdr.ToMarker(new Xdr.ColumnId("1"), new Xdr.ColumnOffset("0"), new Xdr.RowId("100001"), new Xdr.RowOffset("0")));
+            // The anchor is rewritten as markup, so the chart is read again from the edited drawing.
+            chart = Assert.Single(sheet.Charts);
 
             ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
             grid.ClearRows();
@@ -421,7 +424,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 3).SetValue(40D);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Source budget" });
 
-            ChartPart chartPart = GetFirstChartPart(document);
+            OfficeIMO.Excel.OpenXml.ExcelPartRef chartPart = GetFirstChartPartRef(document);
             Type utilities = typeof(ExcelDocument).Assembly.GetType("OfficeIMO.Excel.ExcelChartUtils")!;
             Type budgetType = utilities.GetNestedType("ChartDataPointBudget", System.Reflection.BindingFlags.NonPublic)!;
             object budget = Activator.CreateInstance(
@@ -434,7 +437,7 @@ namespace OfficeIMO.Tests {
                 "TryReadPartChartData",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
 
-            ExcelChartData? data = (ExcelChartData?)method.Invoke(null, new object[] { OfficeIMO.Excel.OpenXml.ExcelPartRef.FromSdk(chartPart), sheet, budget });
+            ExcelChartData? data = (ExcelChartData?)method.Invoke(null, new object[] { chartPart, sheet, budget });
 
             Assert.NotNull(data);
             Assert.Equal(new[] { "Jan", "Feb" }, data!.Categories);
@@ -520,7 +523,7 @@ namespace OfficeIMO.Tests {
                 width: OfficeLength.Pixels(260),
                 height: OfficeLength.Pixels(170),
                 title: "Budget");
-            ChartPart chartPart = GetFirstChartPart(document);
+            OfficeIMO.Excel.OpenXml.ExcelPartRef chartPart = GetFirstChartPartRef(document);
             Type utilities = typeof(ExcelDocument).Assembly.GetType("OfficeIMO.Excel.ExcelChartUtils")!;
             Type budgetType = utilities.GetNestedType("ChartDataPointBudget", System.Reflection.BindingFlags.NonPublic)!;
             object budget = Activator.CreateInstance(
@@ -533,7 +536,7 @@ namespace OfficeIMO.Tests {
                 "TryReadPartChartData",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
 
-            ExcelChartData? data = (ExcelChartData?)method.Invoke(null, new object[] { OfficeIMO.Excel.OpenXml.ExcelPartRef.FromSdk(chartPart), sheet, budget });
+            ExcelChartData? data = (ExcelChartData?)method.Invoke(null, new object[] { chartPart, sheet, budget });
 
             Assert.NotNull(data);
             ExcelChartSeries series = Assert.Single(data!.Series);
@@ -562,12 +565,13 @@ namespace OfficeIMO.Tests {
                 height: OfficeLength.Pixels(170),
                 title: "XY budget");
 
-            ChartPart chartPart = GetFirstChartPart(document);
-            foreach (ScatterChartSeries chartSeries in chartPart.ChartSpace!.Descendants<ScatterChartSeries>()) {
-                ReplaceWithLargeNumberCache(chartSeries.GetFirstChild<XValues>()!.GetFirstChild<NumberReference>()!, pointsPerSeries);
-                ReplaceWithLargeNumberCache(chartSeries.GetFirstChild<YValues>()!.GetFirstChild<NumberReference>()!, pointsPerSeries);
-            }
-            chartPart.ChartSpace.Save();
+            EditFirstChartPart(document, chartPart => {
+                foreach (ScatterChartSeries chartSeries in chartPart.ChartSpace!.Descendants<ScatterChartSeries>()) {
+                    ReplaceWithLargeNumberCache(chartSeries.GetFirstChild<XValues>()!.GetFirstChild<NumberReference>()!, pointsPerSeries);
+                    ReplaceWithLargeNumberCache(chartSeries.GetFirstChild<YValues>()!.GetFirstChild<NumberReference>()!, pointsPerSeries);
+                }
+            });
+            OfficeIMO.Excel.OpenXml.ExcelPartRef chartPart = GetFirstChartPartRef(document);
 
             string[] categories = new string[(int)pointsPerSeries];
             double[] values = new double[(int)pointsPerSeries];
@@ -575,7 +579,7 @@ namespace OfficeIMO.Tests {
                 categories,
                 Enumerable.Range(1, 4).Select(index => new ExcelChartSeries("Series " + index, values, OfficeChartType.Scatter)));
 
-            ExcelChartData result = ExcelChartUtils.ApplyScatterSeriesXValues(OfficeIMO.Excel.OpenXml.ExcelPartRef.FromSdk(chartPart), input, sheet);
+            ExcelChartData result = ExcelChartUtils.ApplyScatterSeriesXValues(chartPart, input, sheet);
 
             Assert.All(result.Series, series => {
                 Assert.NotNull(series.XValues);
@@ -599,12 +603,13 @@ namespace OfficeIMO.Tests {
                 width: OfficeLength.Pixels(260),
                 height: OfficeLength.Pixels(170),
                 title: "Budget");
-            ChartPart chartPart = GetFirstChartPart(document);
-            ScatterChartSeries chartSeries = chartPart.ChartSpace!.Descendants<ScatterChartSeries>().First();
-            SeriesText seriesText = chartSeries.GetFirstChild<SeriesText>()!;
-            seriesText.RemoveAllChildren();
-            seriesText.Append(new StringReference(new Formula("CaptionBudget!$B$1")));
-            chartPart.ChartSpace.Save();
+            EditFirstChartPart(document, editedPart => {
+                ScatterChartSeries chartSeries = editedPart.ChartSpace!.Descendants<ScatterChartSeries>().First();
+                SeriesText seriesText = chartSeries.GetFirstChild<SeriesText>()!;
+                seriesText.RemoveAllChildren();
+                seriesText.Append(new StringReference(new Formula("CaptionBudget!$B$1")));
+            });
+            OfficeIMO.Excel.OpenXml.ExcelPartRef chartPart = GetFirstChartPartRef(document);
 
             Type utilities = typeof(ExcelDocument).Assembly.GetType("OfficeIMO.Excel.ExcelChartUtils")!;
             Type budgetType = utilities.GetNestedType("ChartDataPointBudget", System.Reflection.BindingFlags.NonPublic)!;
@@ -618,7 +623,7 @@ namespace OfficeIMO.Tests {
                 "TryReadPartChartData",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
 
-            ExcelChartData? data = (ExcelChartData?)method.Invoke(null, new object[] { OfficeIMO.Excel.OpenXml.ExcelPartRef.FromSdk(chartPart), sheet, budget });
+            ExcelChartData? data = (ExcelChartData?)method.Invoke(null, new object[] { chartPart, sheet, budget });
 
             Assert.NotNull(data);
             ExcelChartSeries series = Assert.Single(data!.Series);
@@ -643,17 +648,18 @@ namespace OfficeIMO.Tests {
             ExcelDocument document,
             Xdr.FromMarker fromMarker,
             Xdr.ToMarker toMarker) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            DrawingsPart drawingsPart = chartPart.GetParentParts().OfType<DrawingsPart>().Single();
-            Xdr.OneCellAnchor oneCellAnchor = Assert.Single(drawingsPart.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>());
-            Xdr.GraphicFrame frame = oneCellAnchor.GetFirstChild<Xdr.GraphicFrame>()!;
-            frame.Remove();
-            oneCellAnchor.Remove();
-            drawingsPart.WorksheetDrawing.Append(new Xdr.TwoCellAnchor(
-                fromMarker,
-                toMarker,
-                frame,
-                new Xdr.ClientData()));
+            EditFirstDrawingsPart(document, drawingsPart => {
+                Xdr.OneCellAnchor oneCellAnchor = Assert.Single(drawingsPart.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>(),
+                    anchor => anchor.GetFirstChild<Xdr.GraphicFrame>() != null);
+                Xdr.GraphicFrame frame = oneCellAnchor.GetFirstChild<Xdr.GraphicFrame>()!;
+                frame.Remove();
+                oneCellAnchor.Remove();
+                drawingsPart.WorksheetDrawing.Append(new Xdr.TwoCellAnchor(
+                    fromMarker,
+                    toMarker,
+                    frame,
+                    new Xdr.ClientData()));
+            });
         }
 
         [Fact]
@@ -807,136 +813,136 @@ namespace OfficeIMO.Tests {
         }
 
         private static void ReplaceFirstChartCategoryWithNumberReference(ExcelDocument document, string formula, params double[] values) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            CategoryAxisData categoryAxisData = chartPart.ChartSpace!.Descendants<BarChartSeries>().First().GetFirstChild<CategoryAxisData>()!;
-            categoryAxisData.RemoveAllChildren<StringReference>();
-            categoryAxisData.RemoveAllChildren<NumberReference>();
-            categoryAxisData.Append(new NumberReference(new Formula(formula), CreateNumberingCache(values)));
-            chartPart.ChartSpace.Save();
+            EditFirstChartPart(document, chartPart => {
+                CategoryAxisData categoryAxisData = chartPart.ChartSpace!.Descendants<BarChartSeries>().First().GetFirstChild<CategoryAxisData>()!;
+                categoryAxisData.RemoveAllChildren<StringReference>();
+                categoryAxisData.RemoveAllChildren<NumberReference>();
+                categoryAxisData.Append(new NumberReference(new Formula(formula), CreateNumberingCache(values)));
+            });
         }
 
         private static void PointFirstChartAtHorizontalData(ExcelDocument document) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            BarChartSeries series = chartPart.ChartSpace!.Descendants<BarChartSeries>().First();
+            EditFirstChartPart(document, chartPart => {
+                BarChartSeries series = chartPart.ChartSpace!.Descendants<BarChartSeries>().First();
 
-            SeriesText seriesText = series.GetFirstChild<SeriesText>()!;
-            seriesText.RemoveAllChildren<StringReference>();
-            seriesText.Append(new StringReference(new Formula("RowChart!$A$2")));
+                SeriesText seriesText = series.GetFirstChild<SeriesText>()!;
+                seriesText.RemoveAllChildren<StringReference>();
+                seriesText.Append(new StringReference(new Formula("RowChart!$A$2")));
 
-            CategoryAxisData categoryAxisData = series.GetFirstChild<CategoryAxisData>()!;
-            StringReference categoryReference = categoryAxisData.GetFirstChild<StringReference>()!;
-            categoryReference.Formula = new Formula("RowChart!$B$1:$D$1");
+                CategoryAxisData categoryAxisData = series.GetFirstChild<CategoryAxisData>()!;
+                StringReference categoryReference = categoryAxisData.GetFirstChild<StringReference>()!;
+                categoryReference.Formula = new Formula("RowChart!$B$1:$D$1");
 
-            NumberReference valueReference = series.GetFirstChild<Values>()!.GetFirstChild<NumberReference>()!;
-            valueReference.Formula = new Formula("RowChart!$B$2:$D$2");
-            chartPart.ChartSpace.Save();
+                NumberReference valueReference = series.GetFirstChild<Values>()!.GetFirstChild<NumberReference>()!;
+                valueReference.Formula = new Formula("RowChart!$B$2:$D$2");
+            });
         }
 
         private static void SetScatterChartSeriesIndexes(ExcelDocument document, params uint[] indexes) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            ScatterChartSeries[] series = chartPart.ChartSpace!.Descendants<ScatterChartSeries>().ToArray();
-            for (int i = 0; i < series.Length && i < indexes.Length; i++) {
-                DocumentFormat.OpenXml.Drawing.Charts.Index index = series[i].GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Index>() ?? new DocumentFormat.OpenXml.Drawing.Charts.Index();
-                index.Val = indexes[i];
-                if (index.Parent == null) {
-                    series[i].InsertAt(index, 0);
+            EditFirstChartPart(document, chartPart => {
+                ScatterChartSeries[] series = chartPart.ChartSpace!.Descendants<ScatterChartSeries>().ToArray();
+                for (int i = 0; i < series.Length && i < indexes.Length; i++) {
+                    DocumentFormat.OpenXml.Drawing.Charts.Index index = series[i].GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Index>() ?? new DocumentFormat.OpenXml.Drawing.Charts.Index();
+                    index.Val = indexes[i];
+                    if (index.Parent == null) {
+                        series[i].InsertAt(index, 0);
+                    }
+
+                    Order order = series[i].GetFirstChild<Order>() ?? new Order();
+                    order.Val = indexes[i];
+                    if (order.Parent == null) {
+                        series[i].InsertAfter(order, index);
+                    }
                 }
 
-                Order order = series[i].GetFirstChild<Order>() ?? new Order();
-                order.Val = indexes[i];
-                if (order.Parent == null) {
-                    series[i].InsertAfter(order, index);
-                }
-            }
-
-            chartPart.ChartSpace.Save();
+            });
         }
 
         private static void SetChartSeriesIndexes(ExcelDocument document, params uint[] indexes) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            OpenXmlCompositeElement[] series = chartPart.ChartSpace!
-                .Descendants<OpenXmlCompositeElement>()
-                .Where(element => element is BarChartSeries || element is LineChartSeries || element is ScatterChartSeries || element is AreaChartSeries)
-                .ToArray();
-            for (int i = 0; i < series.Length && i < indexes.Length; i++) {
-                DocumentFormat.OpenXml.Drawing.Charts.Index index = series[i].GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Index>() ?? new DocumentFormat.OpenXml.Drawing.Charts.Index();
-                index.Val = indexes[i];
-                if (index.Parent == null) {
-                    series[i].InsertAt(index, 0);
+            EditFirstChartPart(document, chartPart => {
+                OpenXmlCompositeElement[] series = chartPart.ChartSpace!
+                    .Descendants<OpenXmlCompositeElement>()
+                    .Where(element => element is BarChartSeries || element is LineChartSeries || element is ScatterChartSeries || element is AreaChartSeries)
+                    .ToArray();
+                for (int i = 0; i < series.Length && i < indexes.Length; i++) {
+                    DocumentFormat.OpenXml.Drawing.Charts.Index index = series[i].GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Index>() ?? new DocumentFormat.OpenXml.Drawing.Charts.Index();
+                    index.Val = indexes[i];
+                    if (index.Parent == null) {
+                        series[i].InsertAt(index, 0);
+                    }
+
+                    Order order = series[i].GetFirstChild<Order>() ?? new Order();
+                    order.Val = indexes[i];
+                    if (order.Parent == null) {
+                        series[i].InsertAfter(order, index);
+                    }
                 }
 
-                Order order = series[i].GetFirstChild<Order>() ?? new Order();
-                order.Val = indexes[i];
-                if (order.Parent == null) {
-                    series[i].InsertAfter(order, index);
-                }
-            }
-
-            chartPart.ChartSpace.Save();
+            });
         }
 
         private static void SetFirstBarSeriesValueFormula(ExcelDocument document, string formula) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            BarChartSeries series = chartPart.ChartSpace!.Descendants<BarChartSeries>().First();
-            NumberReference reference = series.GetFirstChild<Values>()?.GetFirstChild<NumberReference>() ?? new NumberReference();
-            reference.Formula = new Formula(formula);
-            Values values = series.GetFirstChild<Values>() ?? new Values();
-            if (reference.Parent == null) {
-                values.Append(reference);
-            }
+            EditFirstChartPart(document, chartPart => {
+                BarChartSeries series = chartPart.ChartSpace!.Descendants<BarChartSeries>().First();
+                NumberReference reference = series.GetFirstChild<Values>()?.GetFirstChild<NumberReference>() ?? new NumberReference();
+                reference.Formula = new Formula(formula);
+                Values values = series.GetFirstChild<Values>() ?? new Values();
+                if (reference.Parent == null) {
+                    values.Append(reference);
+                }
 
-            if (values.Parent == null) {
-                series.Append(values);
-            }
+                if (values.Parent == null) {
+                    series.Append(values);
+                }
 
-            chartPart.ChartSpace.Save();
+            });
         }
 
         private static void SetFirstScatterStyle(ExcelDocument document, ScatterStyleValues styleValue) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            ScatterChart scatterChart = chartPart.ChartSpace!.Descendants<ScatterChart>().First();
-            ScatterStyle style = scatterChart.GetFirstChild<ScatterStyle>() ?? new ScatterStyle();
-            style.Val = styleValue;
-            if (style.Parent == null) {
-                scatterChart.InsertAt(style, 0);
-            }
+            EditFirstChartPart(document, chartPart => {
+                ScatterChart scatterChart = chartPart.ChartSpace!.Descendants<ScatterChart>().First();
+                ScatterStyle style = scatterChart.GetFirstChild<ScatterStyle>() ?? new ScatterStyle();
+                style.Val = styleValue;
+                if (style.Parent == null) {
+                    scatterChart.InsertAt(style, 0);
+                }
 
-            chartPart.ChartSpace.Save();
+            });
         }
 
         private static void SetFirstChartAnchorOffset(ExcelDocument document, int offsetXPixels, int offsetYPixels) {
-            DrawingsPart drawingsPart = document.WorkbookPartRoot.WorksheetParts.Select(part => part.DrawingsPart).First(part => part != null)!;
-            Xdr.OneCellAnchor anchor = drawingsPart.WorksheetDrawing!.Descendants<Xdr.OneCellAnchor>().First(item => item.GetFirstChild<Xdr.GraphicFrame>() != null);
-            anchor.FromMarker!.ColumnOffset = new Xdr.ColumnOffset((offsetXPixels * 9525L).ToString(System.Globalization.CultureInfo.InvariantCulture));
-            anchor.FromMarker.RowOffset = new Xdr.RowOffset((offsetYPixels * 9525L).ToString(System.Globalization.CultureInfo.InvariantCulture));
-            drawingsPart.WorksheetDrawing.Save();
+            EditFirstDrawingsPart(document, drawingsPart => {
+                Xdr.OneCellAnchor anchor = drawingsPart.WorksheetDrawing!.Descendants<Xdr.OneCellAnchor>().First(item => item.GetFirstChild<Xdr.GraphicFrame>() != null);
+                anchor.FromMarker!.ColumnOffset = new Xdr.ColumnOffset((offsetXPixels * 9525L).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                anchor.FromMarker.RowOffset = new Xdr.RowOffset((offsetYPixels * 9525L).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            });
         }
 
         private static void ConvertSecondBarSeriesToScatter(ExcelDocument document) {
-            ChartPart chartPart = GetFirstChartPart(document);
-            PlotArea plotArea = chartPart.ChartSpace!.Descendants<PlotArea>().First();
-            BarChart barChart = plotArea.GetFirstChild<BarChart>()!;
-            BarChartSeries secondSeries = barChart.Elements<BarChartSeries>().ElementAt(1);
-            secondSeries.Remove();
+            EditFirstChartPart(document, chartPart => {
+                PlotArea plotArea = chartPart.ChartSpace!.Descendants<PlotArea>().First();
+                BarChart barChart = plotArea.GetFirstChild<BarChart>()!;
+                BarChartSeries secondSeries = barChart.Elements<BarChartSeries>().ElementAt(1);
+                secondSeries.Remove();
 
-            var scatterChart = new ScatterChart(new ScatterStyle { Val = ScatterStyleValues.LineMarker });
-            scatterChart.Append(new ScatterChartSeries(
-                new DocumentFormat.OpenXml.Drawing.Charts.Index { Val = 1U },
-                new Order { Val = 1U },
-                new SeriesText(new NumericValue("Trend")),
-                new XValues(new NumberReference(
-                    new Formula("ComboScatter!$D$2:$D$3"),
-                    CreateNumberingCache(100D, 200D))),
-                new YValues(new NumberReference(
-                    new Formula("ComboScatter!$C$2:$C$3"),
-                    CreateNumberingCache(30D, 40D)))));
+                var scatterChart = new ScatterChart(new ScatterStyle { Val = ScatterStyleValues.LineMarker });
+                scatterChart.Append(new ScatterChartSeries(
+                    new DocumentFormat.OpenXml.Drawing.Charts.Index { Val = 1U },
+                    new Order { Val = 1U },
+                    new SeriesText(new NumericValue("Trend")),
+                    new XValues(new NumberReference(
+                        new Formula("ComboScatter!$D$2:$D$3"),
+                        CreateNumberingCache(100D, 200D))),
+                    new YValues(new NumberReference(
+                        new Formula("ComboScatter!$C$2:$C$3"),
+                        CreateNumberingCache(30D, 40D)))));
 
-            foreach (AxisId axisId in barChart.Elements<AxisId>()) {
-                scatterChart.Append((AxisId)axisId.CloneNode(true));
-            }
+                foreach (AxisId axisId in barChart.Elements<AxisId>()) {
+                    scatterChart.Append((AxisId)axisId.CloneNode(true));
+                }
 
-            plotArea.InsertAfter(scatterChart, barChart);
-            chartPart.ChartSpace.Save();
+                plotArea.InsertAfter(scatterChart, barChart);
+            });
         }
 
         private static NumberingCache CreateNumberingCache(params double[] values) {
@@ -2163,52 +2169,52 @@ namespace OfficeIMO.Tests {
         }
 
         private static void SetFirstChartValueAxisMajorTickMark(ExcelDocument document, TickMarkValues value) {
-            var chartPart = GetFirstChartPart(document);
-            ValueAxis valueAxis = chartPart.ChartSpace.Descendants<ValueAxis>().First();
-            MajorTickMark majorTickMark = valueAxis.GetFirstChild<MajorTickMark>() ?? new MajorTickMark();
-            majorTickMark.Val = value;
-            if (majorTickMark.Parent == null) {
-                valueAxis.Append(majorTickMark);
-            }
+            EditFirstChartPart(document, chartPart => {
+                ValueAxis valueAxis = chartPart.ChartSpace.Descendants<ValueAxis>().First();
+                MajorTickMark majorTickMark = valueAxis.GetFirstChild<MajorTickMark>() ?? new MajorTickMark();
+                majorTickMark.Val = value;
+                if (majorTickMark.Parent == null) {
+                    valueAxis.Append(majorTickMark);
+                }
 
-            chartPart.ChartSpace.Save();
+            });
         }
 
         private static void SetFirstChartValueAxisMinorTickMark(ExcelDocument document, TickMarkValues value) {
-            var chartPart = GetFirstChartPart(document);
-            ValueAxis valueAxis = chartPart.ChartSpace.Descendants<ValueAxis>().First();
-            MinorTickMark minorTickMark = valueAxis.GetFirstChild<MinorTickMark>() ?? new MinorTickMark();
-            minorTickMark.Val = value;
-            if (minorTickMark.Parent == null) {
-                valueAxis.Append(minorTickMark);
-            }
+            EditFirstChartPart(document, chartPart => {
+                ValueAxis valueAxis = chartPart.ChartSpace.Descendants<ValueAxis>().First();
+                MinorTickMark minorTickMark = valueAxis.GetFirstChild<MinorTickMark>() ?? new MinorTickMark();
+                minorTickMark.Val = value;
+                if (minorTickMark.Parent == null) {
+                    valueAxis.Append(minorTickMark);
+                }
 
-            chartPart.ChartSpace.Save();
+            });
         }
 
         private static void SetFirstChartAxisDeleted<TAxis>(ExcelDocument document) where TAxis : OpenXmlCompositeElement {
-            var chartPart = GetFirstChartPart(document);
-            TAxis axis = chartPart.ChartSpace.Descendants<TAxis>().First();
-            Delete delete = axis.GetFirstChild<Delete>() ?? new Delete();
-            delete.Val = true;
-            if (delete.Parent == null) {
-                axis.InsertAt(delete, 0);
-            }
+            EditFirstChartPart(document, chartPart => {
+                TAxis axis = chartPart.ChartSpace.Descendants<TAxis>().First();
+                Delete delete = axis.GetFirstChild<Delete>() ?? new Delete();
+                delete.Val = true;
+                if (delete.Parent == null) {
+                    axis.InsertAt(delete, 0);
+                }
 
-            chartPart.ChartSpace.Save();
+            });
         }
 
         private static void SetFirstChartSeriesSchemeFill(ExcelDocument document, A.SchemeColorValues schemeColor) {
-            var chartPart = GetFirstChartPart(document);
-            BarChartSeries series = chartPart.ChartSpace.Descendants<BarChartSeries>().First();
-            ChartShapeProperties properties = series.GetFirstChild<ChartShapeProperties>() ?? new ChartShapeProperties();
-            properties.RemoveAllChildren<A.SolidFill>();
-            properties.PrependChild(new A.SolidFill(new A.SchemeColor { Val = schemeColor }));
-            if (properties.Parent == null) {
-                series.Append(properties);
-            }
+            EditFirstChartPart(document, chartPart => {
+                BarChartSeries series = chartPart.ChartSpace.Descendants<BarChartSeries>().First();
+                ChartShapeProperties properties = series.GetFirstChild<ChartShapeProperties>() ?? new ChartShapeProperties();
+                properties.RemoveAllChildren<A.SolidFill>();
+                properties.PrependChild(new A.SolidFill(new A.SchemeColor { Val = schemeColor }));
+                if (properties.Parent == null) {
+                    series.Append(properties);
+                }
 
-            chartPart.ChartSpace.Save();
+            });
         }
     }
 }

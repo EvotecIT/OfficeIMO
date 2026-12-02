@@ -171,7 +171,7 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.Equal(2, result.SheetCount);
-            Assert.Single(targetDocument.WorkbookRoot.DefinedNames!.Elements<DefinedName>());
+            Assert.Single(targetDocument.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>());
         }
 
         [Fact]
@@ -195,7 +195,7 @@ namespace OfficeIMO.Tests {
                 MaxDefinedNames = 1
             });
 
-            DefinedName copied = Assert.Single(targetDocument.WorkbookRoot.DefinedNames!.Elements<DefinedName>());
+            DefinedName copied = Assert.Single(targetDocument.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>());
             Assert.Equal("Rate", copied.Name?.Value);
             Assert.Equal(1U, copied.LocalSheetId?.Value);
         }
@@ -251,15 +251,18 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MalformedTimePeriodTokenDoesNotCrashRuleProjection() {
             using var stream = new MemoryStream();
-            using ExcelDocument document = ExcelDocument.Create(stream);
-            ExcelSheet sheet = document.AddSheet("Rules");
-            sheet.Cell(1, 1).SetValue(DateTime.Today);
-            sheet.Range("A1").ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Today, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
+            using ExcelDocument created = ExcelDocument.Create(stream);
+            ExcelSheet createdSheet = created.AddSheet("Rules");
+            createdSheet.Cell(1, 1).SetValue(DateTime.Today);
+            createdSheet.Range("A1").ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Today, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
 
-            ConditionalFormattingRule rule = sheet.WorksheetPart.Worksheet
-                .Descendants<ConditionalFormattingRule>()
-                .Single(item => item.Type?.Value == ConditionalFormatValues.TimePeriod);
-            rule.SetAttribute(new OpenXmlAttribute(string.Empty, "timePeriod", string.Empty, "attacker-token"));
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                ConditionalFormattingRule rule = package.WorkbookPart!.WorksheetParts.Single().Worksheet
+                    .Descendants<ConditionalFormattingRule>()
+                    .Single(item => item.Type?.Value == ConditionalFormatValues.TimePeriod);
+                rule.SetAttribute(new OpenXmlAttribute(string.Empty, "timePeriod", string.Empty, "attacker-token"));
+            });
+            ExcelSheet sheet = document["Rules"];
 
             ExcelConditionalFormattingInfo projected = Assert.Single(sheet.GetConditionalFormattingRules("A1"));
             Assert.Equal("attacker-token", projected.TimePeriod);
@@ -290,9 +293,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_PageBreakImageExportBoundsMalformedRecordInspection() {
             using var stream = new MemoryStream();
-            using ExcelDocument document = ExcelDocument.Create(stream);
-            ExcelSheet sheet = document.AddSheet("Pages");
-            sheet.Cell(1, 1).SetValue("safe");
+            using ExcelDocument created = ExcelDocument.Create(stream);
+            created.AddSheet("Pages").Cell(1, 1).SetValue("safe");
             var rowBreaks = new RowBreaks();
             for (uint index = 0; index < 65U; index++) {
                 rowBreaks.Append(new Break {
@@ -301,7 +303,9 @@ namespace OfficeIMO.Tests {
                 });
             }
 
-            sheet.WorksheetPart.Worksheet.Append(rowBreaks);
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet.Append(rowBreaks));
+            ExcelSheet sheet = document["Pages"];
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
                     Range = "A1:A1",

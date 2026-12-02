@@ -482,7 +482,8 @@ namespace OfficeIMO.Excel {
         private static bool SamePerson(OfficeXmlNode target, OfficeXmlNode source) {
             OfficeXmlNode normalized = target.Clone();
             normalized.SetAttribute("id", source.Attribute("id"));
-            return string.Equals(ExcelPartRef.ReadMarkupText(normalized), ExcelPartRef.ReadMarkupText(source), StringComparison.Ordinal);
+            // A person copied into another list can be written with another prefix for the same namespace.
+            return Xlsb.Projection.XlsbProjectionXmlComparer.SameContent(normalized, source);
         }
 
         private static string CreateCopiedPersonId(string originalId, string? personXml, int salt) {
@@ -502,7 +503,7 @@ namespace OfficeIMO.Excel {
         private sealed class RelatedPartCloner {
             private readonly Dictionary<ExcelPartRef, ExcelPartRef> _copied = new Dictionary<ExcelPartRef, ExcelPartRef>();
 
-            internal ExcelPartRef Clone(ExcelPartRef sourcePart, ExcelPartRef owner, string relationshipId) {
+            internal ExcelPartRef Clone(ExcelPartRef sourcePart, ExcelPartRef owner, string? relationshipId) {
                 if (_copied.TryGetValue(sourcePart, out ExcelPartRef existing)) {
                     owner.AddRelatedPart(existing, relationshipId);
                     return existing;

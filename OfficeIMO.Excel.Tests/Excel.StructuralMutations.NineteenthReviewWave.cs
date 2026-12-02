@@ -11,11 +11,11 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_AutoFilterCriteria_PreserveEquivalentImportedRangeState() {
-            using var document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Range("A1:C10").AutoFilter().Column(0).Blanks();
-            AutoFilter autoFilter = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<AutoFilter>());
-            autoFilter.Reference = "$A$1:$C$10";
+            using var created = ExcelDocument.Create();
+            created.AddSheet("Data").Range("A1:C10").AutoFilter().Column(0).Blanks();
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data",
+                worksheet => Assert.Single(worksheet.Elements<AutoFilter>()).Reference = "$A$1:$C$10");
+            ExcelSheet sheet = document.GetSheet("Data");
 
             sheet.Range("A1:C10").AutoFilter().Column(1).Blanks();
 
@@ -26,18 +26,22 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_TableSchema_NormalizesDisplayAliasWhenStableNameMatchesTarget() {
-            using var document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue(10);
-            sheet.AddTable("A1:A2", true, "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            Table table = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table!;
-            table.DisplayName = "Sales";
-            table.Save();
+            using var created = ExcelDocument.Create();
+            ExcelSheet source = created.AddSheet("Data");
+            source.Cell(1, 1).SetValue("Amount");
+            source.Cell(2, 1).SetValue(10);
+            source.AddTable("A1:A2", true, "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => {
+                Table authored = Assert.Single(worksheet.WorksheetPart!.TableDefinitionParts).Table!;
+                authored.DisplayName = "Sales";
+                authored.Save();
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
             sheet.Cell(1, 3).SetFormula("SUM(Sales[Amount])");
 
             Assert.Equal("Internal", sheet.RenameTable("Sales", "Internal"));
 
+            Table table = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table!;
             Assert.Equal("Internal", table.Name!.Value);
             Assert.Equal("Internal", table.DisplayName!.Value);
             Assert.Equal("SUM(Internal[Amount])", sheet.GetFormulaText(1, 3));
@@ -108,13 +112,14 @@ namespace OfficeIMO.Tests {
             Assert.True(headerless.TryGetCellValueSnapshot(1, 3, out ExcelNativeCellValueInfo? beta));
             Assert.Equal("Alpha", alpha!.Text);
             Assert.Equal("Beta", beta!.Text);
-            Table resized = Assert.Single(headerless.WorksheetPart.TableDefinitionParts).Table!;
+            Table resized = Assert.Single(headerless.SdkWorksheetPart().TableDefinitionParts).Table!;
             Assert.Equal(0U, resized.HeaderRowCount!.Value);
             Assert.Equal(3, resized.TableColumns!.Elements<TableColumn>().Count());
         }
 
         private static void AssertRichImageGraphCounts(ExcelDocument document, int expected) {
-            WorkbookPart workbookPart = document.WorkbookPartRoot;
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            WorkbookPart workbookPart = snapshot.WorkbookPart;
             Assert.Equal(expected, workbookPart.RdRichValueParts.Single().RichValueData!
                 .Elements<Rich.RichValue>().Count());
             Assert.Equal(expected, workbookPart.CellMetadataPart!.Metadata!

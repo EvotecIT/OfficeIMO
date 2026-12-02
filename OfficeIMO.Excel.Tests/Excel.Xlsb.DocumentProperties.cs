@@ -148,23 +148,6 @@ public partial class Excel {
         Assert.Equal("South", reloaded.CustomProperties["Region"].Text);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Xlsb_SaveWritesPropertyPartsEditedThroughTheOpenXmlPackage(bool editCell) {
-        string savedPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsb");
-        using (ExcelDocument document = ExcelDocument.Load(XlsbExcelGeneratedPath())) {
-            var properties = document.OpenXmlDocument.ExtendedFilePropertiesPart!.Properties!;
-            properties.Company = new DocumentFormat.OpenXml.ExtendedProperties.Company("Direct Company");
-            if (editCell) document.Sheets[0].CellValue(2, 1, "Edited");
-            document.Save(savedPath);
-        }
-
-        using ExcelDocument reloaded = ExcelDocument.Load(savedPath);
-        Assert.Equal("Direct Company", reloaded.ApplicationProperties.Company);
-        Assert.Equal(editCell ? "Edited" : "Alpha", reloaded.Sheets[0].Cell(2, 1).GetValue<string>());
-    }
-
     [Fact]
     public void Xlsb_ReadOnlyLoadReportsTheStoredModifiedTime() {
         var stored = new DateTime(2026, 7, 16, 7, 48, 15, DateTimeKind.Utc);

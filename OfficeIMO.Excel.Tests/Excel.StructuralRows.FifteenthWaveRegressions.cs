@@ -11,20 +11,23 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_StructuralRows_RemapsCustomSheetViewRowBreaks() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            var pageBreak = new Break { Id = 5U, ManualPageBreak = true };
-            var rowBreaks = new RowBreaks(pageBreak) {
-                Count = 1U,
-                ManualBreakCount = 1U
-            };
-            sheet.WorksheetPart.Worksheet.Append(new CustomSheetViews(
-                new CustomSheetView(rowBreaks) {
-                    Guid = "{3A8A536C-D046-4D47-B259-BE24A7363D7F}"
-                }));
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Data");
+            using var document = SdkPackageSnapshot.EditAndLoad(source, package =>
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet.Append(new CustomSheetViews(
+                    new CustomSheetView(new RowBreaks(new Break { Id = 5U, ManualPageBreak = true }) {
+                        Count = 1U,
+                        ManualBreakCount = 1U
+                    }) {
+                        Guid = "{3A8A536C-D046-4D47-B259-BE24A7363D7F}"
+                    })));
+            ExcelSheet sheet = document["Data"];
 
             sheet.InsertRows(3, 2);
 
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            RowBreaks rowBreaks = snapshot.Worksheet("Data").Worksheet.GetFirstChild<CustomSheetViews>()!.Descendants<RowBreaks>().Single();
+            Break pageBreak = Assert.Single(rowBreaks.Elements<Break>());
             Assert.Equal(7U, pageBreak.Id!.Value);
             Assert.Equal(1U, rowBreaks.Count!.Value);
             Assert.Equal(1U, rowBreaks.ManualBreakCount!.Value);
@@ -33,64 +36,75 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_PreflightsCustomSheetViewRowBreaks() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("keep");
-            var pageBreak = new Break { Id = (uint)ExcelA1.MaxRows, ManualPageBreak = true };
-            sheet.WorksheetPart.Worksheet.Append(new CustomSheetViews(
-                new CustomSheetView(
-                    new RowBreaks(pageBreak) {
-                        Count = 1U,
-                        ManualBreakCount = 1U
-                    }) {
-                    Guid = "{366440C1-9E84-4299-A4ED-8D63C661BAC7}"
-                }));
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Data").Cell(1, 1).SetValue("keep");
+            using var document = SdkPackageSnapshot.EditAndLoad(source, package =>
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet.Append(new CustomSheetViews(
+                    new CustomSheetView(
+                        new RowBreaks(new Break { Id = (uint)ExcelA1.MaxRows, ManualPageBreak = true }) {
+                            Count = 1U,
+                            ManualBreakCount = 1U
+                        }) {
+                        Guid = "{366440C1-9E84-4299-A4ED-8D63C661BAC7}"
+                    })));
+            ExcelSheet sheet = document["Data"];
 
             Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
 
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            Break pageBreak = snapshot.Worksheet("Data").Worksheet.GetFirstChild<CustomSheetViews>()!.Descendants<Break>().Single();
             Assert.Equal((uint)ExcelA1.MaxRows, pageBreak.Id!.Value);
             Assert.Equal("keep", sheet.Cell(1, 1).GetValue<string>());
         }
 
         [Fact]
         public void Test_StructuralRows_RemapsOffice2010SortConditions() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(3, 1).SetValue(2);
-            sheet.Range("A1:A3").AutoFilter();
-            var worksheetCondition = new X14.SortCondition { Reference = "A2:A3" };
-            sheet.WorksheetPart.Worksheet.GetFirstChild<AutoFilter>()!.Append(
-                new SortState(worksheetCondition) { Reference = "A2:A3" });
+            using var source = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sourceSheet = source.AddSheet("Data");
+            sourceSheet.Cell(1, 1).SetValue("Value");
+            sourceSheet.Cell(2, 1).SetValue(1);
+            sourceSheet.Cell(3, 1).SetValue(2);
+            sourceSheet.Range("A1:A3").AutoFilter();
+            using var document = SdkPackageSnapshot.EditAndLoad(source, package =>
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<AutoFilter>()!.Append(
+                    new SortState(new X14.SortCondition { Reference = "A2:A3" }) { Reference = "A2:A3" }));
+            ExcelSheet sheet = document["Data"];
 
             sheet.InsertRows(2);
 
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            X14.SortCondition worksheetCondition = snapshot.Worksheet("Data").Worksheet.GetFirstChild<AutoFilter>()!.Descendants<X14.SortCondition>().Single();
             Assert.Equal("A3:A4", worksheetCondition.Reference!.Value);
         }
 
         [Fact]
         public void Test_StructuralRows_InvalidatesExtendedChartDimensionCaches() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(3, 1).SetValue(2);
-            DrawingsPart drawingsPart = sheet.WorksheetPart.AddNewPart<DrawingsPart>();
-            drawingsPart.WorksheetDrawing = new Xdr.WorksheetDrawing();
-            ExtendedChartPart chartPart = drawingsPart.AddNewPart<ExtendedChartPart>();
-            var formula = new Cx.Formula("A2:A3");
-            var level = new Cx.NumericLevel(
-                new Cx.NumericValue("1") { Idx = 0U },
-                new Cx.NumericValue("2") { Idx = 1U }) {
-                PtCount = 2U
-            };
-            var dimension = new Cx.NumericDimension(formula, level);
-            chartPart.ChartSpace = new Cx.ChartSpace(dimension);
+            using var source = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sourceSheet = source.AddSheet("Data");
+            sourceSheet.Cell(2, 1).SetValue(1);
+            sourceSheet.Cell(3, 1).SetValue(2);
+            using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                DrawingsPart drawingsPart = package.WorkbookPart!.WorksheetParts.Single().AddNewPart<DrawingsPart>();
+                drawingsPart.WorksheetDrawing = new Xdr.WorksheetDrawing();
+                ExtendedChartPart chartPart = drawingsPart.AddNewPart<ExtendedChartPart>();
+                var level = new Cx.NumericLevel(
+                    new Cx.NumericValue("1") { Idx = 0U },
+                    new Cx.NumericValue("2") { Idx = 1U }) {
+                    PtCount = 2U
+                };
+                chartPart.ChartSpace = new Cx.ChartSpace(new Cx.NumericDimension(new Cx.Formula("A2:A3"), level));
+            });
+            ExcelSheet sheet = document["Data"];
 
             sheet.InsertRows(2);
 
-            Assert.Equal("A3:A4", formula.Text);
-            Assert.Empty(dimension.Elements<Cx.NumericLevel>());
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            // The reopened chart space holds numDim outside the schema position, so it is read by name.
+            OpenXmlElement dimension = snapshot.Worksheet("Data").DrawingsPart!.ExtendedChartParts.Single().ChartSpace!
+                .Descendants().Single(element => element.LocalName == "numDim");
+            OpenXmlElement formula = dimension.ChildElements.Single(element => element.LocalName == "f");
+            Assert.Equal("A3:A4", formula.InnerText);
+            Assert.DoesNotContain(dimension.ChildElements, element => element.LocalName == "lvl");
         }
 
         [Theory]
@@ -99,16 +113,19 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_ValidatesAndRemapsEverySavedDrawingBranch(
             bool fallbackOverflows, string expectedChoiceRow, string expectedFallbackRow) {
             using var output = new MemoryStream();
-            using (var document = ExcelDocument.Create()) {
-                ExcelSheet sheet = CreateDrawingSheet(document);
-                Xdr.WorksheetDrawing drawing = sheet.WorksheetPart.DrawingsPart!.WorksheetDrawing!;
-                Xdr.OneCellAnchor original = Assert.Single(drawing.Elements<Xdr.OneCellAnchor>());
-                Xdr.OneCellAnchor fallbackAnchor = (Xdr.OneCellAnchor)original.CloneNode(true);
-                if (fallbackOverflows) fallbackAnchor.FromMarker!.RowId!.Text = "1048575";
-                original.Remove();
-                var choice = new AlternateContentChoice(original) { Requires = "xdr" };
-                choice.AddNamespaceDeclaration("xdr", "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing");
-                drawing.Append(new AlternateContent(choice, new AlternateContentFallback(fallbackAnchor)));
+            using (var source = ExcelDocument.Create()) {
+                string sheetName = CreateDrawingSheet(source).Name;
+                using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                    Xdr.WorksheetDrawing drawing = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.WorksheetDrawing!;
+                    Xdr.OneCellAnchor original = Assert.Single(drawing.Elements<Xdr.OneCellAnchor>());
+                    Xdr.OneCellAnchor fallbackAnchor = (Xdr.OneCellAnchor)original.CloneNode(true);
+                    if (fallbackOverflows) fallbackAnchor.FromMarker!.RowId!.Text = "1048575";
+                    original.Remove();
+                    var choice = new AlternateContentChoice(original) { Requires = "xdr" };
+                    choice.AddNamespaceDeclaration("xdr", "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing");
+                    drawing.Append(new AlternateContent(choice, new AlternateContentFallback(fallbackAnchor)));
+                });
+                ExcelSheet sheet = document[sheetName];
                 sheet.Cell("A5").SetValue(123);
 
                 if (fallbackOverflows) {

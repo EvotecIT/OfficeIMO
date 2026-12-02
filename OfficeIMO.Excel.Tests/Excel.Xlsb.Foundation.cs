@@ -288,7 +288,7 @@ namespace OfficeIMO.Tests {
                 cell => cell.Reference == "B3");
             Assert.Equal("SUM(B2,8)", formulaCell.CellFormula?.Text);
             CalculationProperties calculation = Assert.IsType<CalculationProperties>(
-                document.WorkbookRoot.GetFirstChild<CalculationProperties>());
+                document.SdkWorkbookPart().Workbook.GetFirstChild<CalculationProperties>());
             Assert.Equal(181029U, calculation.CalculationId?.Value);
             Assert.Equal(CalculateModeValues.Auto, calculation.CalculationMode?.Value);
             Assert.Equal(100U, calculation.IterateCount?.Value);
@@ -331,7 +331,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = Assert.Single(document.Sheets);
             Assert.Equal("StylesDates", sheet.Name);
 
-            Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet stylesheet = document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             Assert.Equal(3U, stylesheet.Fonts!.Count!.Value);
             Assert.Equal(4U, stylesheet.Fills!.Count!.Value);
             Assert.Equal(3U, stylesheet.Borders!.Count!.Value);
@@ -428,7 +428,7 @@ namespace OfficeIMO.Tests {
 
             ExcelSheet sheet = Assert.Single(document.Sheets);
             Assert.Equal("Geometry", sheet.Name);
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet;
+            Worksheet worksheet = sheet.SdkWorksheetPart().Worksheet;
             Assert.Equal("A1:D5", worksheet.GetFirstChild<SheetDimension>()?.Reference?.Value);
 
             SheetFormatProperties format = Assert.IsType<SheetFormatProperties>(worksheet.GetFirstChild<SheetFormatProperties>());
@@ -476,11 +476,11 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = Assert.Single(reloaded.Sheets);
             Assert.True(sheet.TryGetCellText(2, 1, out string? value));
             Assert.Equal("Edited", value);
-            Assert.Equal("A1:D5", sheet.WorksheetPart.Worksheet.GetFirstChild<SheetDimension>()?.Reference?.Value);
+            Assert.Equal("A1:D5", sheet.SdkWorksheetPart().Worksheet.GetFirstChild<SheetDimension>()?.Reference?.Value);
             Assert.Equal("A1:C1", Assert.Single(sheet.GetMergedRanges()).A1Range);
             Assert.Equal(30D, (sheet.GetRowDefinitions().Single(row => row.Index == 1).Height?.PhysicalLength?.ToPoints()));
             Assert.True(sheet.GetColumnDefinitions().Single(column => column.StartIndex == 4).Hidden);
-            Assert.Equal(PaneStateValues.FrozenSplit, sheet.WorksheetPart.Worksheet
+            Assert.Equal(PaneStateValues.FrozenSplit, sheet.SdkWorksheetPart().Worksheet
                 .GetFirstChild<SheetViews>()?.GetFirstChild<SheetView>()?.GetFirstChild<Pane>()?.State?.Value);
             AssertPackageEntriesEqualExcept(original, rewritten, "xl/worksheets/sheet1.bin");
             AssertWorksheetRecordsEqualExceptCells(original, rewritten, "xl/worksheets/sheet1.bin", (2, 1));
@@ -495,14 +495,14 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument converted = ExcelDocument.Load(new MemoryStream(destination.ToArray(), writable: false));
             ExcelSheet sheet = Assert.Single(converted.Sheets);
-            Assert.Equal("A1:D5", sheet.WorksheetPart.Worksheet.GetFirstChild<SheetDimension>()?.Reference?.Value);
+            Assert.Equal("A1:D5", sheet.SdkWorksheetPart().Worksheet.GetFirstChild<SheetDimension>()?.Reference?.Value);
             Assert.Equal(ExcelColumnWidth.Characters(9D), sheet.DefaultColumnWidth);
             Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)), sheet.DefaultRowHeight);
             Assert.Equal("A1:C1", Assert.Single(sheet.GetMergedRanges()).A1Range);
             Assert.Equal(30D, (sheet.GetRowDefinitions().Single(row => row.Index == 1).Height?.PhysicalLength?.ToPoints()));
             Assert.True(sheet.GetRowDefinitions().Single(row => row.Index == 3).Hidden);
             Assert.True(sheet.GetColumnDefinitions().Single(column => column.StartIndex == 4).Hidden);
-            Pane pane = Assert.IsType<Pane>(sheet.WorksheetPart.Worksheet
+            Pane pane = Assert.IsType<Pane>(sheet.SdkWorksheetPart().Worksheet
                 .GetFirstChild<SheetViews>()?.GetFirstChild<SheetView>()?.GetFirstChild<Pane>());
             Assert.Equal("B2", pane.TopLeftCell?.Value);
         }
@@ -639,7 +639,7 @@ namespace OfficeIMO.Tests {
                 ExcelWorksheetScan.Cells(reloaded.Sheets[0].GetOrCreateSheetData()),
                 cell => cell.Reference == "A1");
             uint styleIndex = Assert.IsType<uint>(styledCell.StyleIndex);
-            Stylesheet stylesheet = Assert.IsType<Stylesheet>(reloaded.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart?.Stylesheet);
+            Stylesheet stylesheet = Assert.IsType<Stylesheet>(reloaded.SdkSnapshot().WorkbookPart!.WorkbookStylesPart?.Stylesheet);
             CellFormat hyperlinkFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt(checked((int)styleIndex));
             DocumentFormat.OpenXml.Spreadsheet.Font hyperlinkFont = stylesheet.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>()
                 .ElementAt(checked((int)(hyperlinkFormat.FontId?.Value ?? 0U)));
@@ -1308,7 +1308,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("solid", heading.FillPatternType);
             Assert.Equal(date, AssertCellValue(reloadedSheet, 2, 1).DateTimeValue);
             Assert.Equal("0.0000", reloadedSheet.Cell(3, 1).GetStyle().NumberFormatCode);
-            Assert.Contains(reloaded.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!
+            Assert.Contains(reloaded.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!
                 .Elements<NumberingFormat>(), format => format.FormatCode?.Value == "0.0000");
         }
 
@@ -1317,20 +1317,22 @@ namespace OfficeIMO.Tests {
         [InlineData("table")]
         [InlineData("pivot")]
         public void Xlsb_NewWorkbook_RejectsOversizedStyleNamesBeforeEncoding(string target) {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Styles");
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelSheet sheet = created.AddSheet("Styles");
             sheet.Cell(1, 1).SetValue("Value");
             sheet.Cell(1, 1).SetBold();
-            Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-            stylesheet.TableStyles ??= new TableStyles { Count = 0U };
-            string oversized = new string('s', 100_000);
-            if (target == "cell") {
-                Assert.Single(stylesheet.CellStyles!.Elements<CellStyle>()).Name = oversized;
-            } else if (target == "table") {
-                stylesheet.TableStyles!.DefaultTableStyle = oversized;
-            } else {
-                stylesheet.TableStyles!.DefaultPivotStyle = oversized;
-            }
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, edit => {
+                Stylesheet stylesheet = edit.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                stylesheet.TableStyles ??= new TableStyles { Count = 0U };
+                string oversized = new string('s', 100_000);
+                if (target == "cell") {
+                    Assert.Single(stylesheet.CellStyles!.Elements<CellStyle>()).Name = oversized;
+                } else if (target == "table") {
+                    stylesheet.TableStyles!.DefaultTableStyle = oversized;
+                } else {
+                    stylesheet.TableStyles!.DefaultPivotStyle = oversized;
+                }
+            });
 
             NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
                 document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
@@ -1358,7 +1360,7 @@ namespace OfficeIMO.Tests {
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(package, writable: false));
             ExcelSheet result = Assert.Single(reloaded.Sheets);
-            Assert.Equal("A1:D5", result.WorksheetPart.Worksheet.GetFirstChild<SheetDimension>()?.Reference?.Value);
+            Assert.Equal("A1:D5", result.SdkWorksheetPart().Worksheet.GetFirstChild<SheetDimension>()?.Reference?.Value);
             Assert.Equal(ExcelColumnWidth.Characters(9D), result.DefaultColumnWidth);
             Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)), result.DefaultRowHeight);
             Assert.Equal(30D, (result.GetRowDefinitions().Single(row => row.Index == 1).Height?.PhysicalLength?.ToPoints()));
@@ -1370,7 +1372,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal((byte)2, result.GetColumnDefinitions().Single(column => column.StartIndex == 3).OutlineLevel);
             Assert.True(result.GetColumnDefinitions().Single(column => column.StartIndex == 3).Collapsed);
             Assert.Equal("A1:C1", Assert.Single(result.GetMergedRanges()).A1Range);
-            Pane pane = Assert.IsType<Pane>(result.WorksheetPart.Worksheet
+            Pane pane = Assert.IsType<Pane>(result.SdkWorksheetPart().Worksheet
                 .GetFirstChild<SheetViews>()?.GetFirstChild<SheetView>()?.GetFirstChild<Pane>());
             Assert.Equal(1D, pane.HorizontalSplit?.Value);
             Assert.Equal(1D, pane.VerticalSplit?.Value);
@@ -1434,22 +1436,26 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Xlsb_NewWorkbook_WritesCalculationProperties() {
-            using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Calculation").Cell(1, 1).SetValue(1D);
-            document.WorkbookRoot.Append(new CalculationProperties {
-                CalculationId = 42U,
-                CalculationMode = CalculateModeValues.AutoNoTable,
-                FullCalculationOnLoad = true,
-                ReferenceMode = ReferenceModeValues.R1C1,
-                Iterate = true,
-                IterateCount = 42U,
-                IterateDelta = 0.0005D,
-                FullPrecision = false,
-                CalculationCompleted = false,
-                CalculationOnSave = false,
-                ConcurrentCalculation = true,
-                ConcurrentManualCount = 4U,
-                ForceFullCalculation = true
+            using ExcelDocument created = ExcelDocument.Create();
+            created.AddSheet("Calculation").Cell(1, 1).SetValue(1D);
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, edit => {
+                Workbook workbook = edit.WorkbookPart!.Workbook;
+                workbook.RemoveAllChildren<CalculationProperties>();
+                workbook.Append(new CalculationProperties {
+                    CalculationId = 42U,
+                    CalculationMode = CalculateModeValues.AutoNoTable,
+                    FullCalculationOnLoad = true,
+                    ReferenceMode = ReferenceModeValues.R1C1,
+                    Iterate = true,
+                    IterateCount = 42U,
+                    IterateDelta = 0.0005D,
+                    FullPrecision = false,
+                    CalculationCompleted = false,
+                    CalculationOnSave = false,
+                    ConcurrentCalculation = true,
+                    ConcurrentManualCount = 4U,
+                    ForceFullCalculation = true
+                });
             });
 
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -1467,7 +1473,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(package, writable: false));
             CalculationProperties properties = Assert.IsType<CalculationProperties>(
-                reloaded.WorkbookRoot.GetFirstChild<CalculationProperties>());
+                reloaded.SdkWorkbookPart().Workbook.GetFirstChild<CalculationProperties>());
             Assert.Equal(42U, properties.CalculationId?.Value);
             Assert.Equal(CalculateModeValues.AutoNoTable, properties.CalculationMode?.Value);
             Assert.True(properties.FullCalculationOnLoad?.Value);
@@ -1483,6 +1489,16 @@ namespace OfficeIMO.Tests {
             Assert.True(properties.ForceFullCalculation?.Value);
         }
 
+        private static bool XlsbMarkupTrue(string? value) => value == "1" || value == "true";
+
+        private static List<OfficeIMO.OpenXml.Internal.OfficeXmlNode> XlsbWorkbookChildren(OfficeIMO.OpenXml.Internal.OfficeXmlNode parent, string localName) {
+            var children = new List<OfficeIMO.OpenXml.Internal.OfficeXmlNode>();
+            foreach (OfficeIMO.OpenXml.Internal.OfficeXmlNode child in parent.Children()) {
+                if (child.LocalName == localName) children.Add(child);
+            }
+            return children;
+        }
+
         [Fact]
         public void Xlsb_NewWorkbook_WritesClassicWorkbookProtection() {
             using ExcelDocument document = ExcelDocument.Create();
@@ -1492,10 +1508,11 @@ namespace OfficeIMO.Tests {
                 ProtectWindows = true,
                 LegacyPasswordHash = "CAFE"
             });
-            WorkbookProtection protection = Assert.IsType<WorkbookProtection>(
-                document.WorkbookRoot.GetFirstChild<WorkbookProtection>());
-            protection.LockRevision = true;
-            protection.RevisionsPassword = "BEEF";
+            // The public protection API has no revision lock; state it in the workbook markup.
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode protection = Assert.Single(
+                XlsbWorkbookChildren(document.WorkbookPartRoot.Root, "workbookProtection"));
+            protection.SetAttribute("lockRevision", "1");
+            protection.SetAttribute("revisionsPassword", "BEEF");
 
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             using (var archive = new ZipArchive(new MemoryStream(package, writable: false), ZipArchiveMode.Read)) {
@@ -1506,13 +1523,14 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(package, writable: false));
             Assert.True(reloaded.IsWorkbookProtected);
-            WorkbookProtection result = Assert.IsType<WorkbookProtection>(
-                reloaded.WorkbookRoot.GetFirstChild<WorkbookProtection>());
-            Assert.Equal("CAFE", result.WorkbookPassword?.Value);
-            Assert.Equal("BEEF", result.RevisionsPassword?.Value);
-            Assert.True(result.LockStructure?.Value);
-            Assert.True(result.LockWindows?.Value);
-            Assert.True(result.LockRevision?.Value);
+            // Read the engine's own workbook markup: a saved copy of a loaded XLSB would block its native rewrite.
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode result = Assert.Single(
+                XlsbWorkbookChildren(reloaded.WorkbookPartRoot.Root, "workbookProtection"));
+            Assert.Equal("CAFE", result.Attribute("workbookPassword"));
+            Assert.Equal("BEEF", result.Attribute("revisionsPassword"));
+            Assert.True(XlsbMarkupTrue(result.Attribute("lockStructure")));
+            Assert.True(XlsbMarkupTrue(result.Attribute("lockWindows")));
+            Assert.True(XlsbMarkupTrue(result.Attribute("lockRevision")));
 
             reloaded.Sheets[0].Cell(1, 1).SetValue("Updated under protection");
             byte[] rewritten = reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -1536,10 +1554,10 @@ namespace OfficeIMO.Tests {
             data.SetNamedRange("LocalCell", "C2", save: false);
             data.PageSetup.PrintArea = "A1:C10";
             data.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 2, firstColumn: 1, lastColumn: 1);
-            DefinedName revenueName = Assert.Single(
-                document.WorkbookRoot.DefinedNames!.Elements<DefinedName>(),
-                name => name.Name?.Value == "RevenueData");
-            revenueName.Comment = "Projected from BIFF12";
+            // The public name API has no comment setter; state it in the workbook markup.
+            Assert.Single(
+                XlsbWorkbookChildren(Assert.Single(XlsbWorkbookChildren(document.WorkbookPartRoot.Root, "definedNames")), "definedName"),
+                name => name.Attribute("name") == "RevenueData").SetAttribute("comment", "Projected from BIFF12");
 
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             using (var archive = new ZipArchive(new MemoryStream(package, writable: false), ZipArchiveMode.Read)) {
@@ -1579,11 +1597,12 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, titles.LastRow);
             Assert.Equal(1, titles.FirstColumn);
             Assert.Equal(1, titles.LastColumn);
-            DefinedName projectedRevenueName = Assert.Single(
-                reloaded.WorkbookRoot.DefinedNames!.Elements<DefinedName>(),
-                name => name.Name?.Value == "RevenueData");
-            Assert.True(projectedRevenueName.Hidden?.Value);
-            Assert.Equal("Projected from BIFF12", projectedRevenueName.Comment?.Value);
+            // Read the engine's own workbook markup: a saved copy of a loaded XLSB would block its native rewrite.
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode projectedRevenueName = Assert.Single(
+                XlsbWorkbookChildren(Assert.Single(XlsbWorkbookChildren(reloaded.WorkbookPartRoot.Root, "definedNames")), "definedName"),
+                name => name.Attribute("name") == "RevenueData");
+            Assert.True(XlsbMarkupTrue(projectedRevenueName.Attribute("hidden")));
+            Assert.Equal("Projected from BIFF12", projectedRevenueName.Attribute("comment"));
 
             reloadedData.Cell(1, 1).SetValue("Edited with names preserved");
             byte[] rewritten = reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -1594,8 +1613,8 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Xlsb_NewWorkbook_WritesAndProjectsCommonWorksheetMetadata() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Report");
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelSheet sheet = created.AddSheet("Report");
             sheet.Cell(1, 1).SetValue("Status");
             sheet.Cell(1, 2).SetValue("Amount");
             sheet.Cell(2, 1).SetValue("Open");
@@ -1618,20 +1637,23 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
             sheet.SetTabColor(global::OfficeIMO.OfficeColor.Parse("336699"));
             sheet.SetOutlineSummary(summaryBelow: false, summaryRight: true);
-            SheetProperties properties = Assert.IsType<SheetProperties>(
-                sheet.WorksheetPart.Worksheet.GetFirstChild<SheetProperties>());
-            properties.CodeName = "ReportSheet";
-            properties.Published = true;
-            PageSetup setup = Assert.IsType<PageSetup>(sheet.WorksheetPart.Worksheet.GetFirstChild<PageSetup>());
-            setup.HorizontalDpi = 300U;
-            setup.VerticalDpi = 600U;
-            setup.Copies = 2U;
-            setup.FirstPageNumber = 3U;
-            setup.UseFirstPageNumber = true;
-            setup.BlackAndWhite = true;
-            setup.Draft = true;
-            setup.CellComments = CellCommentsValues.AtEnd;
-            setup.Errors = PrintErrorValues.Dash;
+            using ExcelDocument document = EditSheetPartAndLoad(created, "Report", part => {
+                SheetProperties properties = Assert.IsType<SheetProperties>(
+                    part.Worksheet.GetFirstChild<SheetProperties>());
+                properties.CodeName = "ReportSheet";
+                properties.Published = true;
+                PageSetup setup = Assert.IsType<PageSetup>(part.Worksheet.GetFirstChild<PageSetup>());
+                setup.HorizontalDpi = 300U;
+                setup.VerticalDpi = 600U;
+                setup.Copies = 2U;
+                setup.FirstPageNumber = 3U;
+                setup.UseFirstPageNumber = true;
+                setup.BlackAndWhite = true;
+                setup.Draft = true;
+                setup.CellComments = CellCommentsValues.AtEnd;
+                setup.Errors = PrintErrorValues.Dash;
+            });
+            sheet = document["Report"];
             sheet.PageSetup.Header.Left.Text = "Quarterly";
             sheet.PageSetup.Header.Center.Text = "Report";
             sheet.PageSetup.Footer.Right.Text = "Page &P of &N";
@@ -1702,7 +1724,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet reloadedSheet = Assert.Single(reloaded.Sheets);
             Assert.True(reloadedSheet.IsProtected);
             SheetProtection reloadedProtection = Assert.IsType<SheetProtection>(
-                reloadedSheet.WorksheetPart.Worksheet.GetFirstChild<SheetProtection>());
+                reloadedSheet.SdkWorksheetPart().Worksheet.GetFirstChild<SheetProtection>());
             Assert.Equal("CAFE", reloadedProtection.Password?.Value);
             Assert.True(reloadedProtection.Objects?.Value);
             Assert.False(reloadedProtection.Scenarios?.Value);
@@ -1710,12 +1732,12 @@ namespace OfficeIMO.Tests {
             Assert.False(reloadedProtection.AutoFilter?.Value);
 
             AutoFilter reloadedFilter = Assert.IsType<AutoFilter>(
-                reloadedSheet.WorksheetPart.Worksheet.GetFirstChild<AutoFilter>());
+                reloadedSheet.SdkWorksheetPart().Worksheet.GetFirstChild<AutoFilter>());
             Assert.Equal("A1:B3", reloadedFilter.Reference?.Value);
             Filters reloadedFilters = Assert.IsType<Filters>(Assert.Single(reloadedFilter.Elements<FilterColumn>()).GetFirstChild<Filters>());
             Assert.Equal(new[] { "Open", "Closed" }, reloadedFilters.Elements<Filter>().Select(filter => filter.Val?.Value));
             Assert.Contains(
-                reloaded.WorkbookRoot.DefinedNames!.Elements<DefinedName>(),
+                reloaded.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>(),
                 name => name.Name?.Value == "_FilterDatabase"
                     && name.LocalSheetId?.Value == 0U
                     && name.Text == "'Report'!$A$1:$B$3");
@@ -1726,11 +1748,11 @@ namespace OfficeIMO.Tests {
             Assert.True(projectedPrintOptions.HorizontalCentered);
             Assert.False(projectedPrintOptions.VerticalCentered);
             PageMargins projectedMargins = Assert.IsType<PageMargins>(
-                reloadedSheet.WorksheetPart.Worksheet.GetFirstChild<PageMargins>());
+                reloadedSheet.SdkWorksheetPart().Worksheet.GetFirstChild<PageMargins>());
             Assert.Equal(0.25D, projectedMargins.Left!.Value);
             Assert.Equal(0.3D, projectedMargins.Footer?.Value);
             SheetProperties projectedProperties = Assert.IsType<SheetProperties>(
-                reloadedSheet.WorksheetPart.Worksheet.GetFirstChild<SheetProperties>());
+                reloadedSheet.SdkWorksheetPart().Worksheet.GetFirstChild<SheetProperties>());
             Assert.Equal("ReportSheet", projectedProperties.CodeName?.Value);
             Assert.True(projectedProperties.Published?.Value);
             Assert.Equal("FF336699", projectedProperties.TabColor?.Rgb?.Value);
@@ -1738,7 +1760,7 @@ namespace OfficeIMO.Tests {
             Assert.True(projectedProperties.GetFirstChild<OutlineProperties>()?.SummaryRight?.Value);
             Assert.True(projectedProperties.GetFirstChild<PageSetupProperties>()?.FitToPage?.Value);
             PageSetup projectedSetup = Assert.IsType<PageSetup>(
-                reloadedSheet.WorksheetPart.Worksheet.GetFirstChild<PageSetup>());
+                reloadedSheet.SdkWorksheetPart().Worksheet.GetFirstChild<PageSetup>());
             Assert.Equal(ExcelPaperSize.Letter, (ExcelPaperSize)projectedSetup.PaperSize!.Value);
             Assert.Equal(80U, projectedSetup.Scale?.Value);
             Assert.Equal(OrientationValues.Landscape, projectedSetup.Orientation?.Value);
@@ -1747,7 +1769,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PrintErrorValues.Dash, projectedSetup.Errors?.Value);
             Assert.Equal(3U, projectedSetup.FirstPageNumber?.Value);
             HeaderFooter projectedHeaderFooter = Assert.IsType<HeaderFooter>(
-                reloadedSheet.WorksheetPart.Worksheet.GetFirstChild<HeaderFooter>());
+                reloadedSheet.SdkWorksheetPart().Worksheet.GetFirstChild<HeaderFooter>());
             Assert.Equal("&LQuarterly&CReport", projectedHeaderFooter.OddHeader?.Text);
             Assert.Equal("&CFirst page", projectedHeaderFooter.FirstHeader?.Text);
             Assert.Equal("&CEven page", projectedHeaderFooter.EvenHeader?.Text);
@@ -1757,11 +1779,11 @@ namespace OfficeIMO.Tests {
             byte[] rewritten = reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             using ExcelDocument rewrittenDocument = ExcelDocument.Load(new MemoryStream(rewritten, writable: false));
             Assert.True(rewrittenDocument.Sheets[0].IsProtected);
-            Assert.Equal("A1:B3", rewrittenDocument.Sheets[0].WorksheetPart.Worksheet.GetFirstChild<AutoFilter>()?.Reference?.Value);
-            Assert.Equal(0.25D, rewrittenDocument.Sheets[0].WorksheetPart.Worksheet.GetFirstChild<PageMargins>()?.Left?.Value);
-            Assert.Equal("ReportSheet", rewrittenDocument.Sheets[0].WorksheetPart.Worksheet.GetFirstChild<SheetProperties>()?.CodeName?.Value);
-            Assert.Equal(80U, rewrittenDocument.Sheets[0].WorksheetPart.Worksheet.GetFirstChild<PageSetup>()?.Scale?.Value);
-            Assert.Equal("&CFirst page", rewrittenDocument.Sheets[0].WorksheetPart.Worksheet.GetFirstChild<HeaderFooter>()?.FirstHeader?.Text);
+            Assert.Equal("A1:B3", rewrittenDocument.Sheets[0].SdkWorksheetPart().Worksheet.GetFirstChild<AutoFilter>()?.Reference?.Value);
+            Assert.Equal(0.25D, rewrittenDocument.Sheets[0].SdkWorksheetPart().Worksheet.GetFirstChild<PageMargins>()?.Left?.Value);
+            Assert.Equal("ReportSheet", rewrittenDocument.Sheets[0].SdkWorksheetPart().Worksheet.GetFirstChild<SheetProperties>()?.CodeName?.Value);
+            Assert.Equal(80U, rewrittenDocument.Sheets[0].SdkWorksheetPart().Worksheet.GetFirstChild<PageSetup>()?.Scale?.Value);
+            Assert.Equal("&CFirst page", rewrittenDocument.Sheets[0].SdkWorksheetPart().Worksheet.GetFirstChild<HeaderFooter>()?.FirstHeader?.Text);
         }
 
         private static byte[] CreateMinimalXlsbPackage() {

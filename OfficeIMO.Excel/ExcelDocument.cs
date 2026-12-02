@@ -180,14 +180,11 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// True when the workbook holds the same sheet elements, in the same order and with the same sheet and
         /// relationship ids, as the cache was built from. Sheets added, removed, replaced, reordered or re-pointed
-        /// internally fail this check. Once the package has been handed out through <see cref="OpenXmlDocument"/>,
-        /// callers can change anything behind the cache (including the part a relationship resolves to), so the
-        /// cache is always rebuilt, as it was before new sheets were appended to it.
+        /// internally fail this check.
         /// </summary>
         private bool SheetCacheMatchesWorkbook()
         {
             if (_cachedSheets == null) return true;
-            if (_openXmlDocumentExposed) return false;
             int index = 0;
             foreach (OfficeXmlNode sheet in ReadSheetElements()) {
                 if (index >= _cachedSheetElements.Count) return false;

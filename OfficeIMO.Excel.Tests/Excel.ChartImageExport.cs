@@ -1,7 +1,10 @@
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
@@ -44,9 +47,16 @@ public sealed class ExcelChartImageExportTests {
             new OfficeSeries("Ratio", new[] { 1D }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        sheet.WorksheetPart.DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<C.ValueAxis>()
-            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right)
-            .AddChild(new C.DisplayUnits(new C.BuiltInUnit { Val = C.BuiltInUnitValues.Thousands }), true);
+        const string chartNamespace = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+        OfficeXmlNode chartSpace = Assert.Single(sheet.WorksheetPart.FirstPartOfKind(ExcelPartKind.Drawings)
+            .PartsOfKind(ExcelPartKind.Chart)).Root;
+        OfficeXmlNode secondaryAxis = chartSpace.Descendants(OfficeXmlNamespaces.Chart, "valAx")
+            .Single(axis => axis.Child(chartNamespace, "axPos").Attribute("val") == "r");
+        OfficeXmlNode displayUnits = secondaryAxis.CreateElement(chartNamespace, "dispUnits", "c");
+        OfficeXmlNode builtInUnit = displayUnits.CreateElement(chartNamespace, "builtInUnit", "c");
+        builtInUnit.SetAttribute("val", "thousands");
+        displayUnits.Append(builtInUnit);
+        secondaryAxis.Append(displayUnits);
 
         var error = Assert.Throws<NotSupportedException>(() => chart.ToImage(new OfficeChartImageExportOptions()));
         Assert.Contains("secondary numeric axis", error.Message);

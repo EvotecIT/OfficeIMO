@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(macroPath)) {
                     document.AddSheet("Macro").Cell(1, 1).SetValue("Enabled");
-                    Assert.Equal(SpreadsheetDocumentType.MacroEnabledWorkbook, document.OpenXmlDocument.DocumentType);
+                    Assert.Equal(SpreadsheetDocumentType.MacroEnabledWorkbook, document.SdkSnapshot().DocumentType);
                     document.AddMacro(vbaProject);
 
                     OfficeVbaProjectInfo info = document.InspectVbaProject(includeSha256: true)!;
@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                     OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
                     document.AddSheet("Type").Cell(1, 1).SetValue(expectedType.ToString());
-                    Assert.Equal(expectedType, document.OpenXmlDocument.DocumentType);
+                    Assert.Equal(expectedType, document.SdkSnapshot().DocumentType);
                     document.Save();
                     Assert.Equal(ExcelSavePackageWriter.SimplePackage, document.LastSaveDiagnostics.Writer);
                 }
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(expectedType, package.DocumentType);
                 }
                 using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                    Assert.Equal(expectedType, document.OpenXmlDocument.DocumentType);
+                    Assert.Equal(expectedType, document.SdkSnapshot().DocumentType);
                 }
             } finally {
                 TryDelete(filePath);

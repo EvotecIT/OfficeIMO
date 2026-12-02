@@ -176,7 +176,7 @@ namespace OfficeIMO.Excel {
             var cells = new List<ExcelVisualCell>();
             Dictionary<string, ExcelHyperlinkInfo> hyperlinkMap = rows.Count > 0 && columns.Count > 0
                 ? ExcelWorksheetHyperlinkResolver.BuildMap(
-                    ExcelPartRef.Worksheet(sheet).SdkPart!,
+                    ExcelPartRef.Worksheet(sheet),
                     rows.Min(row => row.Index),
                     columns.Min(column => column.Index),
                     rows.Max(row => row.Index),
@@ -895,7 +895,7 @@ namespace OfficeIMO.Excel {
             List<OfficeImageExportDiagnostic> diagnostics) {
             var indicators = new Dictionary<string, ExcelVisualCommentIndicator>(StringComparer.OrdinalIgnoreCase);
             var bodies = new List<ExcelVisualCommentBody>();
-            Dictionary<string, ExcelCommentInspectionInfo> comments = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(ExcelPartRef.Worksheet(sheet).SdkPart!);
+            Dictionary<string, ExcelCommentInspectionInfo> comments = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(ExcelPartRef.Worksheet(sheet));
             foreach (KeyValuePair<string, ExcelCommentInspectionInfo> pair in comments.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)) {
                 string reference = pair.Key;
                 if (!TryResolveVisibleExportCell(reference, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, out string sourceCell)) {

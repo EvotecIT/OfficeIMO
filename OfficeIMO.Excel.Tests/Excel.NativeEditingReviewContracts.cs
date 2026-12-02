@@ -50,7 +50,8 @@ public sealed class ExcelNativeEditingReviewContracts {
         if (encrypted) document.SaveEncrypted(output, "test-password", ExcelFileFormat.Xlsb);
         else document.Save(output, ExcelFileFormat.Xlsb);
         using var loaded = encrypted ? ExcelDocument.LoadEncrypted(output, "test-password") : ExcelDocument.Load(output);
-        var formulas = loaded.WorkbookPartRoot.ChartsheetParts.SelectMany(part => part.DrawingsPart!.ChartParts)
+        using var snapshot = SdkPackageSnapshot.Open(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }));
+        var formulas = snapshot.WorkbookPart.ChartsheetParts.SelectMany(part => part.DrawingsPart!.ChartParts)
             .SelectMany(part => part.ChartSpace!.Descendants<DocumentFormat.OpenXml.Drawing.Charts.Formula>()).Select(formula => formula.Text).ToArray();
         Assert.Contains("'Renamed data'!$A$1:$A$3", formulas);
         Assert.DoesNotContain("'" + originalName.Replace("'", "''") + "'!$A$1:$A$3", formulas);

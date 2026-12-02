@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests
                                 Assert.True(ancestors > 0);
                             }
                         }
-                        foreach (var field in sheet.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.Elements<CacheField>()) {
+                        foreach (var field in sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.Elements<CacheField>()) {
                             var items = field.SharedItems!;
                             Assert.False(items.MinDate != null && items.MinValue != null);
                             Assert.False(items.MaxDate != null && items.MaxValue != null);
@@ -172,7 +172,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 1).SetValue(date);
             sheet.MaterializePivotTable("Pivot");
             Assert.Equal(7d, sheet.GetPivotData("Pivot", "Revenue", new Dictionary<string, object?> { ["Key"] = date }).Value);
-            var field = sheet.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.Elements<CacheField>().First();
+            var field = sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.Elements<CacheField>().First();
             Assert.Equal(new DateTime(1899, 12, 31), Assert.Single(field.SharedItems!.Elements<DateTimeItem>()).Val!.Value);
         }
     }

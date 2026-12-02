@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
@@ -23,23 +24,32 @@ public sealed class SpreadsheetDefaultFontConversionTests {
 
         using ExcelDocument imported = loaded.ToExcel();
 
-        Font font = imported.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<Font>().First();
+        using var importedPackage = SpreadsheetDocument.Open(new MemoryStream(imported.ToBytes()), false);
+        Font font = importedPackage.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<Font>().First();
         Assert.Equal(expectedPoints, font.FontSize!.Val!.Value, 6);
         Assert.Equal("Visible cell", imported.Inspect().Worksheets[0].Cells.Single().Value);
     }
 
     [Fact]
     public void WorkbookColumnFontSurvivesSavedOdsRoundTripIndependentlyOfCellFonts() {
-        using var workbook = ExcelDocument.Create();
-        var sheet = workbook.AddSheet("Metrics");
-        sheet.Cell(1, 1).SetValue("Visible cell");
-        sheet.Cell(1, 1).SetFontFamily("Cell Face");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));
-        Font font = workbook.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<Font>().First();
-        font.FontName = new FontName { Val = "Column Face" };
-        font.FontSize = new FontSize { Val = 14D };
-        font.Bold = new Bold();
-        font.Italic = new Italic();
+        using var package = new MemoryStream();
+        using (var created = ExcelDocument.Create()) {
+            var sheet = created.AddSheet("Metrics");
+            sheet.Cell(1, 1).SetValue("Visible cell");
+            sheet.Cell(1, 1).SetFontFamily("Cell Face");
+            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));
+            byte[] saved = created.ToBytes();
+            package.Write(saved, 0, saved.Length);
+        }
+        using (var edit = SpreadsheetDocument.Open(package, true)) {
+            Font font = edit.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<Font>().First();
+            font.FontName = new FontName { Val = "Column Face" };
+            font.FontSize = new FontSize { Val = 14D };
+            font.Bold = new Bold();
+            font.Italic = new Italic();
+        }
+        package.Position = 0;
+        using var workbook = ExcelDocument.Load(package);
 
         OdsDocument ods = workbook.ToOpenDocument();
         using var bytes = new MemoryStream();
@@ -53,7 +63,8 @@ public sealed class SpreadsheetDefaultFontConversionTests {
         Assert.False(reopened.Sheets[0].Cell(0, 0).Bold);
         Assert.False(reopened.Sheets[0].Cell(0, 0).Italic);
         using var roundTrip = reopened.ToExcel();
-        Font restored = roundTrip.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<Font>().First();
+        using var restoredPackage = SpreadsheetDocument.Open(new MemoryStream(roundTrip.ToBytes()), false);
+        Font restored = restoredPackage.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<Font>().First();
         Assert.Equal("Column Face", restored.FontName!.Val!.Value);
         Assert.Equal(14D, restored.FontSize!.Val!.Value);
         Assert.NotNull(restored.Bold);

@@ -47,14 +47,11 @@ namespace OfficeIMO.Tests {
             ExcelMutationResult result = sheet.InsertColumnsTransactional(2);
             Assert.Same(data, sheet.GetOrCreateSheetData());
 
-            using var saved = new MemoryStream();
-            using (SpreadsheetDocument snapshot = document.OpenXmlDocument.Clone(saved)) {
-                using var worksheet = new MemoryStream();
-                ExcelSheet.WriteWorksheet(data, worksheet);
-                worksheet.Position = 0;
-                snapshot.WorkbookPart!.WorksheetParts.Single().FeedData(worksheet);
-            }
-            saved.Position = 0;
+            using var worksheet = new MemoryStream();
+            ExcelSheet.WriteWorksheet(data, worksheet);
+            worksheet.Position = 0;
+            using var saved = new MemoryStream(SdkPackageSnapshot.Edit(document, snapshot =>
+                snapshot.WorkbookPart!.WorksheetParts.Single().FeedData(worksheet)));
             string[] expected = ExcelPackageStructureValidator.Validate(saved, 20, default, OfficeOpenXmlFileFormatVersion.Microsoft365)
                 .Select(issue => issue.Message).ToArray();
             Assert.Equal(defect == "none", expected.Length == 0);

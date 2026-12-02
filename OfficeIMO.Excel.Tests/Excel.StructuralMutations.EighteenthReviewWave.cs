@@ -11,27 +11,32 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_TableSchema_RewritesWorksheetChartExAndChartsheetFormulaRoots() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue(10);
-            sheet.AddTable("A1:A2", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+            using var source = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sourceSheet = source.AddSheet("Data");
+            sourceSheet.Cell(1, 1).SetValue("Amount");
+            sourceSheet.Cell(2, 1).SetValue(10);
+            sourceSheet.AddTable("A1:A2", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                DrawingsPart worksheetDrawings = package.WorkbookPart!.WorksheetParts.Single().AddNewPart<DrawingsPart>();
+                worksheetDrawings.WorksheetDrawing = new Xdr.WorksheetDrawing();
+                ExtendedChartPart extendedPart = worksheetDrawings.AddNewPart<ExtendedChartPart>();
+                extendedPart.ChartSpace = new Cx.ChartSpace(new Cx.Formula("SUM(Sales[Amount])"));
 
-            DrawingsPart worksheetDrawings = sheet.WorksheetPart.AddNewPart<DrawingsPart>();
-            worksheetDrawings.WorksheetDrawing = new Xdr.WorksheetDrawing();
-            ExtendedChartPart extendedPart = worksheetDrawings.AddNewPart<ExtendedChartPart>();
-            var extendedFormula = new Cx.Formula("SUM(Sales[Amount])");
-            extendedPart.ChartSpace = new Cx.ChartSpace(extendedFormula);
-
-            C.Formula chartsheetFormula = AddChartsheetClassicFormula(
-                document,
-                "Chart",
-                "SUM(Sales[Amount])");
+                AddChartsheetClassicFormula(package, "Chart", "SUM(Sales[Amount])");
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             Assert.Equal("Orders", sheet.RenameTable("Sales", "Orders"));
             sheet.SetTableSchema("Orders", new[] { "Net" });
 
-            Assert.Equal("SUM(Orders[Net])", extendedFormula.Text);
+            using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document);
+            OpenXmlElement extendedFormula = Assert.Single(Assert.Single(snapshot.Worksheet("Data").DrawingsPart!.ExtendedChartParts)
+                .ChartSpace!.Descendants(), element => element.LocalName == "f");
+            Sheet chartEntry = snapshot.WorkbookPart.Workbook!.Sheets!.Elements<Sheet>().Single(item => item.Name?.Value == "Chart");
+            var chartsheetPart = (ChartsheetPart)snapshot.WorkbookPart.GetPartById(chartEntry.Id!.Value!);
+            C.Formula chartsheetFormula = Assert.Single(chartsheetPart.DrawingsPart!.ChartParts)
+                .ChartSpace!.Descendants<C.Formula>().Single();
+            Assert.Equal("SUM(Orders[Net])", extendedFormula.InnerText);
             Assert.Equal("SUM(Orders[Net])", chartsheetFormula.Text);
         }
 
@@ -88,21 +93,23 @@ namespace OfficeIMO.Tests {
                 deletedRow.Cells().Select(cell => cell.Reference).ToArray());
         }
 
-        private static C.Formula AddChartsheetClassicFormula(
-            ExcelDocument document,
+        private static void AddChartsheetClassicFormula(
+            SpreadsheetDocument package,
             string sheetName,
             string formula) {
-            ChartsheetPart chartsheetPart = document.WorkbookPartRoot.AddNewPart<ChartsheetPart>();
+            WorkbookPart workbookPart = package.WorkbookPart!;
+            ChartsheetPart chartsheetPart = workbookPart.AddNewPart<ChartsheetPart>();
             DrawingsPart drawingsPart = chartsheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing = new Xdr.WorksheetDrawing();
             chartsheetPart.Chartsheet = new Chartsheet(
                 new DocumentFormat.OpenXml.Spreadsheet.Drawing {
                     Id = chartsheetPart.GetIdOfPart(drawingsPart)
                 });
-            uint nextSheetId = document.WorkbookRoot.Sheets!.Elements<Sheet>()
+            Sheets sheets = workbookPart.Workbook!.Sheets!;
+            uint nextSheetId = sheets.Elements<Sheet>()
                 .Max(sheet => sheet.SheetId?.Value ?? 0U) + 1U;
-            document.WorkbookRoot.Sheets.Append(new Sheet {
-                Id = document.WorkbookPartRoot.GetIdOfPart(chartsheetPart),
+            sheets.Append(new Sheet {
+                Id = workbookPart.GetIdOfPart(chartsheetPart),
                 SheetId = nextSheetId,
                 Name = sheetName
             });
@@ -118,7 +125,6 @@ namespace OfficeIMO.Tests {
                                 new C.Index { Val = 0U },
                                 new C.Order { Val = 0U },
                                 new C.Values(new C.NumberReference(chartFormula)))))));
-            return chartFormula;
         }
     }
 }

@@ -101,9 +101,17 @@ public sealed class ExcelLegacyNativePreservationTests {
         using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(Fixture)));
         var cell = ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData()).First(item => item.Reference == "A1");
         int index = int.Parse(cell.ValueText!, System.Globalization.CultureInfo.InvariantCulture);
-        var item = document.WorkbookPartRoot.SharedStringTablePart!.SharedStringTable!.Elements<DocumentFormat.OpenXml.Spreadsheet.SharedStringItem>().ElementAt(index);
-        string text = item.InnerText; item.RemoveAllChildren();
-        item.Append(new DocumentFormat.OpenXml.Spreadsheet.Run(new DocumentFormat.OpenXml.Spreadsheet.RunProperties(new DocumentFormat.OpenXml.Spreadsheet.Bold()), new DocumentFormat.OpenXml.Spreadsheet.Text(text)));
+        // The workbook carries a VBA project, so it cannot be saved as .xlsx: the shared string markup is edited in place.
+        const int spreadsheet = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML;
+        var item = SdkMarkupEdits.WorkbookPart(document, OfficeIMO.Excel.OpenXml.ExcelPartKind.SharedStrings).Root
+            .Children(spreadsheet, "si").ToList()[index];
+        var plain = item.Child(spreadsheet, "t");
+        Assert.True(plain.Exists);
+        string text = plain.InnerText;
+        plain.Remove();
+        var run = item.Append(item.CreateElement(spreadsheet, "r"));
+        run.Append(run.CreateElement(spreadsheet, "rPr")).Append(run.CreateElement(spreadsheet, "b"));
+        run.Append(run.CreateElement(spreadsheet, "t")).SetInnerText(text);
         using var output = new MemoryStream(); document.Save(output, ExcelFileFormat.Xls);
         using var reloaded = ExcelDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal(text, reloaded.Sheets[0].Cell(1, 1).GetValue<string>());

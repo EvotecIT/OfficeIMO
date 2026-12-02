@@ -5,8 +5,8 @@ namespace OfficeIMO.Excel;
 /// <summary>Detects SpreadsheetML content that a native binary record collection cannot carry.</summary>
 internal static class ExcelBinaryMarkup {
     internal static bool HasCommentsOrProcessingInstructions(OfficeXmlNode collection) {
-        // OfficeXmlNode.Children exposes elements only. Inspect the original markup before encoding a collection.
-        byte[] xml = collection.OuterXml();
+        // OfficeXmlNode.Children exposes elements only, and OuterXml drops comments. Inspect the preserved markup before encoding a collection.
+        byte[] xml = collection.OuterXmlPreservingMarkup();
         if (xml.AsSpan().IndexOf("<!--"u8) < 0 && xml.AsSpan().IndexOf("<?"u8) < 0) return false;
         return HasUnsupportedContent(xml, textOnly: false);
     }

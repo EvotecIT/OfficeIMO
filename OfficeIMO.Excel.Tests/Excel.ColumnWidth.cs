@@ -7,9 +7,10 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelColumnWidthTests {
     [Fact]
     public void PhysicalWidthsUseTheWorksheetGridAndSurviveSaving() {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Dimensions");
-        UseMissingFont(document);
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Dimensions");
+        using ExcelDocument document = WithMissingFont(created);
+        ExcelSheet sheet = document.Sheets[0];
         sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> {
             [1] = ExcelColumnWidth.Characters(12.25),
             [2] = ExcelColumnWidth.Length(OfficeLength.Pixels(70))
@@ -30,9 +31,10 @@ public sealed class ExcelColumnWidthTests {
 
     [Fact]
     public void EveryWholePixelWidthRoundTripsThroughTheNativeCharacterGrid() {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Grid");
-        UseMissingFont(document);
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Grid");
+        using ExcelDocument document = WithMissingFont(created);
+        ExcelSheet sheet = document.Sheets[0];
         for (int pixels = 1; pixels <= 100; pixels++) {
             ExcelColumnWidth physical = ExcelColumnWidth.Length(OfficeLength.Pixels(pixels));
             ExcelColumnWidth stored = ExcelColumnWidth.Characters(physical.ToCharacters(sheet));
@@ -42,9 +44,10 @@ public sealed class ExcelColumnWidthTests {
 
     [Fact]
     public void CharacterRowHeightsUseDigitAdvancesWithoutColumnRounding() {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Rows");
-        UseMissingFont(document);
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Rows");
+        using ExcelDocument document = WithMissingFont(created);
+        ExcelSheet sheet = document.Sheets[0];
         sheet.SetRowHeight(1, ExcelColumnWidth.Characters(1.5));
         sheet.SetDefaultRowHeight(ExcelColumnWidth.Characters(2));
         Assert.Equal(7.88, (sheet.GetRowDefinitions().Single().Height?.PhysicalLength?.ToPoints()));
@@ -93,8 +96,8 @@ public sealed class ExcelColumnWidthTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => ExcelColumnWidth.Characters(value));
     }
 
-    private static void UseMissingFont(ExcelDocument document) {
-        var workbook = document.OpenXmlDocument.WorkbookPart!;
+    private static ExcelDocument WithMissingFont(ExcelDocument document) => SdkPackageSnapshot.EditAndLoad(document, package => {
+        var workbook = package.WorkbookPart!;
         var part = workbook.WorkbookStylesPart
             ?? workbook.AddNewPart<DocumentFormat.OpenXml.Packaging.WorkbookStylesPart>();
         part.Stylesheet ??= new Stylesheet(new Fonts(new Font(new FontName { Val = "OfficeIMO Missing Grid Font 28b06c8d" },
@@ -102,5 +105,6 @@ public sealed class ExcelColumnWidthTests {
         Font font = part.Stylesheet.Fonts!.Elements<Font>().First();
         font.FontName ??= new FontName();
         font.FontName.Val = "OfficeIMO Missing Grid Font 28b06c8d";
-    }
+        part.Stylesheet.Save();
+    });
 }

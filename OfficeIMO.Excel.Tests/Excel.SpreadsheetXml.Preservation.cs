@@ -53,18 +53,18 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         document.Save(saved);
         saved.Position = 0;
         using ExcelDocument reopened = ExcelDocument.Load(saved);
-        Assert.Equal(storedWidth, reopened.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single()
+        Assert.Equal(storedWidth, reopened.SdkSnapshot().WorkbookPart!.WorksheetParts.Single()
             .Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single().Width!.Value);
-        Assert.Equal(storedWidth, reopened.OpenXmlDocument.WorkbookPart.WorksheetParts.Single()
+        Assert.Equal(storedWidth, reopened.SdkSnapshot().WorkbookPart.WorksheetParts.Single()
             .Worksheet.GetFirstChild<SheetFormatProperties>()!.DefaultColumnWidth!.Value);
         byte[] exported = reopened.ExportSpreadsheetXml(options).Value;
         XDocument xml = XDocument.Parse(Encoding.UTF8.GetString(exported));
         Assert.Equal(serializedPoints, (double)xml.Descendants(Ss + "Column").Single().Attribute(Ss + "Width")!);
         Assert.Equal(serializedPoints, (double)xml.Descendants(Ss + "Table").Single().Attribute(Ss + "DefaultColumnWidth")!);
         using ExcelDocument reimported = ExcelDocument.ImportSpreadsheetXml(exported, options).Value;
-        Assert.Equal(storedWidth, reimported.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single()
+        Assert.Equal(storedWidth, reimported.SdkSnapshot().WorkbookPart!.WorksheetParts.Single()
             .Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single().Width!.Value);
-        Assert.Equal(storedWidth, reimported.OpenXmlDocument.WorkbookPart.WorksheetParts.Single()
+        Assert.Equal(storedWidth, reimported.SdkSnapshot().WorkbookPart.WorksheetParts.Single()
             .Worksheet.GetFirstChild<SheetFormatProperties>()!.DefaultColumnWidth!.Value);
     }
 
@@ -73,13 +73,12 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
         for (int index = 1; index <= 5; index++) sheet.Cell(1, index).SetValue("Column " + index);
-        document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet.AddChild(new Columns(
+        using var loaded = SdkPackageSnapshot.EditAndLoad(document, package => package.WorkbookPart!.WorksheetParts.Single().Worksheet.AddChild(new Columns(
             new Column { Min = 1, Max = 1, Width = 0, CustomWidth = false },
             new Column { Min = 2, Max = 2, Width = 0 },
             new Column { Min = 3, Max = 3, Width = 0, CustomWidth = true },
             new Column { Min = 4, Max = 4, Width = 0, CustomWidth = false, Hidden = true },
-            new Column { Min = 5, Max = 5, Width = 8, CustomWidth = false }), true);
-        using var loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+            new Column { Min = 5, Max = 5, Width = 8, CustomWidth = false }), true));
         var options = new ExcelSpreadsheetXmlOptions { DefaultFontMaximumDigitWidth = OfficeLength.Pixels(8) };
 
         byte[] exported = loaded.ExportSpreadsheetXml(options).Value;
@@ -90,7 +89,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
             columns.Select(column => (string?)column.Attribute(Ss + "Hidden")));
 
         using var imported = ExcelDocument.ImportSpreadsheetXml(exported, options).Value;
-        var importedColumns = imported.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single()
+        var importedColumns = imported.SdkSnapshot().WorkbookPart!.WorksheetParts.Single()
             .Worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();
         Assert.Equal(new double?[] { null, null, 0, null, 8 },
             importedColumns.Select(column => column.Width?.Value));
@@ -148,7 +147,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     public void Native_Excel_geometry_comments_and_font_are_imported_and_reexported() {
         string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", "excel-geometry.xml");
         using var document = ExcelDocument.ImportSpreadsheetXml(path, new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Points(6) }).Value;
-        var part = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
+        var part = document.SdkSnapshot().WorkbookPart!.WorksheetParts.Single();
         Assert.Equal("C10:D11", part.Worksheet.GetFirstChild<MergeCells>()!.Elements<MergeCell>().Single().Reference!.Value);
         Assert.Equal("Native XML note", part.WorksheetCommentsPart!.Comments!.CommentList!.Elements<Comment>().Single().CommentText!.InnerText);
         Assert.Equal(new[] { 8d, 16d, 32d }, part.Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Where(item => item.Min!.Value is >= 3 and <= 5).Select(item => item.Width!.Value));
@@ -199,7 +198,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         persisted.Position = 0;
         using var saved = ExcelDocument.Load(persisted);
         foreach (var workbook in new[] { document, reopened }) {
-            var book = workbook.OpenXmlDocument.WorkbookPart!; var sheet = book.WorksheetParts.Single().Worksheet!;
+            var book = workbook.SdkSnapshot().WorkbookPart!; var sheet = book.WorksheetParts.Single().Worksheet!;
             uint styleIndex = workbook.Sheets[0].TryGetExistingCell(1, 1)!.StyleIndex!.Value;
             var style = book.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ElementAt((int)styleIndex);
             var font = book.WorkbookStylesPart.Stylesheet.Fonts!.Elements<Font>().ElementAt((int)style.FontId!.Value);
@@ -217,7 +216,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
             Assert.Equal(.4, sheet.GetFirstChild<PageMargins>()!.Left!.Value); Assert.Equal("&CReport", sheet.GetFirstChild<HeaderFooter>()!.OddHeader!.Text);
             Assert.Empty(workbook.ValidateOpenXml());
         }
-        var savedView = saved.Sheets[0].WorksheetRoot.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
+        var savedView = saved.Sheets[0].SdkWorksheetPart().Worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
         Assert.Equal(125U, savedView.ZoomScale!.Value);
         var selection = Assert.Single(savedView.Elements<Selection>());
         Assert.Equal("A1", selection.ActiveCell!.Value);
@@ -230,7 +229,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     public void Producer_and_consumer_controls_retain_supported_appearance_and_metadata(string fixture) {
         string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", fixture);
         using var document = ExcelDocument.ImportSpreadsheetXml(path, new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Pixels(8) }).Value;
-        var book = document.OpenXmlDocument.WorkbookPart!; var part = book.WorksheetParts.Single();
+        var book = document.SdkSnapshot().WorkbookPart!; var part = book.WorksheetParts.Single();
         var cell = document.Sheets[0].TryGetExistingCell(1, 1)!;
         var style = book.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
         var font = book.WorkbookStylesPart.Stylesheet.Fonts!.Elements<Font>().ElementAt((int)style.FontId!.Value);
@@ -246,12 +245,15 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     public void Unstyled_cells_keep_effective_column_or_row_styles(bool rowStyle) {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).SetValue("Inherited"); sheet.Cell(1, 1).SetBold();
-        var worksheet = sheet.WorksheetRoot;
         var cell = sheet.TryGetExistingCell(1, 1)!; uint id = cell.StyleIndex!.Value; cell.StyleIndex = null;
         if (rowStyle) { var row = Assert.Single(sheet.GetOrCreateSheetData().Rows); row.StyleIndex = id; row.CustomFormat = true; }
-        else worksheet.AddChild(new Columns(new Column { Min = 1, Max = 1, Style = id }), true);
+        else {
+            var columns = ExcelSheet.InsertWorksheetElement(sheet.WorksheetMetadataRoot, "cols");
+            var column = columns.Append(columns.CreateElement(columns.NamespaceId, "col"));
+            column.SetAttribute("min", "1"); column.SetAttribute("max", "1"); column.SetUInt32Attribute("style", id);
+        }
         using var copy = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
-        var book = copy.OpenXmlDocument.WorkbookPart!; uint style = copy.Sheets[0].TryGetExistingCell(1, 1)!.StyleIndex!.Value;
+        var book = copy.SdkSnapshot().WorkbookPart!; uint style = copy.Sheets[0].TryGetExistingCell(1, 1)!.StyleIndex!.Value;
         var format = book.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ElementAt((int)style);
         Assert.True(book.WorkbookStylesPart.Stylesheet.Fonts!.Elements<Font>().ElementAt((int)format.FontId!.Value).Bold!.Val!.Value);
     }
@@ -263,7 +265,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         var result = document.ExportSpreadsheetXml();
         Assert.Contains(result.Report.Diagnostics, item => item.Message.Contains("tabColor"));
         using var copy = ExcelDocument.ImportSpreadsheetXml(result.Value).Value;
-        Assert.True(copy.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<SheetProtection>()!.SelectLockedCells!.Value);
+        Assert.True(copy.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<SheetProtection>()!.SelectLockedCells!.Value);
     }
 
     [Fact]
@@ -284,7 +286,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         using var document = documentResult.Value;
         using var copy = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
         foreach (var current in new[] { document, copy }) {
-            var part = current.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
+            var part = current.SdkSnapshot().WorkbookPart!.WorksheetParts.Single();
             var text = current.Sheets[0].TryGetExistingCell(1, 1)!.InlineString;
             Run[] runs = new InlineString(Encoding.UTF8.GetString(text.OuterXmlPreservingMarkup())).Elements<Run>().ToArray();
             Assert.Equal("Plain bold italicred", string.Concat(runs.Select(item => item.InnerText)));
@@ -299,7 +301,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     public void Native_Excel_readback_retains_rich_cell_runs_and_underlined_comment() {
         string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", "excel-rich-text-readback.xlsx");
         using var document = ExcelDocument.Load(path);
-        var part = document.OpenXmlDocument.WorkbookPart!;
+        var part = document.SdkSnapshot().WorkbookPart!;
         var runs = part.SharedStringTablePart!.SharedStringTable!.Elements<SharedStringItem>().Single().Elements<Run>().ToArray();
         Assert.Equal("Plain bold italic red", string.Concat(runs.Select(item => item.InnerText)));
         Assert.NotNull(runs[1].RunProperties!.GetFirstChild<Bold>());
@@ -320,10 +322,10 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     [Fact]
     public void Export_keeps_empty_merge_anchors_and_rejects_covered_cell_data() {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data");
-        var worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!;
-        worksheet.AddChild(new MergeCells(new MergeCell { Reference = "C3:D4" }), true);
+        var merges = ExcelSheet.InsertWorksheetElement(sheet.WorksheetMetadataRoot, "mergeCells");
+        merges.Append(merges.CreateElement(merges.NamespaceId, "mergeCell")).SetAttribute("ref", "C3:D4");
         using var copy = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
-        Assert.Equal("C3:D4", copy.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<MergeCells>()!.Elements<MergeCell>().Single().Reference!.Value);
+        Assert.Equal("C3:D4", copy.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<MergeCells>()!.Elements<MergeCell>().Single().Reference!.Value);
         sheet.Cell(4, 4).SetValue("Cannot discard");
         Assert.Throws<InvalidDataException>(() => document.ExportSpreadsheetXml());
     }

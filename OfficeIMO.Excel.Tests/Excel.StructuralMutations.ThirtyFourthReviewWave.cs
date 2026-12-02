@@ -93,17 +93,21 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_FeatureReport_HandlesChartExWithMissingRelationship() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Dashboard");
-            sheet.AddModernChart(
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Dashboard").AddModernChart(
                 new ExcelChartData(
                     new[] { "A" },
                     new[] { new ExcelChartSeries("Value", new[] { 1d }) }),
                 1,
                 1,
                 ExcelModernChartType.Funnel);
-            DrawingsPart drawingsPart = sheet.WorksheetPart.DrawingsPart!;
-            drawingsPart.DeletePart(Assert.Single(drawingsPart.ExtendedChartParts));
+            using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                var entry = workbookPart.Workbook.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().Single(item => item.Name?.Value == "Dashboard");
+                DrawingsPart drawingsPart = ((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).DrawingsPart!;
+                drawingsPart.DeletePart(Assert.Single(drawingsPart.ExtendedChartParts));
+            });
+            ExcelSheet sheet = document["Dashboard"];
 
             ExcelModernChart malformed = Assert.Single(sheet.ModernCharts);
             Assert.Equal(ExcelModernChartType.Unsupported, malformed.ChartType);

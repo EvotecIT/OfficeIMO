@@ -34,12 +34,11 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// A deletion is row-independent only without tables, pivots, array, data-table or shared formulas,
-        /// and nothing else may hold references into the grid: drawings, charts, connections or the exposed package.
+        /// and nothing else may hold references into the grid: drawings, charts or connections.
         /// </summary>
         private bool CanDeferRowDeletions() {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
-            if (_excelDocument.IsOpenXmlDocumentExposed
-                || workbook.FirstPartOfKind(ExcelPartKind.Chartsheet).Exists
+            if (workbook.FirstPartOfKind(ExcelPartKind.Chartsheet).Exists
                 || workbook.FirstPartOfKind(ExcelPartKind.DialogSheet).Exists
                 || workbook.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition).Exists
                 || workbook.FirstPartOfKind(ExcelPartKind.Connections).Exists) {

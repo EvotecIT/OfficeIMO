@@ -77,43 +77,52 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void Test_PackageCopyPreservesAuthorsAndMentionsWhenPersonIdsCollide(bool merge) {
             using MemoryStream sourceStream = CreateRelatedPartCopySource();
-            string askerId;
-            string answererId;
+            string askerId = string.Empty;
+            string answererId = string.Empty;
             const string mentionedId = "{9FBA9D65-41EE-4D60-B2C5-C50955D1F198}";
-            using (var source = ExcelDocument.Load(sourceStream)) {
-                var persons = source._spreadSheetDocument.WorkbookPart!.WorkbookPersonParts.Single().PersonList!;
-                askerId = persons.Elements<Threaded.Person>().Single(x => x.DisplayName == "Asker").Id!.Value!;
-                answererId = persons.Elements<Threaded.Person>().Single(x => x.DisplayName == "Answerer").Id!.Value!;
-                persons.Append(new Threaded.Person { Id = mentionedId, DisplayName = "Mention-only person" });
-                persons.Save();
-                var comment = source["Report"].WorksheetPart.WorksheetThreadedCommentsParts.Single().ThreadedComments!
-                    .Elements<Threaded.ThreadedComment>().First();
-                comment.Append(new Threaded.ThreadedCommentMentions(new Threaded.Mention {
-                    MentionpersonId = mentionedId, MentionId = "{FDD20561-DB28-4F09-8680-2DB2FFB9F02A}", StartIndex = 0U, Length = 2U
-                }));
-                comment.Ancestors<Threaded.ThreadedComments>().Single().Save();
-                source.CopyWorksheet("Report", "Second");
-                source.Save();
+            byte[] withMention;
+            using (var loaded = ExcelDocument.Load(sourceStream)) {
+                withMention = SdkPackageSnapshot.Edit(loaded, package => {
+                    var persons = package.WorkbookPart!.WorkbookPersonParts.Single().PersonList!;
+                    askerId = persons.Elements<Threaded.Person>().Single(x => x.DisplayName == "Asker").Id!.Value!;
+                    answererId = persons.Elements<Threaded.Person>().Single(x => x.DisplayName == "Answerer").Id!.Value!;
+                    persons.Append(new Threaded.Person { Id = mentionedId, DisplayName = "Mention-only person" });
+                    persons.Save();
+                    Sheet entry = package.WorkbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name?.Value == "Report");
+                    var comment = ((WorksheetPart)package.WorkbookPart.GetPartById(entry.Id!.Value!)).WorksheetThreadedCommentsParts.Single().ThreadedComments!
+                        .Elements<Threaded.ThreadedComment>().First();
+                    comment.Append(new Threaded.ThreadedCommentMentions(new Threaded.Mention {
+                        MentionpersonId = mentionedId, MentionId = "{FDD20561-DB28-4F09-8680-2DB2FFB9F02A}", StartIndex = 0U, Length = 2U
+                    }));
+                    comment.Ancestors<Threaded.ThreadedComments>().Single().Save();
+                });
             }
-            sourceStream.Position = 0;
+            using var editedSource = new MemoryStream();
+            using (var source = ExcelDocument.Load(new MemoryStream(withMention))) {
+                source.CopyWorksheet("Report", "Second");
+                source.Save(editedSource);
+            }
+            editedSource.Position = 0;
             using var targetStream = new MemoryStream();
-            using (var source = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
-            using (var target = ExcelDocument.Create(targetStream)) {
-                ExcelSheet existing = target.AddSheet("Existing");
-                existing.AddThreadedComment("A1", "Existing 1", "Other person 1");
-                existing.AddThreadedComment("A2", "Existing 2", "Other person 2");
-                existing.AddThreadedComment("A3", "Existing 3", "Other person 3");
-                var targetPeople = target._spreadSheetDocument.WorkbookPart!.WorkbookPersonParts.Single().PersonList!;
-                var person1 = targetPeople.Elements<Threaded.Person>().Single(x => x.DisplayName == "Other person 1");
-                var person2 = targetPeople.Elements<Threaded.Person>().Single(x => x.DisplayName == "Other person 2");
-                var person3 = targetPeople.Elements<Threaded.Person>().Single(x => x.DisplayName == "Other person 3");
-                string original1 = person1.Id!.Value!, original2 = person2.Id!.Value!, original3 = person3.Id!.Value!;
-                person1.Id = askerId; person2.Id = answererId; person3.Id = mentionedId;
-                foreach (var comment in existing.WorksheetPart.WorksheetThreadedCommentsParts.Single().ThreadedComments!.Elements<Threaded.ThreadedComment>()) {
-                    if (comment.PersonId == original1) comment.PersonId = askerId;
-                    if (comment.PersonId == original2) comment.PersonId = answererId;
-                    if (comment.PersonId == original3) comment.PersonId = mentionedId;
-                }
+            using (var source = ExcelDocument.Load(editedSource, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var created = ExcelDocument.Create()) {
+                ExcelSheet createdExisting = created.AddSheet("Existing");
+                createdExisting.AddThreadedComment("A1", "Existing 1", "Other person 1");
+                createdExisting.AddThreadedComment("A2", "Existing 2", "Other person 2");
+                createdExisting.AddThreadedComment("A3", "Existing 3", "Other person 3");
+                using var target = SdkPackageSnapshot.EditAndLoad(created, package => {
+                    var targetPeople = package.WorkbookPart!.WorkbookPersonParts.Single().PersonList!;
+                    var person1 = targetPeople.Elements<Threaded.Person>().Single(x => x.DisplayName == "Other person 1");
+                    var person2 = targetPeople.Elements<Threaded.Person>().Single(x => x.DisplayName == "Other person 2");
+                    var person3 = targetPeople.Elements<Threaded.Person>().Single(x => x.DisplayName == "Other person 3");
+                    string original1 = person1.Id!.Value!, original2 = person2.Id!.Value!, original3 = person3.Id!.Value!;
+                    person1.Id = askerId; person2.Id = answererId; person3.Id = mentionedId;
+                    foreach (var comment in package.WorkbookPart.WorksheetParts.Single().WorksheetThreadedCommentsParts.Single().ThreadedComments!.Elements<Threaded.ThreadedComment>()) {
+                        if (comment.PersonId == original1) comment.PersonId = askerId;
+                        if (comment.PersonId == original2) comment.PersonId = answererId;
+                        if (comment.PersonId == original3) comment.PersonId = mentionedId;
+                    }
+                });
                 if (merge) {
                     target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions {
                         SheetNames = new[] { "Report", "Second" }, SheetNamePrefix = "Imported ", CopyMode = ExcelWorksheetCopyMode.Package
@@ -123,27 +132,28 @@ namespace OfficeIMO.Tests {
                     target.CopyWorksheetFrom(source, "Report", "Imported Report", ExcelSheetNameValidationMode.Strict, options);
                     target.CopyWorksheetFrom(source, "Second", "Imported Second", ExcelSheetNameValidationMode.Strict, options);
                 }
-                target.Save();
+                target.Save(targetStream);
             }
             targetStream.Position = 0;
             using var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var savedTarget = SdkPackageSnapshot.Open(targetStream.ToArray());
             Assert.Equal(new[] { "Other person 1", "Other person 2", "Other person 3" }, reopened["Existing"].GetThreadedComments().Select(x => x.Author));
             foreach (string name in new[] { "Imported Report", "Imported Second" }) {
                 AssertCopiedRelatedFeatures(reopened, name);
                 var comments = reopened[name].GetThreadedComments();
                 Assert.Equal("Asker", comments.Single(x => x.ParentId == null).Author);
                 Assert.Equal("Answerer", comments.Single(x => x.ParentId != null).Author);
-                var part = reopened[name].WorksheetPart.WorksheetThreadedCommentsParts.Single();
+                var part = savedTarget.Worksheet(name).WorksheetThreadedCommentsParts.Single();
                 var mention = Assert.Single(part.ThreadedComments!.Descendants<Threaded.Mention>());
-                var people = reopened._spreadSheetDocument.WorkbookPart!.WorkbookPersonParts.Single().PersonList!;
+                var people = savedTarget.WorkbookPart.WorkbookPersonParts.Single().PersonList!;
                 Assert.Equal("Mention-only person", people.Elements<Threaded.Person>().Single(x => x.Id == mention.MentionpersonId).DisplayName!.Value);
             }
             var firstComments = reopened["Imported Report"].GetThreadedComments();
             var secondComments = reopened["Imported Second"].GetThreadedComments();
             Assert.Equal(firstComments.Single(x => x.ParentId == null).PersonId, secondComments.Single(x => x.ParentId == null).PersonId);
             Assert.Equal(firstComments.Single(x => x.ParentId != null).PersonId, secondComments.Single(x => x.ParentId != null).PersonId);
-            var firstMention = reopened["Imported Report"].WorksheetPart.WorksheetThreadedCommentsParts.Single().ThreadedComments!.Descendants<Threaded.Mention>().Single();
-            var secondMention = reopened["Imported Second"].WorksheetPart.WorksheetThreadedCommentsParts.Single().ThreadedComments!.Descendants<Threaded.Mention>().Single();
+            var firstMention = savedTarget.Worksheet("Imported Report").WorksheetThreadedCommentsParts.Single().ThreadedComments!.Descendants<Threaded.Mention>().Single();
+            var secondMention = savedTarget.Worksheet("Imported Second").WorksheetThreadedCommentsParts.Single().ThreadedComments!.Descendants<Threaded.Mention>().Single();
             Assert.Equal(firstMention.MentionpersonId!.Value, secondMention.MentionpersonId!.Value);
             var ids = reopened.Sheets.SelectMany(x => x.GetThreadedComments()).Select(x => x.Id).ToArray();
             Assert.Equal(ids.Length, ids.Distinct().Count());
@@ -164,17 +174,18 @@ namespace OfficeIMO.Tests {
             sourceStream.Position = 0;
             using var targetStream = new MemoryStream();
             using (var source = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
-            using (var target = ExcelDocument.Create(targetStream)) {
-                Assert.DoesNotContain(source._spreadSheetDocument.WorkbookPart!.WorkbookPersonParts.Single().PersonList!.Elements<Threaded.Person>(), x => x.Id == missingId);
+            using (var created = ExcelDocument.Create()) {
+                using (var savedSource = SdkPackageSnapshot.Open(sourceStream.ToArray())) Assert.DoesNotContain(savedSource.WorkbookPart.WorkbookPersonParts.Single().PersonList!.Elements<Threaded.Person>(), x => x.Id == missingId);
                 Assert.Null(source["Report"].GetThreadedComments().Single(x => x.ParentId == null).Author);
-                var existing = target.AddSheet("Existing");
-                existing.AddThreadedComment("A1", "Existing", "Unrelated");
-                var person = target._spreadSheetDocument.WorkbookPart!.WorkbookPersonParts.Single().PersonList!.Elements<Threaded.Person>().Single();
-                person.Id = missingId;
-                existing.WorksheetPart.WorksheetThreadedCommentsParts.Single().ThreadedComments!.Elements<Threaded.ThreadedComment>().Single().PersonId = missingId;
+                created.AddSheet("Existing").AddThreadedComment("A1", "Existing", "Unrelated");
+                using var target = SdkPackageSnapshot.EditAndLoad(created, package => {
+                    var person = package.WorkbookPart!.WorkbookPersonParts.Single().PersonList!.Elements<Threaded.Person>().Single();
+                    person.Id = missingId;
+                    package.WorkbookPart.WorksheetParts.Single().WorksheetThreadedCommentsParts.Single().ThreadedComments!.Elements<Threaded.ThreadedComment>().Single().PersonId = missingId;
+                });
                 target.CopyWorksheetFrom(source, "Report", "Imported", ExcelSheetNameValidationMode.Strict,
                     new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
-                target.Save();
+                target.Save(targetStream);
             }
             targetStream.Position = 0;
             using var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });

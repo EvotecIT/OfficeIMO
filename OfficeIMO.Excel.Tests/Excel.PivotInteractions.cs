@@ -122,8 +122,8 @@ namespace OfficeIMO.Tests
         [Fact]
         public void Test_PivotInteractionCaches_GenerateUniqueDefaultNames()
         {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Sales");
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Sales");
             sheet.Cell(1, 1).SetValue("Region");
             sheet.Cell(1, 2).SetValue("OrderDate");
             sheet.Cell(1, 3).SetValue("Sales");
@@ -131,9 +131,11 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 2).SetValue(new DateTime(2026, 1, 2));
             sheet.Cell(2, 3).SetValue(10d);
             sheet.AddPivotTable("A1:C2", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
-            WorkbookPart workbookPart = document._spreadSheetDocument.WorkbookPart!;
-            WriteExtendedPart(workbookPart.AddExtendedPart("http://schemas.microsoft.com/office/2007/relationships/slicerCache", "application/vnd.ms-excel.slicerCache+xml", "xml"), "<slicerCacheDefinition xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" name=\"Slicer_Region\" sourceName=\"Region\" pivotTableName=\"SalesPivot\"/>");
-            WriteExtendedPart(workbookPart.AddExtendedPart("http://schemas.microsoft.com/office/2011/relationships/timelineCache", "application/vnd.ms-excel.timelineCache+xml", "xml"), "<timelineCacheDefinition xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2011/1/main\" name=\"Timeline_OrderDate\" sourceName=\"OrderDate\" pivotTableName=\"SalesPivot\"/>");
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                WriteExtendedPart(workbookPart.AddExtendedPart("http://schemas.microsoft.com/office/2007/relationships/slicerCache", "application/vnd.ms-excel.slicerCache+xml", "xml"), "<slicerCacheDefinition xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" name=\"Slicer_Region\" sourceName=\"Region\" pivotTableName=\"SalesPivot\"/>");
+                WriteExtendedPart(workbookPart.AddExtendedPart("http://schemas.microsoft.com/office/2011/relationships/timelineCache", "application/vnd.ms-excel.timelineCache+xml", "xml"), "<timelineCacheDefinition xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2011/1/main\" name=\"Timeline_OrderDate\" sourceName=\"OrderDate\" pivotTableName=\"SalesPivot\"/>");
+            });
             document.AddPivotSlicerCache("SalesPivot", "Region");
             document.AddPivotSlicerCache("SalesPivot", "Region");
             document.AddPivotTimelineCache("SalesPivot", "OrderDate");
@@ -151,24 +153,26 @@ namespace OfficeIMO.Tests
         [Fact]
         public void Test_PivotInteractionCaches_BoundDefaultNameSearchToExistingCaches()
         {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Sales");
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Sales");
             sheet.Cell(1, 1).SetValue("Region");
             sheet.Cell(1, 2).SetValue("Sales");
             sheet.Cell(2, 1).SetValue("East");
             sheet.Cell(2, 2).SetValue(10d);
             sheet.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
-            WorkbookPart workbookPart = document._spreadSheetDocument.WorkbookPart!;
 #if EXCEL_PERFORMANCE_EVIDENCE
             const int existingCount = 512;
 #else
             const int existingCount = 64;
 #endif
-            for (int suffix = 1; suffix <= existingCount; suffix++)
-            {
-                string name = suffix == 1 ? "Slicer_Region" : "Slicer_Region_" + suffix;
-                WriteExtendedPart(workbookPart.AddExtendedPart("http://schemas.microsoft.com/office/2007/relationships/slicerCache", "application/vnd.ms-excel.slicerCache+xml", "xml"), "<slicerCacheDefinition xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" name=\"" + name + "\" sourceName=\"Region\" pivotTableName=\"SalesPivot\"/>");
-            }
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                for (int suffix = 1; suffix <= existingCount; suffix++)
+                {
+                    string name = suffix == 1 ? "Slicer_Region" : "Slicer_Region_" + suffix;
+                    WriteExtendedPart(workbookPart.AddExtendedPart("http://schemas.microsoft.com/office/2007/relationships/slicerCache", "application/vnd.ms-excel.slicerCache+xml", "xml"), "<slicerCacheDefinition xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" name=\"" + name + "\" sourceName=\"Region\" pivotTableName=\"SalesPivot\"/>");
+                }
+            });
 
             IReadOnlyList<ExcelPivotInteractionCacheInfo> existing = document.GetWorkbookSlicerCaches();
             Assert.True(existing.Count > 50, existing.Count.ToString());
@@ -199,20 +203,21 @@ namespace OfficeIMO.Tests
             original.Cell(2, 2).SetValue(new DateTime(2026, 1, 2));
             original.Cell(2, 3).SetValue(10d);
             original.AddPivotTable("A1:C2", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
-            PivotTablePart pivotPart = original.WorksheetPart.PivotTableParts.Single();
-            PivotCacheDefinition cache = pivotPart.PivotTableCacheDefinitionPart!.PivotCacheDefinition!;
-            CacheField orderDate = cache.CacheFields!.Elements<CacheField>().Single(field => field.Name?.Value == "OrderDate");
-            orderDate.SharedItems = new SharedItems(new DateTimeItem { Val = new DateTime(2026, 1, 2) })
+            using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
             {
-                ContainsDate = true,
-                ContainsString = false,
-                ContainsNumber = false,
-                Count = 1U
-            };
-            cache.CacheSource!.WorksheetSource!.Reference = "A1:A2147483647";
-            CommitPivotFixture(cache);
-            document.AddPivotTimelineCache("SalesPivot", "OrderDate");
-            Assert.Equal("OrderDate", Assert.Single(document.GetWorkbookTimelineCaches()).SourceName);
+                PivotCacheDefinition cache = SdkPivotCacheDefinition(package, "Original");
+                CacheField orderDate = cache.CacheFields!.Elements<CacheField>().Single(field => field.Name?.Value == "OrderDate");
+                orderDate.SharedItems = new SharedItems(new DateTimeItem { Val = new DateTime(2026, 1, 2) })
+                {
+                    ContainsDate = true,
+                    ContainsString = false,
+                    ContainsNumber = false,
+                    Count = 1U
+                };
+                cache.CacheSource!.WorksheetSource!.Reference = "A1:A2147483647";
+            });
+            edited.AddPivotTimelineCache("SalesPivot", "OrderDate");
+            Assert.Equal("OrderDate", Assert.Single(edited.GetWorkbookTimelineCaches()).SourceName);
         }
 
         [Fact]
@@ -283,7 +288,6 @@ namespace OfficeIMO.Tests
             Assert.Equal(1, document.Calculate());
             ExcelGridCell formulaCell = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()), cell => cell.Reference == "B2");
             formulaCell.ValueType = null;
-            sheet.WorksheetPart.Worksheet.Save();
             sheet.AddPivotTable("A1:C2", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum) } });
             document.AddPivotTimelineCache("SalesPivot", "OrderDate");
             ExcelPivotInteractionCacheInfo timeline = Assert.Single(document.GetWorkbookTimelineCaches());

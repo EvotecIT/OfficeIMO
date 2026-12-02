@@ -6,15 +6,16 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void DuplicateLegacyComments_DoNotCrashStructuralRowRemapping() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(3, 1).SetValue("Value");
-            sheet.SetComment(3, 1, "Duplicate", author: "Tester");
-            AppendDuplicateComment(sheet);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet authored = created.AddSheet("Data");
+            authored.Cell(3, 1).SetValue("Value");
+            authored.SetComment(3, 1, "Duplicate", author: "Tester");
+            using ExcelDocument document = ReloadWithDuplicateComment(created);
+            ExcelSheet sheet = document["Data"];
 
             sheet.InsertRows(2);
 
-            string[] references = sheet.WorksheetPart.WorksheetCommentsPart!
+            string[] references = sheet.SdkWorksheetPart().WorksheetCommentsPart!
                 .Comments!.CommentList!.Elements<Comment>()
                 .Select(comment => comment.Reference!.Value!)
                 .ToArray();
@@ -24,22 +25,23 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DuplicateLegacyComments_DoNotCrashSortedRowRemapping() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(1, 2).SetValue("Score");
-            sheet.Cell(2, 1).SetValue("High");
-            sheet.Cell(2, 2).SetValue(10D);
-            sheet.Cell(3, 1).SetValue("Low");
-            sheet.Cell(3, 2).SetValue(1D);
-            sheet.SetComment(2, 1, "Duplicate", author: "Tester");
-            AppendDuplicateComment(sheet);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet authored = created.AddSheet("Data");
+            authored.Cell(1, 1).SetValue("Name");
+            authored.Cell(1, 2).SetValue("Score");
+            authored.Cell(2, 1).SetValue("High");
+            authored.Cell(2, 2).SetValue(10D);
+            authored.Cell(3, 1).SetValue("Low");
+            authored.Cell(3, 2).SetValue(1D);
+            authored.SetComment(2, 1, "Duplicate", author: "Tester");
+            using ExcelDocument document = ReloadWithDuplicateComment(created);
+            ExcelSheet sheet = document["Data"];
 
             sheet.Range("A1:B3").SortByColumn(columnOffset: 2,
                 ascending: true,
                 hasHeader: true);
 
-            string[] references = sheet.WorksheetPart.WorksheetCommentsPart!
+            string[] references = sheet.SdkWorksheetPart().WorksheetCommentsPart!
                 .Comments!.CommentList!.Elements<Comment>()
                 .Select(comment => comment.Reference!.Value!)
                 .ToArray();
@@ -47,12 +49,13 @@ namespace OfficeIMO.Tests {
             Assert.True(sheet.HasComment(3, 1));
         }
 
-        private static void AppendDuplicateComment(ExcelSheet sheet) {
-            Comment original = sheet.WorksheetPart.WorksheetCommentsPart!
-                .Comments!.CommentList!.Elements<Comment>().Single();
-            sheet.WorksheetPart.WorksheetCommentsPart.Comments.CommentList
-                .Append((Comment)original.CloneNode(true));
-            sheet.WorksheetPart.WorksheetCommentsPart.Comments.Save();
-        }
+        /// <summary>Saves the workbook, duplicates its only legacy comment with the SDK and loads the result.</summary>
+        private static ExcelDocument ReloadWithDuplicateComment(ExcelDocument document) =>
+            SdkPackageSnapshot.EditAndLoad(document, package => {
+                CommentList comments = package.WorkbookPart!.WorksheetParts.Single().WorksheetCommentsPart!
+                    .Comments!.CommentList!;
+                Comment original = comments.Elements<Comment>().Single();
+                comments.Append((Comment)original.CloneNode(true));
+            });
     }
 }

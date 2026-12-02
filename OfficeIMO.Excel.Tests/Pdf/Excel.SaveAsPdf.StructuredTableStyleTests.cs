@@ -122,8 +122,8 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Load(
             workbookPath,
             new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        var worksheetPart = Assert.Single(document.OpenXmlDocument.WorkbookPart!.WorksheetParts);
-        Assert.False(worksheetPart.IsRootElementLoaded);
+        var worksheetPart = Assert.Single(OfficeIMO.Excel.OpenXml.ExcelPartRef.WorksheetParts(document));
+        Assert.False(worksheetPart.IsRootLoaded);
 
         PdfCore.PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
@@ -132,7 +132,7 @@ public partial class Excel {
             WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable
         });
 
-        Assert.False(worksheetPart.IsRootElementLoaded);
+        Assert.False(worksheetPart.IsRootLoaded);
         Assert.Contains(conversion.Report.Warnings, warning => warning.Code == "worksheet-bounded-read");
         PdfCore.PageBlock page = Assert.IsType<PdfCore.PageBlock>(Assert.Single(conversion.Value.Blocks));
         PdfCore.TableBlock table = Assert.Single(page.Blocks.OfType<PdfCore.TableBlock>());

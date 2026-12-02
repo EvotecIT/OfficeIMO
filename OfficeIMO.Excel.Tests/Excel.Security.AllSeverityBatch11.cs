@@ -63,10 +63,11 @@ namespace OfficeIMO.Tests
         [Fact]
         public void AppendDataTable_RejectsTargetRangeMetadataWithoutMaterializedCells() {
             using var stream = new MemoryStream();
-            using ExcelDocument document = ExcelDocument.Create(stream);
-            ExcelSheet sheet = document.AddSheet("Sales");
-            sheet.AddTable(CreateSalesTable(), new OfficeIMO.Excel.ExcelTableOptions { Name = "SalesTable" }, row: 1, column: 1);
-            sheet.WorksheetPart.Worksheet.AppendChild(new Hyperlinks(new Hyperlink { Reference = "A3" }));
+            using ExcelDocument source = ExcelDocument.Create(stream);
+            source.AddSheet("Sales").AddTable(CreateSalesTable(), new OfficeIMO.Excel.ExcelTableOptions { Name = "SalesTable" }, row: 1, column: 1);
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet.AppendChild(new Hyperlinks(new Hyperlink { Reference = "A3" })));
+            ExcelSheet sheet = document["Sales"];
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.AppendDataTableToTable(CreateAppendTable(), "SalesTable"));
@@ -105,7 +106,7 @@ namespace OfficeIMO.Tests
             document.CleanupStyleAndSharedStringArtifacts(save: false);
 
             Assert.Equal(ExcelCellValueType.InlineString, cell.ValueType!.Value);
-            SharedStringTable sharedStrings = document.WorkbookPartRoot.SharedStringTablePart!.SharedStringTable!;
+            SharedStringTable sharedStrings = document.SdkWorkbookPart().SharedStringTablePart!.SharedStringTable!;
             Assert.Single(sharedStrings.Elements<SharedStringItem>());
             Assert.Equal("safe", sharedStrings.Elements<SharedStringItem>().Single().InnerText);
         }

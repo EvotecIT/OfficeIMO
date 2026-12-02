@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests
                 source.Cell(4, 1).SetValue(new DateTime(2025, 1, 15));
                 var grouped = document.GetSheet("Grouped");
                 Assert.Equal("A4:C10", grouped.MaterializePivotTable("PivotDateGrouped").OutputRange);
-                var pivotPart = grouped.WorksheetPart.PivotTableParts.Single();
+                var pivotPart = grouped.SdkWorksheetPart().PivotTableParts.Single();
                 int savedSourceKeys = pivotPart.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!
                     .Elements<CacheField>().First().SharedItems!.ChildElements.Count;
                 Assert.Equal(3, savedSourceKeys);

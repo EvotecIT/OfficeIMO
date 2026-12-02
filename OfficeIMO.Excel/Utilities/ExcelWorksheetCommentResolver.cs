@@ -6,9 +6,7 @@ namespace OfficeIMO.Excel.Utilities {
     internal static class ExcelWorksheetCommentResolver {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
-        internal static Dictionary<string, ExcelCommentInspectionInfo> BuildLegacyCommentMap(object worksheetPart) {
-            ArgumentNullException.ThrowIfNull(worksheetPart);
-            ExcelPartRef worksheet = ExcelPartRef.FromSdk(worksheetPart);
+        internal static Dictionary<string, ExcelCommentInspectionInfo> BuildLegacyCommentMap(ExcelPartRef worksheet) {
             OfficeXmlNode comments = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments).Root;
             OfficeXmlNode list = comments.Child(Spreadsheet, "commentList");
             var map = new Dictionary<string, ExcelCommentInspectionInfo>(StringComparer.OrdinalIgnoreCase);
@@ -34,16 +32,14 @@ namespace OfficeIMO.Excel.Utilities {
             return map;
         }
 
-        internal static Dictionary<string, string> BuildThreadedCommentPersonMap(object workbookPart) {
-            ArgumentNullException.ThrowIfNull(workbookPart);
-            return ExcelSheet.ReadThreadedPeople(ExcelPartRef.FromSdk(workbookPart));
+        internal static Dictionary<string, string> BuildThreadedCommentPersonMap(ExcelPartRef workbookPart) {
+            return ExcelSheet.ReadThreadedPeople(workbookPart);
         }
 
         internal static Dictionary<string, List<ExcelThreadedCommentInfo>> BuildThreadedCommentMap(
-            object worksheetPart, IReadOnlyDictionary<string, string> people, string? sheetName = null) {
-            ArgumentNullException.ThrowIfNull(worksheetPart);
+            ExcelPartRef worksheetPart, IReadOnlyDictionary<string, string> people, string? sheetName = null) {
             ArgumentNullException.ThrowIfNull(people);
-            return ExcelSheet.ReadThreadedComments(ExcelPartRef.FromSdk(worksheetPart), people, sheetName ?? string.Empty)
+            return ExcelSheet.ReadThreadedComments(worksheetPart, people, sheetName ?? string.Empty)
                 .GroupBy(comment => comment.CellReference, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.OrdinalIgnoreCase);
         }

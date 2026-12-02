@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(rewritten, writable: false));
             AutoFilter filter = Assert.IsType<AutoFilter>(
-                Assert.Single(reloaded.Sheets).WorksheetPart.Worksheet.GetFirstChild<AutoFilter>());
+                Assert.Single(reloaded.Sheets).SdkWorksheetPart().Worksheet.GetFirstChild<AutoFilter>());
             Assert.Equal("A1:B3", filter.Reference?.Value);
             FilterColumn[] columns = filter.Elements<FilterColumn>().OrderBy(column => column.ColumnId?.Value).ToArray();
             Assert.Equal(2, columns.Length);
@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
             byte[] rewritten = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(rewritten, writable: false));
             AutoFilter filter = Assert.IsType<AutoFilter>(
-                Assert.Single(reloaded.Sheets).WorksheetPart.Worksheet.GetFirstChild<AutoFilter>());
+                Assert.Single(reloaded.Sheets).SdkWorksheetPart().Worksheet.GetFirstChild<AutoFilter>());
             Assert.Equal("A1:A2", filter.Reference?.Value);
             Assert.Empty(filter.Elements<FilterColumn>());
         }
@@ -152,13 +152,15 @@ namespace OfficeIMO.Tests {
             using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source, writable: false));
             ExcelSheet loadedSheet = Assert.Single(loaded.Sheets);
             loadedSheet.Range("A1:A2").AutoFilter().Column(0U).Equals(new[] { "Open", "Closed" });
-            AutoFilter filter = Assert.IsType<AutoFilter>(
-                loadedSheet.WorksheetPart.Worksheet.GetFirstChild<AutoFilter>());
-            Filters values = Assert.IsType<Filters>(Assert.Single(filter.Elements<FilterColumn>()).GetFirstChild<Filters>());
-            values.SetAttribute(new OpenXmlAttribute("ext", "blank", "urn:officeimo:test", "1"));
+            using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(loaded, package => {
+                AutoFilter filter = Assert.IsType<AutoFilter>(
+                    package.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<AutoFilter>());
+                Filters values = Assert.IsType<Filters>(Assert.Single(filter.Elements<FilterColumn>()).GetFirstChild<Filters>());
+                values.SetAttribute(new OpenXmlAttribute("ext", "blank", "urn:officeimo:test", "1"));
+            });
 
             NotSupportedException exception = Assert.Throws<NotSupportedException>(
-                () => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+                () => edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("attribute 'blank'", exception.Message, StringComparison.Ordinal);
         }
 
@@ -175,13 +177,15 @@ namespace OfficeIMO.Tests {
                 style: false);
 
             Assert.NotEmpty(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-            Hyperlink hyperlink = Assert.Single(
-                sheet.WorksheetPart.Worksheet.GetFirstChild<Hyperlinks>()!.Elements<Hyperlink>());
-            Assert.False(string.IsNullOrEmpty(hyperlink.Id?.Value));
-            hyperlink.SetAttribute(new OpenXmlAttribute(string.Empty, "id", string.Empty, "rIdShadow"));
+            using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                Hyperlink hyperlink = Assert.Single(
+                    package.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<Hyperlinks>()!.Elements<Hyperlink>());
+                Assert.False(string.IsNullOrEmpty(hyperlink.Id?.Value));
+                hyperlink.SetAttribute(new OpenXmlAttribute(string.Empty, "id", string.Empty, "rIdShadow"));
+            });
 
             NotSupportedException exception = Assert.Throws<NotSupportedException>(
-                () => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+                () => edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("attribute 'id'", exception.Message, StringComparison.Ordinal);
         }
 
@@ -191,12 +195,14 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Report");
             sheet.Cell(1, 1).SetValue("Status");
             sheet.PageSetup.FitToWidth = 1U; sheet.PageSetup.FitToHeight = 0U;
-            PageSetup pageSetup = Assert.IsType<PageSetup>(
-                sheet.WorksheetPart.Worksheet.GetFirstChild<PageSetup>());
-            pageSetup.SetAttribute(new OpenXmlAttribute(string.Empty, "id", string.Empty, "rIdShadow"));
+            using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                PageSetup pageSetup = Assert.IsType<PageSetup>(
+                    package.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<PageSetup>());
+                pageSetup.SetAttribute(new OpenXmlAttribute(string.Empty, "id", string.Empty, "rIdShadow"));
+            });
 
             NotSupportedException exception = Assert.Throws<NotSupportedException>(
-                () => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+                () => edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("attribute 'id'", exception.Message, StringComparison.Ordinal);
         }
 

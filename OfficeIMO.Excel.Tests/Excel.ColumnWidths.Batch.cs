@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Features;
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using Xunit;
@@ -25,9 +25,13 @@ namespace OfficeIMO.Tests {
 
             ExcelSheet rawSheet = document.AddSheet("External");
             rawSheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> { [1] = ExcelColumnWidth.Characters(13) });
-            var rawWorksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Last().Worksheet;
-            rawWorksheet.GetFirstChild<Columns>()!.GetFirstChild<Column>()!.Width = 27;
-            Assert.Equal(27D, Assert.Single(rawSheet.GetColumnDefinitions()).Width?.CharacterCount);
+            using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(item => item.Name?.Value == "External");
+                var rawWorksheet = ((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).Worksheet;
+                rawWorksheet.GetFirstChild<Columns>()!.GetFirstChild<Column>()!.Width = 27;
+            });
+            Assert.Equal(27D, Assert.Single(edited["External"].GetColumnDefinitions()).Width?.CharacterCount);
         }
 
         [Theory]
@@ -35,16 +39,18 @@ namespace OfficeIMO.Tests {
         [InlineData(0D)]
         public void Test_SetColumnWidth_SplitsRangeWithoutChangingNeighborWidthsOrFitMetadata(double width) {
             string filePath = Path.Combine(_directoryWithFiles, "ColumnWidths.SingleRange." + width + ".xlsx");
-            using (var document = ExcelDocument.Create(filePath)) {
-                var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 2).SetValue("A label that must grow beyond twelve characters when fitted");
-                var worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet;
-                worksheet.InsertAt(new Columns(new Column {
-                    Min = 1, Max = 3, Width = 30D, CustomWidth = true, BestFit = true,
-                    Hidden = true, OutlineLevel = 2
-                }), 0);
+            using (var source = ExcelDocument.Create(filePath)) {
+                source.AddSheet("Data").Cell(1, 2).SetValue("A label that must grow beyond twelve characters when fitted");
+                using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                    package.WorkbookPart!.WorksheetParts.Single().Worksheet.InsertAt(new Columns(new Column {
+                        Min = 1, Max = 3, Width = 30D, CustomWidth = true, BestFit = true,
+                        Hidden = true, OutlineLevel = 2
+                    }), 0);
+                });
+                var sheet = document.Sheets[0];
                 sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(width));
-                var columns = worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();
+                using var snapshot = SdkPackageSnapshot.Open(document);
+                var columns = snapshot.Worksheet("Data").Worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();
                 Assert.Equal(new uint[] { 1, 2, 3 }, columns.Select(column => column.Min!.Value));
                 Assert.Equal(new double?[] { 30D, width > 0D ? width : null, 30D }, columns.Select(column => column.Width?.Value));
                 Assert.True(columns[0].BestFit!.Value && columns[2].BestFit!.Value);
@@ -53,7 +59,7 @@ namespace OfficeIMO.Tests {
                     Assert.True(column.Hidden!.Value);
                     Assert.Equal((byte)2, column.OutlineLevel!.Value);
                 });
-                document.Save();
+                document.Save(filePath);
             }
             using var reopened = ExcelDocument.Load(filePath);
             reopened.Sheets[0].AutoFitColumnsFor(new[] { 2 });
@@ -96,27 +102,21 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void Test_SetColumnWidths_WritesThePartAtTheDocumentSaveAndPreservesColumnMetadata(bool withRange) {
             string filePath = Path.Combine(_directoryWithFiles, "ColumnWidths.Batch." + withRange + ".xlsx");
-            using (var document = ExcelDocument.Create(filePath)) {
-                var sheet = document.AddSheet("Data");
-                for (int column = 1; column <= 64; column++) sheet.Cell(1, column).SetValue("Cell " + column);
-                sheet.AutoFitColumns();
-                var package = document.OpenXmlDocument;
-                var worksheetPart = package.WorkbookPart!.WorksheetParts.Single();
-                var worksheet = worksheetPart.Worksheet;
+            using (var source = ExcelDocument.Create(filePath)) {
+                var sourceSheet = source.AddSheet("Data");
+                for (int column = 1; column <= 64; column++) sourceSheet.Cell(1, column).SetValue("Cell " + column);
+                sourceSheet.AutoFitColumns();
                 // Include an authored range alongside the singleton definitions created by auto-fit.
-                if (withRange) worksheet.GetFirstChild<Columns>()!.Append(new Column {
-                    Min = 65, Max = 68, Width = 10D, CustomWidth = true,
-                    Hidden = true, OutlineLevel = 2, Collapsed = true
+                using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                    if (withRange) package.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<Columns>()!.Append(new Column {
+                        Min = 65, Max = 68, Width = 10D, CustomWidth = true,
+                        Hidden = true, OutlineLevel = 2, Collapsed = true
+                    });
                 });
-                package.AddPartRootEventsFeature();
-                int saves = 0;
-                package.Features.Get<IPartRootEventsFeature>()!.Change += args => {
-                    if (args.Type == EventType.Saved && ReferenceEquals(args.Argument, worksheetPart)) saves++;
-                };
+                var sheet = document.Sheets[0];
                 var widths = Enumerable.Range(1, 64).ToDictionary(column => column, column => ExcelColumnWidth.Characters(12D + column / 10D));
                 if (withRange) widths.Add(66, ExcelColumnWidth.Characters(25D));
                 sheet.SetColumnWidths(widths);
-                Assert.Equal(0, saves);
                 if (withRange) {
                     ExcelColumnInfo selected = sheet.GetColumnDefinitions().Single(column => column.StartIndex == 66);
                     Assert.Equal(25D, (selected.Width?.CharacterCount));
@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(10D, (sheet.GetColumnDefinitions().Single(column => column.StartIndex == 65).Width?.CharacterCount));
                     Assert.Equal(10D, (sheet.GetColumnDefinitions().Single(column => column.StartIndex == 67).Width?.CharacterCount));
                 }
-                document.Save();
+                document.Save(filePath);
             }
             using var reopened = ExcelDocument.Load(filePath);
             Assert.Equal("Cell 64", reopened.Sheets[0].Cell(1, 64).GetValue<string>());

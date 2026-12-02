@@ -124,14 +124,19 @@ namespace OfficeIMO.Tests {
                 TableName = "Sales",
                 ColumnNames = new[] { "Region", "Amount" }
             });
-            var tablePart = Assert.Single(sheet.WorksheetPart.TableDefinitionParts);
-            var queryPart = Assert.Single(tablePart.QueryTableParts);
-            uint[] fieldIds = queryPart.QueryTable!.QueryTableRefresh!.QueryTableFields!
-                .Elements<QueryTableField>().Select(field => field.Id!.Value).ToArray();
+            uint[] fieldIds;
+            using (var before = SdkPackageSnapshot.Open(document)) {
+                var beforeQueryPart = Assert.Single(Assert.Single(before.Worksheet(sheet.Name).TableDefinitionParts).QueryTableParts);
+                fieldIds = beforeQueryPart.QueryTable!.QueryTableRefresh!.QueryTableFields!
+                    .Elements<QueryTableField>().Select(field => field.Id!.Value).ToArray();
+            }
 
             sheet.Cell(3, 3).SetValue("Net");
 
-            var fields = queryPart.QueryTable.QueryTableRefresh.QueryTableFields!.Elements<QueryTableField>().ToArray();
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            var tablePart = Assert.Single(snapshot.Worksheet(sheet.Name).TableDefinitionParts);
+            var queryPart = Assert.Single(tablePart.QueryTableParts);
+            var fields = queryPart.QueryTable!.QueryTableRefresh!.QueryTableFields!.Elements<QueryTableField>().ToArray();
             Assert.Equal(new[] { "Region", "Net" }, fields.Select(field => field.Name!.Value));
             Assert.Equal(fieldIds, fields.Select(field => field.Id!.Value));
             Assert.Equal(fieldIds, tablePart.Table!.TableColumns!.Elements<TableColumn>().Select(column => column.QueryTableFieldId!.Value));

@@ -12,19 +12,31 @@ using C = DocumentFormat.OpenXml.Drawing.Charts;
 namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class SpreadsheetChartPointStyleConversionTests {
+    private static DocumentFormat.OpenXml.Packaging.ChartPart SingleChart(DocumentFormat.OpenXml.Packaging.SpreadsheetDocument package) =>
+        package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single();
+
+    private static ExcelDocument EditAndLoad(ExcelDocument document, Action<DocumentFormat.OpenXml.Packaging.SpreadsheetDocument> edit) {
+        byte[] bytes = document.ToBytes();
+        var package = new MemoryStream();
+        package.Write(bytes, 0, bytes.Length);
+        using (var editable = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(package, true)) edit(editable);
+        package.Position = 0;
+        return ExcelDocument.Load(package);
+    }
+
     [Fact]
     public void ExcelPointBlackWhiteModeReportsChartLossInsteadOfDroppingAppearance() {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelSheet sheet = source.AddSheet("Summary");
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet sheet = created.AddSheet("Summary");
         sheet.AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "Pass", "Fail" }, new[] {
                 new OfficeSeries("Status", new[] { 3d, 4d })
                     .WithPointStyles(new OfficeChartPointStyle?[] {
                         new(fillColor: OfficeColor.Parse("#228844")), null
                     }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4 });
-        C.ChartShapeProperties properties = source.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.DataPoint>().Single().ChartShapeProperties!;
-        properties.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "bwMode", "", "black"));
+        using ExcelDocument source = EditAndLoad(created, package => {
+            C.ChartShapeProperties properties = SingleChart(package).ChartSpace!.Descendants<C.DataPoint>().Single().ChartShapeProperties!;
+            properties.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "bwMode", "", "black"));
+        });
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
         Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
@@ -370,15 +382,16 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
 
     [Fact]
     public void ExcelPointInversionReportsWholeChartLoss() {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelChart chart = source.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Loss", "Gain" }, new[] {
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Loss", "Gain" }, new[] {
                 new OfficeSeries("Status", new[] { -3d, 4d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4 });
-        C.BarChartSeries native = source.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.BarChartSeries>().Single();
-        native.AddChild(new C.DataPoint(new C.Index { Val = 0U },
-            new C.InvertIfNegative { Val = true }), true);
+        using ExcelDocument source = EditAndLoad(created, package => {
+            C.BarChartSeries native = SingleChart(package).ChartSpace!.Descendants<C.BarChartSeries>().Single();
+            native.AddChild(new C.DataPoint(new C.Index { Val = 0U },
+                new C.InvertIfNegative { Val = true }), true);
+        });
+        ExcelChart chart = source.Sheets[0].Charts.Single();
         Assert.False(chart.TryGetSnapshot(out _));
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();

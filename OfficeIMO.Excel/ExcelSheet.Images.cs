@@ -122,8 +122,6 @@ namespace OfficeIMO.Excel {
         private static uint NextDrawingId(ExcelPartRef dp) {
             OfficeXmlNode worksheetDrawing = dp.Root;
             if (worksheetDrawing.IsNone) return 1;
-            // An SDK-held drawing is walked through the SDK's typed elements, which each chart and image added scans.
-            if (worksheetDrawing.IsSdk) return dp.MaxSdkDrawingId() + 1;
             uint max = 0;
             for (OfficeXmlNode current = worksheetDrawing.FirstChild; current.Exists; current = current.NextInSubtree(worksheetDrawing)) {
                 if (!current.Is(Xdr, "cNvPr")) continue;

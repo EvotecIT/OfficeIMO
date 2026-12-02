@@ -47,8 +47,9 @@ public sealed class ExcelXlsbTableTests {
             sheet.Cell(5, 1).SetValue("Total");
             sheet.Cell(5, 3).SetFormula("SUM(Sales[Double])/2");
             sheet.AddTable("A1:C5", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
+        }, package => {
             // The public table API has no calculated-column or custom-totals setters; state them in the table definition.
-            Table table = sheet.WorksheetPart.TableDefinitionParts.Single().Table!;
+            Table table = SingleTable(package);
             table.TotalsRowCount = 1U;
             table.TotalsRowShown = true;
             TableColumn[] columns = table.TableColumns!.Elements<TableColumn>().ToArray();
@@ -60,7 +61,7 @@ public sealed class ExcelXlsbTableTests {
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
         ExcelSheet data = reloaded["Data"];
-        TableColumn doubled = data.WorksheetPart.TableDefinitionParts.Single().Table!.TableColumns!.Elements<TableColumn>().Last();
+        TableColumn doubled = data.SdkWorksheetPart().TableDefinitionParts.Single().Table!.TableColumns!.Elements<TableColumn>().Last();
         Assert.Equal("Sales[@Amount]*2", doubled.CalculatedColumnFormula?.Text);
         Assert.Equal(TotalsRowFunctionValues.Custom, doubled.TotalsRowFunction?.Value);
         Assert.Equal("SUM(Sales[Double])/2", doubled.TotalsRowFormula?.Text);
@@ -77,7 +78,8 @@ public sealed class ExcelXlsbTableTests {
                 new object[] { "North", 10 }, new object[] { "South", 20 }, new object[] { "East", 30 });
             sheet.Cell(5, 1).SetValue("Total");
             sheet.AddTable("A1:C5", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
-            Table table = sheet.WorksheetPart.TableDefinitionParts.Single().Table!;
+        }, package => {
+            Table table = SingleTable(package);
             table.TotalsRowCount = 1U;
             table.TotalsRowShown = true;
             TableColumn[] columns = table.TableColumns!.Elements<TableColumn>().ToArray();
@@ -90,7 +92,7 @@ public sealed class ExcelXlsbTableTests {
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
 
-        TableColumn doubled = reloaded["Data"].WorksheetPart.TableDefinitionParts.Single().Table!.TableColumns!.Elements<TableColumn>().Last();
+        TableColumn doubled = reloaded["Data"].SdkWorksheetPart().TableDefinitionParts.Single().Table!.TableColumns!.Elements<TableColumn>().Last();
         Assert.Equal("Sales[@Amount]*2", doubled.CalculatedColumnFormula?.Text);
         Assert.Equal("SUM({1,2})", doubled.TotalsRowFormula?.Text);
     }
@@ -100,21 +102,36 @@ public sealed class ExcelXlsbTableTests {
         byte[] source = SaveAsXlsb(CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             BuildShape(sheet, "HeaderAndFilter");
-            AutoFilter filter = sheet.WorksheetPart.TableDefinitionParts.Single().Table!.AutoFilter!;
-            filter.Append(new FilterColumn(new Top10 { Top = true, Percent = false, Val = 2D }) { ColumnId = 2U });
+            // The public filter API has no top-ten criteria for tables; state them in the table definition.
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode table = Assert.Single(OfficeIMO.Excel.OpenXml.ExcelPartRef.Worksheet(sheet)
+                .PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.Table)).Root;
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode filter = default;
+            foreach (OfficeIMO.OpenXml.Internal.OfficeXmlNode child in table.Children()) {
+                if (child.LocalName == "autoFilter") filter = child;
+            }
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode column = filter.Append(filter.CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "filterColumn"));
+            column.SetAttribute("colId", "2");
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode top10 = column.Append(column.CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "top10"));
+            top10.SetAttribute("top", "1");
+            top10.SetAttribute("percent", "0");
+            top10.SetAttribute("val", "2");
         }));
 
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            Top10 top10 = Assert.IsType<Top10>(Assert.Single(loaded["Data"].WorksheetPart.TableDefinitionParts.Single().Table!
-                .AutoFilter!.Elements<FilterColumn>()).FirstChild);
-            Assert.Equal(2D, top10.Val?.Value);
+            // Read the engine's own table markup: a saved copy of a loaded XLSB would block its native rewrite.
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode loadedTable = Assert.Single(OfficeIMO.Excel.OpenXml.ExcelPartRef.Worksheet(loaded["Data"])
+                .PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.Table)).Root;
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode loadedColumn = Assert.Single(MarkupChildren(Assert.Single(MarkupChildren(loadedTable, "autoFilter")), "filterColumn"));
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode top10 = loadedColumn.Children().First();
+            Assert.Equal("top10", top10.LocalName);
+            Assert.Equal(2D, double.Parse(top10.Attribute("val")!, System.Globalization.CultureInfo.InvariantCulture));
             loaded["Data"].SetTableStyle("Sales", ExcelTableStyle.TableStyleLight9);
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
-        Table table = reloaded["Data"].WorksheetPart.TableDefinitionParts.Single().Table!;
+        Table table = reloaded["Data"].SdkWorksheetPart().TableDefinitionParts.Single().Table!;
         Assert.Equal("TableStyleLight9", table.TableStyleInfo?.Name?.Value);
         Assert.IsType<Top10>(Assert.Single(table.AutoFilter!.Elements<FilterColumn>()).FirstChild);
     }
@@ -123,9 +140,17 @@ public sealed class ExcelXlsbTableTests {
     public void Reordering_table_columns_of_a_loaded_xlsb_is_refused() {
         byte[] source = SaveAsXlsb(CreateXlsx(document => BuildShape(document.AddSheet("Data"), "HeaderAndFilter")));
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-        TableColumn[] columns = loaded["Data"].WorksheetPart.TableDefinitionParts.Single().Table!.TableColumns!.Elements<TableColumn>().ToArray();
+        OfficeIMO.OpenXml.Internal.OfficeXmlNode tableRoot = Assert.Single(OfficeIMO.Excel.OpenXml.ExcelPartRef.Worksheet(loaded["Data"])
+            .PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.Table)).Root;
+        var columns = new List<OfficeIMO.OpenXml.Internal.OfficeXmlNode>();
+        foreach (OfficeIMO.OpenXml.Internal.OfficeXmlNode child in tableRoot.Children()) {
+            if (child.LocalName != "tableColumns") continue;
+            foreach (OfficeIMO.OpenXml.Internal.OfficeXmlNode column in child.Children()) columns.Add(column);
+        }
         // Retained formulas address table columns by position, so moving a column id would retarget them.
-        (columns[0].Id, columns[1].Id) = (columns[1].Id!.Value, columns[0].Id!.Value);
+        string firstId = columns[0].Attribute("id")!, secondId = columns[1].Attribute("id")!;
+        columns[0].SetAttribute("id", secondId);
+        columns[1].SetAttribute("id", firstId);
 
         NotSupportedException error = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("reorder columns", error.Message, StringComparison.Ordinal);
@@ -135,7 +160,9 @@ public sealed class ExcelXlsbTableTests {
     public void Defined_names_with_structured_references_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             BuildShape(document.AddSheet("Data"), "HeaderAndFilter");
-            DefinedNames names = document.WorkbookRoot.DefinedNames ??= new DefinedNames();
+        }, package => {
+            Workbook workbook = package.WorkbookPart!.Workbook;
+            DefinedNames names = workbook.DefinedNames ??= new DefinedNames();
             names.Append(new DefinedName { Name = "SalesAmounts", Text = "Sales[Amount]" });
             names.Append(new DefinedName { Name = "SalesTotal", Text = "SUM(Sales[Amount])" });
         });
@@ -143,7 +170,7 @@ public sealed class ExcelXlsbTableTests {
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
 
         // Names are decoded after the table parts, so their structured references resolve.
-        DefinedName[] loaded = reloaded.WorkbookRoot.DefinedNames!.Elements<DefinedName>().ToArray();
+        DefinedName[] loaded = reloaded.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>().ToArray();
         Assert.Equal("Sales[Amount]", Assert.Single(loaded, name => name.Name?.Value == "SalesAmounts").Text);
         Assert.Equal("SUM(Sales[Amount])", Assert.Single(loaded, name => name.Name?.Value == "SalesTotal").Text);
     }
@@ -153,8 +180,7 @@ public sealed class ExcelXlsbTableTests {
         byte[] generated = SaveAsXlsb(CreateXlsx(document => {
             BuildShape(document.AddSheet("Data"), "TwoTablesOnOneSheet");
             document.AddSheet("Report").Cell(1, 1).SetFormula("SUM(Sales[Amount])");
-            DefinedNames names = document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-            names.Append(new DefinedName { Name = "SalesTotal", Text = "SUM(Sales[Amount])" });
+            document.SetNamedFormula("SalesTotal", "SUM(Sales[Amount])", save: false);
         }));
         // Make the sibling table part unreadable: the worksheet then keeps both of its tables native.
         byte[] source = ReplaceEntry(generated, "xl/tables/table2.bin", new byte[] { 0xAB, 0x02, 0x03, 0x00 });
@@ -163,8 +189,10 @@ public sealed class ExcelXlsbTableTests {
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
             Assert.Empty(loaded["Data"].GetTables());
             // A projected name or formula would point at a Sales table the model does not contain.
-            Assert.DoesNotContain(loaded.WorkbookRoot.DefinedNames?.Elements<DefinedName>() ?? Enumerable.Empty<DefinedName>(),
-                name => name.Name?.Value == "SalesTotal");
+            // Read the engine's own workbook markup: a saved copy of a loaded XLSB would block its native rewrite.
+            foreach (OfficeIMO.OpenXml.Internal.OfficeXmlNode names in MarkupChildren(loaded.WorkbookPartRoot.Root, "definedNames")) {
+                Assert.DoesNotContain(MarkupChildren(names, "definedName"), name => name.Attribute("name") == "SalesTotal");
+            }
             Assert.True(string.IsNullOrEmpty(loaded["Report"].GetFormulaText(1, 1)));
             loaded["Report"].Cell(2, 1).SetValue("edited");
             saved = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -446,6 +474,21 @@ public sealed class ExcelXlsbTableTests {
         build(document);
         return document.ToBytes();
     }
+
+    /// <summary>Builds a workbook, then edits the saved package with the SDK for markup the public API does not author.</summary>
+    private static byte[] CreateXlsx(Action<ExcelDocument> build, Action<DocumentFormat.OpenXml.Packaging.SpreadsheetDocument> edit) =>
+        SdkPackageSnapshot.Edit(CreateXlsx(build), edit);
+
+    private static List<OfficeIMO.OpenXml.Internal.OfficeXmlNode> MarkupChildren(OfficeIMO.OpenXml.Internal.OfficeXmlNode parent, string localName) {
+        var children = new List<OfficeIMO.OpenXml.Internal.OfficeXmlNode>();
+        foreach (OfficeIMO.OpenXml.Internal.OfficeXmlNode child in parent.Children()) {
+            if (child.LocalName == localName) children.Add(child);
+        }
+        return children;
+    }
+
+    private static Table SingleTable(DocumentFormat.OpenXml.Packaging.SpreadsheetDocument package) =>
+        package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts.Single().Table!;
 
     private static byte[] SaveAsXlsb(byte[] xlsx) {
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));

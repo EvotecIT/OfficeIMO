@@ -1,7 +1,11 @@
+using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
@@ -46,7 +50,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanIncludesNamedSheetViewFilters() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            AddNamedSheetViewFilter(sheet, "A5:C10");
+            SetRawNamedSheetViewFilter(sheet, "A5:C10");
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(5);
 
@@ -58,53 +62,61 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_MutationPlanIncludesCrossSheetDataConsolidation() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            ExcelSheet summary = document.AddSheet("Summary");
-            Worksheet worksheet = summary.WorksheetPart.Worksheet;
-            var owned = new DataReference { Sheet = "Data", Reference = "A5:A6" };
-            worksheet.Append(new DataConsolidate(new DataReferences(owned)) {
-                Function = DataConsolidateFunctionValues.Sum
-            });
-            var vendorReference = new DataReference { Sheet = "Data", Reference = "B5:B6" };
-            var vendor = new OpenXmlUnknownElement("v", "metadata", "urn:officeimo:consolidation-test");
-            vendor.Append(vendorReference);
-            worksheet.Append(new WorksheetExtensionList(new WorksheetExtension(vendor) { Uri = "urn:officeimo:consolidation-test" }));
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            created.AddSheet("Summary");
 
-            ExcelRowMutationPlan plan = data.PlanInsertRows(5);
+            using (var planned = LoadState("B5:B6")) {
+                ExcelRowMutationPlan plan = planned["Data"].PlanInsertRows(5);
 
-            ExcelMutationImpact consolidation = Assert.Single(
-                plan.Impacts,
-                impact => impact.Category == "data-consolidation");
-            Assert.Equal(1, consolidation.ItemCount);
+                ExcelMutationImpact consolidation = Assert.Single(
+                    plan.Impacts,
+                    impact => impact.Category == "data-consolidation");
+                Assert.Equal(1, consolidation.ItemCount);
+            }
 
             string lastRow = $"B{ExcelA1.MaxRows}";
-            vendorReference.Reference = lastRow;
-            data.InsertRows(5);
+            using var document = LoadState(lastRow);
+            document["Data"].InsertRows(5);
 
-            Assert.Equal("A6:A7", owned.Reference!.Value);
-            Assert.Equal(lastRow, vendorReference.Reference!.Value);
+            Worksheet saved = document["Summary"].SdkWorksheetPart().Worksheet;
+            Assert.Equal("A6:A7", saved.GetFirstChild<DataConsolidate>()!.Descendants<DataReference>().Single().Reference!.Value);
+            Assert.Equal(lastRow, saved.GetFirstChild<WorksheetExtensionList>()!.Descendants()
+                .Single(element => element.LocalName == "dataRef").GetAttribute("ref", string.Empty).Value);
+
+            ExcelDocument LoadState(string vendorRange) => SdkPackageSnapshot.EditAndLoad(created, package => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name?.Value == "Summary");
+                Worksheet worksheet = ((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).Worksheet;
+                worksheet.Append(new DataConsolidate(new DataReferences(new DataReference { Sheet = "Data", Reference = "A5:A6" })) {
+                    Function = DataConsolidateFunctionValues.Sum
+                });
+                var vendor = new OpenXmlUnknownElement("v", "metadata", "urn:officeimo:consolidation-test");
+                vendor.Append(new DataReference { Sheet = "Data", Reference = vendorRange });
+                worksheet.Append(new WorksheetExtensionList(new WorksheetExtension(vendor) { Uri = "urn:officeimo:consolidation-test" }));
+            });
         }
 
         [Fact]
         public void Test_StructuralRows_MutationPlanUsesAnchoredTableFormulaSemantics() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
-            sheet.Cell(1, 2).SetValue("Result");
-            sheet.Cell(2, 1).SetValue(10);
-            sheet.Cell(3, 1).SetValue(20);
-            sheet.AddTable(
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet createdSheet = created.AddSheet("Data");
+            createdSheet.Cell(1, 1).SetValue("Value");
+            createdSheet.Cell(1, 2).SetValue("Result");
+            createdSheet.Cell(2, 1).SetValue(10);
+            createdSheet.Cell(3, 1).SetValue(20);
+            createdSheet.AddTable(
                 "A1:B3",
                 hasHeader: true,
                 name: "CalculatedData",
                 OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            Table table = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table;
-            TableColumn resultColumn = table.Descendants<TableColumn>()
-                .Single(column => column.Name?.Value == "Result");
-            var calculatedFormula = new CalculatedColumnFormula("A3+SUM(A3:A4)+$A$3");
-            var totalsFormula = new TotalsRowFormula("$A$3");
-            resultColumn.Append(calculatedFormula, totalsFormula);
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                Table table = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts).Table;
+                TableColumn resultColumn = table.Descendants<TableColumn>()
+                    .Single(column => column.Name?.Value == "Result");
+                resultColumn.Append(new CalculatedColumnFormula("A3+SUM(A3:A4)+$A$3"), new TotalsRowFormula("$A$3"));
+            });
+            ExcelSheet sheet = document["Data"];
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(2);
 
@@ -112,23 +124,33 @@ namespace OfficeIMO.Tests {
                 plan.Impacts,
                 impact => impact.Category == "formula-references");
             Assert.Equal(2, formulas.ItemCount);
-            Assert.Equal("A3+SUM(A3:A4)+$A$3", calculatedFormula.Text);
-            Assert.Equal("$A$3", totalsFormula.Text);
+            TableColumn savedColumn = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table.Descendants<TableColumn>()
+                .Single(column => column.Name?.Value == "Result");
+            Assert.Equal("A3+SUM(A3:A4)+$A$3", savedColumn.CalculatedColumnFormula!.Text);
+            Assert.Equal("$A$3", savedColumn.TotalsRowFormula!.Text);
         }
 
         [Fact]
         public void Test_StructuralRows_MutationPlanPrefersTargetSemanticsForSharedCharts() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet firstOwner = CreateChartOwner(document, "First owner");
-            ExcelSheet data = CreateChartOwner(document, "Data");
-            ChartPart sharedChartPart = Assert.Single(firstOwner.WorksheetPart.DrawingsPart!.ChartParts);
-            C.Formula formula = sharedChartPart.ChartSpace.Descendants<C.Formula>().First();
-            formula.Text = "A5";
-            DrawingsPart dataDrawings = data.WorksheetPart.DrawingsPart!;
-            ChartPart replacedPart = Assert.Single(dataDrawings.ChartParts);
-            string relationshipId = dataDrawings.GetIdOfPart(replacedPart);
-            dataDrawings.DeletePart(replacedPart);
-            dataDrawings.AddPart(sharedChartPart, relationshipId);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            AddChartOwnerSheet(created, "First owner");
+            AddChartOwnerSheet(created, "Data");
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                DrawingsPart DrawingsOf(string name) {
+                    Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name?.Value == name);
+                    return ((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).DrawingsPart!;
+                }
+
+                ChartPart sharedChartPart = Assert.Single(DrawingsOf("First owner").ChartParts);
+                sharedChartPart.ChartSpace.Descendants<C.Formula>().First().Text = "A5";
+                DrawingsPart dataDrawings = DrawingsOf("Data");
+                ChartPart replacedPart = Assert.Single(dataDrawings.ChartParts);
+                string relationshipId = dataDrawings.GetIdOfPart(replacedPart);
+                dataDrawings.DeletePart(replacedPart);
+                dataDrawings.AddPart(sharedChartPart, relationshipId);
+            });
+            ExcelSheet data = document["Data"];
 
             ExcelRowMutationPlan plan = data.PlanInsertRows(5);
 
@@ -136,6 +158,15 @@ namespace OfficeIMO.Tests {
                 impact.Category == "formula-references" && impact.ItemCount == 1);
             Assert.Contains(plan.Impacts, impact =>
                 impact.Category == "drawings" && impact.ItemCount > 0);
+        }
+
+        private static void AddChartOwnerSheet(ExcelDocument document, string name) {
+            ExcelSheet sheet = document.AddSheet(name);
+            sheet.Cell(1, 1).SetValue("Category");
+            sheet.Cell(1, 2).SetValue("Value");
+            sheet.Cell(2, 1).SetValue("One");
+            sheet.Cell(2, 2).SetValue(1);
+            sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
         }
 
         [Fact]
@@ -153,21 +184,25 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(plan.Impacts, impact => impact.Category == "worksheet-cells");
         }
 
+        /// <summary>Adds a worksheet through the workbook's own parts so pending cell values stay pending.</summary>
         private static ExcelSheet AddWorksheetWithoutMaterializingPending(
             ExcelDocument document,
             string name) {
-            WorkbookPart workbookPart = document.OpenXmlDocument.WorkbookPart!;
-            WorksheetPart worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
-            worksheetPart.Worksheet = new Worksheet(new SheetData());
-            Sheets sheets = workbookPart.Workbook.GetFirstChild<Sheets>()!;
-            uint sheetId = sheets.Elements<Sheet>().Max(sheet => sheet.SheetId!.Value) + 1U;
-            var sheetElement = new Sheet {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef workbookPart = document.WorkbookPartRoot;
+            ExcelPartRef worksheetPart = workbookPart.AddNewPart(ExcelPartKind.Worksheet);
+            worksheetPart.Feed(Encoding.UTF8.GetBytes(new Worksheet(new SheetData()).OuterXml));
+            OfficeXmlNode sheets = document.WorkbookRoot.Child(ns, "sheets");
+            uint sheetId = 0U;
+            foreach (OfficeXmlNode existing in sheets.Children(ns, "sheet")) {
+                sheetId = Math.Max(sheetId, existing.UInt32Attribute("sheetId") ?? 0U);
+            }
+            OfficeXmlNode sheetElement = AppendRawMarkup(sheets, new Sheet {
                 Id = workbookPart.GetIdOfPart(worksheetPart),
-                SheetId = sheetId,
+                SheetId = sheetId + 1U,
                 Name = name
-            };
-            sheets.Append(sheetElement);
-            return new ExcelSheet(document, document.OpenXmlDocument, sheetElement);
+            });
+            return new ExcelSheet(document, workbookPart, sheetElement);
         }
     }
 }

@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Biff12;
@@ -34,15 +35,16 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
     public void Array_constant_and_future_function_defined_names_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = AddNumbers(document);
-            AddDefinedName(document, "Weights", "{1;2;3}");
-            AddDefinedName(document, "Spread", "_xlfn.STDEV.S('Data'!$A$1:$A$3)");
             sheet.Cell(1, 2).SetFormula("SUMPRODUCT(A1:A3,Weights)");
             sheet.Cell(2, 2).SetFormula("Spread*2");
+        }, package => {
+            AddDefinedName(package, "Weights", "{1;2;3}");
+            AddDefinedName(package, "Spread", "_xlfn.STDEV.S('Data'!$A$1:$A$3)");
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
 
-        DefinedName[] names = reloaded.WorkbookRoot.DefinedNames!.Elements<DefinedName>().ToArray();
+        DefinedName[] names = reloaded.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>().ToArray();
         Assert.Equal("{1;2;3}", Assert.Single(names, name => name.Name?.Value == "Weights").Text);
         Assert.Equal("_xlfn.STDEV.S('Data'!$A$1:$A$3)", Assert.Single(names, name => name.Name?.Value == "Spread").Text);
         // The future function is declared the way SpreadsheetML spells it: a hidden #NAME? name.
@@ -68,7 +70,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         using ExcelDocument roundTripped = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(projected)));
 
         Assert.Equal("_xlfn.STDEV.S(A1:A3)", roundTripped["Data"].GetFormulaText(1, 2));
-        DefinedName name = Assert.Single(roundTripped.WorkbookRoot.DefinedNames!.Elements<DefinedName>(),
+        DefinedName name = Assert.Single(roundTripped.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>(),
             item => item.Name?.Value == "_xlfn.STDEV.S");
         Assert.Equal("#NAME?", name.Text);
     }
@@ -78,14 +80,11 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
     [InlineData("'Data'!$A$1*2")]
     [InlineData("ABS('Data'!$A$2)")]
     public void Reference_led_defined_name_expressions_survive_native_xlsb_save(string text) {
-        byte[] xlsx = CreateXlsx(document => {
-            AddNumbers(document);
-            AddDefinedName(document, "Total", text);
-        });
+        byte[] xlsx = CreateXlsx(document => AddNumbers(document), package => AddDefinedName(package, "Total", text));
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
 
-        DefinedName name = Assert.Single(reloaded.WorkbookRoot.DefinedNames!.Elements<DefinedName>(), item => item.Name?.Value == "Total");
+        DefinedName name = Assert.Single(reloaded.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>(), item => item.Name?.Value == "Total");
         Assert.Equal(text, name.Text);
     }
 
@@ -124,7 +123,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         ExcelSheet data = reloaded["Data"];
         Assert.Equal(stored, data.GetFormulaText(1, 2));
         string function = stored.Substring(stored.IndexOf("_xlfn.", StringComparison.Ordinal)).Split('(')[0];
-        Assert.Contains(reloaded.WorkbookRoot.DefinedNames!.Elements<DefinedName>(),
+        Assert.Contains(reloaded.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>(),
             name => name.Name?.Value == function && name.Text == "#NAME?" && name.Hidden?.Value == true);
         if (value == null) return;
         data.RecalculateSupportedFormulas();
@@ -172,11 +171,11 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
     [InlineData("march", "<x:dynamicFilter type=\"M3\" xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" />")]
     [InlineData("icon", "<x:iconFilter iconSet=\"4Rating\" iconId=\"3\" xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" />")]
     public void AutoFilter_criteria_survive_native_xlsb_save(string criterion, string expected) {
-        byte[] xlsx = CreateXlsx(document => AddFilteredTable(document, criterion));
+        byte[] xlsx = CreateFilteredXlsx(criterion);
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
 
-        AutoFilter filter = reloaded["Data"].WorksheetPart.Worksheet!.GetFirstChild<AutoFilter>()!;
+        AutoFilter filter = reloaded["Data"].SdkWorksheetPart().Worksheet!.GetFirstChild<AutoFilter>()!;
         Assert.Equal("A1:B4", filter.Reference?.Value);
         FilterColumn column = Assert.Single(filter.Elements<FilterColumn>());
         Assert.Equal(1U, column.ColumnId?.Value);
@@ -185,7 +184,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
 
     [Fact]
     public void Editing_a_loaded_xlsb_copies_unchanged_filter_criteria_and_reencodes_edited_ones() {
-        byte[] source = SaveAsXlsb(CreateXlsx(document => AddFilteredTable(document, "between")));
+        byte[] source = SaveAsXlsb(CreateFilteredXlsx("between"));
 
         byte[] cellEdit;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
@@ -200,7 +199,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
             filterEdit = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(filterEdit));
-        FilterColumn column = Assert.Single(reloaded["Data"].WorksheetPart.Worksheet!.GetFirstChild<AutoFilter>()!.Elements<FilterColumn>());
+        FilterColumn column = Assert.Single(reloaded["Data"].SdkWorksheetPart().Worksheet!.GetFirstChild<AutoFilter>()!.Elements<FilterColumn>());
         Top10 top10 = Assert.IsType<Top10>(Assert.Single(column.ChildElements));
         Assert.True(top10.Top?.Value);
         Assert.False(top10.Percent?.Value);
@@ -211,7 +210,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
 
     [Fact]
     public void Number_like_text_criteria_stay_native_instead_of_turning_numeric() {
-        byte[] generated = SaveAsXlsb(CreateXlsx(document => AddFilteredTable(document, "contains")));
+        byte[] generated = SaveAsXlsb(CreateFilteredXlsx("contains"));
         // Change the stored string comparison "*pe*" into the text "0012"; SpreadsheetML would re-encode it as a number.
         byte[] source = RewriteSheetRecord(generated, 174, data => {
             byte[] copy = (byte[])data.Clone();
@@ -221,7 +220,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
 
         byte[] saved;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            AutoFilter filter = loaded["Data"].WorksheetPart.Worksheet!.GetFirstChild<AutoFilter>()!;
+            AutoFilter filter = loaded["Data"].SdkWorksheetPart().Worksheet!.GetFirstChild<AutoFilter>()!;
             Assert.Empty(filter.Elements<FilterColumn>());
             loaded["Data"].Cell(4, 2).SetValue(7);
             saved = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -251,7 +250,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
 
     [Fact]
     public void Color_filters_are_refused_because_native_xlsb_styles_have_no_differential_formats() {
-        byte[] xlsx = CreateXlsx(document => AddFilteredTable(document, "color"));
+        byte[] xlsx = CreateFilteredXlsx("color");
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
         NotSupportedException exception = Assert.Throws<NotSupportedException>(
@@ -265,6 +264,27 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         sheet.Cell(2, 1).SetValue(2);
         sheet.Cell(3, 1).SetValue(3);
         return sheet;
+    }
+
+    private static byte[] CreateFilteredXlsx(string criterion) {
+        byte[] xlsx = CreateXlsx(document => AddFilteredTable(document, criterion));
+        Func<FilterColumn, OpenXmlElement>? authored = criterion switch {
+            "topApplied" => _ => new Top10 { Top = true, Percent = false, Val = 2D, FilterValue = 2D },
+            "aboveAverage" => _ => new DynamicFilter { Type = DynamicFilterValues.AboveAverage, Val = 2D },
+            "thisMonth" => _ => new DynamicFilter { Type = DynamicFilterValues.ThisMonth, Val = 45962D, MaxVal = 45992D },
+            "march" => _ => new DynamicFilter { Type = DynamicFilterValues.March },
+            "icon" => _ => new IconFilter { IconSet = IconSetValues.FourRating, IconId = 3U },
+            "color" => _ => new ColorFilter { FormatId = 0U, CellColor = true },
+            _ => null
+        };
+        if (authored == null) return xlsx;
+        return SdkPackageSnapshot.Edit(xlsx, package => {
+            Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+            FilterColumn filterColumn = worksheet.GetFirstChild<AutoFilter>()!.GetFirstChild<FilterColumn>()!;
+            filterColumn.RemoveAllChildren();
+            filterColumn.Append(authored(filterColumn));
+            worksheet.Save();
+        });
     }
 
     private static void AddFilteredTable(ExcelDocument document, string criterion) {
@@ -283,29 +303,22 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
             case "notBetween": column.NotBetween(2, 3); return;
             case "bottomPercent": column.TopBottom(40, bottom: true, percent: true); return;
         }
+        // The remaining criteria replace this one in the saved markup; see CreateFilteredXlsx.
         column.TopBottom(1);
-        FilterColumn filterColumn = sheet.WorksheetPart.Worksheet!.GetFirstChild<AutoFilter>()!.GetFirstChild<FilterColumn>()!;
-        filterColumn.RemoveAllChildren();
-        filterColumn.Append(criterion switch {
-            "topApplied" => new Top10 { Top = true, Percent = false, Val = 2D, FilterValue = 2D },
-            "aboveAverage" => new DynamicFilter { Type = DynamicFilterValues.AboveAverage, Val = 2D },
-            "thisMonth" => new DynamicFilter { Type = DynamicFilterValues.ThisMonth, Val = 45962D, MaxVal = 45992D },
-            "march" => new DynamicFilter { Type = DynamicFilterValues.March },
-            "icon" => new IconFilter { IconSet = IconSetValues.FourRating, IconId = 3U },
-            "color" => new ColorFilter { FormatId = 0U, CellColor = true },
-            _ => throw new ArgumentOutOfRangeException(nameof(criterion))
-        });
     }
 
-    private static void AddDefinedName(ExcelDocument document, string name, string text) {
-        DefinedNames names = document.WorkbookRoot.DefinedNames ??= new DefinedNames();
+    private static void AddDefinedName(DocumentFormat.OpenXml.Packaging.SpreadsheetDocument package, string name, string text) {
+        Workbook workbook = package.WorkbookPart!.Workbook;
+        DefinedNames names = workbook.DefinedNames ??= new DefinedNames();
         names.Append(new DefinedName { Name = name, Text = text });
+        workbook.Save();
     }
 
-    private static byte[] CreateXlsx(Action<ExcelDocument> build) {
+    private static byte[] CreateXlsx(Action<ExcelDocument> build, Action<DocumentFormat.OpenXml.Packaging.SpreadsheetDocument>? markup = null) {
         using ExcelDocument document = ExcelDocument.Create();
         build(document);
-        return document.ToBytes();
+        byte[] xlsx = document.ToBytes();
+        return markup == null ? xlsx : SdkPackageSnapshot.Edit(xlsx, markup);
     }
 
     private static byte[] SaveAsXlsb(byte[] xlsx) {

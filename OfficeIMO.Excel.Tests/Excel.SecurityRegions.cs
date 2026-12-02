@@ -148,19 +148,23 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_SecurityRegions_ReplacementClearsModernPasswordHash() {
-            using var document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Protect();
-            sheet.SetAllowedEditRange("Inputs", new[] { "A1" });
-            ProtectedRange range = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<ProtectedRange>());
-            range.AlgorithmName = "SHA-512";
-            range.HashValue = "AQID";
-            range.SaltValue = "BAUG";
-            range.SpinCount = 1000U;
+            using var original = ExcelDocument.Create();
+            ExcelSheet originalSheet = original.AddSheet("Data");
+            originalSheet.Protect();
+            originalSheet.SetAllowedEditRange("Inputs", new[] { "A1" });
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                ProtectedRange hashed = Assert.Single(GetWorksheetPartByName(package, "Data").Worksheet.Descendants<ProtectedRange>());
+                hashed.AlgorithmName = "SHA-512";
+                hashed.HashValue = "AQID";
+                hashed.SaltValue = "BAUG";
+                hashed.SpinCount = 1000U;
+            });
+            ExcelSheet sheet = document["Data"];
 
             sheet.SetAllowedEditRange("Inputs", new[] { "B2" });
 
-            range = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<ProtectedRange>());
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            ProtectedRange range = Assert.Single(snapshot.Worksheet("Data").Worksheet.Descendants<ProtectedRange>());
             Assert.Null(range.AlgorithmName);
             Assert.Null(range.HashValue);
             Assert.Null(range.SaltValue);

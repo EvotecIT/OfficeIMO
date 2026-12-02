@@ -23,21 +23,24 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 1).SetValue("Label");
                 sheet.Cell(2, 2).SetValue(10);
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions { Row = 4, Column = 1 });
-                var chart = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts);
-                var group = Assert.Single(chart.ChartSpace.Descendants<C.BarChart>());
-                const string labelUri = "{CE6537A1-D6FC-4F65-9D91-7224C49458BB}";
-                const string filterUri = "{02D57815-91ED-43CB-92C2-25804820EDAC}";
-                var labels = new C.DLblsExtensionList(
-                    new C.DLblsExtension(new C15.ChartText(new C.StringReference(new C.Formula("Data!$A$2")))) { Uri = labelUri },
-                    new C.DLblsExtension("<c:ext xmlns:c='http://schemas.openxmlformats.org/drawingml/2006/chart' "
-                        + "xmlns:v='urn:officeimo:opaque-chart' uri='urn:officeimo:opaque-chart'>"
-                        + "<v:reference><c:strRef><c:f>Data!$A$2</c:f></c:strRef>"
-                        + "<c:strRef><c:f>Inputs!$A$2</c:f></c:strRef></v:reference></c:ext>"));
-                group.AddChild(new C.DataLabels(labels), true);
-                Assert.Single(group.Elements<C.BarChartSeries>()).AddChild(new C.BarSerExtensionList(
-                    new C.BarSerExtension(new C15.FilteredSeriesTitle(
-                        new C15.ChartText(new C.StringReference(new C.Formula("Data!$B$2"))))) { Uri = filterUri }), true);
-                baseline = document.ToBytes(options);
+                using ExcelDocument authored = SdkMarkupEdits.EditWorksheetAndLoad(document, "Data", worksheet => {
+                    var chart = Assert.Single(worksheet.WorksheetPart!.DrawingsPart!.ChartParts);
+                    var group = Assert.Single(chart.ChartSpace.Descendants<C.BarChart>());
+                    const string labelUri = "{CE6537A1-D6FC-4F65-9D91-7224C49458BB}";
+                    const string filterUri = "{02D57815-91ED-43CB-92C2-25804820EDAC}";
+                    var labels = new C.DLblsExtensionList(
+                        new C.DLblsExtension(new C15.ChartText(new C.StringReference(new C.Formula("Data!$A$2")))) { Uri = labelUri },
+                        new C.DLblsExtension("<c:ext xmlns:c='http://schemas.openxmlformats.org/drawingml/2006/chart' "
+                            + "xmlns:v='urn:officeimo:opaque-chart' uri='urn:officeimo:opaque-chart'>"
+                            + "<v:reference><c:strRef><c:f>Data!$A$2</c:f></c:strRef>"
+                            + "<c:strRef><c:f>Inputs!$A$2</c:f></c:strRef></v:reference></c:ext>"));
+                    group.AddChild(new C.DataLabels(labels), true);
+                    Assert.Single(group.Elements<C.BarChartSeries>()).AddChild(new C.BarSerExtensionList(
+                        new C.BarSerExtension(new C15.FilteredSeriesTitle(
+                            new C15.ChartText(new C.StringReference(new C.Formula("Data!$B$2"))))) { Uri = filterUri }), true);
+                    chart.ChartSpace.Save();
+                });
+                baseline = authored.ToBytes(options);
             }
 
             byte[] saved;
@@ -320,18 +323,15 @@ namespace OfficeIMO.Tests {
                     summary.Cell(3, 2).SetValue(2);
                     summary.AddTable("A1:B3", true, "SummaryTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
 
-                    var workbookPart = document._spreadSheetDocument.WorkbookPart!;
-                    var summarySheet = workbookPart.Workbook.Sheets!.Elements<Sheet>().First(s => s.Name == "Summary");
-                    var summaryPart = (WorksheetPart)workbookPart.GetPartById(summarySheet.Id!);
-                    var tablePart = summaryPart.TableDefinitionParts.Single();
-                    var valueColumn = tablePart.Table.TableColumns!.Elements<TableColumn>().Last();
-                    valueColumn.CalculatedColumnFormula = new CalculatedColumnFormula { Text = "SUM(Data!$A$2,1)" };
-                    valueColumn.TotalsRowFormula = new TotalsRowFormula { Text = "SUM(Data!$A$2:$A$3)" };
-                    tablePart.Table.TotalsRowShown = true;
-                    tablePart.Table.Save();
+                    using ExcelDocument edited = SdkMarkupEdits.EditTableAndLoad(document, "Summary", table => {
+                        var valueColumn = table.TableColumns!.Elements<TableColumn>().Last();
+                        valueColumn.CalculatedColumnFormula = new CalculatedColumnFormula { Text = "SUM(Data!$A$2,1)" };
+                        valueColumn.TotalsRowFormula = new TotalsRowFormula { Text = "SUM(Data!$A$2:$A$3)" };
+                        table.TotalsRowShown = true;
+                    });
 
-                    data.Name = "Renamed Data";
-                    document.Save(filePath);
+                    edited.GetSheet("Data").Name = "Renamed Data";
+                    edited.Save(filePath);
                 }
 
                 using var spreadsheet = SpreadsheetDocument.Open(filePath, false);

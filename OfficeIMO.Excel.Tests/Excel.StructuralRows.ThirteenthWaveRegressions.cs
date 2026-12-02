@@ -11,38 +11,39 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_StructuralRows_RewritesClassicChartExtensionFormulasOnOtherSheets() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            ExcelSheet summary = document.AddSheet("Summary");
-            data.Cell(5, 1).SetValue(1);
-            summary.Cell(1, 1).SetValue("Category");
-            summary.Cell(1, 2).SetValue("Value");
-            summary.Cell(2, 1).SetValue("One");
-            summary.Cell(2, 2).SetValue(1);
-            summary.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
-            ChartPart chartPart = Assert.Single(summary.WorksheetPart.DrawingsPart!.ChartParts);
-            var extensionFormula = new C15.Formula("Data!A5:A6");
-            chartPart.ChartSpace.Append(
-                new C.ExtensionList(
-                    new C.Extension(
-                        new C15.DataLabelsRange(extensionFormula)) {
-                        Uri = "{02D57815-91ED-43cb-92C2-25804820EDAC}"
-                    }));
+            using var original = ExcelDocument.Create(new MemoryStream());
+            original.AddSheet("Data").Cell(5, 1).SetValue(1);
+            ExcelSheet originalSummary = original.AddSheet("Summary");
+            originalSummary.Cell(1, 1).SetValue("Category");
+            originalSummary.Cell(1, 2).SetValue("Value");
+            originalSummary.Cell(2, 1).SetValue("One");
+            originalSummary.Cell(2, 2).SetValue(1);
+            originalSummary.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                ChartPart chartPart = Assert.Single(GetWorksheetPartByName(package, "Summary").DrawingsPart!.ChartParts);
+                chartPart.ChartSpace.Append(
+                    new C.ExtensionList(
+                        new C.Extension(
+                            new C15.DataLabelsRange(new C15.Formula("Data!A5:A6"))) {
+                            Uri = "{02D57815-91ED-43cb-92C2-25804820EDAC}"
+                        }));
+                chartPart.ChartSpace.Save();
+            });
 
-            data.InsertRows(5);
+            document["Data"].InsertRows(5);
 
-            Assert.Equal("Data!A6:A7", extensionFormula.Text);
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            ChartPart savedChart = Assert.Single(snapshot.Worksheet("Summary").DrawingsPart!.ChartParts);
+            // The SDK only types datalabelsRange inside series extensions, so match it by name here.
+            OpenXmlElement range = Assert.Single(savedChart.ChartSpace.Descendants(), element => element.LocalName == "datalabelsRange");
+            Assert.Equal("Data!A6:A7", Assert.Single(range.ChildElements, element => element.LocalName == "f").InnerText);
         }
 
         [Fact]
         public void Test_StructuralRows_RejectsCrossSheetFormControlLinksAtomically() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            ExcelSheet summary = document.AddSheet("Summary");
-            data.Cell(5, 1).SetValue("Keep");
-            VmlDrawingPart vmlPart = summary.WorksheetPart.AddNewPart<VmlDrawingPart>();
-            string relationshipId = summary.WorksheetPart.GetIdOfPart(vmlPart);
-            summary.WorksheetPart.Worksheet.Append(new LegacyDrawing { Id = relationshipId });
+            using var original = ExcelDocument.Create(new MemoryStream());
+            original.AddSheet("Data").Cell(5, 1).SetValue("Keep");
+            original.AddSheet("Summary");
             XNamespace v = "urn:schemas-microsoft-com:vml";
             XNamespace x = "urn:schemas-microsoft-com:office:excel";
             var vml = new XDocument(
@@ -53,9 +54,14 @@ namespace OfficeIMO.Tests {
                             new XElement(x + "FmlaLink", "Data!A5"),
                             new XElement(x + "Row", "0"),
                             new XElement(x + "Column", "0")))));
-            using (Stream stream = vmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                WorksheetPart summaryPart = GetWorksheetPartByName(package, "Summary");
+                VmlDrawingPart vmlPart = summaryPart.AddNewPart<VmlDrawingPart>();
+                summaryPart.Worksheet.Append(new LegacyDrawing { Id = summaryPart.GetIdOfPart(vmlPart) });
+                using Stream stream = vmlPart.GetStream(FileMode.Create, FileAccess.Write);
                 vml.Save(stream);
-            }
+            });
+            ExcelSheet data = document["Data"];
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => data.InsertRows(5));
@@ -66,23 +72,26 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_RemovesScenariosWhenResultRangeIsDeleted() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 2).SetValue(1);
-            sheet.Cell(5, 1).SetValue(2);
-            var scenario = new Scenario(
-                new InputCells { CellReference = "B1", Val = "1" }) {
-                Name = "Survives",
-                Count = 1U
-            };
-            sheet.WorksheetPart.Worksheet.Append(
-                new Scenarios(scenario) {
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "A5" }
-                });
+            using var original = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet originalSheet = original.AddSheet("Data");
+            originalSheet.Cell(1, 2).SetValue(1);
+            originalSheet.Cell(5, 1).SetValue(2);
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
+                GetWorksheetPartByName(package, "Data").Worksheet.Append(
+                    new Scenarios(new Scenario(
+                        new InputCells { CellReference = "B1", Val = "1" }) {
+                        Name = "Survives",
+                        Count = 1U
+                    }) {
+                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "A5" }
+                    }));
+            ExcelSheet sheet = document["Data"];
 
             sheet.DeleteRows(5);
 
-            Assert.Null(sheet.WorksheetPart.Worksheet.GetFirstChild<Scenarios>());
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                Assert.Null(snapshot.Worksheet("Data").Worksheet.GetFirstChild<Scenarios>());
+            }
             Assert.Empty(document.ValidateOpenXml());
         }
 

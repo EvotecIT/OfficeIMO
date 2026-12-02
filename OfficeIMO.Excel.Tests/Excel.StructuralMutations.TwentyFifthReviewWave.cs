@@ -7,18 +7,19 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public async Task Test_QueryBackedTable_RefreshPreservesHeaderlessLayout() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            ExcelQueryBackedTableInfo source = document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelQueryBackedTableInfo source = created.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
                 ConnectionName = "HeaderlessQuery",
-                WorksheetName = sheet.Name,
+                WorksheetName = created.AddSheet("Data").Name,
                 TableName = "HeaderlessResults",
                 ColumnNames = new[] { "Region", "Amount" }
             });
-            Table table = sheet.WorksheetPart.TableDefinitionParts.Single().Table!;
-            table.HeaderRowCount = 0U;
-            table.GetFirstChild<AutoFilter>()?.Remove();
-            table.Save();
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                Table headerless = package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts.Single().Table!;
+                headerless.HeaderRowCount = 0U;
+                headerless.GetFirstChild<AutoFilter>()?.Remove();
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             var host = new StubQueryHost(new ExcelQueryExecutionResult(
                 new[] { "Region", "Amount" },
@@ -29,9 +30,10 @@ namespace OfficeIMO.Tests {
             ExcelQueryRefreshResult refreshed = await document.RefreshQueryAsync(
                 source.TableName,
                 host,
-                new ExcelQueryExecutionPolicy { AllowExecution = true });
+                new ExcelQueryExecutionPolicy { AllowExecution = true, AllowImportedCommands = true });
 
             Assert.Equal("A1:B2", refreshed.Range);
+            Table table = sheet.SdkWorksheetPart().TableDefinitionParts.Single().Table!;
             Assert.Equal(0U, table.HeaderRowCount!.Value);
             Assert.Null(table.GetFirstChild<AutoFilter>());
             Assert.Equal("East", sheet.Cell(1, 1).GetValue<string>());

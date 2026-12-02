@@ -22,12 +22,12 @@
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>
         <LangVersion>Latest</LangVersion>
+        <DefineConstants>$(DefineConstants);OFFICEIMO_OWNED_XML</DefineConstants>
         <GenerateDocumentationFile>True</GenerateDocumentationFile>
         <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="DocumentFormat.OpenXml" Version="[3.5.1, 4.0.0)" />
         <PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.9" Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'net472'" />
     </ItemGroup>
 
@@ -39,10 +39,8 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeChartXml.cs" Link="SharedSource\OpenXml\OfficeChartXml.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs" Link="SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\IOfficeChartPart.cs" Link="SharedSource\OpenXml\IOfficeChartPart.cs" />
-        <Compile Include="..\OfficeIMO.SharedSource\OpenXmlSdk\OfficeSdkChartPart.cs" Link="OpenXmlSdk\OfficeSdkChartPart.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeXmlThemeColors.cs" Link="SharedSource\OpenXml\OfficeXmlThemeColors.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeXmlNode.cs" Link="SharedSource\OpenXml\OfficeXmlNode.cs" />
-        <Compile Include="..\OfficeIMO.SharedSource\OpenXmlSdk\OfficeSdkXml.cs" Link="OpenXmlSdk\OfficeSdkXml.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlThemeColorResolver.cs" Link="SharedSource\OpenXml\OfficeOpenXmlThemeColorResolver.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeDrawingColorTransforms.cs" Link="SharedSource\OpenXml\OfficeDrawingColorTransforms.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartAutomaticColors.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartAutomaticColors.cs" />
@@ -60,15 +58,10 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartErrorBars.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartErrorBars.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartCacheReader.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartCacheReader.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartSecondaryAxis.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartSecondaryAxis.cs" />
-        <Compile Include="..\OfficeIMO.SharedSource\OpenXmlSdk\OfficeOpenXmlPackagePayload*.cs" Link="OpenXmlSdk\%(Filename)%(Extension)" />
-        <Compile Include="..\OfficeIMO.SharedSource\OpenXmlSdk\OfficeOpenXmlHiddenData.cs" Link="OpenXmlSdk\%(Filename)%(Extension)" />
-        <Compile Include="..\OfficeIMO.SharedSource\OpenXmlSdk\OfficeOpenXmlReadOnlyPackage.cs" Link="OpenXmlSdk\%(Filename)%(Extension)" />
-        <Compile Include="..\OfficeIMO.SharedSource\OpenXmlSdk\OfficeOpenXmlContractMappings.cs" Link="OpenXmlSdk\%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
-        <Compile Include="..\OfficeIMO.SharedSource\OpenXmlSdk\OfficeVbaProjectPartEditor.cs" Link="OpenXmlSdk\%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup

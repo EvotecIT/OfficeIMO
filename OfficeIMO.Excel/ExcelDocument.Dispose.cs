@@ -76,8 +76,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private void ReleasePackage() {
             if (_packageCopyOnWriteStream != null
-                && IsPrivateCopyOnWritePackage()
-                && !_openXmlDocumentExposed) {
+                && IsPrivateCopyOnWritePackage()) {
                 _packageCopyOnWriteStream.Abandon();
                 return;
             }

@@ -87,7 +87,7 @@ namespace OfficeIMO.Excel {
                     var handles = TrackSparklineNodes(worksheet);
                     if (!edit(worksheet, handles)) return false;
                     next = ReadSparklineHandlePositions(worksheet, handles);
-                    foreach (var entry in handles) entry.Value.SdkGroup = entry.Key.SdkElement;
+                    foreach (var entry in handles) entry.Value.Group = entry.Key;
                     return true;
                 }, save: true, afterInMemoryEdit: PublishPositions);
                 PublishPositions();
@@ -104,19 +104,12 @@ namespace OfficeIMO.Excel {
             var handles = new Dictionary<OfficeXmlNode, ExcelSparklineGroup>();
             if (Persistence.SparklineGroups is not { } tracked) return handles;
 
-            if (worksheet.IsSdk) {
-                var byNode = new Dictionary<OfficeXmlNode, ExcelSparklineGroup>(tracked.Count);
-                foreach (ExcelSparklineGroup handle in tracked.Values) {
-                    if (handle.SdkGroup != null) byNode.Add(OfficeXmlNode.FromSdk(handle.SdkGroup), handle);
-                }
-                foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
-                    if (byNode.TryGetValue(group, out ExcelSparklineGroup? handle)) handles.Add(group, handle);
-                }
-            } else {
-                int index = 0;
-                foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
-                    if (tracked.TryGetValue(index++, out ExcelSparklineGroup? handle)) handles.Add(group, handle);
-                }
+            var byNode = new Dictionary<OfficeXmlNode, ExcelSparklineGroup>(tracked.Count);
+            foreach (ExcelSparklineGroup handle in tracked.Values) {
+                if (handle.Group.Exists) byNode[handle.Group] = handle;
+            }
+            foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
+                if (byNode.TryGetValue(group, out ExcelSparklineGroup? handle)) handles.Add(group, handle);
             }
             return handles;
         }
@@ -143,12 +136,12 @@ namespace OfficeIMO.Excel {
             Persistence.SparklineGroups = positions.Count == 0 ? null : positions;
         }
 
-        // A package reload or transaction restore replaces SDK nodes while preserving the captured group order.
-        private void BindSparklineHandlesToSdk() {
+        // A package reload or transaction restore replaces the worksheet nodes while preserving the captured group order.
+        private void BindSparklineHandlesToNodes() {
             if (Persistence.SparklineGroups is not { } tracked) return;
             int index = 0;
             foreach (OfficeXmlNode group in FindSparklineGroups(ExcelPartRef.WorksheetForMetadata(this).Root)) {
-                if (tracked.TryGetValue(index++, out ExcelSparklineGroup? handle)) handle.SdkGroup = group.SdkElement;
+                if (tracked.TryGetValue(index++, out ExcelSparklineGroup? handle)) handle.Group = group;
             }
         }
 
@@ -172,9 +165,7 @@ namespace OfficeIMO.Excel {
                 if (Persistence.SparklineGroups?.TryGetValue(handle.GroupIndex, out ExcelSparklineGroup? current) != true
                     || current != handle) return detachedType;
                 return ReadWorksheetObject(worksheet => {
-                    OfficeXmlNode group = worksheet.IsSdk
-                        ? FindSparklineGroups(worksheet).FirstOrDefault(candidate => ReferenceEquals(candidate.SdkElement, handle.SdkGroup))
-                        : FindSparklineGroups(worksheet).ElementAtOrDefault(handle.GroupIndex);
+                    OfficeXmlNode group = FindSparklineGroups(worksheet).FirstOrDefault(candidate => candidate.Equals(handle.Group));
                     return group.IsNone ? detachedType : ReadSparklineType(group);
                 });
             });

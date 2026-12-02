@@ -27,11 +27,13 @@ public sealed class ExcelChartPlotSemanticsTests {
         ExcelSheet sheet = Sheet(document);
         ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4",
             new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        ChartPart part = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts);
-        C.Chart native = part.ChartSpace!.GetFirstChild<C.Chart>()!;
-        native.GetFirstChild<C.Title>()?.Remove();
-        native.PrependChild(new C.Title(new C.Overlay { Val = false }));
-        native.GetFirstChild<C.AutoTitleDeleted>()!.Val = false;
+        using ExcelDocument edited = EditChart(document, chartSpace => {
+            C.Chart native = chartSpace.GetFirstChild<C.Chart>()!;
+            native.GetFirstChild<C.Title>()?.Remove();
+            native.PrependChild(new C.Title(new C.Overlay { Val = false }));
+            native.GetFirstChild<C.AutoTitleDeleted>()!.Val = false;
+        });
+        chart = Assert.Single(edited.Sheets[0].Charts);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
 
@@ -44,9 +46,13 @@ public sealed class ExcelChartPlotSemanticsTests {
         ExcelSheet sheet = Sheet(document);
         ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4",
             new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        C.Chart native = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts).ChartSpace!.GetFirstChild<C.Chart>()!;
-        native.PrependChild(new C.Title(new C.Overlay { Val = false }));
-        native.GetFirstChild<C.AutoTitleDeleted>()!.Val = false;
+        using ExcelDocument edited = EditChart(document, chartSpace => {
+            C.Chart native = chartSpace.GetFirstChild<C.Chart>()!;
+            native.PrependChild(new C.Title(new C.Overlay { Val = false }));
+            native.GetFirstChild<C.AutoTitleDeleted>()!.Val = false;
+        });
+        sheet = edited.Sheets[0];
+        chart = Assert.Single(sheet.Charts);
         sheet.Cell(1, 2).SetValue("Forecast");
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
@@ -83,8 +89,9 @@ public sealed class ExcelChartPlotSemanticsTests {
         sheet.Cell(3, 2).SetValue(140);
         sheet.SetRowHidden(3, true);
         ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        ChartPart part = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts);
-        part.ChartSpace!.GetFirstChild<C.Chart>()!.PlotVisibleOnly!.Val = visibleOnly;
+        using ExcelDocument edited = EditChart(document, chartSpace =>
+            chartSpace.GetFirstChild<C.Chart>()!.PlotVisibleOnly!.Val = visibleOnly);
+        chart = Assert.Single(edited.Sheets[0].Charts);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
 
@@ -125,9 +132,13 @@ public sealed class ExcelChartPlotSemanticsTests {
         sheet.Cell(3, 3).SetValue(110);
         sheet.Cell(4, 3).SetValue(130);
         ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
-        C.BarChartSeries plan = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts).ChartSpace!.Descendants<C.BarChartSeries>().ElementAt(1);
-        plan.RemoveAllChildren<C.ChartShapeProperties>();
-        plan.InsertAfter(new C.ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })), plan.GetFirstChild<C.SeriesText>());
+        using ExcelDocument edited = EditChart(document, chartSpace => {
+            C.BarChartSeries plan = chartSpace.Descendants<C.BarChartSeries>().ElementAt(1);
+            plan.RemoveAllChildren<C.ChartShapeProperties>();
+            plan.InsertAfter(new C.ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })), plan.GetFirstChild<C.SeriesText>());
+        });
+        sheet = edited.Sheets[0];
+        chart = Assert.Single(sheet.Charts);
         sheet.SetColumnHidden(2, true);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
@@ -174,11 +185,13 @@ public sealed class ExcelChartPlotSemanticsTests {
             new ExcelChartSeriesRange("S1", "A2:A4", "B2:B4"), new ExcelChartSeriesRange("S2", "A2:A4", "C6:C8") },
             new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
         // Office files can give each series its own category cells; point the second series at X, Y and Z.
-        C.CategoryAxisData second = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts).ChartSpace!
-            .Descendants<C.BarChartSeries>().ElementAt(1).GetFirstChild<C.CategoryAxisData>()!;
-        second.Descendants<C.Formula>().Single().Text = "Data!$A$6:$A$8";
-        C.StringPoint[] points = second.Descendants<C.StringPoint>().OrderBy(point => point.Index!.Value).ToArray();
-        for (int index = 0; index < points.Length; index++) points[index].NumericValue!.Text = letters[index];
+        using ExcelDocument edited = EditChart(document, chartSpace => {
+            C.CategoryAxisData second = chartSpace.Descendants<C.BarChartSeries>().ElementAt(1).GetFirstChild<C.CategoryAxisData>()!;
+            second.Descendants<C.Formula>().Single().Text = "Data!$A$6:$A$8";
+            C.StringPoint[] points = second.Descendants<C.StringPoint>().OrderBy(point => point.Index!.Value).ToArray();
+            for (int index = 0; index < points.Length; index++) points[index].NumericValue!.Text = letters[index];
+        });
+        chart = Assert.Single(edited.Sheets[0].Charts);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
 
@@ -204,13 +217,17 @@ public sealed class ExcelChartPlotSemanticsTests {
         sheet.Cell(5, 1).SetValue("Apr");
         sheet.Cell(5, 2).SetValue(170);
         ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        S.Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-        // Under a zero-height default a row without a record is hidden; rows with records stay visible.
-        sheet.GetOrCreateSheetData().Rows.Single(row => row.RowIndex == 4U).Remove();
-        S.SheetFormatProperties format = worksheet.GetFirstChild<S.SheetFormatProperties>() ??
-            worksheet.InsertBefore(new S.SheetFormatProperties { DefaultRowHeight = 15D },
-                (DocumentFormat.OpenXml.OpenXmlElement?)worksheet.GetFirstChild<S.Columns>() ?? worksheet.GetFirstChild<S.SheetData>());
-        format.ZeroHeight = true;
+        using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+            S.Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+            // Under a zero-height default a row without a record is hidden; rows with records stay visible.
+            worksheet.GetFirstChild<S.SheetData>()!.Elements<S.Row>().Single(row => row.RowIndex?.Value == 4U).Remove();
+            S.SheetFormatProperties format = worksheet.GetFirstChild<S.SheetFormatProperties>() ??
+                worksheet.InsertBefore(new S.SheetFormatProperties { DefaultRowHeight = 15D },
+                    (DocumentFormat.OpenXml.OpenXmlElement?)worksheet.GetFirstChild<S.Columns>() ?? worksheet.GetFirstChild<S.SheetData>());
+            format.ZeroHeight = true;
+            worksheet.Save();
+        });
+        chart = Assert.Single(edited.Sheets[0].Charts);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
 
@@ -223,10 +240,12 @@ public sealed class ExcelChartPlotSemanticsTests {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = Sheet(document);
         ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        ChartPart part = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts);
-        C.Scaling scaling = part.ChartSpace!.Descendants<C.ValueAxis>().Single().Scaling!;
-        scaling.PrependChild(new C.LogBase { Val = 10 });
-        scaling.GetFirstChild<C.Orientation>()!.Val = C.OrientationValues.MaxMin;
+        using ExcelDocument edited = EditChart(document, chartSpace => {
+            C.Scaling scaling = chartSpace.Descendants<C.ValueAxis>().Single().Scaling!;
+            scaling.PrependChild(new C.LogBase { Val = 10 });
+            scaling.GetFirstChild<C.Orientation>()!.Val = C.OrientationValues.MaxMin;
+        });
+        chart = Assert.Single(edited.Sheets[0].Charts);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
 
@@ -244,16 +263,19 @@ public sealed class ExcelChartPlotSemanticsTests {
         sheet.Cell(4, 3).SetValue(90);
         sheet.SetRowHidden(3, true);
         ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
-        C.LineChartSeries series = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts).ChartSpace!.Descendants<C.LineChartSeries>().Single();
-        series.InsertBefore(new C.ErrorBars(new C.ErrorDirection { Val = C.ErrorBarDirectionValues.Y },
-                new C.ErrorBarType { Val = C.ErrorBarValues.Plus }, new C.ErrorBarValueType { Val = C.ErrorValues.Custom },
-                new C.NoEndCap { Val = false },
-                new C.Plus(new C.NumberReference(new C.Formula("Data!$C$2:$C$4"), new C.NumberingCache(new C.FormatCode("General"),
-                    new C.PointCount { Val = 3U },
-                    new C.NumericPoint(new C.NumericValue("10")) { Index = 0U },
-                    new C.NumericPoint(new C.NumericValue("20")) { Index = 1U },
-                    new C.NumericPoint(new C.NumericValue("90")) { Index = 2U })))),
-            series.GetFirstChild<C.CategoryAxisData>());
+        using ExcelDocument edited = EditChart(document, chartSpace => {
+            C.LineChartSeries series = chartSpace.Descendants<C.LineChartSeries>().Single();
+            series.InsertBefore(new C.ErrorBars(new C.ErrorDirection { Val = C.ErrorBarDirectionValues.Y },
+                    new C.ErrorBarType { Val = C.ErrorBarValues.Plus }, new C.ErrorBarValueType { Val = C.ErrorValues.Custom },
+                    new C.NoEndCap { Val = false },
+                    new C.Plus(new C.NumberReference(new C.Formula("Data!$C$2:$C$4"), new C.NumberingCache(new C.FormatCode("General"),
+                        new C.PointCount { Val = 3U },
+                        new C.NumericPoint(new C.NumericValue("10")) { Index = 0U },
+                        new C.NumericPoint(new C.NumericValue("20")) { Index = 1U },
+                        new C.NumericPoint(new C.NumericValue("90")) { Index = 2U })))),
+                series.GetFirstChild<C.CategoryAxisData>());
+        });
+        chart = Assert.Single(edited.Sheets[0].Charts);
 
         string svg = System.Text.Encoding.UTF8.GetString(chart.ToImage(OfficeImageExportFormat.Svg).Bytes);
 
@@ -262,6 +284,13 @@ public sealed class ExcelChartPlotSemanticsTests {
             .Select(match => double.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).Max();
         Assert.True(largest >= 250D, $"The value axis reaches {largest}.");
     }
+
+    private static ExcelDocument EditChart(ExcelDocument document, Action<C.ChartSpace> edit) =>
+        SdkPackageSnapshot.EditAndLoad(document, package => {
+            ChartPart part = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts);
+            edit(part.ChartSpace!);
+            part.ChartSpace!.Save();
+        });
 
     private static ExcelSheet Sheet(ExcelDocument document) {
         ExcelSheet sheet = document.AddSheet("Data");

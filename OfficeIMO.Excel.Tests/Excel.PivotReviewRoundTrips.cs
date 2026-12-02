@@ -15,22 +15,25 @@ public partial class Excel {
     public void PivotCacheReplacementClearsProcessContentRows(bool materialize, int expectedCount) {
         XNamespace vendor = "urn:example:wrapped-records";
         using var input = new MemoryStream();
-        string partName;
+        string partName = string.Empty;
         using (var original = ExcelDocument.Create()) {
             AddCompatibilityTestPivot(original);
-            PivotTableCacheRecordsPart part = original.OpenXmlDocument.WorkbookPart!.PivotTableCacheDefinitionParts.Single()
-                .PivotTableCacheRecordsPart!;
-            partName = part.Uri.OriginalString.TrimStart('/');
-            XElement root = ReadPivotXml(part);
-            XNamespace main = root.Name.Namespace;
-            XElement first = root.Elements(main + "r").First();
-            root.SetAttributeValue(XNamespace.Xmlns + "v", vendor.NamespaceName);
-            root.SetAttributeValue(PivotCompatibility + "Ignorable", "v");
-            root.SetAttributeValue(PivotCompatibility + "ProcessContent", "v:wrapper");
-            first.ReplaceWith(new XElement(vendor + "wrapper", new XElement(first),
-                new XElement(vendor + "retained", new XElement(first))));
-            WritePivotFixture(root, part);
-            original.Save(input);
+            byte[] edited = SdkPackageSnapshot.Edit(original, package => {
+                PivotTableCacheRecordsPart part = package.WorkbookPart!.PivotTableCacheDefinitionParts.Single()
+                    .PivotTableCacheRecordsPart!;
+                partName = part.Uri.OriginalString.TrimStart('/');
+                XElement root = ReadPivotXml(part);
+                XNamespace main = root.Name.Namespace;
+                XElement first = root.Elements(main + "r").First();
+                root.SetAttributeValue(XNamespace.Xmlns + "v", vendor.NamespaceName);
+                root.SetAttributeValue(PivotCompatibility + "Ignorable", "v");
+                root.SetAttributeValue(PivotCompatibility + "ProcessContent", "v:wrapper");
+                first.ReplaceWith(new XElement(vendor + "wrapper", new XElement(first),
+                    new XElement(vendor + "retained", new XElement(first))));
+                WritePivotFixture(root, part);
+            });
+            input.Write(edited, 0, edited.Length);
+            input.Position = 0;
         }
 
         using var saved = new MemoryStream();
@@ -49,36 +52,43 @@ public partial class Excel {
         Assert.Equal(expectedCount, (int?)output.Attribute("count"));
         Assert.Equal(expectedCount, output.Elements(row).Count());
         using var reopened = ExcelDocument.Load(saved, PivotCompatibilityLoadOptions());
-        var records = reopened.OpenXmlDocument.WorkbookPart!.PivotTableCacheDefinitionParts.Single().PivotTableCacheRecordsPart!;
+        var records = reopened.SdkSnapshot().WorkbookPart!.PivotTableCacheDefinitionParts.Single().PivotTableCacheRecordsPart!;
         Assert.Equal(expectedCount, records.PivotCacheRecords!.Elements<DocumentFormat.OpenXml.Spreadsheet.PivotCacheRecord>().Count());
     }
 
     [Fact]
-    public void UnloadedUtf16PivotRemainsReadableAfterBorrowingThePackage() {
+    public void Utf16PivotRemainsReadableAndUpdatable() {
         using var input = new MemoryStream();
         using (var original = ExcelDocument.Create()) {
             ExcelPivotTable pivot = AddCompatibilityTestPivot(original);
             pivot.Sheet.MaterializePivotTable(pivot.Name);
-            PivotTablePart part = original.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
-            XElement root = ReadPivotXml(part);
-            using var replacement = new MemoryStream();
-            using (XmlWriter writer = XmlWriter.Create(replacement, new XmlWriterSettings { Encoding = Encoding.Unicode }))
-                root.Save(writer);
-            replacement.Position = 0;
-            part.FeedData(replacement);
-            original.Save(input);
+            byte[] edited = SdkPackageSnapshot.Edit(original, package => {
+                PivotTablePart part = package.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
+                XElement root = ReadPivotXml(part);
+                using var replacement = new MemoryStream();
+                using (XmlWriter writer = XmlWriter.Create(replacement, new XmlWriterSettings { Encoding = Encoding.Unicode }))
+                    root.Save(writer);
+                replacement.Position = 0;
+                part.FeedData(replacement);
+            });
+            input.Write(edited, 0, edited.Length);
+            input.Position = 0;
         }
+        byte[] fixture = input.ToArray();
+        string pivotPartName;
+        using (var archive = new ZipArchive(new MemoryStream(fixture, writable: false), ZipArchiveMode.Read)) {
+            pivotPartName = Assert.Single(archive.Entries, entry => entry.FullName.StartsWith("xl/pivotTables/", StringComparison.Ordinal)
+                && !entry.FullName.Contains("/_rels/")).FullName;
+        }
+        byte[] pivotBytes = ReadZipEntry(fixture, pivotPartName);
+        Assert.Equal(0xFF, pivotBytes[0]);
+        Assert.Equal(0xFE, pivotBytes[1]);
+        input.Position = 0;
 
         using var saved = new MemoryStream();
         using (var document = ExcelDocument.Load(input, new ExcelLoadOptions {
             OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 64 * 1024 }
         })) {
-            PivotTablePart borrowed = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
-            Assert.False(borrowed.IsRootElementLoaded);
-            using (Stream bytes = borrowed.GetStream(FileMode.Open, FileAccess.Read)) {
-                Assert.Equal(0xFF, bytes.ReadByte());
-                Assert.Equal(0xFE, bytes.ReadByte());
-            }
             Assert.Equal("SalesPivot", Assert.Single(document.GetPivotTables()).Name);
             ExcelSheet sheet = document["Sales"];
             Assert.Equal(60d, sheet.GetPivotData("SalesPivot", "Revenue").Value);
@@ -97,26 +107,29 @@ public partial class Excel {
     [InlineData("supported drawing", false)]
     public void PivotMustUnderstandAppliesOnlyToSelectedMarkup(string scope, bool rejected) {
         using var input = new MemoryStream();
-        string partName;
+        string partName = string.Empty;
         using (var original = ExcelDocument.Create()) {
             ExcelPivotTable pivot = AddCompatibilityTestPivot(original);
             pivot.Sheet.MaterializePivotTable(pivot.Name);
-            PivotTablePart part = original.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
-            partName = part.Uri.OriginalString.TrimStart('/');
-            XElement root = ReadPivotXml(part);
-            root.SetAttributeValue(XNamespace.Xmlns + "v", "urn:example:required-pivot-extension");
-            XElement location = root.Element(root.Name.Namespace + "location")!;
-            XElement alternate = WrapCompatibilityChild(root, location);
-            location.ReplaceWith(alternate);
-            if (scope == "supported drawing") {
-                root.SetAttributeValue(XNamespace.Xmlns + "a14", "http://schemas.microsoft.com/office/drawing/2010/main");
-                root.SetAttributeValue(PivotCompatibility + "MustUnderstand", "a14");
-            } else {
-                XElement requirement = scope == "root" ? root : alternate.Element(PivotCompatibility + scope)!;
-                requirement.SetAttributeValue(PivotCompatibility + "MustUnderstand", "v");
-            }
-            WritePivotFixture(root, part);
-            original.Save(input);
+            byte[] edited = SdkPackageSnapshot.Edit(original, package => {
+                PivotTablePart part = package.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
+                partName = part.Uri.OriginalString.TrimStart('/');
+                XElement root = ReadPivotXml(part);
+                root.SetAttributeValue(XNamespace.Xmlns + "v", "urn:example:required-pivot-extension");
+                XElement location = root.Element(root.Name.Namespace + "location")!;
+                XElement alternate = WrapCompatibilityChild(root, location);
+                location.ReplaceWith(alternate);
+                if (scope == "supported drawing") {
+                    root.SetAttributeValue(XNamespace.Xmlns + "a14", "http://schemas.microsoft.com/office/drawing/2010/main");
+                    root.SetAttributeValue(PivotCompatibility + "MustUnderstand", "a14");
+                } else {
+                    XElement requirement = scope == "root" ? root : alternate.Element(PivotCompatibility + scope)!;
+                    requirement.SetAttributeValue(PivotCompatibility + "MustUnderstand", "v");
+                }
+                WritePivotFixture(root, part);
+            });
+            input.Write(edited, 0, edited.Length);
+            input.Position = 0;
         }
 
         if (rejected) {
@@ -148,28 +161,34 @@ public partial class Excel {
     [Fact]
     public void UnrelatedTableRenameSkipsWritingAnUnchangedPivotDefinition() {
         using var input = new MemoryStream();
-        string partName;
+        string partName = string.Empty;
         byte[] before;
         using (var original = ExcelDocument.Create()) {
             ExcelPivotTable pivot = AddCompatibilityTestPivot(original);
             pivot.Sheet.AddTable("A1:C4", name: "SourceTable");
-            PivotTablePart part = original.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
-            partName = part.Uri.OriginalString.TrimStart('/');
-            XElement root = ReadPivotXml(part);
-            XAttribute name = root.Attribute("name")!;
-            name.Remove();
-            root.Add(name);
-            WritePivotFixture(root, part);
-            original.Save(input);
+            byte[] edited = SdkPackageSnapshot.Edit(original, package => {
+                PivotTablePart part = package.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
+                partName = part.Uri.OriginalString.TrimStart('/');
+                XElement root = ReadPivotXml(part);
+                XAttribute name = root.Attribute("name")!;
+                name.Remove();
+                root.Add(name);
+                WritePivotFixture(root, part);
+            });
+            input.Write(edited, 0, edited.Length);
+            input.Position = 0;
         }
 
         using var saved = new MemoryStream();
         using (var document = ExcelDocument.Load(input)) {
             ExcelSheet sheet = document["Sales"];
-            PivotTablePart part = sheet.WorksheetPart.PivotTableParts.Single();
-            before = ReadPivotFixtureBytes(part);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                before = ReadPivotFixtureBytes(snapshot.Worksheet("Sales").PivotTableParts.Single());
+            }
             Assert.Equal("RenamedTable", sheet.RenameTable("SourceTable", "RenamedTable"));
-            Assert.Equal(before, ReadPivotFixtureBytes(part));
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                Assert.Equal(before, ReadPivotFixtureBytes(snapshot.Worksheet("Sales").PivotTableParts.Single()));
+            }
             document.Save(saved);
         }
 
@@ -190,11 +209,12 @@ public partial class Excel {
         string nonAscii = new('é', 32_768);
         XName payload = XName.Get("payload", "urn:example:rollback-pivot");
         using var saved = new MemoryStream();
-        string partName;
-        using (var document = ExcelDocument.Create()) {
-            ExcelPivotTable pivot = AddCompatibilityTestPivot(document);
-            pivot.Sheet.MaterializePivotTable(pivot.Name);
-            PivotTablePart part = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
+        string partName = string.Empty;
+        using var original = ExcelDocument.Create();
+        ExcelPivotTable originalPivot = AddCompatibilityTestPivot(original);
+        originalPivot.Sheet.MaterializePivotTable(originalPivot.Name);
+        using (var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+            PivotTablePart part = package.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single();
             partName = part.Uri.OriginalString.TrimStart('/');
             XElement root = ReadPivotXml(part);
             XNamespace main = root.Name.Namespace;
@@ -203,21 +223,26 @@ public partial class Excel {
             extensions.Add(new XElement(main + "ext", new XAttribute("uri", payload.NamespaceName),
                 new XElement(payload, nonAscii)));
             WritePivotFixture(root, part);
-            byte[] before = ReadPivotFixtureBytes(part);
+        })) {
+            ExcelSheet sheet = document["Sales"];
+            byte[] before;
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                before = ReadPivotFixtureBytes(snapshot.Worksheet("Sales").PivotTableParts.Single());
+            }
             Assert.True(before.Length > characterBudget);
             var options = new ExcelMutationPlanOptions { MaximumSnapshotCharacters = characterBudget };
             using var cancellation = new CancellationTokenSource();
 
-            Assert.Throws<OperationCanceledException>(() => pivot.Sheet.ApplyTransactionalMutation(_ => {
-                pivot.Sheet.InsertColumns(5);
-                Assert.StartsWith("G2:", (string?)ReadPivotXml(part).Element(main + "location")!.Attribute("ref"),
-                    StringComparison.Ordinal);
+            Assert.Throws<OperationCanceledException>(() => sheet.ApplyTransactionalMutation(_ => {
+                sheet.InsertColumns(5);
+                Assert.StartsWith("G2:", Assert.Single(document.GetPivotTables()).Location, StringComparison.Ordinal);
                 cancellation.Cancel();
             }, 0, options, cancellation.Token));
-            PivotTablePart restored = pivot.Sheet.WorksheetPart.PivotTableParts.Single();
-            Assert.Equal(before, ReadPivotFixtureBytes(restored));
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                Assert.Equal(before, ReadPivotFixtureBytes(snapshot.Worksheet("Sales").PivotTableParts.Single()));
+            }
 
-            pivot.Sheet.InsertColumnsTransactional(5, options: options);
+            sheet.InsertColumnsTransactional(5, options: options);
             document.Save(saved);
         }
 

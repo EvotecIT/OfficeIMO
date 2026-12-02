@@ -55,7 +55,7 @@ public partial class Excel {
             });
             byte[]? originalXml = null;
             if (route is "loaded" or "parallel" or "grid-loaded") {
-                _ = document.OpenXmlDocument;
+                _ = document.ToBytes();
             }
             var sheet = document.Sheets.Single();
             if (route == "grid-loaded") originalXml = sheet.GetOrCreateSheetData().Root.OuterXmlPreservingMarkup();

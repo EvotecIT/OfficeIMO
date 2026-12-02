@@ -25,11 +25,11 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
     [InlineData(false, 200)]
     [InlineData(true, 200)]
     public void BubbleConversions_PaintSizedCirclesWithSourceRepresentationAndScale(bool width, int scale) {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = CreateConversionBubble(document);
-        C.BubbleChart native = GetNativeBubble(document);
-        native.Append(new C.BubbleScale { Val = (uint)scale },
-            new C.SizeRepresents { Val = width ? C.SizeRepresentsValues.Width : C.SizeRepresentsValues.Area });
+        using var created = ExcelDocument.Create();
+        using var built = CreateConversionBubble(created);
+        using var document = ReloadBubbleConversion(built, native => native.Append(new C.BubbleScale { Val = (uint)scale },
+            new C.SizeRepresents { Val = width ? C.SizeRepresentsValues.Width : C.SizeRepresentsValues.Area }));
+        ExcelChart chart = BubbleConversionChart(document);
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         Assert.Equal(scale, snapshot.BubbleScalePercent);
         Assert.Equal(width ? OfficeChartBubbleSizeMode.Width : OfficeChartBubbleSizeMode.Area, snapshot.BubbleSizeMode);
@@ -55,10 +55,10 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
 
         // Compare scale to the same input at 100%, independently in PDF and raster output.
         if (scale == 200) {
-            native.GetFirstChild<C.BubbleScale>()!.Val = 100U;
-            double[] normal = PdfBubbleDiameters(document.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }), color);
+            using var normalDocument = ReloadBubbleConversion(document, native => native.GetFirstChild<C.BubbleScale>()!.Val = 100U);
+            double[] normal = PdfBubbleDiameters(normalDocument.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }), color);
             Assert.InRange(diameters[1] / normal[1], 1.999D, 2.001D);
-            double[] normalRaster = RasterBubbleDiameters(chart.ToImage(OfficeImageExportFormat.Png).Bytes, color);
+            double[] normalRaster = RasterBubbleDiameters(BubbleConversionChart(normalDocument).ToImage(OfficeImageExportFormat.Png).Bytes, color);
             double[] enlargedRaster = RasterBubbleDiameters(png.Bytes, color);
             Assert.InRange(enlargedRaster[1] / normalRaster[1], 1.85D, 2.15D);
         }
@@ -69,12 +69,14 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
     [InlineData(true, false)]
     [InlineData(true, true)]
     public void BubbleConversions_NegativeSizesRetainSourceAndReportRequestedUnsupportedPainting(bool show, bool defaultAttribute) {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = CreateConversionBubble(document);
-        C.BubbleChart native = GetNativeBubble(document);
-        native.Elements<C.BubbleChartSeries>().Single().GetFirstChild<C.BubbleSize>()!
-            .Descendants<C.NumericPoint>().Single(point => point.Index!.Value == 0).NumericValue!.Text = "-4";
-        native.Append(defaultAttribute ? new C.ShowNegativeBubbles() : new C.ShowNegativeBubbles { Val = show });
+        using var created = ExcelDocument.Create();
+        using var built = CreateConversionBubble(created);
+        using var document = ReloadBubbleConversion(built, native => {
+            native.Elements<C.BubbleChartSeries>().Single().GetFirstChild<C.BubbleSize>()!
+                .Descendants<C.NumericPoint>().Single(point => point.Index!.Value == 0).NumericValue!.Text = "-4";
+            native.Append(defaultAttribute ? new C.ShowNegativeBubbles() : new C.ShowNegativeBubbles { Val = show });
+        });
+        ExcelChart chart = BubbleConversionChart(document);
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         Assert.Equal(-4D, snapshot.Data.Series[0].BubbleSizes![0]);
         Assert.Equal(show, snapshot.ShowNegativeBubbles);
@@ -91,14 +93,16 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
 
     [Fact]
     public void BubbleConversions_AutomaticSeriesColorsRemainDistinctInBothOutputs() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = CreateConversionBubble(document);
-        var native = GetNativeBubble(document);
-        var second = (C.BubbleChartSeries)native.Elements<C.BubbleChartSeries>().Single().CloneNode(true);
-        second.GetFirstChild<C.Index>()!.Val = 1U;
-        second.GetFirstChild<C.Order>()!.Val = 1U;
-        foreach (var value in second.GetFirstChild<C.YValues>()!.Descendants<C.NumericValue>()) value.Text = "25";
-        native.InsertAfter(second, native.Elements<C.BubbleChartSeries>().Single());
+        using var created = ExcelDocument.Create();
+        using var built = CreateConversionBubble(created);
+        using var document = ReloadBubbleConversion(built, native => {
+            var second = (C.BubbleChartSeries)native.Elements<C.BubbleChartSeries>().Single().CloneNode(true);
+            second.GetFirstChild<C.Index>()!.Val = 1U;
+            second.GetFirstChild<C.Order>()!.Val = 1U;
+            foreach (var value in second.GetFirstChild<C.YValues>()!.Descendants<C.NumericValue>()) value.Text = "25";
+            native.InsertAfter(second, native.Elements<C.BubbleChartSeries>().Single());
+        });
+        ExcelChart chart = BubbleConversionChart(document);
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         var colors = snapshot.Data.Series.Select(series => OfficeColor.Parse(series.SeriesColorArgb!)).ToArray();
         Assert.NotEqual(colors[0], colors[1]);
@@ -117,15 +121,19 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
     [InlineData(false)]
     [InlineData(true)]
     public void BubbleConversions_LeadingChartAnchorIsRetainedUnlessPrintAreaExcludesIt(bool printArea) {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = CreateLiteralChart(document, false);
+        using var created = ExcelDocument.Create();
+        AddBubbleChart(created);
+        created.Sheets[0].Cell(2, 2).SetValue("Source");
+        created.Sheets[0].Cell(3, 3).SetValue(1);
+        using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+            SetLiteralSeries(NativeBubble(package), false);
+            var marker = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.WorksheetDrawing
+                .Descendants<DocumentFormat.OpenXml.Drawing.Spreadsheet.FromMarker>().Single();
+            marker.RowId!.Text = "0";
+            marker.ColumnId!.Text = "0";
+        });
         var sheet = document.Sheets[0];
-        sheet.Cell(2, 2).SetValue("Source");
-        sheet.Cell(3, 3).SetValue(1);
-        var marker = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.WorksheetDrawing
-            .Descendants<DocumentFormat.OpenXml.Drawing.Spreadsheet.FromMarker>().Single();
-        marker.RowId!.Text = "0";
-        marker.ColumnId!.Text = "0";
+        ExcelChart chart = BubbleConversionChart(document);
         if (printArea) sheet.PageSetup.PrintArea = "B2:C3";
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         OfficeColor color = OfficeColor.Parse(snapshot.Data.Series[0].SeriesColorArgb!);
@@ -134,8 +142,9 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
 
     [Fact]
     public void BubbleConversions_LeadingAnchorDoesNotMaterializeBlankFlowTableRows() {
-        using var document = ExcelDocument.Create();
-        CreateLiteralChart(document, false);
+        using var created = ExcelDocument.Create();
+        AddBubbleChart(created);
+        using var document = ReloadBubbleConversion(created, _ => { });
         document.Sheets[0].Cell(1000, 1).SetValue("Far source");
         document.Sheets[0].Cell(1001, 3).SetValue("Tail");
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions { WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -156,12 +165,14 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
 
     [Fact]
     public void BubbleConversions_InvalidSettingsHaveDiagnosedDefaults() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = CreateConversionBubble(document);
-        var native = GetNativeBubble(document);
-        var scale = new C.BubbleScale(); scale.SetAttribute(new OpenXmlAttribute("val", string.Empty, "301"));
-        var mode = new C.SizeRepresents(); mode.SetAttribute(new OpenXmlAttribute("val", string.Empty, "invalid"));
-        native.Append(scale, mode);
+        using var created = ExcelDocument.Create();
+        using var built = CreateConversionBubble(created);
+        using var document = ReloadBubbleConversion(built, native => {
+            var scale = new C.BubbleScale(); scale.SetAttribute(new OpenXmlAttribute("val", string.Empty, "301"));
+            var mode = new C.SizeRepresents(); mode.SetAttribute(new OpenXmlAttribute("val", string.Empty, "invalid"));
+            native.Append(scale, mode);
+        });
+        ExcelChart chart = BubbleConversionChart(document);
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         Assert.Equal(100D, snapshot.BubbleScalePercent);
         Assert.Equal(OfficeChartBubbleSizeMode.Area, snapshot.BubbleSizeMode);
@@ -169,17 +180,39 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         Assert.Equal(2, document.ConvertToPdfWithEvidence().Warnings.Count(item => item.Code == ExcelImageExportDiagnosticCodes.ChartBubbleSettingsApproximated));
     }
 
-    private static ExcelChart CreateConversionBubble(ExcelDocument document) {
-        var chart = CreateLiteralChart(document, false);
+    /// <summary>Adds the literal bubble chart and returns a reloaded copy without bubble settings or a legend.</summary>
+    private static ExcelDocument CreateConversionBubble(ExcelDocument document) {
+        AddBubbleChart(document);
         document.Sheets[0].Cell(1, 1).SetValue("Bubble conversion");
-        var native = GetNativeBubble(document);
-        native.RemoveAllChildren<C.BubbleScale>();
-        native.RemoveAllChildren<C.SizeRepresents>();
-        native.RemoveAllChildren<C.ShowNegativeBubbles>();
-        document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single()
-            .ChartSpace.GetFirstChild<C.Chart>()!.RemoveAllChildren<C.Legend>();
-        return chart;
+        return ReloadBubbleConversion(document, native => {
+            native.RemoveAllChildren<C.BubbleScale>();
+            native.RemoveAllChildren<C.SizeRepresents>();
+            native.RemoveAllChildren<C.ShowNegativeBubbles>();
+            native.Ancestors<C.ChartSpace>().Single().GetFirstChild<C.Chart>()!.RemoveAllChildren<C.Legend>();
+        });
     }
+
+    /// <summary>Adds the bubble chart whose series <see cref="ReloadBubbleConversion"/> replaces with literal values.</summary>
+    private static void AddBubbleChart(ExcelDocument document) =>
+        document.AddSheet("Bubble data").AddBubbleChartFromRanges(new[] {
+            new ExcelChartSeriesRange("Unused", "A2:A3", "B2:B3", "C2:C3")
+        }, 8, 4, OfficeLength.Pixels(480), OfficeLength.Pixels(320), "Bubble snapshot");
+
+    /// <summary>
+    /// Saves the workbook, gives its only bubble chart literal series, applies <paramref name="edit"/> with the SDK and
+    /// loads the result.
+    /// </summary>
+    private static ExcelDocument ReloadBubbleConversion(ExcelDocument document, Action<C.BubbleChart> edit) =>
+        SdkPackageSnapshot.EditAndLoad(document, package => {
+            C.BubbleChart native = NativeBubble(package);
+            SetLiteralSeries(native, false);
+            edit(native);
+        });
+
+    private static C.BubbleChart NativeBubble(DocumentFormat.OpenXml.Packaging.SpreadsheetDocument package) =>
+        package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace.Descendants<C.BubbleChart>().Single();
+
+    private static ExcelChart BubbleConversionChart(ExcelDocument document) => Assert.Single(document.Sheets[0].Charts);
 
     private static double[] PdfBubbleDiameters(byte[] bytes, OfficeColor color) =>
         PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Pages.SelectMany(page => page.GetIdentityVisualPrimitives())

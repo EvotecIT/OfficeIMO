@@ -543,7 +543,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.TableStyle, report.UnsupportedFeaturesByKind.Keys);
             Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.TableStyle, report.PreservedFeatureRecordsByKind.Keys);
 
-            DocumentFormat.OpenXml.Spreadsheet.TableStyles projectedTableStyles = result.Document.OpenXmlDocument.WorkbookPart!
+            DocumentFormat.OpenXml.Spreadsheet.TableStyles projectedTableStyles = result.Document.SdkSnapshot().WorkbookPart!
                 .WorkbookStylesPart!
                 .Stylesheet!
                 .TableStyles!;
@@ -584,7 +584,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("OfficeIMO Custom Only", style.Name);
             Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.TableStyle, result.ImportReport.UnsupportedFeaturesByKind.Keys);
 
-            DocumentFormat.OpenXml.Spreadsheet.TableStyles projectedTableStyles = result.Document.OpenXmlDocument.WorkbookPart!
+            DocumentFormat.OpenXml.Spreadsheet.TableStyles projectedTableStyles = result.Document.SdkSnapshot().WorkbookPart!
                 .WorkbookStylesPart!
                 .Stylesheet!
                 .TableStyles!;
@@ -1468,7 +1468,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(workbook.CalculationSettings.Records, record => record.SheetName != null);
             Assert.DoesNotContain(workbook.UnsupportedFeatures, feature => feature.DetailCode == "BiffRecord:CalcMode");
             Assert.DoesNotContain(workbook.UnsupportedFeatures, feature => feature.DetailCode == "BiffRecord:CalcCount");
-            DocumentFormat.OpenXml.Spreadsheet.CalculationProperties projectedProperties = result.Document.WorkbookRoot
+            DocumentFormat.OpenXml.Spreadsheet.CalculationProperties projectedProperties = result.Document.SdkWorkbookPart().Workbook
                 .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.CalculationProperties>()!;
             Assert.Equal(DocumentFormat.OpenXml.Spreadsheet.CalculateModeValues.Auto, projectedProperties.CalculationMode!.Value);
             Assert.Equal(42U, projectedProperties.IterateCount!.Value);

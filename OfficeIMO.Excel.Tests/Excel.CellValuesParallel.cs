@@ -135,18 +135,24 @@ namespace OfficeIMO.Tests {
         public void Test_CellValuesParallelAppendedAutoFormatsPreserveDefaultStyle() {
             string filePath = Path.Combine(_directoryWithFiles, "CellValuesParallelPreserveDefaultStyle.xlsx");
 
-            using (var document = ExcelDocument.Create(filePath)) {
-                var sheet = document.AddSheet("Data");
-                var workbookPart = document._spreadSheetDocument.WorkbookPart!;
-                var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                stylesPart.Stylesheet = new Stylesheet(
-                    new Fonts(
-                        new DocumentFormat.OpenXml.Spreadsheet.Font(),
-                        new DocumentFormat.OpenXml.Spreadsheet.Font(new FontName { Val = "OfficeIMO Default Test" })) { Count = 2 },
-                    new Fills(new Fill()) { Count = 1 },
-                    new Borders(new Border()) { Count = 1 },
-                    new CellFormats(new CellFormat { FontId = 1U, ApplyFont = true }) { Count = 1 });
-                stylesPart.Stylesheet.Save();
+            using (var seed = ExcelDocument.Create(new MemoryStream())) {
+                seed.AddSheet("Data");
+                File.WriteAllBytes(filePath, SdkPackageSnapshot.Edit(seed, package => {
+                    var workbookPart = package.WorkbookPart!;
+                    var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
+                    stylesPart.Stylesheet = new Stylesheet(
+                        new Fonts(
+                            new DocumentFormat.OpenXml.Spreadsheet.Font(),
+                            new DocumentFormat.OpenXml.Spreadsheet.Font(new FontName { Val = "OfficeIMO Default Test" })) { Count = 2 },
+                        new Fills(new Fill()) { Count = 1 },
+                        new Borders(new Border()) { Count = 1 },
+                        new CellFormats(new CellFormat { FontId = 1U, ApplyFont = true }) { Count = 1 });
+                    stylesPart.Stylesheet.Save();
+                }));
+            }
+
+            using (var document = ExcelDocument.Load(filePath)) {
+                var sheet = document.Sheets[0];
 
                 sheet.SetValues(new[] {
                     (1, 1, (object)new DateTime(2026, 5, 12)),
@@ -183,25 +189,31 @@ namespace OfficeIMO.Tests {
         public void Test_CellValuesParallelAppendedAutoFormatsPreserveTemplateColumnStyle() {
             string filePath = Path.Combine(_directoryWithFiles, "CellValuesParallelPreserveTemplateColumnStyle.xlsx");
 
-            using (var document = ExcelDocument.Create(filePath)) {
-                var sheet = document.AddSheet("Data");
-                var workbookPart = document._spreadSheetDocument.WorkbookPart!;
-                var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                stylesPart.Stylesheet = new Stylesheet(
-                    new Fonts(
-                        new DocumentFormat.OpenXml.Spreadsheet.Font(),
-                        new DocumentFormat.OpenXml.Spreadsheet.Font(new FontName { Val = "OfficeIMO Template Test" })) { Count = 2 },
-                    new Fills(new Fill()) { Count = 1 },
-                    new Borders(new Border()) { Count = 1 },
-                    new CellFormats(
-                        new CellFormat(),
-                        new CellFormat {
-                            FontId = 1U,
-                            ApplyFont = true,
-                            Alignment = new Alignment { Horizontal = HorizontalAlignmentValues.Center },
-                            ApplyAlignment = true
-                        }) { Count = 2 });
-                stylesPart.Stylesheet.Save();
+            using (var seed = ExcelDocument.Create(new MemoryStream())) {
+                seed.AddSheet("Data");
+                File.WriteAllBytes(filePath, SdkPackageSnapshot.Edit(seed, package => {
+                    var workbookPart = package.WorkbookPart!;
+                    var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
+                    stylesPart.Stylesheet = new Stylesheet(
+                        new Fonts(
+                            new DocumentFormat.OpenXml.Spreadsheet.Font(),
+                            new DocumentFormat.OpenXml.Spreadsheet.Font(new FontName { Val = "OfficeIMO Template Test" })) { Count = 2 },
+                        new Fills(new Fill()) { Count = 1 },
+                        new Borders(new Border()) { Count = 1 },
+                        new CellFormats(
+                            new CellFormat(),
+                            new CellFormat {
+                                FontId = 1U,
+                                ApplyFont = true,
+                                Alignment = new Alignment { Horizontal = HorizontalAlignmentValues.Center },
+                                ApplyAlignment = true
+                            }) { Count = 2 });
+                    stylesPart.Stylesheet.Save();
+                }));
+            }
+
+            using (var document = ExcelDocument.Load(filePath)) {
+                var sheet = document.Sheets[0];
 
                 ExcelGridRow templateRow = sheet.GetOrCreateSheetData().AppendRow();
                 templateRow.RowIndex = 1U;
@@ -244,20 +256,26 @@ namespace OfficeIMO.Tests {
         public void Test_CellValuesParallelAppendedPlainCellsDoNotInheritLastRowStyle() {
             string filePath = Path.Combine(_directoryWithFiles, "CellValuesParallelPlainCellsNoLastRowStyle.xlsx");
 
-            using (var document = ExcelDocument.Create(filePath)) {
-                var sheet = document.AddSheet("Data");
-                var workbookPart = document._spreadSheetDocument.WorkbookPart!;
-                var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                stylesPart.Stylesheet = new Stylesheet(
-                    new Fonts(
-                        new DocumentFormat.OpenXml.Spreadsheet.Font(),
-                        new DocumentFormat.OpenXml.Spreadsheet.Font(new FontName { Val = "OfficeIMO Last Row Test" })) { Count = 2 },
-                    new Fills(new Fill()) { Count = 1 },
-                    new Borders(new Border()) { Count = 1 },
-                    new CellFormats(
-                        new CellFormat(),
-                        new CellFormat { FontId = 1U, ApplyFont = true }) { Count = 2 });
-                stylesPart.Stylesheet.Save();
+            using (var seed = ExcelDocument.Create(new MemoryStream())) {
+                seed.AddSheet("Data");
+                File.WriteAllBytes(filePath, SdkPackageSnapshot.Edit(seed, package => {
+                    var workbookPart = package.WorkbookPart!;
+                    var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
+                    stylesPart.Stylesheet = new Stylesheet(
+                        new Fonts(
+                            new DocumentFormat.OpenXml.Spreadsheet.Font(),
+                            new DocumentFormat.OpenXml.Spreadsheet.Font(new FontName { Val = "OfficeIMO Last Row Test" })) { Count = 2 },
+                        new Fills(new Fill()) { Count = 1 },
+                        new Borders(new Border()) { Count = 1 },
+                        new CellFormats(
+                            new CellFormat(),
+                            new CellFormat { FontId = 1U, ApplyFont = true }) { Count = 2 });
+                    stylesPart.Stylesheet.Save();
+                }));
+            }
+
+            using (var document = ExcelDocument.Load(filePath)) {
+                var sheet = document.Sheets[0];
 
                 ExcelGridRow styledRow = sheet.GetOrCreateSheetData().AppendRow();
                 styledRow.RowIndex = 1U;

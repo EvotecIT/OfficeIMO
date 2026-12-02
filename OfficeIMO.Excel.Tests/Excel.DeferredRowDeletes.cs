@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
             yield return new object[] { "GetFormulaCells", (Func<ExcelDocument, string>)(document => document.Sheets[0].GetFormulaCells().Last().Formula) };
             yield return new object[] { "CellAt", (Func<ExcelDocument, string>)(document => document.Sheets[0].Cell(9, 1).GetValue<double>().ToString(System.Globalization.CultureInfo.InvariantCulture)) };
             yield return new object[] { "SheetsReopened", (Func<ExcelDocument, string>)(document => document.Sheets.First(sheet => sheet.Name == "Data").TryGetCellText(9, 1, out string text) ? text : "none") };
-            yield return new object[] { "OpenXmlDocument", (Func<ExcelDocument, string>)(document => document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Sum(part => part.Worksheet!.Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>().Count()).ToString()) };
+            yield return new object[] { "OpenXmlDocument", (Func<ExcelDocument, string>)(document => document.SdkSnapshot().WorkbookPart!.WorksheetParts.Sum(part => part.Worksheet!.Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>().Count()).ToString()) };
             yield return new object[] { "OtherSheetWrite", (Func<ExcelDocument, string>)(document => {
                 document.Sheets[1].Cell(2, 1).SetValue("x");
                 return document.Sheets[0].TryGetCellText(9, 1, out string text) ? text : "none";

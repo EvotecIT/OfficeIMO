@@ -64,9 +64,6 @@ namespace OfficeIMO.Excel {
             _initialized = new Lazy<bool>(() => true, LazyThreadSafetyMode.ExecutionAndPublication);
         }
 
-        public static SharedStringCache Build(object document, ExcelReaderOptions? options = null) =>
-            Build(ExcelPartRef.FromSdk(document), options ?? new ExcelReaderOptions());
-
         internal static SharedStringCache Build(ExcelPartRef workbook, ExcelReaderOptions options) =>
             new(workbook, options);
 
@@ -310,8 +307,6 @@ namespace OfficeIMO.Excel {
                 _cancellationToken.ThrowIfCancellationRequested();
             }
         }
-
-        internal static string GetRunText(object parent) => GetRunText(OfficeXmlNode.FromSdk(parent));
 
         internal static string GetRunText(OfficeXmlNode parent) {
             StringBuilder? runTextBuffer = null;

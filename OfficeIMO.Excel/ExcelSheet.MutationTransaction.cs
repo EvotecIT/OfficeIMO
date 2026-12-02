@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel {
                         ResetMutationCaches(drawingHandles);
                         foreach (var entry in sparklineHandles) {
                             entry.Sheet.PublishSparklineHandlePositions(entry.Positions);
-                            entry.Sheet.BindSparklineHandlesToSdk();
+                            entry.Sheet.BindSparklineHandlesToNodes();
                         }
                         RestoreDynamicSpillMutationState(dynamicSpillState);
                         _excelDocument.RestoreDefaultWidthColumns(defaultWidthColumns);

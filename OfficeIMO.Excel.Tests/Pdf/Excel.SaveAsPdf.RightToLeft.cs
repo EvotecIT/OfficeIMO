@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Pdf;
 using PdfCore = OfficeIMO.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -172,13 +173,13 @@ public partial class Excel {
         }
         using var input = new MemoryStream(bytes, writable: false);
         using ExcelDocument loaded = ExcelDocument.Load(input, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        var worksheetPart = Assert.Single(loaded.OpenXmlDocument.WorkbookPart!.WorksheetParts);
-        Assert.False(worksheetPart.IsRootElementLoaded);
+        ExcelPartRef worksheetPart = Assert.Single(ExcelPartRef.WorksheetParts(loaded));
+        Assert.False(worksheetPart.IsRootLoaded);
         ExcelPdfExportOptions options = CreateDirectionPdfOptions(layout);
         options.UseBoundedWorksheetRead = true;
         options.MaxRowsPerSheet = 1;
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
-        Assert.False(worksheetPart.IsRootElementLoaded);
+        Assert.False(worksheetPart.IsRootLoaded);
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.True(FindWordStartX(pdf.GetPage(1), "ColumnB") < FindWordStartX(pdf.GetPage(1), "ColumnA"));
         Assert.True(input.CanRead);

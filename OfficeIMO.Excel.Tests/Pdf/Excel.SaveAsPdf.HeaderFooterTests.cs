@@ -443,31 +443,35 @@ public partial class Excel {
 
         byte[] imageBytes = CreateMinimalRgbPng();
         byte[] bytes;
-        using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Ledger" })) {
-            ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Entry");
+        using (ExcelDocument source = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Ledger" })) {
+            ExcelSheet sourceSheet = source.Sheets[0];
+            sourceSheet.Cell(1, 1).SetValue("Entry");
             for (int row = 2; row <= 90; row++) {
-                sheet.Cell(row, 1).SetValue("Ledger row " + row.ToString(CultureInfo.InvariantCulture));
+                sourceSheet.Cell(row, 1).SetValue("Ledger row " + row.ToString(CultureInfo.InvariantCulture));
             }
 
-            sheet.PageSetup.Header.Center.Text = "Odd Header &A";
-            sheet.PageSetup.Footer.Center.Text = "Odd Footer &P";
-            sheet.PageSetup.Header.Center.SetImage(imageBytes, "image/png", width: OfficeLength.Points(24), height: OfficeLength.Points(16));
+            sourceSheet.PageSetup.Header.Center.Text = "Odd Header &A";
+            sourceSheet.PageSetup.Footer.Center.Text = "Odd Footer &P";
+            sourceSheet.PageSetup.Header.Center.SetImage(imageBytes, "image/png", width: OfficeLength.Points(24), height: OfficeLength.Points(16));
 
-            HeaderFooter headerFooter = sheet.WorksheetPart.Worksheet.GetFirstChild<HeaderFooter>()!;
-            headerFooter.DifferentFirst = true;
-            headerFooter.DifferentOddEven = true;
-            headerFooter.OddHeader = new OddHeader("&COdd Header &A");
-            headerFooter.FirstHeader = new FirstHeader("&C&GFirst Header &A");
-            headerFooter.EvenHeader = new EvenHeader("&C&GEven Header &A");
-            sheet.WorksheetPart.Worksheet.Save();
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
+                HeaderFooter headerFooter = worksheet.GetFirstChild<HeaderFooter>()!;
+                headerFooter.DifferentFirst = true;
+                headerFooter.DifferentOddEven = true;
+                headerFooter.OddHeader = new OddHeader("&COdd Header &A");
+                headerFooter.FirstHeader = new FirstHeader("&C&GFirst Header &A");
+                headerFooter.EvenHeader = new EvenHeader("&C&GEven Header &A");
+                worksheet.Save();
+            });
+            ExcelSheet sheet = document.Sheets[0];
 
             ExcelSheet.ExcelHeaderFooterInfo snapshot = sheet.GetHeaderFooter();
             Assert.Equal("Odd Header &A", snapshot.HeaderCenter);
             Assert.Equal("&GFirst Header &A", snapshot.FirstHeaderCenter);
             Assert.Equal("&GEven Header &A", snapshot.EvenHeaderCenter);
 
-            document.Save();
+            document.Save(workbookPath);
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false,

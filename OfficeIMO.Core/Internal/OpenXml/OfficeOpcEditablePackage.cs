@@ -27,6 +27,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     private bool _poolTrees;
     private long _maximumPartXmlCharacters;
     private Action<string, OfficeXmlTree>? _processXmlPart;
+    private Func<string, bool>? _understandsCompatibilityNamespace;
     // Part identity to its Override element, built on first use.
     private Dictionary<string, int>? _overrides;
     // The catalog's change count when the override index last matched it; any other edit rebuilds the index.
@@ -44,6 +45,26 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>Sets a projection applied when an XML part is first parsed from the package.</summary>
     internal void SetXmlPartProcessor(Action<string, OfficeXmlTree> processor) => _processXmlPart = processor;
+
+    /// <summary>
+    /// Parses XML parts with markup-compatibility processing from now on: alternate content keeps the first branch whose
+    /// namespaces <paramref name="understands"/> accepts, and ignorable markup in other namespaces is dropped. Saving
+    /// writes a part's original markup until the part is edited.
+    /// </summary>
+    internal void SetMarkupCompatibility(Func<string, bool>? understands) => _understandsCompatibilityNamespace = understands;
+
+    /// <summary>
+    /// Makes <paramref name="tree"/> the content of an existing part, replacing what it held. The tree is saved as it
+    /// is, and later reads of the part return it.
+    /// </summary>
+    internal void SetXml(string partName, OfficeXmlTree tree) {
+        Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        CaptureForEdit(part, partName);
+        ReleaseStorage(part);
+        part.Tree = tree;
+        part.ProcessedXmlVersion = -1;
+        part.FromSource = false;
+    }
 
     /// <summary>Opens a package from a readable, seekable stream. The stream must stay open until the package is disposed.</summary>
     /// <param name="source">The package.</param>
@@ -223,7 +244,9 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     }
 
     private OfficeXmlTree Parse(Part part, byte[] data, int length) {
-        OfficeXmlTree tree = _poolTrees ? OfficeXmlTree.ParsePooled(data, length, Namespaces) : OfficeXmlTree.Parse(data, length, Namespaces);
+        OfficeXmlTree tree = _understandsCompatibilityNamespace is { } understands
+            ? OfficeXmlTree.Parse(data, length, Namespaces, processMarkupCompatibility: true, understands)
+            : _poolTrees ? OfficeXmlTree.ParsePooled(data, length, Namespaces) : OfficeXmlTree.Parse(data, length, Namespaces);
         try {
             _processXmlPart?.Invoke(part.Name, tree);
             part.ProcessedXmlVersion = tree.Version;
@@ -463,6 +486,13 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>Whether a part is still the one stored in the package that was opened, neither replaced nor given new content.</summary>
     internal bool IsStoredPart(string partName) => Find(partName) is { FromSource: true, Content: null };
+
+    /// <summary>
+    /// The part's bytes as stored in the package that was opened, whatever tree or content it holds now; null when the
+    /// opened package did not store it.
+    /// </summary>
+    internal Stream? OpenStoredPartRead(string partName) =>
+        Find(partName) is { } part && _zip != null && _zip.TryGetLength(part.Member, out _) ? _zip.OpenMember(part.Member) : null;
 
     /// <summary>A part's content type: its override, or the default for its extension; null when neither is declared.</summary>
     internal string? GetContentType(string partName) {

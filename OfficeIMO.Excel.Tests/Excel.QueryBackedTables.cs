@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 });
                 Assert.False(source.IsImported);
                 Assert.Equal("B3:C3", source.Range);
-                TableDefinitionPart initialTablePart = sheet.WorksheetPart.TableDefinitionParts.Single();
+                TableDefinitionPart initialTablePart = sheet.SdkWorksheetPart().TableDefinitionParts.Single();
                 QueryTableFields initialFields = initialTablePart.QueryTableParts.Single().QueryTable!
                     .QueryTableRefresh!.QueryTableFields!;
                 Assert.Equal(new[] { "Region", "Amount" }, initialFields.Elements<QueryTableField>()
@@ -58,13 +58,14 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Territory", sheet.Cell(3, 2).GetValue<string>());
                 Assert.Equal("East", sheet.Cell(4, 2).GetValue<string>());
                 Assert.Equal(20d, sheet.Cell(5, 3).GetValue<double>());
-                QueryTableFields refreshedFields = initialTablePart.QueryTableParts.Single().QueryTable!
+                TableDefinitionPart refreshedTablePart = sheet.SdkWorksheetPart().TableDefinitionParts.Single();
+                QueryTableFields refreshedFields = refreshedTablePart.QueryTableParts.Single().QueryTable!
                     .QueryTableRefresh!.QueryTableFields!;
                 Assert.Equal(new[] { "Territory", "Amount", "AsOf" }, refreshedFields.Elements<QueryTableField>()
                     .Select(field => field.Name!.Value).ToArray());
                 Assert.Equal(
                     refreshedFields.Elements<QueryTableField>().Select(field => field.Id!.Value),
-                    initialTablePart.Table!.TableColumns!.Elements<TableColumn>()
+                    refreshedTablePart.Table!.TableColumns!.Elements<TableColumn>()
                         .Select(column => column.QueryTableFieldId!.Value));
                 Assert.Empty(document.ValidateOpenXml());
 
@@ -156,17 +157,19 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public async Task Test_QueryBackedTable_SnapshotsPolicyAndParticipatesInStructuralEdits() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
-            ExcelQueryBackedTableInfo source = document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelQueryBackedTableInfo source = created.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
                 ConnectionName = "SafeQuery",
-                WorksheetName = sheet.Name,
+                WorksheetName = created.AddSheet("Data").Name,
                 TableName = "SafeResults",
                 ColumnNames = new[] { "Name", "Value" }
             });
-            QueryTablePart queryPart = sheet.WorksheetPart.TableDefinitionParts.Single().QueryTableParts.Single();
-            queryPart.QueryTable!.QueryTableRefresh!.Append(new SortState { Reference = "A1:B1" });
-            queryPart.QueryTable.Save();
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                QueryTable queryTable = QueryTableOf(package, "Data");
+                queryTable.QueryTableRefresh!.Append(new SortState { Reference = "A1:B1" });
+                queryTable.Save();
+            });
+            ExcelSheet sheet = document["Data"];
 
             var host = new MutatingPolicyHost(new ExcelQueryExecutionResult(
                 new[] { "Name", "Value" },
@@ -174,13 +177,25 @@ namespace OfficeIMO.Tests {
             ExcelQueryRefreshResult refreshed = await document.RefreshQueryAsync(
                 source.ConnectionName,
                 host,
-                new ExcelQueryExecutionPolicy { AllowExecution = true, MaximumRows = 1 });
+                new ExcelQueryExecutionPolicy { AllowExecution = true, AllowImportedCommands = true, MaximumRows = 1 });
             Assert.Equal(1, refreshed.RowCount);
 
             sheet.InsertRows(1, 2);
             Assert.Equal("A3:B4", sheet.GetTableRange(source.TableName));
-            Assert.Equal("A3:B3", queryPart.QueryTable.QueryTableRefresh.SortState!.Reference!.Value);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                Assert.Equal("A3:B3", QueryTableOf(snapshot.Document, "Data").QueryTableRefresh!.SortState!.Reference!.Value);
+            }
             Assert.Empty(document.ValidateOpenXml());
+        }
+
+        /// <summary>The query table behind the single table on <paramref name="sheetName"/> in an SDK package.</summary>
+        private static QueryTable QueryTableOf(SpreadsheetDocument package, string sheetName) =>
+            QueryBackedTableWorksheet(package, sheetName).TableDefinitionParts.Single().QueryTableParts.Single().QueryTable!;
+
+        private static WorksheetPart QueryBackedTableWorksheet(SpreadsheetDocument package, string sheetName) {
+            WorkbookPart workbookPart = package.WorkbookPart!;
+            Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name?.Value == sheetName);
+            return (WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!);
         }
 
         [Fact]
@@ -212,44 +227,50 @@ namespace OfficeIMO.Tests {
             Assert.Equal("protected", firstSheet.Cell(2, 2).GetValue<string>());
             Assert.Equal("A1:A1", firstSheet.GetTableRange(first.TableName));
 
-            QueryTablePart firstQueryPart = firstSheet.WorksheetPart.TableDefinitionParts.Single().QueryTableParts.Single();
-            QueryTablePart secondQueryPart = secondSheet.WorksheetPart.TableDefinitionParts.Single().QueryTableParts.Single();
-            secondQueryPart.QueryTable!.ConnectionId = first.ConnectionId;
-            secondQueryPart.QueryTable.Save();
-            ConnectionsPart connectionsPart = document._spreadSheetDocument.WorkbookPart!.ConnectionsPart!;
-            connectionsPart.Connections!.Elements<Connection>()
-                .Single(connection => connection.Id!.Value == second.ConnectionId).Remove();
-            connectionsPart.Connections.Save();
+            using ExcelDocument shared = SdkPackageSnapshot.EditAndLoad(document, package => {
+                QueryTable secondQueryTable = QueryTableOf(package, "Second");
+                secondQueryTable.ConnectionId = first.ConnectionId;
+                secondQueryTable.Save();
+                ConnectionsPart editedConnections = package.WorkbookPart!.ConnectionsPart!;
+                editedConnections.Connections!.Elements<Connection>()
+                    .Single(connection => connection.Id!.Value == second.ConnectionId).Remove();
+                editedConnections.Connections.Save();
+            });
 
             var host = new RecordingQueryHost();
-            IReadOnlyList<ExcelQueryRefreshResult> refreshed = await document.RefreshQueriesAsync(
+            IReadOnlyList<ExcelQueryRefreshResult> refreshed = await shared.RefreshQueriesAsync(
                 host,
-                new ExcelQueryExecutionPolicy { AllowExecution = true });
+                new ExcelQueryExecutionPolicy { AllowExecution = true, AllowImportedCommands = true });
             Assert.Equal(2, refreshed.Count);
             Assert.Equal(new[] { "FirstResults", "SecondResults" }, host.TableNames.OrderBy(name => name).ToArray());
-            Assert.Equal("FirstResults", firstSheet.Cell(2, 1).GetValue<string>());
-            Assert.Equal("SecondResults", secondSheet.Cell(2, 1).GetValue<string>());
-            await Assert.ThrowsAsync<InvalidOperationException>(() => document.RefreshQueryAsync(
+            Assert.Equal("FirstResults", shared["First"].Cell(2, 1).GetValue<string>());
+            Assert.Equal("SecondResults", shared["Second"].Cell(2, 1).GetValue<string>());
+            await Assert.ThrowsAsync<InvalidOperationException>(() => shared.RefreshQueryAsync(
                 first.ConnectionName,
                 host,
                 new ExcelQueryExecutionPolicy { AllowExecution = true }));
 
-            QueryTablePart worksheetConsumer = firstSheet.WorksheetPart.AddNewPart<QueryTablePart>();
-            worksheetConsumer.QueryTable = (QueryTable)firstQueryPart.QueryTable!.CloneNode(true);
-            worksheetConsumer.QueryTable.Save();
-            ExcelSheet mappedSheet = document.AddSheet("Mapped");
+            ExcelSheet mappedSheet = shared.AddSheet("Mapped");
             mappedSheet.Cell(1, 1).SetValue("Value");
             mappedSheet.Cell(2, 1).SetValue("kept");
             mappedSheet.AddTable("A1:A2", true, "MappedResults", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            TableDefinitionPart mappedTablePart = mappedSheet.WorksheetPart.TableDefinitionParts.Single();
-            mappedTablePart.Table!.ConnectionId = first.ConnectionId;
-            mappedTablePart.Table.Save();
-            Assert.True(document.RemoveQueryBackedTable(first.TableName));
-            Assert.True(document.RemoveQueryBackedTable(second.TableName));
-            Assert.Contains(connectionsPart.Connections!.Elements<Connection>(), connection =>
-                connection.Id?.Value == first.ConnectionId);
-            Assert.Equal(first.ConnectionId, mappedTablePart.Table.ConnectionId!.Value);
-            Assert.Empty(document.ValidateOpenXml());
+            using ExcelDocument mapped = SdkPackageSnapshot.EditAndLoad(shared, package => {
+                WorksheetPart firstWorksheet = QueryBackedTableWorksheet(package, "First");
+                QueryTablePart worksheetConsumer = firstWorksheet.AddNewPart<QueryTablePart>();
+                worksheetConsumer.QueryTable = (QueryTable)QueryTableOf(package, "First").CloneNode(true);
+                worksheetConsumer.QueryTable.Save();
+                Table mappedTable = QueryBackedTableWorksheet(package, "Mapped").TableDefinitionParts.Single().Table!;
+                mappedTable.ConnectionId = first.ConnectionId;
+                mappedTable.Save();
+            });
+            Assert.True(mapped.RemoveQueryBackedTable(first.TableName));
+            Assert.True(mapped.RemoveQueryBackedTable(second.TableName));
+            using (var snapshot = SdkPackageSnapshot.Open(mapped)) {
+                Assert.Contains(snapshot.WorkbookPart.ConnectionsPart!.Connections!.Elements<Connection>(), connection =>
+                    connection.Id?.Value == first.ConnectionId);
+                Assert.Equal(first.ConnectionId, snapshot.Worksheet("Mapped").TableDefinitionParts.Single().Table!.ConnectionId!.Value);
+            }
+            Assert.Empty(mapped.ValidateOpenXml());
         }
 
         [Fact]

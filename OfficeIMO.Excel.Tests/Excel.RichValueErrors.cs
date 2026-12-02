@@ -35,7 +35,6 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Load(path)) {
                 var sheet = document[sheetName];
                 Assert.Equal(expected, sheet.EnumerateCells().Single(cell => cell.Row == row && cell.Column == column).Value);
-                _ = document.OpenXmlDocument; // Later reads leave the unchanged-package route.
                 Assert.Equal(expected, sheet.EnumerateCells().Single(cell => cell.Row == row && cell.Column == column).Value);
             }
             using (var reader = ExcelDocumentReader.Open(path)) {
@@ -75,9 +74,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("#CALC!", sheet.Cell(1, 7).GetValue().Value);
                 Assert.Equal("#CALC!", sheet.Cell(1, 9).GetValue().Value);
                 Assert.Equal("empty", sheet.Cell(1, 10).GetValue().Value);
-                int valueCount = document.WorkbookPartRoot.RdRichValueParts.Single().RichValueData!.ChildElements.Count;
+                int valueCount = document.SdkWorkbookPart().RdRichValueParts.Single().RichValueData!.ChildElements.Count;
                 Assert.Equal(3, document.Calculate());
-                Assert.Equal(valueCount, document.WorkbookPartRoot.RdRichValueParts.Single().RichValueData!.ChildElements.Count);
+                Assert.Equal(valueCount, document.SdkWorkbookPart().RdRichValueParts.Single().RichValueData!.ChildElements.Count);
                 if (includeImage) Assert.Equal(TinyPng, Assert.Single(sheet.GetInCellImages()).Bytes);
                 document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
             }
@@ -185,17 +184,19 @@ namespace OfficeIMO.Tests {
                 writer.Write(xml.Substring(rootStart));
             }
             using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            var parts = new DocumentFormat.OpenXml.Packaging.OpenXmlPart[] {
-                document.WorkbookPartRoot.CellMetadataPart!,
-                document.WorkbookPartRoot.RdRichValueParts.Single(),
-                document.WorkbookPartRoot.GetPartsOfType<DocumentFormat.OpenXml.Packaging.RdRichValueStructurePart>().Single()
+            OfficeIMO.Excel.OpenXml.ExcelPartRef workbook = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document);
+            var parts = new[] {
+                workbook.FirstPartOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.CellMetadata),
+                Assert.Single(workbook.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.RichValues)),
+                Assert.Single(workbook.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.RichValueStructures))
             };
-            Assert.All(parts, part => Assert.False(part.IsRootElementLoaded));
+            Assert.All(parts, part => Assert.True(part.Exists));
+            Assert.All(parts, part => Assert.False(part.IsRootLoaded));
             Assert.Throws<InvalidDataException>(() => document["EmptyUnique"].Cell(1, 7).GetValue());
             Assert.Throws<InvalidDataException>(() => document["EmptyUnique"].EnumerateCells().ToArray());
             using var standalone = ExcelDocumentReader.Open(path);
             Assert.Throws<InvalidDataException>(() => standalone.GetSheet("EmptyUnique").EnumerateCells().ToArray());
-            Assert.All(parts, part => Assert.False(part.IsRootElementLoaded));
+            Assert.All(parts, part => Assert.False(part.IsRootLoaded));
         }
 
         [Fact]
@@ -205,8 +206,9 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(path);
             var sheet = document["EmptyUnique"];
             Assert.Equal("#CALC!", sheet.Cell(1, 7).GetValue().Value);
-            Rich.RichValueData values = document.WorkbookPartRoot.RdRichValueParts.Single().RichValueData!;
-            values.Elements<Rich.RichValue>().First().Elements<Rich.Value>().First().Text = "8";
+            SdkMarkupEdits.Edit<DocumentFormat.OpenXml.Packaging.RdRichValuePart>(document,
+                SdkMarkupEdits.WorkbookPart(document, OfficeIMO.Excel.OpenXml.ExcelPartKind.RichValues),
+                part => part.RichValueData!.Elements<Rich.RichValue>().First().Elements<Rich.Value>().First().Text = "8");
             Assert.Equal("#SPILL!", sheet.Cell(1, 7).GetValue().Value);
         }
 
@@ -220,13 +222,16 @@ namespace OfficeIMO.Tests {
             cell.ValueMetadataIndex = uint.MaxValue;
             Assert.Equal("#VALUE!", sheet.Cell(1, 7).GetValue().Value);
             cell.ValueMetadataIndex = 1;
-            var metadata = document.WorkbookPartRoot.CellMetadataPart!.Metadata!;
-            metadata.GetFirstChild<ValueMetadata>()!.Elements<MetadataBlock>().First().Elements<MetadataRecord>().First().RemoveAttribute("v", "");
+            OfficeIMO.Excel.OpenXml.ExcelPartRef metadataPart = SdkMarkupEdits.WorkbookPart(document, OfficeIMO.Excel.OpenXml.ExcelPartKind.CellMetadata);
+            SdkMarkupEdits.Edit<DocumentFormat.OpenXml.Packaging.CellMetadataPart>(document, metadataPart, part =>
+                part.Metadata!.GetFirstChild<ValueMetadata>()!.Elements<MetadataBlock>().First().Elements<MetadataRecord>().First().RemoveAttribute("v", ""));
             Assert.Equal("#VALUE!", sheet.Cell(1, 7).GetValue().Value);
-            metadata.GetFirstChild<ValueMetadata>()!.Elements<MetadataBlock>().First().Elements<MetadataRecord>().First().Val = 0;
-            document.WorkbookPartRoot.GetPartsOfType<DocumentFormat.OpenXml.Packaging.RdRichValueStructurePart>()
-                .Single().RichValueStructures!.Elements<Rich.RichValueStructure>().First()
-                .Elements<Rich.Key>().Single(key => key.N?.Value == "errorType").RemoveAttribute("t", "");
+            SdkMarkupEdits.Edit<DocumentFormat.OpenXml.Packaging.CellMetadataPart>(document, metadataPart, part =>
+                part.Metadata!.GetFirstChild<ValueMetadata>()!.Elements<MetadataBlock>().First().Elements<MetadataRecord>().First().Val = 0);
+            SdkMarkupEdits.Edit<DocumentFormat.OpenXml.Packaging.RdRichValueStructurePart>(document,
+                SdkMarkupEdits.WorkbookPart(document, OfficeIMO.Excel.OpenXml.ExcelPartKind.RichValueStructures), part =>
+                    part.RichValueStructures!.Elements<Rich.RichValueStructure>().First()
+                        .Elements<Rich.Key>().Single(key => key.N?.Value == "errorType").RemoveAttribute("t", ""));
             Assert.Equal("#VALUE!", sheet.Cell(1, 7).GetValue().Value);
         }
     }

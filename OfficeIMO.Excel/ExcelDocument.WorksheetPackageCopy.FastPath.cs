@@ -18,9 +18,10 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            AdoptSourceWorkbookIndexParts(sourceDocument);
+            var cloner = new RelatedPartCloner();
+            AdoptSourceWorkbookIndexParts(sourceDocument, cloner);
             ExcelPartRef workbook = ExcelPartRef.Workbook(this);
-            ExcelPartRef copiedPart = workbook.AddRelatedPart(sourcePart);
+            ExcelPartRef copiedPart = RelateOrCopy(workbook, sourcePart, cloner);
             IReadOnlyDictionary<string, string> tableNameMap = BuildIdentityTableNameMap(copiedPart);
             OfficeXmlNode sheet = AppendWorksheetElement(copiedPart, validatedName);
             CopyWorksheetVisibility(sourceSheet.SheetEntryMarkup, sheet);
@@ -90,16 +91,20 @@ namespace OfficeIMO.Excel {
                 && !PartContainsFormulaOrCellMetadata(tablePart));
         }
 
-        private void AdoptSourceWorkbookIndexParts(ExcelDocument sourceDocument) {
+        // A part of another package is copied with the parts it relates to; one of this package is related as it is.
+        private static ExcelPartRef RelateOrCopy(ExcelPartRef owner, ExcelPartRef sourcePart, RelatedPartCloner cloner) =>
+            owner.InSamePackageAs(sourcePart) ? owner.AddRelatedPart(sourcePart) : cloner.Clone(sourcePart, owner, relationshipId: null);
+
+        private void AdoptSourceWorkbookIndexParts(ExcelDocument sourceDocument, RelatedPartCloner cloner) {
             ExcelPartRef sourceWorkbookPart = ExcelPartRef.Workbook(sourceDocument);
             ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             if (sourceWorkbookPart.WorkbookStyles is { Exists: true } sourceStylesPart) {
-                workbook.AddRelatedPart(sourceStylesPart);
+                RelateOrCopy(workbook, sourceStylesPart, cloner);
             }
 
             ExcelPartRef sourceThemePart = sourceWorkbookPart.FirstPartOfKind(ExcelPartKind.Theme);
             if (sourceThemePart.Exists) {
-                workbook.AddRelatedPart(sourceThemePart);
+                RelateOrCopy(workbook, sourceThemePart, cloner);
             }
         }
 

@@ -376,7 +376,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.False(sheet.TryGetCellText(10, 5, out _));
 
-                WorksheetPart wsPart = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.First();
+                WorksheetPart wsPart = document.SdkSnapshot().WorkbookPart!.WorksheetParts.First();
                 Assert.DoesNotContain(wsPart.Worksheet.Descendants<Row>(), row => row.RowIndex?.Value == 10U);
                 Assert.DoesNotContain(wsPart.Worksheet.Descendants<Cell>(), cell => cell.CellReference?.Value == "E10");
                 document.Save();
@@ -447,7 +447,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(ExcelCellDataKind.Blank, value.Kind);
                 Assert.Null(value.Value);
-                WorksheetPart wsPart = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.First();
+                WorksheetPart wsPart = document.SdkSnapshot().WorkbookPart!.WorksheetParts.First();
                 Assert.DoesNotContain(wsPart.Worksheet.Descendants<Cell>(), cell => cell.CellReference?.Value == "E10");
                 document.Save();
             }
@@ -487,29 +487,6 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                 Assert.Empty(document.ValidateOpenXml());
             }
-        }
-
-        [Fact]
-        public void Test_TryGetCellText_UsesFreshSharedStringsAfterDirectOpenXmlMutation() {
-            string filePath = Path.Combine(_directoryWithFiles, "CellValuesSharedStringDirectMutation.xlsx");
-
-            using (var document = ExcelDocument.Create(filePath)) {
-                var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Alpha");
-
-                Assert.True(sheet.TryGetCellText(1, 1, out var first));
-                Assert.Equal("Alpha", first);
-
-                var sharedString = document._spreadSheetDocument.WorkbookPart!.SharedStringTablePart!.SharedStringTable!
-                    .Elements<SharedStringItem>()
-                    .First();
-                sharedString.Text!.Text = "Omega";
-
-                Assert.True(sheet.TryGetCellText(1, 1, out var refreshed));
-                Assert.Equal("Omega", refreshed);
-            }
-
-            File.Delete(filePath);
         }
 
         [Fact]

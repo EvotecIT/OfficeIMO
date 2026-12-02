@@ -24,19 +24,27 @@ namespace OfficeIMO.Tests {
         [InlineData(false)]
         [InlineData(true)]
         public void ValidateDocument_ReportsMissingPlotAreaInCurrentChart(bool addInternalHyperlink) {
-            using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Results").AddChart(OfficeChartType.Pie,
+            using ExcelDocument original = ExcelDocument.Create();
+            original.AddSheet("Results").AddChart(OfficeChartType.Pie,
                 new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) }),
                 new ExcelChartOptions { Row = 1, Column = 1 });
 
-            var worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null);
-            var chart = worksheet.DrawingsPart!.ChartParts.Single();
-            if (addInternalHyperlink)
-                worksheet.AddHyperlinkRelationship(new Uri(chart.Uri.OriginalString, UriKind.Relative), isExternal: false);
+            string chartUri = string.Empty;
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                var worksheet = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null);
+                var chart = worksheet.DrawingsPart!.ChartParts.Single();
+                chartUri = chart.Uri.OriginalString;
+                if (addInternalHyperlink)
+                    worksheet.AddHyperlinkRelationship(new Uri(chart.Uri.OriginalString, UriKind.Relative), isExternal: false);
+            });
             Assert.Empty(document.ValidateDocument());
-            chart.ChartSpace.Descendants<DocumentFormat.OpenXml.Drawing.Charts.PlotArea>().Single().Remove();
+            using ExcelDocument broken = SdkPackageSnapshot.EditAndLoad(document, package => {
+                var chart = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single();
+                chart.ChartSpace.Descendants<DocumentFormat.OpenXml.Drawing.Charts.PlotArea>().Single().Remove();
+                chart.ChartSpace.Save();
+            });
 
-            Assert.Contains(document.ValidateDocument(), error => error.PartUri == chart.Uri.OriginalString
+            Assert.Contains(broken.ValidateDocument(), error => error.PartUri == chartUri
                 && error.Description.Contains("plotArea", StringComparison.Ordinal));
         }
 
@@ -49,15 +57,20 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue("Heading");
             sheet.Cell(2, 1).SetValue(1);
             sheet.AddTable("A1:A2", true, "DataTable");
-            var part = sheet.WorksheetPart.TableDefinitionParts.Single();
             Assert.Empty(document.ValidateDocument());
 
-            if (emptyCollection) part.Table!.TableColumns!.RemoveAllChildren();
-            else part.Table!.TableColumns = null;
+            string partUri = string.Empty;
+            using ExcelDocument broken = SdkPackageSnapshot.EditAndLoad(document, package => {
+                var part = GetWorksheetPartByName(package, "Data").TableDefinitionParts.Single();
+                partUri = part.Uri.OriginalString;
+                if (emptyCollection) part.Table!.TableColumns!.RemoveAllChildren();
+                else part.Table!.TableColumns = null;
+                part.Table.Save();
+            });
 
-            Assert.Contains(document.ValidateDocument(), error => error.Id == "table-columns"
-                && error.PartUri == part.Uri.OriginalString && error.Path == "/table/tableColumns");
-            Assert.False(document.DocumentIsValid);
+            Assert.Contains(broken.ValidateDocument(), error => error.Id == "table-columns"
+                && error.PartUri == partUri && error.Path == "/table/tableColumns");
+            Assert.False(broken.DocumentIsValid);
         }
 
         [Fact]
@@ -73,12 +86,17 @@ namespace OfficeIMO.Tests {
                 ColumnNames = new[] { "Region", "Amount" }
             });
 
-            var part = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single()
-                .TableDefinitionParts.Single().QueryTableParts.Single();
             Assert.Empty(document.ValidateDocument());
-            part.QueryTable!.Name = null;
+            string partUri = string.Empty;
+            using ExcelDocument broken = SdkPackageSnapshot.EditAndLoad(document, package => {
+                var part = package.WorkbookPart!.WorksheetParts.Single()
+                    .TableDefinitionParts.Single().QueryTableParts.Single();
+                partUri = part.Uri.OriginalString;
+                part.QueryTable!.Name = null;
+                part.QueryTable.Save();
+            });
 
-            Assert.Contains(document.ValidateDocument(), error => error.PartUri == part.Uri.OriginalString
+            Assert.Contains(broken.ValidateDocument(), error => error.PartUri == partUri
                 && error.Description.Contains("'name'", StringComparison.Ordinal));
         }
     }

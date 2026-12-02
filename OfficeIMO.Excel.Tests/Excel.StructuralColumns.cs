@@ -1,6 +1,8 @@
-using DocumentFormat.OpenXml.Packaging;
+using System.Text;
+using System.Xml.Linq;
 using S = DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests
@@ -91,51 +93,61 @@ namespace OfficeIMO.Tests
         public void Test_StructuralMutation_RollbackRestoresDeletedCalculationChain() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            CalculationChainPart chainPart = document.WorkbookPartRoot.AddNewPart<CalculationChainPart>();
-            chainPart.CalculationChain = new DocumentFormat.OpenXml.Spreadsheet.CalculationChain(
-                new DocumentFormat.OpenXml.Spreadsheet.CalculationCell { CellReference = "A1", SheetId = 0 });
+            ExcelPartRef chainPart = document.WorkbookPartRoot.AddNewPart(ExcelPartKind.CalculationChain);
+            chainPart.Feed(Encoding.UTF8.GetBytes(new S.CalculationChain(
+                new S.CalculationCell { CellReference = "A1", SheetId = 0 }).OuterXml));
             using var cancellation = new CancellationTokenSource();
 
             Assert.Throws<OperationCanceledException>(() => sheet.ApplyTransactionalMutation(_ => {
-                document.WorkbookPartRoot.DeletePart(document.WorkbookPartRoot.CalculationChainPart!);
+                document.WorkbookPartRoot.DeletePart(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.CalculationChain));
                 cancellation.Cancel();
             }, 0, new ExcelMutationPlanOptions(), cancellation.Token));
 
-            DocumentFormat.OpenXml.Spreadsheet.CalculationCell restored = Assert.Single(document.WorkbookPartRoot.CalculationChainPart!
-                .CalculationChain!.Elements<DocumentFormat.OpenXml.Spreadsheet.CalculationCell>());
-            Assert.Equal("A1", restored.CellReference!.Value);
+            ExcelPartRef restoredPart = document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.CalculationChain);
+            Assert.True(restoredPart.Exists);
+            XElement restored = Assert.Single(StructuralPartXml(restoredPart).Root!.Elements(StructuralPartXml(restoredPart).Root!.Name.Namespace + "c"));
+            Assert.Equal("A1", (string?)restored.Attribute("r"));
         }
 
         [Fact]
         public void Test_StructuralMutation_RollbackRestoresConnections() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            ConnectionsPart connectionsPart = document.WorkbookPartRoot.AddNewPart<ConnectionsPart>();
-            connectionsPart.Connections = new S.Connections(
-                new S.Connection { Id = 1U, Name = "Original" });
+            ExcelPartRef connectionsPart = document.WorkbookPartRoot.AddNewPart(ExcelPartKind.Connections);
+            connectionsPart.Feed(Encoding.UTF8.GetBytes(new S.Connections(
+                new S.Connection { Id = 1U, Name = "Original" }).OuterXml));
             using var cancellation = new CancellationTokenSource();
 
             Assert.Throws<OperationCanceledException>(() => sheet.ApplyTransactionalMutation(_ => {
-                Assert.Single(connectionsPart.Connections.Elements<S.Connection>()).Name = "Changed";
+                document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.Connections).Root.FirstChild.SetAttribute("name", "Changed");
                 cancellation.Cancel();
             }, 0, new ExcelMutationPlanOptions(), cancellation.Token));
 
-            Assert.Equal("Original", Assert.Single(connectionsPart.Connections.Elements<S.Connection>()).Name!.Value);
+            XDocument connections = StructuralPartXml(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.Connections));
+            Assert.Equal("Original", (string?)Assert.Single(connections.Root!.Elements()).Attribute("name"));
+        }
+
+        private static XDocument StructuralPartXml(ExcelPartRef part) {
+            using var stream = new MemoryStream(part.ReadAllBytes());
+            return XDocument.Load(stream);
         }
 
         [Fact]
         public void Test_StructuralColumns_InsertionPreservesHeadersAndRemapsFilterColumn() {
-            using var document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(1, 3).SetValue("C");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue(2);
-            sheet.Cell(2, 3).SetValue(3);
-            sheet.AddTable("A1:C2", true, "DataTable", ExcelTableStyle.TableStyleMedium2);
-            S.AutoFilter tableFilter = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table!.AutoFilter!;
-            tableFilter.Append(new S.FilterColumn(new S.Filters { Blank = true }) { ColumnId = 1U });
+            using var created = ExcelDocument.Create();
+            ExcelSheet createdSheet = created.AddSheet("Data");
+            createdSheet.Cell(1, 1).SetValue("A");
+            createdSheet.Cell(1, 2).SetValue("B");
+            createdSheet.Cell(1, 3).SetValue("C");
+            createdSheet.Cell(2, 1).SetValue(1);
+            createdSheet.Cell(2, 2).SetValue(2);
+            createdSheet.Cell(2, 3).SetValue(3);
+            createdSheet.AddTable("A1:C2", true, "DataTable", ExcelTableStyle.TableStyleMedium2);
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                S.AutoFilter tableFilter = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts).Table!.AutoFilter!;
+                tableFilter.Append(new S.FilterColumn(new S.Filters { Blank = true }) { ColumnId = 1U });
+            });
+            ExcelSheet sheet = document["Data"];
 
             sheet.InsertColumns(2);
 
@@ -169,8 +181,8 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 1).SetValue("A");
             sheet.Cell(2, 2).SetValue(1);
             sheet.AddPivotTable("A1:B2", "E5", options: new ExcelPivotTableOptions { RowFields = new[] { "Category" }, DataFields = new[] { new ExcelPivotDataField("Value", ExcelPivotDataFunction.Sum) } });
-            S.Location location = Assert.Single(sheet.WorksheetPart.PivotTableParts).PivotTableDefinition!.Location!;
             Assert.Throws<System.InvalidOperationException>(() => sheet.PlanDeleteColumns(5));
+            S.Location location = Assert.Single(sheet.SdkWorksheetPart().PivotTableParts).PivotTableDefinition!.Location!;
             Assert.Equal("E5", location.Reference!.Value.Split(':')[0]);
         }
 

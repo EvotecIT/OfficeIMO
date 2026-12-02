@@ -25,19 +25,23 @@ namespace OfficeIMO.Tests {
                 TableName = "TotalsResults",
                 ColumnNames = new[] { "Region", "Amount" }
             });
-            Table table = sheet.WorksheetPart.TableDefinitionParts.Single().Table!;
-            table.Reference = "A1:B3";
-            table.TotalsRowShown = true;
-            table.TotalsRowCount = 1U;
-            table.AutoFilter!.Reference = "A1:B2";
-            TableColumn[] columns = table.TableColumns!.Elements<TableColumn>().ToArray();
-            columns[0].TotalsRowLabel = "Total";
-            columns[1].TotalsRowFormula = new TotalsRowFormula("SUBTOTAL(109,[Amount])");
+            // A totals row has no public setter on a query-backed table; state it in the table definition. The workbook
+            // stays the one that defined the query, since a loaded workbook may not run its connection commands.
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode definition = Assert.Single(OfficeIMO.Excel.OpenXml.ExcelPartRef.Worksheet(sheet)
+                .PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.Table)).Root;
+            definition.SetAttribute("ref", "A1:B3");
+            definition.SetAttribute("totalsRowShown", "1");
+            definition.SetAttribute("totalsRowCount", "1");
+            Assert.Single(XlsbWorkbookChildren(definition, "autoFilter")).SetAttribute("ref", "A1:B2");
+            List<OfficeIMO.OpenXml.Internal.OfficeXmlNode> definedColumns = XlsbWorkbookChildren(
+                Assert.Single(XlsbWorkbookChildren(definition, "tableColumns")), "tableColumn");
+            definedColumns[0].SetAttribute("totalsRowLabel", "Total");
+            definedColumns[1].Append(definedColumns[1].CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "totalsRowFormula"))
+                .SetInnerText("SUBTOTAL(109,[Amount])");
             sheet.Cell(2, 1).SetValue("old");
             sheet.Cell(2, 2).SetValue(1d);
             sheet.Cell(3, 1).SetValue("Total");
             sheet.Cell(3, 2).SetFormula("SUBTOTAL(109,[Amount])");
-            table.Save();
 
             var host = new StubQueryHost(new ExcelQueryExecutionResult(
                 new[] { "Region", "Amount" },
@@ -51,6 +55,8 @@ namespace OfficeIMO.Tests {
                 new ExcelQueryExecutionPolicy { AllowExecution = true });
 
             Assert.Equal("A1:B4", refreshed.Range);
+            Table table = sheet.SdkWorksheetPart().TableDefinitionParts.Single().Table!;
+            TableColumn[] columns = table.TableColumns!.Elements<TableColumn>().ToArray();
             Assert.Equal("A1:B4", table.Reference!.Value);
             Assert.Equal("A1:B3", table.AutoFilter!.Reference!.Value);
             Assert.Equal("Total", sheet.Cell(4, 1).GetValue<string>());

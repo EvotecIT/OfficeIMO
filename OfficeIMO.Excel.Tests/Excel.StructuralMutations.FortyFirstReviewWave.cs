@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests
             ExcelPivotInteractionInfo remaining = Assert.Single(document.GetPivotInteractions());
             Assert.Equal("SecondFilter", remaining.Name);
             Assert.Equal(first.CacheName, remaining.CacheName);
-            Assert.Single(document.WorkbookPartRoot.SlicerCacheParts);
+            Assert.Single(document.SdkWorkbookPart().SlicerCacheParts);
             Assert.Empty(document.ValidateOpenXml());
         }
 
@@ -92,7 +92,8 @@ namespace OfficeIMO.Tests
                 TableName = "ExtendedResults",
                 ColumnNames = new[] { "Value" }
             });
-            ConnectionsPart nativePart = document.WorkbookPartRoot.ConnectionsPart!;
+            OfficeIMO.Excel.OpenXml.ExcelPartRef nativePart = document.WorkbookPartRoot.FirstPartOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.Connections);
+            Assert.True(nativePart.Exists);
             document.WorkbookPartRoot.DeletePart(nativePart);
             string xml =
                 "<connections xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"1\">" +
@@ -101,7 +102,9 @@ namespace OfficeIMO.Tests
                 "<extLst><ext uri=\"urn:officeimo:connection-extension-test\"><vendor:parameter xmlns:vendor=\"urn:officeimo:connection-extension-test\" cell=\"A5\"/></ext></extLst>" +
                 "</connection></connections>";
             ExcelPackagePartInfo partInfo = document.AddWorkbookConnectionMetadata(xml);
-            ExtendedPart part = Assert.IsType<ExtendedPart>(document.WorkbookPartRoot.GetPartById(partInfo.RelationshipId));
+            OfficeIMO.Excel.OpenXml.ExcelPartRef part = document.WorkbookPartRoot.GetPartById(partInfo.RelationshipId);
+            Assert.True(part.Exists);
+            Assert.Equal(OfficeIMO.Excel.OpenXml.ExcelPartKind.Extended, part.Kind);
 
             sheet.InsertRows(3, 2);
             Assert.Contains("cell=\"A7\"", ReadConnectionPartText(part), StringComparison.Ordinal);
@@ -122,7 +125,7 @@ namespace OfficeIMO.Tests
             Assert.Contains("cell=\"D10\"", ReadConnectionPartText(part), StringComparison.Ordinal);
 
             using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
-            OpenXmlPart reloadedPart = reopened.WorkbookPartRoot.GetPartById(partInfo.RelationshipId);
+            OfficeIMO.Excel.OpenXml.ExcelPartRef reloadedPart = reopened.WorkbookPartRoot.GetPartById(partInfo.RelationshipId);
             XDocument stored = XDocument.Parse(ReadConnectionPartText(reloadedPart));
             XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
             XNamespace vendor = "urn:officeimo:connection-extension-test";
@@ -166,7 +169,6 @@ namespace OfficeIMO.Tests
             second.ValueType = first.ValueType;
             second.ValueMetadataIndex = first.ValueMetadataIndex;
             second.InlineString = default;
-            source.WorksheetPart.Worksheet.Save();
             Assert.Equal(2, source.GetInCellImages().Count);
 
             using var targetDocument = ExcelDocument.Create(new MemoryStream());
@@ -179,25 +181,25 @@ namespace OfficeIMO.Tests
                 new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
 
             Assert.Equal(2, copied.GetInCellImages().Count);
-            ExtendedPart relationshipPart = targetDocument.WorkbookPartRoot.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .OfType<ExtendedPart>()
+            OfficeIMO.Excel.OpenXml.ExcelPartRef relationshipPart = targetDocument.WorkbookPartRoot.Parts
+                .Select(pair => pair.Part)
+                .Where(part => part.Kind == OfficeIMO.Excel.OpenXml.ExcelPartKind.Extended)
                 .Single(part => part.Parts.Any(child =>
-                    child.OpenXmlPart.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)));
+                    child.Part.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)));
             Assert.Single(relationshipPart.Parts, child =>
-                child.OpenXmlPart.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase));
+                child.Part.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase));
             Assert.Empty(targetDocument.ValidateOpenXml());
         }
 
-        private static string ReadConnectionPartText(OpenXmlPart part) {
-            using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
+        private static string ReadConnectionPartText(OfficeIMO.Excel.OpenXml.ExcelPartRef part) {
+            using Stream stream = part.OpenRead();
             using var reader = new StreamReader(stream, Encoding.UTF8);
             return reader.ReadToEnd();
         }
 
-        private static void WriteConnectionPartText(OpenXmlPart part, string xml) {
+        private static void WriteConnectionPartText(OfficeIMO.Excel.OpenXml.ExcelPartRef part, string xml) {
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml), writable: false);
-            part.FeedData(stream);
+            part.Feed(stream);
         }
     }
 }

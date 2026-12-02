@@ -128,11 +128,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 BuildPayload(entries));
         }
 
-        internal static bool SupportsDeclaredExternalWorkbookLinks(object workbookPart, out string? reason) {
-            ArgumentNullException.ThrowIfNull(workbookPart);
-
+        internal static bool SupportsDeclaredExternalWorkbookLinks(ExcelPartRef workbookPart, out string? reason) {
             return TryCollectDeclaredExternalWorkbookReferences(
-                ExcelPartRef.FromSdk(workbookPart),
+                workbookPart,
                 new Dictionary<string, ExternalWorkbookReference>(StringComparer.OrdinalIgnoreCase),
                 out reason);
         }

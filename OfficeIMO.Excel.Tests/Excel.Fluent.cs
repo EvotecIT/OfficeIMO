@@ -48,12 +48,13 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Load(filePath))
             {
                 Assert.Single(document.Sheets);
-                Assert.NotNull(document._spreadSheetDocument);
-                var workbookPart = document._spreadSheetDocument.WorkbookPart;
+                using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document);
+                var spreadsheet = snapshot.Document;
+                var workbookPart = spreadsheet.WorkbookPart;
                 Assert.NotNull(workbookPart);
                 var sheetPart = workbookPart.WorksheetParts.First();
-                Assert.Equal("Name", GetCellValue(document._spreadSheetDocument, sheetPart, "A1"));
-                Assert.Equal("93", GetCellValue(document._spreadSheetDocument, sheetPart, "B2"));
+                Assert.Equal("Name", GetCellValue(spreadsheet, sheetPart, "A1"));
+                Assert.Equal("93", GetCellValue(spreadsheet, sheetPart, "B2"));
                 Assert.True(sheetPart.TableDefinitionParts.Any());
             }
 
@@ -89,14 +90,15 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Load(filePath))
             {
-                Assert.NotNull(document._spreadSheetDocument);
-                var workbookPart = document._spreadSheetDocument.WorkbookPart;
+                using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document);
+                var spreadsheet = snapshot.Document;
+                var workbookPart = spreadsheet.WorkbookPart;
                 Assert.NotNull(workbookPart);
                 var sheetPart = workbookPart.WorksheetParts.First();
-                Assert.Equal("Sheet", GetCellValue(document._spreadSheetDocument, sheetPart, "B2"));
-                Assert.Equal("Row", GetCellValue(document._spreadSheetDocument, sheetPart, "C1"));
-                Assert.Equal("Column", GetCellValue(document._spreadSheetDocument, sheetPart, "D2"));
-                Assert.Equal("Range", GetCellValue(document._spreadSheetDocument, sheetPart, "D4"));
+                Assert.Equal("Sheet", GetCellValue(spreadsheet, sheetPart, "B2"));
+                Assert.Equal("Row", GetCellValue(spreadsheet, sheetPart, "C1"));
+                Assert.Equal("Column", GetCellValue(spreadsheet, sheetPart, "D2"));
+                Assert.Equal("Range", GetCellValue(spreadsheet, sheetPart, "D4"));
             }
 
             File.Delete(filePath);

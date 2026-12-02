@@ -1573,7 +1573,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static byte[]? ExtractPrinterSettingsPayload(ExcelPartRef worksheet) {
             ExcelPartRef printerSettings = worksheet.Parts.Select(relationship => relationship.Part)
-                .FirstOrDefault(part => part.RelationshipType == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "printerSettings");
+                .FirstOrDefault(part => part.NormalizedRelationshipType == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "printerSettings");
             return printerSettings.Exists ? BuildPrinterSettingsPayload(printerSettings.ReadAllBytes()) : null;
         }
 

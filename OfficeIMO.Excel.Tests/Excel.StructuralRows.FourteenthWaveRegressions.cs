@@ -8,25 +8,28 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_StructuralRows_RejectsCompleteDeletionOfPivotConsolidationSource() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = CreatePivotSheet(document);
-            sheet.Cell(5, 1).SetValue(1);
-            sheet.Cell(6, 1).SetValue(2);
-            PivotTableCacheDefinitionPart cachePart = Assert.Single(
-                sheet.WorksheetPart.PivotTableParts).PivotTableCacheDefinitionPart!;
-            var rangeSet = new RangeSet { Sheet = "Data", Reference = "A5:A6" };
-            cachePart.PivotCacheDefinition!.CacheSource = new CacheSource(
-                new Consolidation(
-                    new RangeSets(rangeSet) { Count = 1U })) {
-                Type = SourceValues.Consolidation
-            };
-            CommitPivotFixture(cachePart.PivotCacheDefinition!);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet source = CreatePivotSheet(created);
+            source.Cell(5, 1).SetValue(1);
+            source.Cell(6, 1).SetValue(2);
+            using ExcelDocument document = SdkMarkupEdits.EditPivotAndLoad(created, "Data", part => {
+                var rangeSet = new RangeSet { Sheet = "Data", Reference = "A5:A6" };
+                part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheSource = new CacheSource(
+                    new Consolidation(
+                        new RangeSets(rangeSet) { Count = 1U })) {
+                    Type = SourceValues.Consolidation
+                };
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => sheet.DeleteRows(5, 2));
 
             Assert.Contains("complete consolidation source range", exception.Message);
-            Assert.Equal("A5:A6", rangeSet.Reference!.Value);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                Assert.Equal("A5:A6", SdkMarkupEdits.PivotPart(snapshot, "Data")
+                    .PivotTableCacheDefinitionPart!.PivotCacheDefinition!.Descendants<RangeSet>().Single().Reference!.Value);
+            }
             Assert.Equal(1, sheet.Cell(5, 1).GetValue<int>());
             Assert.Equal(2, sheet.Cell(6, 1).GetValue<int>());
         }
@@ -35,7 +38,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_ShiftsOneCellEndMarkerByActualClampDelta() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = CreateDrawingSheet(document);
-            Xdr.TwoCellAnchor anchor = ReplaceWithTwoCellAnchor(
+            ReplaceWithTwoCellAnchor(
                 sheet,
                 fromRow: 4,
                 toRow: 7,
@@ -44,6 +47,7 @@ namespace OfficeIMO.Tests {
 
             sheet.DeleteRows(4, 2);
 
+            Xdr.TwoCellAnchor anchor = SavedTwoCellAnchor(sheet);
             Assert.Equal("3", anchor.FromMarker!.RowId!.Text);
             Assert.Equal("6", anchor.ToMarker!.RowId!.Text);
         }
@@ -52,7 +56,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RemapsTwoCellEndpointInsideAffectedRow() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = CreateDrawingSheet(document);
-            Xdr.TwoCellAnchor anchor = ReplaceWithTwoCellAnchor(
+            ReplaceWithTwoCellAnchor(
                 sheet,
                 fromRow: 0,
                 toRow: 4,
@@ -61,6 +65,7 @@ namespace OfficeIMO.Tests {
 
             sheet.InsertRows(5);
 
+            Xdr.TwoCellAnchor anchor = SavedTwoCellAnchor(sheet);
             Assert.Equal("0", anchor.FromMarker!.RowId!.Text);
             Assert.Equal("5", anchor.ToMarker!.RowId!.Text);
             Assert.Equal("1", anchor.ToMarker.RowOffset!.Text);
@@ -76,13 +81,23 @@ namespace OfficeIMO.Tests {
             return sheet;
         }
 
+        /// <summary>The single two-cell anchor stored in the drawing of <paramref name="sheet"/>.</summary>
+        private static Xdr.TwoCellAnchor SavedTwoCellAnchor(ExcelSheet sheet) =>
+            Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!.Elements<Xdr.TwoCellAnchor>());
+
+        /// <summary>
+        /// Replaces the chart's one-cell anchor with a two-cell anchor in the engine's drawing part. Returns the anchor
+        /// as written; read it back after an edit with <see cref="SavedTwoCellAnchor"/>.
+        /// </summary>
         private static Xdr.TwoCellAnchor ReplaceWithTwoCellAnchor(
             ExcelSheet sheet,
             int fromRow,
             int toRow,
             string toRowOffset,
             Xdr.EditAsValues editAs) {
-            Xdr.WorksheetDrawing drawing = sheet.WorksheetPart.DrawingsPart!.WorksheetDrawing!;
+            OfficeIMO.Excel.OpenXml.ExcelPartRef drawingsPart = sheet.WorksheetPart.Drawings;
+            Assert.True(drawingsPart.Exists);
+            var drawing = new Xdr.WorksheetDrawing(System.Text.Encoding.UTF8.GetString(drawingsPart.ReadAllBytes()));
             Xdr.OneCellAnchor oneCellAnchor = Assert.Single(drawing.Elements<Xdr.OneCellAnchor>());
             var anchor = new Xdr.TwoCellAnchor(
                 new Xdr.FromMarker(
@@ -101,7 +116,8 @@ namespace OfficeIMO.Tests {
             };
             oneCellAnchor.Remove();
             drawing.Append(anchor);
-            return anchor;
+            drawingsPart.Feed(System.Text.Encoding.UTF8.GetBytes(drawing.OuterXml));
+            return (Xdr.TwoCellAnchor)anchor.CloneNode(true);
         }
     }
 }

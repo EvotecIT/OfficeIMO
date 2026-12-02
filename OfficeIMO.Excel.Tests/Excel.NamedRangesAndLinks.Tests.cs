@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
                 var data = doc.AddSheet("Data");
                 data.SetNamedRange("LocalQualified", "'Data'!A1", save: false, hidden: false, validationMode: ExcelDefinedNameValidationMode.Strict);
 
-                var definedName = doc._spreadSheetDocument.WorkbookPart!.Workbook.DefinedNames!
+                var definedName = doc.SdkSnapshot().WorkbookPart!.Workbook.DefinedNames!
                     .Elements<DefinedName>()
                     .Single(d => d.Name == "LocalQualified");
 
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
                 doc.AddSheet("Other");
                 data.SetNamedRange("LocalCrossSheet", "'Other'!A1:B2", save: false, hidden: false, validationMode: ExcelDefinedNameValidationMode.Strict);
 
-                var definedName = doc._spreadSheetDocument.WorkbookPart!.Workbook.DefinedNames!
+                var definedName = doc.SdkSnapshot().WorkbookPart!.Workbook.DefinedNames!
                     .Elements<DefinedName>()
                     .Single(d => d.Name == "LocalCrossSheet");
 
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
                 main.SetInternalLink(1, 1, target, "A1", display: "Go");
 
                 // Inspect hyperlinks
-                var wsPart = main.WorksheetPart;
+                var wsPart = main.SdkWorksheetPart();
                 var links = wsPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();
                 Assert.NotNull(links);
                 var hl = links!.Elements<Hyperlink>().FirstOrDefault();
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
 
                 main.SetInternalLink(1, 1, "Summary??!A1", style: false);
 
-                var wsPart = main.WorksheetPart;
+                var wsPart = main.SdkWorksheetPart();
                 var links = wsPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();
                 Assert.NotNull(links);
                 var hl = links!.Elements<Hyperlink>().Single();
@@ -181,7 +181,7 @@ namespace OfficeIMO.Tests {
 
                 main.SetInternalLink(1, 1, "'[Other.xlsx]Summary'!A1", style: false);
 
-                var wsPart = main.WorksheetPart;
+                var wsPart = main.SdkWorksheetPart();
                 var links = wsPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();
                 Assert.NotNull(links);
                 var hl = links!.Elements<Hyperlink>().Single();
@@ -204,7 +204,7 @@ namespace OfficeIMO.Tests {
 
                 main.LinkCellsToInternalSheets("A2:A3", text => text, targetA1: "B2", display: null, styled: false);
 
-                var wsPart = main.WorksheetPart;
+                var wsPart = main.SdkWorksheetPart();
                 var links = wsPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();
                 Assert.NotNull(links);
                 var hyperlinkItems = links!.Elements<Hyperlink>().ToList();
@@ -227,7 +227,7 @@ namespace OfficeIMO.Tests {
 
                 main.LinkCellsToInternalSheets("A2:A2", text => text, targetA1: "B2", display: null, styled: false);
 
-                var wsPart = main.WorksheetPart;
+                var wsPart = main.SdkWorksheetPart();
                 var links = wsPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();
                 Assert.NotNull(links);
                 var hyperlink = links!.Elements<Hyperlink>().Single();
@@ -259,7 +259,7 @@ namespace OfficeIMO.Tests {
                 doc.PreflightWorkbook();
 
                 // Assert drawing exists
-                var wsPart = s.WorksheetPart;
+                var wsPart = s.SdkWorksheetPart();
                 var drawing = wsPart.Worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Drawing>();
                 Assert.NotNull(drawing);
 

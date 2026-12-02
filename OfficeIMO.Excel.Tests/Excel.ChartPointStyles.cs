@@ -14,18 +14,23 @@ public sealed class ExcelChartPointStylesTests {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Line", new[] { 1d, 2d })
         });
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Markers");
-        ExcelChart chart = sheet.AddChart(OfficeChartType.Line, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        ChartPart part = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts);
-        C.LineChartSeries nativeSeries = Assert.Single(part.ChartSpace!.Descendants<C.LineChartSeries>());
-        nativeSeries.InsertBefore(new C.DataPoint(new C.Index { Val = 0U },
-            new C.Marker(new C.ChartShapeProperties())), nativeSeries.GetFirstChild<C.CategoryAxisData>());
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Markers").AddChart(OfficeChartType.Line, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+            ChartPart part = Assert.Single(package.WorkbookPart!.WorksheetParts.Single(candidate => candidate.DrawingsPart != null).DrawingsPart!.ChartParts);
+            C.LineChartSeries nativeSeries = Assert.Single(part.ChartSpace!.Descendants<C.LineChartSeries>());
+            nativeSeries.InsertBefore(new C.DataPoint(new C.Index { Val = 0U },
+                new C.Marker(new C.ChartShapeProperties())), nativeSeries.GetFirstChild<C.CategoryAxisData>());
+        });
+        ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == "Markers");
+        ExcelChart chart = Assert.Single(sheet.Charts);
         var hatch = new OfficeChartPointStyle(OfficeColor.White,
             hatch: OfficeChartHatchPattern.Cross, hatchColor: OfficeColor.Parse("#7300A3"));
         chart.SetDataPointStyle(0, 0, hatch);
 
-        Assert.NotNull(Assert.Single(nativeSeries.Elements<C.DataPoint>())
+        ChartPart savedPart = Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ChartParts);
+        C.LineChartSeries savedSeries = Assert.Single(savedPart.ChartSpace!.Descendants<C.LineChartSeries>());
+        Assert.NotNull(Assert.Single(savedSeries.Elements<C.DataPoint>())
             .GetFirstChild<C.Marker>()!.ChartShapeProperties!.GetFirstChild<A.PatternFill>());
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(hatch.Hatch, snapshot.Data.Series[0].PointStyles![0]!.Hatch);
@@ -85,7 +90,7 @@ public sealed class ExcelChartPointStylesTests {
         Assert.Equal(12701L, snapshot.Data.Series[0].PointStyles![0]!.OutlineWidth!.Value.ToEmus());
         Assert.Equal(25400L, snapshot.Data.Series[0].PointStyles![2]!.OutlineWidth!.Value.ToEmus());
         ChartPart savedPart = Assert.Single(reopened.Sheets.Single(sheet => sheet.Name == "Results")
-            .WorksheetPart.DrawingsPart!.ChartParts);
+            .SdkWorksheetPart().DrawingsPart!.ChartParts);
         C.DataPoint savedPoint = savedPart.ChartSpace!.Descendants<C.DataPoint>()
             .Single(point => point.Index?.Val?.Value == 0U);
         Assert.Equal(12701, savedPoint.ChartShapeProperties!.GetFirstChild<A.Outline>()!.Width!.Value);

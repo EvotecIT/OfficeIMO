@@ -18,12 +18,22 @@ namespace OfficeIMO.Excel {
         /// <param name="part">Any part of the spreadsheet package.</param>
         internal static void EnsureInitialized(ExcelPartRef part) {
             ExcelPartRef workbook = part.PackageWorkbook;
-            if (workbook.IsNone || workbook.SdkPart is not { } key) return;
+            if (workbook.IsNone || workbook.Identity is not { } key) return;
             lock (ScannedPackages) {
                 if (ScannedPackages.TryGetValue(key, out _)) return;
                 Initialize(workbook);
                 ScannedPackages.Add(key, ScannedPackages);
             }
+        }
+
+        /// <summary>
+        /// Reads every relationship part of a workbook with worksheet charts, without parsing any chart, so a malformed
+        /// relationship part fails the load itself, as loading a chart root would.
+        /// </summary>
+        internal static void ReadChartRelationships(ExcelPartRef workbook) {
+            if (workbook.IsNone || !HasWorksheetCharts(workbook)) return;
+            ExcelPackage package = workbook.Package!;
+            foreach (string? source in package.RelationshipSources()) _ = package.Relationships(source);
         }
 
         /// <summary>Whether any worksheet of the workbook has a chart in its drawing.</summary>

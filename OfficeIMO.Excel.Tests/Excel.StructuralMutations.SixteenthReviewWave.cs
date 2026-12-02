@@ -8,42 +8,48 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_ColumnCellShiftAndMove_RemapCellWatchesAndSmartTags() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 2).SetValue("Move");
-            sheet.Cell(3, 3).SetValue("Keep");
-
-            var movedWatch = new CellWatch { CellReference = "B2" };
-            var survivingWatch = new CellWatch { CellReference = "C3" };
-            var watches = new CellWatches(movedWatch, survivingWatch);
-            sheet.WorksheetPart.Worksheet.Append(watches);
-
+            using var source = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sourceSheet = source.AddSheet("Data");
+            sourceSheet.Cell(2, 2).SetValue("Move");
+            sourceSheet.Cell(3, 3).SetValue("Keep");
             const string spreadsheetNamespace =
                 "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-            var tags = new OpenXmlUnknownElement(string.Empty, "cellSmartTags", spreadsheetNamespace);
-            tags.SetAttribute(new OpenXmlAttribute(string.Empty, "count", string.Empty, "2"));
-            OpenXmlElement movedTag = CreateCellSmartTag(spreadsheetNamespace, "B2");
-            OpenXmlElement survivingTag = CreateCellSmartTag(spreadsheetNamespace, "C3");
-            tags.Append(movedTag, survivingTag);
-            sheet.WorksheetPart.Worksheet.Append(tags);
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+                worksheet.Append(new CellWatches(
+                    new CellWatch { CellReference = "B2" },
+                    new CellWatch { CellReference = "C3" }));
+
+                var tags = new OpenXmlUnknownElement(string.Empty, "cellSmartTags", spreadsheetNamespace);
+                tags.SetAttribute(new OpenXmlAttribute(string.Empty, "count", string.Empty, "2"));
+                tags.Append(
+                    CreateCellSmartTag(spreadsheetNamespace, "B2"),
+                    CreateCellSmartTag(spreadsheetNamespace, "C3"));
+                worksheet.Append(tags);
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             sheet.InsertColumnsTransactional(2);
-            Assert.Equal("C2", movedWatch.CellReference!.Value);
-            Assert.Equal("C2", GetCellSmartTagReference(movedTag));
-            Assert.Equal("D3", survivingWatch.CellReference!.Value);
+            (string[] watches, string[] tags, string? count) = ReadCellWatchAndSmartTagReferences(document);
+            Assert.Equal("C2", watches[0]);
+            Assert.Equal("C2", tags[0]);
+            Assert.Equal("D3", watches[1]);
 
             sheet.InsertCells("C2", ExcelCellShiftDirection.Right);
-            Assert.Equal("D2", movedWatch.CellReference!.Value);
-            Assert.Equal("D2", GetCellSmartTagReference(movedTag));
+            (watches, tags, _) = ReadCellWatchAndSmartTagReferences(document);
+            Assert.Equal("D2", watches[0]);
+            Assert.Equal("D2", tags[0]);
 
             sheet.Range("D2").MoveTo("E4");
-            Assert.Equal("E4", movedWatch.CellReference!.Value);
-            Assert.Equal("E4", GetCellSmartTagReference(movedTag));
+            (watches, tags, _) = ReadCellWatchAndSmartTagReferences(document);
+            Assert.Equal("E4", watches[0]);
+            Assert.Equal("E4", tags[0]);
 
             sheet.DeleteCells("E4", ExcelCellShiftDirection.Left);
-            Assert.Equal("D3", Assert.Single(watches.Elements<CellWatch>()).CellReference!.Value);
-            Assert.Same(survivingTag, Assert.Single(tags.ChildElements));
-            Assert.Equal("1", tags.GetAttributes().Single(attribute => attribute.LocalName == "count").Value);
+            (watches, tags, count) = ReadCellWatchAndSmartTagReferences(document);
+            Assert.Equal("D3", Assert.Single(watches));
+            Assert.Equal("D3", Assert.Single(tags));
+            Assert.Equal("1", count);
         }
 
         [Fact]
@@ -90,5 +96,18 @@ namespace OfficeIMO.Tests {
         private static string GetCellSmartTagReference(OpenXmlElement tag) =>
             tag.GetAttributes().Single(attribute => attribute.LocalName == "r").Value
             ?? throw new InvalidOperationException("The cell smart tag reference attribute has no value.");
+
+        /// <summary>Cell watch references, cell smart tag references and the smart tag count, read from the workbook's current saved package.</summary>
+        private static (string[] Watches, string[] Tags, string? Count) ReadCellWatchAndSmartTagReferences(ExcelDocument document) {
+            using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document);
+            Worksheet worksheet = snapshot.WorkbookPart.WorksheetParts.Single().Worksheet!;
+            string[] watches = worksheet.Descendants<CellWatch>().Select(watch => watch.CellReference!.Value!).ToArray();
+            OpenXmlElement? tags = worksheet.ChildElements.SingleOrDefault(element => element.LocalName == "cellSmartTags");
+            if (tags == null) return (watches, Array.Empty<string>(), null);
+            return (
+                watches,
+                tags.ChildElements.Select(GetCellSmartTagReference).ToArray(),
+                tags.GetAttributes().Single(attribute => attribute.LocalName == "count").Value);
+        }
     }
 }

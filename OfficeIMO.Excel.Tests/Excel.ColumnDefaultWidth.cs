@@ -30,7 +30,7 @@ public partial class Excel {
             }
 
             using var loaded = ExcelDocument.Load(path);
-            Column[] columns = loaded.Sheets[0].WorksheetPart.Worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();
+            Column[] columns = loaded.Sheets[0].SdkWorksheetPart().Worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();
             Assert.Equal(new uint[] { 2, 3 }, columns.Select(column => column.Min!.Value).ToArray());
             Assert.All(columns, column => {
                 Assert.Equal(expected, column.Width?.Value ?? 0D, 3);
@@ -50,29 +50,37 @@ public partial class Excel {
 
         sheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(20));
 
-        Column[] columns = sheet.WorksheetPart.Worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();
+        Column[] columns = sheet.SdkWorksheetPart().Worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();
         Assert.Equal(new double?[] { 20, 20, 12 }, columns.Select(column => column.Width?.Value).ToArray());
 
         sheet.ClearColumnGroup(2, 3);
-        Assert.Equal(new uint[] { 4 }, sheet.WorksheetPart.Worksheet.GetFirstChild<Columns>()!.Elements<Column>()
+        Assert.Equal(new uint[] { 4 }, sheet.SdkWorksheetPart().Worksheet.GetFirstChild<Columns>()!.Elements<Column>()
             .Select(column => column.Min!.Value).ToArray());
     }
 
     [Fact]
     public void AuthoredColumnWidths_StayWhenTheyEqualTheDefault() {
-        using var document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Data");
-        double defaultWidth = sheet.GetDefaultStoredColumnWidth();
+        using var created = ExcelDocument.Create();
+        double defaultWidth = created.AddSheet("Data").GetDefaultStoredColumnWidth();
         // As loaded from a file: a non-custom width that happens to equal the default, and a phonetic column.
-        sheet.WorksheetPart.Worksheet.InsertAt(new Columns(
-            new Column { Min = 2, Max = 2, Width = defaultWidth, CustomWidth = false, OutlineLevel = 1 }), 0);
-        sheet.GroupColumns(3, 3);
-        sheet.WorksheetPart.Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single(column => column.Min!.Value == 3).Phonetic = true;
+        using var loaded = SdkPackageSnapshot.EditAndLoad(created, package => {
+            Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
+            worksheet.InsertAt(new Columns(
+                new Column { Min = 2, Max = 2, Width = defaultWidth, CustomWidth = false, OutlineLevel = 1 }), 0);
+            worksheet.Save();
+        });
+        loaded.Sheets[0].GroupColumns(3, 3);
+        using var document = SdkPackageSnapshot.EditAndLoad(loaded, package => {
+            Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
+            worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single(column => column.Min!.Value == 3).Phonetic = true;
+            worksheet.Save();
+        });
+        ExcelSheet sheet = document.Sheets[0];
 
         sheet.ClearColumnGroup(2, 3);
         sheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(20));
 
-        Column[] columns = sheet.WorksheetPart.Worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();
+        Column[] columns = sheet.SdkWorksheetPart().Worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();
         Assert.Equal(new uint[] { 2, 3 }, columns.Select(column => column.Min!.Value).ToArray());
         Assert.Equal(defaultWidth, columns[0].Width!.Value);
         Assert.True(columns[1].Phonetic!.Value);
@@ -88,10 +96,10 @@ public partial class Excel {
         ExcelSheet copy = document.CopyWorksheet(original, "Copy");
         copy.SetDefaultColumnWidth(ExcelColumnWidth.Characters(20));
 
-        Assert.Equal(new[] { (2U, 20D), (3U, 20D) }, copy.WorksheetPart.Worksheet.GetFirstChild<Columns>()!.Elements<Column>()
+        Assert.Equal(new[] { (2U, 20D), (3U, 20D) }, copy.SdkWorksheetPart().Worksheet.GetFirstChild<Columns>()!.Elements<Column>()
             .Select(column => (column.Min!.Value, column.Width!.Value)).ToArray());
         copy.ClearColumnGroup(2, 3);
-        Assert.Null(copy.WorksheetPart.Worksheet.GetFirstChild<Columns>());
+        Assert.Null(copy.SdkWorksheetPart().Worksheet.GetFirstChild<Columns>());
     }
 
     [Fact]
@@ -100,13 +108,17 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(12));
         sheet.GroupColumns(2, 3);
-        Worksheet worksheet = sheet.WorksheetPart.Worksheet;
         // The default changes outside the library, and the caller resizes one column directly.
-        worksheet.GetFirstChild<SheetFormatProperties>()!.DefaultColumnWidth = 16;
-        worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single(column => column.Min!.Value == 3).Width = 15;
+        const int spreadsheet = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML;
+        var markup = sheet.WorksheetPart.Root;
+        markup.Child(spreadsheet, "sheetFormatPr").SetAttribute("defaultColWidth", "16");
+        foreach (var column in markup.Child(spreadsheet, "cols").Children(spreadsheet, "col")) {
+            if (column.Attribute("min") == "3") column.SetAttribute("width", "15");
+        }
 
         sheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(20));
 
+        Worksheet worksheet = sheet.SdkWorksheetPart().Worksheet;
         Assert.Equal(new double?[] { 20, 15 }, worksheet.GetFirstChild<Columns>()!.Elements<Column>().Select(column => column.Width?.Value).ToArray());
     }
 
@@ -122,12 +134,12 @@ public partial class Excel {
                 sheet.Cell(1, 1).SetValue(1);
                 sheet.SetImportedBaseColumnWidth(255);
                 sheet.SetColumnHidden(2, false);
-                Assert.Equal(255D, sheet.WorksheetPart.Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single().Width!.Value);
+                Assert.Equal(255D, sheet.SdkWorksheetPart().Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single().Width!.Value);
                 document.Save();
             }
 
             using var loaded = ExcelDocument.Load(path);
-            Column column = loaded.Sheets[0].WorksheetPart.Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single();
+            Column column = loaded.Sheets[0].SdkWorksheetPart().Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single();
             Assert.Equal(255D, column.Width!.Value);
         } finally {
             File.Delete(path);
@@ -145,9 +157,9 @@ public partial class Excel {
             _ => throw new InvalidOperationException("rolled back"), new ExcelMutationPlanOptions(), CancellationToken.None));
         sheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(20));
 
-        Assert.Equal(new[] { (2U, 20D), (3U, 20D) }, sheet.WorksheetPart.Worksheet.GetFirstChild<Columns>()!.Elements<Column>()
+        Assert.Equal(new[] { (2U, 20D), (3U, 20D) }, sheet.SdkWorksheetPart().Worksheet.GetFirstChild<Columns>()!.Elements<Column>()
             .Select(column => (column.Min!.Value, column.Width!.Value)).ToArray());
         sheet.ClearColumnGroup(2, 3);
-        Assert.Null(sheet.WorksheetPart.Worksheet.GetFirstChild<Columns>());
+        Assert.Null(sheet.SdkWorksheetPart().Worksheet.GetFirstChild<Columns>());
     }
 }

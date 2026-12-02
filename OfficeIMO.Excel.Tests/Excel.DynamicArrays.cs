@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -397,7 +398,9 @@ namespace OfficeIMO.Tests {
                     cell => cell.Reference == "H2");
                 child.ValueText = "99";
                 sheet.Cell(1, 1).SetValue(1);
-                using (var original = sheet.WorksheetPart.GetStream(FileMode.Open, FileAccess.Read)) {
+                // The loaded package keeps cells in the worksheet grid, so the stored cell is read from the saved file.
+                using (var savedPackage = ZipFile.OpenRead(path))
+                using (var original = savedPackage.GetEntry("xl/worksheets/sheet1.xml")!.Open()) {
                     var xml = System.Xml.Linq.XDocument.Load(original);
                     var savedCell = Assert.Single(xml.Descendants(), element => element.Name.LocalName == "c"
                         && (string?)element.Attribute("r") == "H2");
@@ -455,7 +458,10 @@ namespace OfficeIMO.Tests {
                 var child = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
                     cell => cell.Reference == "H2");
                 child.ValueText = "99";
-                sheet.WorksheetPart.Worksheet.Save();
+                using (Stream current = sheet.WorksheetPart.OpenWorksheetSnapshot())
+                using (Stream target = sheet.WorksheetPart.OpenWrite()) {
+                    current.CopyTo(target);
+                }
                 sheet.Cell(1, 1).SetValue(1);
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out var error));
@@ -476,11 +482,13 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
             using (var document = ExcelDocument.Load(path)) {
-                var part = Assert.Single(document.OpenXmlDocument.WorkbookPart!.WorksheetParts);
-                var child = Assert.Single(part.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>(),
-                    cell => cell.CellReference?.Value == "H2");
-                child.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("99");
-                part.Worksheet.Save();
+                ExcelPartRef part = Assert.Single(ExcelPartRef.WorksheetParts(document));
+                XDocument worksheet;
+                using (Stream original = part.OpenRead()) worksheet = XDocument.Load(original);
+                XElement child = Assert.Single(worksheet.Descendants(), element => element.Name.LocalName == "c"
+                    && (string?)element.Attribute("r") == "H2");
+                Assert.Single(child.Elements(), element => element.Name.LocalName == "v").Value = "99";
+                using (Stream target = part.OpenWrite()) worksheet.Save(target);
                 var sheet = document["Data"];
                 sheet.Cell(1, 1).SetValue(1);
                 document.RecalculateSupportedFormulas();

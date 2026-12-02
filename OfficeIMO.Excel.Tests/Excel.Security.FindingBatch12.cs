@@ -73,22 +73,24 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public async Task QueryBackedTable_TracksExactAuthoredPartAcrossConnectionIdCollision() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet importedSheet = document.AddSheet("Imported");
+            using var original = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet importedSheet = original.AddSheet("Imported");
             importedSheet.Cell(1, 1).SetValue("Value");
             importedSheet.AddTable(
                 "A1:A1",
                 hasHeader: true,
                 name: "ImportedResults",
                 style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            TableDefinitionPart importedTablePart = Assert.Single(
-                importedSheet.WorksheetPart.TableDefinitionParts);
-            QueryTablePart importedQueryPart = importedTablePart.AddNewPart<QueryTablePart>();
-            importedQueryPart.QueryTable = new QueryTable {
-                Name = "ImportedResults",
-                ConnectionId = 1U
-            };
-            importedQueryPart.QueryTable.Save();
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                TableDefinitionPart importedTablePart = Assert.Single(
+                    package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts);
+                QueryTablePart importedQueryPart = importedTablePart.AddNewPart<QueryTablePart>();
+                importedQueryPart.QueryTable = new QueryTable {
+                    Name = "ImportedResults",
+                    ConnectionId = 1U
+                };
+                importedQueryPart.QueryTable.Save();
+            });
 
             ExcelSheet authoredSheet = document.AddSheet("Authored");
             ExcelQueryBackedTableInfo authored = document.AddQueryBackedTable(
@@ -130,7 +132,7 @@ namespace OfficeIMO.Tests {
             second.ValueType = first.ValueType;
             second.ValueMetadataIndex = first.ValueMetadataIndex;
             second.InlineString = default;
-            source.WorksheetPart.Worksheet.Save();
+            source.MarkRequiresSavePreparation();
 
             AssertPackageImageCopyRejected(
                 sourceDocument,
@@ -191,20 +193,21 @@ namespace OfficeIMO.Tests {
                 SheetNames = new[] { "First", "Second" }
             });
 
-            ExtendedPart relationships = targetDocument.WorkbookPartRoot.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .OfType<ExtendedPart>()
-                .Single(part => part.RelationshipType.EndsWith("/richValueRel", StringComparison.Ordinal));
-            Assert.Single(relationships.Parts);
+            using (var snapshot = SdkPackageSnapshot.Open(targetDocument)) {
+                ExtendedPart relationships = snapshot.WorkbookPart.Parts
+                    .Select(pair => pair.OpenXmlPart)
+                    .OfType<ExtendedPart>()
+                    .Single(part => part.RelationshipType.EndsWith("/richValueRel", StringComparison.Ordinal));
+                Assert.Single(relationships.Parts);
+            }
             Assert.Single(targetDocument.GetSheet("First").GetInCellImages());
             Assert.Single(targetDocument.GetSheet("Second").GetInCellImages());
         }
 
         [Fact]
         public void CellSmartTagMutation_DoesNotRemoveAnUnrelatedParent() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue("delete");
+            using var original = ExcelDocument.Create(new MemoryStream());
+            original.AddSheet("Data").Cell(2, 1).SetValue("delete");
             const string extensionNamespace = "urn:officeimo:untrusted-extension";
             var unrelatedParent = new OpenXmlUnknownElement(
                 string.Empty,
@@ -224,13 +227,19 @@ namespace OfficeIMO.Tests {
                 string.Empty,
                 "A2"));
             unrelatedParent.Append(preservedChild, fakeSmartTag);
-            sheet.WorksheetPart.Worksheet.Append(unrelatedParent);
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet.Append(unrelatedParent));
+            ExcelSheet sheet = document.Sheets.Single();
 
             sheet.DeleteCells("A2", ExcelCellShiftDirection.Up);
 
-            Assert.Same(sheet.WorksheetPart.Worksheet, unrelatedParent.Parent);
-            Assert.Contains(preservedChild, unrelatedParent.ChildElements);
-            Assert.Contains(fakeSmartTag, unrelatedParent.ChildElements);
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            Worksheet worksheet = snapshot.Worksheet("Data").Worksheet;
+            OpenXmlElement savedParent = Assert.Single(worksheet.Descendants(),
+                element => element.LocalName == "cellSmartTags" && element.NamespaceUri == extensionNamespace);
+            Assert.Same(worksheet, savedParent.Parent);
+            Assert.Contains(savedParent.ChildElements, child => child.LocalName == "preserved");
+            Assert.Contains(savedParent.ChildElements, child => child.LocalName == "cellSmartTag");
         }
 
         private static void AssertPackageImageCopyRejected(

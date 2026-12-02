@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests
                 data.Cell(3, 2).SetValue(20);
                 data.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Title = "Values" });
 
-                ChartPart chartPart = data.WorksheetPart.DrawingsPart!.ChartParts.Single();
+                ChartPart chartPart = data.SdkWorksheetPart().DrawingsPart!.ChartParts.Single();
                 Assert.Contains(
                     chartPart.ChartSpace.Descendants<C.Formula>(),
                     formula => formula.Parent!.ChildElements.Any(element =>
@@ -355,53 +355,64 @@ namespace OfficeIMO.Tests
         [Fact]
         public void Test_InsertRows_RejectsReferenceOverflowAtomically()
         {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Keep");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Item");
-            sheet.Cell(2, 2).SetValue(1);
-            sheet.Cell(1, 10).SetFormula($"A{ExcelA1.MaxRows}");
-            document.SetNamedRange("Bottom", $"'Data'!A{ExcelA1.MaxRows}", save: false);
-            sheet.Range("C1").Validation().CustomFormula($"A{ExcelA1.MaxRows}>0");
-            DataValidation validation = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<DataValidation>());
-            sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 4, Column = 4 });
-            C.Formula chartFormula = sheet.WorksheetPart.DrawingsPart!.ChartParts.Single().ChartSpace.Descendants<C.Formula>().First();
-            chartFormula.Text = $"'Data'!$A${ExcelA1.MaxRows}";
-            sheet.AddPivotTable("A1:B2", "E5", options: new ExcelPivotTableOptions { RowFields = new[] { "Keep" }, DataFields = new[] { new ExcelPivotDataField("Value", ExcelPivotDataFunction.Sum) } });
-            PivotTablePart pivotPart = sheet.WorksheetPart.PivotTableParts.Single();
-            WorksheetSource pivotSource = pivotPart.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheSource!.WorksheetSource!;
-            Location pivotLocation = pivotPart.PivotTableDefinition!.Location!;
-            sheet.AddSparklines("A1:B1", "D1");
-            DocumentFormat.OpenXml.Office2010.Excel.Sparkline sparkline = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.Sparkline>());
-            Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
-            sheet.Cell(1, 10).SetFormula("A1");
-            Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
-            document.SetNamedRange("Bottom", "'Data'!A1", save: false);
-            Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
-            validation.Formula1!.Text = "A1>0";
-            Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
-            chartFormula.Text = "'Data'!$A$1";
-            pivotSource.Reference = $"A{ExcelA1.MaxRows - 1}:B{ExcelA1.MaxRows}";
-            var cachePart = pivotPart.PivotTableCacheDefinitionPart!;
-            CommitPivotFixture(cachePart.PivotCacheDefinition!);
-            Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
-            pivotSource = cachePart.PivotCacheDefinition!.CacheSource!.WorksheetSource!;
-            pivotSource.Reference = "A1:B2";
-            CommitPivotFixture(cachePart.PivotCacheDefinition);
-            pivotLocation.Reference = $"E{ExcelA1.MaxRows - 1}:F{ExcelA1.MaxRows}";
-            CommitPivotFixture(pivotPart.PivotTableDefinition!);
-            Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
-            pivotLocation = pivotPart.PivotTableDefinition!.Location!;
-            pivotLocation.Reference = "E5:F6";
-            CommitPivotFixture(pivotPart.PivotTableDefinition);
-            sparkline.ReferenceSequence!.Text = $"D{ExcelA1.MaxRows}";
-            Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
-            sparkline.ReferenceSequence.Text = "D1";
-            sheet.AddManualRowPageBreak(ExcelA1.MaxRows);
-            Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
-            Assert.Equal("Keep", sheet.Cell(1, 1).GetValue<string>());
-            Assert.Equal((uint)ExcelA1.MaxRows, Assert.Single(sheet.WorksheetPart.Worksheet.GetFirstChild<RowBreaks>()!.Elements<Break>()).Id!.Value);
+            ExcelDocument document = ExcelDocument.Create(new MemoryStream());
+            try {
+                ExcelSheet sheet = document.AddSheet("Data");
+                sheet.Cell(1, 1).SetValue("Keep");
+                sheet.Cell(1, 2).SetValue("Value");
+                sheet.Cell(2, 1).SetValue("Item");
+                sheet.Cell(2, 2).SetValue(1);
+                sheet.Cell(1, 10).SetFormula($"A{ExcelA1.MaxRows}");
+                document.SetNamedRange("Bottom", $"'Data'!A{ExcelA1.MaxRows}", save: false);
+                sheet.Range("C1").Validation().CustomFormula($"A{ExcelA1.MaxRows}>0");
+                sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 4, Column = 4 });
+                sheet.AddPivotTable("A1:B2", "E5", options: new ExcelPivotTableOptions { RowFields = new[] { "Keep" }, DataFields = new[] { new ExcelPivotDataField("Value", ExcelPivotDataFunction.Sum) } });
+                sheet.AddSparklines("A1:B1", "D1");
+
+                // Markup the engine has no editing API for is changed in the saved package, which the test reloads.
+                void Edit(Action<WorksheetPart> edit) {
+                    ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => edit(package.WorkbookPart!.WorksheetParts.Single()));
+                    document.Dispose();
+                    document = edited;
+                    sheet = document["Data"];
+                }
+                static C.Formula ChartFormula(WorksheetPart part) =>
+                    part.DrawingsPart!.ChartParts.Single().ChartSpace.Descendants<C.Formula>().First();
+                static PivotTablePart Pivot(WorksheetPart part) => part.PivotTableParts.Single();
+                static DocumentFormat.OpenXml.Office2010.Excel.Sparkline Sparkline(WorksheetPart part) =>
+                    Assert.Single(part.Worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.Sparkline>());
+
+                Edit(part => ChartFormula(part).Text = $"'Data'!$A${ExcelA1.MaxRows}");
+                Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
+                sheet.Cell(1, 10).SetFormula("A1");
+                Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
+                document.SetNamedRange("Bottom", "'Data'!A1", save: false);
+                Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
+                Edit(part => Assert.Single(part.Worksheet.Descendants<DataValidation>()).Formula1!.Text = "A1>0");
+                Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
+                Edit(part => {
+                    ChartFormula(part).Text = "'Data'!$A$1";
+                    Pivot(part).PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheSource!.WorksheetSource!.Reference = $"A{ExcelA1.MaxRows - 1}:B{ExcelA1.MaxRows}";
+                });
+                Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
+                Edit(part => {
+                    Pivot(part).PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheSource!.WorksheetSource!.Reference = "A1:B2";
+                    Pivot(part).PivotTableDefinition!.Location!.Reference = $"E{ExcelA1.MaxRows - 1}:F{ExcelA1.MaxRows}";
+                });
+                Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
+                Edit(part => {
+                    Pivot(part).PivotTableDefinition!.Location!.Reference = "E5:F6";
+                    Sparkline(part).ReferenceSequence!.Text = $"D{ExcelA1.MaxRows}";
+                });
+                Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
+                Edit(part => Sparkline(part).ReferenceSequence!.Text = "D1");
+                sheet.AddManualRowPageBreak(ExcelA1.MaxRows);
+                Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
+                Assert.Equal("Keep", sheet.Cell(1, 1).GetValue<string>());
+                Assert.Equal((uint)ExcelA1.MaxRows, Assert.Single(sheet.SdkWorksheetPart().Worksheet.GetFirstChild<RowBreaks>()!.Elements<Break>()).Id!.Value);
+            } finally {
+                document.Dispose();
+            }
         }
 
         [Fact]
@@ -418,7 +429,7 @@ namespace OfficeIMO.Tests
             sheet.AddPivotTable("A1:B3", "E5", options: new ExcelPivotTableOptions { RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(6));
             Assert.Throws<InvalidOperationException>(() => sheet.DeleteRows(5));
-            Assert.Equal("E5:F6", sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!.Location!.Reference!.Value);
+            Assert.Equal("E5:F6", sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableDefinition!.Location!.Reference!.Value);
         }
 
         [Fact]

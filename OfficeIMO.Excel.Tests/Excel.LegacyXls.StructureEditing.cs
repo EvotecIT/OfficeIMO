@@ -21,17 +21,21 @@ public sealed class ExcelLegacyStructureEditingTests {
         var added = document.AddSheet("Layout only");
         added.SetColumnWidth(2, ExcelColumnWidth.Characters(12.5));
         added.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21)));
+        using ExcelDocument? styled = explicitStyle
+            ? SdkMarkupEdits.EditWorksheetAndLoad(document, added.Name,
+                worksheet => worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single().Style = style)
+            : null;
+        ExcelDocument edited = styled ?? document;
         if (explicitStyle) {
-            added.WorksheetPart.Worksheet!.GetFirstChild<Columns>()!.Elements<Column>().Single().Style = style;
-            var row = Assert.Single(added.GetOrCreateSheetData().Rows);
+            var row = Assert.Single(edited.GetSheet("Layout only").GetOrCreateSheetData().Rows);
             row.StyleIndex = style;
             row.CustomFormat = true;
         }
-        using var loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        using var loaded = ExcelDocument.Load(new MemoryStream(edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
         var result = loaded.GetSheet("Layout only");
         Assert.Equal(12.5, Assert.Single(result.GetColumnDefinitions()).Width?.CharacterCount);
         Assert.Equal(21, Assert.Single(result.GetRowDefinitions()).Height?.PhysicalLength?.ToPoints());
-        var native = LegacyXlsWorkbook.Load(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        var native = LegacyXlsWorkbook.Load(edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
         var layout = native.Worksheets.Single(sheet => sheet.Name == "Layout only");
         Assert.Empty(layout.Cells);
         if (explicitStyle) {
@@ -73,7 +77,7 @@ public sealed class ExcelLegacyStructureEditingTests {
         var model = LegacyXlsWorkbook.Load(new MemoryStream(original));
         string? removedCodeName = model.Worksheets.Single(sheet => sheet.Name == removedName).CodeName;
         var retained = document.Sheets[0]; retained.Name = "Sales Łódź"; retained.Cell(1, 1).SetValue(42D);
-        document.ReorderWorksheet(retained, document.WorkbookRoot.Sheets!.Elements<Sheet>().Count() - 1);
+        document.ReorderWorksheet(retained, WorkbookSheetEntryCount(document) - 1);
         document.RemoveWorksheet(removedName);
         var added = document.AddSheet("Added data");
         added.Cell(1, 1).SetValue("New worksheet host");
@@ -86,16 +90,17 @@ public sealed class ExcelLegacyStructureEditingTests {
         Assert.Equal(43D, loaded.GetSheet("Added data").Cell(2, 1).GetValue<double>());
         var result = LegacyXlsWorkbook.Load(new MemoryStream(bytes));
         string? addedCodeName = result.Worksheets.Single(sheet => sheet.Name == "Added data").CodeName;
+        // A workbook loaded from .xls with a VBA project cannot be saved as .xlsx, so its markup is read in place.
         foreach (var native in result.Worksheets)
-            Assert.Equal(native.CodeName, loaded.GetSheet(native.Name).WorksheetPart.Worksheet!.SheetProperties?.CodeName?.Value);
-        if (result.Windows.Count > 0) Assert.Equal((uint)result.Windows[0].ActiveSheetIndex, loaded.WorkbookRoot.BookViews!.Elements<WorkbookView>().First().ActiveTab?.Value);
+            Assert.Equal(native.CodeName, WorksheetCodeName(loaded.GetSheet(native.Name)));
+        if (result.Windows.Count > 0) Assert.Equal(result.Windows[0].ActiveSheetIndex.ToString(System.Globalization.CultureInfo.InvariantCulture), FirstWorkbookViewActiveTab(loaded) ?? "0");
 
         Assert.False(string.IsNullOrEmpty(addedCodeName));
-        Assert.Equal(addedCodeName, document.GetSheet("Added data").WorksheetPart.Worksheet!.SheetProperties?.CodeName?.Value);
+        Assert.Equal(addedCodeName, WorksheetCodeName(document.GetSheet("Added data")));
         document.GetSheet("Added data").Cell(3, 1).SetValue("Second native save");
         using var secondSave = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
         Assert.Equal("Second native save", secondSave.GetSheet("Added data").Cell(3, 1).GetValue<string>());
-        Assert.Equal(addedCodeName, secondSave.GetSheet("Added data").WorksheetPart.Worksheet!.SheetProperties?.CodeName?.Value);
+        Assert.Equal(addedCodeName, WorksheetCodeName(secondSave.GetSheet("Added data")));
         Assert.True(OfficeCompoundFileReader.TryRead(original, out OfficeCompoundFile? before, out string? error), error);
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? after, out error), error);
         var beforeProject = ReadProject(before!); var afterProject = ReadProject(after!);
@@ -118,13 +123,14 @@ public sealed class ExcelLegacyStructureEditingTests {
         third.Cell(2, 1).SetFormula("GlobalThird+1"); third.RecalculateSupportedFormulas();
         using var document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
         document.ReorderWorksheet("Second", 0);
-        Assert.Equal(0U, document.WorkbookRoot.DefinedNames!.Elements<DefinedName>().Single(name => name.Name == "SecondLocal").LocalSheetId?.Value);
+        Assert.Equal(0U, document.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>().Single(name => name.Name == "SecondLocal").LocalSheetId?.Value);
         document.RemoveWorksheet("First");
         byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
         using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
         Assert.Equal(new[] { "Second", "Third" }, loaded.Sheets.Select(sheet => sheet.Name));
-        Assert.DoesNotContain(loaded.WorkbookRoot.DefinedNames!.Elements<DefinedName>(), name => name.Name == "FirstLocal");
-        Assert.Equal(0U, loaded.WorkbookRoot.DefinedNames.Elements<DefinedName>().Single(name => name.Name == "SecondLocal").LocalSheetId?.Value);
+        DefinedNames loadedNames = loaded.SdkWorkbookPart().Workbook.DefinedNames!;
+        Assert.DoesNotContain(loadedNames.Elements<DefinedName>(), name => name.Name == "FirstLocal");
+        Assert.Equal(0U, loadedNames.Elements<DefinedName>().Single(name => name.Name == "SecondLocal").LocalSheetId?.Value);
         Assert.Equal("GlobalThird+1", loaded.GetSheet("Third").TryGetExistingCell(2, 1)?.CellFormula?.Text);
     }
 
@@ -138,15 +144,32 @@ public sealed class ExcelLegacyStructureEditingTests {
         document.GetSheet("Target").Name = "Sales Łódź";
         byte[] bytes = document.ToBytes(format);
         using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
-        var link = Assert.Single(loaded.GetSheet("Links").WorksheetPart.Worksheet!.Descendants<Hyperlink>());
+        var link = Assert.Single(loaded.GetSheet("Links").SdkWorksheetPart().Worksheet!.Descendants<Hyperlink>());
         Assert.Equal("'Sales Łódź'!B2", link.Location?.Value);
         document.GetSheet("Links").Cell(2, 1).SetValue("Second save");
         using var second = ExcelDocument.Load(new MemoryStream(document.ToBytes(format)));
-        Assert.Equal(link.Location?.Value, Assert.Single(second.GetSheet("Links").WorksheetPart.Worksheet!.Descendants<Hyperlink>()).Location?.Value);
+        Assert.Equal(link.Location?.Value, Assert.Single(second.GetSheet("Links").SdkWorksheetPart().Worksheet!.Descendants<Hyperlink>()).Location?.Value);
     }
 
     private static OfficeVbaProject ReadProject(OfficeCompoundFile source) {
         var storage = OfficeCompoundStorage.Extract(source, "_VBA_PROJECT_CUR");
         return OfficeVbaProject.Load(OfficeCompoundFileWriter.Rewrite(storage, new Dictionary<string, byte[]>()));
+    }
+
+    private const int SpreadsheetMarkup = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML;
+
+    private static int WorkbookSheetEntryCount(ExcelDocument document) =>
+        OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document).Root.Child(SpreadsheetMarkup, "sheets").Children(SpreadsheetMarkup, "sheet").Count;
+
+    private static string? WorksheetCodeName(ExcelSheet sheet) {
+        var properties = sheet.WorksheetPart.Root.Child(SpreadsheetMarkup, "sheetPr");
+        return properties.Exists ? properties.Attribute("codeName") : null;
+    }
+
+    private static string? FirstWorkbookViewActiveTab(ExcelDocument document) {
+        var views = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document).Root.Child(SpreadsheetMarkup, "bookViews");
+        if (!views.Exists) return null;
+        var view = views.Children(SpreadsheetMarkup, "workbookView").First();
+        return view.Exists ? view.Attribute("activeTab") : null;
     }
 }

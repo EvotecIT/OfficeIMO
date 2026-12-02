@@ -114,15 +114,17 @@ namespace OfficeIMO.Tests {
         public void Test_CopyWorksheetWithinWorkbook_InsertsTablePartsBeforeExtensionList() {
             string filePath = Path.Combine(_directoryWithFiles, "WorksheetCopyTablePartsOrder.xlsx");
 
-            using (var document = ExcelDocument.Create(filePath)) {
-                ExcelSheet source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(2, 1).SetValue("Ada");
-                source.AddTable("A1:A2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
-                source.WorksheetPart.Worksheet.Append(new WorksheetExtensionList(new WorksheetExtension { Uri = "{00000000-0000-0000-0000-000000000001}" }));
+            using (var original = ExcelDocument.Create()) {
+                ExcelSheet originalSource = original.AddSheet("Source");
+                originalSource.Cell(1, 1).SetValue("Name");
+                originalSource.Cell(2, 1).SetValue("Ada");
+                originalSource.AddTable("A1:A2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
+                    GetWorksheetPartByName(package, "Source").Worksheet.Append(
+                        new WorksheetExtensionList(new WorksheetExtension { Uri = "{00000000-0000-0000-0000-000000000001}" })));
 
-                document.CopyWorksheet(source, "Copy");
-                document.Save();
+                document.CopyWorksheet(document["Source"], "Copy");
+                document.Save(filePath);
             }
 
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
