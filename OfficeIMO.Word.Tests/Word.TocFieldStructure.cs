@@ -139,7 +139,7 @@ namespace OfficeIMO.Tests {
             Assert.True(document.IsSdkDeferred);
 #endif
 
-            var body = document.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+            var body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
             Paragraph[] paragraphs = body.Elements<Paragraph>().ToArray();
             Assert.Equal(3, paragraphs.Length);
             Assert.Equal("Text before index", paragraphs[0].InnerText);
@@ -216,6 +216,11 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = LoadTocFixture(fixture)) {
                 document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination(options));
+                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.True(document.IsSdkDeferred);
+                using (WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()))) {
+                    Assert.Equal(new TocPdfPages(6, 3, 3), ReadTocPdfPages(reopened, options));
+                }
                 Assert.Equal(new TocPdfPages(6, 3, 3), ReadTocPdfPages(document, options));
                 // A second update starts from the content control OfficeIMO wrote.
                 document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination(options));

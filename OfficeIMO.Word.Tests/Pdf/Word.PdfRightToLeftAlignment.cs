@@ -109,7 +109,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
         paragraphs.Add(missing);
 
         using var pdf = PdfPigDocument.Open(Convert("body", paragraphs, document => {
-            W.DocDefaults defaults = document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!;
+            W.DocDefaults defaults = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!;
             defaults.ParagraphPropertiesDefault ??= new W.ParagraphPropertiesDefault();
             defaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle ??= new W.ParagraphPropertiesBaseStyle();
             defaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle.BiDi = new W.BiDi();
@@ -206,7 +206,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
     private static byte[] Convert(string container, IReadOnlyList<W.Paragraph> paragraphs, Action<WordDocument>? prepare = null) {
         using WordDocument document = WordDocument.Create();
         prepare?.Invoke(document);
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         main.StyleDefinitionsPart!.Styles!.Append(new W.Style(new W.StyleName { Val = RightToLeftStyleId },
             new W.StyleParagraphProperties(new W.BiDi())) { Type = W.StyleValues.Paragraph, StyleId = RightToLeftStyleId });
         switch (container) {

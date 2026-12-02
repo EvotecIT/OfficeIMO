@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
@@ -98,9 +99,12 @@ namespace OfficeIMO.Word {
         }
 
         private static void CreateInPlaceTargetRedlineDocument(WordDocument sourceDocument, WordDocument targetDocument, string outputPath, WordComparisonResult result, WordComparisonRedlineOptions options) {
-            using WordDocument document = WordPackageView.CloneForRedline(targetDocument);
-            // Source elements are copied into the SDK output with the table grid state an SDK load gives them.
-            sourceDocument.OpenSdkPackage("Document comparison: in-place redline");
+            // A generated TOC refresh would overwrite redline edits to stored entries.
+            using WordDocument document = targetDocument.CreateWritableSnapshot(preserveGeneratedToc: false);
+            if (document._ownedModel is { } model) {
+                WordOwnedEdits.PrepareBodyEdit(model);
+                model.MarkChanged();
+            }
             WordPackageView source = WordPackageView.For(sourceDocument);
             WordPackageView target = WordPackageView.For(document);
             HashSet<int> rewrittenParagraphs = ApplyParagraphFindings(
@@ -127,9 +131,19 @@ namespace OfficeIMO.Word {
             return !string.IsNullOrEmpty(finding.SourceText) || !string.IsNullOrEmpty(finding.TargetText);
         }
 
+        private static OfficeXmlNode InsertRedlineCopy(OfficeXmlNode parent, OfficeXmlNode copy, OfficeXmlNode before = default) {
+            if (ReferenceEquals(parent.Tree, copy.Tree)) return parent.InsertBefore(copy, before);
+
+            byte[] markup = copy.OuterXmlPreservingMarkup();
+            OfficeXmlTree fragment = OfficeXmlTree.Parse(markup, markup.Length, parent.Tree?.Namespaces ?? new OfficeXmlNamespaces.Table());
+            OfficeXmlNode inserted = parent.InsertFragment(fragment, before, before.Exists ? before.PreviousSibling : parent.LastChild);
+            WordPackageView.CopyGridNormalizationState(copy, inserted);
+            return inserted;
+        }
+
         private static void RewriteParagraphWithTrackedText(OfficeXmlNode paragraph, string? sourceText, string? targetText, WordComparisonRedlineOptions options) {
             foreach (OfficeXmlNode child in paragraph.Children().ToList().Where(child => !child.Is(W, "pPr") && !ShouldPreserveParagraphRedlineChild(child)).ToList()) {
-                child.Remove();
+                child.RemoveKeepingLeadingMarkup();
             }
 
             OfficeXmlNode insertionPoint = paragraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
@@ -534,7 +548,7 @@ namespace OfficeIMO.Word {
 
         private static void RewriteCellWithTrackedText(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonRedlineOptions options) {
             OfficeXmlNode properties = cell.Child(W, "tcPr");
-            properties = properties.IsNone ? default : properties.Clone();
+            properties = properties.IsNone ? default : properties.Clone(preserveMarkup: true);
             RemoveAllChildren(cell);
             if (!properties.IsNone) {
                 cell.Append(properties);
@@ -549,7 +563,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode deletedCell = row.CreateElement(W, "tc");
             OfficeXmlNode properties = sourceCell.IsNone ? default : sourceCell.Child(W, "tcPr");
             if (!properties.IsNone) {
-                deletedCell.Append(properties.Clone());
+                InsertRedlineCopy(deletedCell, properties.Clone(preserveMarkup: true));
             }
 
             AppendCellTrackedParagraphs(deletedCell, sourceText, null, options);
@@ -574,15 +588,15 @@ namespace OfficeIMO.Word {
         }
 
         private static void InsertDeletedRow(OfficeXmlNode targetTable, OfficeXmlNode sourceRow, int rowIndex, WordComparisonRedlineOptions options) {
-            OfficeXmlNode deletedRow = sourceRow.Clone();
+            OfficeXmlNode deletedRow = sourceRow.Clone(preserveMarkup: true);
             WordPackageView.CopyGridNormalizationState(sourceRow, deletedRow);
             RewriteRowWithTrackedText(deletedRow, trackInserted: false, options);
 
             List<OfficeXmlNode> targetRows = ChildrenW(targetTable, "tr");
             if (rowIndex >= 0 && rowIndex < targetRows.Count) {
-                targetRows[rowIndex].Parent.InsertBefore(deletedRow, targetRows[rowIndex]);
+                InsertRedlineCopy(targetRows[rowIndex].Parent, deletedRow, targetRows[rowIndex]);
             } else {
-                targetTable.Append(deletedRow);
+                InsertRedlineCopy(targetTable, deletedRow);
             }
         }
 

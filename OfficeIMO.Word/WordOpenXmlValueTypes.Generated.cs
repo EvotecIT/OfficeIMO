@@ -1053,18 +1053,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "Misc",
     };
 
-    internal static DocumentFormat.OpenXml.Bibliography.DataSourceValues ToOpenXml(this WordBibliographySourceType value) =>
-        new(GetToken(value, WordBibliographySourceTypeTokens));
-
-    internal static DocumentFormat.OpenXml.Bibliography.DataSourceValues? ToOpenXml(this WordBibliographySourceType? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordBibliographySourceType ToOfficeEnum(this DocumentFormat.OpenXml.Bibliography.DataSourceValues value) =>
-        (WordBibliographySourceType)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordBibliographySourceTypeTokens, nameof(WordBibliographySourceType));
-
-    internal static WordBibliographySourceType? ToOfficeEnum(this DocumentFormat.OpenXml.Bibliography.DataSourceValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordBibliographySourceType value) {
         int index = Array.IndexOf(WordBibliographySourceTypeTokens, token);
         value = index < 0 ? default : (WordBibliographySourceType)index;

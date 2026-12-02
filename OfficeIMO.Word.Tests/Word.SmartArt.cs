@@ -134,7 +134,9 @@ namespace OfficeIMO.Tests {
 namespace OfficeIMO.Tests {
     internal static class WordSmartArtTestExtensions {
         /// <summary>The SmartArt's drawing as the SDK element, for tests that inspect the package through the SDK.</summary>
-        internal static DocumentFormat.OpenXml.Wordprocessing.Drawing SdkDrawing(this WordSmartArt smartArt) =>
-            (DocumentFormat.OpenXml.Wordprocessing.Drawing)smartArt._drawing.SdkElement!;
+        internal static DocumentFormat.OpenXml.Wordprocessing.Drawing SdkDrawing(this WordSmartArt smartArt) {
+            _ = smartArt.Document._wordprocessingDocument;
+            return (DocumentFormat.OpenXml.Wordprocessing.Drawing)smartArt.DrawingNode.SdkElement!;
+        }
     }
 }

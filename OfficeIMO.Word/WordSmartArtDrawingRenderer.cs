@@ -365,10 +365,10 @@ internal static class WordSmartArtDrawingRenderer {
     private static bool TryGetSmartArtSize(WordSmartArt smartArt, out double width, out double height) {
         width = 0D;
         height = 0D;
-        OfficeXmlNode frame = smartArt._drawing.Child(OfficeXmlNamespaces.WordprocessingDrawing, "inline");
+        OfficeXmlNode frame = smartArt.DrawingNode.Child(OfficeXmlNamespaces.WordprocessingDrawing, "inline");
         OfficeXmlNode extent = frame.IsNone ? default : frame.Child(OfficeXmlNamespaces.WordprocessingDrawing, "extent");
         if (extent.IsNone) {
-            frame = smartArt._drawing.Child(OfficeXmlNamespaces.WordprocessingDrawing, "anchor");
+            frame = smartArt.DrawingNode.Child(OfficeXmlNamespaces.WordprocessingDrawing, "anchor");
             extent = frame.IsNone ? default : frame.Child(OfficeXmlNamespaces.WordprocessingDrawing, "extent");
         }
         if (ReadInt64(extent, "cx") is long cx && ReadInt64(extent, "cy") is long cy && cx > 0L && cy > 0L) {

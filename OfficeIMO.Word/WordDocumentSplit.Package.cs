@@ -7,9 +7,9 @@ internal static partial class WordDocumentSplit {
     /// <summary>Edits a split copy's parts and retires parts that lose their last relationship.</summary>
     private sealed class SplitPackage : IDisposable {
         internal const string CommentsExtendedRelationshipType = "http://schemas.microsoft.com/office/2011/relationships/commentsExtended";
-        internal const string CommentsIdsRelationshipType = "http://schemas.microsoft.com/office/2016/09/relationships/commentsIds";
+        internal const string CommentsIdsRelationshipType = WordPackageView.CommentsIdsRelationshipType;
         internal const string CommentsExtensibleRelationshipType = "http://schemas.microsoft.com/office/2018/08/relationships/commentsExtensible";
-        internal const string PeopleRelationshipType = "http://schemas.microsoft.com/office/2011/relationships/people";
+        internal const string PeopleRelationshipType = WordPackageView.PeopleRelationshipType;
 
         private const string StandardRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
         private readonly OfficeOpcEditablePackage _package;

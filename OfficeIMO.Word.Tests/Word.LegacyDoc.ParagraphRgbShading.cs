@@ -28,7 +28,7 @@ public partial class Word {
         Assert.Null(shading.ThemeFillTint);
         Assert.Null(shading.ThemeFillShade);
         Assert.Equal(fill, shading.Fill?.Value);
-        Assert.Empty(loaded.DocumentValidationErrors);
+        Assert.Empty(loaded.ValidateDocument());
     }
 
     [Theory]
@@ -44,13 +44,13 @@ public partial class Word {
         };
         source.AddParagraph("InheritsRed");
         source.AddParagraph("ClearsRed").ShadingFillValue = "auto";
-        Assert.Empty(source.DocumentValidationErrors);
+        Assert.Empty(source.ValidateDocument());
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = format })));
         WordParagraph clear = Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "ClearsRed");
         Assert.Equal("auto", clear._paragraph.ParagraphProperties!.Shading!.Fill!.Value);
         Assert.Null(clear.ShadingFillColor);
-        Assert.Empty(loaded.DocumentValidationErrors);
+        Assert.Empty(loaded.ValidateDocument());
     }
 
     [Theory]

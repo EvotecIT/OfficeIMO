@@ -1,10 +1,12 @@
 using System.Text;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.ExtendedProperties;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -491,6 +493,42 @@ namespace OfficeIMO.Tests {
             using var buffer = new MemoryStream();
             stream.CopyTo(buffer);
             Assert.Equal(expectedBytes, buffer.ToArray());
+        }
+    }
+
+    public sealed partial class WordDocumentSettingsRoundTripTests {
+        [Fact]
+        public void FeatureReportReadsOwnedStoriesAndPendingLinksWithoutChangingThePackage() {
+            using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+            EditPart(fixture, "word/document.xml", root => {
+                XElement paragraph = root.Element(W + "body")!.Elements(W + "p").First();
+                paragraph.Add(new XElement(Mc + "AlternateContent",
+                    new XAttribute(XNamespace.Xmlns + "w14", W14),
+                    new XElement(Mc + "Choice", new XAttribute("Requires", "w14"), new XElement(Custom + "choice", "kept")),
+                    new XElement(Mc + "Fallback", new XElement(Custom + "fallback", "kept"))));
+            });
+            using WordDocument document = WordDocument.Load(fixture);
+            WordParagraph held = document.AddParagraph("Pending inventory entry");
+            held.AddHyperLink("Guide", new Uri("https://example.com/fixture"));
+
+            var report = document.InspectFeatures();
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+            var pendingNotes = Assert.Single(report.FindFeatures("Footnotes"));
+            Assert.True(pendingNotes.Count > 0);
+            Assert.Contains(Assert.Single(report.FindFeatures("External hyperlinks")).Details,
+                detail => detail.Contains("https://example.com/fixture", StringComparison.Ordinal));
+
+            document.AddSection();
+            held.Text = "Retained after feature inspection";
+            using var saved = new MemoryStream(document.ToBytes());
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+            using WordDocument reopened = WordDocument.Load(saved);
+            Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Retained after feature inspection");
+            Assert.Equal(pendingNotes.Count, Assert.Single(reopened.InspectFeatures().FindFeatures("Footnotes")).Count);
+            Assert.Empty(reopened.OpenXmlSdkFallbacks);
+            var rootNode = WordPackageView.For(reopened).Main!.Root;
+            Assert.Equal(new[] { "choice", "fallback" }, rootNode.DescendantElements(excludeUnknownContent: false)
+                .Where(node => node.NamespaceUri == Custom.NamespaceName).Select(node => node.LocalName));
         }
     }
 }

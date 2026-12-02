@@ -5,12 +5,12 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Examples.Word {
     internal partial class CustomAndBuiltinProperties {
         /// <summary>
-        /// Creates a document and validates its properties and content.
+        /// Creates a document with custom properties.
         /// </summary>
         /// <param name="folderPath">Destination folder for the document.</param>
-        public static void Example_ValidateDocument(string folderPath) {
-            Console.WriteLine("[*] Creating standard document and validate it");
-            string filePath = System.IO.Path.Combine(folderPath, "Basic Document for validation.docx");
+        public static void Example_SaveDocumentWithProperties(string folderPath) {
+            Console.WriteLine("[*] Creating a document with custom properties");
+            string filePath = System.IO.Path.Combine(folderPath, "Basic Document with Custom Properties.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Basic paragraph - Page 4");
@@ -26,8 +26,6 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine("++ IsTodayGreatDay: " + document.CustomProperties["IsTodayGreatDay"].Value);
                 Console.WriteLine("++ Count: " + document.CustomProperties.Keys.Count());
 
-                Console.WriteLine(document.DocumentIsValid);
-                Console.WriteLine(document.DocumentValidationErrors);
                 document.Save();
             }
         }

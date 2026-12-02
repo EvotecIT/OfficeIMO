@@ -27,7 +27,7 @@ public sealed class WordPdfInvalidTabStopTests {
     private static double SecondWordLeft(bool invalid) {
         using var document = WordDocument.Create();
         // A style stop that the paragraph clears: the clear still masks it.
-        document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(
+        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(
             new W.StyleName { Val = "Tabbed" },
             new W.StyleParagraphProperties(new W.Tabs(new W.TabStop { Val = W.TabStopValues.Left, Position = 1440 }))) {
             Type = W.StyleValues.Paragraph, StyleId = "Tabbed"

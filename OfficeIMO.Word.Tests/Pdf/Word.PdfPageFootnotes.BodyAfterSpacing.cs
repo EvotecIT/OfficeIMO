@@ -18,7 +18,7 @@ public partial class WordPdfPageFootnoteTests {
         Assert.Equal("a2e2722222805655ecd6787a8a328f36f63b90e2d9e06b9335a04e6d66fae729", PageFootnoteSha256(reference));
         using WordDocument source = WordDocument.Load(new MemoryStream(input));
         Assert.Empty(source.ValidateDocument());
-        var main = source.OpenXmlDocument.MainDocumentPart!;
+        var main = source._wordprocessingDocument.MainDocumentPart!;
         W.Paragraph following = main.Document.Body!.Elements<W.Paragraph>().Last();
         Assert.Null(following.ParagraphProperties);
         W.SpacingBetweenLines inherited = main.StyleDefinitionsPart!.Styles!.DocDefaults!

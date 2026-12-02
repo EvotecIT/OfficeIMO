@@ -13,6 +13,16 @@ namespace OfficeIMO.Word {
 
         internal void AppendBlockToBody(OpenXmlElement element) => AppendBlockToBody(BodyRoot, element);
 
+        internal OfficeXmlNode InsertAuthoredBodyBlock(OfficeXmlNode body, OfficeXmlNode block) {
+            if (body.SdkElement is Body sdkBody && block.SdkElement is OpenXmlElement sdkBlock) {
+                AppendBlockToBody(sdkBody, sdkBlock);
+                return block;
+            }
+            OfficeXmlNode inserted = body.InsertBefore(block, GetBodyInsertionBoundary(body));
+            _ownedModel?.MarkChanged();
+            return inserted;
+        }
+
         private void AppendBlockToBody(Body body, OpenXmlElement element) {
             ArgumentNullException.ThrowIfNull(element);
 

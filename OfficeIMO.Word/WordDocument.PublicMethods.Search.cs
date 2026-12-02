@@ -2,31 +2,11 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using System.Text;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Internal;
-using System.Net.Http;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
-        private int CombineRuns(WordHeaderFooter wordHeaderFooter) {
-            int count = 0;
-            if (wordHeaderFooter != null) {
-                var defaultHeader = this.Sections[0].Headers?.Default;
-                if (defaultHeader != null) {
-                    foreach (var p in defaultHeader.Paragraphs) count += CombineIdenticalRuns(p._paragraph);
-                    foreach (var table in defaultHeader.Tables) {
-                        table.Paragraphs.ForEach(p => count += CombineIdenticalRuns(p._paragraph));
-                    }
-                }
-            }
-
-            return count;
-        }
-
-
         /// <summary>
         /// This method will combine identical runs in a paragraph.
         /// This is useful when you have a paragraph with multiple runs of the same style, that Microsoft Word creates.
@@ -36,26 +16,19 @@ namespace OfficeIMO.Word {
         /// <returns></returns>
         public int CleanupDocument(WordDocumentCleanupOptions options = WordDocumentCleanupOptions.All) {
             int count = 0;
-
-            if (_wordprocessingDocument?.MainDocumentPart?.Document?.Body != null) {
-                foreach (var paragraph in _wordprocessingDocument.MainDocumentPart.Document.Body.Descendants<Paragraph>().ToList()) {
-                    count += CleanupParagraph(paragraph, options);
-                }
-            }
-
-            foreach (var header in _wordprocessingDocument?.MainDocumentPart?.HeaderParts ?? Enumerable.Empty<HeaderPart>()) {
-                foreach (var paragraph in (header.Header?.Descendants<Paragraph>() ?? Enumerable.Empty<Paragraph>()).ToList()) {
-                    count += CleanupParagraph(paragraph, options);
-                }
-            }
-
-            foreach (var footer in _wordprocessingDocument?.MainDocumentPart?.FooterParts ?? Enumerable.Empty<FooterPart>()) {
-                foreach (var paragraph in (footer.Footer?.Descendants<Paragraph>() ?? Enumerable.Empty<Paragraph>()).ToList()) {
-                    count += CleanupParagraph(paragraph, options);
-                }
-            }
-
+            WordPartView? main = WordPackageView.For(this).Main;
+            if (main == null) return count;
+            CleanStory(main.RootNamed(WordXml.W, "document").WChild("body"));
+            foreach (WordPartView story in main.Parts(WordPackageView.HeaderRelationshipType)
+                .Concat(main.Parts(WordPackageView.FooterRelationshipType))) CleanStory(story.Root);
+            if (count != 0) _ownedModel?.MarkChanged();
             return count;
+
+            void CleanStory(OfficeXmlNode story) {
+                foreach (OfficeXmlNode paragraph in story.DescendantElements(excludeUnknownContent: true).ToArray()) {
+                    if (paragraph.Is(WordXml.W, "p")) count += CleanupParagraph(paragraph, options);
+                }
+            }
         }
 
         /// <summary>
@@ -470,7 +443,8 @@ namespace OfficeIMO.Word {
             WordPartView? main = WordPackageView.For(this).Main;
             OfficeXmlNode body = main?.RootNamed(WordXml.W, "document").WChild("body") ?? default;
             if (!body.WChild("tbl").IsNone)
-                VisitTables((section?.Tables ?? this.Tables).Select(table => table._table), result?.MutableTableParagraphs);
+                VisitTables(section == null ? body.ModelChildren("tbl") : WordInlineCollections.SectionBlocks(section, this)
+                    .Where(node => node.Is(WordXml.W, "tbl") && node.IsModelElement()), result?.MutableTableParagraphs);
 
             // A document-level operation edits each authored running story once, even when several
             // section references point to the same part. Section searches retain their resolved roles.
@@ -484,13 +458,8 @@ namespace OfficeIMO.Word {
                 VisitSectionStories(current, resolveLinks: false);
             }
 
-            main = WordPackageView.For(this).Main;
-            bool hasFootnotes = Notes(main, WordPackageView.FootnotesRelationshipType, "footnote").Any();
-            bool hasEndnotes = Notes(main, WordPackageView.EndnotesRelationshipType, "endnote").Any();
-            if (hasFootnotes)
-                VisitNotes(_wordprocessingDocument.MainDocumentPart?.FootnotesPart?.Footnotes?.Elements<Footnote>(), result?.MutableFootnoteParagraphs);
-            if (hasEndnotes)
-                VisitNotes(_wordprocessingDocument.MainDocumentPart?.EndnotesPart?.Endnotes?.Elements<Endnote>(), result?.MutableEndnoteParagraphs);
+            VisitNotes(WordPackageView.FootnotesRelationshipType, "footnote", result?.MutableFootnoteParagraphs);
+            VisitNotes(WordPackageView.EndnotesRelationshipType, "endnote", result?.MutableEndnoteParagraphs);
 
             void VisitSectionStories(WordSection current, bool resolveLinks) {
                 var headers = current.Headers;
@@ -509,47 +478,47 @@ namespace OfficeIMO.Word {
                 if (story.IsNone) return;
                 if (visitedStories != null && part.StoryPartName is { } name &&
                     !visitedStories.Add(OfficeOpcPackage.GetPartIdentity(name))) return;
-                bool hasTables = !story.WChild("tbl").IsNone;
                 visit(part.Paragraphs, destination);
-                if (hasTables) {
-                    OpenXmlElement? root = (OpenXmlElement?)part._header ?? part._footer;
-                    if (root != null) VisitTables(root.Elements<Table>(), destination);
-                }
+                VisitTables(part.StoryRoot.ModelChildren("tbl"), destination);
             }
 
-            void VisitNotes(IEnumerable<FootnoteEndnoteType>? notes, List<WordParagraph>? destination) {
-                if (notes == null) return;
-                foreach (FootnoteEndnoteType note in notes.Where(WordNoteResolver.IsOrdinary)) {
+            void VisitNotes(string relationshipType, string noteName, List<WordParagraph>? destination) {
+                WordPartView? part = WordPackageView.For(this).Main?.FirstPart(relationshipType);
+                if (part == null) return;
+                OfficeXmlNode root = part.Root;
+                if (root.Tree is { } tree) RegisterRunningStory(part.PartName, tree);
+                foreach (OfficeXmlNode retained in root.ModelChildren(noteName).Where(WordNoteResolver.IsOrdinary).Select(TrackRetainedNode).ToArray()) {
                     // Separate notes are separate stories, even when matching may span paragraphs.
-                    visit(WordSection.ConvertParagraphsToWordParagraphs(this, note.Elements<Paragraph>()), destination);
-                    VisitTables(note.Elements<Table>(), destination);
+                    OfficeXmlNode note = ReadRetainedNode(retained);
+                    visit(note.ModelChildren("p").SelectMany(paragraph => this.ConvertParagraphNodeToWordParagraphs(paragraph)).ToList(), destination);
+                    VisitTables(ReadRetainedNode(retained).ModelChildren("tbl"), destination);
                 }
             }
 
             // Each table is its own scope, followed by the tables nested in its cells, in document order.
-            void VisitTables(IEnumerable<Table> tables, List<WordParagraph>? destination) {
-                var pending = new Stack<Table>(tables.Reverse());
+            void VisitTables(IEnumerable<OfficeXmlNode> tables, List<WordParagraph>? destination) {
+                var pending = new Stack<WordTable>(tables.Reverse().Select(table => new WordTable(this, table, readOnly: true)));
                 while (pending.Count > 0) {
-                    Table table = pending.Pop();
-                    var tableView = new WordTable(this, table, initializeChildren: false, readOnly: true);
-                    visit(tableView.Paragraphs, destination);
-                    var nested = new List<Table>();
-                    foreach (OfficeXmlNode row in WordTableXml.Rows(OfficeXmlNode.FromSdk(table))) {
-                        if (row.SdkElement is not TableRow) continue;
+                    WordTable table = pending.Pop();
+                    visit(table.Paragraphs, destination);
+                    var nested = new List<OfficeXmlNode>();
+                    foreach (OfficeXmlNode row in WordTableXml.Rows(table.TableNode)) {
+                        if (!row.IsModelElement()) continue;
                         foreach (OfficeXmlNode cell in WordTableXml.Cells(row)) {
-                            if (cell.SdkElement is TableCell typedCell) CollectCellTables(typedCell, nested);
+                            if (cell.IsModelElement()) CollectCellTables(cell, nested);
                         }
                     }
-                    for (int index = nested.Count - 1; index >= 0; index--) pending.Push(nested[index]);
+                    for (int index = nested.Count - 1; index >= 0; index--) pending.Push(new WordTable(this, nested[index], readOnly: true));
                 }
             }
 
             // Content controls and custom XML can wrap a nested table. Stop at each table so its own nested tables are visited once.
-            static void CollectCellTables(OpenXmlElement container, List<Table> tables) {
-                foreach (OpenXmlElement child in container.ChildElements) {
-                    if (child is Table table) {
-                        tables.Add(table);
-                    } else if (child is SdtBlock || child is SdtContentBlock || child is CustomXmlBlock) {
+            static void CollectCellTables(OfficeXmlNode container, List<OfficeXmlNode> tables) {
+                foreach (OfficeXmlNode child in container.Children()) {
+                    if (child.NamespaceId != WordXml.W || !child.IsModelElement()) continue;
+                    if (child.LocalName == "tbl") {
+                        tables.Add(child);
+                    } else if (child.LocalName is "sdt" or "sdtContent" or "customXml") {
                         CollectCellTables(child, tables);
                     }
                 }

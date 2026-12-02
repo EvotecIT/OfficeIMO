@@ -87,6 +87,7 @@ namespace OfficeIMO.Tests {
         public void SetCellTextClearsTheSelectedCompatibilityBranchAndKeepsOpaqueContent() {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 1);
+            _ = table._table; // Open the SDK package for the typed fixture setup below.
             OfficeXmlNode paragraph = table.FirstRow.Cells[0].CellNode.WChild("p");
             var choice = new AlternateContentChoice(new SdkWord.Run(new SdkWord.Text("Selected old text"))) { Requires = "w14" };
             choice.AddNamespaceDeclaration("w14", W14);

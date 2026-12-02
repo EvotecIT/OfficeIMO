@@ -26,14 +26,14 @@ public partial class Word {
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
         AssertOpenOfficeWord69Notes(reopened, oracle.RootElement, edited: true);
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(reopened.OpenXmlDocument));
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(reopened._wordprocessingDocument));
         Assert.Equal(original, File.ReadAllBytes(path));
     }
 
     private static void AssertOpenOfficeWord69Notes(WordDocument document, JsonElement oracle, bool edited) {
         Assert.Equal(2, document.FootNotes.Count);
         Assert.Equal(2, document.EndNotes.Count);
-        W.Body body = document.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+        W.Body body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
         JsonElement[] expectedNotes = oracle.GetProperty("notes").EnumerateArray().ToArray();
         string[] expectedOrder = oracle.GetProperty("bodyAnchorOrder").EnumerateArray().Select(item => item.GetString()!).ToArray();
         string sourceBody = oracle.GetProperty("bodyRawText").GetString()!;
@@ -65,8 +65,8 @@ public partial class Word {
         foreach (var reference in references) {
             bool footnote = reference.Kind == "footnote";
             OpenXmlCompositeElement note = footnote
-                ? Assert.Single(document.OpenXmlDocument.MainDocumentPart.FootnotesPart!.Footnotes.Elements<W.Footnote>(), item => item.Id?.Value == reference.Id)
-                : Assert.Single(document.OpenXmlDocument.MainDocumentPart.EndnotesPart!.Endnotes.Elements<W.Endnote>(), item => item.Id?.Value == reference.Id);
+                ? Assert.Single(document._wordprocessingDocument.MainDocumentPart.FootnotesPart!.Footnotes.Elements<W.Footnote>(), item => item.Id?.Value == reference.Id)
+                : Assert.Single(document._wordprocessingDocument.MainDocumentPart.EndnotesPart!.Endnotes.Elements<W.Endnote>(), item => item.Id?.Value == reference.Id);
             string key = reference.Expected.GetProperty("key").GetString()!;
             string[] expectedParagraphs = reference.Expected.GetProperty("binaryCanonicalParagraphs").EnumerateArray()
                 .Select(item => edited && key == "F1" ? item.GetString()!.Replace("bold", "editable bold") : item.GetString()!).ToArray();
@@ -94,7 +94,7 @@ public partial class Word {
                 if (selected._run.RunProperties != null) sources.Add(selected._run.RunProperties);
                 sources.AddRange(WordRunFormatting.EnumerateRunStyleProperties(selected)
                     .Select(node => (OpenXmlCompositeElement)node.SdkElement!));
-                W.RunPropertiesBaseStyle? defaults = document.OpenXmlDocument.MainDocumentPart.StyleDefinitionsPart?.Styles?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
+                W.RunPropertiesBaseStyle? defaults = document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart?.Styles?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
                 if (defaults != null) sources.Add(defaults);
                 W.Bold? bold = sources.Select(item => item.GetFirstChild<W.Bold>()).FirstOrDefault(value => value != null);
                 W.Italic? italic = sources.Select(item => item.GetFirstChild<W.Italic>()).FirstOrDefault(value => value != null);
@@ -119,7 +119,7 @@ public partial class Word {
     }
 
     private static void AssertOpenOfficeWord69NoteParagraphFormat(WordDocument document, W.Paragraph paragraph, JsonElement expected) {
-        W.Styles? styles = document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart?.Styles;
+        W.Styles? styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart?.Styles;
         var sources = new List<OpenXmlCompositeElement>();
         if (paragraph.ParagraphProperties != null) sources.Add(paragraph.ParagraphProperties);
         sources.AddRange(WordStyleCatalog.ForLoaded(styles).EnumerateChain(paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value, W.StyleValues.Paragraph)

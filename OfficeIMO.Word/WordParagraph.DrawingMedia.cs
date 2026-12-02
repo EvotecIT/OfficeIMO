@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
         }
 
         private IEnumerable<OfficeXmlNode> GraphicContent(OfficeXmlNode run) {
-            IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren ?? run.Elements();
+            IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren?.Select(_document.ReadRetainedNode) ?? run.Elements();
             foreach (OfficeXmlNode child in children) {
                 if (child.LocalName == "extLst" || !WordXml.IsWordStoryMarkup(child)) continue;
                 if (!child.Is(WordXml.Mc, "AlternateContent")) yield return child;
@@ -74,7 +74,7 @@ namespace OfficeIMO.Word {
 
         // The children of the run held by the SDK package, or the SDK elements of its visible source children.
         private IEnumerable<OfficeXmlNode> VisibleSourceRunChildNodes() =>
-            VisibleRunSourceChildren == null ? SdkInlineRunNode.Elements() : VisibleRunSourceChildren.Where(node => node.IsSdk);
+            VisibleRunSourceChildren?.Select(_document.ReadRetainedNode) ?? InlineRunNode.Elements();
 
         private static bool IsOleObject(OfficeXmlNode node) => node.Is(WordXml.O, "OLEObject") && WordXml.IsWordStoryMarkup(node);
 
@@ -159,23 +159,21 @@ namespace OfficeIMO.Word {
             return parent.Is(WordXml.A, "graphicData");
         }
 
+        private OfficeXmlNode FindSmartArtDrawing() {
+            OfficeXmlNode run = InlineRunNode;
+            if (run.IsNone) return default;
+            OfficeXmlNode drawing = DirectGraphicContent(run).FirstOrDefault(child => child.IsW("drawing"));
+            OfficeXmlNode data = WordSmartArt.GraphicDataNode(drawing);
+            return data.Attribute("uri") == WordSmartArt.DiagramGraphicDataUri ? drawing : default;
+        }
+
         /// <summary>
         /// Gets the SmartArt diagram contained in this paragraph, if present.
         /// </summary>
         public WordSmartArt? SmartArt {
             get {
-                if (!SdkInlineRunNode.IsNone) {
-                    OfficeXmlNode drawing = VisibleSourceRunChildNodes()
-                        .FirstOrDefault(child => child.Is(W, "drawing") && WordXml.IsWordStoryMarkup(child));
-                    if (!drawing.IsNone) {
-                        OfficeXmlNode data = drawing.DescendantElements(excludeUnknownContent: true)
-                            .FirstOrDefault(node => node.Is(WordXml.A, "graphicData"));
-                        if (!data.IsNone && data.Attribute("uri") == "http://schemas.openxmlformats.org/drawingml/2006/diagram") {
-                            return new WordSmartArt(_document, this, drawing);
-                        }
-                    }
-                }
-                return null;
+                OfficeXmlNode drawing = FindSmartArtDrawing();
+                return drawing.IsNone ? null : new WordSmartArt(_document, this, drawing);
             }
         }
         /// <summary>
@@ -195,7 +193,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets a value indicating whether SmartArt is present in the paragraph.
         /// </summary>
-        public bool IsSmartArt => SmartArt is not null;
+        public bool IsSmartArt => FindSmartArtDrawing().Exists;
         /// <summary>
         /// Gets the <see cref="WordTextBox"/> contained within the paragraph, if any.
         /// </summary>
@@ -240,7 +238,7 @@ namespace OfficeIMO.Word {
             WordFieldInventory.EnumerateFieldContent(drawing).Where(node => node.Is(WordXml.Wps, "txbx"));
 
         private IEnumerable<OfficeXmlNode> DirectGraphicContent(OfficeXmlNode run) {
-            IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren ?? run.Elements();
+            IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren?.Select(_document.ReadRetainedNode) ?? run.Elements();
             foreach (OfficeXmlNode child in children) {
                 if (child.LocalName == "extLst" || !WordXml.IsWordStoryMarkup(child)) continue;
                 if (!child.Is(WordXml.Mc, "AlternateContent")) yield return child;

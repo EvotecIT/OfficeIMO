@@ -19,13 +19,8 @@ namespace OfficeIMO.Word {
         internal static List<Paragraph>? GetParagraphsBetween(Paragraph start, Paragraph end) =>
             GetParagraphsBetween(OfficeXmlNode.FromSdk(start), OfficeXmlNode.FromSdk(end))?.ConvertAll(paragraph => (Paragraph)paragraph.SdkElement!);
 
-        // WordBookmark reads the SDK package, so a range edited on the owned layer opens it here.
-        private WordBookmark CreateBookmark(OfficeXmlNode paragraph, OfficeXmlNode start) {
-            _document.OpenSdkPackage(null);
-            Resolve();
-            return new WordBookmark(_document, (Paragraph)_document.ReadRetainedNode(paragraph).SdkElement!,
-                (BookmarkStart)_document.ReadRetainedNode(start).SdkElement!);
-        }
+        private WordBookmark CreateBookmark(OfficeXmlNode paragraph, OfficeXmlNode start) =>
+            new(_document, paragraph, start);
     }
 
     public partial class WordHyperLink {

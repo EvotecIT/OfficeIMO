@@ -17,7 +17,7 @@ public partial class Word {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Equal("AUTO", loaded.Tables[0].Rows[0].Cells[0].ShadingFillValue);
         Assert.Null(loaded.Tables[0].Rows[0].Cells[0].ShadingFillColor);
-        Assert.Empty(loaded.DocumentValidationErrors);
+        Assert.Empty(loaded.ValidateDocument());
     }
 
     [Theory]
@@ -36,10 +36,10 @@ public partial class Word {
                 new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "FF0000" }, true);
         }
         // Settings access supplies missing table properties; existing style-free properties are already valid.
-        if (kind != "no-properties") Assert.Empty(source.DocumentValidationErrors);
+        if (kind != "no-properties") Assert.Empty(source.ValidateDocument());
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));
         WordTable table = loaded.Tables[0];
-        if (kind != "no-properties") Assert.Empty(loaded.DocumentValidationErrors);
+        if (kind != "no-properties") Assert.Empty(loaded.ValidateDocument());
         Assert.Null(table._table.TableProperties?.TableStyle);
         WordTableStyleDetails details = Assert.IsType<WordTableStyleDetails>(table.StyleDetails);
         Assert.Equal(kind == "direct-shading" ? OfficeColor.Parse("FF0000") : null, details.ShadingFillColor);
@@ -52,7 +52,7 @@ public partial class Word {
         Assert.IsType<W.TableProperties>(roundtrip.Tables[0]._table.ChildElements[0]);
         Assert.Equal(OfficeColor.Parse("FFFF00"), roundtrip.Tables[0].Rows[0].Cells[0].ShadingFillColor);
         Assert.Equal("Imported table", roundtrip.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
-        Assert.Empty(roundtrip.DocumentValidationErrors);
+        Assert.Empty(roundtrip.ValidateDocument());
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public partial class Word {
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(6), style.CellSpacing);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(4), style.MarginDefaultBottom);
         Assert.Equal(OfficeColor.Parse("FFFFFF"), loaded.Tables[0].Rows[0].Cells[0].ShadingFillColor);
-        Assert.Empty(loaded.DocumentValidationErrors);
+        Assert.Empty(loaded.ValidateDocument());
     }
 
     [Theory]
@@ -101,7 +101,7 @@ public partial class Word {
             Assert.Equal(OfficeColor.Parse("FFFFFF"), style.ShadingFillColor);
         }
         Assert.Equal(WordShadingPattern.Percent20, style.ShadingPattern);
-        Assert.Empty(document.DocumentValidationErrors);
+        Assert.Empty(document.ValidateDocument());
     }
 
     [Theory]
@@ -127,7 +127,7 @@ public partial class Word {
             Assert.Null(style.ShadingFillColor);
             Assert.Null(style.ShadingFillColor); Assert.Null(style.ShadingPattern);
         }
-        Assert.Empty(loaded.DocumentValidationErrors);
+        Assert.Empty(loaded.ValidateDocument());
     }
 
     [Fact]

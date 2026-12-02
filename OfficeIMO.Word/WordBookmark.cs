@@ -1,58 +1,48 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
+using System.Globalization;
 
 namespace OfficeIMO.Word {
-    /// <summary>
-    /// Represents a bookmark within a Word document.
-    /// </summary>
+    /// <summary>Represents a bookmark within a Word document.</summary>
     public class WordBookmark : WordElement {
-        private WordDocument _document;
+        private readonly WordDocument _document;
+        private readonly OfficeXmlNode _paragraph;
+        private readonly OfficeXmlNode _start;
         private WordParagraph? _authoringParagraph;
 
         /// <summary>Gets the paragraph containing the bookmark.</summary>
-        public WordParagraph Paragraph => _authoringParagraph ?? new WordParagraph(_document, _paragraph);
-        private Paragraph _paragraph;
-        private BookmarkStart _bookmarkStart;
+        public WordParagraph Paragraph => _authoringParagraph ?? WordParagraph.Wrap(_document, _document.ReadRetainedNode(_paragraph));
 
-        private BookmarkEnd? _bookmarkEnd {
-            get {
-                foreach (var bookmarkEnd in _paragraph.Descendants<BookmarkEnd>()) {
-                    if (bookmarkEnd.Id == _bookmarkStart.Id) {
-                        return bookmarkEnd;
-                    }
+        private OfficeXmlNode Start => _document.ReadRetainedNode(_start);
+
+        private OfficeXmlNode FindEnd(OfficeXmlNode start) {
+            if (start.IsNone) return default;
+            string? id = start.WAttr("id");
+            OfficeXmlNode local = FindIn(_document.ReadRetainedNode(_paragraph));
+            if (local.Exists) return local;
+            OfficeXmlNode root = start;
+            while (root.Parent.Exists) root = root.Parent;
+            return FindIn(root);
+
+            OfficeXmlNode FindIn(OfficeXmlNode scope) {
+                foreach (OfficeXmlNode node in scope.DescendantElements(excludeUnknownContent: true)) {
+                    if (node.Is(WordXml.W, "bookmarkEnd") && node.IsModelElement() && node.WAttr("id") == id) return node;
                 }
-
-                OpenXmlElement root = _bookmarkStart;
-                while (root.Parent != null) {
-                    root = root.Parent;
-                }
-
-                foreach (var bookmarkEnd in root.Descendants<BookmarkEnd>()) {
-                    if (bookmarkEnd.Id == _bookmarkStart.Id) {
-                        return bookmarkEnd;
-                    }
-                }
-
-                return null;
+                return default;
             }
         }
 
-        /// <summary>
-        /// Gets or sets the bookmark name.
-        /// </summary>
+        /// <summary>Gets or sets the bookmark name.</summary>
         public string? Name {
-            get => _bookmarkStart.Name;
-            set => _bookmarkStart.Name = value;
+            get => Start.WAttr("name");
+            set => Start.SetAttribute(WordXml.W, "name", value);
         }
 
-        /// <summary>
-        /// Gets or sets the bookmark identifier.
-        /// </summary>
+        /// <summary>Gets or sets the bookmark identifier.</summary>
         public int Id {
-            get => int.TryParse(_bookmarkStart.Id, out var id) ? id : 0;
+            get => int.TryParse(Start.WAttr("id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) ? id : 0;
             set {
-                _bookmarkStart.Id = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                Start.SetAttribute(WordXml.W, "id", value.ToString(CultureInfo.InvariantCulture));
                 _document.ObserveBookmarkId(value);
             }
         }
@@ -71,88 +61,63 @@ namespace OfficeIMO.Word {
         /// <summary>Returns the range between the bookmark's start and end.</summary>
         /// <returns>The bookmarked range; empty when the bookmark marks a position rather than text.</returns>
         public WordRange GetRange() {
-            if (_bookmarkStart.Parent == null) throw new InvalidOperationException("The bookmark was removed from the document.");
-            (Paragraph startParagraph, int start) = LocateMarker(_bookmarkStart, isStart: true);
-            BookmarkEnd? end = _bookmarkEnd;
-            (Paragraph endParagraph, int endOffset) = end != null ? LocateMarker(end, isStart: false) : (startParagraph, start);
-            bool endFirst = ReferenceEquals(startParagraph, endParagraph)
-                ? endOffset < start
-                : WordRange.GetParagraphsBetween(startParagraph, endParagraph) == null;
-            if (endFirst) (endParagraph, endOffset) = (startParagraph, start);
-            return new WordRange(_document, startParagraph, start, endParagraph, endOffset, _bookmarkStart);
+            OfficeXmlNode start = Start;
+            if (start.Parent.IsNone) throw new InvalidOperationException("The bookmark was removed from the document.");
+            return WordRange.FromBookmark(_document, start, FindEnd(start));
         }
 
-        private static (Paragraph Paragraph, int Offset) LocateMarker(OpenXmlElement marker, bool isStart) {
-            Paragraph? paragraph = marker.Ancestors<Paragraph>().FirstOrDefault();
-            if (paragraph != null) {
-                var positions = new Dictionary<OpenXmlElement, int>();
-                int index = 0;
-                foreach (OpenXmlElement element in paragraph.Descendants()) positions[element] = index++;
-                int markerPosition = positions[marker];
-                int offset = 0;
-                foreach (WordTextAtom atom in WordTextMap.Build(OfficeXmlNode.FromSdk(paragraph)).Atoms) {
-                    if (positions[(OpenXmlElement)atom.Element.SdkElement!] < markerPosition) offset = atom.End;
-                }
-                return (paragraph, offset);
-            }
-
-            // A marker between paragraphs starts at the next paragraph or ends at the previous one.
-            for (OpenXmlElement current = marker; current.Parent != null; current = current.Parent) {
-                IEnumerable<OpenXmlElement> siblings = isStart ? current.ElementsAfter() : current.ElementsBefore().Reverse();
-                foreach (OpenXmlElement sibling in siblings) {
-                    Paragraph? found = sibling as Paragraph ?? (isStart
-                        ? sibling.Descendants<Paragraph>().FirstOrDefault()
-                        : sibling.Descendants<Paragraph>().LastOrDefault());
-                    if (found != null) return (found, isStart ? 0 : WordTextMap.Build(OfficeXmlNode.FromSdk(found)).Text.Length);
-                }
-                if (current.Parent is Body or Header or Footer or Footnote or Endnote or Comment) break;
-            }
-            throw new InvalidOperationException("The bookmark is not next to any paragraph.");
+        internal WordBookmark(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode bookmarkStart) {
+            _document = document;
+            _paragraph = document.TrackRetainedNode(paragraph);
+            _start = document.TrackRetainedNode(bookmarkStart);
         }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WordBookmark"/> class.
-        /// </summary>
-        /// <param name="document">Parent document.</param>
-        /// <param name="paragraph">Paragraph containing the bookmark.</param>
-        /// <param name="bookmarkStart">Underlying bookmark start element.</param>
-        internal WordBookmark(WordDocument document, Paragraph paragraph, BookmarkStart bookmarkStart) {
-            this._document = document;
-            this._paragraph = paragraph;
-            this._bookmarkStart = bookmarkStart;
-        }
-
-        /// <summary>
-        /// Removes the bookmark from the document.
-        /// </summary>
+        /// <summary>Removes the bookmark from the document.</summary>
         public void Remove() {
-            this._bookmarkEnd?.Remove();
-            this._bookmarkStart.Remove();
+            OfficeXmlNode start = Start;
+            OfficeXmlNode end = FindEnd(start);
+            if (end.Parent.Exists) end.RemoveKeepingLeadingMarkup();
+            if (start.Parent.Exists) start.RemoveKeepingLeadingMarkup();
         }
 
-        /// <summary>
-        /// Adds a bookmark to the specified paragraph.
-        /// </summary>
+        /// <summary>Adds a bookmark to the specified paragraph.</summary>
         /// <param name="paragraph">Paragraph to contain the bookmark.</param>
         /// <param name="bookmarkName">Name of the bookmark.</param>
         /// <returns>The created bookmark.</returns>
         public static WordBookmark AddBookmark(WordParagraph paragraph, string bookmarkName) {
-            string id = paragraph._document.GetNextBookmarkId().ToString(System.Globalization.CultureInfo.InvariantCulture);
-            BookmarkStart bms = new BookmarkStart() { Name = bookmarkName, Id = id };
-            BookmarkEnd bme = new BookmarkEnd() { Id = id };
+            const int W = WordXml.W;
+            WordDocument document = paragraph._document;
+            string id = document.GetNextBookmarkId().ToString(CultureInfo.InvariantCulture);
+            OfficeXmlNode container = paragraph.ParagraphNode;
+            OfficeXmlNode run = paragraph.InlineRunNode;
+            OfficeXmlNode start = container.CreateElement(W, "bookmarkStart");
+            OfficeXmlNode end = container.CreateElement(W, "bookmarkEnd");
+            start.SetAttribute(W, "name", bookmarkName);
+            start.SetAttribute(W, "id", id);
+            end.SetAttribute(W, "id", id);
 
-            //paragraph.VerifyRun();
-            if (paragraph._run == null) {
-                paragraph._paragraph.Append(bms);
-                paragraph._paragraph.Append(bme);
+            paragraph.MarkInlineEdit(container);
+            if (run.Exists) {
+                run.InsertAfterSelf(start).InsertAfterSelf(end);
             } else {
-                var bm = paragraph._run.InsertAfterSelf(bms);
-                bm.InsertAfterSelf(bme);
+                WordParagraph.InsertBeforeTerminalExtension(container, start);
+                WordParagraph.InsertBeforeTerminalExtension(container, end);
             }
 
+            paragraph.RememberBookmark(start);
+            return new WordBookmark(document, container, start) { _authoringParagraph = paragraph };
+        }
 
-            paragraph._bookmarkStart = bms;
-            return new WordBookmark(paragraph._document, paragraph._paragraph, bms) { _authoringParagraph = paragraph };
+        internal static void Collect(IEnumerable<WordParagraph> paragraphs, List<WordBookmark> bookmarks) {
+            var visited = new HashSet<OfficeXmlNode>();
+            foreach (WordParagraph paragraph in paragraphs) {
+                OfficeXmlNode block = paragraph.ParagraphNode;
+                if (!visited.Add(block)) continue;
+                foreach (OfficeXmlNode marker in block.DescendantElements(excludeUnknownContent: true)) {
+                    if (marker.Is(WordXml.W, "bookmarkStart") && marker.IsModelElement())
+                        bookmarks.Add(new WordBookmark(paragraph._document, block, marker));
+                }
+            }
         }
     }
 }

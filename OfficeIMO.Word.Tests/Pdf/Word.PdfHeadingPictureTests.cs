@@ -83,7 +83,7 @@ public partial class Word {
 
     private static WordDocument CreateHeadingPictureDocument(string style, string content, bool atDocumentStart = false) {
         WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         SetObjectMarkNormalStyle(document);
         if (!atDocumentStart) document.AddParagraph("BEFORE");
         if (style == "Title") {

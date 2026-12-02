@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ProcessesTextBoxComplexFieldOnlyInItsOwningParagraph() {
             using var document = WordDocument.Create();
-            _ = document.OpenXmlDocument;
+            _ = document._wordprocessingDocument;
             WordTextBox textBox = document.AddTextBox("placeholder");
             Paragraph textBoxParagraph = textBox.SdkTextBoxContent().Descendants<Paragraph>().Single();
             textBoxParagraph.RemoveAllChildren();

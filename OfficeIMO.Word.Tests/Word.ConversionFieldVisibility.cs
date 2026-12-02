@@ -201,7 +201,7 @@ public sealed class WordConversionFieldVisibilityTests {
     [Fact]
     public void VisibleDirectDrawingTextBoxIgnoresHiddenVmlTextBoxInSameRun() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordDrawing visibleDrawing = (WordDrawing)document.AddTextBox("Visible box").SdkTextBoxDrawing().CloneNode(true);
         WordParagraph paragraph = document.AddParagraph();
         var hiddenVml = new V.TextBox(new TextBoxContent(new Paragraph(new Run(new Text("Hidden box")))));
@@ -238,7 +238,7 @@ public sealed class WordConversionFieldVisibilityTests {
     [Fact]
     public void LoadedTextBoxTableProjectsRowsAndCells() {
         using WordDocument source = WordDocument.Create();
-        _ = source.OpenXmlDocument;
+        _ = source._wordprocessingDocument;
         WordTextBox box = source.AddTextBox("Box text");
         box.SdkTextBoxContent().Append(new Table(new TableProperties(),
             new TableGrid(new GridColumn { Width = "1600" }),
@@ -256,7 +256,7 @@ public sealed class WordConversionFieldVisibilityTests {
     [Fact]
     public void TextBoxFieldMarkersDoNotHideLaterBodyParagraphs() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordTextBox textBox = document.AddTextBox("Box instruction");
         Paragraph boxParagraph = textBox.SdkTextBoxContent().Descendants<Paragraph>().First();
         boxParagraph.InsertAt(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }), 0);
@@ -291,7 +291,7 @@ public sealed class WordConversionFieldVisibilityTests {
     [Fact]
     public void HyperlinkAroundContentControlRetainsLinkAndOnlyItsOwnText() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordParagraph paragraph = document.AddParagraph("Prefix ");
         WordParagraph linked = paragraph.AddHyperLink("Original", new Uri("https://example.com/")).Paragraph;
         Hyperlink hyperlink = linked._hyperlink!;

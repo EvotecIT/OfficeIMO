@@ -61,13 +61,13 @@ namespace OfficeIMO.Word {
             OfficeXmlNode sectionProps = GetSectionPropertiesForElement(paragraph);
             if (!sectionProps.IsNone) {
                 foreach (var section in document.Sections) {
-                    if (SdkSectionNode(section) == sectionProps) {
+                    if (section.SectionNode == sectionProps) {
                         return section;
                     }
                 }
 
                 foreach (var section in document.Sections) {
-                    if (AreSectionsEquivalent(SdkSectionNode(section), sectionProps)) {
+                    if (AreSectionsEquivalent(section.SectionNode, sectionProps)) {
                         return section;
                     }
                 }

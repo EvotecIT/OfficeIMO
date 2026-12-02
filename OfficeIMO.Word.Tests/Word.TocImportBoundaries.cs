@@ -38,13 +38,13 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument reference = WordDocument.Load(new MemoryStream(bytes));
-            string expected = reference.OpenXmlDocument.MainDocumentPart!.Document.Body!.OuterXml;
+            string expected = reference._wordprocessingDocument.MainDocumentPart!.Document.Body!.OuterXml;
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
             Assert.Null(document.TableOfContent);
 #if NET
             Assert.True(document.IsSdkDeferred);
 #endif
-            Assert.Equal(expected, document.OpenXmlDocument.MainDocumentPart!.Document.Body!.OuterXml);
+            Assert.Equal(expected, document._wordprocessingDocument.MainDocumentPart!.Document.Body!.OuterXml);
         }
 
         [Fact]
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
             Assert.IsType<WordTableOfContent>(document.TableOfContent).RefreshIndex();
-            var body = document.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+            var body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
             Assert.Equal("42", Assert.Single(body.Descendants<BookmarkEnd>()).Id!.Value);
             Assert.Single(Assert.Single(body.Elements<Paragraph>(), paragraph => paragraph.Elements<BookmarkEnd>().Any()).Elements<BookmarkEnd>());
         }
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
             Assert.IsType<WordTableOfContent>(document.TableOfContent).RefreshIndex();
-            var body = document.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+            var body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
             Paragraph suffix = Assert.Single(body.Elements<Paragraph>());
             Assert.Equal("After index", suffix.InnerText);
             Assert.Empty(suffix.Descendants<FieldChar>());
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
             Assert.IsType<WordTableOfContent>(document.TableOfContent).RefreshIndex();
             var adjacentFields = document.InspectFields().Where(field => field.FieldType is WordFieldType.Author or WordFieldType.Page).ToArray();
             Assert.Equal(new[] { "Ada", "1" }, adjacentFields.Select(field => field.ResultText));
-            var body = document.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+            var body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
             Assert.All(body.Elements<Paragraph>(), paragraph => Assert.Equal(
                 new[] { FieldCharValues.Begin, FieldCharValues.Separate, FieldCharValues.End },
                 paragraph.Descendants<FieldChar>().Select(marker => marker.FieldCharType!.Value)));
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
         public void Test_OddEvenHeadersAreInsertedBeforeTheUiCompatibilitySetting() {
             byte[] bytes;
             using (WordDocument source = WordDocument.Create()) {
-                Settings settings = source.OpenXmlDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
+                Settings settings = source._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
                 settings.RemoveAllChildren();
                 settings.Append(new UICompatibleWith97To2003());
                 bytes = source.ToBytes();
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
             document.PageSetup.DifferentOddAndEvenPages = true;
             using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-            Settings result = reopened.OpenXmlDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
+            Settings result = reopened._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
             Assert.Collection(result.ChildElements, element => Assert.IsType<EvenAndOddHeaders>(element),
                 element => Assert.IsType<UICompatibleWith97To2003>(element));
         }

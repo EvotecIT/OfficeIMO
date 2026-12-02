@@ -46,8 +46,7 @@ namespace OfficeIMO.Examples.Word {
                 document.PageBreaks[7].Remove(includingParagraph: false);
                 document.PageBreaks[6].Remove(true);
 
-                Console.WriteLine(document.DocumentIsValid);
-                Console.WriteLine(document.DocumentValidationErrors.Count);
+
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

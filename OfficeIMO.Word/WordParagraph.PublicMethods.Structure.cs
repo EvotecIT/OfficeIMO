@@ -84,10 +84,18 @@ namespace OfficeIMO.Word {
         /// <returns>The inserted WordParagraph.</returns>
         public WordParagraph AddParagraph(WordParagraph? wordParagraph = null) {
             if (wordParagraph == null) return CreateParagraphAfterSelf();
-            EnsureParagraphCanBeInserted(this._document, SdkParagraphNode, wordParagraph,
+            EnsureParagraphCanBeInserted(this._document, ParagraphNode, wordParagraph,
                 "insert a paragraph after the current paragraph", this);
 
-            SdkInsertAfterSelf(wordParagraph);
+            OfficeXmlNode source = ParagraphNode;
+            OfficeXmlNode inserted = wordParagraph.ParagraphNode;
+            if (source.Tree != inserted.Tree || source.IsSdk != inserted.IsSdk) {
+                WordConverterNodes.ResolveParagraphInsertNodes(this, wordParagraph, out source, out inserted);
+            }
+            if (source.Parent.IsNone) throw new InvalidOperationException("The paragraph must be attached before adding a sibling.");
+            if (inserted.Parent.Exists) throw new InvalidOperationException("The supplied paragraph is already attached.");
+            source.InsertAfterSelf(inserted);
+            MarkInlineEdit(source);
             wordParagraph.RefreshParent();
             return wordParagraph;
         }
@@ -134,22 +142,13 @@ namespace OfficeIMO.Word {
                     throw new InvalidOperationException("The provided section does not match the section of the current paragraph.");
                 }
             } else {
-                OfficeXmlNode currentSection = GetSectionPropertiesForElement(SdkParagraphNode);
-                if (!currentSection.IsNone && !AreSectionsEquivalent(currentSection, SdkSectionNode(section))) {
+                OfficeXmlNode currentSection = GetSectionPropertiesForElement(ParagraphNode);
+                if (!currentSection.IsNone && !AreSectionsEquivalent(currentSection, section.SectionNode)) {
                     throw new InvalidOperationException("The provided section does not match the section of the current paragraph.");
                 }
             }
 
-            if (paragraph is null) {
-                paragraph = new WordParagraph(section._document, true, false);
-            } else {
-                EnsureParagraphCanBeInserted(this._document, SdkParagraphNode, paragraph,
-                    "insert a paragraph after the current paragraph", this);
-            }
-
-            SdkInsertAfterSelf(paragraph);
-            paragraph.RefreshParent();
-            return paragraph;
+            return AddParagraph(paragraph);
         }
 
         internal static void EnsureParagraphCanBeInserted(WordDocument document, OfficeXmlNode anchorElement, WordParagraph candidate, string operationDescription, WordParagraph? anchorParagraph = null) {
@@ -164,12 +163,12 @@ namespace OfficeIMO.Word {
                 candidate.InvalidateParent();
             }
 
-            if (candidate.SdkParagraphNode.Parent.IsNone) {
+            if (candidate.ParagraphNode.Parent.IsNone) {
                 return;
             }
 
             OfficeXmlNode anchorContainer = GetTopLevelContainer(anchorElement);
-            OfficeXmlNode candidateContainer = GetTopLevelContainer(candidate.SdkParagraphNode);
+            OfficeXmlNode candidateContainer = GetTopLevelContainer(candidate.ParagraphNode);
 
             if (anchorContainer != candidateContainer) {
                 throw new InvalidOperationException($"Cannot {operationDescription} because the supplied paragraph resides in '{DescribeContainer(candidateContainer)}' while the target is in '{DescribeContainer(anchorContainer)}'. Provide a paragraph from the same section or clone it first.");
@@ -189,7 +188,7 @@ namespace OfficeIMO.Word {
                 }
 
                 OfficeXmlNode anchorSectionProps = GetSectionPropertiesForElement(anchorElement);
-                OfficeXmlNode candidateSectionProps = GetSectionPropertiesForElement(candidate.SdkParagraphNode);
+                OfficeXmlNode candidateSectionProps = GetSectionPropertiesForElement(candidate.ParagraphNode);
                 if (!AreSectionsEquivalent(anchorSectionProps, candidateSectionProps)) {
                     throw new InvalidOperationException($"Cannot {operationDescription} because the supplied paragraph originates from a different section. Provide a paragraph from the same section or clone it first.");
                 }
@@ -295,7 +294,7 @@ namespace OfficeIMO.Word {
 
         private static WordSection? GetSectionForParagraph(WordDocument document, WordParagraph paragraph) {
             foreach (var section in document.Sections) {
-                if (section.Paragraphs.Any(p => p.SdkParagraphNode == paragraph.SdkParagraphNode)) {
+                if (section.Paragraphs.Any(p => p.ParagraphNode == paragraph.ParagraphNode)) {
                     return section;
                 }
             }

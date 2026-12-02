@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using System.Text;
@@ -55,125 +57,86 @@ public partial class WordDocument {
         return _wordprocessingDocument?.MainDocumentPart?.NumberingDefinitionsPart?.Numbering;
     }
 
-    /// <summary>
-    /// Combines one or multiple Runs having same RunProperties into one Run
-    /// This is very useful to fix the issue of multiple runs with same formatting
-    /// that word creates without user noticing.
-    /// </summary>
-    /// <param name="paragraph"></param>
-    private static int CombineIdenticalRuns(Paragraph paragraph) {
-        List<Run> runs = paragraph.Elements<Run>().ToList();
-        var texts = new Text?[runs.Count];
-        for (int i = 0; i < runs.Count; i++) {
-            TryGetMergeableRunText(runs[i], out texts[i]);
-        }
+    private static int CombineIdenticalRuns(OfficeXmlNode paragraph) {
+        List<OfficeXmlNode> runs = paragraph.ModelChildren("r").ToList();
+        OfficeXmlNode[] texts = runs.Select(run => {
+            if (HasInlineAnnotations(run)) return default;
+            OfficeXmlNode[] content = run.Elements().Where(child => !child.Is(W, "rPr")).ToArray();
+            return content.Length == 1 && content[0].Is(W, "t") && content[0].IsModelElement() ? content[0] : default;
+        }).ToArray();
 
-        // Each run that can join its predecessor extends a chain; the first run of the chain
-        // receives the joined text once, instead of growing the text pair by pair.
+        // Each run that can join its predecessor extends a chain. The first run receives the joined text once.
         var canonicalProperties = new XElement?[runs.Count];
-        var runsToRemove = new List<Run>();
+        var runsToRemove = new List<OfficeXmlNode>();
         var mergedText = new StringBuilder();
         int index = 0;
         while (index < runs.Count) {
             int chainEnd = index;
-            while (chainEnd + 1 < runs.Count &&
-                   texts[chainEnd] != null &&
-                   texts[chainEnd + 1] != null &&
-                   AreRunPropertiesEqual(runs, canonicalProperties, chainEnd, chainEnd + 1)) {
+            while (chainEnd + 1 < runs.Count && texts[chainEnd].Exists && texts[chainEnd + 1].Exists &&
+                AreRunPropertiesEqual(runs, canonicalProperties, chainEnd, chainEnd + 1)) {
                 chainEnd++;
             }
 
             if (chainEnd > index) {
-                Text first = texts[index]!;
-                mergedText.Clear().Append(first.Text);
+                OfficeXmlNode first = texts[index];
+                mergedText.Clear().Append(first.InnerText);
                 for (int next = index + 1; next <= chainEnd; next++) {
-                    mergedText.Append(texts[next]!.Text);
+                    mergedText.Append(texts[next].InnerText);
                     runsToRemove.Add(runs[next]);
                 }
-                first.Text = mergedText.ToString();
-
-                // if the text doesn't have space preservation, during merge potential double spaces
-                // or start/ending spaces could be removed which will mean the view won't be so pretty
-                if (first.Space == null) {
-                    first.Space = SpaceProcessingModeValues.Preserve;
-                }
+                first.SetInnerText(mergedText.ToString());
+                if (first.Attribute(Xml, "space") == null) first.SetAttribute(Xml, "space", "preserve");
             }
 
             index = chainEnd + 1;
         }
 
-        foreach (Run run in runsToRemove) {
-            run.Remove();
-        }
+        foreach (OfficeXmlNode run in runsToRemove) run.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
         return runsToRemove.Count;
     }
 
-    private static bool TryGetMergeableRunText(Run run, out Text? text) {
-        var content = run.ChildElements
-            .Where(static element => element is not RunProperties)
-            .ToArray();
-        text = content.Length == 1 ? content[0] as Text : null;
-        return text != null;
-    }
-
-    private static int CleanupParagraph(Paragraph paragraph, WordDocumentCleanupOptions options) {
+    private static int CleanupParagraph(OfficeXmlNode paragraph, WordDocumentCleanupOptions options) {
         int count = 0;
-
-        if (options.HasFlag(WordDocumentCleanupOptions.RemoveEmptyRuns) || options.HasFlag(WordDocumentCleanupOptions.RemoveRedundantRunProperties)) {
-            foreach (var run in paragraph.Elements<Run>().ToList()) {
-                if (options.HasFlag(WordDocumentCleanupOptions.RemoveEmptyRuns) && IsRunEmpty(run)) {
-                    run.Remove();
+        bool removeEmptyRuns = options.HasFlag(WordDocumentCleanupOptions.RemoveEmptyRuns);
+        bool removeRedundantProperties = options.HasFlag(WordDocumentCleanupOptions.RemoveRedundantRunProperties);
+        if (removeEmptyRuns || removeRedundantProperties) {
+            foreach (OfficeXmlNode run in paragraph.ModelChildren("r").ToArray()) {
+                if (removeEmptyRuns && run.Elements().All(child => child.Is(W, "rPr")) && !HasInlineAnnotations(run)) {
+                    run.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
                     count++;
                     continue;
                 }
 
-                if (options.HasFlag(WordDocumentCleanupOptions.RemoveRedundantRunProperties) && run.RunProperties != null && !run.RunProperties.ChildElements.Any()) {
-                    run.RunProperties.Remove();
+                OfficeXmlNode properties = run.WChild("rPr");
+                if (removeRedundantProperties && properties.Exists && properties.FirstChild.IsNone && !HasInlineAnnotations(properties)) {
+                    properties.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
                     count++;
                 }
             }
         }
 
-        if (options.HasFlag(WordDocumentCleanupOptions.RemoveEmptyParagraphs) && IsParagraphEmpty(paragraph)) {
-            paragraph.Remove();
+        if (options.HasFlag(WordDocumentCleanupOptions.RemoveEmptyParagraphs) &&
+            paragraph.Elements().All(child => child.Is(W, "pPr")) && !HasInlineAnnotations(paragraph)) {
+            paragraph.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
             return count + 1;
         }
 
-        if (options.HasFlag(WordDocumentCleanupOptions.MergeIdenticalRuns)) {
-            count += CombineIdenticalRuns(paragraph);
-        }
-
+        if (options.HasFlag(WordDocumentCleanupOptions.MergeIdenticalRuns)) count += CombineIdenticalRuns(paragraph);
         return count;
     }
 
-    private static bool IsRunEmpty(Run run) {
-        return !run.ChildElements.OfType<Text>().Any() && run.ChildElements.All(e => e is RunProperties);
-    }
+    private static bool AreRunPropertiesEqual(List<OfficeXmlNode> runs, XElement?[] canonicalProperties, int left, int right) {
+        OfficeXmlNode first = runs[left].WChild("rPr");
+        OfficeXmlNode second = runs[right].WChild("rPr");
+        if (first.IsNone || second.IsNone) return first == second;
 
-    private static bool IsParagraphEmpty(Paragraph paragraph) {
-        return !paragraph.Elements<Run>().Any() && paragraph.ChildElements.All(e => e is ParagraphProperties);
-    }
-
-    private static bool AreRunPropertiesEqual(List<Run> runs, XElement?[] canonicalProperties, int left, int right) {
-        RunProperties? rPr1 = runs[left].RunProperties;
-        RunProperties? rPr2 = runs[right].RunProperties;
-        if (rPr1 == null && rPr2 == null) {
-            return true;
-        }
-
-        if (rPr1 == null || rPr2 == null) {
-            return false;
-        }
-
-        string xml1 = rPr1.OuterXml;
-        string xml2 = rPr2.OuterXml;
-        if (string.Equals(xml1, xml2, StringComparison.Ordinal)) {
-            return true;
-        }
+        byte[] leftXml = first.OuterXml();
+        byte[] rightXml = second.OuterXml();
+        if (leftXml.SequenceEqual(rightXml)) return true;
 
         // Each run is compared with both neighbours, so canonicalize it only once.
-        XElement x1 = canonicalProperties[left] ??= Canonicalize(XElement.Parse(xml1));
-        XElement x2 = canonicalProperties[right] ??= Canonicalize(XElement.Parse(xml2));
+        XElement x1 = canonicalProperties[left] ??= Canonicalize(XElement.Parse(Encoding.UTF8.GetString(leftXml)));
+        XElement x2 = canonicalProperties[right] ??= Canonicalize(XElement.Parse(Encoding.UTF8.GetString(rightXml)));
         return XNode.DeepEquals(x1, x2);
     }
 

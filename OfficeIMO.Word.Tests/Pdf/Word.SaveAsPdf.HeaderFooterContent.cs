@@ -15,7 +15,7 @@ public partial class Word {
     public void SaveAsPdf_HidesCrossParagraphInstructionsAndHeaderLinkFieldCode() {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfCrossParagraphAndHeaderFieldVisibility.pdf");
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         _ = document.PageSetup.Header;
         WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
         WordParagraph headerParagraph = header.AddParagraph("Header ");

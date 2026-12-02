@@ -123,6 +123,7 @@ public static class WordDocumentConverter {
         xDoc.LoadXml(value);
         xDoc.Normalize();
         xDoc.PreserveWhitespace = true;
+        RemoveRedundantGalleryNamespaces(xDoc);
 
         var sb = new StringBuilder();
         using var writer = new StringWriter(sb, CultureInfo.InvariantCulture);
@@ -132,6 +133,23 @@ public static class WordDocumentConverter {
         xDoc.WriteContentTo(xTarget);
 
         return sb.ToString();
+    }
+
+    private static void RemoveRedundantGalleryNamespaces(XmlDocument document) {
+        const string xmlns = "http://www.w3.org/2000/xmlns/";
+        const string word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        XmlElement? body = document.DocumentElement?["body", word];
+        if (body == null) return;
+        foreach (XmlElement element in body.ChildNodes.OfType<XmlElement>()) {
+            if (element.LocalName != "sdt" || element.NamespaceURI != word) continue;
+            string? gallery = element["sdtPr", word]?["docPartObj", word]?["docPartGallery", word]?.GetAttribute("val", word);
+            if (gallery is not ("Cover Pages" or "Table of Contents")) continue;
+            foreach (XmlAttribute declaration in element.Attributes.Cast<XmlAttribute>().ToArray()) {
+                if (declaration.NamespaceURI != xmlns) continue;
+                string prefix = declaration.Prefix == "xmlns" ? declaration.LocalName : string.Empty;
+                if (body.GetNamespaceOfPrefix(prefix) == declaration.Value) element.RemoveAttributeNode(declaration);
+            }
+        }
     }
 
     private static void NormalizePart(OpenXmlPart? part) {

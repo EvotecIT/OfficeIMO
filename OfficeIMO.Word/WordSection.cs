@@ -310,17 +310,7 @@ namespace OfficeIMO.Word {
                 return;
             }
 
-            var visitedParagraphs = new HashSet<Paragraph>();
-            foreach (var paragraph in paragraphs) {
-                if (!visitedParagraphs.Add(paragraph._paragraph) ||
-                    !WordElementWalker.DescendantsContain(paragraph._paragraph, static node => node is BookmarkStart)) {
-                    continue;
-                }
-
-                foreach (BookmarkStart bookmarkStart in paragraph._paragraph.Descendants<BookmarkStart>()) {
-                    list.Add(new WordBookmark(paragraph._document, paragraph._paragraph, bookmarkStart));
-                }
-            }
+            WordBookmark.Collect(paragraphs, list);
         }
 
         private static void AddBookmarksFromHeaderFooter(WordHeaderFooter? headerFooter, List<WordBookmark> list) {
@@ -381,7 +371,7 @@ namespace OfficeIMO.Word {
         public List<WordEndNote> EndNotes {
             get {
                 List<WordEndNote> list = new List<WordEndNote>();
-                foreach (var note in EnumerateNoteReferences<EndnoteReference>()) {
+                foreach (var note in EnumerateNoteReferences("endnoteReference")) {
                     list.Add(new WordEndNote(_document, note.Paragraph, note.Run, note.Reference));
                 }
                 return list;
@@ -394,7 +384,7 @@ namespace OfficeIMO.Word {
         public List<WordFootNote> FootNotes {
             get {
                 List<WordFootNote> list = new List<WordFootNote>();
-                foreach (var note in EnumerateNoteReferences<FootnoteReference>()) {
+                foreach (var note in EnumerateNoteReferences("footnoteReference")) {
                     list.Add(new WordFootNote(_document, note.Paragraph, note.Run, note.Reference));
                 }
                 return list;
@@ -635,7 +625,7 @@ namespace OfficeIMO.Word {
             }
 
             this._margins = new WordMargins(wordDocument, this);
-            this.Borders = new WordBorders(wordDocument, this);
+            this.Borders = new WordBorders(this);
             this._pageSizes = new WordPageSizes(wordDocument, this);
         }
 
@@ -680,30 +670,9 @@ namespace OfficeIMO.Word {
 
 
             this._margins = new WordMargins(wordDocument, this);
-            this.Borders = new WordBorders(wordDocument, this);
+            this.Borders = new WordBorders(this);
             this._pageSizes = new WordPageSizes(wordDocument, this);
             wordDocument.Sections.Add(this);
-        }
-
-        internal WordEndnotePosition ReadDocumentEndnotePlacement() {
-            if (TryGetOwnedStorySettings(out OfficeXmlNode settings)) {
-                string? token = settings.Child(SectionNamespace, "endnotePr").Child(SectionNamespace, "pos").Attribute(SectionNamespace, "val");
-                return token != null && WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordEndnotePosition position)
-                    ? position : WordEndnotePosition.DocumentEnd;
-            }
-            return _document.DocumentEndnotePosition.ToOfficeEnum();
-        }
-
-        internal void WriteDocumentEndnotePlacement(WordEndnotePosition position) {
-            if (TryGetOwnedStorySettings(out OfficeXmlNode settings)) {
-                OfficeXmlNode notes = settings.Child(SectionNamespace, "endnotePr");
-                if (notes.Exists) {
-                    SectionNoteSettings.Set(notes, "pos", position.ToOpenXmlToken());
-                    _document._ownedModel!.MarkChanged();
-                    return;
-                }
-            }
-            _document.SetDocumentEndnotePosition(position.ToOpenXml());
         }
 
         internal bool DocumentOddEvenSettingEnabled {

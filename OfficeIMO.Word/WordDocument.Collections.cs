@@ -1,8 +1,5 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
-using DocumentFormat.OpenXml.Wordprocessing;
-using OfficeIMO.Core.Internal;
-using System.Text.RegularExpressions;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     // Provides functionality for creating, loading and manipulating Word documents.
@@ -20,8 +17,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordCoverPage? CoverPage {
             get {
-                var sdtBlocks = _document.Body?.ChildElements.OfType<SdtBlock>() ?? Enumerable.Empty<SdtBlock>();
-                return WordSection.ConvertStdBlockToCoverPage(this, sdtBlocks);
+                OfficeXmlNode cover = WordInlineCollections.Body(this).ModelChildren("sdt").FirstOrDefault(WordCoverPage.IsCoverPageControl);
+                return cover.Exists ? new WordCoverPage(this, cover) : null;
             }
         }
     }

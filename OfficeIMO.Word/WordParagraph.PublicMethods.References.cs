@@ -41,7 +41,7 @@ namespace OfficeIMO.Word {
         /// <returns>The new Paragraph after the line.</returns>
         public WordParagraph AddHorizontalLine(WordBorderStyle? lineType = null, OfficeIMO.OfficeColor? color = null, uint size = 12, uint space = 1) {
             lineType ??= WordBorderStyle.Single;
-            OfficeXmlNode paragraphProperties = OfficeXmlNode.FromSdk(SdkEditParagraphPropertiesElement());
+            OfficeXmlNode paragraphProperties = EditParagraphProperties();
             paragraphProperties.RemoveChildren(W, "pBdr");
             OfficeXmlNode borders = paragraphProperties.AddOrdered(W, "pBdr", WPPrView.Order);
             OfficeXmlNode bottom = borders.Append(borders.CreateElement(W, "bottom"));

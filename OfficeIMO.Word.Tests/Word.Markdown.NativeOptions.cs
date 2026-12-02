@@ -73,7 +73,7 @@ public sealed class MarkdownNativeOptionsTests {
         var fonts = word._wordprocessingDocument.MainDocumentPart.ThemePart!.Theme.ThemeElements!.FontScheme!;
         Assert.Equal("Georgia", fonts.MajorFont!.LatinFont!.Typeface!.Value);
         Assert.Equal("Courier New", fonts.MinorFont!.LatinFont!.Typeface!.Value);
-        var body = word.OpenXmlDocument.MainDocumentPart.Document.Body!;
+        var body = word._wordprocessingDocument.MainDocumentPart.Document.Body!;
         var heading = Assert.Single(body.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>(),
             paragraph => paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value == "Heading1");
         var bold = Assert.Single(heading.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>(), run => run.InnerText == "bold");
@@ -93,7 +93,7 @@ public sealed class MarkdownNativeOptionsTests {
         customized.Table.CellPaddingX = OfficeLength.Points(13);
         using WordDocument edited = source.ToWord(new MarkdownWordExportOptions { Theme = customized });
         using WordDocument editedArtifact = WordDocument.Load(new MemoryStream(edited.ToBytes()));
-        var editedHeading = editedArtifact.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        var editedHeading = editedArtifact._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
             .Elements<DocumentFormat.OpenXml.Wordprocessing.Style>().Single(style => style.StyleId?.Value == "Heading1");
         Assert.Equal("004400", editedHeading.StyleRunProperties!.Color!.Val!.Value);
         Assert.Equal("58", editedHeading.StyleRunProperties.FontSize!.Val!.Value);
@@ -135,7 +135,7 @@ public sealed class MarkdownNativeOptionsTests {
             Assert.Equal(sample.Foreground, reference.RunProperties!.Color!.Val!.Value);
             Assert.True(reference.RunProperties.Bold!.Val?.Value ?? true);
             Assert.Equal("FootnoteReference", reference.RunProperties.RunStyle!.Val!.Value);
-            var referenceStyle = artifact.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<W.Style>()
+            var referenceStyle = artifact._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<W.Style>()
                 .Single(style => style.StyleId?.Value == "FootnoteReference");
             Assert.Equal(W.VerticalPositionValues.Superscript, referenceStyle.StyleRunProperties!.VerticalTextAlignment!.Val!.Value);
             var separator = Assert.Single(header.SdkCell().Descendants<W.Run>(), run => run.InnerText == ": ");
@@ -145,9 +145,9 @@ public sealed class MarkdownNativeOptionsTests {
                 Assert.Equal(("0", "0", "240"), (spacing.Before!.Value, spacing.After!.Value, spacing.Line!.Value));
             }
             Assert.Equal(sample.Body, table.Rows[1].Cells[0].SdkCell().Descendants<W.Run>().First(run => !string.IsNullOrWhiteSpace(run.InnerText)).RunProperties?.Color?.Val?.Value);
-            var following = Assert.Single(artifact.OpenXmlDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>(), paragraph => paragraph.InnerText == "Following body.");
+            var following = Assert.Single(artifact._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>(), paragraph => paragraph.InnerText == "Following body.");
             Assert.All(following.Descendants<W.Run>(), run => Assert.Null(run.RunProperties?.Color));
-            var followingNormal = artifact.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
+            var followingNormal = artifact._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
                 .Single(style => style.StyleId?.Value == "Normal");
             Assert.Equal(sample.Body, followingNormal.StyleRunProperties!.Color!.Val!.Value);
         }
@@ -168,7 +168,7 @@ public sealed class MarkdownNativeOptionsTests {
         using WordDocument template = WordDocument.Create();
         template.PageSetup.Margins.Left = OfficeLength.Points(19);
         template.AddParagraph("Keep template");
-        var templateNormal = template.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
+        var templateNormal = template._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
             .Single(style => style.StyleId?.Value == "Normal");
         templateNormal.StyleRunProperties = new DocumentFormat.OpenXml.Wordprocessing.StyleRunProperties(
             new DocumentFormat.OpenXml.Wordprocessing.RunFonts { Ascii = "Tahoma" },
@@ -182,7 +182,7 @@ public sealed class MarkdownNativeOptionsTests {
         Assert.Contains(templated.Paragraphs, paragraph => paragraph.Text == "Keep template");
         Assert.All(templated.Tables.Single()._table.Descendants<W.Run>(),
             run => Assert.Null(run.RunProperties?.Color));
-        var templatedNormal = templated.OpenXmlDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!.Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
+        var templatedNormal = templated._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!.Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
             .Single(style => style.StyleId?.Value == "Normal");
         Assert.Equal(("Tahoma", "AA0011"),
             (templatedNormal.StyleRunProperties!.RunFonts!.Ascii!.Value, templatedNormal.StyleRunProperties.Color!.Val!.Value));
@@ -190,7 +190,7 @@ public sealed class MarkdownNativeOptionsTests {
         try {
             File.WriteAllBytes(path, templateBytes);
             using WordDocument fromPath = source.ToWord(new MarkdownWordExportOptions { Theme = customized, TemplatePath = path });
-            var pathHeading = fromPath.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+            var pathHeading = fromPath._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
                 .Elements<DocumentFormat.OpenXml.Wordprocessing.Style>().Single(style => style.StyleId?.Value == "Heading1");
             Assert.Equal(templateHeading.StyleRunProperties.Color!.Val!.Value, pathHeading.StyleRunProperties!.Color!.Val!.Value);
             Assert.Equal(OfficeLength.Points(19), fromPath.PageSetup.Margins.Left);

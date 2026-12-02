@@ -19,7 +19,7 @@ public partial class Word {
     [InlineData("vml")]
     public void SaveAsPdf_HiddenRunningTextBoxDoesNotPaintOrReserveContent(string sourceKind) {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         using WordDocument control = CreateAnchoredRunningTextBoxControl(includeTextBox: false);
         DW.Anchor anchor = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().SdkTextBoxAnchor();
         W.Run host = anchor.Ancestors<W.Run>().Single();
@@ -106,7 +106,7 @@ public partial class Word {
     [InlineData("ellipse")]
     public void SaveAsPdf_NonRectangularRunningTextBoxRetainsWarnedContent(string preset) {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         DW.Anchor anchor = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().SdkTextBoxAnchor();
         anchor.Elements<W14.RelativeHeight>().Single().PercentageHeight!.Text = "8000";
         Wps.ShapeProperties shape = anchor.Descendants<Wps.ShapeProperties>().Single();

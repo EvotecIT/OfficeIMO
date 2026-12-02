@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
             foreach (string name in new[] { "heading 1", "heading 2", "Title", "Quote", "toc 1" }) {
                 Assert.Equal(1, StylesNamed(document, name));
             }
-            Assert.True(document.DocumentIsValid);
+            Assert.True(document.IsWordSchemaValid());
         }
 
         [Theory]

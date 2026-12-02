@@ -39,7 +39,7 @@ namespace OfficeIMO.Word {
                 }
 
                 if (DocPartGallery(sdtBlock) == "Cover Pages") {
-                    return WrapSdkCoverPage(document, sdtBlock);
+                    return new WordCoverPage(document, sdtBlock);
                 }
             }
 
@@ -59,10 +59,10 @@ namespace OfficeIMO.Word {
 
             string? gallery = DocPartGallery(sdtBlock);
             if (gallery == "Cover Pages") {
-                return WrapSdkCoverPage(document, sdtBlock);
+                return new WordCoverPage(document, sdtBlock);
             } else if (gallery == "Table of Contents") {
                 // Reading the elements must not change the document: only an explicit update queues a rebuild.
-                return WrapSdkTableOfContent(document, sdtBlock);
+                return WordTableOfContent.WrapGalleryControl(document, sdtBlock) ?? WrapSdkTableOfContent(document, sdtBlock);
             }
 
             if (WordWatermark.IsWatermarkBlock(sdtBlock)) return new WordWatermark(document, sdtBlock);
@@ -461,12 +461,12 @@ namespace OfficeIMO.Word {
             return Math.Max(_document.Sections.Count, 1);
         }
 
-        private static bool IsSectionBoundaryParagraph(OfficeXmlNode paragraph) {
+        internal static bool IsSectionBoundaryParagraph(OfficeXmlNode paragraph) {
             // A plain child scan; the schema-driven paragraph properties lookup costs more per body paragraph.
             return paragraph.ModelChild("pPr").ModelChild("sectPr").Exists;
         }
 
-        private static bool IsPureSectionBreakParagraph(OfficeXmlNode paragraph) {
+        internal static bool IsPureSectionBreakParagraph(OfficeXmlNode paragraph) {
             if (!IsSectionBoundaryParagraph(paragraph)) {
                 return false;
             }
@@ -668,7 +668,7 @@ namespace OfficeIMO.Word {
         /// <returns></returns>
         private List<WordTable> GetTablesList() {
             int targetSection = GetSectionOrdinal();
-            OfficeXmlNode body = SdkSectionBody;
+            OfficeXmlNode body = WordInlineCollections.Body(_document);
             if (body.IsNone) {
                 return new List<WordTable>();
             }
@@ -693,7 +693,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal static List<WordTable> GetTablesOfAllSections(WordDocument document) {
             var list = new List<WordTable>();
-            OfficeXmlNode body = SdkPackageBody(document);
+            OfficeXmlNode body = WordInlineCollections.Body(document);
             if (body.IsNone || document.Sections.Count == 0) {
                 return list;
             }
@@ -712,7 +712,7 @@ namespace OfficeIMO.Word {
         /// <returns></returns>
         private List<WordEmbeddedDocument> GetEmbeddedDocumentsList() {
             int targetSection = GetSectionOrdinal();
-            OfficeXmlNode body = SdkSectionBody;
+            OfficeXmlNode body = WordInlineCollections.Body(_document);
             if (body.IsNone) {
                 return new List<WordEmbeddedDocument>();
             }
@@ -732,7 +732,7 @@ namespace OfficeIMO.Word {
 
         private List<WordEmbeddedObject> GetEmbeddedObjectsList() {
             int targetSection = GetSectionOrdinal();
-            OfficeXmlNode body = SdkSectionBody;
+            OfficeXmlNode body = WordInlineCollections.Body(_document);
             if (body.IsNone) {
                 return new List<WordEmbeddedObject>();
             }
@@ -762,7 +762,7 @@ namespace OfficeIMO.Word {
         /// <returns></returns>
         private List<WordElement> GetWordElements() {
             int targetSection = GetSectionOrdinal();
-            OfficeXmlNode body = SdkSectionBody;
+            OfficeXmlNode body = WordInlineCollections.Body(_document);
             if (body.IsNone) {
                 return new List<WordElement>();
             }
@@ -773,7 +773,7 @@ namespace OfficeIMO.Word {
                 List<WordElement>? target = section == targetSection ? elements : null;
                 if (element.IsModel("p")) {
                     if (!IsPureSectionBreakParagraph(element)) {
-                        List<WordParagraph> paragraphs = ConvertParagraphToWordParagraphs(_document, element);
+                        List<WordParagraph> paragraphs = _document.ConvertParagraphNodeToWordParagraphs(element);
                         target?.AddRange(paragraphs);
                     }
                 } else if (element.IsModel("altChunk")) {
@@ -861,18 +861,18 @@ namespace OfficeIMO.Word {
                 if (child.NamespaceId == SectionNamespace) {
                     string name = child.LocalName;
                     if (name is "pgSz" or "pgMar") {
-                        if (boundary.Child(SectionNamespace, name).IsNone) boundary.Append(child.Clone());
+                        if (boundary.Child(SectionNamespace, name).IsNone) boundary.Append(child.Clone(preserveMarkup: true));
                     } else if (moveParts) {
                         if (name is "footnotePr" or "endnotePr") {
-                            boundary.InsertOrdered(child.Clone(), WSectPrView.Order);
+                            boundary.InsertOrdered(child.Clone(preserveMarkup: true), WSectPrView.Order);
                             child.RemoveChildren(SectionNamespace, "numRestart");
                         } else {
-                            boundary.Append(child.Clone());
+                            boundary.Append(child.Clone(preserveMarkup: true));
                             if (name is "headerReference" or "footerReference" or "titlePg") child.Remove();
                         }
                     }
                 } else if (moveParts) {
-                    boundary.Append(child.Clone());
+                    boundary.Append(child.Clone(preserveMarkup: true));
                 }
                 child = next;
             }
