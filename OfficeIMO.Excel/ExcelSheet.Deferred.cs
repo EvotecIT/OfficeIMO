@@ -17,14 +17,14 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>The workbook entry this sheet was read from while the SDK package was not open; null once bound.</summary>
-        internal ExcelDeferredSheet? DeferredEntry => _worksheetPartValue == null ? _deferredEntry : null;
+        internal ExcelDeferredSheet? DeferredEntry => _worksheetPartValue.IsNone ? _deferredEntry : null;
 
         /// <summary>Opens the document's SDK package, which binds this sheet, and returns the sheet.</summary>
         private ExcelSheet BindDeferredSheet() {
-            if (_worksheetPartValue != null) return this;
+            if (_worksheetPartValue.Exists) return this;
             if (_deferredEntry == null) throw new InvalidOperationException("The worksheet is not bound to a workbook part.");
             _excelDocument.OpenDeferredSdk(null);
-            if (_worksheetPartValue == null) {
+            if (_worksheetPartValue.IsNone) {
                 _excelDocument.ThrowIfDisposed();
                 throw new InvalidOperationException("The worksheet '" + _deferredEntry.Name + "' is no longer part of the workbook.");
             }

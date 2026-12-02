@@ -1,7 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.OpenXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel {
@@ -96,7 +94,7 @@ namespace OfficeIMO.Excel {
                 row.StyleIndex = styleIndex;
                 row.CustomFormat = true;
                 if (save) {
-                    WorksheetRoot.Save();
+                    SaveWorksheetMetadata();
                 }
             });
         }
@@ -122,7 +120,7 @@ namespace OfficeIMO.Excel {
                 cell.StyleIndex = styleIndex;
                 ClearHeaderCacheForCellMutation(row, column);
                 if (save) {
-                    WorksheetRoot.Save();
+                    SaveWorksheetMetadata();
                 }
             });
         }
@@ -168,15 +166,15 @@ namespace OfficeIMO.Excel {
         internal void FormatCellAlignment(
             int row,
             int column,
-            HorizontalAlignmentValues? horizontalAlignment,
-            VerticalAlignmentValues? verticalAlignment,
+            ExcelHorizontalAlignment? horizontalAlignment,
+            ExcelVerticalAlignment? verticalAlignment,
             bool? wrapText,
             uint? textRotation = null,
             uint? indent = null,
             bool? shrinkToFit = null,
             uint? readingOrder = null) {
-            string? horizontal = StyleToken(horizontalAlignment);
-            string? vertical = StyleToken(verticalAlignment);
+            string? horizontal = horizontalAlignment?.ToOpenXmlToken();
+            string? vertical = verticalAlignment?.ToOpenXmlToken();
             ApplyImportedCellStyle(row, column, (styles, index) => styles.DeriveAlignment(index, alignment =>
                 ExcelStylesheet.SetImportedAlignmentFacets(alignment, horizontal, vertical,
                     wrapText, textRotation, indent, shrinkToFit, readingOrder)));
@@ -196,7 +194,5 @@ namespace OfficeIMO.Excel {
 
         private static string? NormalizeImportedStyleColor(string? color) =>
             string.IsNullOrWhiteSpace(color) ? null : NormalizeHexColor(color!);
-
-        private static string? StyleToken<T>(T? value) where T : struct, IEnumValue => value.HasValue ? value.Value.Value : null;
     }
 }

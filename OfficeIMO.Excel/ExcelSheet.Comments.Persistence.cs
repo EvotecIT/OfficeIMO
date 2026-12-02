@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Xml.Linq;
 
@@ -8,15 +8,15 @@ namespace OfficeIMO.Excel {
         /// Loads the note drawing for an edit that may change any of its shapes. The cell index kept for
         /// <see cref="SetCommentInternal"/> is dropped, because it no longer describes the tree once such an edit runs.
         /// </summary>
-        private XDocument LoadOrCreateVmlDocument(VmlDrawingPart part) {
+        private XDocument LoadOrCreateVmlDocument(ExcelPartRef part) {
             Persistence.CommentVmlShapes = null;
             return LoadCommentVmlDocument(part);
         }
 
-        private XDocument LoadCommentVmlDocument(VmlDrawingPart part) {
+        private XDocument LoadCommentVmlDocument(ExcelPartRef part) {
             if (PendingCommentVmlDocuments.TryGetValue(part, out XDocument? pending)) return pending;
             try {
-                using var stream = part.GetStream();
+                using var stream = part.OpenRead();
                 if (stream.Length > 0) {
                     return LoadVmlXDocument(stream);
                 }
@@ -55,14 +55,14 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private bool _batchRewroteCommentVml;
 
-        private void SaveVmlDocument(VmlDrawingPart part, XDocument doc) {
+        private void SaveVmlDocument(ExcelPartRef part, XDocument doc) {
             if (_isBatchOperation) {
                 KeepVmlDocument(part, doc);
                 _batchRewroteCommentVml = true;
                 return;
             }
             PendingCommentVmlDocuments.Remove(part);
-            using var stream = part.GetStream(FileMode.Create, FileAccess.Write);
+            using var stream = part.OpenWrite();
             doc.Save(stream);
         }
 
@@ -73,10 +73,10 @@ namespace OfficeIMO.Excel {
         /// <see cref="ExcelDocument.OpenXmlDocument"/> or <see cref="WorksheetPart"/> flushes it. Once the package is handed
         /// out, edits write through.
         /// </summary>
-        private void KeepVmlDocument(VmlDrawingPart part, XDocument doc) {
+        private void KeepVmlDocument(ExcelPartRef part, XDocument doc) {
             if (_excelDocument.IsOpenXmlDocumentExposed) {
                 PendingCommentVmlDocuments.Remove(part);
-                using var stream = part.GetStream(FileMode.Create, FileAccess.Write);
+                using var stream = part.OpenWrite();
                 doc.Save(stream);
                 return;
             }
@@ -87,23 +87,23 @@ namespace OfficeIMO.Excel {
         /// <summary>Flushes kept note drawings before a native writer or stream-based planner inspects them.</summary>
         internal void CommitCommentVmlChanges() {
             if (PendingCommentVmlDocuments.Count == 0) return;
-            CommitCommentVmlDocuments(_worksheetPart, Persistence);
+            CommitCommentVmlDocuments(ExcelPartRef.WorksheetForMetadata(this), Persistence);
         }
 
         /// <summary>Flushes the kept note drawings of every worksheet before something reads part streams across the workbook.</summary>
-        internal static void CommitPendingCommentDrawings(WorkbookPart workbookPart) {
-            foreach (WorksheetPart worksheetPart in workbookPart.WorksheetParts) {
-                if (WorksheetPersistenceStates.TryGetValue(worksheetPart, out WorksheetPersistenceState? state)
+        internal static void CommitPendingCommentDrawings(ExcelPartRef workbook) {
+            foreach (ExcelPartRef worksheetPart in workbook.PartsOfKind(ExcelPartKind.Worksheet)) {
+                if (WorksheetPersistenceStates.TryGetValue(worksheetPart.SdkPart!, out WorksheetPersistenceState? state)
                     && state.CommentVmlDocuments.Count > 0) {
                     CommitCommentVmlDocuments(worksheetPart, state);
                 }
             }
         }
 
-        private static void CommitCommentVmlDocuments(WorksheetPart worksheetPart, WorksheetPersistenceState state) {
+        private static void CommitCommentVmlDocuments(ExcelPartRef worksheetPart, WorksheetPersistenceState state) {
             foreach (var pair in state.CommentVmlDocuments) {
-                if (!worksheetPart.Parts.Any(item => ReferenceEquals(item.OpenXmlPart, pair.Key))) continue;
-                using var stream = pair.Key.GetStream(FileMode.Create, FileAccess.Write);
+                if (!worksheetPart.Parts.Any(item => item.Part == pair.Key)) continue;
+                using var stream = pair.Key.OpenWrite();
                 pair.Value.Save(stream);
             }
             state.CommentVmlDocuments.Clear();

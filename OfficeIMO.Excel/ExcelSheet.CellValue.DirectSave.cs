@@ -1,6 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -17,33 +17,30 @@ namespace OfficeIMO.Excel {
         // Only worksheet settings whose XML the direct writers carry unchanged may precede
         // the first buffered cell; the rest depend on styles or parts those writers replace.
         private bool CanStartCellValueBuffer() {
-            if (_worksheetPart.DrawingsPart != null || _worksheetPart.TableDefinitionParts.Any()) {
-                return false;
-            }
+            ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
+            if (part.Drawings.Exists || part.FirstPartOfKind(ExcelPartKind.Table).Exists) return false;
 
-            foreach (var child in WorksheetRoot.ChildElements) {
-                switch (child) {
-                    case SheetData:
-                        if (GetOrCreateSheetData().Rows.Any(RowHasCells)) {
-                            return false;
-                        }
-
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode child in WorksheetMetadataRoot.Children()) {
+                if (child.NamespaceId != spreadsheet) return false;
+                switch (child.LocalName) {
+                    case "sheetData":
+                        if (GetOrCreateSheetData().Rows.Any(RowHasCells)) return false;
                         break;
-                    case Columns columns:
-                        if (columns.Elements<Column>().Any(column => column.Style != null)) {
-                            return false;
+                    case "cols":
+                        foreach (OfficeXmlNode column in child.Children(spreadsheet, "col")) {
+                            if (column.Attribute("style") != null) return false;
                         }
-
                         break;
-                    case SheetViews:
-                    case SheetFormatProperties:
-                    case DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatting:
-                    case SheetDimension:
-                    case MergeCells:
-                    case Hyperlinks:
-                    case LegacyDrawing:
-                    case AutoFilter:
-                    case PageMargins:
+                    case "sheetViews":
+                    case "sheetFormatPr":
+                    case "conditionalFormatting":
+                    case "dimension":
+                    case "mergeCells":
+                    case "hyperlinks":
+                    case "legacyDrawing":
+                    case "autoFilter":
+                    case "pageMargins":
                         break;
                     default:
                         return false;
@@ -147,7 +144,7 @@ namespace OfficeIMO.Excel {
             bool appends = buffer.CanAdd(row, column);
             int existingCell = appends ? -1 : buffer.FindCell(row, column);
             if (!appends && (existingCell < 0
-                || _worksheetPart.TableDefinitionParts.Any()
+                || ExcelPartRef.WorksheetForMetadata(this).FirstPartOfKind(ExcelPartKind.Table).Exists
                 || FormulaWouldReplaceCachedValue(buffer.GetCell(existingCell), cell))) {
                 MaterializePendingDirectCellValues();
                 return false;

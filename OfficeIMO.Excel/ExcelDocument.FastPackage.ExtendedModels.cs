@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -308,7 +309,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
             if (part is WorksheetPart worksheet
-                && ExcelSheet.TryGetLoadedGrid(worksheet, out ExcelWorksheetGrid grid)
+                && ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(worksheet), out ExcelWorksheetGrid grid)
                 && HasUnknownGridElements(grid)) {
                 skipReason = "Part '" + part.Uri + "' contains unknown Open XML elements.";
                 return false;

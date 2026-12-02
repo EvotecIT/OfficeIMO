@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -127,23 +124,21 @@ namespace OfficeIMO.Excel {
             SetCommentInternal(row, column, BuildCommentText(runs), author, initials: null, visible, anchor);
         }
 
-        private void SetCommentInternal(int row, int column, CommentText commentText, string author, string? initials, bool visible, ExcelCommentAnchor? anchor = null) {
+        private void SetCommentInternal(int row, int column, OfficeXmlNode commentText, string author, string? initials, bool visible, ExcelCommentAnchor? anchor = null) {
             WriteLock(() => {
                 string reference = ExcelA1.CellReference(row, column);
                 string authorDisplay = NormalizeAuthor(author, initials);
 
-                var commentsPart = GetOrCreateCommentsPart();
-                var comments = commentsPart.Comments ??= new Comments();
-                comments.Authors ??= new Authors();
-                comments.CommentList ??= new CommentList();
+                ExcelPartRef commentsPart = GetOrCreateCommentsPart();
+                OfficeXmlNode comments = commentsPart.Root;
+                OfficeXmlNode authors = GetOrCreateCommentAuthors(comments);
+                OfficeXmlNode list = GetOrCreateCommentList(comments);
 
-                uint authorId = EnsureAuthorId(comments.Authors, authorDisplay);
-                RemoveCommentInternal(comments.CommentList, reference);
+                uint authorId = EnsureAuthorId(authors, authorDisplay);
+                RemoveCommentInternal(list, reference);
 
-                var comment = new Comment { Reference = reference, AuthorId = authorId };
-                comment.Append(commentText);
-                comments.CommentList.Append(comment);
-                DeferPartSave(commentsPart!);
+                AppendComment(list, reference, authorId, commentText);
+                DeferPartSave(commentsPart);
 
                 EnsureCommentVmlShape(row, column, visible, anchor);
             });
@@ -153,11 +148,11 @@ namespace OfficeIMO.Excel {
             if (imported.Count == 0) return;
             cancellationToken.ThrowIfCancellationRequested();
             WriteLock(() => {
-                var commentsPart = GetOrCreateCommentsPart();
-                var comments = commentsPart.Comments ??= new Comments();
-                comments.Authors ??= new Authors();
-                comments.CommentList ??= new CommentList();
-                uint authorId = EnsureAuthorId(comments.Authors, NormalizeAuthor(author, null));
+                ExcelPartRef commentsPart = GetOrCreateCommentsPart();
+                OfficeXmlNode comments = commentsPart.Root;
+                OfficeXmlNode authors = GetOrCreateCommentAuthors(comments);
+                OfficeXmlNode list = GetOrCreateCommentList(comments);
+                uint authorId = EnsureAuthorId(authors, NormalizeAuthor(author, null));
                 var vmlPart = GetOrCreateCommentVmlPart();
                 var document = LoadOrCreateVmlDocument(vmlPart);
                 var root = document.Root ?? throw new InvalidDataException("Comment drawing has no root element.");
@@ -165,9 +160,7 @@ namespace OfficeIMO.Excel {
                 foreach (var item in imported) {
                     cancellationToken.ThrowIfCancellationRequested();
                     string reference = ExcelA1.CellReference(item.Row, item.Column);
-                    var comment = new Comment { Reference = reference, AuthorId = authorId };
-                    comment.Append(BuildCommentText(item.Text));
-                    comments.CommentList.Append(comment);
+                    AppendComment(list, reference, authorId, BuildCommentText(item.Text));
                     AppendCommentVmlShape(root, item.Row, item.Column, false, null, shapeId++);
                 }
                 DeferPartSave(commentsPart);
@@ -214,13 +207,14 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 string reference = ExcelA1.CellReference(row, column);
 
-                var commentsPart = WorksheetCommentsPartRoot;
-                if (commentsPart?.Comments?.CommentList == null) {
+                ExcelPartRef commentsPart = GetCommentsPart();
+                OfficeXmlNode list = commentsPart.Root.Child(WorksheetMarkup, "commentList");
+                if (list.IsNone) {
                     RemoveCommentVmlShape(row, column);
                     return;
                 }
 
-                bool removedComment = RemoveCommentInternal(commentsPart.Comments.CommentList, reference);
+                bool removedComment = RemoveCommentInternal(list, reference);
                 if (removedComment) {
                     DeferPartSave(commentsPart);
                 }
@@ -284,16 +278,15 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="filter">Optional author, text, and A1 range filter.</param>
         public IReadOnlyList<ExcelCommentInfo> FindComments(ExcelCommentFilter? filter) {
-            var commentsPart = WorksheetCommentsPartRoot;
-            var comments = commentsPart?.Comments;
-            if (comments?.CommentList == null) {
+            OfficeXmlNode comments = GetCommentsPart().Root;
+            OfficeXmlNode list = comments.Child(WorksheetMarkup, "commentList");
+            if (list.IsNone) {
                 return Array.Empty<ExcelCommentInfo>();
             }
 
-            var authors = comments.Authors?.Elements<Author>().Select(author => author.Text ?? string.Empty).ToList()
-                ?? new List<string>();
+            List<string> authors = ReadCommentAuthors(comments.Child(WorksheetMarkup, "authors"));
             var results = new List<ExcelCommentInfo>();
-            foreach (var comment in comments.CommentList.Elements<Comment>()) {
+            foreach (var comment in list.Children(WorksheetMarkup, "comment")) {
                 var info = CreateCommentInfo(comment, authors);
                 if (info != null && CommentMatchesFilter(info, filter)) {
                     results.Add(info);
@@ -332,38 +325,38 @@ namespace OfficeIMO.Excel {
             return UpdateCommentsInternal(filter, BuildCommentText(runs), author, initials);
         }
 
-        private int UpdateCommentsInternal(ExcelCommentFilter filter, CommentText commentText, string? author, string? initials) {
+        private int UpdateCommentsInternal(ExcelCommentFilter filter, OfficeXmlNode commentText, string? author, string? initials) {
             int updated = 0;
             WriteLock(() => {
-                var commentsPart = WorksheetCommentsPartRoot;
-                var comments = commentsPart?.Comments;
-                if (comments?.CommentList == null) {
+                ExcelPartRef commentsPart = GetCommentsPart();
+                OfficeXmlNode comments = commentsPart.Root;
+                OfficeXmlNode list = comments.Child(WorksheetMarkup, "commentList");
+                if (list.IsNone) {
                     return;
                 }
 
-                comments.Authors ??= new Authors();
-                var authors = comments.Authors.Elements<Author>().Select(item => item.Text ?? string.Empty).ToList();
+                OfficeXmlNode authorList = GetOrCreateCommentAuthors(comments);
+                List<string> authors = ReadCommentAuthors(authorList);
                 uint? newAuthorId = string.IsNullOrWhiteSpace(author)
                     ? null
-                    : EnsureAuthorId(comments.Authors, NormalizeAuthor(author!, initials));
+                    : EnsureAuthorId(authorList, NormalizeAuthor(author!, initials));
 
-                foreach (var comment in comments.CommentList.Elements<Comment>()) {
+                foreach (var comment in list.Children(WorksheetMarkup, "comment")) {
                     var info = CreateCommentInfo(comment, authors);
                     if (info == null || !CommentMatchesFilter(info, filter)) {
                         continue;
                     }
 
-                    comment.RemoveAllChildren<CommentText>();
-                    comment.Append((CommentText)commentText.CloneNode(true));
-                    if (newAuthorId.HasValue) {
-                        comment.AuthorId = newAuthorId.Value;
-                    }
+                    List<OfficeXmlNode> oldTexts = comment.Children(WorksheetMarkup, "text").ToList();
+                    comment.InsertBefore(commentText.Clone(), oldTexts.Count > 0 ? oldTexts[0] : comment.FirstChild);
+                    foreach (OfficeXmlNode oldText in oldTexts) oldText.Remove();
+                    if (newAuthorId.HasValue) comment.SetUInt32Attribute("authorId", newAuthorId);
 
                     updated++;
                 }
 
                 if (updated > 0) {
-                    DeferPartSave(commentsPart!);
+                    DeferPartSave(commentsPart);
                 }
             });
 
@@ -380,16 +373,16 @@ namespace OfficeIMO.Excel {
 
             int removed = 0;
             WriteLock(() => {
-                var commentsPart = WorksheetCommentsPartRoot;
-                var comments = commentsPart?.Comments;
-                if (comments?.CommentList == null) {
+                ExcelPartRef commentsPart = GetCommentsPart();
+                OfficeXmlNode comments = commentsPart.Root;
+                OfficeXmlNode list = comments.Child(WorksheetMarkup, "commentList");
+                if (list.IsNone) {
                     return;
                 }
 
-                var authors = comments.Authors?.Elements<Author>().Select(author => author.Text ?? string.Empty).ToList()
-                    ?? new List<string>();
-                var removals = new List<(Comment Comment, int Row, int Column)>();
-                foreach (var comment in comments.CommentList.Elements<Comment>()) {
+                List<string> authors = ReadCommentAuthors(comments.Child(WorksheetMarkup, "authors"));
+                var removals = new List<(OfficeXmlNode Comment, int Row, int Column)>();
+                foreach (var comment in list.Children(WorksheetMarkup, "comment")) {
                     var info = CreateCommentInfo(comment, authors);
                     if (info != null && CommentMatchesFilter(info, filter)) {
                         removals.Add((comment, info.Row, info.Column));
@@ -403,7 +396,7 @@ namespace OfficeIMO.Excel {
 
                 removed = removals.Count;
                 if (removed > 0) {
-                    DeferPartSave(commentsPart!);
+                    DeferPartSave(commentsPart);
                     CleanupCommentArtifacts();
                 }
             });
@@ -417,61 +410,46 @@ namespace OfficeIMO.Excel {
             return $"{name} ({initials!.Trim()})";
         }
 
-        private static uint EnsureAuthorId(Authors authors, string authorDisplay) {
-            int idx = 0;
-            foreach (var a in authors.Elements<Author>()) {
-                if (string.Equals(a.Text, authorDisplay, StringComparison.OrdinalIgnoreCase)) {
-                    return (uint)idx;
-                }
-                idx++;
-            }
-
-            authors.Append(new Author { Text = authorDisplay });
-            return (uint)idx;
+        private static List<string> ReadCommentAuthors(OfficeXmlNode authors) {
+            var names = new List<string>();
+            foreach (OfficeXmlNode author in authors.Children(WorksheetMarkup, "author")) names.Add(author.InnerText);
+            return names;
         }
 
-        private static bool RemoveCommentInternal(CommentList list, string reference) {
-            var existing = list.Elements<Comment>()
-                .FirstOrDefault(c => string.Equals(c.Reference?.Value, reference, StringComparison.OrdinalIgnoreCase));
-            if (existing == null) {
-                return false;
+        private static uint EnsureAuthorId(OfficeXmlNode authors, string authorDisplay) {
+            uint index = 0;
+            foreach (OfficeXmlNode author in authors.Children(WorksheetMarkup, "author")) {
+                if (string.Equals(author.InnerText, authorDisplay, StringComparison.OrdinalIgnoreCase)) return index;
+                index++;
             }
-
-            existing.Remove();
-            return true;
+            authors.Append(authors.CreateElement(WorksheetMarkup, "author")).SetInnerText(authorDisplay);
+            return index;
         }
 
-        private CommentText BuildCommentText(string text) {
-            return BuildCommentText(new[] { new ExcelRichTextRun(text) });
+        private static void AppendComment(OfficeXmlNode list, string reference, uint authorId, OfficeXmlNode text) {
+            OfficeXmlNode comment = list.Append(list.CreateElement(WorksheetMarkup, "comment"));
+            comment.SetAttribute("ref", reference);
+            comment.SetUInt32Attribute("authorId", authorId);
+            comment.Append(text);
         }
 
-        private CommentText BuildCommentText(IEnumerable<ExcelRichTextRun> runs) {
-            var normalizedRuns = NormalizeCommentRuns(runs);
-            var commentText = new CommentText();
-            foreach (var richRun in normalizedRuns) {
-                var run = new Run();
-                var properties = new RunProperties();
-                if (richRun.BoldSpecified) properties.Append(new Bold { Val = richRun.Bold });
-                if (richRun.ItalicSpecified) properties.Append(new Italic { Val = richRun.Italic });
-                if (richRun.UnderlineStyle.HasValue) {
-                    properties.Append(new Underline { Val = richRun.UnderlineStyle.Value.ToOpenXml() });
-                } else if (richRun.UnderlineSpecified) {
-                    properties.Append(new Underline { Val = richRun.Underline ? UnderlineValues.Single : UnderlineValues.None });
-                }
-                if (richRun.StrikethroughSpecified) properties.Append(new Strike { Val = richRun.Strikethrough });
-                if (richRun.Color.HasValue) properties.Append(ExcelColor.ToSpreadsheetColor(richRun.Color.Value, _excelDocument.ColorTheme));
-                if (!string.IsNullOrWhiteSpace(richRun.FontFamily)) properties.Append(new RunFont { Val = richRun.FontFamily });
-                if (richRun.FontSize.HasValue) properties.Append(new FontSize { Val = richRun.FontSize.Value.ToPoints() });
-                ExcelRichTextRun.AppendFontMetadata(OfficeXmlNode.FromSdk(properties), richRun);
-                if (properties.HasChildren) {
-                    run.Append(properties);
-                }
-
-                run.Append(new Text(NormalizeCommentText(richRun.Text)) { Space = SpaceProcessingModeValues.Preserve });
-                commentText.Append(run);
+        private static bool RemoveCommentInternal(OfficeXmlNode list, string reference) {
+            foreach (OfficeXmlNode comment in list.Children(WorksheetMarkup, "comment")) {
+                if (!string.Equals(comment.Attribute("ref"), reference, StringComparison.OrdinalIgnoreCase)) continue;
+                comment.Remove();
+                return true;
             }
+            return false;
+        }
 
-            return commentText;
+        private OfficeXmlNode BuildCommentText(string text) => BuildCommentText(new[] { new ExcelRichTextRun(text) });
+
+        private OfficeXmlNode BuildCommentText(IEnumerable<ExcelRichTextRun> runs) {
+            IReadOnlyList<ExcelRichTextRun> normalizedRuns = NormalizeCommentRuns(runs);
+            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), WorksheetMarkup, "text", 8);
+            var text = new OfficeXmlNode(tree, tree.Root);
+            foreach (ExcelRichTextRun run in normalizedRuns) AppendRichInlineRun(text, NormalizeCommentText(run.Text), run, encodeText: false);
+            return text;
         }
 
         private static IReadOnlyList<ExcelRichTextRun> NormalizeCommentRuns(IEnumerable<ExcelRichTextRun> runs) {
@@ -493,8 +471,8 @@ namespace OfficeIMO.Excel {
             return (text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
         }
 
-        private static ExcelCommentInfo? CreateCommentInfo(Comment comment, IReadOnlyList<string> authors) {
-            string? reference = comment.Reference?.Value;
+        private static ExcelCommentInfo? CreateCommentInfo(OfficeXmlNode comment, IReadOnlyList<string> authors) {
+            string? reference = comment.Attribute("ref");
             if (string.IsNullOrWhiteSpace(reference)) {
                 return null;
             }
@@ -504,41 +482,13 @@ namespace OfficeIMO.Excel {
                 return null;
             }
 
-            string? author = null;
-            if (comment.AuthorId != null && comment.AuthorId.Value < authors.Count) {
-                author = authors[(int)comment.AuthorId.Value];
-            }
-
-            return new ExcelCommentInfo(reference!, parsed.Row, parsed.Col, author, ExtractCommentText(comment.CommentText), ExtractCommentRuns(comment.CommentText));
-        }
-
-        private static string ExtractCommentText(CommentText? commentText) {
-            if (commentText == null) {
-                return string.Empty;
-            }
-
-            return string.Concat(commentText.Descendants<Text>().Select(text => text.Text ?? string.Empty));
-        }
-
-        private static IReadOnlyList<ExcelRichTextRun> ExtractCommentRuns(CommentText? commentText) {
-            if (commentText == null) {
-                return Array.Empty<ExcelRichTextRun>();
-            }
-
-            var runs = new List<ExcelRichTextRun>();
-            foreach (var run in commentText.Elements<Run>()) {
-                var properties = run.RunProperties;
-                runs.Add(ExcelRichTextRun.FromOpenXml(run.Text?.Text ?? string.Empty, properties));
-            }
-
-            if (runs.Count == 0) {
-                string plainText = ExtractCommentText(commentText);
-                if (!string.IsNullOrEmpty(plainText)) {
-                    runs.Add(new ExcelRichTextRun(plainText));
-                }
-            }
-
-            return runs;
+            uint? authorId = comment.UInt32Attribute("authorId");
+            string? author = authorId is uint index && index < authors.Count ? authors[(int)index] : null;
+            OfficeXmlNode text = comment.Child(WorksheetMarkup, "text");
+            string plainText = string.Concat(text.ContentDescendants(WorksheetMarkup, "t").Select(item => item.InnerText));
+            IReadOnlyList<ExcelRichTextRun> runs = ReadInlineRichText(text, decode: false);
+            if (runs.Count == 0 && plainText.Length > 0) runs = new[] { new ExcelRichTextRun(plainText) };
+            return new ExcelCommentInfo(reference!, parsed.Row, parsed.Col, author, plainText, runs);
         }
 
         private static bool CommentMatchesFilter(ExcelCommentInfo info, ExcelCommentFilter? filter) {
@@ -582,13 +532,30 @@ namespace OfficeIMO.Excel {
             throw new ArgumentException($"Address '{a1Range}' is not a valid A1 cell or range.", nameof(a1Range));
         }
 
-        private WorksheetCommentsPart GetOrCreateCommentsPart() {
-            var part = WorksheetCommentsPartRoot;
-            if (part == null) {
-                part = _worksheetPart.AddNewPart<WorksheetCommentsPart>();
-                part.Comments = new Comments(new Authors(), new CommentList());
+        private ExcelPartRef GetCommentsPart() =>
+            ExcelPartRef.WorksheetForMetadata(this).FirstPartOfKind(ExcelPartKind.WorksheetComments);
+
+        private ExcelPartRef GetOrCreateCommentsPart() {
+            ExcelPartRef part = GetCommentsPart();
+            if (part.IsNone) part = ExcelPartRef.WorksheetForMetadata(this).AddNewPart(ExcelPartKind.WorksheetComments);
+            if (part.Root.IsNone) {
+                OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), WorksheetMarkup, "comments");
+                part.SetRootMarkup(new OfficeXmlNode(tree, tree.Root).OuterXml());
             }
             return part;
+        }
+
+        private static OfficeXmlNode GetOrCreateCommentAuthors(OfficeXmlNode comments) {
+            OfficeXmlNode authors = comments.Child(WorksheetMarkup, "authors");
+            if (authors.Exists) return authors;
+            return comments.InsertBefore(comments.CreateElement(WorksheetMarkup, "authors"), comments.FirstChild);
+        }
+
+        private static OfficeXmlNode GetOrCreateCommentList(OfficeXmlNode comments) {
+            OfficeXmlNode list = comments.Child(WorksheetMarkup, "commentList");
+            if (list.Exists) return list;
+            return comments.InsertBefore(comments.CreateElement(WorksheetMarkup, "commentList"),
+                comments.Child(WorksheetMarkup, "extLst"));
         }
 
         private void EnsureCommentVmlShape(int row, int column, bool visible = false, ExcelCommentAnchor? commentAnchor = null) {
@@ -640,7 +607,7 @@ namespace OfficeIMO.Excel {
 
         private bool RemoveCommentVmlShape(int row, int column) {
             var vmlPart = TryGetCommentVmlPart();
-            if (vmlPart == null) return false;
+            if (vmlPart.IsNone) return false;
 
             var doc = LoadOrCreateVmlDocument(vmlPart);
             var root = doc.Root;
@@ -668,8 +635,8 @@ namespace OfficeIMO.Excel {
                 }
             }
             var movedShapes = new HashSet<(int Row, int Col)>();
-            VmlDrawingPart? vmlPart = TryGetCommentVmlPart();
-            if (vmlPart != null) {
+            ExcelPartRef vmlPart = TryGetCommentVmlPart();
+            if (vmlPart.Exists) {
                 XDocument document = LoadOrCreateVmlDocument(vmlPart);
                 XElement? root = document.Root;
                 if (root != null) {
@@ -978,7 +945,7 @@ namespace OfficeIMO.Excel {
 
         private bool RemoveCommentVmlShapesInRange(int firstRow, int firstColumn, int lastRow, int lastColumn) {
             var vmlPart = TryGetCommentVmlPart();
-            if (vmlPart == null) return false;
+            if (vmlPart.IsNone) return false;
 
             var doc = LoadOrCreateVmlDocument(vmlPart);
             var root = doc.Root;
@@ -1056,65 +1023,65 @@ namespace OfficeIMO.Excel {
         }
 
         internal bool CleanupCommentArtifacts() {
-            var ws = WorksheetRoot;
-            var commentsPart = WorksheetCommentsPartRoot;
-            bool hasComments = commentsPart?.Comments?.CommentList?.Elements<Comment>().Any() is true;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
+            ExcelPartRef owner = ExcelPartRef.WorksheetForMetadata(this);
+            ExcelPartRef comments = owner.FirstPartOfKind(ExcelPartKind.WorksheetComments);
+            bool hasComments = comments.Root.Child(WorksheetMarkup, "commentList").Child(WorksheetMarkup, "comment").Exists;
             bool changed = false;
 
-            if (!hasComments && commentsPart != null) {
-                _worksheetPart.DeletePart(commentsPart);
+            if (!hasComments && comments.Exists && CanRemoveEmptyCommentsPart(comments.Root)) {
+                owner.DeletePart(comments);
                 changed = true;
             }
 
-            var legacy = ws.GetFirstChild<LegacyDrawing>();
-            if (legacy?.Id?.Value is not string legacyRelId || string.IsNullOrWhiteSpace(legacyRelId)) {
-                return changed;
-            }
+            OfficeXmlNode legacy = worksheet.Child(WorksheetMarkup, "legacyDrawing");
+            string? id = legacy.Attribute(OfficeXmlNamespaces.Relationships, "id");
+            if (string.IsNullOrWhiteSpace(id)) return changed;
 
-            OpenXmlPart? legacyPart = null;
-            try {
-                legacyPart = _worksheetPart.GetPartById(legacyRelId);
-            } catch {
-                ws.RemoveChild(legacy);
+            ExcelPartRef drawing = owner.GetPartById(id);
+            if (drawing.IsNone || !hasComments && drawing.Kind == ExcelPartKind.VmlDrawing) {
+                if (drawing.Exists) owner.DeletePart(drawing);
+                legacy.Remove();
                 return true;
             }
-
-            if (!hasComments && legacyPart is VmlDrawingPart vmlPart) {
-                _worksheetPart.DeletePart(vmlPart);
-                ws.RemoveChild(legacy);
-                changed = true;
-            }
-
             return changed;
         }
 
-        private VmlDrawingPart GetOrCreateCommentVmlPart() {
-            var ws = WorksheetRoot;
-            var legacy = ws.GetFirstChild<LegacyDrawing>();
-            if (legacy?.Id?.Value is string legacyRelId && !string.IsNullOrWhiteSpace(legacyRelId)) {
-                return (VmlDrawingPart)_worksheetPart.GetPartById(legacyRelId);
+        private static bool CanRemoveEmptyCommentsPart(OfficeXmlNode root) {
+            foreach (OfficeXmlNode child in root.Children()) {
+                if (child.Is(WorksheetMarkup, "authors")) continue;
+                if (!child.Is(WorksheetMarkup, "commentList") || child.FirstChild.Exists
+                    || child.HasAttributes || ExcelDocument.HasMiscellaneousPartChildren(child)) return false;
             }
-
-            var vmlPart = _worksheetPart.AddNewPart<VmlDrawingPart>();
-            string relId = _worksheetPart.GetIdOfPart(vmlPart);
-            legacy = new LegacyDrawing { Id = relId };
-
-            var legacyHeaderFooter = ws.GetFirstChild<LegacyDrawingHeaderFooter>();
-            if (legacyHeaderFooter != null) {
-                ws.InsertBefore(legacy, legacyHeaderFooter);
-            } else {
-                ws.Append(legacy);
-            }
-
-            return vmlPart;
+            return !root.HasAttributes && !ExcelDocument.HasMiscellaneousPartChildren(root);
         }
 
-        private VmlDrawingPart? TryGetCommentVmlPart() {
-            var legacy = WorksheetRoot.GetFirstChild<LegacyDrawing>();
-            if (legacy?.Id?.Value is string legacyRelId && !string.IsNullOrWhiteSpace(legacyRelId)) {
-                return (VmlDrawingPart)_worksheetPart.GetPartById(legacyRelId);
+        private ExcelPartRef GetOrCreateCommentVmlPart() {
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
+            ExcelPartRef owner = ExcelPartRef.WorksheetForMetadata(this);
+            OfficeXmlNode legacy = worksheet.Child(WorksheetMarkup, "legacyDrawing");
+            if (legacy.Attribute(OfficeXmlNamespaces.Relationships, "id") is string id && !string.IsNullOrWhiteSpace(id)) {
+                return GetCommentVmlPart(owner, id);
             }
-            return null;
+
+            ExcelPartRef part = owner.AddNewPart(ExcelPartKind.VmlDrawing);
+            legacy = worksheet.InsertBefore(worksheet.CreateElement(WorksheetMarkup, "legacyDrawing"),
+                worksheet.Child(WorksheetMarkup, "legacyDrawingHF"));
+            legacy.SetAttribute(OfficeXmlNamespaces.Relationships, "id", owner.GetIdOfPart(part));
+            return part;
+        }
+
+        private ExcelPartRef TryGetCommentVmlPart() {
+            string? id = WorksheetMetadataRoot.Child(WorksheetMarkup, "legacyDrawing")
+                .Attribute(OfficeXmlNamespaces.Relationships, "id");
+            return string.IsNullOrWhiteSpace(id) ? default : GetCommentVmlPart(ExcelPartRef.WorksheetForMetadata(this), id!);
+        }
+
+        private static ExcelPartRef GetCommentVmlPart(ExcelPartRef owner, string id) {
+            ExcelPartRef part = owner.GetPartById(id);
+            if (part.IsNone) throw new ArgumentOutOfRangeException(nameof(id), "The note drawing relationship does not exist.");
+            if (part.Kind != ExcelPartKind.VmlDrawing) throw new InvalidCastException("The note drawing relationship does not target a VML drawing.");
+            return part;
         }
 
         private static int NextVmlShapeId(XElement root) {

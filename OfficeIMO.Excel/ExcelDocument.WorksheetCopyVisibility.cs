@@ -58,9 +58,12 @@ namespace OfficeIMO.Excel {
         /// Registers the copies of library-created default-width columns after a worksheet is cloned, so the copy keeps
         /// following the default width. Columns are paired by position and range; a mismatch registers nothing.
         /// </summary>
-        internal void CarryDefaultWidthColumns(ExcelDocument source, object? sourceWorksheet, object? copiedWorksheet) {
-            List<OfficeXmlNode> sourceColumns = GetWorksheetColumns(OfficeXmlNode.FromSdk(sourceWorksheet));
-            List<OfficeXmlNode> copiedColumns = GetWorksheetColumns(OfficeXmlNode.FromSdk(copiedWorksheet));
+        internal void CarryDefaultWidthColumns(ExcelDocument source, object? sourceWorksheet, object? copiedWorksheet) =>
+            CarryDefaultWidthColumns(source, OfficeXmlNode.FromSdk(sourceWorksheet), OfficeXmlNode.FromSdk(copiedWorksheet));
+
+        internal void CarryDefaultWidthColumns(ExcelDocument source, OfficeXmlNode sourceWorksheet, OfficeXmlNode copiedWorksheet) {
+            List<OfficeXmlNode> sourceColumns = GetWorksheetColumns(sourceWorksheet);
+            List<OfficeXmlNode> copiedColumns = GetWorksheetColumns(copiedWorksheet);
             if (sourceColumns.Count != copiedColumns.Count) return;
             for (int index = 0; index < sourceColumns.Count; index++) {
                 OfficeXmlNode original = sourceColumns[index], copy = copiedColumns[index];

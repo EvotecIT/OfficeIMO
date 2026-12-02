@@ -13,6 +13,35 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_ExcelTemplate_ReopensGeneratedSheetWithOriginalPrintLineEndings(bool standardWriter) {
+            const string header = "&CCover\r\nDetails";
+            const string footer = "&LNotes\r\nPage &P";
+            using var document = ExcelDocument.Create();
+            ExcelSheet template = document.AddSheet("Template");
+            template.Cell("A1").SetValue("{{Name}}");
+            template.WorksheetPart.Worksheet.AddChild(
+                new HeaderFooter(new OddHeader(header), new OddFooter(footer)), throwOnError: true);
+
+            IDictionary<string, object?>[] items = {
+                new Dictionary<string, object?> { ["Name"] = "Source" },
+                new Dictionary<string, object?> { ["Name"] = "Generated" }
+            };
+            Assert.Equal(2, document.ApplyTemplateSheets("Template", items, (_, index) => index == 0 ? "Template" : "Generated"));
+
+            byte[] saved = document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
+            using var reopened = ExcelDocument.Load(new MemoryStream(saved));
+            ExcelSheet generated = reopened["Generated"];
+            Assert.Equal("Generated", generated.Cell("A1").GetValue<string>());
+            foreach (ExcelSheet sheet in new[] { generated, reopened["Template"] }) {
+                HeaderFooter printText = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<HeaderFooter>());
+                Assert.Equal(header, printText.OddHeader!.Text);
+                Assert.Equal(footer, printText.OddFooter!.Text);
+            }
+        }
+
         [Fact]
         public void Test_ExcelTemplate_ReplacesTextMarkersAcrossWorkbook() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelTemplate.Markers.xlsx");
@@ -970,6 +999,41 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, tableNames.Length);
                 Assert.Equal(tableNames.Length, tableNames.Distinct(StringComparer.OrdinalIgnoreCase).Count());
             }
+        }
+
+        [Fact]
+        public void Test_ExcelTemplate_RepeatsMaterializedSheetWithSavedMetadata() {
+            using var output = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                _ = document.OpenXmlDocument;
+                ExcelSheet template = document.AddSheet("Template");
+                template.Cell("A1").SetValue("{{Region}}");
+                template.Range("A1:B1").Merge();
+                template.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
+                template.Range("A3").ConditionalFormat().Formula("A3>0");
+                template.SetHyperlink("B3", "https://example.com/help", "Help");
+                template.Cell("A4").SetValue("Name");
+                template.Cell("A5").SetValue("Sample");
+                template.AddTable("A4:A5", hasHeader: true, name: "TemplateTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+
+                int replacements = document.ApplyTemplateSheets(
+                    "Template", new[] { new { Region = "Template" }, new { Region = "North" } }, (model, _) => model.Region);
+                Assert.Equal(2, replacements);
+                document.Save(output);
+            }
+
+            output.Position = 0;
+            using var reopened = SpreadsheetDocument.Open(output, false);
+            WorksheetPart source = GetWorksheetPartByNameForTemplateTests(reopened, "Template");
+            WorksheetPart generated = GetWorksheetPartByNameForTemplateTests(reopened, "North");
+            Assert.Equal("A1:B1", Assert.Single(generated.Worksheet.Descendants<MergeCell>()).Reference!.Value);
+            Assert.Equal(Assert.Single(source.Worksheet.Descendants<Column>()).Width!.Value,
+                Assert.Single(generated.Worksheet.Descendants<Column>()).Width!.Value);
+            Assert.Equal("A3>0", Assert.Single(generated.Worksheet.Elements<ConditionalFormatting>()
+                .SelectMany(owner => owner.Descendants<Formula>())).Text);
+            Assert.Equal("B3", Assert.Single(generated.Worksheet.Descendants<Hyperlink>()).Reference!.Value);
+            TablePart table = Assert.Single(generated.Worksheet.Descendants<TablePart>());
+            Assert.Equal("A4:A5", ((TableDefinitionPart)generated.GetPartById(table.Id!.Value!)).Table.Reference!.Value);
         }
 
         [Fact]

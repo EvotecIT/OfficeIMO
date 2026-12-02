@@ -1,31 +1,26 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
-using Rich = DocumentFormat.OpenXml.Office2019.Excel.RichData;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private bool TryWriteRichFormulaError(ExcelGridCell cell, string? error, DynamicArrayPlan? spillPlan = null) {
             if (error is not ("#CALC!" or "#SPILL!")) return false;
-            WorkbookPart workbook = _excelDocument.WorkbookPartRoot;
-            CellMetadataPart metadataPart = workbook.CellMetadataPart ?? workbook.AddNewPart<CellMetadataPart>();
-            Metadata metadata = metadataPart.Metadata ??= new Metadata();
+            ExcelPartRef metadataPart = _excelDocument.GetOrCreateCellMetadataPart();
+            OfficeXmlNode metadata = metadataPart.Root;
             uint typeIndex = EnsureRichValueMetadataType(metadata);
-            FutureMetadata future = EnsureRichValueFutureMetadata(metadata);
-            ValueMetadata blocks = metadata.GetFirstChild<ValueMetadata>() ?? metadata.AppendChild(new ValueMetadata());
-            RdRichValuePart valuePart = workbook.RdRichValueParts.FirstOrDefault() ?? workbook.AddNewPart<RdRichValuePart>();
-            Rich.RichValueData values = valuePart.RichValueData ??= new Rich.RichValueData();
-            RdRichValueStructurePart structurePart = workbook.GetPartsOfType<RdRichValueStructurePart>().FirstOrDefault() ?? workbook.AddNewPart<RdRichValueStructurePart>();
-            Rich.RichValueStructures structures = structurePart.RichValueStructures ??= new Rich.RichValueStructures();
+            OfficeXmlNode future = EnsureFutureMetadata(metadata, RichValueMetadataName);
+            OfficeXmlNode blocks = GetOrCreateMetadataChild(metadata, "valueMetadata");
+            ExcelPartRef valuePart = _excelDocument.GetOrCreateRichValuePart();
+            ExcelPartRef structurePart = _excelDocument.GetOrCreateRichValueStructurePart();
 
             bool emptyArray = error == "#CALC!" && cell.CellFormula?.FormulaType == ExcelFormulaKind.Array;
-            uint metadataIndex = AddRichFormulaError(OfficeXmlNode.FromSdk(future), OfficeXmlNode.FromSdk(blocks),
-                OfficeXmlNode.FromSdk(values), OfficeXmlNode.FromSdk(structures), typeIndex, error, emptyArray, spillPlan, out bool changed);
+            uint metadataIndex = AddRichFormulaError(future, blocks, valuePart.Root, structurePart.Root,
+                typeIndex, error, emptyArray, spillPlan, out bool changed);
             if (changed) {
-                values.Save();
-                structures.Save();
-                metadata.Save();
+                valuePart.SaveRoot();
+                structurePart.SaveRoot();
+                metadataPart.SaveRoot();
             }
 
             cell.ValueType = ExcelCellValueType.Error;
@@ -45,9 +40,9 @@ namespace OfficeIMO.Excel {
                     ("subType", "i", spillPlan.ErrorSubtype.ToString(CultureInfo.InvariantCulture)) }
                 : new[] { ("errorType", "i", errorType), emptyArray ? ("subType", "i", "3") : ("propagated", "b", "1") };
 
-            var existingStructures = ReadRichErrorElements(structures, "s");
+            var existingStructures = RichElements(structures, "s");
             int structureIndex = existingStructures.FindIndex(item => item.Attribute("t") == "_error"
-                && ReadRichErrorElements(item, "k").Select(key => (key.Attribute("n"), key.Attribute("t")))
+                && RichElements(item, "k").Select(key => (key.Attribute("n"), key.Attribute("t")))
                     .SequenceEqual(fields.Select(field => ((string?)field.Name, (string?)field.Type))));
             changed = structureIndex < 0;
             if (structureIndex < 0) {
@@ -61,9 +56,9 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var existingValues = ReadRichErrorElements(values, "rv");
+            var existingValues = RichElements(values, "rv");
             int valueIndex = existingValues.FindIndex(item => item.UInt32Attribute("s") == (uint)structureIndex
-                && ReadRichErrorElements(item, "v").Select(value => value.InnerText).SequenceEqual(fields.Select(field => field.Value)));
+                && RichElements(item, "v").Select(value => value.InnerText).SequenceEqual(fields.Select(field => field.Value)));
             if (valueIndex < 0) {
                 changed = true;
                 valueIndex = existingValues.Count;
@@ -100,14 +95,14 @@ namespace OfficeIMO.Excel {
                 record.SetUInt32Attribute("t", typeIndex);
                 record.SetUInt32Attribute("v", (uint)futureIndex);
             }
-            values.SetUInt32Attribute("count", (uint)ReadRichErrorElements(values, "rv").Count);
-            structures.SetUInt32Attribute("count", (uint)ReadRichErrorElements(structures, "s").Count);
+            values.SetUInt32Attribute("count", (uint)RichElements(values, "rv").Count);
+            structures.SetUInt32Attribute("count", (uint)RichElements(structures, "s").Count);
             future.SetUInt32Attribute("count", (uint)future.Children(WorksheetMarkup, "bk").Count);
             blocks.SetUInt32Attribute("count", (uint)blocks.Children(WorksheetMarkup, "bk").Count);
             return (uint)blockIndex + 1U;
         }
 
-        private static List<OfficeXmlNode> ReadRichErrorElements(OfficeXmlNode root, string name) {
+        private static List<OfficeXmlNode> RichElements(OfficeXmlNode root, string name) {
             var elements = new List<OfficeXmlNode>();
             foreach (OfficeXmlNode element in root.Children()) {
                 if (element.Is(RichValueErrorLookup.RichData, name)) elements.Add(element);
