@@ -538,19 +538,24 @@ internal static partial class ResourceResolver {
         if (string.Equals(resource.FontSubtype, "Type0", StringComparison.Ordinal)) {
             resource.SetCompositeTextSources(CreateCidTextFallback(fontVal, objects, embeddedProgram), HasIdentityToUnicode(fontVal, objects));
         }
+        // Deferred work runs while the document is in use. Text spans keep their font, so the work holds the
+        // document's objects weakly: a span kept after the document is released must not keep all of them alive.
+        var graph = new WeakReference<Dictionary<int, PdfIndirectObject>>(objects);
         if (!hasDeclaredEncoding && cffKind == "Type1" && cffStream != null) {
             resource.SetBuiltinEncoding(() => {
-                byte[]? data = TryReadEmbeddedCffProgram(fontVal, objects, out _);
+                if (!graph.TryGetTarget(out Dictionary<int, PdfIndirectObject>? current)) return null;
+                byte[]? data = TryReadEmbeddedCffProgram(fontVal, current, out _);
                 return data == null ? null : PdfType1FontConverter.TryReadBuiltinEncoding(data);
             });
         }
         if (embeddedProgram == null) {
             if (!includeEmbeddedTrueTypeFont || cffStream == null) return resource;
             return resource.WithDeferredDrawing(cancellationToken => {
-                byte[]? cffProgram = TryReadEmbeddedCffProgram(fontVal, objects, out string? cffSubtype, cancellationToken);
+                if (!graph.TryGetTarget(out Dictionary<int, PdfIndirectObject>? current)) return resource;
+                byte[]? cffProgram = TryReadEmbeddedCffProgram(fontVal, current, out string? cffSubtype, cancellationToken);
                 if (cffProgram == null) return resource;
                 // CFF and Type 1 outlines are wrapped only when a drawing caller needs them.
-                PdfDrawingFontProgram? drawing = TryCreateCffDrawingProgram(resource, fontVal, objects, cffProgram, cffSubtype);
+                PdfDrawingFontProgram? drawing = TryCreateCffDrawingProgram(resource, fontVal, current, cffProgram, cffSubtype);
                 return drawing == null ? resource : resource.WithDrawingProgram(drawing);
             });
         }
@@ -559,10 +564,11 @@ internal static partial class ResourceResolver {
         // Text extraction reads none of it, so the cmap is built only when a drawing caller asks.
         return resource.WithDeferredDrawing(cancellationToken => {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!graph.TryGetTarget(out Dictionary<int, PdfIndirectObject>? current)) return resource;
             PdfDrawingFontProgram? drawingProgram = PdfTrueTypeUnicodeCmap.TryCreate(
                 resource,
                 embeddedProgram,
-                TryReadCidToGlyphMap(fontVal, objects));
+                TryReadCidToGlyphMap(fontVal, current));
             return drawingProgram == null ? resource : resource.WithDrawingProgram(drawingProgram);
         }, resolvesOnRead: true);
     }

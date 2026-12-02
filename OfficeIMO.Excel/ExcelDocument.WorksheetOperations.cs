@@ -1,8 +1,7 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
-using OfficeFormula = DocumentFormat.OpenXml.Office.Excel.Formula;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -70,16 +69,15 @@ namespace OfficeIMO.Excel {
             return Locking.ExecuteWrite(EnsureLock(), () => {
                 string validatedName = ValidateOrSanitizeSheetName(newSheetName, validationMode, currentSheetName: null);
                 MaterializeDeferredDataSetImport();
-                WorksheetPart sourcePart = sourceSheet.WorksheetPart;
-                WorksheetPart copiedPart = WorkbookPartRoot.AddNewPart<WorksheetPart>();
-                copiedPart.Worksheet = (Worksheet)sourceSheet.WorksheetRoot.CloneNode(true);
-                CarryDefaultWidthColumns(this, sourcePart.Worksheet, copiedPart.Worksheet);
+                ExcelPartRef sourcePart = ExcelPartRef.Worksheet(sourceSheet);
+                ExcelPartRef copiedPart = AddWorksheetPartCopy(sourceSheet);
+                CarryDefaultWidthColumns(this, sourcePart.Root, copiedPart.Root);
                 CopyRelationshipBackedWorksheetFeatures(this, sourceSheet, copiedPart);
-                RemoveUnsupportedRelationshipBackedWorksheetFeatures(copiedPart.Worksheet);
+                RemoveUnsupportedRelationshipBackedWorksheetFeatures(copiedPart.Root);
                 Dictionary<string, string> tableNameMap = CopyWorksheetTables(sourcePart, copiedPart);
-                Sheet sheet = AppendWorksheetElement(copiedPart, validatedName);
-                CopyWorksheetVisibility(sourceSheet.SheetElement, sheet);
-                var target = new ExcelSheet(this, _spreadSheetDocument, sheet);
+                OfficeXmlNode sheet = AppendWorksheetElement(copiedPart, validatedName);
+                CopyWorksheetVisibility(sourceSheet.SheetEntryMarkup, sheet);
+                var target = new ExcelSheet(this, ExcelPartRef.Workbook(this), sheet);
                 target.AttachWorksheetGrid(sourceSheet.GetOrCreateSheetData().Clone());
                 RewriteCopiedWorksheetReferences(copiedPart, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
                     [sourceSheet.Name] = validatedName
@@ -87,7 +85,7 @@ namespace OfficeIMO.Excel {
                 target.SaveWorksheetMetadata();
 
                 MarkSheetCacheDirty();
-                WorkbookRoot.Save();
+                ExcelPartRef.Workbook(this).SaveRoot();
                 return new WorksheetPackageCopyResult(target, tableNameMap);
             });
         }
@@ -160,10 +158,10 @@ namespace OfficeIMO.Excel {
                 copiedSheet = result.Sheet;
                 var sheetMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [sourceSheet.Name] = copiedSheet.Name };
                 // Conditional formats and validations can name their own sheet, its tables, defined names and external links.
-                RewriteCopiedWorksheetReferences(copiedSheet.WorksheetPart, sheetMap, result.TableNameMap);
+                RewriteCopiedWorksheetReferences(ExcelPartRef.Worksheet(copiedSheet), sheetMap, result.TableNameMap);
                 if (externalReferenceMap.Count > 0) {
-                    RewriteCopiedWorksheetExternalReferences(copiedSheet.WorksheetPart, externalReferenceMap);
-                    copiedSheet.WorksheetRoot.Save();
+                    RewriteCopiedWorksheetExternalReferences(ExcelPartRef.Worksheet(copiedSheet), externalReferenceMap);
+                    copiedSheet.SaveWorksheetMetadata();
                 }
 
                 CopyReferencedDefinedNamesFromSource(sourceDocument, copiedSheet, sheetMap, result.TableNameMap, externalReferenceMap, layoutFormulasOnly: true);
@@ -199,36 +197,46 @@ namespace OfficeIMO.Excel {
             }
 
             Locking.ExecuteWrite(EnsureLock(), () => {
-                Sheets sheets = WorkbookRoot.Sheets ?? throw new InvalidOperationException("Workbook sheets collection is missing.");
-                List<Sheet> orderedSheets = sheets.Elements<Sheet>().ToList();
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
+                ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
+                OfficeXmlNode workbook = workbookPart.Root;
+                if (workbook.IsNone) throw new InvalidOperationException("Workbook is null.");
+                OfficeXmlNode sheets = workbook.Child(ns, "sheets");
+                if (sheets.IsNone) throw new InvalidOperationException("Workbook sheets collection is missing.");
+                List<OfficeXmlNode> orderedSheets = sheets.Children(ns, "sheet").ToList();
                 if (targetIndex < 0 || targetIndex >= orderedSheets.Count) {
                     throw new ArgumentOutOfRangeException(nameof(targetIndex), $"Index {targetIndex.ToString(CultureInfo.InvariantCulture)} is out of range (0..{(orderedSheets.Count - 1).ToString(CultureInfo.InvariantCulture)}).");
                 }
 
-                Sheet? target = orderedSheets.FirstOrDefault(s => ReferenceEquals(s, sheet.SheetElement));
-                if (target == null) {
+                OfficeXmlNode sheetEntry = sheet.SheetEntryMarkup;
+                int targetPosition = orderedSheets.IndexOf(sheetEntry);
+                if (targetPosition < 0) {
                     throw new ArgumentException("Worksheet not found in workbook.", nameof(sheet));
                 }
 
+                OfficeXmlNode target = orderedSheets[targetPosition];
                 var originalOrder = orderedSheets.ToArray();
                 target.Remove();
-                orderedSheets.Remove(target);
+                orderedSheets.RemoveAt(targetPosition);
                 if (targetIndex >= orderedSheets.Count) {
-                    sheets.Append(target);
+                    target = sheets.Append(target);
                 } else {
-                    sheets.InsertBefore(target, orderedSheets[targetIndex]);
+                    target = sheets.InsertBefore(target, orderedSheets[targetIndex]);
                 }
 
-                Sheet[] newOrder = sheets.Elements<Sheet>().ToArray();
-                ReindexLocalNamesAfterSheetReorder(originalOrder, newOrder);
+                OfficeXmlNode[] newOrder = sheets.Children(ns, "sheet").ToList().ToArray();
+                // A moved element is held again as it is now under the sheets list; pair it with the original handle.
+                int movedIndex = Array.IndexOf(newOrder, target);
+                if (movedIndex >= 0) newOrder[movedIndex] = originalOrder[targetPosition];
+                ReindexLocalNamesAfterSheetReorder(originalOrder.Cast<object>().ToArray(), newOrder.Cast<object>().ToArray());
                 // Workbook views name tabs by position: keep them on the same sheets.
                 uint Reindex(uint tab) => tab < originalOrder.Length ? (uint)Array.IndexOf(newOrder, originalOrder[tab]) : tab;
-                foreach (WorkbookView view in WorkbookRoot.GetFirstChild<BookViews>()?.Elements<WorkbookView>() ?? Enumerable.Empty<WorkbookView>()) {
-                    if (view.ActiveTab?.Value is uint active) view.ActiveTab = Reindex(active);
-                    if (view.FirstSheet?.Value is uint first) view.FirstSheet = Reindex(first);
+                foreach (OfficeXmlNode view in workbook.Child(ns, "bookViews").Children(ns, "workbookView").ToList()) {
+                    if (view.UInt32Attribute("activeTab") is uint active) view.SetUInt32Attribute("activeTab", Reindex(active));
+                    if (view.UInt32Attribute("firstSheet") is uint first) view.SetUInt32Attribute("firstSheet", Reindex(first));
                 }
                 MarkSheetCacheDirty();
-                WorkbookRoot.Save();
+                workbookPart.SaveRoot();
             });
         }
 
@@ -242,9 +250,10 @@ namespace OfficeIMO.Excel {
             if (!ReferenceEquals(targetSheet.Document, this)) {
                 throw new ArgumentException("Target worksheet must belong to this workbook.", nameof(targetSheet));
             }
-            if (sourceSheet.Document.WorkbookRoot.Sheets == null ||
-                !sourceSheet.Document.WorkbookRoot.Sheets.Elements<Sheet>()
-                    .Any(sheet => ReferenceEquals(sheet, sourceSheet.SheetElement))) {
+            OfficeXmlNode sourceSheets = ExcelPartRef.Workbook(sourceSheet.Document).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "sheets");
+            if (sourceSheets.IsNone ||
+                !sourceSheets.Children(OfficeXmlNamespaces.SpreadsheetML, "sheet").ToList()
+                    .Contains(sourceSheet.SheetEntryMarkup)) {
                 throw new ArgumentException("Source worksheet no longer belongs to its workbook.", nameof(sourceSheet));
             }
 
@@ -373,21 +382,24 @@ namespace OfficeIMO.Excel {
             return differences;
         }
 
-        private Sheet AppendWorksheetElement(WorksheetPart worksheetPart, string sheetName) {
-            var workbook = WorkbookRoot;
-            Sheets sheets = workbook.Sheets ?? workbook.AppendChild(new Sheets());
+        private OfficeXmlNode AppendWorksheetElement(ExcelPartRef worksheetPart, string sheetName) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
+            OfficeXmlNode workbook = workbookPart.Root;
+            if (workbook.IsNone) throw new InvalidOperationException("Workbook is null.");
+            OfficeXmlNode sheets = workbook.Child(ns, "sheets");
+            if (sheets.IsNone) sheets = workbook.Append(workbook.CreateElement(ns, "sheets"));
             uint sheetId = ReadSheetElements()
-                .Select(sheet => sheet.SheetId?.Value ?? 0U)
+                .Select(sheet => ReadSheetId(sheet) ?? 0U)
                 .DefaultIfEmpty(0U)
                 .Max() + 1U;
             id.Add(sheetId);
-            var sheet = new Sheet {
-                Id = WorkbookPartRoot.GetIdOfPart(worksheetPart),
-                SheetId = sheetId,
-                Name = sheetName
-            };
-            sheets.Append(sheet);
-            return sheet;
+            OfficeXmlNode entry = sheets.CreateElement(ns, "sheet");
+            entry.SetAttribute("name", sheetName);
+            entry.SetUInt32Attribute("sheetId", sheetId);
+            entry.SetAttribute(OfficeXmlNamespaces.Relationships, "id", workbookPart.GetIdOfPart(worksheetPart)
+                ?? throw new InvalidOperationException("The worksheet part is not related to the workbook."));
+            return sheets.Append(entry);
         }
 
         /// <summary>
@@ -395,14 +407,15 @@ namespace OfficeIMO.Excel {
         /// header/footer VML, background pictures and hyperlinks are cloned by
         /// <see cref="CopyRelationshipBackedWorksheetFeatures"/>; tables are re-created by <see cref="CopyWorksheetTables"/>.
         /// </summary>
-        private static void RemoveUnsupportedRelationshipBackedWorksheetFeatures(Worksheet worksheet) {
-            worksheet.RemoveAllChildren<TableParts>();
-            worksheet.RemoveAllChildren<OleObjects>();
-            worksheet.RemoveAllChildren<Controls>();
+        private static void RemoveUnsupportedRelationshipBackedWorksheetFeatures(OfficeXmlNode worksheet) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            worksheet.RemoveChildren(ns, "tableParts");
+            worksheet.RemoveChildren(ns, "oleObjects");
+            worksheet.RemoveChildren(ns, "controls");
 
-            PageSetup? pageSetup = worksheet.GetFirstChild<PageSetup>();
-            if (pageSetup != null) {
-                pageSetup.Id = null;
+            OfficeXmlNode pageSetup = worksheet.Child(ns, "pageSetup");
+            if (pageSetup.Exists) {
+                pageSetup.SetAttribute(OfficeXmlNamespaces.Relationships, "id", null);
             }
 
             RemoveElementsByLocalName(worksheet, "pivotTableDefinition");
@@ -412,70 +425,75 @@ namespace OfficeIMO.Excel {
             RemoveWorksheetExtensionsContainingLocalNames(worksheet, "slicerList", "slicerRef", "timelineRefs", "timelineRef");
         }
 
-        private static void RemoveWorksheetExtensionsContainingLocalNames(Worksheet worksheet, params string[] localNames) {
-            WorksheetExtensionList? extensionList = worksheet.GetFirstChild<WorksheetExtensionList>();
-            if (extensionList == null) {
+        private static void RemoveWorksheetExtensionsContainingLocalNames(OfficeXmlNode worksheet, params string[] localNames) {
+            OfficeXmlNode extensionList = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "extLst");
+            if (extensionList.IsNone) {
                 return;
             }
 
             var names = new HashSet<string>(localNames, StringComparer.Ordinal);
-            foreach (OpenXmlElement extension in extensionList.Elements<OpenXmlElement>().ToList()) {
-                bool remove = extension.Descendants<OpenXmlElement>()
+            foreach (OfficeXmlNode extension in extensionList.Children().ToList()) {
+                bool remove = Descendants(extension)
                     .Any(element => names.Contains(element.LocalName));
                 if (remove) {
                     extension.Remove();
                 }
             }
 
-            if (!extensionList.Elements<OpenXmlElement>().Any()) {
+            if (extensionList.FirstChild.IsNone) {
                 extensionList.Remove();
             }
         }
 
-        private static void RemoveElementsByLocalName(OpenXmlElement root, string localName) {
-            foreach (OpenXmlElement element in root.Descendants<OpenXmlElement>()
+        private static void RemoveElementsByLocalName(OfficeXmlNode root, string localName) {
+            foreach (OfficeXmlNode element in Descendants(root)
                 .Where(element => string.Equals(element.LocalName, localName, StringComparison.Ordinal))
                 .ToList()) {
                 element.Remove();
             }
         }
 
-        private static void RemoveExtensionsContainingLocalNames(OpenXmlElement root, params string[] localNames) {
+        private static void RemoveExtensionsContainingLocalNames(OfficeXmlNode root, params string[] localNames) {
             var names = new HashSet<string>(localNames, StringComparer.Ordinal);
-            foreach (OpenXmlElement extension in root.Descendants<OpenXmlElement>()
+            foreach (OfficeXmlNode extension in Descendants(root)
                 .Where(element => string.Equals(element.LocalName, "ext", StringComparison.Ordinal)
-                    && element.Descendants<OpenXmlElement>().Any(descendant => names.Contains(descendant.LocalName)))
+                    && Descendants(element).Any(descendant => names.Contains(descendant.LocalName)))
                 .ToList()) {
                 extension.Remove();
             }
 
-            foreach (OpenXmlElement extensionList in root.Descendants<OpenXmlElement>()
+            foreach (OfficeXmlNode extensionList in Descendants(root)
                 .Where(element => string.Equals(element.LocalName, "extLst", StringComparison.Ordinal)
-                    && !element.ChildElements.Any())
+                    && element.FirstChild.IsNone)
                 .ToList()) {
                 extensionList.Remove();
             }
         }
 
+        /// <summary>The elements below <paramref name="root"/>, in document order.</summary>
+        private static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root) =>
+            ExcelWorksheetMarkupScan.SelfAndDescendants(root).Skip(1);
+
         // differentialFormatMap maps the source workbook's dxf indexes to the target's when the copy merged the source styles.
         private Dictionary<string, string> CopyWorksheetTables(
-            WorksheetPart sourcePart,
-            WorksheetPart copiedPart,
+            ExcelPartRef sourcePart,
+            ExcelPartRef copiedPart,
             bool preserveTableFormulas = true,
             IReadOnlyDictionary<uint, uint>? differentialFormatMap = null) {
-            TableParts? copiedTableParts = null;
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode copiedTableParts = default;
             var tableNameMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            var copiedTables = new List<Table>();
-            foreach (TableDefinitionPart sourceTablePart in sourcePart.TableDefinitionParts) {
-                Table? sourceTable = sourceTablePart.Table;
-                if (sourceTable == null) {
+            var copiedTables = new List<ExcelPartRef>();
+            foreach (ExcelPartRef sourceTablePart in sourcePart.PartsOfKind(ExcelPartKind.Table).ToList()) {
+                OfficeXmlNode sourceTable = sourceTablePart.Root;
+                if (sourceTable.IsNone) {
                     continue;
                 }
 
                 string relationshipId = MakeUnusedRelationshipId(copiedPart);
-                TableDefinitionPart copiedTablePart = copiedPart.AddNewPart<TableDefinitionPart>(relationshipId);
-                var copiedTable = (Table)sourceTable.CloneNode(true);
-                copiedTable.Id = GetNextUniqueTableId();
+                ExcelPartRef copiedTablePart = copiedPart.AddNewPart(ExcelPartKind.Table, relationshipId);
+                OfficeXmlNode copiedTable = ExcelPartRef.CloneSnapshotRoot(sourceTable);
+                copiedTable.SetUInt32Attribute("id", GetNextUniqueTableId());
                 StripCopiedTableQueryBindings(copiedTable);
                 if (!preserveTableFormulas) {
                     StripCopiedTableFormulas(copiedTable);
@@ -483,16 +501,16 @@ namespace OfficeIMO.Excel {
                 if (differentialFormatMap != null) {
                     RemapCopiedDifferentialFormatIds(copiedTable, differentialFormatMap);
                 }
-                string? sourceTableName = sourceTable.Name?.Value ?? sourceTable.DisplayName?.Value;
-                string? sourceDisplayName = sourceTable.DisplayName?.Value;
+                string? sourceTableName = sourceTable.Attribute("name") ?? sourceTable.Attribute("displayName");
+                string? sourceDisplayName = sourceTable.Attribute("displayName");
                 string tableName = CreateUniqueCopiedTableName(sourceTableName);
-                copiedTable.Name = tableName;
-                copiedTable.DisplayName = tableName;
+                copiedTable.SetAttribute("name", tableName);
+                copiedTable.SetAttribute("displayName", tableName);
 
                 InvalidateTableLayouts();
-                copiedTablePart.Table = copiedTable;
+                copiedTablePart.AttachSnapshotRoot(copiedTable);
                 ReserveTableName(tableName);
-                copiedTables.Add(copiedTable);
+                copiedTables.Add(copiedTablePart);
                 if (!string.IsNullOrWhiteSpace(sourceTableName)) {
                     tableNameMap[sourceTableName!] = tableName;
                 }
@@ -501,25 +519,27 @@ namespace OfficeIMO.Excel {
                     tableNameMap[sourceDisplayName!] = tableName;
                 }
 
-                copiedTableParts ??= EnsureTableParts(copiedPart.Worksheet!);
-                copiedTableParts.Append(new TablePart { Id = copiedPart.GetIdOfPart(copiedTablePart) });
+                if (copiedTableParts.IsNone) copiedTableParts = EnsureTableParts(copiedPart.Root);
+                OfficeXmlNode tablePart = copiedTableParts.CreateElement(ns, "tablePart");
+                tablePart.SetAttribute(OfficeXmlNamespaces.Relationships, "id", copiedPart.GetIdOfPart(copiedTablePart));
+                copiedTableParts.Append(tablePart);
             }
 
-            foreach (Table copiedTable in copiedTables) {
-                copiedTable.Save();
+            foreach (ExcelPartRef copiedTable in copiedTables) {
+                copiedTable.SaveRoot();
             }
 
-            if (copiedTableParts != null) {
-                copiedTableParts.Count = (uint)copiedTableParts.Elements<TablePart>().Count();
+            if (copiedTableParts.Exists) {
+                copiedTableParts.SetUInt32Attribute("count", (uint)copiedTableParts.Children(ns, "tablePart").Count);
             }
 
             return tableNameMap;
         }
 
-        private static void StripCopiedTableQueryBindings(Table table) {
-            table.ConnectionId = null;
-            foreach (TableColumn column in table.Descendants<TableColumn>()) {
-                column.QueryTableFieldId = null;
+        private static void StripCopiedTableQueryBindings(OfficeXmlNode table) {
+            table.SetAttribute("connectionId", null);
+            foreach (OfficeXmlNode column in table.Descendants(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) {
+                column.SetAttribute("queryTableFieldId", null);
             }
 
             RemoveElementsByLocalName(table, "queryTable");
@@ -528,7 +548,7 @@ namespace OfficeIMO.Excel {
             RemoveExtensionsContainingLocalNames(table, "queryTable", "queryTableField", "queryTableFields");
         }
 
-        private static void StripCopiedTableFormulas(Table table) {
+        private static void StripCopiedTableFormulas(OfficeXmlNode table) {
             RemoveExtensionsContainingLocalNames(table, "calculatedColumnFormula", "totalsRowFormula");
             RemoveElementsByLocalName(table, "calculatedColumnFormula");
             RemoveElementsByLocalName(table, "totalsRowFormula");
@@ -537,9 +557,9 @@ namespace OfficeIMO.Excel {
         private uint GetNextUniqueTableId() {
             lock (WorksheetOperationTableIdLock) {
                 uint maxExistingId = 0;
-                foreach (WorksheetPart worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                    foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts) {
-                        uint? id = tablePart.Table?.Id?.Value;
+                foreach (ExcelPartRef worksheetPart in ExcelPartRef.WorksheetParts(this)) {
+                    foreach (ExcelPartRef tablePart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
+                        uint? id = tablePart.Root.UInt32Attribute("id");
                         if (id.HasValue && id.Value > maxExistingId) {
                             maxExistingId = id.Value;
                         }
@@ -573,24 +593,17 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static TableParts EnsureTableParts(Worksheet worksheet) {
-            TableParts? tableParts = worksheet.Elements<TableParts>().FirstOrDefault();
-            if (tableParts != null) {
+        private static OfficeXmlNode EnsureTableParts(OfficeXmlNode worksheet) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode tableParts = worksheet.Child(ns, "tableParts");
+            if (tableParts.Exists) {
                 return tableParts;
             }
 
-            tableParts = new TableParts();
-            WorksheetExtensionList? extensionList = worksheet.Elements<WorksheetExtensionList>().FirstOrDefault();
-            if (extensionList != null) {
-                worksheet.InsertBefore(tableParts, extensionList);
-            } else {
-                worksheet.Append(tableParts);
-            }
-
-            return tableParts;
+            return worksheet.InsertBefore(worksheet.CreateElement(ns, "tableParts"), worksheet.Child(ns, "extLst"));
         }
 
-        private void RewriteCopiedWorksheetExternalReferences(WorksheetPart worksheetPart, IReadOnlyDictionary<int, int> externalReferenceMap) {
+        private void RewriteCopiedWorksheetExternalReferences(ExcelPartRef worksheetPart, IReadOnlyDictionary<int, int> externalReferenceMap) {
             if (externalReferenceMap.Count == 0) {
                 return;
             }
@@ -599,56 +612,46 @@ namespace OfficeIMO.Excel {
                 formula.Text = RewriteExternalWorkbookReferenceIndexes(formula.Text, externalReferenceMap);
             }
 
-            foreach (Formula formula in worksheetPart.Worksheet!.Descendants<Formula>()) {
-                formula.Text = RewriteExternalWorkbookReferenceIndexes(formula.Text, externalReferenceMap);
+            OfficeXmlNode worksheet = worksheetPart.Root;
+            foreach (OfficeXmlNode formula in WorksheetFormulaElements(worksheet)) {
+                formula.SetInnerText(RewriteExternalWorkbookReferenceIndexes(formula.InnerText, externalReferenceMap));
             }
 
-            foreach (Formula1 formula in worksheetPart.Worksheet!.Descendants<Formula1>()) {
-                formula.Text = RewriteExternalWorkbookReferenceIndexes(formula.Text, externalReferenceMap);
+            foreach (OfficeXmlNode threshold in FormulaThresholds(worksheet)) {
+                threshold.SetAttribute("val", RewriteExternalWorkbookReferenceIndexes(threshold.Attribute("val"), externalReferenceMap));
             }
 
-            foreach (Formula2 formula in worksheetPart.Worksheet!.Descendants<Formula2>()) {
-                formula.Text = RewriteExternalWorkbookReferenceIndexes(formula.Text, externalReferenceMap);
-            }
-
-            foreach (ConditionalFormatValueObject threshold in FormulaThresholds(worksheetPart.Worksheet!)) {
-                threshold.Val = RewriteExternalWorkbookReferenceIndexes(threshold.Val!.Value, externalReferenceMap);
-            }
-
-            foreach (OfficeFormula formula in worksheetPart.Worksheet!.Descendants<OfficeFormula>()) {
-                formula.Text = RewriteExternalWorkbookReferenceIndexes(formula.Text, externalReferenceMap);
+            foreach (OfficeXmlNode formula in OfficeFormulaElements(worksheet)) {
+                formula.SetInnerText(RewriteExternalWorkbookReferenceIndexes(formula.InnerText, externalReferenceMap));
             }
 
             RewriteCopiedChartReferences(worksheetPart, externalReferenceMap: externalReferenceMap);
 
-            foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts) {
-                if (tablePart.Table == null) {
+            foreach (ExcelPartRef tablePart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode table = tablePart.Root;
+                if (table.IsNone) {
                     continue;
                 }
 
                 bool tableChanged = false;
-                foreach (CalculatedColumnFormula formula in tablePart.Table.Descendants<CalculatedColumnFormula>()) {
-                    tableChanged |= RewriteExternalWorkbookReferenceIndexFormula(formula, externalReferenceMap);
-                }
-
-                foreach (TotalsRowFormula formula in tablePart.Table.Descendants<TotalsRowFormula>()) {
+                foreach (OfficeXmlNode formula in TableFormulaElements(table)) {
                     tableChanged |= RewriteExternalWorkbookReferenceIndexFormula(formula, externalReferenceMap);
                 }
 
                 if (tableChanged) {
-                    tablePart.Table.Save();
+                    tablePart.SaveRoot();
                 }
             }
         }
 
-        private static bool RewriteExternalWorkbookReferenceIndexFormula(OpenXmlLeafTextElement formula, IReadOnlyDictionary<int, int> externalReferenceMap) {
-            string text = formula.Text;
+        private static bool RewriteExternalWorkbookReferenceIndexFormula(OfficeXmlNode formula, IReadOnlyDictionary<int, int> externalReferenceMap) {
+            string text = formula.InnerText;
             string rewritten = RewriteExternalWorkbookReferenceIndexes(text, externalReferenceMap);
             if (string.Equals(rewritten, text, StringComparison.Ordinal)) {
                 return false;
             }
 
-            formula.Text = rewritten;
+            formula.SetInnerText(rewritten);
             return true;
         }
 
@@ -737,13 +740,10 @@ namespace OfficeIMO.Excel {
         private static string RewriteStructuredTableReferences(string? formula, IReadOnlyDictionary<string, string> tableNameMap) =>
             RewriteCopiedFormula(formula, sheetNameMap: null, tableNameMap: tableNameMap);
 
-        private static string MakeUnusedRelationshipId(WorksheetPart worksheetPart) {
+        private static string MakeUnusedRelationshipId(ExcelPartRef worksheetPart) {
             var existing = new HashSet<string>(
-                worksheetPart.Parts.Select(part => part.RelationshipId ?? string.Empty),
+                worksheetPart.RelationshipIds().Select(id => id ?? string.Empty),
                 StringComparer.Ordinal);
-            existing.UnionWith(worksheetPart.HyperlinkRelationships.Select(_ => _.Id ?? string.Empty));
-            existing.UnionWith(worksheetPart.ExternalRelationships.Select(_ => _.Id ?? string.Empty));
-            existing.UnionWith(worksheetPart.DataPartReferenceRelationships.Select(_ => _.Id ?? string.Empty));
             int index = 1;
             string relationshipId;
             do {

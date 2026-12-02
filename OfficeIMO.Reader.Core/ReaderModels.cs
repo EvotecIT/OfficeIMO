@@ -134,6 +134,25 @@ public enum ReaderInputKind {
 public sealed class ReaderChunk {
     internal ReaderChunk CopyForContainer() => (ReaderChunk)MemberwiseClone();
 
+    internal ReaderChunk CopyForContainer(string sourcePath, string? handlerSourcePath = null) {
+        string? originalRoot = handlerSourcePath ?? Location.Path;
+        string RebasePath(string? path) => ReaderNestedContent.IsDescendantPath(path, originalRoot)
+            ? sourcePath + path!.Substring(originalRoot!.Length)
+            : sourcePath;
+
+        ReaderChunk copy = CopyForContainer();
+        copy.Location = ReaderHierarchicalChunker.CloneLocation(Location);
+        copy.Location.Path = RebasePath(Location.Path);
+        if (Tables is { Count: > 0 }) {
+            copy.Tables = Tables.Select(table => {
+                ReaderLocation location = ReaderHierarchicalChunker.CloneLocation(table.Location);
+                location.Path = RebasePath(location.Path);
+                return table.CopyWithLocation(location);
+            }).ToArray();
+        }
+        return copy;
+    }
+
     // Adapter projections can span multiple bounded chunks while remaining one
     // logical Markdown block. This is intentionally an internal aggregation
     // contract rather than part of the versioned transport schema.

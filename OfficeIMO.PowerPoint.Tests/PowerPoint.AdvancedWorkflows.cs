@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(3, diagrams.Length);
                     Assert.Equal(new[] { "Discover", "Design", "Deliver" }, diagrams[0].GetNodeTexts());
                     Assert.Equal(new[] { "Plan", "Run", "Learn", "Adapt" }, diagrams[2].GetNodeTexts());
-                    var validation = presentation.ValidateDocument();
+                    var validation = presentation.ValidateWithSchema();
                     Assert.True(validation.Count == 0, string.Join(Environment.NewLine,
                         validation.Select(error => error.Description + " | " + error.Path)));
                 }
@@ -251,7 +251,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("conn",
                 connector.GetFirstChild<Dgm.Shape>()!.Type!.Value);
 
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -280,7 +280,7 @@ namespace OfficeIMO.Tests {
                     connector.GetFirstChild<Dgm.Shape>()!.Type!.Value);
             });
 
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -466,7 +466,7 @@ namespace OfficeIMO.Tests {
                 out OfficeRasterImage? raster));
             Assert.Equal(360, raster!.Width);
             Assert.Equal(220, raster.Height);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Theory]
@@ -488,7 +488,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(savedPart.DiagramDataParts));
             PowerPointPackageFixture.InspectSlide(slide, savedPart =>
                 Assert.Empty(savedPart.DiagramLayoutDefinitionParts));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -511,7 +511,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeDiagramKind.List, snapshot.Kind);
             Assert.Equal(240D, snapshot.Width.ToPoints(), 3);
             Assert.Equal(240D, snapshot.Height.ToPoints(), 3);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -527,7 +527,7 @@ namespace OfficeIMO.Tests {
                 smartArt.SetNodeText(0, "   "));
 
             Assert.Equal("Original", smartArt.GetNodeText(0));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -662,7 +662,7 @@ namespace OfficeIMO.Tests {
                     layout.Descendants<Dgm.Shape>().Count(shape =>
                         shape.Type?.Value == "conn"));
             }
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]

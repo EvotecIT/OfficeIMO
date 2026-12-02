@@ -21,6 +21,7 @@ public sealed class WordAllSeverityBatch19SecurityTests {
         Assert.Null(paragraph.Color);
         Assert.Equal("auto", document.Borders.LeftColorValue);
         Assert.Equal("auto", cell.Borders.TopColorValue);
-        Assert.Empty(new OpenXmlValidator().Validate(document._wordprocessingDocument));
+        using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+        Assert.Empty(new OpenXmlValidator().Validate(package));
     }
 }

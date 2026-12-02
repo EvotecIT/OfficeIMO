@@ -16,10 +16,9 @@ public partial class Word {
         WordTable table = CreateNativeGapShadingTable(document, mode);
         if (mode == "root-conditional-clear") {
             table._table.TableProperties!.TableLook = new TableLook { FirstRow = true };
-            Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid").Append(
+            WordPartXml.EditStyles(document, styles => styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid").Append(
                 new TableStyleProperties(new TableStyleConditionalFormattingTableProperties(
-                    new Shading { Val = ShadingPatternValues.Clear, Fill = "auto" })) { Type = TableStyleOverrideValues.FirstRow });
+                    new Shading { Val = ShadingPatternValues.Clear, Fill = "auto" })) { Type = TableStyleOverrideValues.FirstRow }));
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Visible gaps";
         string output = Path.Combine(Path.GetTempPath(), "OfficeIMO-gap-" + Guid.NewGuid().ToString("N") + ".doc");
@@ -41,11 +40,10 @@ public partial class Word {
         WordTable table = CreateNativeGapShadingTable(document, "inherited");
         if (mode == "zero-spacing") table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);
         else {
-            Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
             var properties = mode == "zero-style-spacing"
                 ? new StyleTableProperties(new TableCellSpacing { Width = "0", Type = TableWidthUnitValues.Dxa })
                 : new StyleTableProperties(new Shading { Val = ShadingPatternValues.Clear, Fill = "auto" });
-            styles.Elements<Style>().Single(s => s.StyleId?.Value == "GapChild").Append(properties);
+            WordPartXml.EditStyles(document, styles => styles.Elements<Style>().Single(s => s.StyleId?.Value == "GapChild").Append(properties));
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Supported cells";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -63,10 +61,9 @@ public partial class Word {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Conditional gap";
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
         table._table.TableProperties!.TableLook = new TableLook { FirstRow = active };
-        Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style grid = styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid");
-        grid.Append(new TableStyleProperties(new TableStyleConditionalFormattingTableProperties(
-            new Shading { Val = ShadingPatternValues.Clear, Fill = "FF0000" })) { Type = TableStyleOverrideValues.FirstRow });
+        WordPartXml.EditStyles(document, styles => styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid")
+            .Append(new TableStyleProperties(new TableStyleConditionalFormattingTableProperties(
+                new Shading { Val = ShadingPatternValues.Clear, Fill = "FF0000" })) { Type = TableStyleOverrideValues.FirstRow }));
         // Word 16 ignores gap shading inside tblStylePr/tblPr even when the region is active.
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal("Conditional gap", restored.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);

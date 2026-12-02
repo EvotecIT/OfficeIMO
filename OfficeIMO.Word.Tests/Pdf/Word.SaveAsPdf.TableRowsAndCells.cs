@@ -87,15 +87,14 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeCapsTableStyle";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Caps Table Style" },
                 new StyleRunProperties(new Caps()))
             {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
             table.LayoutMode = WordTableLayoutMode.Fixed;
@@ -134,8 +133,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeBaselineTableStyle";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Baseline Table Style" },
                 new StyleRunProperties(
                     new FontSize { Val = "40" },
@@ -144,7 +142,7 @@ public partial class Word {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table.LayoutMode = WordTableLayoutMode.Fixed;
@@ -213,8 +211,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "ParagraphTableChainKeepWithNext";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Paragraph Table Chain Keep With Next" },
                 new BasedOn { Val = "Normal" },
                 new StyleParagraphProperties(new KeepNext()))
@@ -222,7 +219,7 @@ public partial class Word {
                 Type = StyleValues.Paragraph,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordParagraph intro = document.AddParagraph("ParagraphTableChainIntro");
             intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(100D);
@@ -618,8 +615,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             string styleId = fileNamePrefix + "Style";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = fileNamePrefix + " Style" },
                 new StyleRunProperties(new FontSize { Val = "48" }),
                 new StyleParagraphProperties(new SpacingBetweenLines {
@@ -631,7 +627,7 @@ public partial class Word {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
@@ -699,15 +695,14 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeTableCellExactLineCharacterStyle";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Table Cell Exact Line Character Style" },
                 new StyleRunProperties(new FontSize { Val = "64" }))
             {
                 Type = StyleValues.Character,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3000) * 635)));
@@ -745,10 +740,11 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableDocDefaults.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            DocDefaults docDefaults = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!;
-            RunPropertiesBaseStyle runDefaults = docDefaults.GetFirstChild<RunPropertiesDefault>()!.GetFirstChild<RunPropertiesBaseStyle>()!;
-            runDefaults.GetFirstChild<FontSize>()!.Val = "28";
-            runDefaults.GetFirstChild<FontSizeComplexScript>()!.Val = "28";
+            WordPartXml.EditStyles(document, styles => {
+                RunPropertiesBaseStyle runDefaults = styles.DocDefaults!.GetFirstChild<RunPropertiesDefault>()!.GetFirstChild<RunPropertiesBaseStyle>()!;
+                runDefaults.GetFirstChild<FontSize>()!.Val = "28";
+                runDefaults.GetFirstChild<FontSizeComplexScript>()!.Val = "28";
+            });
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "InheritedTableSize";
@@ -775,8 +771,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeTableRunProperties";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Table Run Properties" },
                 new StyleRunProperties(
                     new Color { Val = "C00000" },
@@ -785,7 +780,7 @@ public partial class Word {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -815,8 +810,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeTableStyleShading";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Table Style Shading" },
                 new StyleTableProperties(
                     new Shading { Val = ShadingPatternValues.Clear, Fill = "D9EAD3" }))
@@ -824,7 +818,7 @@ public partial class Word {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -857,8 +851,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeTableConditionalVerticalAlignment";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Table Conditional Vertical Alignment" },
                 new TableStyleProperties(
                     new TableStyleConditionalFormattingTableCellProperties(
@@ -868,7 +861,7 @@ public partial class Word {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
@@ -917,8 +910,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeTableConditionalParagraphFormatting";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Table Conditional Paragraph Formatting" },
                 new TableStyleProperties(
                     new StyleParagraphProperties(
@@ -929,7 +921,7 @@ public partial class Word {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
@@ -970,8 +962,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeTableConditionalLineSpacing";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Table Conditional Line Spacing" },
                 new TableStyleProperties(
                     new StyleParagraphProperties(
@@ -985,7 +976,7 @@ public partial class Word {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(900) * 635)));
@@ -1026,8 +1017,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeTableConditionalParagraphIndentation";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Table Conditional Paragraph Indentation" },
                 new TableStyleProperties(
                     new StyleParagraphProperties(
@@ -1039,7 +1029,7 @@ public partial class Word {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
@@ -1209,9 +1199,10 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableCellParagraphSpacing.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            DocDefaults docDefaults = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!;
-            ParagraphPropertiesBaseStyle paragraphDefaults = docDefaults.GetFirstChild<ParagraphPropertiesDefault>()!.GetFirstChild<ParagraphPropertiesBaseStyle>()!;
-            paragraphDefaults.GetFirstChild<SpacingBetweenLines>()!.After = "600";
+            WordPartXml.EditStyles(document, styles => {
+                ParagraphPropertiesBaseStyle paragraphDefaults = styles.DocDefaults!.GetFirstChild<ParagraphPropertiesDefault>()!.GetFirstChild<ParagraphPropertiesBaseStyle>()!;
+                paragraphDefaults.GetFirstChild<SpacingBetweenLines>()!.After = "600";
+            });
 
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table._table.TableProperties!.TableStyle?.Remove();
@@ -1242,15 +1233,14 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "CellParagraphSpacingStyle";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Cell Paragraph Spacing Style" },
                 new StyleParagraphProperties(new SpacingBetweenLines { After = "600" }))
             {
                 Type = StyleValues.Paragraph,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table._table.TableProperties!.TableStyle?.Remove();
@@ -1434,15 +1424,14 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeTableCellLineUnitCharacterStyle";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Table Cell Line Unit Character Style" },
                 new StyleRunProperties(new FontSize { Val = "64" }))
             {
                 Type = StyleValues.Character,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table._table.TableProperties!.TableStyle?.Remove();
@@ -1487,15 +1476,14 @@ public partial class Word {
                 styleParagraphProperties.Append(new ContextualSpacing());
             }
 
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Cell Contextual Spacing Style" },
                 styleParagraphProperties)
             {
                 Type = StyleValues.Paragraph,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table._table.TableProperties!.TableStyle?.Remove();
@@ -1656,8 +1644,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string centerStyleId = "NativeTableCenterStyle";
             const string rightStyleId = "NativeTableRightStyle";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new Style(
                     new StyleName { Val = "Native Table Center Style" },
                     new BasedOn { Val = "Normal" },
@@ -1679,7 +1666,7 @@ public partial class Word {
                     Type = StyleValues.Paragraph,
                     StyleId = rightStyleId,
                     CustomStyle = true
-                });
+                }));
 
             WordTable table = document.AddTable(1, 3, WordTableStyle.TableGrid);
             WordTableCell leftCell = table.Rows[0].Cells[0];

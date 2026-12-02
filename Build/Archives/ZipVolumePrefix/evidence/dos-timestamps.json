@@ -1,0 +1,68 @@
+[
+  {
+    "path": "native-stream/stream.z01",
+    "dosTimestampOffsets": [
+      14
+    ],
+    "referenceSha256": "5bcfc112bc6b1430badaf7d326337595c2c9d6bf0b310ba48b6b654505797523",
+    "canonicalSha256": "63bb39db3c31cb1a91b3130536a8abe7974a2cbea3d7b428102da9312a560b9d"
+  },
+  {
+    "path": "native-stream/stream.zip",
+    "dosTimestampOffsets": [
+      14509
+    ],
+    "referenceSha256": "95399bec01bed8781bd5f2f1438c7421afcd25c9d4b13796f7cceca37e198fd5",
+    "canonicalSha256": "ff893cee520bda5d08a89d0c4f0dd64696b7d9847fff92856c1f97f8d3b1b3ec"
+  },
+  {
+    "path": "zip64-record-cross/stream.z01",
+    "dosTimestampOffsets": [
+      14
+    ],
+    "referenceSha256": "5bcfc112bc6b1430badaf7d326337595c2c9d6bf0b310ba48b6b654505797523",
+    "canonicalSha256": "63bb39db3c31cb1a91b3130536a8abe7974a2cbea3d7b428102da9312a560b9d"
+  },
+  {
+    "path": "zip64-record-cross/stream.z04",
+    "dosTimestampOffsets": [
+      80045
+    ],
+    "referenceSha256": "73f5bb12ec759b3ec3b4d7ff8109c663e5051dc8d1e650b3c4cb54dc1e376b98",
+    "canonicalSha256": "f3e1461761bca2f81e1a7b35fd5060c0d575ba4a87ec31731b9cbb21153d733d"
+  },
+  {
+    "path": "zip64-record-on-prior-disk/stream.z01",
+    "dosTimestampOffsets": [
+      14
+    ],
+    "referenceSha256": "5bcfc112bc6b1430badaf7d326337595c2c9d6bf0b310ba48b6b654505797523",
+    "canonicalSha256": "63bb39db3c31cb1a91b3130536a8abe7974a2cbea3d7b428102da9312a560b9d"
+  },
+  {
+    "path": "zip64-record-on-prior-disk/stream.z04",
+    "dosTimestampOffsets": [
+      80045
+    ],
+    "referenceSha256": "0e0a9d7445ddf7c2a2652fc9b6a58271d84abbd27a79dc89e30deeb0f7162eae",
+    "canonicalSha256": "920802d228e57cd68f4cf6ae1053c131a2965fee6979e24609db3a5886f52ee3"
+  },
+  {
+    "path": "normalized/native-stream-offset-rebased.zip",
+    "dosTimestampOffsets": [
+      10,
+      276649
+    ],
+    "referenceSha256": "4a0f29c42b4d06ee32fef99f1ffd623588997f0daed9e36fcfd21b65cb707e2d",
+    "canonicalSha256": "0dd26752c08f8cef22e855425c4cc4f3d5179768e44879d257729603102596c4"
+  },
+  {
+    "path": "normalized/native-stream-vendor.zip",
+    "dosTimestampOffsets": [
+      10,
+      131080
+    ],
+    "referenceSha256": "e72a999c47101fdce5931256d27b0bff031d9630ab0e597f05f8c52a5000c7e7",
+    "canonicalSha256": "c048451e75aac1036c69e158daae4ad54e565f00f07a0c0a0b07c6b5271a5368"
+  }
+]

@@ -42,7 +42,7 @@ public partial class Word {
     public void SaveAsPdf_InheritedRunningStoriesPreserveRolesFieldsAndContinuousPages(bool footer, string kind, string mode) {
         using WordDocument document = CreateInheritedRunningStoryControl(footer, kind, mode);
         WordSection later = document.Sections[1];
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
         WordPdfExportOptions options = EmptyRunningOptions();
         options.IncludePageNumbers = false;
         if (mode == "override") options.PdfOptions = new PdfCreateOptions {
@@ -72,7 +72,7 @@ public partial class Word {
                             (letter.Value, letter.StartBaseLine, letter.FontSize, letter.FontName, letter.Color.ToRGBValues())));
             }
         }
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
         // Resolving inherited content must preserve authored linkage slots.
         if (mode != "blank") {
             Assert.Null(later.PageSetup.GetHeader(WordHeaderFooterType.Default)); Assert.Null(later.PageSetup.GetFooter(WordHeaderFooterType.Default));
@@ -83,9 +83,12 @@ public partial class Word {
 
     private static WordDocument CreateExplicitRunningStoryControl(WordDocument source) {
         using WordDocument explicitSource = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        foreach (var reference in explicitSource.Sections[0]._sectionProperties.ChildElements
-            .Where(element => element is W.HeaderReference || element is W.FooterReference))
-            explicitSource.Sections[1]._sectionProperties.AddChild(reference.CloneNode(true), true);
+        W.SectionProperties first = WordPartXml.SectionProperties(explicitSource.Sections[0]);
+        WordPartXml.EditSectionProperties(explicitSource.Sections[1], properties => {
+            foreach (var reference in first.ChildElements
+                .Where(element => element is W.HeaderReference || element is W.FooterReference))
+                properties.AddChild(reference.CloneNode(true), true);
+        });
         return WordDocument.Load(new MemoryStream(explicitSource.ToBytes()));
     }
 
@@ -96,7 +99,7 @@ public partial class Word {
     [InlineData(true, 6)]
     public void SaveAsPdf_InheritedEvenRunningStoryUsesRestartedPageNumber(bool footer, int start) {
         using WordDocument document = CreateInheritedRunningStoryControl(footer, "even", "fields");
-        document.Sections[1]._sectionProperties.AddChild(new W.PageNumberType { Start = start }, true);
+        WordPartXml.EditSectionProperties(document.Sections[1], properties => properties.AddChild(new W.PageNumberType { Start = start }, true));
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal(start % 2 == 0 ? 3 : 4, pdf.NumberOfPages);
         int secondPage = pdf.NumberOfPages - 1;
@@ -140,10 +143,12 @@ public partial class Word {
         W.HeaderFooterValues role = kind == "first" ? W.HeaderFooterValues.First
             : kind == "even" ? W.HeaderFooterValues.Even : W.HeaderFooterValues.Default;
         foreach (WordSection section in source.Sections) {
-            foreach (W.HeaderReference reference in section._sectionProperties.Elements<W.HeaderReference>().ToArray())
-                if (footer || reference.Type?.Value != role || (section == later && mode != "blank")) reference.Remove();
-            foreach (W.FooterReference reference in section._sectionProperties.Elements<W.FooterReference>().ToArray())
-                if (!footer || reference.Type?.Value != role || (section == later && mode != "blank")) reference.Remove();
+            WordPartXml.EditSectionProperties(section, properties => {
+                foreach (W.HeaderReference reference in properties.Elements<W.HeaderReference>().ToArray())
+                    if (footer || reference.Type?.Value != role || (section == later && mode != "blank")) reference.Remove();
+                foreach (W.FooterReference reference in properties.Elements<W.FooterReference>().ToArray())
+                    if (!footer || reference.Type?.Value != role || (section == later && mode != "blank")) reference.Remove();
+            });
         }
         return WordDocument.Load(new MemoryStream(source.ToBytes()));
     }

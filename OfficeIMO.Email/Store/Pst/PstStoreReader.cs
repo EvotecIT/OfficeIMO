@@ -134,6 +134,8 @@ internal sealed partial class PstStoreReader {
         _diagnostics.Clear();
         _folderNodes.Clear();
         _folderInfos.Clear();
+        _mailboxMigrationFolders = null;
+        _mailboxFallbackItems = null;
         _namedProperties = PstNamedPropertyMap.Empty;
         _headerItemPropertyId = null;
         _globalObjectIdPropertyId = null;
@@ -240,6 +242,16 @@ internal sealed partial class PstStoreReader {
     internal IEnumerable<EmailStoreItemReference> EnumerateItemReferences(
         EmailStoreEnumerationOptions options, CancellationToken cancellationToken, bool requireIndexedContents = false) {
         _cancellationToken = cancellationToken;
+        if (_mailboxMigrationFolders != null && !requireIndexedContents && options is {
+                FolderId: string folderId, IncludeDescendants: false, IncludeRegularItems: true,
+                IncludeAssociatedItems: false, IncludeOrphanedItems: false }) {
+            uint folderNid = ParseId(folderId);
+            if (_mailboxMigrationFolders.Contains(folderNid)) {
+                foreach (EmailStoreItemReference reference in EnumerateMailboxMigrationFolder(folderNid, options.MaxItems,
+                             cancellationToken)) yield return reference;
+                yield break;
+            }
+        }
         IReadOnlyCollection<uint> folderNids = ResolveFolderNids(options);
         int count = 0;
         foreach (ItemSelection selection in EnumerateSelections(folderNids,
@@ -247,11 +259,13 @@ internal sealed partial class PstStoreReader {
             requireIndexedContents)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (++count > options.MaxItems) yield break;
-            yield return new EmailStoreItemReference(
-                FormatId(selection.Node.Nid), FormatId(selection.FolderNid),
-                selection.IsAssociated, selection.IsOrphaned, selection.Summary);
+            yield return CreateItemReference(selection);
         }
     }
+
+    private static EmailStoreItemReference CreateItemReference(ItemSelection selection) =>
+        new EmailStoreItemReference(FormatId(selection.Node.Nid), FormatId(selection.FolderNid),
+            selection.IsAssociated, selection.IsOrphaned, selection.Summary);
 
     internal EmailStoreItemSummary ReadReferencedSummary(EmailStoreItemReference reference,
         CancellationToken cancellationToken) {

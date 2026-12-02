@@ -16,7 +16,7 @@ public sealed class WordChartThemePaletteTests {
             new OfficeSeries("Values", new[] { 3d, 2d })
         }));
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-        A.ColorScheme scheme = document.MainDocumentPartRoot.ThemePart!.Theme!.ThemeElements!.ColorScheme!;
+        A.ColorScheme scheme = WordPartXml.Theme(document)!.ThemeElements!.ColorScheme!;
         OfficeColor[] expected = new[] {
             scheme.GetFirstChild<A.Accent1Color>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!,
             scheme.GetFirstChild<A.Accent2Color>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!
@@ -31,12 +31,13 @@ public sealed class WordChartThemePaletteTests {
         WordChart chart = document.AddChart(OfficeChartType.Pie,            new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Values", new[] { 3d, 2d })
             }));
-        W.ColorSchemeMapping map = document.MainDocumentPartRoot.DocumentSettingsPart!
-            .Settings!.GetFirstChild<W.ColorSchemeMapping>()!;
-        map.Accent1 = W.ColorSchemeIndexValues.Accent2;
-        map.Accent2 = W.ColorSchemeIndexValues.Accent1;
-        string native = chart.ChartPart!.ChartSpace!.OuterXml;
+        WordPartXml.EditSettings(document, settings => {
+            W.ColorSchemeMapping map = settings.GetFirstChild<W.ColorSchemeMapping>()!;
+            map.Accent1 = W.ColorSchemeIndexValues.Accent2;
+            map.Accent2 = W.ColorSchemeIndexValues.Accent1;
+        });
+        string native = WordChartXml.Read(chart).OuterXml;
         Assert.False(chart.TryGetOfficeSnapshot(out _));
-        Assert.Equal(native, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(native, WordChartXml.Read(chart).OuterXml);
     }
 }

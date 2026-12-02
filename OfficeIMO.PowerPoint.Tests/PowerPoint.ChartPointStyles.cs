@@ -47,7 +47,7 @@ public sealed class PowerPointChartPointStylesTests {
         Assert.Null(point.Marker?.ChartShapeProperties?.GetFirstChild<SolidFill>());
         Assert.Equal("black", point.ChartShapeProperties!.GetAttribute("bwMode", "").Value);
         Assert.Equal("gray", point.Marker!.ChartShapeProperties!.GetAttribute("bwMode", "").Value);
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(presentation.ValidateWithSchema());
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class PowerPointChartPointStylesTests {
             Assert.Contains(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Rectangle &&
                 shape.Shape.StrokeColor == OfficeColor.Black && shape.Shape.StrokeWidth == 2 && shape.Shape.Height > 50);
         }
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
     }
 
     public static IEnumerable<object[]> StyledKinds() {
@@ -88,7 +88,7 @@ public sealed class PowerPointChartPointStylesTests {
         PowerPointChart chart = reopened.Slides.Single().Charts.Single();
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         AssertStyles(snapshot, hatch);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
         using (PowerPointDocument htmlReopened = OfficeIMO.Html.HtmlConversionDocument.Parse(reopened.ToHtml()).ToPowerPoint()) {
             Assert.True(htmlReopened.Slides.Single().Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot htmlSnapshot));
             AssertStyles(htmlSnapshot, hatch);
@@ -99,7 +99,7 @@ public sealed class PowerPointChartPointStylesTests {
         chart.SetDataPointStyle(0, 1, null).SetDataPointStyle(0, 2, null);
         Assert.True(chart.TryGetOfficeSnapshot(out snapshot));
         Assert.Null(snapshot.Data.Series[0].PointStyles);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
     }
 
     [Theory]
@@ -114,7 +114,7 @@ public sealed class PowerPointChartPointStylesTests {
         Assert.True(reopened.Slides.Single().Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.True(snapshot.Data.Series[0].PointStyles![0]!.ShowOutline);
         Assert.False(snapshot.Data.Series[0].PointStyles![1]!.ShowOutline);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
     }
 
     [Theory]

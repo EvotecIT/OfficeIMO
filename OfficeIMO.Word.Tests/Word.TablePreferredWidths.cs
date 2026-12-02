@@ -65,9 +65,7 @@ public partial class Word {
         cloned.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeLength.Points(90));
         cloned.Rows[0].Cells[1].Width = WordTableWidth.Length(OfficeLength.Points(150));
         copy.NormalizeTablesForOnline();
-        using var savedXml = new MemoryStream();
-        copy._wordprocessingDocument.MainDocumentPart!.Document.Save(savedXml);
-        using var readback = new MemoryStream(savedXml.ToArray());
+        using var readback = new MemoryStream(Encoding.UTF8.GetBytes(WordPartXml.Document(copy).OuterXml));
         XNamespace word = WordWidthNamespace;
         Assert.Equal(authored ? new[] { "2100", "2700" } : new[] { "1800", "3000" },
             XDocument.Load(readback).Descendants(word + "gridCol").Select(column => (string?)column.Attribute(word + "w")));

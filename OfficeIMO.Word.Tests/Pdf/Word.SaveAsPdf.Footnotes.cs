@@ -109,15 +109,14 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 long noteId = Assert.Single(endnoteParagraph._paragraph.Descendants<W.EndnoteReference>()).Id!.Value;
                 destinationName = "OfficeIMO.Endnote." + noteId;
-                var main = document._wordprocessingDocument.MainDocumentPart!;
-                string documentBefore = main.Document.OuterXml;
-                string notesBefore = main.EndnotesPart!.Endnotes!.OuterXml;
+                string documentBefore = WordPartXml.Document(document).OuterXml;
+                string notesBefore = WordPartXml.Endnotes(document)!.OuterXml;
                 byte[] sourceBefore = File.ReadAllBytes(docPath);
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false
                 });
-                Assert.Equal(documentBefore, main.Document.OuterXml);
-                Assert.Equal(notesBefore, main.EndnotesPart.Endnotes.OuterXml);
+                Assert.Equal(documentBefore, WordPartXml.Document(document).OuterXml);
+                Assert.Equal(notesBefore, WordPartXml.Endnotes(document)!.OuterXml);
                 Assert.Equal(sourceBefore, File.ReadAllBytes(docPath));
             }
 

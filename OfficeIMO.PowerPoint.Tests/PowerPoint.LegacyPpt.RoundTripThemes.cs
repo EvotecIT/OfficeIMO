@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(savedPackage.PresentationPart!
                     .SlideMasterParts.ElementAt(masterIndex).ThemePart?.Theme?
                     .ThemeElements?.FormatScheme));
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
                 reopened.GetThemeFonts(masterIndex).MajorLatin);
             Assert.Equal("Aptos",
                 reopened.GetThemeFonts(masterIndex).MinorLatin);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
 
             IReadOnlyList<byte[]> originalUnrelated =
                 ReadUnrelatedThemeChildren(original, originalMaster.PersistId);
@@ -201,7 +201,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(savedPackage.PresentationPart!
                     .SlideMasterParts.First().ThemePart?.Theme?.ThemeElements?
                     .FormatScheme));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -251,7 +251,7 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
             Assert.NotNull(PowerPointPackageFixture.ReadSlideMarkup(reopened.Slides[0])
                 .ColorMapOverride?.GetFirstChild<A.MasterColorMapping>());
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -309,7 +309,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("102938", reopenedTheme.ColorScheme!
                 .GetFirstChild<A.Accent1Color>()!
                 .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -407,7 +407,7 @@ namespace OfficeIMO.Tests {
                     .GetFirstChild<A.Accent1Color>()!
                     .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
             });
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -489,7 +489,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("203040", ReadNotesMarkup(notesPart).CommonSlideData!.Background!
                 .BackgroundProperties!.GetFirstChild<A.SolidFill>()!
                 .RgbColorModelHex!.Val!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -559,7 +559,7 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
             Assert.Equal("405060", ReadNotesMarkup(reopenedNotesPart).CommonSlideData!.Background!.BackgroundProperties!
                 .GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         private static byte[] CreateSlideThemeOverrideBytes(string accent5,

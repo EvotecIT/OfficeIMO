@@ -74,6 +74,9 @@ internal sealed partial class OfficeXmlTree {
     /// <summary>Namespace ids shared with the other parts of the package.</summary>
     internal OfficeXmlNamespaces.Table Namespaces { get; }
 
+    /// <summary>The package whose part this tree is, when an editable package parsed or created it; otherwise null.</summary>
+    internal OfficeOpcEditablePackage? Package { get; set; }
+
     /// <summary>The root element.</summary>
     internal int Root { get; private set; }
 
@@ -284,6 +287,9 @@ internal sealed partial class OfficeXmlTree {
     internal int NamespaceOf(int node) => Namespaces.GetName(_nodes[node].Name).NamespaceId;
     /// <summary>The id of the exact namespace URI the element was written with; see <see cref="OfficeXmlNamespaces.TransitionalUriId"/>.</summary>
     internal int UriIdOf(int node) => Namespaces.GetName(_nodes[node].Name).UriId;
+
+    /// <summary>The prefix an element was written with, or null for the default namespace.</summary>
+    internal string? PrefixOf(int node) => Namespaces.GetName(_nodes[node].Name).Prefix;
 
     internal bool IsElement(int node, int namespaceId, string localName) {
         ref Node record = ref _nodes[node];

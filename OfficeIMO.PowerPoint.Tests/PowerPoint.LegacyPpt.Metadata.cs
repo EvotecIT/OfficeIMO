@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
                 slide.Shapes.OfType<PowerPointConnectionShape>());
             Assert.Equal("Trend Link", connector.Name);
             Assert.Equal("Connector from summary to picture", connector.AltText);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
             Assert.True(presentation.AnalyzeLegacyPptWrite().CanWrite);
             Assert.Equal(source, presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -313,7 +313,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(projected.Slides[0].Shapes,
                 shape => shape.Name == "Chart preview"
                     && shape.AltText == "Blue chart preview");
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]

@@ -1,10 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using System.Diagnostics;
-using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using System.IO.Compression;
-using System.Xml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -56,24 +52,24 @@ namespace OfficeIMO.Excel {
             writer.WriteStartDocument();
             writer.WriteStartElement("workbook", "http://schemas.openxmlformats.org/spreadsheetml/2006/main");
             writer.WriteAttributeString("xmlns", "r", null, "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
-            if (model.FileVersion != null) {
-                model.FileVersion.WriteTo(writer);
+            if (model.FileVersion.Exists) {
+                ExcelPartRef.WriteMarkup(model.FileVersion, writer);
             }
 
-            if (model.FileSharing != null) {
-                model.FileSharing.WriteTo(writer);
+            if (model.FileSharing.Exists) {
+                ExcelPartRef.WriteMarkup(model.FileSharing, writer);
             }
 
-            if (model.WorkbookProperties != null) {
-                model.WorkbookProperties.WriteTo(writer);
+            if (model.WorkbookProperties.Exists) {
+                ExcelPartRef.WriteMarkup(model.WorkbookProperties, writer);
             }
 
-            if (model.WorkbookProtection != null) {
-                model.WorkbookProtection.WriteTo(writer);
+            if (model.WorkbookProtection.Exists) {
+                ExcelPartRef.WriteMarkup(model.WorkbookProtection, writer);
             }
 
-            if (model.BookViews != null) {
-                model.BookViews.WriteTo(writer);
+            if (model.BookViews.Exists) {
+                ExcelPartRef.WriteMarkup(model.BookViews, writer);
             }
 
             writer.WriteStartElement("sheets");
@@ -90,12 +86,12 @@ namespace OfficeIMO.Excel {
             }
 
             writer.WriteEndElement();
-            if (model.DefinedNames != null) {
-                model.DefinedNames.WriteTo(writer);
+            if (model.DefinedNames.Exists) {
+                ExcelPartRef.WriteMarkup(model.DefinedNames, writer);
             }
 
-            if (model.CalculationProperties != null) {
-                model.CalculationProperties.WriteTo(writer);
+            if (model.CalculationProperties.Exists) {
+                ExcelPartRef.WriteMarkup(model.CalculationProperties, writer);
             }
 
             writer.WriteEndElement();
@@ -142,36 +138,6 @@ namespace OfficeIMO.Excel {
                 "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"/>";
         }
 
-        internal static string CreateCorePropertiesXml(SpreadsheetDocument document) {
-            var properties = document.PackageProperties;
-            var builder = new System.Text.StringBuilder(512);
-            builder.Append("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
-            builder.Append("<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" ");
-            builder.Append("xmlns:dc=\"http://purl.org/dc/elements/1.1/\" ");
-            builder.Append("xmlns:dcterms=\"http://purl.org/dc/terms/\" ");
-            builder.Append("xmlns:dcmitype=\"http://purl.org/dc/dcmitype/\" ");
-            builder.Append("xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">");
-
-            AppendCoreProperty(builder, "dc:title", properties.Title);
-            AppendCoreProperty(builder, "dc:subject", properties.Subject);
-            AppendCoreProperty(builder, "dc:creator", properties.Creator);
-            AppendCoreProperty(builder, "cp:keywords", properties.Keywords);
-            AppendCoreProperty(builder, "dc:description", properties.Description);
-            AppendCoreProperty(builder, "cp:lastModifiedBy", properties.LastModifiedBy);
-            AppendCoreProperty(builder, "cp:revision", properties.Revision);
-            AppendCoreProperty(builder, "cp:category", properties.Category);
-            AppendCoreProperty(builder, "cp:version", properties.Version);
-            AppendCoreProperty(builder, "cp:contentStatus", properties.ContentStatus);
-            AppendCoreProperty(builder, "dc:identifier", properties.Identifier);
-            AppendCoreProperty(builder, "dc:language", properties.Language);
-            AppendCoreDateProperty(builder, "cp:lastPrinted", properties.LastPrinted, includeW3CType: false);
-            AppendCoreDateProperty(builder, "dcterms:created", properties.Created, includeW3CType: true);
-            AppendCoreDateProperty(builder, "dcterms:modified", properties.Modified, includeW3CType: true);
-
-            builder.Append("</cp:coreProperties>");
-            return builder.ToString();
-        }
-
         private static void WriteAppPropertiesEntry(ExcelPackageArchive archive) {
             WriteTextEntry(archive, "docProps/app.xml", CreateAppPropertiesXml());
         }
@@ -184,48 +150,11 @@ namespace OfficeIMO.Excel {
                 "</Properties>";
         }
 
-        private static void AppendCoreProperty(System.Text.StringBuilder builder, string elementName, string? value) {
-            if (string.IsNullOrEmpty(value)) {
-                return;
-            }
-
-            builder.Append('<');
-            builder.Append(elementName);
-            builder.Append('>');
-            AppendXmlEscaped(builder, value!);
-            builder.Append("</");
-            builder.Append(elementName);
-            builder.Append('>');
-        }
-
-        private static void AppendCoreDateProperty(System.Text.StringBuilder builder, string elementName, DateTime? value, bool includeW3CType) {
-            if (!value.HasValue) {
-                return;
-            }
-
-            builder.Append('<');
-            builder.Append(elementName);
-            if (includeW3CType) {
-                builder.Append(" xsi:type=\"dcterms:W3CDTF\"");
-            }
-
-            builder.Append('>');
-            AppendXmlEscaped(builder, value.Value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
-            builder.Append("</");
-            builder.Append(elementName);
-            builder.Append('>');
-        }
-
-        private static void WriteSharedStringsEntry(ExcelPackageArchive archive, SharedStringTable sharedStrings) {
-            WriteOpenXmlElementEntry(archive, "xl/sharedStrings.xml", sharedStrings, preserveLineEndings: true);
-        }
-
-        private static void WriteOpenXmlElementEntry(ExcelPackageArchive archive, string path, OpenXmlElement element, bool preserveLineEndings = false) {
-            string partEntryName = path;
-            using var stream = archive.OpenEntry(partEntryName, CompressionLevel.Fastest);
+        private static void WritePartMarkupEntry(ExcelPackageArchive archive, string path, OfficeXmlNode root, bool preserveLineEndings = false) {
+            using var stream = archive.OpenEntry(path, CompressionLevel.Fastest);
             using var writer = CreateFastXmlWriter(stream, preserveLineEndings);
             writer.WriteStartDocument();
-            element.WriteTo(writer);
+            ExcelPartRef.WriteMarkup(root, writer);
         }
 
         private static void WriteBinaryEntry(ExcelPackageArchive archive, string path, byte[] bytes) {
@@ -240,10 +169,10 @@ namespace OfficeIMO.Excel {
             stream.Write(bytes, 0, bytes.Length);
         }
 
-        private static void WriteRawPartEntry(ExcelPackageArchive archive, string path, OpenXmlPart part) {
+        private static void WriteRawPartEntry(ExcelPackageArchive archive, string path, ExcelPartRef part) {
             string partEntryName = path;
             using var destination = archive.OpenEntry(partEntryName, CompressionLevel.Fastest);
-            using var source = part.GetStream(FileMode.Open, FileAccess.Read);
+            using var source = part.OpenRead();
             source.CopyTo(destination);
         }
 

@@ -22,10 +22,10 @@ public partial class Word {
     [Fact]
     public void OpenFieldShowsResultAfterASeparatorInsideAHyperlink() {
         using var fixture = WordDocument.Create();
-        Paragraph first = AddFieldTestParagraph(fixture, FieldTestMarker(FieldCharValues.Begin), new Run(new FieldCode(" TOC ")),
+        Paragraph first = new(FieldTestMarker(FieldCharValues.Begin), new Run(new FieldCode(" TOC ")),
             new Hyperlink(FieldTestMarker(FieldCharValues.Separate)) { Anchor = "entry" },
             new Run(new Text("First entry")));
-        first.InsertAfterSelf(new Paragraph(new Run(new Text("Second entry")), FieldTestMarker(FieldCharValues.End)));
+        AddFieldTestParagraphs(fixture, first, new Paragraph(new Run(new Text("Second entry")), FieldTestMarker(FieldCharValues.End)));
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "First entry").Text = "Edited entry";
@@ -38,10 +38,10 @@ public partial class Word {
     [Fact]
     public void OpenInnerFieldResultStaysHiddenUntilTheOuterInstructionEnds() {
         using var fixture = WordDocument.Create();
-        Paragraph first = AddFieldTestParagraph(fixture, FieldTestMarker(FieldCharValues.Begin), new Run(new FieldCode(" IF ")));
-        Paragraph middle = first.InsertAfterSelf(new Paragraph(FieldTestMarker(FieldCharValues.Begin),
-            new Run(new FieldCode(" REF Hidden ")), FieldTestMarker(FieldCharValues.Separate), new Run(new Text("Hidden cache"))));
-        middle.InsertAfterSelf(new Paragraph(FieldTestMarker(FieldCharValues.End),
+        Paragraph first = new(FieldTestMarker(FieldCharValues.Begin), new Run(new FieldCode(" IF ")));
+        Paragraph middle = new(FieldTestMarker(FieldCharValues.Begin),
+            new Run(new FieldCode(" REF Hidden ")), FieldTestMarker(FieldCharValues.Separate), new Run(new Text("Hidden cache")));
+        AddFieldTestParagraphs(fixture, first, middle, new Paragraph(FieldTestMarker(FieldCharValues.End),
             FieldTestMarker(FieldCharValues.Separate), new Run(new Text("Visible result")), FieldTestMarker(FieldCharValues.End)));
 
         using var reopened = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
@@ -53,12 +53,13 @@ public partial class Word {
     [InlineData(true)]
     public void ReplacingFieldDisplayTextUpdatesVisibleNestedCaches(bool withPrefix) {
         using var fixture = WordDocument.Create();
-        Paragraph field = AddFieldTestParagraph(fixture, FieldTestMarker(FieldCharValues.Begin),
+        Paragraph field = new(FieldTestMarker(FieldCharValues.Begin),
             new Run(new FieldCode(" EQ ")), FieldTestMarker(FieldCharValues.Separate));
         if (withPrefix) field.Append(new Run(new Text("Prefix")));
         field.Append(FieldTestMarker(FieldCharValues.Begin), new Run(new FieldCode(" REF Number ")),
             FieldTestMarker(FieldCharValues.Separate), new Run(new Text("Nested")), FieldTestMarker(FieldCharValues.End),
             FieldTestMarker(FieldCharValues.End));
+        AddFieldTestParagraphs(fixture, field);
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         WordEquation equation = Assert.Single(document.Equations);
@@ -67,7 +68,7 @@ public partial class Word {
 
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal("Replacement", Assert.Single(reopened.Equations).Text);
-        Paragraph saved = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
+        Paragraph saved = WordPartXml.Body(reopened).Elements<Paragraph>().First();
         Assert.Equal(new[] { " EQ ", " REF Number " }, saved.Descendants<FieldCode>().Select(code => code.Text));
         Assert.Equal(6, saved.Descendants<FieldChar>().Count());
     }
@@ -82,17 +83,19 @@ public partial class Word {
             new Run(new Text("Next page")), FieldTestMarker(FieldCharValues.End));
 
         using var reopened = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
-        Paragraph paragraph = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
+        Paragraph paragraph = WordPartXml.Body(reopened).Elements<Paragraph>().First();
         var projected = WordSection.ConvertParagraphToWordParagraphs(reopened, paragraph, splitPaginationMarkers: true);
         Assert.Equal(new[] { "Visible result", "\u2028", "Next page" }, projected.Select(run => run.Text));
         Assert.True(Assert.Single(projected, run => run.IsPageBreak).IsPageBreak);
     }
 
-    private static Paragraph AddFieldTestParagraph(WordDocument document, params DocumentFormat.OpenXml.OpenXmlElement[] children) {
-        var paragraph = new Paragraph(children);
-        document._wordprocessingDocument.MainDocumentPart!.Document.Body!.PrependChild(paragraph);
-        return paragraph;
-    }
+    private static void AddFieldTestParagraph(WordDocument document, params DocumentFormat.OpenXml.OpenXmlElement[] children) =>
+        AddFieldTestParagraphs(document, new Paragraph(children));
+
+    private static void AddFieldTestParagraphs(WordDocument document, params Paragraph[] paragraphs) =>
+        WordPartXml.EditBody(document, body => {
+            for (int index = paragraphs.Length - 1; index >= 0; index--) body.PrependChild(paragraphs[index]);
+        });
 
     private static Run FieldTestMarker(FieldCharValues value) => new(new FieldChar { FieldCharType = value });
 }

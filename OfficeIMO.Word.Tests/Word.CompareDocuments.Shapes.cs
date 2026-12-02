@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
@@ -55,7 +54,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument artifact = WordDocument.Load(reportPath)) {
                 Assert.Contains(artifact.Paragraphs, paragraph =>
                     paragraph.Text.Contains("shape-group", System.StringComparison.Ordinal));
-                Assert.Empty(new OpenXmlValidator().Validate(artifact._wordprocessingDocument));
+                Assert.Empty(artifact.ValidateDocument());
             }
 
             WordComparisonResult inPlace = WordDocumentComparer.CreateRedlineDocument(
@@ -71,9 +70,9 @@ namespace OfficeIMO.Tests {
             using WordDocument redline = WordDocument.Load(inPlacePath);
             Assert.Contains(redline.Paragraphs, paragraph =>
                 paragraph.Text.Contains("Shape Modified", System.StringComparison.Ordinal));
-            Assert.Contains(redline._wordprocessingDocument.MainDocumentPart!.Document.Body!
+            Assert.Contains(WordPartXml.Body(redline)
                 .Descendants<InsertedRun>(), revision => revision.InnerText.Contains("shape", System.StringComparison.Ordinal));
-            Assert.Empty(new OpenXmlValidator().Validate(redline._wordprocessingDocument));
+            Assert.Empty(redline.ValidateDocument());
         }
 
         [Fact]
@@ -83,9 +82,9 @@ namespace OfficeIMO.Tests {
             CreateIdenticalShapeGroupDocument(sourcePath);
             CreateIdenticalShapeGroupDocument(targetPath);
             using (WordDocument target = WordDocument.Load(targetPath)) {
-                target._wordprocessingDocument.MainDocumentPart!.Document
+                WordPartXml.EditDocument(target, root => root
                     .Descendants<DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.NonVisualDrawingProperties>()
-                    .Single().Id = 700U;
+                    .Single().Id = 700U);
                 target.Save();
             }
 

@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             using var bytes = new MemoryStream(presentation.ToBytes());
             using PowerPointDocument reopened = PowerPointDocument.Load(bytes);
             AssertColors(Assert.Single(reopened.Slides.Single().Charts), new OfficeColor?[] { Colors[2], null, Colors[0] });
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("123456", point.Marker.ChartShapeProperties.GetFirstChild<A.Outline>()!
                 .GetFirstChild<A.SolidFill>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
             Assert.Null(point.ChartShapeProperties);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -277,7 +277,7 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!);
             Assert.Equal(expected, snapshot.Style.Palette[0]);
             Assert.Equal(expected, snapshot.Style.BackgroundColor);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -292,7 +292,7 @@ namespace OfficeIMO.Tests {
                 new OfficeSeries("Inner", new[] { 5d, 6d }),
                 new OfficeSeries("Outer", new[] { 7d, 8d })
             }));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]

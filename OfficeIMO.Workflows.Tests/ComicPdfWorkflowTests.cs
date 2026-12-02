@@ -32,18 +32,20 @@ public sealed class ComicPdfWorkflowTests {
     }
 
     [Theory]
-    [InlineData("cbt")]
-    [InlineData("cb7")]
-    [InlineData("cbr")]
-    public async Task ComicArchiveExportsToCbzWithOriginalPageBytesAndComicInfo(string format) {
+    [InlineData("harbour.cbt", "cbt", null)]
+    [InlineData("harbour.cb7", "cb7", null)]
+    [InlineData("harbour.cbr", "cbr", null)]
+    [InlineData("harbour-rar5-encrypted.cbr", "cbr", "officeimo-fixture-comic")]
+    public async Task ComicArchiveExportsToCbzWithOriginalPageBytesAndComicInfo(string fixture, string format, string? password) {
         string fixtureRoot = Path.Combine(AppContext.BaseDirectory, "Fixtures");
-        string source = Path.Combine(fixtureRoot, "harbour." + format);
+        string source = Path.Combine(fixtureRoot, fixture);
         DirectoryInfo directory = Directory.CreateTempSubdirectory("officeimo-cbz-output-");
         try {
             string output = Path.Combine(directory.FullName, "harbour.cbz");
             OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = source, OutputPath = output,
-                ConversionRouteId = $"ebook-{format}-cbz"
+                ConversionRouteId = $"ebook-{format}-cbz",
+                ConversionOptions = new OfficeConversionOptions { SourcePassword = password }
             });
 
             Assert.True(result.Succeeded, result.Summary);

@@ -4,6 +4,10 @@ public sealed class PstAllocationMapRegistrationTests {
     private const long FirstAmapOffset = 0x4400;
     private const long FirstPmapOffset = 0x4600;
     private const long AmapInterval = 0x3E000;
+    private const long FirstFmapOffset = 0x1F04800;
+    private const long FmapInterval = 0x7820000;
+    private const long FirstFpmapOffset = 0x7C004800;
+    private const long SecondFpmapOffset = 0x25C804800;
 
     [Fact]
     public void RepeatedOrLowerHorizonsDoNotRewriteRegisteredPages() {
@@ -42,6 +46,10 @@ public sealed class PstAllocationMapRegistrationTests {
     [Theory]
     [InlineData(FirstAmapOffset + AmapInterval)]
     [InlineData(FirstPmapOffset + AmapInterval * 8)]
+    [InlineData(FirstFmapOffset)]
+    [InlineData(FirstFmapOffset + FmapInterval)]
+    [InlineData(FirstFpmapOffset)]
+    [InlineData(SecondFpmapOffset)]
     public void MapPageIsRegisteredOnlyWhenTheHorizonPassesItsOffset(long pageOffset) {
         WithWriterFile(file => {
             PstAllocationMapTestSupport.RegisterThrough(file, pageOffset);
@@ -54,6 +62,30 @@ public sealed class PstAllocationMapRegistrationTests {
             PstAllocationMapTestSupport.RegisterThrough(file, pageOffset + 1);
             Assert.Equal(1, counted.WriteCalls);
         });
+    }
+
+    [Theory]
+    [InlineData(48, false)]
+    [InlineData(49, true)]
+    public void Checkpoint_preflight_rejects_a_block_whose_aligned_extent_reaches_fpmap(int payloadBytes, bool overlaps) {
+        string directory = TemporaryDirectory();
+        string workingPath = Path.Combine(directory, "working.pst");
+        try {
+            using (var journal = new PstWriterBlockJournal(workingPath + ".blocks")) {
+                journal.Add(new PstWriterBlock(0x100u, FirstFpmapOffset - 64, payloadBytes, 1));
+                journal.PreserveOnDispose();
+            }
+            long horizon = FirstFpmapOffset + 1024;
+            var checkpoint = new PstWriterFileCheckpoint(horizon, horizon, 0x104, 0x100, 1, new uint[32]);
+
+            if (overlaps) {
+                NotSupportedException error = Assert.Throws<NotSupportedException>(() =>
+                    PstWriterFile.ValidateCheckpointFreeMapReservation(workingPath, checkpoint));
+                Assert.Contains("Free Page Map", error.Message);
+            } else {
+                PstWriterFile.ValidateCheckpointFreeMapReservation(workingPath, checkpoint);
+            }
+        } finally { DeleteDirectory(directory); }
     }
 
     [Fact]
@@ -100,6 +132,74 @@ public sealed class PstAllocationMapRegistrationTests {
             Assert.Contains(session.FolderCatalog.All, item => item.Name == "Original");
             Assert.Contains(session.FolderCatalog.All, item => item.Name == "After resume");
             Assert.False(File.Exists(checkpoint));
+        } finally { DeleteDirectory(directory); }
+    }
+
+    [Fact]
+    public void Resumed_writer_preserves_the_attachment_and_validation_detects_free_map_damage() {
+        string directory = TemporaryDirectory();
+        string path = Path.Combine(directory, "fmap.pst");
+        string checkpoint = Path.Combine(directory, "writer.checkpoint");
+        byte[] payload = Enumerable.Repeat((byte)0x5A, 33 * 1024 * 1024).ToArray();
+        const string subject = "Free Map attachment";
+        string folder;
+        try {
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
+                new EmailStorePstWriterOptions(checkpointPath: checkpoint))) {
+                folder = writer.AddFolder("Free Map");
+                var message = new EmailDocument { Subject = subject, MessageClass = "IPM.Note" };
+                message.Attachments.Add(new EmailAttachment {
+                    FileName = "crossing.bin", Content = payload, Length = payload.Length
+                });
+                writer.AddItem(folder, message);
+                writer.Checkpoint();
+            }
+
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Resume(checkpoint)) {
+                writer.AddItem(folder, new EmailDocument { Subject = "After checkpoint" });
+                writer.Complete();
+            }
+
+            using (var file = File.OpenRead(path))
+            using (var reader = new BinaryReader(file)) {
+                file.Position = FirstFmapOffset - 1024 + 2;
+                Assert.Equal(0xFF, reader.ReadByte()); // The AMap reserves all eight FMap slots.
+                file.Position = FirstFmapOffset;
+                byte[] map = reader.ReadBytes(512);
+                Assert.Equal(512, map.Length);
+                Assert.All(map.Take(496), value => Assert.Equal(0xFF, value));
+                Assert.Equal(0x82, map[496]);
+                Assert.Equal(0x82, map[497]);
+                Assert.Equal(0, PstBinary.UInt16(map, 498));
+                Assert.Equal(PstCrc32.Compute(map, 0, 496), PstBinary.UInt32(map, 500));
+                Assert.Equal((ulong)FirstFmapOffset, PstBinary.UInt64(map, 504));
+            }
+
+            var validation = new EmailStoreValidationOptions(
+                mode: EmailStoreValidationMode.Shallow, verifyStructuralIntegrity: true);
+            using (EmailStoreSession session = EmailStoreSession.Open(path,
+                new EmailStoreReaderOptions(retainAttachmentContent: false))) {
+                EmailStoreItemReference[] items = session.EnumerateItems().ToArray();
+                Assert.Equal(2, items.Length);
+                EmailStoreItemReference original = Assert.Single(items,
+                    item => session.ReadSummary(item).Subject == subject);
+                EmailStoreItem read = session.ReadItem(original);
+                EmailAttachment attachment = Assert.Single(read.Document.Attachments);
+                using Stream content = attachment.OpenContentStream();
+                using var sha = System.Security.Cryptography.SHA256.Create();
+                Assert.Equal(payload.LongLength, attachment.Length);
+                Assert.Equal(sha.ComputeHash(payload), sha.ComputeHash(content));
+                Assert.Equal(0, session.Validate(validation).StructuralFailures);
+            }
+
+            using (FileStream output = File.OpenWrite(path)) {
+                output.Position = FirstFmapOffset;
+                output.WriteByte(0); // Damage the page data while leaving its CRC unchanged.
+            }
+            using EmailStoreSession damaged = EmailStoreSession.Open(path);
+            EmailStoreValidationReport report = damaged.Validate(validation);
+            Assert.Equal(1, report.StructuralFailures);
+            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_PAGE_CRC");
         } finally { DeleteDirectory(directory); }
     }
 

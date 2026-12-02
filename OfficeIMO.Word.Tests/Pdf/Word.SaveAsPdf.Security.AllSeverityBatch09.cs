@@ -14,14 +14,19 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeDuplicateNumberingAndStyles.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new Style(new StyleName { Val = "First paragraph style" }) { Type = StyleValues.Paragraph, StyleId = "DuplicateParagraphStyle", CustomStyle = true },
                 new Style(new StyleName { Val = "Second paragraph style" }) { Type = StyleValues.Paragraph, StyleId = "DuplicateParagraphStyle", CustomStyle = true },
                 new Style(new StyleName { Val = "First character style" }) { Type = StyleValues.Character, StyleId = "DuplicateCharacterStyle", CustomStyle = true },
                 new Style(new StyleName { Val = "Second character style" }) { Type = StyleValues.Character, StyleId = "DuplicateCharacterStyle", CustomStyle = true },
                 new Style(new StyleName { Val = "First table style" }) { Type = StyleValues.Table, StyleId = "DuplicateTableStyle", CustomStyle = true },
-                new Style(new StyleName { Val = "Second table style" }) { Type = StyleValues.Table, StyleId = "DuplicateTableStyle", CustomStyle = true });
+                new Style(new StyleName { Val = "Second table style" }) { Type = StyleValues.Table, StyleId = "DuplicateTableStyle", CustomStyle = true }));
+
+            // The numbering part is added while the owned package is current, before table markup is edited directly.
+            if (WordPartXml.Numbering(document) == null) {
+                WordPartXml.AddPart(document, OfficeIMO.Word.OpenXml.WordPackageView.NumberingRelationshipType,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml", "/word/numbering", new Numbering().OuterXml);
+            }
 
             document.AddParagraph("Duplicate paragraph style survives").SetStyleId("DuplicateParagraphStyle");
             document.AddParagraph().AddText("Duplicate character style survives").SetCharacterStyleId("DuplicateCharacterStyle");
@@ -29,10 +34,7 @@ public partial class Word {
             table._table.TableProperties!.TableStyle = new TableStyle { Val = "DuplicateTableStyle" };
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Duplicate table style survives";
 
-            MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            NumberingDefinitionsPart numberingPart = mainPart.NumberingDefinitionsPart ?? mainPart.AddNewPart<NumberingDefinitionsPart>();
-            numberingPart.Numbering ??= new Numbering();
-            numberingPart.Numbering.Append(
+            WordPartXml.EditNumbering(document, numbering => numbering.Append(
                 new AbstractNum(
                     new Level(new StartNumberingValue { Val = 1 }) { LevelIndex = 0 },
                     new Level(new StartNumberingValue { Val = 2 }) { LevelIndex = 0 }) { AbstractNumberId = 42 },
@@ -40,7 +42,7 @@ public partial class Word {
                 new NumberingInstance(
                     new AbstractNumId { Val = 42 },
                     new LevelOverride(new StartOverrideNumberingValue { Val = 3 }) { LevelIndex = 0 },
-                    new LevelOverride(new StartOverrideNumberingValue { Val = 4 }) { LevelIndex = 0 }) { NumberID = 7 });
+                    new LevelOverride(new StartOverrideNumberingValue { Val = 4 }) { LevelIndex = 0 }) { NumberID = 7 }));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
@@ -116,7 +118,6 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeStyleInheritanceBudget.pdf");
 
         using WordDocument document = WordDocument.Create(docPath);
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         string? parentStyleId = null;
         for (int index = 0; index < 128; index++) {
             string styleId = "SecurityStyle" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -129,7 +130,7 @@ public partial class Word {
                 style.Append(new BasedOn { Val = parentStyleId });
             }
 
-            styles.Append(style);
+            WordPartXml.EditStyles(document, styles => styles.Append(style));
             document.AddParagraph("Bounded style " + index.ToString(System.Globalization.CultureInfo.InvariantCulture)).SetStyleId(styleId);
             parentStyleId = styleId;
         }

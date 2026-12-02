@@ -84,14 +84,13 @@ public sealed class WordPdfLigatureTests {
     private static byte[] Render(string story, string? inherited, string? direct, string? mode, string? enabled, string feature = "liga",
         string? malformedRoute = null, bool otherNamespace = false, string? conditional = null) {
         using WordDocument document = WordDocument.Create();
-        var part = document._wordprocessingDocument.MainDocumentPart!;
         var defaults = new W.RunPropertiesBaseStyle(new W.RunFonts {
             Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName
         }, new W.FontSize { Val = "20" });
         if (inherited != null) defaults.Append(Ligatures(inherited));
-        part.StyleDefinitionsPart!.Styles!.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(defaults));
-        W.Settings settings = part.DocumentSettingsPart!.Settings!;
-        settings.GetFirstChild<W.Compatibility>()?.Remove();
+        void ApplyDefaults() => WordPartXml.EditStyles(document, styles =>
+            styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault((W.RunPropertiesBaseStyle)defaults.CloneNode(true))));
+        ApplyDefaults();
         var compatibility = new W.Compatibility();
         if (mode != null) compatibility.Append(new W.CompatibilitySetting {
             Name = W.CompatSettingNameValues.CompatibilityMode, Uri = "http://schemas.microsoft.com/office/word", Val = mode
@@ -100,13 +99,16 @@ public sealed class WordPdfLigatureTests {
             Name = new EnumValue<W.CompatSettingNameValues> { InnerText = "enableOpenTypeFeatures" },
             Uri = "http://schemas.microsoft.com/office/word", Val = enabled
         });
-        settings.Append(compatibility);
+        WordPartXml.EditSettings(document, settings => {
+            settings.GetFirstChild<W.Compatibility>()?.Remove();
+            settings.Append(compatibility);
+        });
         WordParagraph paragraph;
         if (story == "cell") {
             var table = document.AddTable(1, 1);
             table._table.TableProperties!.TableStyle = null;
             if (conditional != null) {
-                part.StyleDefinitionsPart!.Styles!.Append(new W.Style(new W.TableStyleProperties(
+                document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(new W.TableStyleProperties(
                     new W.RunPropertiesBaseStyle(Ligatures(conditional))) { Type = W.TableStyleOverrideValues.FirstRow }) {
                     Type = W.StyleValues.Table, StyleId = "ConditionalLigatures"
                 });
@@ -131,12 +133,13 @@ public sealed class WordPdfLigatureTests {
             if (otherNamespace) element.SetAttribute(new OpenXmlAttribute("x", "val", "urn:other", "none"));
             if (malformedRoute == "run") paragraph._paragraph.Descendants<W.Run>().Last().RunProperties!.Append(element);
             else if (malformedRoute == "style") {
-                part.StyleDefinitionsPart!.Styles!.Append(new W.Style(new W.StyleName { Val = "Missing ligature value" },
-                    new W.StyleRunProperties(element)) { Type = W.StyleValues.Paragraph, StyleId = "MissingLigatureValue" });
+                WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleName { Val = "Missing ligature value" },
+                    new W.StyleRunProperties(element)) { Type = W.StyleValues.Paragraph, StyleId = "MissingLigatureValue" }));
                 (paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties()).ParagraphStyleId = new W.ParagraphStyleId { Val = "MissingLigatureValue" };
             } else {
                 foreach (var existing in defaults.ChildElements.Where(x => x.LocalName == "ligatures").ToArray()) existing.Remove();
                 defaults.Append(element);
+                ApplyDefaults();
             }
         }
         var options = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10D) };

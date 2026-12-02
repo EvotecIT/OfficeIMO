@@ -112,4 +112,8 @@
     <RestoreAdditionalProjectFallbackFolders></RestoreAdditionalProjectFallbackFolders>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- The Open XML SDK authors fixtures and reads or validates saved packages independently of OfficeIMO. Test-only. -->
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+  </ItemGroup>
 </Project>

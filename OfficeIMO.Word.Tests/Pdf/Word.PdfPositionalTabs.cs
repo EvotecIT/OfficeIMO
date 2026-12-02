@@ -80,11 +80,11 @@ public partial class Word {
         paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(20D);
         paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(rightIndent);
         if (rightIndent > 0) {
-            document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(new W.Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(
                 new W.StyleName { Val = "Positional inherited indent" },
                 new W.StyleParagraphProperties(new W.Indentation { Left = "400", Right = "600" })) {
                     Type = W.StyleValues.Paragraph, StyleId = "PositionalInheritedIndent"
-                });
+                }));
             paragraph._paragraph.ParagraphProperties!.Indentation = null;
             paragraph._paragraph.ParagraphProperties.ParagraphStyleId = new W.ParagraphStyleId { Val = "PositionalInheritedIndent" };
         }

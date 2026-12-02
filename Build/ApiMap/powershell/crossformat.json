@@ -8522,6 +8522,10 @@
               "type": "string[]"
             },
             {
+              "name": "VolumeFormat",
+              "type": "ArchiveFormat"
+            },
+            {
               "name": "Verify",
               "type": "switch"
             },
@@ -8576,8 +8580,16 @@
               "type": "string[]"
             },
             {
+              "name": "VolumeFormat",
+              "type": "ArchiveFormat"
+            },
+            {
               "name": "Entry",
               "type": "string[]"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveExtractionOptions"
             }
           ]
         }

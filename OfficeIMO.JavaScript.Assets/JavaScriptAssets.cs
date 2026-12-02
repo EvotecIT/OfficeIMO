@@ -24,6 +24,9 @@ public static class JavaScriptAssets {
     /// <summary>The standalone CSV ES module.</summary>
     public static JavaScriptAsset CsvModule { get; } = new JavaScriptAsset("officeimo-csv.mjs");
 
+    /// <summary>Standalone browser ES module for tabular input without document writers.</summary>
+    public static JavaScriptAsset TabularImportModule { get; } = new JavaScriptAsset("officeimo-tabular-import.mjs");
+
     /// <summary>The standalone classic PDF document runtime.</summary>
     public static JavaScriptAsset PdfScript { get; } = new JavaScriptAsset("officeimo-pdf.js");
 

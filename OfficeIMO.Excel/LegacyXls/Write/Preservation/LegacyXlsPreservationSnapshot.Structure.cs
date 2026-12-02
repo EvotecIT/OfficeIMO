@@ -1,26 +1,21 @@
 using OfficeIMO.Excel.OpenXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Utilities;
 
 namespace OfficeIMO.Excel.LegacyXls.Write;
 
 internal sealed partial class LegacyXlsPreservationSnapshot {
-    private static OpenXmlElement NormalizeReferences(OpenXmlElement root, IReadOnlyDictionary<string, string>? names) =>
-        (OpenXmlElement)ExcelPackageReferenceNormalizer.Copy(OfficeXmlNode.FromSdk(root), names).SdkElement!;
-
     private bool ValidateDefinedNames(ExcelDocument document, IReadOnlyList<ExcelLegacySheetBindings.Binding> bindings,
         IReadOnlyDictionary<string, string> renames) {
-        var expected = (DefinedNames?)_definedNames?.CloneNode(true);
-        if (expected != null) foreach (var name in expected.Elements<DefinedName>().ToArray()) {
-            if (name.LocalSheetId?.Value is not uint oldIndex) continue;
+        OfficeXmlNode expected = _definedNames.Clone();
+        foreach (OfficeXmlNode name in expected.Children(Ns, "definedName").ToList()) {
+            if (name.UInt32Attribute("localSheetId") is not uint oldIndex) continue;
             var current = bindings.FirstOrDefault(binding => binding.Original?.ProjectedIndex == oldIndex);
-            if (current == null) name.Remove(); else name.LocalSheetId = checked((uint)current.Index);
+            if (current == null) name.Remove(); else name.SetUInt32Attribute("localSheetId", checked((uint)current.Index));
         }
-        var actual = document.WorkbookRoot.DefinedNames == null ? null
-            : (DefinedNames)NormalizeReferences(document.WorkbookRoot.DefinedNames, renames);
-        string Canonical(DefinedNames? names) => names?.HasChildren == true ? names.OuterXml : string.Empty;
+        OfficeXmlNode actual = ExcelPartRef.Workbook(document).Root.Child(Ns, "definedNames");
+        if (actual.Exists) actual = ExcelPackageReferenceNormalizer.Copy(actual, renames);
+        string Canonical(OfficeXmlNode names) => names.FirstChild.Exists || ExcelDocument.HasMiscellaneousPartChildren(names) ? MarkupText(names) : string.Empty;
         return Canonical(expected) == Canonical(actual);
     }
 

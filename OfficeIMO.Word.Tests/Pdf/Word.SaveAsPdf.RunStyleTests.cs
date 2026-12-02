@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeRunColorReset.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Color = new Color { Val = "000000" };
+                WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Color = new Color { Val = "000000" });
                 WordParagraph paragraph = document.AddParagraph();
                 paragraph.AddText("Before ");
                 WordParagraph redRun = paragraph.AddText("Red");
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeFirstRunColorReset.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Color = new Color { Val = "000000" };
+                WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Color = new Color { Val = "000000" });
                 WordParagraph paragraph = document.AddParagraph();
                 paragraph.AddText("Red first").SetColor(OfficeColor.Parse("FF0000"));
                 paragraph.AddText(" then automatic");
@@ -439,8 +439,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeInheritedCharacterStyleRun.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Base Character Style" },
                     new StyleRunProperties(
                         new Color { Val = "C00000" },
@@ -449,8 +448,8 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Character,
                     StyleId = "NativeBaseCharacterStyle",
                     CustomStyle = true
-                });
-                styles.Append(new Style(
+                }));
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Derived Character Style" },
                     new BasedOn { Val = "NativeBaseCharacterStyle" },
                     new StyleRunProperties(new Underline { Val = UnderlineValues.Single }))
@@ -458,7 +457,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Character,
                     StyleId = "NativeDerivedCharacterStyle",
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph paragraph = document.AddParagraph();
                 paragraph.AddText("Before ");
@@ -492,8 +491,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeStyleBaselineRun.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Superscript Character Style" },
                     new StyleRunProperties(
                         new FontSize { Val = "40" },
@@ -502,8 +500,8 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Character,
                     StyleId = "NativeSuperscriptCharacterStyle",
                     CustomStyle = true
-                });
-                styles.Append(new Style(
+                }));
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Subscript Paragraph Style" },
                     new BasedOn { Val = "Normal" },
                     new StyleRunProperties(
@@ -513,7 +511,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = "NativeSubscriptParagraphStyle",
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph paragraph = document.AddParagraph();
                 paragraph.AddText("Before ");
@@ -550,8 +548,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "NativeTableCellCharacterStyle";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Table Cell Character Style" },
                     new StyleRunProperties(
                         new Color { Val = "C00000" },
@@ -560,7 +557,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Character,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                 WordParagraph cellParagraph = table.Rows[0].Cells[0].Paragraphs[0];

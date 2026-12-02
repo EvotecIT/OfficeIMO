@@ -1,6 +1,4 @@
-using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
@@ -318,18 +316,19 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public ExcelFeatureReport InspectFeatures() {
             var features = new List<ExcelFeatureFinding>();
-            WorkbookPart workbookPart = WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is missing.");
-            var workbook = workbookPart.Workbook ?? throw new InvalidOperationException("Workbook is missing.");
-            OfficeXmlNode workbookMarkup = OfficeXmlNode.FromSdk(workbook);
-            var sheetElements = workbook.Sheets?.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().ToList()
-                ?? new List<DocumentFormat.OpenXml.Spreadsheet.Sheet>();
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
+            if (workbookPart.IsNone) throw new InvalidOperationException("WorkbookPart is missing.");
+            OfficeXmlNode workbookMarkup = workbookPart.Root;
+            if (workbookMarkup.IsNone) throw new InvalidOperationException("Workbook is missing.");
+            List<OfficeXmlNode> sheetElements = workbookMarkup.Child(spreadsheet, "sheets").Children(spreadsheet, "sheet").ToList();
 
             Add(features, "Workbook", "Worksheets", OfficeFeatureSupportLevel.Editable, sheetElements.Count, null,
                 "Worksheets can be created, renamed, moved, hidden, inspected, copied, and removed.");
 
             int nonWorksheetSheetCount = 0;
             var nonWorksheetSheetDetails = new List<string>();
-            int namedRangeCount = workbook.DefinedNames?.Elements<DocumentFormat.OpenXml.Spreadsheet.DefinedName>().Count() ?? 0;
+            int namedRangeCount = workbookMarkup.Child(spreadsheet, "definedNames").Children(spreadsheet, "definedName").ToList().Count;
             Add(features, "Workbook", "Named ranges", OfficeFeatureSupportLevel.Editable, namedRangeCount, null,
                 "Workbook and sheet-local named ranges are editable.");
 
@@ -369,57 +368,61 @@ namespace OfficeIMO.Excel {
             var sparklineDetails = new List<string>();
             var pdfUnrenderedSparklineDetails = new List<string>();
             var pdfUnrenderedDrawingShapeDetails = new List<string>();
-            var threadedCommentPeople = ExcelSheet.ReadThreadedPeople(ExcelPartRef.FromSdk(workbookPart));
+            var threadedCommentPeople = ExcelSheet.ReadThreadedPeople(workbookPart);
             var defaultPdfExportSheetsByName = new Dictionary<string, ExcelSheet>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var sheet in sheetElements) {
-                if (string.IsNullOrWhiteSpace(sheet.Id?.Value)) {
+            foreach (OfficeXmlNode sheet in sheetElements) {
+                string? relationshipId = ReadSheetRelationshipId(sheet);
+                if (string.IsNullOrWhiteSpace(relationshipId)) {
                     continue;
                 }
 
-                OpenXmlPart sheetPart = workbookPart.GetPartById(sheet.Id!.Value!);
-                if (sheetPart is not WorksheetPart worksheetPart) {
+                string sheetName = sheet.Attribute("name") ?? string.Empty;
+                ExcelPartRef worksheetPart = workbookPart.GetRequiredPartById(relationshipId!);
+                if (worksheetPart.Kind != ExcelPartKind.Worksheet) {
                     nonWorksheetSheetCount++;
-                    nonWorksheetSheetDetails.Add($"{sheet.Name}: {sheetPart.GetType().Name} ({sheetPart.Uri})");
+                    nonWorksheetSheetDetails.Add($"{sheetName}: {worksheetPart.PartTypeName} ({worksheetPart.Uri})");
                     continue;
                 }
 
-                var excelSheet = new ExcelSheet(this, _spreadSheetDocument!, sheet);
-                var worksheet = worksheetPart.Worksheet;
-                OfficeXmlNode worksheetMarkup = OfficeXmlNode.FromSdk(worksheet);
-                bool isVisibleForDefaultPdfExport = !IsHiddenSheet(OfficeXmlNode.FromSdk(sheet));
-                string sheetName = sheet.Name?.Value ?? string.Empty;
+                var excelSheet = new ExcelSheet(this, workbookPart, sheet);
+                OfficeXmlNode worksheetMarkup = worksheetPart.Root;
+                bool isVisibleForDefaultPdfExport = !IsHiddenSheet(sheet);
                 if (isVisibleForDefaultPdfExport && !string.IsNullOrWhiteSpace(sheetName)) {
                     defaultPdfExportSheetsByName[sheetName] = excelSheet;
                 }
-                tableCount += worksheetPart.TableDefinitionParts.Count();
-                int sheetPivotCount = worksheetPart.PivotTableParts.Count();
+                tableCount += worksheetPart.PartsOfKind(ExcelPartKind.Table).Count();
+                int sheetPivotCount = worksheetPart.PartsOfKind(ExcelPartKind.Pivot).Count();
                 pivotCount += sheetPivotCount;
-                dataValidationCount += worksheet?.Descendants<DocumentFormat.OpenXml.Spreadsheet.DataValidation>().Count() ?? 0;
-                conditionalFormattingCount += worksheet?.Descendants<DocumentFormat.OpenXml.Spreadsheet.ConditionalFormattingRule>().Count() ?? 0;
-                conditionalFormattingCount += worksheet?.Descendants<DocumentFormat.OpenXml.Office2010.Excel.ConditionalFormattingRule>().Count() ?? 0;
-                IReadOnlyList<ExcelWorksheetSparklineInfo> sheetSparklines = ExcelWorksheetSparklineResolver.FindSparklines(OfficeXmlNode.FromSdk(worksheet));
+                if (worksheetMarkup.Exists) {
+                    dataValidationCount += worksheetMarkup.Descendants(spreadsheet, "dataValidation").Count;
+                    conditionalFormattingCount += worksheetMarkup.Descendants(spreadsheet, "cfRule").Count;
+                    conditionalFormattingCount += ExcelWorksheetMarkupScan.SelfAndDescendants(worksheetMarkup).Skip(1)
+                        .Count(element => element.Is("http://schemas.microsoft.com/office/spreadsheetml/2009/9/main", "cfRule"));
+                }
+                IReadOnlyList<ExcelWorksheetSparklineInfo> sheetSparklines = ExcelWorksheetSparklineResolver.FindSparklines(worksheetMarkup);
                 int sheetSparklineCount = sheetSparklines.Count;
                 sparklineCount += sheetSparklineCount;
-                if (sheetPivotCount > 0) pivotDetails.Add($"{sheet.Name}: {sheetPivotCount} pivot table(s)");
+                if (sheetPivotCount > 0) pivotDetails.Add($"{sheetName}: {sheetPivotCount} pivot table(s)");
                 if (sheetSparklineCount > 0) {
-                    sparklineDetails.AddRange(sheetSparklines.Select(sparkline => $"{sheet.Name}!{sparkline.CellReference}: sparkline"));
+                    sparklineDetails.AddRange(sheetSparklines.Select(sparkline => $"{sheetName}!{sparkline.CellReference}: sparkline"));
                 }
                 if (isVisibleForDefaultPdfExport) {
                     int sheetUnrenderedPivotCount = sheetPivotCount > 0 ? CountPdfUnrenderablePivotTables(excelSheet, worksheetPart) : 0;
                     pdfUnrenderedPivotCount += sheetUnrenderedPivotCount;
                     pdfUnrenderedSparklineCount += sheetSparklineCount;
-                    if (sheetUnrenderedPivotCount > 0) pdfUnrenderedPivotDetails.Add($"{sheet.Name}: {sheetUnrenderedPivotCount} pivot table(s)");
+                    if (sheetUnrenderedPivotCount > 0) pdfUnrenderedPivotDetails.Add($"{sheetName}: {sheetUnrenderedPivotCount} pivot table(s)");
                     if (sheetSparklineCount > 0) {
-                        pdfUnrenderedSparklineDetails.AddRange(sheetSparklines.Select(sparkline => $"{sheet.Name}!{sparkline.CellReference}: sparkline"));
+                        pdfUnrenderedSparklineDetails.AddRange(sheetSparklines.Select(sparkline => $"{sheetName}!{sparkline.CellReference}: sparkline"));
                     }
                 }
-                legacyCommentCount += worksheetPart.WorksheetCommentsPart?.Comments?.CommentList?.Elements<DocumentFormat.OpenXml.Spreadsheet.Comment>().Count() ?? 0;
-                var threadedComments = ExcelSheet.ReadThreadedComments(ExcelPartRef.FromSdk(worksheetPart), threadedCommentPeople, sheetName);
+                legacyCommentCount += worksheetPart.FirstPartOfKind(ExcelPartKind.WorksheetComments).Root
+                    .Child(spreadsheet, "commentList").Children(spreadsheet, "comment").ToList().Count;
+                var threadedComments = ExcelSheet.ReadThreadedComments(worksheetPart, threadedCommentPeople, sheetName);
                 threadedCommentPartCount += threadedComments.Count;
                 foreach (var threadedComment in threadedComments) {
                     string author = string.IsNullOrWhiteSpace(threadedComment.Author) ? threadedComment.PersonId ?? "unknown author" : threadedComment.Author!;
-                    threadedCommentDetails.Add($"{sheet.Name}: {threadedComment.CellReference} by {author}");
+                    threadedCommentDetails.Add($"{sheetName}: {threadedComment.CellReference} by {author}");
                 }
 
                 var images = excelSheet.Images.ToList();
@@ -427,7 +430,7 @@ namespace OfficeIMO.Excel {
                 foreach (ExcelImage image in images) {
                     if (isVisibleForDefaultPdfExport && !IsPdfSupportedWorksheetImage(image, out string reason)) {
                         pdfUnsupportedImageCount++;
-                        pdfUnsupportedImageDetails.Add($"{sheet.Name}!{ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)}: {reason}");
+                        pdfUnsupportedImageDetails.Add($"{sheetName}!{ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)}: {reason}");
                     }
                 }
                 IReadOnlyList<string> inCellImageReferences = excelSheet.GetInCellImageCellReferences();
@@ -435,7 +438,7 @@ namespace OfficeIMO.Excel {
                 if (isVisibleForDefaultPdfExport) {
                     pdfUnsupportedImageCount += inCellImageReferences.Count;
                     pdfUnsupportedImageDetails.AddRange(inCellImageReferences.Select(reference =>
-                        $"{sheet.Name}!{reference}: native in-cell images are not rendered by the first-party PDF writer."));
+                        $"{sheetName}!{reference}: native in-cell images are not rendered by the first-party PDF writer."));
                 }
 
                 var charts = excelSheet.Charts.ToList();
@@ -443,16 +446,16 @@ namespace OfficeIMO.Excel {
                 foreach (ExcelChart chart in charts.Where(_ => isVisibleForDefaultPdfExport)) {
                     if (!chart.TryGetSnapshot(out ExcelChartInfo snapshot)) {
                         pdfUnreadableChartCount++;
-                        pdfUnreadableChartDetails.Add($"{sheet.Name}: {GetSafeChartDisplayName(chart)} data could not be read into a PDF snapshot.");
+                        pdfUnreadableChartDetails.Add($"{sheetName}: {GetSafeChartDisplayName(chart)} data could not be read into a PDF snapshot.");
                         continue;
                     }
 
                     if (!HasRenderablePdfChartData(snapshot)) {
                         pdfUnreadableChartCount++;
-                        pdfUnreadableChartDetails.Add($"{sheet.Name}: {GetChartDisplayName(snapshot)} does not contain renderable chart categories and series.");
+                        pdfUnreadableChartDetails.Add($"{sheetName}: {GetChartDisplayName(snapshot)} does not contain renderable chart categories and series.");
                     } else if (!IsPdfSupportedChartType(snapshot.ChartType)) {
                         pdfUnsupportedChartCount++;
-                        pdfUnsupportedChartDetails.Add($"{sheet.Name}: {snapshot.ChartType} ({GetChartDisplayName(snapshot)})");
+                        pdfUnsupportedChartDetails.Add($"{sheetName}: {snapshot.ChartType} ({GetChartDisplayName(snapshot)})");
                     } else {
                         List<string> unsupportedComboDetails = GetPdfUnsupportedComboChartDetails(snapshot, sheetName);
                         if (unsupportedComboDetails.Count > 0) {
@@ -466,7 +469,7 @@ namespace OfficeIMO.Excel {
                 if (isVisibleForDefaultPdfExport) {
                     pdfUnsupportedChartCount += modernCharts.Count;
                     pdfUnsupportedChartDetails.AddRange(modernCharts.Select(chart =>
-                        $"{sheet.Name}: {chart.ChartType} ChartEx ({chart.Name})"));
+                        $"{sheetName}: {chart.ChartType} ChartEx ({chart.Name})"));
                 }
                 if (isVisibleForDefaultPdfExport) {
                     ExcelSheet.ExcelHeaderFooterInfo headerFooter = excelSheet.GetHeaderFooter();
@@ -477,18 +480,19 @@ namespace OfficeIMO.Excel {
                     AddUnsupportedWorksheetHyperlinks(workbookPart, sheetElements, worksheetMarkup, sheetName, ref pdfUnsupportedHyperlinkCount, pdfUnsupportedHyperlinkDetails);
                     AddUnsupportedDrawingHyperlinks(worksheetPart, sheetName, ref pdfUnsupportedHyperlinkCount, pdfUnsupportedHyperlinkDetails);
                 }
-                int sheetOleObjects = CountDescendantsByLocalName(worksheet, "oleObject");
-                int sheetFormControls = CountDescendantsByLocalName(worksheet, "control") + CountDescendantsByLocalName(worksheet, "formControl");
+                int sheetOleObjects = CountDescendantsByLocalName(worksheetMarkup, "oleObject");
+                int sheetFormControls = CountDescendantsByLocalName(worksheetMarkup, "control") + CountDescendantsByLocalName(worksheetMarkup, "formControl");
                 oleObjectCount += sheetOleObjects;
                 formControlCount += sheetFormControls;
-                externalHyperlinkCount += worksheetPart.HyperlinkRelationships.Count();
-                if (sheetOleObjects > 0) oleObjectDetails.Add($"{sheet.Name}: {sheetOleObjects} OLE object(s)");
-                if (sheetFormControls > 0) formControlDetails.Add($"{sheet.Name}: {sheetFormControls} form control marker(s)");
-                foreach (var relationship in worksheetPart.HyperlinkRelationships) {
-                    externalHyperlinkDetails.Add($"{sheet.Name}: {relationship.Id} -> {relationship.Uri}");
-                    if (isVisibleForDefaultPdfExport && !IsSupportedPdfExternalHyperlink(relationship.Uri)) {
+                var worksheetHyperlinks = worksheetPart.Hyperlinks().ToList();
+                externalHyperlinkCount += worksheetHyperlinks.Count;
+                if (sheetOleObjects > 0) oleObjectDetails.Add($"{sheetName}: {sheetOleObjects} OLE object(s)");
+                if (sheetFormControls > 0) formControlDetails.Add($"{sheetName}: {sheetFormControls} form control marker(s)");
+                foreach ((string id, Uri target, _) in worksheetHyperlinks) {
+                    externalHyperlinkDetails.Add($"{sheetName}: {id} -> {target}");
+                    if (isVisibleForDefaultPdfExport && !IsSupportedPdfExternalHyperlink(target)) {
                         pdfUnsupportedHyperlinkCount++;
-                        pdfUnsupportedHyperlinkDetails.Add($"{sheet.Name}: {relationship.Id} -> {relationship.Uri} is not an absolute URI supported by the first-party PDF hyperlink writer.");
+                        pdfUnsupportedHyperlinkDetails.Add($"{sheetName}: {id} -> {target} is not an absolute URI supported by the first-party PDF hyperlink writer.");
                     }
                 }
             }
@@ -602,7 +606,7 @@ namespace OfficeIMO.Excel {
                 "Formula dependencies need review before OfficeIMO calculation can be trusted; clean cached values remain usable when every formula cache is present and current.",
                 formulaDependencyDetails);
 
-            var allParts = EnumeratePackageParts(_spreadSheetDocument).ToList();
+            var allParts = EnumeratePackageParts(ReadInspectedPackageRootParts()).ToList();
             var vbaDetails = DescribePartsByUriOrContentType(allParts, "vbaProject");
             var slicerDetails = DescribeParts(allParts, IsNativeSlicerPackagePart);
             var timelineDetails = DescribeParts(allParts, IsNativeTimelinePackagePart);
@@ -612,10 +616,11 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<ExcelQueryBackedTableInfo> queryBackedTables = GetQueryBackedTables();
             HashSet<Uri> managedQueryPartUris = GetManagedQueryPartUris(queryBackedTables);
             var managedConnectionIds = new HashSet<uint>(queryBackedTables.Select(item => item.ConnectionId));
-            ConnectionsPart? nativeConnections = WorkbookPartRoot.ConnectionsPart;
-            if (nativeConnections?.Connections?.Elements<Connection>().Any() == true
-                && nativeConnections.Connections.Elements<Connection>().All(connection =>
-                    connection.Id?.Value is uint id && managedConnectionIds.Contains(id))) {
+            ExcelPartRef nativeConnections = workbookPart.FirstPartOfKind(ExcelPartKind.Connections);
+            List<OfficeXmlNode> nativeConnectionEntries = nativeConnections.Root.Children(spreadsheet, "connection").ToList();
+            if (nativeConnectionEntries.Count > 0
+                && nativeConnectionEntries.All(connection =>
+                    connection.UInt32Attribute("id") is uint id && managedConnectionIds.Contains(id))) {
                 managedQueryPartUris.Add(nativeConnections.Uri);
             }
             var connectionDetails = allParts
@@ -630,13 +635,13 @@ namespace OfficeIMO.Excel {
                 .ToList();
             var customXmlDetails = DescribeParts(allParts, part =>
                 part.Uri.OriginalString.IndexOf("/customXml/", StringComparison.OrdinalIgnoreCase) >= 0
-                && !IsCombinedPivotInteractionMetadataPart(ExcelPartRef.FromSdk(part)));
+                && !IsCombinedPivotInteractionMetadataPart(part));
             var embeddedPackageDetails = DescribePartsByUri(allParts, "/embeddings/");
             var signatureDetails = DescribePartsByUriOrContentType(allParts, "signature")
                 .Concat(DescribePartsByUriOrContentType(allParts, "xmlsignatures"))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            if (_spreadSheetDocument.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null) {
+            if (GetMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties).Root.Child(OfficeXmlNamespaces.ExtendedProperties, "DigSig").Exists) {
                 signatureDetails.Add("Extended application properties contain digital signature metadata.");
             }
             var externalRelationshipDetails = DescribeExternalRelationships(allParts, includeHyperlinks: false)
@@ -748,24 +753,23 @@ namespace OfficeIMO.Excel {
             features.Add(new ExcelFeatureFinding(category, name, supportLevel, count, scope, note, details));
         }
 
-        private static IEnumerable<OpenXmlPart> EnumeratePackageParts(OpenXmlPackage package) =>
-            EnumerateReportParts(package.Parts.Select(relationship => relationship.OpenXmlPart),
-                part => part.Parts.Select(relationship => relationship.OpenXmlPart), part => part.Uri, new HashSet<Uri>());
+        private static IEnumerable<ExcelPartRef> EnumeratePackageParts(IEnumerable<ExcelPartRef> rootParts) =>
+            EnumerateReportParts(rootParts, part => part.Parts.Select(relationship => relationship.Part), part => part.Uri, new HashSet<Uri>());
 
-        private static IEnumerable<OpenXmlPart> EnumeratePartAndChildren(OpenXmlPart part, HashSet<Uri> seen) =>
-            EnumerateReportParts(new[] { part }, item => item.Parts.Select(relationship => relationship.OpenXmlPart), item => item.Uri, seen);
+        private static IEnumerable<ExcelPartRef> EnumeratePartAndChildren(ExcelPartRef part, HashSet<Uri> seen) =>
+            EnumerateReportParts(new[] { part }, item => item.Parts.Select(relationship => relationship.Part), item => item.Uri, seen);
 
-        private static int CountPartsByUri(IEnumerable<OpenXmlPart> parts, string uriFragment) {
+        private static int CountPartsByUri(IEnumerable<ExcelPartRef> parts, string uriFragment) {
             return parts.Count(part => part.Uri.OriginalString.IndexOf(uriFragment, StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
-        private static int CountPartsByUriOrContentType(IEnumerable<OpenXmlPart> parts, string fragment) {
+        private static int CountPartsByUriOrContentType(IEnumerable<ExcelPartRef> parts, string fragment) {
             return parts.Count(part =>
                 part.Uri.OriginalString.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0
                 || part.ContentType.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
-        private static List<string> DescribePartsByUri(IEnumerable<OpenXmlPart> parts, string uriFragment) {
+        private static List<string> DescribePartsByUri(IEnumerable<ExcelPartRef> parts, string uriFragment) {
             return parts
                 .Where(part => part.Uri.OriginalString.IndexOf(uriFragment, StringComparison.OrdinalIgnoreCase) >= 0)
                 .Select(DescribePart)
@@ -774,7 +778,7 @@ namespace OfficeIMO.Excel {
                 .ToList();
         }
 
-        private static List<string> DescribePartsByUriOrContentType(IEnumerable<OpenXmlPart> parts, string fragment) {
+        private static List<string> DescribePartsByUriOrContentType(IEnumerable<ExcelPartRef> parts, string fragment) {
             return parts
                 .Where(part =>
                     part.Uri.OriginalString.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0
@@ -785,7 +789,7 @@ namespace OfficeIMO.Excel {
                 .ToList();
         }
 
-        private static List<string> DescribeParts(IEnumerable<OpenXmlPart> parts, Func<OpenXmlPart, bool> predicate) {
+        private static List<string> DescribeParts(IEnumerable<ExcelPartRef> parts, Func<ExcelPartRef, bool> predicate) {
             ArgumentNullException.ThrowIfNull(predicate);
 
             return parts
@@ -796,11 +800,11 @@ namespace OfficeIMO.Excel {
                 .ToList();
         }
 
-        private static List<string> DescribeExternalRelationships(IEnumerable<OpenXmlPart> parts, bool includeHyperlinks = true) {
+        private static List<string> DescribeExternalRelationships(IEnumerable<ExcelPartRef> parts, bool includeHyperlinks = true) {
             return parts
-                .SelectMany(part => part.ExternalRelationships
-                    .Where(relationship => includeHyperlinks || !IsHyperlinkRelationship(relationship))
-                    .Select(relationship => $"{part.Uri}: {relationship.Id} -> {relationship.Uri}"))
+                .SelectMany(part => ReadExternalRelationships(part)
+                    .Where(relationship => includeHyperlinks || !IsHyperlinkRelationship(relationship.Type))
+                    .Select(relationship => $"{part.Uri}: {relationship.Id} -> {relationship.Target}"))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(detail => detail, StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -835,13 +839,13 @@ namespace OfficeIMO.Excel {
                 || reason.IndexOf("Formula uses supported function", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private static string DescribePart(OpenXmlPart part) {
+        private static string DescribePart(ExcelPartRef part) {
             return $"{part.Uri} ({part.ContentType})";
         }
 
-        private static int CountDescendantsByLocalName(DocumentFormat.OpenXml.OpenXmlElement? root, string localName) {
-            if (root == null) return 0;
-            return root.Descendants().Count(element => string.Equals(element.LocalName, localName, StringComparison.OrdinalIgnoreCase));
+        private static int CountDescendantsByLocalName(OfficeXmlNode root, string localName) {
+            if (root.IsNone) return 0;
+            return ExcelWorksheetMarkupScan.SelfAndDescendants(root).Skip(1).Count(element => string.Equals(element.LocalName, localName, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>
@@ -849,13 +853,13 @@ namespace OfficeIMO.Excel {
         /// exporter calculates the rest from the pivot cache. Only a pivot with neither
         /// stored output nor a cache stays unrendered.
         /// </summary>
-        private static int CountPdfUnrenderablePivotTables(ExcelSheet sheet, WorksheetPart worksheetPart) {
+        private static int CountPdfUnrenderablePivotTables(ExcelSheet sheet, ExcelPartRef worksheetPart) {
             var withoutCells = new HashSet<string>(sheet.GetPivotTablesWithoutRenderedCells(), StringComparer.Ordinal);
             int count = 0;
-            foreach (PivotTablePart part in worksheetPart.PivotTableParts) {
-                string? name = part.ReadPivotTableDefinitionXml()?.Name;
+            foreach (ExcelPartRef part in worksheetPart.PartsOfKind(ExcelPartKind.Pivot)) {
+                string? name = part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name;
                 bool hasCells = name != null && !withoutCells.Contains(name);
-                bool hasCache = part.PivotTableCacheDefinitionPart?.ReadPivotCacheDefinitionXml() != null;
+                bool hasCache = part.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition).ReadPivotXml<PivotXml.PivotCacheDefinition>() != null;
                 if (!hasCells && !hasCache) count++;
             }
 

@@ -40,7 +40,7 @@ public partial class Word {
             cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
             cell.Paragraphs[0].Text = column == 0 ? "L" : "R";
         }
-        string originalXml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string originalXml = WordPartXml.Document(document).OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(325),OfficeIMO.OfficeLength.Points(400)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72))
@@ -52,7 +52,7 @@ public partial class Word {
             ? (181 - expectedWidth) / 2 : alignment == WordTableAlignment.Right ? 181 - expectedWidth : 0);
         Assert.Equal(expectedX, left.StartBaseLine.X, 3);
         Assert.Equal(expectedWidth / 2, right.StartBaseLine.X - left.StartBaseLine.X, 3);
-        Assert.Equal(originalXml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(originalXml, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]

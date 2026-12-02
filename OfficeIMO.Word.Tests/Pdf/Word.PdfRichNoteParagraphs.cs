@@ -119,11 +119,11 @@ public partial class Word {
                 new W.RightBorder { Val = W.BorderValues.Single, Color = "006080", Size = 12U, Space = 4U });
         var properties = new W.ParagraphProperties();
         if (inherited) {
-            source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+            WordPartXml.EditStyles(source, styles => styles.Append(
                 new W.Style(new W.StyleName { Val = "Decorated note parent" }, new W.StyleParagraphProperties(paint)) {
                     Type = W.StyleValues.Paragraph, StyleId = "DecoratedNoteParent" },
                 new W.Style(new W.StyleName { Val = "Decorated note child" }, new W.BasedOn { Val = "DecoratedNoteParent" }) {
-                    Type = W.StyleValues.Paragraph, StyleId = "DecoratedNoteChild" });
+                    Type = W.StyleValues.Paragraph, StyleId = "DecoratedNoteChild" }));
             properties.ParagraphStyleId = new W.ParagraphStyleId { Val = "DecoratedNoteChild" };
         } else properties.Append(paint);
         paragraph.Append(properties, NoteBodyMarker(endnote: false), RichNoteRun("DECORATEDNOTE"));

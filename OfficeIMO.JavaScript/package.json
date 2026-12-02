@@ -13,6 +13,7 @@
     "./opc": { "types": "./dist/opc/index.d.ts", "import": "./dist/opc/index.js" },
     "./xlsx": { "types": "./dist/xlsx/index.d.ts", "import": "./dist/xlsx/index.js" },
     "./csv": { "types": "./dist/csv/index.d.ts", "import": "./dist/csv/index.js" },
+    "./tabular-import": { "types": "./dist/tabular-import/index.d.ts", "import": "./dist/tabular-import/index.js" },
     "./pdf": { "types": "./dist/pdf/index.d.ts", "import": "./dist/pdf/index.js" },
     "./pdf/providers/harfbuzz": { "types": "./dist/pdf/providers/harfbuzz.d.ts", "import": "./dist/pdf/providers/harfbuzz.js" },
     "./execution": { "types": "./dist/execution/index.d.ts", "import": "./dist/execution/index.js" },

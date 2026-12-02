@@ -32,10 +32,10 @@ public partial class Word {
         };
         string style = borders == "style" ? "<w:tblStyle w:val=\"FloatEdgeGrid\"/>" : string.Empty;
         if (borders == "style") {
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 "<w:style xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" w:type=\"table\" w:styleId=\"FloatEdgeGrid\">" +
                 "<w:name w:val=\"Float Edge Grid\"/><w:tblPr>" +
-                BorderXml("tblBorders", 18, "top", "left", "bottom", "right", "insideH", "insideV") + "</w:tblPr></w:style>"));
+                BorderXml("tblBorders", 18, "top", "left", "bottom", "right", "insideH", "insideV") + "</w:tblPr></w:style>")));
         }
         string position = alignment == "right" ? "w:tblpXSpec=\"right\"" : "w:tblpXSpec=\"left\"";
         string rows = string.Concat(new[] { "ROWONE", "ROWTWO", "ROWTHREE" }.Select((text, row) =>
@@ -43,8 +43,7 @@ public partial class Word {
         var table = new Table("<w:tbl xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:tblPr>" + style +
             $"<w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"180\" w:vertAnchor=\"text\" w:horzAnchor=\"margin\" {position} w:tblpY=\"1\"/>" +
             "<w:tblW w:w=\"2160\" w:type=\"dxa\"/>" + tableBorders + "</w:tblPr><w:tblGrid><w:gridCol w:w=\"2160\"/></w:tblGrid>" + rows + "</w:tbl>");
-        Body body = document._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
-        body.InsertBefore(table, body.Elements<SectionProperties>().FirstOrDefault());
+        WordPartXml.EditBody(document, body => body.InsertBefore(table, body.Elements<SectionProperties>().FirstOrDefault()));
         document.AddParagraph(FloatingEdgeWords(60));
 
         using PdfPigDocument pdf = RenderFloatingEdgePdf(document);
@@ -65,8 +64,7 @@ public partial class Word {
             "<w:tblW w:w=\"2160\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"1080\"/><w:gridCol w:w=\"1080\"/></w:tblGrid><w:tr>" +
             "<w:tc><w:tcPr><w:tcW w:w=\"1080\" w:type=\"dxa\"/>" + BorderXml("tcBorders", 48, "right") + "</w:tcPr><w:p><w:r><w:t>CELLA</w:t></w:r></w:p></w:tc>" +
             "<w:tc><w:tcPr><w:tcW w:w=\"1080\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>CELLB</w:t></w:r></w:p></w:tc></w:tr></w:tbl>");
-        Body body = document._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
-        body.InsertBefore(table, body.Elements<SectionProperties>().FirstOrDefault());
+        WordPartXml.EditBody(document, body => body.InsertBefore(table, body.Elements<SectionProperties>().FirstOrDefault()));
         document.AddParagraph(FloatingEdgeWords(60));
 
         using PdfPigDocument pdf = RenderFloatingEdgePdf(document);

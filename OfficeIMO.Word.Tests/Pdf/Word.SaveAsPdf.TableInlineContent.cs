@@ -44,11 +44,11 @@ public partial class Word {
         (mixedRun ? paragraph : paragraph.AddText(string.Empty)).AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { AltText = "Inline marker" });
         paragraph.AddText("After");
         document.Save();
-        string originalXml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string originalXml = WordPartXml.Document(document).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(originalXml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(originalXml, WordPartXml.Document(document).OuterXml);
         var page = pdf.GetPage(1);
         var before = Assert.Single(page.GetWords(), word => word.Text == "Before");
         var after = Assert.Single(page.GetWords(), word => word.Text == "After");

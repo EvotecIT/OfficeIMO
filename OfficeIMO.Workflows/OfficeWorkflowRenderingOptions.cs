@@ -20,7 +20,7 @@ namespace OfficeIMO.Workflows;
 
 /// <summary>Route-specific settings captured before a conversion starts. Unspecified values retain each route's defaults.</summary>
 internal sealed partial class OfficeWorkflowRenderingOptions {
-    /// <summary>Runtime password for encrypted DOCX, XLSX and PPTX inputs. Never serialized into checkpoint settings.</summary>
+    /// <summary>Runtime password for encrypted DOCX, XLSX, PPTX and CBR inputs. Never serialized into checkpoint settings.</summary>
     [JsonIgnore]
     public string? SourcePassword { get; set; }
     /// <summary>Existing Word renderer settings for DOC and DOCX input.</summary>
@@ -113,7 +113,7 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
     internal OfficeWorkflowRenderingOptions ForRoute(OfficeWorkflowRoute route) {
         string routeId = route.Id;
         var copy = Clone();
-        if (routeId is not "docx-pdf" and not "xlsx-pdf" and not "pptx-pdf") copy.SourcePassword = null;
+        if (!UsesSourcePassword(routeId)) copy.SourcePassword = null;
         if (routeId is not "doc-pdf" and not "docx-pdf") copy.Word = null;
         if (routeId != "xlsx-pdf") { copy.Excel = null; copy.WorksheetLayout = null; }
         if (routeId != "pptx-pdf") copy.PowerPoint = null;
@@ -143,10 +143,14 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         return copy;
     }
 
+    private static bool UsesSourcePassword(string routeId) => routeId is
+        "docx-pdf" or "xlsx-pdf" or "pptx-pdf" or
+        "ebook-cbr-epub" or "ebook-cbr-pdf" or "ebook-cbr-html" or "ebook-cbr-markdown" or "ebook-cbr-cbz";
+
     internal OfficeWorkflowRenderingOptions Snapshot(OfficeWorkflowRoute route) {
         OfficeWorkflowRenderingOptions copy = Clone();
-        if (copy.SourcePassword != null && route.Id is not "docx-pdf" and not "xlsx-pdf" and not "pptx-pdf")
-            throw new ArgumentException("A source password is supported for DOCX, XLSX and PPTX conversion.");
+        if (copy.SourcePassword != null && !UsesSourcePassword(route.Id))
+            throw new ArgumentException("A source password is supported for DOCX, XLSX, PPTX and CBR conversion.");
         if ((copy.Word != null && route.Id is not "doc-pdf" and not "docx-pdf") ||
             (copy.Excel != null && route.Id != "xlsx-pdf") || (copy.PowerPoint != null && route.Id != "pptx-pdf") ||
             (copy.Html != null && !UsesHtmlPdfSettings(route)) || (copy.Markdown != null && route.Id != "markdown-pdf") ||

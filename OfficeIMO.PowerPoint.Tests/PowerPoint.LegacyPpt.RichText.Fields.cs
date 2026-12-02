@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
                 .Load(reopenedInput);
             Assert.Equal(6, PowerPointPackageFixture.ReadSlideMarkup(reopened.Slides[0])
                 .Descendants<A.Field>().Count());
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         private static A.Field CreateField(string id, string type,

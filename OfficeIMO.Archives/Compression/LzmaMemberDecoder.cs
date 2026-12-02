@@ -1,0 +1,84 @@
+using OfficeIMO.Archives.SevenZip;
+
+namespace OfficeIMO.Archives.Compression;
+
+/// <summary>Reads the two LZMA1 containers that delimit one raw range stream.</summary>
+internal static class LzmaMemberDecoder {
+    private const int PropertySize = 5;
+    private const int AloneHeaderSize = PropertySize + 8;
+    private const long MaximumWindow = 512L * 1024 * 1024;
+    internal const ushort ZipEndMarker = 2;
+
+    internal static long DecodeZip(Stream source, Stream destination, long decodedSize, ushort flags,
+        string lengthLimitName, ArchiveLimits limits, ArchiveBlockBudget budget, CancellationToken token) {
+        var prefix = new byte[4];
+        ReadHeader(source, prefix, token);
+        int size = ArchiveLittleEndian.Read16(prefix, 2);
+        if (size > source.Length - source.Position)
+            throw new InvalidDataException("The ZIP LZMA properties exceed the compressed member extent.");
+        // The SDK version bytes describe the producer. This reader admits the five-byte property layout.
+        if (size != PropertySize) throw new InvalidDataException("A ZIP LZMA member requires five property bytes.");
+        var properties = new byte[PropertySize];
+        ReadHeader(source, properties, token);
+        var end = (flags & ZipEndMarker) != 0 ? LzmaEndMode.RequireMarker : LzmaEndMode.NoMarker;
+        // ZIP already reserved the compressed and decoded work and the full declared expansion.
+        return Decode(source, destination, properties, decodedSize, decodedSize, lengthLimitName, end, limits, budget, token);
+    }
+
+    internal static long DecodeAlone(Stream source, Stream destination, ArchiveLimits limits, ArchiveBlockBudget budget,
+        CancellationToken token) {
+        limits.Operation.AdmitEntries(1);
+        var header = new byte[AloneHeaderSize];
+        ReadHeader(source, header, token);
+        ulong declared = ArchiveLittleEndian.Read64(header, PropertySize);
+        bool entryLimit = limits.Entry <= limits.Expanded;
+        long maximum = entryLimit ? limits.Entry : limits.Expanded;
+        string name = entryLimit ? nameof(ArchiveReadOptions.MaxEntryBytes) : nameof(ArchiveReadOptions.MaxExpandedBytes);
+        long? known = null;
+        if (declared != ulong.MaxValue) {
+            if (declared > (ulong)maximum) throw ArchiveLimits.Exceeded(name, maximum);
+            known = (long)declared;
+        }
+        budget.Charge(0, source.Length);
+        if (known is long length) budget.Charge(length, length);
+        var end = known.HasValue ? LzmaEndMode.OptionalMarker : LzmaEndMode.RequireMarker;
+        return Decode(source, destination, header, known, maximum, name, end, limits, budget, token);
+    }
+
+    private static long Decode(Stream source, Stream destination, byte[] properties, long? knownSize, long maximumOutput,
+        string lengthLimitName, LzmaEndMode endMode, ArchiveLimits limits, ArchiveBlockBudget budget, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        if (properties[0] > 224) throw new InvalidDataException("The LZMA model property is outside the defined range.");
+        uint dictionary = Math.Max(4096u, ArchiveLittleEndian.Read32(properties, 1));
+        ArchiveLimits.Check(dictionary, Math.Min(limits.Window, MaximumWindow), nameof(ArchiveReadOptions.MaxWindowBytes));
+        var sink = new MemberSink(destination, maximumOutput, lengthLimitName, token);
+        var decoder = LzmaFolderDecoder.CreateStreaming(dictionary, sink, budget);
+        try {
+            decoder.DecodeLzmaMember(source, properties[0], knownSize, endMode, budget, token);
+            return sink.Written;
+        } catch (InvalidDataException) when (!sink.DestinationFailed) {
+            token.ThrowIfCancellationRequested();
+            throw;
+        }
+    }
+
+    private static void ReadHeader(Stream source, byte[] header, CancellationToken token) {
+        int offset = 0;
+        while (offset < header.Length) {
+            token.ThrowIfCancellationRequested();
+            int count = source.Read(header, offset, header.Length - offset);
+            token.ThrowIfCancellationRequested();
+            if (count == 0) throw new InvalidDataException("The LZMA member header is truncated.");
+            offset += count;
+        }
+    }
+
+    private sealed class MemberSink(Stream destination, long maximum, string limitName, CancellationToken token) : LzmaOutputSink {
+        internal override long MaximumTotal => maximum;
+
+        internal override void Admit(long total) => ArchiveLimits.Check(total, maximum, limitName);
+
+        protected override void Consume(byte[] buffer, int offset, int count) =>
+            WriteDestination(destination, buffer, offset, count, token);
+    }
+}

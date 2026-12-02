@@ -1,6 +1,8 @@
 namespace OfficeIMO.Email;
 
 internal static class MimeAddressParser {
+    private enum AddressListBoundary { GroupStart, GroupEnd, Separator }
+
     internal static IEnumerable<EmailAddress> ParseMany(string? input, bool allowSemicolonSeparator = false) {
         if (string.IsNullOrWhiteSpace(input)) yield break;
         foreach (string item in Split(input!, allowSemicolonSeparator)) {
@@ -52,13 +54,45 @@ internal static class MimeAddressParser {
         if (value.IndexOf(':') < 0 && (!multipleMailboxesAreStructured || value.IndexOf(',') < 0)) return false;
         bool foundGroup = false;
         int mailboxes = 0;
-        foreach (string mailbox in Split(value, allowSemicolonSeparator: false, () => foundGroup = true)) {
+        foreach (string mailbox in Split(value, allowSemicolonSeparator: false, ObserveGroup)) {
             if (foundGroup || multipleMailboxesAreStructured && ++mailboxes > 1) return true;
         }
         return foundGroup;
+
+        void ObserveGroup(AddressListBoundary boundary) {
+            if (boundary == AddressListBoundary.GroupStart) foundGroup = true;
+        }
     }
 
-    private static IEnumerable<string> Split(string input, bool allowSemicolonSeparator, Action? onGroup = null) {
+    /// <summary>Recognizes a recipient list consisting only of complete groups with no mailboxes.</summary>
+    internal static bool IsEmptyGroupList(string value) {
+        int groupCount = 0;
+        bool expectGroup = true;
+        bool valid = true;
+        foreach (string mailbox in Split(value, allowSemicolonSeparator: false, ObserveBoundary)) {
+            if (!string.IsNullOrWhiteSpace(mailbox) && !IsCommentOnly(mailbox)) return false;
+        }
+        return valid && groupCount > 0 && !expectGroup;
+
+        void ObserveBoundary(AddressListBoundary boundary) {
+            switch (boundary) {
+                case AddressListBoundary.GroupStart:
+                    valid &= expectGroup;
+                    break;
+                case AddressListBoundary.GroupEnd:
+                    groupCount++;
+                    expectGroup = false;
+                    break;
+                case AddressListBoundary.Separator:
+                    valid &= !expectGroup;
+                    expectGroup = true;
+                    break;
+            }
+        }
+    }
+
+    private static IEnumerable<string> Split(string input, bool allowSemicolonSeparator,
+        Action<AddressListBoundary>? onBoundary = null) {
         StringBuilder current = new StringBuilder();
         bool quoted = false;
         bool escaped = false;
@@ -94,13 +128,14 @@ internal static class MimeAddressParser {
             }
             if (character == ':' && !quoted && angleDepth == 0 && commentDepth == 0 && !inGroup &&
                 IsGroupLabel(current)) {
-                onGroup?.Invoke();
+                onBoundary?.Invoke(AddressListBoundary.GroupStart);
                 current.Clear();
                 inGroup = true;
                 continue;
             }
             if (character == ';' && !quoted && angleDepth == 0 && commentDepth == 0 && inGroup) {
                 if (current.Length > 0) yield return current.ToString();
+                onBoundary?.Invoke(AddressListBoundary.GroupEnd);
                 current.Clear();
                 inGroup = false;
                 continue;
@@ -108,6 +143,7 @@ internal static class MimeAddressParser {
             if ((character == ',' || (allowSemicolonSeparator && character == ';')) &&
                 !quoted && angleDepth == 0 && commentDepth == 0) {
                 if (current.Length > 0) yield return current.ToString();
+                if (!inGroup) onBoundary?.Invoke(AddressListBoundary.Separator);
                 current.Clear();
             } else {
                 current.Append(character);

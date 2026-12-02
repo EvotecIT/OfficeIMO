@@ -99,13 +99,14 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_DefaultTableStyleDoesNotFormatFrameText() {
         using WordDocument document = CreateFrameDocument();
-        var styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        foreach (var existing in styles.Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
-                     .Where(style => style.Type?.Value == DocumentFormat.OpenXml.Wordprocessing.StyleValues.Table)) existing.Default = null;
-        styles.Append(new DocumentFormat.OpenXml.Wordprocessing.Style(
-            new DocumentFormat.OpenXml.Wordprocessing.StyleName { Val = "Bold Grid" },
-            new DocumentFormat.OpenXml.Wordprocessing.StyleRunProperties(new DocumentFormat.OpenXml.Wordprocessing.Bold())) {
-            Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Table, StyleId = "BoldGrid", Default = true
+        WordPartXml.EditStyles(document, styles => {
+            foreach (var existing in styles.Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
+                         .Where(style => style.Type?.Value == DocumentFormat.OpenXml.Wordprocessing.StyleValues.Table)) existing.Default = null;
+            styles.Append(new DocumentFormat.OpenXml.Wordprocessing.Style(
+                new DocumentFormat.OpenXml.Wordprocessing.StyleName { Val = "Bold Grid" },
+                new DocumentFormat.OpenXml.Wordprocessing.StyleRunProperties(new DocumentFormat.OpenXml.Wordprocessing.Bold())) {
+                Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Table, StyleId = "BoldGrid", Default = true
+            });
         });
         WordParagraph framed = document.AddParagraph("FRAMED");
         AddFrameParagraph(framed, "around", "text", "margin", x: 1, width: 2880);
@@ -222,10 +223,12 @@ public partial class Word {
     public void SaveAsPdf_FrameTextKeepsTheSectionLineGrid() {
         // Word lays frame lines on the section's line grid, at the same pitch as body lines.
         using WordDocument document = CreateFrameDocument();
-        var grid = document.Sections[0]._sectionProperties.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.DocGrid>()
-            ?? document.Sections[0]._sectionProperties.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.DocGrid());
-        grid.Type = DocumentFormat.OpenXml.Wordprocessing.DocGridValues.Lines;
-        grid.LinePitch = 480;
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => {
+            var grid = properties.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.DocGrid>()
+                ?? properties.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.DocGrid());
+            grid.Type = DocumentFormat.OpenXml.Wordprocessing.DocGridValues.Lines;
+            grid.LinePitch = 480;
+        });
         WordParagraph framed = document.AddParagraph("FRAMEA FRAMEB FRAMEC FRAMED FRAMEE FRAMEF");
         AddFrameParagraph(framed, "around", "text", "margin", x: 1, width: 2880);
         document.AddParagraph(string.Join(" ", Enumerable.Range(1, 60).Select(index => "w" + index.ToString("00"))));
@@ -244,12 +247,16 @@ public partial class Word {
         using WordDocument document = CreateFrameDocument();
         document.AddParagraph("First section.");
         document.AddSection(WordSectionBreakType.Continuous);
-        var markProperties = (DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties)document.Sections[0]._sectionProperties.Parent!;
-        markProperties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.FrameProperties {
-            Width = "2880", Wrap = DocumentFormat.OpenXml.Wordprocessing.TextWrappingValues.Around,
-            VerticalPosition = DocumentFormat.OpenXml.Wordprocessing.VerticalAnchorValues.Text,
-            HorizontalPosition = DocumentFormat.OpenXml.Wordprocessing.HorizontalAnchorValues.Margin, X = "1"
-        }, true);
+        WordPartXml.EditBody(document, body => {
+            // The first section's properties sit in the mark of its last paragraph.
+            var markProperties = (DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties)body
+                .Descendants<DocumentFormat.OpenXml.Wordprocessing.SectionProperties>().First().Parent!;
+            markProperties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.FrameProperties {
+                Width = "2880", Wrap = DocumentFormat.OpenXml.Wordprocessing.TextWrappingValues.Around,
+                VerticalPosition = DocumentFormat.OpenXml.Wordprocessing.VerticalAnchorValues.Text,
+                HorizontalPosition = DocumentFormat.OpenXml.Wordprocessing.HorizontalAnchorValues.Margin, X = "1"
+            }, true);
+        });
         document.Sections[1].AddParagraph("SECONDSECTION text");
 
         using PdfPigDocument pdf = RenderFramePdf(document);

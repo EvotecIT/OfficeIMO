@@ -7,9 +7,10 @@ namespace OfficeIMO.Archives {
         private List<OfficeArchiveSafety.ZipCentralDirectoryRecord>? _zipRecords;
         private long _zipWorkBytes;
 
-        private IReadOnlyList<ArchiveInspectionEntry> ReadZipInventory(Stream input, CancellationToken token) {
+        private IReadOnlyList<ArchiveInspectionEntry> ReadZipInventory(Stream input, CancellationToken token,
+            IReadOnlyList<long>? volumeStarts) {
             _zipSource = input;
-            _zipRecords = ZipArchiveContent.ReadDirectory(_zipSource, _limits, token);
+            _zipRecords = ZipArchiveContent.ReadDirectory(_zipSource, _limits, token, volumeStarts);
             var entries = new List<ArchiveInspectionEntry>(_zipRecords.Count);
             long total = 0;
             foreach (var record in _zipRecords) {
@@ -27,7 +28,9 @@ namespace OfficeIMO.Archives {
                     8 => ArchiveCompression.Deflate,
                     ZipEncryption.Deflate64 => ArchiveCompression.Deflate64,
                     ZipEncryption.BZip2 => ArchiveCompression.BZip2,
+                    ZipEncryption.Lzma => ArchiveCompression.Lzma,
                     ZipEncryption.Zstandard => ArchiveCompression.Zstandard,
+                    ZipEncryption.Xz => ArchiveCompression.Xz,
                     _ => ArchiveCompression.Unknown
                 };
                 entries.Add(new ArchiveInspectionEntry(entries.Count, name, null, name, record.UncompressedSize,

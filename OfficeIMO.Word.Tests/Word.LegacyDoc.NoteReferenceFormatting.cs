@@ -13,14 +13,15 @@ public partial class Word {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Note marker");
         if (endnote) paragraph.AddEndNote("Note body"); else paragraph.AddFootNote("Note body");
-        Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style reference = styles.Elements<Style>().Single(style => style.StyleId == (endnote ? "EndnoteReference" : "FootnoteReference"));
-        reference.BasedOn = new BasedOn { Val = "DeepNote255" };
-        for (int index = 0; index < 256; index++) {
-            var style = new Style { Type = StyleValues.Character, StyleId = "DeepNote" + index };
-            if (index > 0) style.BasedOn = new BasedOn { Val = "DeepNote" + (index - 1) };
-            styles.Append(style);
-        }
+        WordPartXml.EditStyles(document, styles => {
+            Style reference = styles.Elements<Style>().Single(style => style.StyleId == (endnote ? "EndnoteReference" : "FootnoteReference"));
+            reference.BasedOn = new BasedOn { Val = "DeepNote255" };
+            for (int index = 0; index < 256; index++) {
+                var style = new Style { Type = StyleValues.Character, StyleId = "DeepNote" + index };
+                if (index > 0) style.BasedOn = new BasedOn { Val = "DeepNote" + (index - 1) };
+                styles.Append(style);
+            }
+        });
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.ToBytes(WordFileFormat.Doc));
         Assert.Contains("note reference style chains", exception.Message);
@@ -35,14 +36,15 @@ public partial class Word {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("StyledNoteMarker");
         if (endnote) paragraph.AddEndNote("Styled endnote"); else paragraph.AddFootNote("Styled footnote");
-        Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style inherited = styles.Elements<Style>().Single(style => style.StyleId == "DefaultParagraphFont");
-        inherited.StyleRunProperties = new StyleRunProperties(
-            new RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
-            new Color { Val = "3355CC" });
-        Style noteStyle = styles.Elements<Style>().Single(style => style.StyleId == (endnote ? "EndnoteReference" : "FootnoteReference"));
-        noteStyle.StyleRunProperties ??= new StyleRunProperties();
-        noteStyle.StyleRunProperties.Append(new FontSize { Val = "28" }, new FontSizeComplexScript { Val = "28" });
+        WordPartXml.EditStyles(document, styles => {
+            Style inherited = styles.Elements<Style>().Single(style => style.StyleId == "DefaultParagraphFont");
+            inherited.StyleRunProperties = new StyleRunProperties(
+                new RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
+                new Color { Val = "3355CC" });
+            Style noteStyle = styles.Elements<Style>().Single(style => style.StyleId == (endnote ? "EndnoteReference" : "FootnoteReference"));
+            noteStyle.StyleRunProperties ??= new StyleRunProperties();
+            noteStyle.StyleRunProperties.Append(new FontSize { Val = "28" }, new FontSizeComplexScript { Val = "28" });
+        });
         Run reference = paragraph._paragraph.Descendants<Run>().Single(run => endnote
             ? run.Elements<EndnoteReference>().Any() : run.Elements<FootnoteReference>().Any());
         if (directOverride) {
@@ -52,7 +54,7 @@ public partial class Word {
                 new Color { Val = "990000" });
         }
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Run imported = reopened._document!.Body!.Descendants<Run>().Single(run => endnote
+        Run imported = WordPartXml.Body(reopened).Descendants<Run>().Single(run => endnote
             ? run.Elements<EndnoteReference>().Any() : run.Elements<FootnoteReference>().Any());
         Assert.Equal(directOverride ? "36" : "28", imported.RunProperties?.FontSize?.Val?.Value);
         Assert.Equal(directOverride ? "Times New Roman" : "Arial", imported.RunProperties?.RunFonts?.Ascii?.Value);
@@ -79,7 +81,7 @@ public partial class Word {
         reference.Remove();
         revision.Append(reference);
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Run imported = reopened._document!.Body!.Descendants<Run>().Single(run => endnote
+        Run imported = WordPartXml.Body(reopened).Descendants<Run>().Single(run => endnote
             ? run.Elements<EndnoteReference>().Any() : run.Elements<FootnoteReference>().Any());
         Assert.Equal("28", imported.RunProperties?.FontSize?.Val?.Value);
         if (inserted) {
@@ -92,7 +94,7 @@ public partial class Word {
             Assert.Equal(date, wrapper.Date?.Value);
         }
         reopened.AcceptRevisions();
-        Assert.Equal(inserted ? 1 : 0, reopened._document.Body.Descendants<Run>().Count(run => endnote
+        Assert.Equal(inserted ? 1 : 0, WordPartXml.Body(reopened).Descendants<Run>().Count(run => endnote
             ? run.Elements<EndnoteReference>().Any() : run.Elements<FootnoteReference>().Any()));
     }
 }

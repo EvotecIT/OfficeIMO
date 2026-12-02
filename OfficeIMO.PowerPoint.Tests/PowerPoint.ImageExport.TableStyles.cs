@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
             using var reopened = PowerPointDocument.Load(saved);
             slide = reopened.Slides[0];
             Assert.True(Assert.Single(slide.Tables).GetCell(0, 0).NoFill);
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
             Assert.True(OfficePngReader.TryDecode(slide.ToImage(OfficeImageExportFormat.Png).Bytes, out var image));
             Assert.Equal(OfficeColor.Yellow, image!.GetPixel(32, 32));
             Assert.Equal(OfficeColor.FromRgb(254, 215, 170), image.GetPixel(92, 32));

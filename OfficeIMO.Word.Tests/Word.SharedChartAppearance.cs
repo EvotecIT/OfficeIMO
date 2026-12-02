@@ -13,12 +13,14 @@ public sealed class WordSharedChartAppearanceTests {
     public void SharedAppearance_AddsPropertiesBeforePreservedTrendlineAndErrorBars(OfficeChartType kind) {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(kind,Data(kind));
-        var series = Series(chart);
-        series.RemoveAllChildren<C.ChartShapeProperties>();
-        series.RemoveAllChildren<C.Marker>();
-        series.AddChild(new C.Trendline(new C.TrendlineType { Val = C.TrendlineValues.Linear }), true);
-        series.AddChild(new C.ErrorBars(new C.ErrorBarType { Val = C.ErrorBarValues.Both },
-            new C.ErrorBarValueType { Val = C.ErrorValues.FixedValue }, new C.ErrorBarValue { Val = 1 }), true);
+        WordChartXml.Edit(document, chart, space => {
+            var series = Series(space);
+            series.RemoveAllChildren<C.ChartShapeProperties>();
+            series.RemoveAllChildren<C.Marker>();
+            series.AddChild(new C.Trendline(new C.TrendlineType { Val = C.TrendlineValues.Linear }), true);
+            series.AddChild(new C.ErrorBars(new C.ErrorBarType { Val = C.ErrorBarValues.Both },
+                new C.ErrorBarValueType { Val = C.ErrorValues.FixedValue }, new C.ErrorBarValue { Val = 1 }), true);
+        });
         Assert.Empty(document.ValidateDocument());
         chart.SetData(kind, Data(kind, color: OfficeColor.Parse("#168A56")));
         Assert.Single(Series(chart).Elements<C.Trendline>());
@@ -34,11 +36,11 @@ public sealed class WordSharedChartAppearanceTests {
         var chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B", "C" },
             new[] { new OfficeSeries("Status", new[] { 1d, 2d, 3d }, null, null, null, true,
                 showInLegend: false, renderKind: renderKind) }));
-        Assert.Equal(new uint[] { 0, 1, 2 }, chart.ChartPart!.ChartSpace!.Descendants<C.LegendEntry>().Select(e => e.Index!.Val!.Value));
+        Assert.Equal(new uint[] { 0, 1, 2 }, WordChartXml.Read(chart).Descendants<C.LegendEntry>().Select(e => e.Index!.Val!.Value));
         chart.SetData(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" },
             new[] { new OfficeSeries("Updated", new[] { 3d, 2d, 1d }, null, null, null, true,
                 showInLegend: false, renderKind: renderKind) }));
-        Assert.Equal(new uint[] { 0, 1, 2 }, chart.ChartPart.ChartSpace.Descendants<C.LegendEntry>().Select(e => e.Index!.Val!.Value));
+        Assert.Equal(new uint[] { 0, 1, 2 }, WordChartXml.Read(chart).Descendants<C.LegendEntry>().Select(e => e.Index!.Val!.Value));
         Assert.Empty(document.ValidateDocument());
     }
 
@@ -62,12 +64,12 @@ public sealed class WordSharedChartAppearanceTests {
     public void SharedAppearance_ReplacesImportedMarkerFillAndKeepsOutlineSchemaOrder(OfficeChartType kind) {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(kind,Data(kind));
-        var marker = Series(chart).GetFirstChild<C.Marker>()!;
-        marker.AddChild(new C.ChartShapeProperties(new A.Transform2D(), new A.NoFill(), new A.Outline(new A.NoFill(),
-            new A.PresetDash { Val = A.PresetLineDashValues.Dash })), true);
+        WordChartXml.Edit(document, chart, space => Series(space).GetFirstChild<C.Marker>()!
+            .AddChild(new C.ChartShapeProperties(new A.Transform2D(), new A.NoFill(), new A.Outline(new A.NoFill(),
+                new A.PresetDash { Val = A.PresetLineDashValues.Dash })), true));
         Assert.Empty(document.ValidateDocument());
         chart.SetData(kind, Data(kind, color: OfficeColor.Parse("#168A56")));
-        marker = Series(chart).GetFirstChild<C.Marker>()!;
+        var marker = Series(chart).GetFirstChild<C.Marker>()!;
         var props = marker.ChartShapeProperties!;
         Assert.Null(props.GetFirstChild<A.NoFill>());
         Assert.Single(props.Elements<A.SolidFill>());
@@ -85,13 +87,15 @@ public sealed class WordSharedChartAppearanceTests {
     public void SharedAppearance_DataUpdatePreservesExplicitMarkerFillWhenColorIsUnspecified(OfficeChartType kind) {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(kind,Data(kind));
-        var series = Series(chart);
-        var shape = series.GetFirstChild<C.ChartShapeProperties>()!;
-        shape.GetFirstChild<A.Outline>()!.RemoveAllChildren<A.SolidFill>();
-        shape.GetFirstChild<A.Outline>()!.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }), true);
-        var marker = series.GetFirstChild<C.Marker>()!;
-        marker.ChartShapeProperties!.RemoveAllChildren<A.SolidFill>();
-        marker.ChartShapeProperties.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FFFFFF" }), true);
+        WordChartXml.Edit(document, chart, space => {
+            var series = Series(space);
+            var shape = series.GetFirstChild<C.ChartShapeProperties>()!;
+            shape.GetFirstChild<A.Outline>()!.RemoveAllChildren<A.SolidFill>();
+            shape.GetFirstChild<A.Outline>()!.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }), true);
+            var marker = series.GetFirstChild<C.Marker>()!;
+            marker.ChartShapeProperties!.RemoveAllChildren<A.SolidFill>();
+            marker.ChartShapeProperties.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FFFFFF" }), true);
+        });
 
         chart.SetData(kind, Data(kind));
 
@@ -106,12 +110,12 @@ public sealed class WordSharedChartAppearanceTests {
     public void SharedAppearance_HiddenRadialSeriesHidesEveryCategoryAndUpdatesVisibility(OfficeChartType kind) {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(kind,Data(kind, legend: false));
-        var legend = chart.ChartPart!.ChartSpace!.Descendants<C.Legend>().Single();
+        var legend = WordChartXml.Read(chart).Descendants<C.Legend>().Single();
         Assert.Equal(new uint[] { 0, 1, 2 }, legend.Elements<C.LegendEntry>().Select(e => e.Index!.Val!.Value));
         chart.SetData(kind, Data(kind, legend: true));
-        Assert.Empty(chart.ChartPart.ChartSpace.Descendants<C.LegendEntry>());
+        Assert.Empty(WordChartXml.Read(chart).Descendants<C.LegendEntry>());
         chart.SetData(kind, Data(kind, legend: false));
-        Assert.Equal(3, chart.ChartPart.ChartSpace.Descendants<C.LegendEntry>().Count());
+        Assert.Equal(3, WordChartXml.Read(chart).Descendants<C.LegendEntry>().Count());
         Assert.Empty(document.ValidateDocument());
     }
 
@@ -127,8 +131,10 @@ public sealed class WordSharedChartAppearanceTests {
         Assert.Empty(document.ValidateDocument());
     }
 
-    private static DocumentFormat.OpenXml.OpenXmlCompositeElement Series(WordChart chart) =>
-        chart.ChartPart!.ChartSpace!.Descendants<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(e => e.LocalName == "ser");
+    private static DocumentFormat.OpenXml.OpenXmlCompositeElement Series(WordChart chart) => Series(WordChartXml.Read(chart));
+
+    private static DocumentFormat.OpenXml.OpenXmlCompositeElement Series(C.ChartSpace space) =>
+        space.Descendants<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(e => e.LocalName == "ser");
 
     private static OfficeChartData Data(OfficeChartType kind, bool connect = true, bool legend = true, OfficeColor? color = null, OfficeLength? markerSize = null) =>
         new OfficeChartData(new[] { "1", "2", "3" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d, 3d },

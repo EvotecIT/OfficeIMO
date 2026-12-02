@@ -65,4 +65,7 @@ public sealed class EmailWriterOptions {
     /// This does not verify signatures or authorize rewriting a protected S/MIME wrapper.
     /// </summary>
     public OfficeSignatureMutationPolicy SignatureMutationPolicy { get; }
+
+    // Archive migration can keep readable content when an envelope field has no SMTP representation.
+    internal bool RequirePortableMailboxAddresses { get; init; }
 }

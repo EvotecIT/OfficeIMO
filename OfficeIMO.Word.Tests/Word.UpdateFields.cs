@@ -93,9 +93,9 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("1", pages);
                 Assert.Contains("2", pages);
                 Assert.Equal("2", document.Fields.First(f => f.FieldType == WordFieldType.NumPages).Text);
-                Assert.Contains(document._document.Body!.Descendants<Text>(), text => text.Text == "stale-date");
-                Assert.Contains(document._document.Body!.Descendants<Text>(), text => text.Text == "stale-quote");
-                Assert.DoesNotContain(document._document.Body!.Descendants<Text>(), text => text.Text == "fresh");
+                Assert.Contains(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "stale-date");
+                Assert.Contains(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "stale-quote");
+                Assert.DoesNotContain(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "fresh");
             }
         }
 

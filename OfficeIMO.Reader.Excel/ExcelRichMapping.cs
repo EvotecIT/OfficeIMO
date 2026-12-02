@@ -71,9 +71,6 @@ internal static class ExcelRichMapping {
             .ToArray();
     }
 
-    private static bool Contains(ExcelRangeSelection range, int row, int column) =>
-        row >= range.StartRow && row <= range.EndRow && column >= range.StartColumn && column <= range.EndColumn;
-
     /// <summary>
     /// A workbook table inside a complete sheet grid already appears in that grid's chunk text. Listing it among
     /// the chunk's tables records that, so plain text does not repeat the table after the grid.
@@ -82,23 +79,24 @@ internal static class ExcelRichMapping {
         if (chunks == null || ownerTables.Count == 0) return;
         foreach (ReaderTable owner in ownerTables) {
             ExcelRangeSelection? ownerRange = ParseExcelRangeSelection(owner.Location?.A1Range);
-            if (!ownerRange.HasValue) continue;
+            if (ownerRange is not ExcelRangeSelection range) continue;
             ReaderChunk? first = null;
-            bool complete = true;
+            int nextRow = range.StartRow;
             foreach (ReaderChunk chunk in chunks) {
-                if (chunk.Tables == null) continue;
+                if (chunk.Tables == null || string.IsNullOrEmpty(chunk.Text)) continue;
                 foreach (ReaderTable grid in chunk.Tables) {
-                    if (!string.Equals(grid.Location?.Sheet, owner.Location?.Sheet, StringComparison.Ordinal)) continue;
-                    ExcelRangeSelection? gridRange = ParseExcelRangeSelection(grid.Location?.A1Range);
-                    if (!gridRange.HasValue
-                        || !Contains(gridRange.Value, ownerRange.Value.StartRow, ownerRange.Value.StartColumn)
-                        || !Contains(gridRange.Value, ownerRange.Value.EndRow, ownerRange.Value.EndColumn)) continue;
-                    // A grid cut short by the row limit does not carry every row of the table in its text.
-                    if (grid.Truncated || string.IsNullOrEmpty(chunk.Text)) complete = false;
+                    if (grid.Kind == "excel-table" ||
+                        !string.Equals(grid.Location?.Sheet, owner.Location?.Sheet, StringComparison.Ordinal)
+                        || ParseExcelRangeSelection(grid.Location?.A1Range) is not ExcelRangeSelection coverage
+                        || coverage.StartColumn > range.StartColumn || coverage.EndColumn < range.EndColumn
+                        || coverage.StartRow > nextRow || coverage.EndRow < nextRow) continue;
                     first ??= chunk;
+                    nextRow = coverage.EndRow + 1;
+                    break;
                 }
+                if (nextRow > range.EndRow) break;
             }
-            if (first == null || !complete) continue;
+            if (first == null || nextRow <= range.EndRow) continue;
             first.Tables = first.Tables!.Concat(new[] { owner }).ToArray();
         }
     }

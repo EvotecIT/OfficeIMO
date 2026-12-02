@@ -40,7 +40,7 @@ public partial class Word {
         WordHeaderFooter story = variant == "first" ? document.PageSetup.FirstPageFooter
             : variant == "even" ? document.PageSetup.EvenPageFooter : document.PageSetup.Footer;
         // Isolate footer variants from header peers created by the fluent API.
-        document.Sections[0]._sectionProperties.RemoveAllChildren<W.HeaderReference>();
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.RemoveAllChildren<W.HeaderReference>());
         document.Sections[0].PageSetup.DifferentFirstPage = variant == "first";
         document.Sections[0].PageSetup.DifferentOddAndEvenPages = variant == "even";
         WordTable table = story.AddTable(1, 2, WordTableStyle.TableGrid);

@@ -14,6 +14,10 @@ public static partial class ReaderHierarchicalChunker {
         string prefix = BuildContextPrefix(context, content, state);
         state.SourceTokenCount += CountTokens(counter, content);
 
+        if (markdownSelected && source.Tables?.Count == 1 &&
+            CountOutputTokens(counter, prefix, content, 0, content.Length) > options.MaxTokens &&
+            TrySplitTableRows(source, inputIndex, content, prefix, context, state)) return;
+
         if (content.Length == 0) {
             EmitSegment(source, inputIndex, markdownSelected, content, prefix, context, 0, 0, 0, 0, state);
             return;
@@ -255,7 +259,8 @@ public static partial class ReaderHierarchicalChunker {
         int start,
         int end,
         int overlapTokens,
-        ChunkingState state) {
+        ChunkingState state,
+        TableFragment? tableFragment = null) {
         if (state.Chunks.Count >= state.Options.MaxOutputChunks) {
             state.OutputLimitReached = true;
             state.AddLimitDiagnostic("hierarchical-output-chunk-limit", state.Options.MaxOutputChunks, "output chunks");
@@ -283,7 +288,7 @@ public static partial class ReaderHierarchicalChunker {
             TokenEstimate = outputTokens,
             Text = output,
             Markdown = markdownSelected ? output : null,
-            Tables = segmentIndex == 0 ? source.Tables : null,
+            Tables = tableFragment != null ? new[] { tableFragment.Table } : segmentIndex == 0 ? source.Tables : null,
             Visuals = segmentIndex == 0 ? source.Visuals : null,
             FormFields = segmentIndex == 0 ? source.FormFields : null,
             Actions = segmentIndex == 0 ? source.Actions : null,
@@ -297,6 +302,8 @@ public static partial class ReaderHierarchicalChunker {
             SegmentIndex = segmentIndex,
             StartCharacter = start,
             EndCharacter = end,
+            TableRowOffset = tableFragment?.RowOffset,
+            TableRowCount = tableFragment?.Table.Rows.Count,
             OverlapTokenCount = overlapTokens,
             ContentTokenCount = contentTokens,
             ContextTokenCount = contextTokens,

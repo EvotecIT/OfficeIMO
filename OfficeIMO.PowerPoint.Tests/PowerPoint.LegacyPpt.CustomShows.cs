@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
                 + "&return=true", projectedAction.Action?.Value);
             Assert.True(projectedAction.HighlightClick?.Value);
             Assert.True(projectedAction.EndSound?.Value);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 

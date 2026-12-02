@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = WordDocument.Load(filePath)) {
-                var numbering = document._wordprocessingDocument?.MainDocumentPart?.NumberingDefinitionsPart?.Numbering;
+                var numbering = WordPartXml.Numbering(document);
                 Assert.NotNull(numbering);
                 Assert.NotNull(numbering!.Elements<NumberingPictureBullet>().FirstOrDefault());
                 Assert.Single(document.Lists);
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = WordDocument.Load(filePath)) {
-                var numbering = document._wordprocessingDocument?.MainDocumentPart?.NumberingDefinitionsPart?.Numbering;
+                var numbering = WordPartXml.Numbering(document);
                 Assert.NotNull(numbering);
                 Assert.NotNull(numbering!.Elements<NumberingPictureBullet>().FirstOrDefault());
                 Assert.Single(document.Lists);
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = WordDocument.Load(filePath)) {
-                var numbering = document._wordprocessingDocument?.MainDocumentPart?.NumberingDefinitionsPart?.Numbering;
+                var numbering = WordPartXml.Numbering(document);
                 Assert.NotNull(numbering);
                 Assert.NotNull(numbering!.Elements<NumberingPictureBullet>().FirstOrDefault());
                 Assert.Single(document.Lists);

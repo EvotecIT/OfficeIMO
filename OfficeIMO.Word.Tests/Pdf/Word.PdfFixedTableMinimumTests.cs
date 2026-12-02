@@ -28,7 +28,7 @@ public partial class Word {
         table.StyleDetails!.SetBordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points((border) / 8D), OfficeIMO.OfficeColor.Black);
         foreach (WordTableCell cell in table.Rows[0].Cells)
             cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points((margin) / 20D);
-        string xml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(document).OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(UnequalFixedMinimumOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var letters = pdf.GetPage(1).Letters;
         double left = Assert.Single(letters, letter => letter.Value == "L").StartBaseLine.X;
@@ -38,7 +38,7 @@ public partial class Word {
         double padding = separate ? Math.Max(borderPoints, marginPoints + borderPoints / 2D)
             : Math.Max(marginPoints, borderPoints / 2D);
         Assert.Equal(72D + borderPoints / 2D + padding, left, 3);
-        Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]
@@ -129,14 +129,14 @@ public partial class Word {
         merged.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4500) * 635)));
         merged.MarginLeft = merged.MarginRight = global::OfficeIMO.OfficeLength.Points(20D);
         merged.Paragraphs[0].Text = "Span";
-        string xml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(document).OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(UnequalFixedMinimumOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var letters = pdf.GetPage(1).Letters;
         double left = Assert.Single(letters, letter => letter.Value == "L").StartBaseLine.X;
         double right = Assert.Single(letters, letter => letter.Value == "R").StartBaseLine.X;
         Assert.Equal(72D + spacing / 10D, left, 3);
         Assert.Equal(expectedGap, right - left, 3);
-        Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]

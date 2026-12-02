@@ -288,10 +288,18 @@ internal static partial class DocumentReaderEngine {
         }
     }
 
-    private static IEnumerable<string> EnumerateFilesSafeDeterministic(string folderPath, ReaderFolderOptions options, CancellationToken cancellationToken) {
+    private static IEnumerable<string> EnumerateFilesSafeDeterministic(
+        string folderPath, ReaderFolderOptions options, CancellationToken cancellationToken) {
+        foreach (ReaderDocumentPathOutcome entry in EnumerateFolderEntries(folderPath, options, false, cancellationToken)) {
+            yield return entry.Path;
+        }
+    }
+
+    private static IEnumerable<ReaderDocumentPathOutcome> EnumerateFolderEntries(
+        string folderPath, ReaderFolderOptions options, bool includeSkipped, CancellationToken cancellationToken) {
         if (IsRegisteredDirectoryBundle(folderPath)) {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return NormalizeDirectoryPackagePath(folderPath);
+            yield return new ReaderDocumentPathOutcome(NormalizeDirectoryPackagePath(folderPath), ReaderDocumentPathOutcome.Ready);
             yield break;
         }
         var directories = new Queue<string>();
@@ -301,34 +309,55 @@ internal static partial class DocumentReaderEngine {
             cancellationToken.ThrowIfCancellationRequested();
             string directory = directories.Dequeue();
             var entries = new List<string>();
+            string? scanError = null;
+            bool traversalLimitReached = false;
             try {
                 foreach (string entry in Directory.EnumerateFileSystemEntries(directory)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     entriesInspected++;
                     if (entriesInspected > options.MaxTraversalEntries) {
-                        throw new InvalidDataException(
-                            $"Folder traversal exceeds MaxTraversalEntries ({options.MaxTraversalEntries}).");
+                        traversalLimitReached = true;
+                        break;
                     }
                     entries.Add(entry);
                 }
-            } catch (InvalidDataException) {
-                throw;
-            } catch (OperationCanceledException) {
-                throw;
-            } catch {
-                continue;
+            } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException) {
+                scanError = exception.Message;
+            }
+            string? limitMessage = traversalLimitReached
+                ? $"Folder traversal exceeds MaxTraversalEntries ({options.MaxTraversalEntries})."
+                : null;
+            if (!includeSkipped) {
+                if (limitMessage != null) throw new InvalidDataException(limitMessage);
+                if (scanError != null) continue;
             }
             if (options.DeterministicOrder) entries.Sort(StringComparer.Ordinal);
             foreach (string entry in entries) {
-                FileAttributes attributes;
-                try { attributes = File.GetAttributes(entry); } catch { continue; }
-                if (options.SkipReparsePoints && (attributes & FileAttributes.ReparsePoint) != 0) continue;
-                if ((attributes & FileAttributes.Directory) != 0) {
-                    if (IsRegisteredDirectoryBundle(entry)) yield return entry;
-                    else if (options.Recurse) directories.Enqueue(entry);
-                } else {
-                    yield return entry;
+                FileAttributes? attributes = null;
+                string? attributeError = null;
+                try {
+                    attributes = File.GetAttributes(entry);
+                } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException) {
+                    attributeError = exception.Message;
                 }
+                if (!attributes.HasValue) {
+                    if (includeSkipped) yield return new ReaderDocumentPathOutcome(entry, ReaderDocumentPathOutcome.IoError, message: attributeError);
+                    continue;
+                }
+                if (options.SkipReparsePoints && (attributes.Value & FileAttributes.ReparsePoint) != 0) {
+                    if (includeSkipped) yield return new ReaderDocumentPathOutcome(entry, ReaderDocumentPathOutcome.ReparsePoint);
+                    continue;
+                }
+                if ((attributes.Value & FileAttributes.Directory) != 0 && !IsRegisteredDirectoryBundle(entry)) {
+                    if (options.Recurse) directories.Enqueue(entry);
+                } else {
+                    yield return new ReaderDocumentPathOutcome(entry, ReaderDocumentPathOutcome.Ready);
+                }
+            }
+            if (scanError != null) yield return new ReaderDocumentPathOutcome(directory, ReaderDocumentPathOutcome.IoError, message: scanError);
+            if (limitMessage != null) {
+                yield return new ReaderDocumentPathOutcome(directory, ReaderDocumentPathOutcome.TraversalLimit, message: limitMessage);
+                yield break;
             }
         }
     }

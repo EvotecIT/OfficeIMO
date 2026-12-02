@@ -19,6 +19,7 @@ public partial class Word {
     [Fact]
     public void LegacyDoc_ListTabsWrittenFromNumberingDefinitionsRemainEditable() {
         using WordDocument source = CreateNativeListDefinitionControl();
+        _ = source._wordprocessingDocument;
         Level level = source.Lists.Single().Numbering.Levels[0].OpenXmlLevel();
         level.PreviousParagraphProperties ??= new PreviousParagraphProperties();
         level.PreviousParagraphProperties.Tabs = new Tabs(new TabStop {

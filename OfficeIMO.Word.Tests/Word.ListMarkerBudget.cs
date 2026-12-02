@@ -13,11 +13,11 @@ public partial class Word {
         list.Numbering.AddLevel(new WordListLevel(kind));
         list.Numbering.Levels[0].StartNumberingValue = int.MaxValue;
         list.AddItem("Large Roman start");
-        string before = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!.OuterXml;
+        string before = WordPartXml.Numbering(document)!.OuterXml;
 
         Assert.Contains("list marker", Assert.Throws<InvalidDataException>(() => document.Inspect()).Message);
         Assert.Contains("list marker", Assert.Throws<InvalidDataException>(() => WordDocumentTraversal.BuildListMarkers(document)).Message);
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.NumberingDefinitionsPart.Numbering.OuterXml);
+        Assert.Equal(before, WordPartXml.Numbering(document)!.OuterXml);
     }
 
     [Theory]

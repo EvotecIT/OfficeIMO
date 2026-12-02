@@ -121,10 +121,20 @@ internal sealed class PstWriterBlockJournal : IDisposable {
 
     internal IEnumerable<PstWriterBlock> ReadAll() {
         _writer.Flush();
-        using (var input = new FileStream(_path, FileMode.Open, FileAccess.Read,
-            FileShare.ReadWrite, 64 * 1024, FileOptions.SequentialScan))
+        return ReadRecords(_path, Count, FileShare.ReadWrite);
+    }
+
+    internal static IEnumerable<PstWriterBlock> ReadCheckpoint(string path, long recordCount) =>
+        ReadRecords(path, recordCount, FileShare.Read);
+
+    private static IEnumerable<PstWriterBlock> ReadRecords(string path, long recordCount, FileShare share) {
+        using (var input = new FileStream(path, FileMode.Open, FileAccess.Read,
+            share, 64 * 1024, FileOptions.SequentialScan))
         using (var reader = new BinaryReader(input, Encoding.UTF8, leaveOpen: false)) {
-            while (input.Position < input.Length) {
+            if (input.Length < checked(recordCount * RecordLength)) {
+                throw new InvalidDataException("The PST block journal is truncated.");
+            }
+            for (long index = 0; index < recordCount; index++) {
                 ulong bid = reader.ReadUInt64();
                 long offset = reader.ReadInt64();
                 int length = reader.ReadInt32();

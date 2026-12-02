@@ -1,6 +1,4 @@
 using OfficeIMO.Excel.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
 
@@ -11,15 +9,17 @@ namespace OfficeIMO.Excel.Utilities {
         /// Uses the workbook's font-zero digit advances from supplied export faces, or an installed face when no collection is supplied.
         /// Grid dimensions use whole-pixel digit widths; missing faces retain the seven-pixel fallback.
         /// </summary>
-        internal static double GetMaximumDigitWidth(WorksheetPart? worksheetPart, OfficeFontFaceCollection? fonts = null) => GetMaximumDigitWidth(worksheetPart, out _, fonts);
+        internal static double GetMaximumDigitWidth(ExcelPartRef worksheetPart, OfficeFontFaceCollection? fonts = null) => GetMaximumDigitWidth(worksheetPart, out _, fonts);
 
         /// <summary>Quantizes a physical column length to whole 96-DPI pixels and the stored 1/256-character grid.</summary>
         internal static double ToStoredWidth(double pixels, double maximumDigitWidth) =>
             Math.Truncate(Math.Round(pixels, MidpointRounding.AwayFromZero) / maximumDigitWidth * 256D) / 256D;
 
-        internal static double GetMaximumDigitWidth(WorksheetPart? worksheetPart, out bool resolved, OfficeFontFaceCollection? fonts = null) {
-            WorkbookPart? workbook = worksheetPart?.GetParentParts().OfType<WorkbookPart>().FirstOrDefault();
-            return GetMaximumDigitWidth(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.FromSdk(workbook)), out resolved, fonts);
+        internal static double GetMaximumDigitWidth(ExcelPartRef worksheetPart, out bool resolved, OfficeFontFaceCollection? fonts = null) {
+            ExcelPartRef workbook = worksheetPart.Kind == ExcelPartKind.Worksheet
+                ? worksheetPart.ParentParts().FirstOrDefault(parent => parent.Kind == ExcelPartKind.Workbook)
+                : ExcelPartRef.None;
+            return GetMaximumDigitWidth(ExcelDocument.ReadWorkbookStyles(workbook), out resolved, fonts);
         }
 
         internal static double GetMaximumDigitWidth(OfficeXmlNode stylesheet, out bool resolved, OfficeFontFaceCollection? fonts = null) {
@@ -53,12 +53,6 @@ namespace OfficeIMO.Excel.Utilities {
         /// Explicit stored widths already include cell padding. Implicit base widths exclude
         /// five pixels of padding and round upward to the next eight-pixel default-column boundary.
         /// </summary>
-        internal static int GetWidthPixels(Column? column, SheetFormatProperties? format, double maximumDigitWidth, bool includeHidden = false) {
-            if (!includeHidden && column?.Hidden?.Value == true) return 0;
-            return GetWidthPixels(column?.Width?.Value, format?.DefaultColumnWidth?.Value,
-                format?.BaseColumnWidth?.Value, maximumDigitWidth);
-        }
-
         internal static int GetWidthPixels(double? columnWidth, double? defaultColumnWidth, uint? baseColumnWidth, double maximumDigitWidth) {
             double? stored = columnWidth > 0D ? columnWidth : defaultColumnWidth;
             double pixels;

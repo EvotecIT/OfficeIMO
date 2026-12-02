@@ -65,8 +65,9 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[0].Paragraphs[0], "X");
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[1].Paragraphs[0], "Y");
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml + main.DocumentSettingsPart!.Settings!.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml +
+            WordPartXml.Settings(document)!.OuterXml;
+        string original = SourceXml();
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
@@ -78,7 +79,7 @@ public partial class Word {
         var right = Assert.Single(words, word => word.Text == "Y");
         Assert.Equal(left.BoundingBox.Bottom, right.BoundingBox.Bottom, precision: 2);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-nested-table-layout-approximated");
-        Assert.Equal(original, main.Document.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml + main.DocumentSettingsPart.Settings.OuterXml);
+        Assert.Equal(original, SourceXml());
         return right.BoundingBox.Left - left.BoundingBox.Left;
     }
 
@@ -121,8 +122,9 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(inner.Rows[1].Cells[1].Paragraphs[0], "R2 A characteristically detailed description.");
         ConfigureNestedLayoutParagraph(document.AddParagraph(), "BODYAFTER");
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml + main.DocumentSettingsPart!.Settings!.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml +
+            WordPartXml.Settings(document)!.OuterXml;
+        string original = SourceXml();
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
@@ -136,7 +138,7 @@ public partial class Word {
         Assert.Equal("FRAMEANCHORXR1Acharacteristicallydetaileddescription.YR2Acharacteristicallydetaileddescription.BODYAFTER",
             string.Concat(letters.Select(letter => letter.Value)).Replace(" ", ""));
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-nested-table-layout-approximated");
-        Assert.Equal(original, main.Document.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml + main.DocumentSettingsPart.Settings.OuterXml);
+        Assert.Equal(original, SourceXml());
         return (right.BoundingBox.Left - left.BoundingBox.Left, letters.Select(letter =>
             (letter.Value, Math.Round(letter.BoundingBox.Left, 2), Math.Round(letter.BoundingBox.Bottom, 2))).ToArray());
     }
@@ -173,8 +175,9 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[0].Paragraphs[0], "LEFT");
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[1].Paragraphs[0], "RIGHT");
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml + main.DocumentSettingsPart!.Settings!.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml +
+            WordPartXml.Settings(document)!.OuterXml;
+        string original = SourceXml();
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
@@ -185,7 +188,7 @@ public partial class Word {
         var left = Assert.Single(words, word => word.Text == "LEFT");
         var right = Assert.Single(words, word => word.Text == "RIGHT");
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-nested-table-layout-approximated");
-        Assert.Equal(original, main.Document.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml + main.DocumentSettingsPart.Settings.OuterXml);
+        Assert.Equal(original, SourceXml());
         return (left.BoundingBox.Left - anchor.BoundingBox.Left, right.BoundingBox.Left - left.BoundingBox.Left);
     }
 
@@ -209,9 +212,8 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[0].Paragraphs[0], "LEFT");
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[1].Paragraphs[0], "RIGHT");
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string SourceXml() => main.Document.OuterXml + main.StyleDefinitionsPart?.Styles?.OuterXml +
-            main.DocumentSettingsPart?.Settings?.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.StylesOrNull(document)?.OuterXml +
+            WordPartXml.Settings(document)?.OuterXml;
         string original = SourceXml();
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),

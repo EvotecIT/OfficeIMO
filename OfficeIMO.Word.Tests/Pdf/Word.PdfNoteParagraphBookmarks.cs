@@ -27,10 +27,9 @@ public partial class Word {
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlCompositeElement loadedNotes = endnote ? main.EndnotesPart!.Endnotes! : main.FootnotesPart!.Footnotes!;
-        Assert.Single(loadedNotes.Descendants<W.BookmarkStart>(), bookmark => bookmark.Name?.Value == "LoadedNoteTarget");
-        string original = main.Document.OuterXml + loadedNotes.OuterXml;
+        OpenXmlCompositeElement LoadedNotes() => endnote ? WordPartXml.Endnotes(document)! : WordPartXml.Footnotes(document)!;
+        Assert.Single(LoadedNotes().Descendants<W.BookmarkStart>(), bookmark => bookmark.Name?.Value == "LoadedNoteTarget");
+        string original = WordPartXml.Document(document).OuterXml + LoadedNotes().OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         for (int serialization = 0; serialization < 2; serialization++) {
             byte[] bytes = result.ToBytes();
@@ -46,7 +45,7 @@ public partial class Word {
             if (numbered) Assert.Contains("1.", page.Text, StringComparison.Ordinal);
             Assert.DoesNotContain(result.Warnings, warning => warning.Code is
                 "native-footnote-placement-approximated" or "native-endnote-continuation-approximated" or "native-endnote-content-approximated");
-            Assert.Equal(original, main.Document.OuterXml + loadedNotes.OuterXml);
+            Assert.Equal(original, WordPartXml.Document(document).OuterXml + LoadedNotes().OuterXml);
         }
         Assert.Empty(document.ValidateDocument());
     }

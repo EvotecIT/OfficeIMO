@@ -14,15 +14,15 @@ public partial class WordPdfPageFootnoteTests {
     public void SaveAsPdf_UnqualifiedSeparatorDecorationReportsLossWhileRetainingTheRule(string pattern) {
         using WordDocument document = LoadFootnoteStorySelectionFixture();
         SetFootnoteStorySelectionMode(document, "15");
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        var run = (W.Run)main.FootnotesPart!.Footnotes!.Descendants<W.SeparatorMark>().Single().Parent!;
-        run.RunProperties ??= new W.RunProperties();
-        run.RunProperties.Underline = new W.Underline {
-            Val = pattern == "double" ? W.UnderlineValues.Double : W.UnderlineValues.Dotted
-        };
+        WordPartXml.EditFootnotes(document, footnotes => {
+            var run = (W.Run)footnotes.Descendants<W.SeparatorMark>().Single().Parent!;
+            run.RunProperties ??= new W.RunProperties();
+            run.RunProperties.Underline = new W.Underline {
+                Val = pattern == "double" ? W.UnderlineValues.Double : W.UnderlineValues.Dotted
+            };
+        });
         Assert.Empty(document.ValidateDocument());
-        string[] before = { main.Document.OuterXml, main.FootnotesPart.Footnotes.OuterXml,
-            main.DocumentSettingsPart!.Settings!.OuterXml, main.StyleDefinitionsPart!.Styles!.OuterXml };
+        string[] before = FootnoteStorySnapshot(document);
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         byte[] actual = result.ToBytes();
@@ -44,8 +44,7 @@ public partial class WordPdfPageFootnoteTests {
                 band.Left < story[story.Length - 1].EndBaseLine.X + story[0].PointSize &&
                 band.Bottom > story[0].StartBaseLine.Y && band.Top < story[0].BoundingBox.Top);
         }
-        Assert.Equal(before, new[] { main.Document.OuterXml, main.FootnotesPart.Footnotes.OuterXml,
-            main.DocumentSettingsPart.Settings.OuterXml, main.StyleDefinitionsPart.Styles.OuterXml });
+        Assert.Equal(before, FootnoteStorySnapshot(document));
         Assert.Empty(document.ValidateDocument());
     }
 }

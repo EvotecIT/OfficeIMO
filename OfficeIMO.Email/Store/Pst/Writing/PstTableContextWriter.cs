@@ -41,7 +41,7 @@ internal static class PstTableContextWriter {
         int rowsPerFullBlock = MaximumBlockPayload / rowSize;
         if (rowsPerFullBlock <= 0) throw new NotSupportedException("A PST row is larger than one data block.");
 
-        var heap = new PstWriterHeap(0x7C);
+        using var heap = new PstWriterHeap(0x7C, file.CreateTemporaryIndexPath("table-heap"));
         var info = new byte[22 + columns.Length * 8];
         uint infoHid = heap.Add(info);
         var rowIndexHeader = new byte[8];
@@ -87,26 +87,17 @@ internal static class PstTableContextWriter {
                             MapiKnownProperties.PidTag.LtpRowVer.PreferredType, 0);
                     }
 
+                    if (rowsInBlock == rowsPerFullBlock) {
+                        matrix.Write(matrixBlock, 0, matrixBlock.Length);
+                        Array.Clear(matrixBlock, 0, matrixBlock.Length);
+                        rowsInBlock = 0;
+                    }
                     int rowOffset = rowsInBlock * rowSize;
                     foreach (Column column in columns) {
                         if (!values.TryGetValue(column.PropertyTag, out MapiProperty? property)) continue;
+                        EncodedCell cell;
                         try {
-                            EncodedCell cell = EncodeCell(property, column, codePage);
-                            int destination = rowOffset + column.DataOffset;
-                            if (cell.Bytes != null) {
-                                uint hnid = 0;
-                                if (cell.Bytes.Length > 0) {
-                                    uint nid = checked((nextLocalIndex++ << 5) | 0x1FU);
-                                    subnodes.Add(new PstWriterSubnode(nid, file.WriteDataTree(cell.Bytes)));
-                                    hnid = nid;
-                                }
-                                PstBinary.WriteUInt32(matrixBlock, destination, hnid);
-                            } else {
-                                Buffer.BlockCopy(cell.InlineBytes!, 0, matrixBlock,
-                                    destination, cell.InlineBytes!.Length);
-                            }
-                            int bitmapOffset = rowOffset + oneByteEnd + column.BitIndex / 8;
-                            matrixBlock[bitmapOffset] |= checked((byte)(1 << (7 - column.BitIndex % 8)));
+                            cell = EncodeCell(property, column, codePage);
                         } catch (Exception exception) when (exception is ArgumentException ||
                             exception is InvalidCastException || exception is FormatException ||
                             exception is OverflowException || exception is NotSupportedException) {
@@ -116,7 +107,26 @@ internal static class PstTableContextWriter {
                                     property.PropertyTag.ToString("X8", CultureInfo.InvariantCulture),
                                     " was omitted: ", exception.Message),
                                 EmailStoreDiagnosticSeverity.Warning, location));
+                            continue;
                         }
+
+                        int destination = rowOffset + column.DataOffset;
+                        if (cell.Bytes != null) {
+                            uint hnid = 0;
+                            if (cell.Bytes.Length > PstWriterHeap.MaximumAllocationBytes) {
+                                uint nid = checked((nextLocalIndex++ << 5) | 0x1FU);
+                                subnodes.Add(new PstWriterSubnode(nid, file.WriteDataTree(cell.Bytes)));
+                                hnid = nid;
+                            } else if (cell.Bytes.Length > 0) {
+                                hnid = heap.Add(cell.Bytes);
+                            }
+                            PstBinary.WriteUInt32(matrixBlock, destination, hnid);
+                        } else {
+                            Buffer.BlockCopy(cell.InlineBytes!, 0, matrixBlock,
+                                destination, cell.InlineBytes!.Length);
+                        }
+                        int bitmapOffset = rowOffset + oneByteEnd + column.BitIndex / 8;
+                        matrixBlock[bitmapOffset] |= checked((byte)(1 << (7 - column.BitIndex % 8)));
                     }
 
                     var indexRecord = new byte[8];
@@ -125,11 +135,6 @@ internal static class PstTableContextWriter {
                     rowIndex.Write(indexRecord, 0, indexRecord.Length);
                     rowCount = checked(rowCount + 1);
                     rowsInBlock++;
-                    if (rowsInBlock == rowsPerFullBlock) {
-                        matrix.Write(matrixBlock, 0, matrixBlock.Length);
-                        Array.Clear(matrixBlock, 0, matrixBlock.Length);
-                        rowsInBlock = 0;
-                    }
                 }
                 if (rowsInBlock > 0) matrix.Write(matrixBlock, 0, rowsInBlock * rowSize);
 
@@ -160,7 +165,7 @@ internal static class PstTableContextWriter {
                 info[offset + 7] = checked((byte)column.BitIndex);
             }
 
-            ulong dataBid = file.WriteDataTreeBlocks(heap.Build(infoHid));
+            ulong dataBid = heap.Write(file, infoHid);
             int subnodeCount = subnodes.Count + (rowCount == 0 ? 0 : 1);
             subnodeBid = PstWriterSubnodeTree.WriteSorted(file,
                 EnumerateTableSubnodes(rowCount, rowMatrixNid, rowMatrixBid, subnodes), subnodeCount);

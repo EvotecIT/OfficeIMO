@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Word {
@@ -53,16 +52,5 @@ namespace OfficeIMO.Word {
 
         /// <summary>Provides optional low-level Open XML package settings.</summary>
         public OfficeOpenXmlLoadSettings? OpenSettings { get; set; }
-    }
-
-    internal static class WordDocumentTypeExtensions {
-        internal static WordprocessingDocumentType ToOpenXml(this WordDocumentType documentType) =>
-            documentType switch {
-                WordDocumentType.Document => WordprocessingDocumentType.Document,
-                WordDocumentType.Template => WordprocessingDocumentType.Template,
-                WordDocumentType.MacroEnabledDocument => WordprocessingDocumentType.MacroEnabledDocument,
-                WordDocumentType.MacroEnabledTemplate => WordprocessingDocumentType.MacroEnabledTemplate,
-                _ => throw new ArgumentOutOfRangeException(nameof(documentType), documentType, "Unsupported Word document type.")
-            };
     }
 }

@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
@@ -33,7 +32,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument loaded = WordDocument.Load(filePath);
             Assert.Equal(expected, loaded.InspectFields().Select(field => field.ResultText).ToArray());
-            Assert.Empty(new OpenXmlValidator().Validate(loaded._wordprocessingDocument));
+            Assert.Empty(loaded.ValidateDocument());
         }
 
         [Theory]

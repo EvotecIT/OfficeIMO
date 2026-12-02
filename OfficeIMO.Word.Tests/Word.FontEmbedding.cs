@@ -49,14 +49,14 @@ namespace OfficeIMO.Tests {
             File.WriteAllText(fontPath, "dummy");
             using (var document = WordDocument.Create()) {
                 document.Styles.AddParagraphStyle("Existing", "Brand Font");
-                int fontsBefore = document._wordprocessingDocument.MainDocumentPart!.FontTablePart?.Fonts?.Elements<Font>().Count() ?? 0;
+                int fontsBefore = WordPartXml.Fonts(document)?.Elements<Font>().Count() ?? 0;
 
                 Assert.Throws<ArgumentException>(() => document.EmbedFont(fontPath, "BrandFont", "Brand Font"));
                 document.Styles.AddCharacterStyle("BrandCharacter");
                 Assert.Throws<ArgumentException>(() => document.EmbedFont(fontPath, "BrandCharacter"));
 
                 Assert.False(document.Styles.Contains("BrandFont"));
-                Assert.Equal(fontsBefore, document._wordprocessingDocument.MainDocumentPart!.FontTablePart?.Fonts?.Elements<Font>().Count() ?? 0);
+                Assert.Equal(fontsBefore, WordPartXml.Fonts(document)?.Elements<Font>().Count() ?? 0);
             }
             File.Delete(fontPath);
         }
@@ -68,6 +68,10 @@ namespace OfficeIMO.Tests {
         [InlineData(0x0002, false)]
         [InlineData(0x0200, false)]
         public void Test_EmbedFontHonoursTheFontEmbeddingPermission(int fsType, bool embedded) {
+            static int FontPartCount(WordDocument document) => WordPartXml.MainPart(document)
+                .FirstPart(OfficeIMO.Word.OpenXml.WordPackageView.FontTableRelationshipType)
+                ?.Parts("http://schemas.openxmlformats.org/officeDocument/2006/relationships/font").Count() ?? 0;
+
             byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "NotoSansSC-BaselineSubset.ttf"));
             int tableCount = (font[4] << 8) | font[5];
             int os2 = Enumerable.Range(0, tableCount).Select(index => 12 + index * 16)
@@ -79,8 +83,7 @@ namespace OfficeIMO.Tests {
             File.WriteAllBytes(fontPath, font);
 
             using (var document = WordDocument.Create()) {
-                FontTablePart? fontTable = document._wordprocessingDocument.MainDocumentPart!.FontTablePart;
-                int partsBefore = fontTable?.FontParts.Count() ?? 0;
+                int partsBefore = FontPartCount(document);
                 if (embedded) {
                     document.EmbedFont(fontPath);
                 } else {
@@ -88,7 +91,7 @@ namespace OfficeIMO.Tests {
                     Assert.Contains("fsType", exception.Message, StringComparison.Ordinal);
                 }
 
-                int partsAfter = document._wordprocessingDocument.MainDocumentPart!.FontTablePart?.FontParts.Count() ?? 0;
+                int partsAfter = FontPartCount(document);
                 Assert.Equal(partsBefore + (embedded ? 1 : 0), partsAfter);
             }
             File.Delete(fontPath);

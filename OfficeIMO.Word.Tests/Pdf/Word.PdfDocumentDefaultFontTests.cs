@@ -16,10 +16,12 @@ public partial class Word {
     public void SaveAsPdf_DocumentDefaultFontKeepsItsRegisteredFamilyAlongsideFallbacks(bool withFallbacks, bool explicitBody) {
         const string family = "OfficeIMO document default";
         using WordDocument document = WordDocument.Create();
-        var defaults = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults ??= new DocDefaults();
-        defaults.RunPropertiesDefault ??= new RunPropertiesDefault();
-        defaults.RunPropertiesDefault.RunPropertiesBaseStyle ??= new RunPropertiesBaseStyle();
-        defaults.RunPropertiesDefault.RunPropertiesBaseStyle.RunFonts = new RunFonts { Ascii = family, HighAnsi = family };
+        WordPartXml.EditStyles(document, styles => {
+            var defaults = styles.DocDefaults ??= new DocDefaults();
+            defaults.RunPropertiesDefault ??= new RunPropertiesDefault();
+            defaults.RunPropertiesDefault.RunPropertiesBaseStyle ??= new RunPropertiesBaseStyle();
+            defaults.RunPropertiesDefault.RunPropertiesBaseStyle.RunFonts = new RunFonts { Ascii = family, HighAnsi = family };
+        });
         document.AddParagraph("Default");
 
         var options = new PdfCreateOptions();

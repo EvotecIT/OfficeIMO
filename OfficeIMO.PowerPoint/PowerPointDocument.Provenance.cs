@@ -64,7 +64,7 @@ public sealed partial class PowerPointDocument {
     private static OfficeOpcPackage OpenProvenancePackage(Stream stream, OfficeProvenanceOptions limits) =>
         OfficeOpcPackage.Open(stream, maximumEntryLength: limits.MaxAssetBytes, maximumEntries: limits.MaxContainerEntries);
 
-    private static class PresentationSubtypes {
+    internal static class PresentationSubtypes {
         internal static readonly (string ContentType, string Extension)[] ContentTypes = [
             (PresentationMainContentType, ".pptx"),
             ("application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml", ".pptm"),

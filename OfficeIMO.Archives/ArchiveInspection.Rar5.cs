@@ -21,8 +21,7 @@ public sealed partial class ArchiveInspection {
     }
 
     private static void ThrowIfRar5StructureInvalid(ArchiveInspectionEntry entry) {
-        if (entry.Diagnostic is { Code: Rar5StructuralDiagnostic } issue)
-            throw new InvalidDataException(issue.Message);
+        if (entry.Diagnostic is { Code: Rar5StructuralDiagnostic } issue) throw new InvalidDataException(issue.Message);
     }
 
     private IReadOnlyList<ArchiveInspectionEntry> ReadRar5Inventory(Rar5Archive archive, CancellationToken token) {
@@ -35,10 +34,12 @@ public sealed partial class ArchiveInspection {
             ArchiveInspectionDiagnostic? diagnostic = null;
             if (archive.StructuralIssue(member.Ordinal) is { } problem)
                 diagnostic = new ArchiveInspectionDiagnostic(Rar5StructuralDiagnostic, problem + " " + member.Name);
+            else if (archive.MemberNeedsPassword(member.Ordinal))
+                diagnostic = new ArchiveInspectionDiagnostic(Rar5EncryptionRecord.PasswordRequired, Rar5EncryptionRecord.CredentialMessage);
             else if (!member.CanRead && member.Kind != ArchiveEntryKind.Directory)
                 diagnostic = new ArchiveInspectionDiagnostic("RAR5_MEMBER", "This RAR5 member requires an unsupported codec, member kind or integrity profile.");
             ArchiveCompression compression = member.CompressionMethod == 0 ? ArchiveCompression.Store
-                : member.CanRead ? ArchiveCompression.Rar5 : ArchiveCompression.Unknown;
+                : member.CanRead || diagnostic?.Code == Rar5EncryptionRecord.PasswordRequired ? ArchiveCompression.Rar5 : ArchiveCompression.Unknown;
             entries.Add(new ArchiveInspectionEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, compression,
                 (ushort)member.CompressionMethod, null, null, null, null, null, diagnostic, compressedLength: member.PackedLength,
@@ -79,7 +80,7 @@ public sealed partial class ArchiveInspection {
 
     private ArchiveReadBatch ReadRar5Batch(IReadOnlyList<int> ordinals, long maximum, CancellationToken token) {
         ArgumentOutOfRangeException.ThrowIfNegative(maximum);
-        ArchiveReadPlan plan = PlanRead(ordinals, token, out Rar5Archive.ReadSelection? selection);
+        ArchiveReadPlan plan = PlanRead(ordinals, token, out Rar5Archive.ReadSelection? selection, out _);
         ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
         Rar5Archive archive = _rar5!;
         long before = archive.Expanded, workBefore = archive.Work;
@@ -103,7 +104,7 @@ public sealed partial class ArchiveInspection {
     /// without discarding payloads already verified by this call.</summary>
     internal void ReadRar5MembersForIngestion(IReadOnlyList<int> ordinals, Action<int, byte[]> consume, CancellationToken token) {
         lock (_gate) {
-            PlanRead(ordinals, token, out Rar5Archive.ReadSelection? selection);
+            PlanRead(ordinals, token, out Rar5Archive.ReadSelection? selection, out _);
             ReadRar5Payloads(selection!, consume, token);
         }
     }

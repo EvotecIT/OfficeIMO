@@ -48,6 +48,7 @@ public sealed partial class BookProject {
         var writerOptions = new EpubSaveOptions {
             ReaderProfile = options.ReaderProfile, GrayscaleImages = options.GrayscaleImages,
             CompressEntries = options.CompressEntries,
+            ObfuscateFonts = options.ObfuscateFonts,
             MaxOutputBytes = Math.Min(options.MaxOutputBytes, Math.Min(MaximumPublicationBytes, maximumOutputBytes)),
             MaxExpandedBytes = options.MaxExpandedBytes, MaxEntries = options.MaxEntries,
             RemoveInvalidatedSignatures = options.RemoveInvalidatedSignatures, ModifiedAt = options.ModifiedAt

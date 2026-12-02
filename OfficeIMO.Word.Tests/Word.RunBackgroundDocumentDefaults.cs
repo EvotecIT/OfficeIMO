@@ -19,34 +19,37 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
     [InlineData("clear", null, "none")]
     public void RunBackgroundSourcesRespectPriorityAndExplicitResets(string level, string? fill, string highlight) {
         using WordDocument document = WordDocument.Create();
-        Styles styles = document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
-            Shade("FF0000"), new Highlight { Val = HighlightColorValues.Yellow })));
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
+            Shade("FF0000"), new Highlight { Val = HighlightColorValues.Yellow }))));
         WordParagraph run = document.AddParagraph("Background");
         string[] levels = { "document", "paragraph-base", "paragraph", "character-base", "character", "direct", "off", "clear" };
         int depth = Array.IndexOf(levels, level);
         if (depth >= 1) {
-            styles.Append(new Style(new StyleRunProperties(Shade("00FF00"), new Highlight { Val = HighlightColorValues.Green })) {
-                Type = StyleValues.Paragraph, StyleId = "BackgroundParagraphBase"
-            });
-            styles.Append(new Style(new BasedOn { Val = "BackgroundParagraphBase" }) {
-                Type = StyleValues.Paragraph, StyleId = "BackgroundParagraph"
+            WordPartXml.EditStyles(document, styles => {
+                styles.Append(new Style(new StyleRunProperties(Shade("00FF00"), new Highlight { Val = HighlightColorValues.Green })) {
+                    Type = StyleValues.Paragraph, StyleId = "BackgroundParagraphBase"
+                });
+                styles.Append(new Style(new BasedOn { Val = "BackgroundParagraphBase" }) {
+                    Type = StyleValues.Paragraph, StyleId = "BackgroundParagraph"
+                });
             });
             run.SetStyleId("BackgroundParagraph");
         }
-        if (depth >= 2) styles.Elements<Style>().Single(style => style.StyleId == "BackgroundParagraph")
-            .StyleRunProperties = new StyleRunProperties(Shade("0000FF"), new Highlight { Val = HighlightColorValues.Blue });
+        if (depth >= 2) WordPartXml.EditStyles(document, styles => styles.Elements<Style>().Single(style => style.StyleId == "BackgroundParagraph")
+            .StyleRunProperties = new StyleRunProperties(Shade("0000FF"), new Highlight { Val = HighlightColorValues.Blue }));
         if (depth >= 3) {
-            styles.Append(new Style(new StyleRunProperties(Shade("00FFFF"), new Highlight { Val = HighlightColorValues.Cyan })) {
-                Type = StyleValues.Character, StyleId = "BackgroundCharacterBase"
-            });
-            styles.Append(new Style(new BasedOn { Val = "BackgroundCharacterBase" }) {
-                Type = StyleValues.Character, StyleId = "BackgroundCharacter"
+            WordPartXml.EditStyles(document, styles => {
+                styles.Append(new Style(new StyleRunProperties(Shade("00FFFF"), new Highlight { Val = HighlightColorValues.Cyan })) {
+                    Type = StyleValues.Character, StyleId = "BackgroundCharacterBase"
+                });
+                styles.Append(new Style(new BasedOn { Val = "BackgroundCharacterBase" }) {
+                    Type = StyleValues.Character, StyleId = "BackgroundCharacter"
+                });
             });
             run.SetCharacterStyleId("BackgroundCharacter");
         }
-        if (depth >= 4) styles.Elements<Style>().Single(style => style.StyleId == "BackgroundCharacter")
-            .StyleRunProperties = new StyleRunProperties(Shade("FF00FF"), new Highlight { Val = HighlightColorValues.Magenta });
+        if (depth >= 4) WordPartXml.EditStyles(document, styles => styles.Elements<Style>().Single(style => style.StyleId == "BackgroundCharacter")
+            .StyleRunProperties = new StyleRunProperties(Shade("FF00FF"), new Highlight { Val = HighlightColorValues.Magenta }));
         if (depth >= 5) {
             run.BackgroundColor = OfficeColor.Parse("FFFFFF");
             run.Highlight = WordHighlightColor.White;
@@ -60,10 +63,10 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         WordParagraph loadedRun = Assert.Single(loaded.Paragraphs);
-        string before = loaded.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.OuterXml;
+        string before = WordPartXml.Styles(loaded).OuterXml;
         Assert.Equal(fill, WordRunFormatting.ResolveRunShadingFillColorHex(loadedRun));
         Assert.Equal(highlight, WordRunFormatting.ResolveRunHighlight(loadedRun));
-        Assert.Equal(before, loaded.MainDocumentPartRoot.StyleDefinitionsPart.Styles.OuterXml);
+        Assert.Equal(before, WordPartXml.Styles(loaded).OuterXml);
     }
 
     [Theory]
@@ -79,8 +82,8 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
         using WordDocument document = WordDocument.Create();
         var defaults = new RunPropertiesBaseStyle(Shade("FF0000"));
         if (highlight) defaults.Append(new Highlight { Val = HighlightColorValues.Yellow });
-        document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.DocDefaults =
-            new DocDefaults(new RunPropertiesDefault(defaults));
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults =
+            new DocDefaults(new RunPropertiesDefault(defaults)));
         WordParagraph paragraph;
         if (story == "header") {
             document.AddParagraph("BODY");
@@ -154,13 +157,14 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
     [InlineData(true, true)]
     public void StyleBackgroundResetsBlockDocumentDefaults(bool characterStyle, bool nil) {
         using WordDocument document = WordDocument.Create();
-        Styles styles = document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
-            Shade("FF0000"), new Highlight { Val = HighlightColorValues.Yellow })));
-        styles.Append(new Style(new StyleRunProperties(
-            nil ? new Shading { Val = ShadingPatternValues.Nil, Fill = "FF0000" } : Shade("auto"),
-            new Highlight { Val = HighlightColorValues.None })) {
-            Type = characterStyle ? StyleValues.Character : StyleValues.Paragraph, StyleId = "ResetBackground"
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
+                Shade("FF0000"), new Highlight { Val = HighlightColorValues.Yellow })));
+            styles.Append(new Style(new StyleRunProperties(
+                nil ? new Shading { Val = ShadingPatternValues.Nil, Fill = "FF0000" } : Shade("auto"),
+                new Highlight { Val = HighlightColorValues.None })) {
+                Type = characterStyle ? StyleValues.Character : StyleValues.Paragraph, StyleId = "ResetBackground"
+            });
         });
         WordParagraph paragraph = document.AddParagraph("Reset");
         if (characterStyle) paragraph.SetCharacterStyleId("ResetBackground");

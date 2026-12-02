@@ -12,9 +12,9 @@ PSWriteOffice is not limited to the three desktop Office formats. Smaller comman
 
 The Markdown commands build and inspect typed Markdown. Add headings, paragraphs, lists, task lists, tables, code, callouts, details, front matter, images, quotes, definition lists, and tables of contents. Reader commands expose headings, nodes, tables, and front matter; converters bridge HTML and Word workflows.
 
-Start with the [operations runbook](https://github.com/EvotecIT/OfficeIMO/blob/ec9e8afeda39c40536da74ce2192698fe7ddf64b/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-OperationsRunbook.ps1) for operational content or the [release notes recipe](https://github.com/EvotecIT/OfficeIMO/blob/ec9e8afeda39c40536da74ce2192698fe7ddf64b/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-ReleaseNotes.ps1) for publishable change documentation. The [DSL cookbook](/docs/pswriteoffice/dsl-cookbook/) includes both and shows how the same data can also produce Word, Excel, PowerPoint, and PDF output.
+Start with the [operations runbook](https://github.com/EvotecIT/OfficeIMO/blob/bbfe6a4b32b443cf3e5cfe1a7d81cb5f892de8a1/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-OperationsRunbook.ps1) for operational content or the [release notes recipe](https://github.com/EvotecIT/OfficeIMO/blob/bbfe6a4b32b443cf3e5cfe1a7d81cb5f892de8a1/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-ReleaseNotes.ps1) for publishable change documentation. The [DSL cookbook](/docs/pswriteoffice/dsl-cookbook/) includes both and shows how the same data can also produce Word, Excel, PowerPoint, and PDF output.
 
-The [object composition recipe](https://github.com/EvotecIT/OfficeIMO/blob/ec9e8afeda39c40536da74ce2192698fe7ddf64b/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-ObjectComposition.ps1) shows explicit document targets, while the [definition guide](https://github.com/EvotecIT/OfficeIMO/blob/ec9e8afeda39c40536da74ce2192698fe7ddf64b/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-DefinitionGuide.ps1) demonstrates definition lists and reusable reference content.
+The [object composition recipe](https://github.com/EvotecIT/OfficeIMO/blob/bbfe6a4b32b443cf3e5cfe1a7d81cb5f892de8a1/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-ObjectComposition.ps1) shows explicit document targets, while the [definition guide](https://github.com/EvotecIT/OfficeIMO/blob/bbfe6a4b32b443cf3e5cfe1a7d81cb5f892de8a1/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-DefinitionGuide.ps1) demonstrates definition lists and reusable reference content.
 
 Use the focused Markdown guides for complete workflows:
 
@@ -26,7 +26,7 @@ Use the focused Markdown guides for complete workflows:
 
 The RTF commands create, load, update, convert, and inspect Rich Text Format documents and configure their PDF export. Use RTF when a lightweight rich-text interchange file is the required source or destination, and keep loss-aware conversion diagnostics for complex content.
 
-See [update and convert RTF](https://github.com/EvotecIT/OfficeIMO/blob/ec9e8afeda39c40536da74ce2192698fe7ddf64b/PowerShell/PSWriteOffice/Examples/Rtf/Recipe-Rtf-UpdateAndConvert.ps1) for an end-to-end example.
+See [update and convert RTF](https://github.com/EvotecIT/OfficeIMO/blob/bbfe6a4b32b443cf3e5cfe1a7d81cb5f892de8a1/PowerShell/PSWriteOffice/Examples/Rtf/Recipe-Rtf-UpdateAndConvert.ps1) for an end-to-end example.
 
 ## CSV, YAML, TOML, and data conversion
 
@@ -58,7 +58,25 @@ Use `New-OfficeWordOpenDocumentOptions`, `New-OfficeExcelOpenDocumentOptions`, o
 
 The Email commands load and save messages and mailbox files through OfficeIMO.Email, and their option builders expose the safety and fidelity policies. The underlying engine covers multiple message, personal-information, store, and address-book families; exact support and diagnostics belong to the generated command/API reference.
 
-The module boundary is deliberate. PSWriteOffice treats email as document content: it reads or writes supported artifacts and lets OfficeIMO.Reader normalize mail sources for mixed-format search and reporting. [Mailozaurr](https://github.com/EvotecIT/Mailozaurr) owns transport, authentication, mailbox/store lifecycle, PST/OST import and conversion, querying, export, and delivery. Workflows can use Mailozaurr to acquire or deliver content and pass ordinary paths or attachments to PSWriteOffice without either module duplicating the other's operational responsibilities. The [PDF delivery recipe](https://github.com/EvotecIT/OfficeIMO/blob/ec9e8afeda39c40536da74ce2192698fe7ddf64b/PowerShell/PSWriteOffice/Examples/Integrations/Recipe-Mailozaurr-PdfDelivery.ps1) is a runnable handoff: PSWriteOffice creates the attachment and Mailozaurr saves a local EML review package. Delivery occurs only when `-Send` and SMTP settings are explicitly supplied.
+For an offline Outlook PST, plan the migration to Thunderbird Local Folders, publish the verified
+bundle, and reopen it to check folder, message, and attachment evidence.
+
+```powershell
+Get-OfficeEmailMigrationPlan -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -LossPolicy Warn
+Convert-OfficeEmailStore -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -LossPolicy Warn
+Test-OfficeEmailMigration -LiteralPath ./ImportedMail
+```
+
+The default loss policy blocks publication when conversion would lose information. Choose
+`-LossPolicy Warn` to accept the reported losses. To continue from a checkpoint, repeat
+`Convert-OfficeEmailStore` with the same source, destination, loss policy and `-MaxItems` value,
+and add `-Resume`.
+
+[Mailozaurr](https://github.com/EvotecIT/Mailozaurr) handles transport, authentication, connected
+mailbox operations, and delivery. The
+[PDF delivery recipe](https://github.com/EvotecIT/OfficeIMO/blob/bbfe6a4b32b443cf3e5cfe1a7d81cb5f892de8a1/PowerShell/PSWriteOffice/Examples/Integrations/Recipe-Mailozaurr-PdfDelivery.ps1)
+shows the handoff. PSWriteOffice creates the attachment and Mailozaurr saves a local EML review
+package. Delivery requires `-Send` and SMTP settings.
 
 Advanced safety and fidelity controls are also PowerShell-native. Use `New-OfficeEmailReaderOptions`, `New-OfficeEmailWriterOptions`, `New-OfficeEmailStoreReaderOptions`, `New-OfficeEmailMailboxReaderOptions`, and `New-OfficeEmailMailboxWriterOptions`; their output binds directly to the matching `-Options` or `-StoreOptions` parameter. You do not need a hashtable, `New-Object`, or an OfficeIMO constructor.
 
@@ -68,4 +86,4 @@ Each family provides a small set of bounded interoperability commands for readin
 
 ## HTML review
 
-`Convert-OfficeDocument -To Html` creates HTML review output. `Export-OfficeDocumentImage -Text $html -From Html -OutputDirectory ./pages` renders HTML pages to images; `ConvertTo-OfficeDocumentImage` returns native image results in memory. Use the [HTML review examples](https://github.com/EvotecIT/OfficeIMO/tree/ec9e8afeda39c40536da74ce2192698fe7ddf64b/PowerShell/PSWriteOffice/Examples) to build a browser-review step without discarding the source document.
+`Convert-OfficeDocument -To Html` creates HTML review output. `Export-OfficeDocumentImage -Text $html -From Html -OutputDirectory ./pages` renders HTML pages to images; `ConvertTo-OfficeDocumentImage` returns native image results in memory. Use the [HTML review examples](https://github.com/EvotecIT/OfficeIMO/tree/bbfe6a4b32b443cf3e5cfe1a7d81cb5f892de8a1/PowerShell/PSWriteOffice/Examples) to build a browser-review step without discarding the source document.

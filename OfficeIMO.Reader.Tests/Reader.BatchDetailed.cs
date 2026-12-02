@@ -98,6 +98,98 @@ public sealed class ReaderBatchDetailedTests {
             Assert.Equal(new[] { first, second }, recursive);
             Assert.Equal(new[] { first }, byteBounded);
             Assert.Equal(new[] { ignored }, explicitUnsupported);
+
+            ReaderDocumentPathOutcome[] outcomes = reader.EnumerateDocumentPathOutcomes(root, new ReaderFolderOptions {
+                Recurse = true,
+                MaxTotalBytes = 5
+            }).ToArray();
+            Assert.Collection(outcomes,
+                item => {
+                    Assert.Equal(first, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.Ready, item.Status);
+                    Assert.Equal(5L, item.Length);
+                },
+                item => {
+                    Assert.Equal(ignored, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.UnsupportedFormat, item.Status);
+                },
+                item => {
+                    Assert.Equal(second, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.ByteLimit, item.Status);
+                    Assert.Equal(6L, item.Length);
+                });
+
+            ReaderDocumentPathOutcome[] capped = reader.EnumerateDocumentPathOutcomes(root, new ReaderFolderOptions {
+                MaxFiles = 1
+            }).ToArray();
+            Assert.Collection(capped,
+                item => Assert.Equal(first, item.Path),
+                item => {
+                    Assert.Equal(ignored, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.UnsupportedFormat, item.Status);
+                },
+                item => {
+                    Assert.Equal(root, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.FileLimit, item.Status);
+                });
+
+            string third = Path.Combine(nested, "03-third" + extension);
+            File.WriteAllText(third, "third");
+            ReaderDocumentPathOutcome[] traversal = reader.EnumerateDocumentPathOutcomes(nested, new ReaderFolderOptions {
+                MaxTraversalEntries = 1
+            }).ToArray();
+            Assert.Collection(traversal,
+                item => {
+                    Assert.Contains(item.Path, new[] { second, third });
+                    Assert.Equal(ReaderDocumentPathOutcome.Ready, item.Status);
+                },
+                item => {
+                    Assert.Equal(nested, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.TraversalLimit, item.Status);
+                });
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void FolderDiscoveryContinuesAfterFailedDirectoryBundleMeasurements() {
+        const string extension = ".readerbundle";
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-reader-bundle-paths-" + Guid.NewGuid().ToString("N"));
+        string denied = Path.Combine(root, "01-denied" + extension);
+        string failed = Path.Combine(root, "02-failed" + extension);
+        string unmeasured = Path.Combine(root, "03-unmeasured" + extension);
+        string ready = Path.Combine(root, "04-ready" + extension);
+        string[] bundlePaths = { denied, failed, unmeasured, ready };
+
+        try {
+            foreach (string path in bundlePaths) Directory.CreateDirectory(path);
+            OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+                .AddHandler(new ReaderHandlerRegistration {
+                    Id = "officeimo.tests.path.bundle-measurement",
+                    Kind = ReaderInputKind.Text,
+                    Extensions = new[] { extension },
+                    ReadDirectoryBundle = (path, _, _) => {
+                        if (path == denied) throw new UnauthorizedAccessException("Cannot read a bundle member.");
+                        if (path == failed) throw new InvalidOperationException("The registered reader could not measure a bundle.");
+                        OfficeDocumentReadResult result = CreateResult(path);
+                        if (path == ready) result.Source.LengthBytes = 5;
+                        return result;
+                    }
+                })
+                .Build();
+            var limits = new ReaderFolderOptions { MaxTotalBytes = 5, MaxFiles = 1 };
+
+            ReaderDocumentPathOutcome[] outcomes = reader.EnumerateDocumentPathOutcomes(root, limits).ToArray();
+
+            Assert.Equal(bundlePaths, outcomes.Select(item => item.Path).ToArray());
+            Assert.All(outcomes.Take(3), item => {
+                Assert.Equal(ReaderDocumentPathOutcome.Unmeasured, item.Status);
+                Assert.Null(item.Length);
+            });
+            Assert.Equal(ReaderDocumentPathOutcome.Ready, outcomes[3].Status);
+            Assert.Equal(5L, outcomes[3].Length);
+            Assert.Equal(ready, Assert.Single(reader.EnumerateDocumentPaths(new[] { root }, limits)));
         } finally {
             Directory.Delete(root, recursive: true);
         }

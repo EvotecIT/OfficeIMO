@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
                 .Action!.Value!;
             Assert.Equal("ppaction://customshow?id=" +
                 importedShow.Id!.Value + "&return=true", action);
-            Assert.Empty(target.ValidateDocument());
+            Assert.Empty(target.ValidateWithSchema());
 
             using var exportedBytes = new MemoryStream();
             input.ExportSlide(0, exportedBytes);
@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
                     .Presentation!.CustomShowList));
             Assert.Empty(PowerPointPackageFixture.ReadSlideMarkup(exported.Slides[0])
                 .Descendants<A.HyperlinkOnClick>());
-            Assert.Empty(exported.ValidateDocument());
+            Assert.Empty(exported.ValidateWithSchema());
         }
 
         [Fact]
@@ -258,7 +258,7 @@ namespace OfficeIMO.Tests {
                 .Descendants<A.HyperlinkOnClick>());
             Assert.Equal(importedLayoutAction.Action?.Value,
                 importedMasterAction.Action?.Value);
-            Assert.Empty(target.ValidateDocument());
+            Assert.Empty(target.ValidateWithSchema());
 
             using var exportedBytes = new MemoryStream();
             input.ExportSlide(0, exportedBytes);
@@ -276,7 +276,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(savedPart.SlideLayoutPart
                     .SlideMasterPart!.SlideMaster!
                     .Descendants<A.HyperlinkOnClick>()));
-            Assert.Empty(exported.ValidateDocument());
+            Assert.Empty(exported.ValidateWithSchema());
         }
 
         [Fact]
@@ -316,7 +316,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(importedPart.HyperlinkRelationships);
             Assert.DoesNotContain(importedPart.Parts,
                 pair => pair.RelationshipId == InternalRelationshipId);
-            Assert.Empty(target.ValidateDocument());
+            Assert.Empty(target.ValidateWithSchema());
         }
 
         [Fact]
@@ -346,7 +346,7 @@ namespace OfficeIMO.Tests {
                 .Descendants<A.HyperlinkOnClick>());
             Assert.Null(saved.PresentationPart!
                 .Presentation!.CustomShowList);
-            Assert.Empty(target.ValidateDocument());
+            Assert.Empty(target.ValidateWithSchema());
         }
 
         [Fact]
@@ -405,7 +405,7 @@ namespace OfficeIMO.Tests {
                 .Descendants<A.HyperlinkOnClick>());
             Assert.True(imported.Notes.TryGetText(out string notesText));
             Assert.Equal("Preserved notes", notesText);
-            Assert.Empty(target.ValidateDocument());
+            Assert.Empty(target.ValidateWithSchema());
         }
 
         private static PowerPointDocument Reload(PowerPointDocument document) =>

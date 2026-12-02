@@ -41,6 +41,16 @@
 
   <ItemGroup>
     <None Include="../OfficeIMO.Access.Tests/Fixtures/Application/objects-ace12.accdb" Link="Fixtures/Access/objects-ace12.accdb" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/native-classic/classic.z*"
+          Link="Fixtures/Archive/NativeSplitZip/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/prefix/decoy-prefix.zip"
+          Link="Fixtures/Archive/decoy-prefix.zip" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/aes256-7zip.zip"
+          Link="Fixtures/Archive/Passwords/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZipAes/header-copy.7z;../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZipAes/hand-empty-password.7z"
+          Link="Fixtures/Archive/Passwords/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Archives.Tests/Fixtures/IndependentRar5Encryption/headers-crc-split.part*.rar"
+          Link="Fixtures/Archive/Passwords/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Access.Tests/Fixtures/Jet3/testV1997.mdb" Link="Fixtures/Access/testV1997.mdb" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Access.Tests/Fixtures/Readers/values-ace.accdb" Link="Fixtures/Access/values-ace.accdb" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.DjVu.Tests/Fixtures/Authored/unicode.djvu" Link="Fixtures/DjVu/unicode.djvu" CopyToOutputDirectory="PreserveNewest" />

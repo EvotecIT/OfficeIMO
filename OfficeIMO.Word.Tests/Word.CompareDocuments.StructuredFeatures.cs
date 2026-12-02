@@ -234,14 +234,14 @@ namespace OfficeIMO.Tests {
             string headerFieldResult) {
             using WordDocument document = WordDocument.Create(path);
             document.AddParagraph("Opening");
-            document._document.Body!.Append(new SdtBlock(
+            WordPartXml.EditBody(document, body => body.Append(new SdtBlock(
                 new SdtProperties(
                     new SdtAlias { Val = contentControlAlias },
                     new Tag { Val = contentControlTag }),
                 new SdtContentBlock(
                     new Paragraph(
                         new Run(new Text("Account: ") { Space = SpaceProcessingModeValues.Preserve }),
-                        CreateComparisonSimpleField(contentControlFieldInstruction, contentControlFieldResult)))));
+                        CreateComparisonSimpleField(contentControlFieldInstruction, contentControlFieldResult))))));
 
             WordTable table = document.AddTable(1, 2);
             table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();

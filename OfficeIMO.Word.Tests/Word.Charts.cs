@@ -105,29 +105,25 @@ namespace OfficeIMO.Tests {
 
                 var scatter = document.AddChart();
                 scatter.AddScatter("data", new List<double> { 1, 2 }, new List<double> { 2, 1 }, Color.Red);
-                  var scatterPart = document._wordprocessingDocument.MainDocumentPart!.ChartParts.Last();
-                  var scatterXml = scatterPart.ChartSpace.GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<ScatterChart>();
+                var scatterXml = WordChartXml.Read(scatter).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<ScatterChart>();
                 Assert.NotNull(scatterXml);
 
                 var radar = document.AddChart();
                 radar.AddCategories(categories);
                 radar.AddRadar("USA", new List<int> { 1, 2, 3, 4 }, Color.Green);
-                  var radarPart = document._wordprocessingDocument.MainDocumentPart!.ChartParts.Last();
-                  var radarXml = radarPart.ChartSpace.GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<RadarChart>();
+                var radarXml = WordChartXml.Read(radar).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<RadarChart>();
                 Assert.NotNull(radarXml);
 
                 var bar3d = document.AddChart();
                 bar3d.AddCategories(categories);
                 bar3d.AddBar3D("USA", new List<int> { 1, 2, 3, 4 }, Color.Blue);
-                  var bar3dPart = document._wordprocessingDocument.MainDocumentPart!.ChartParts.Last();
-                  var bar3dXml = bar3dPart.ChartSpace.GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<Bar3DChart>();
+                var bar3dXml = WordChartXml.Read(bar3d).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<Bar3DChart>();
                 Assert.NotNull(bar3dXml);
 
                 var pie3d = document.AddChart();
                 pie3d.AddPie3D("Poland", 10);
                 pie3d.AddPie3D("USA", 20);
-                  var pie3dPart = document._wordprocessingDocument.MainDocumentPart!.ChartParts.Last();
-                  var pie3dXml = pie3dPart.ChartSpace.GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<Pie3DChart>();
+                var pie3dXml = WordChartXml.Read(pie3d).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<Pie3DChart>();
                 Assert.NotNull(pie3dXml);
 
                 // TODO: Line3DChart temporarily commented out due to OpenXML schema validation issue
@@ -156,8 +152,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                  var maxId = document._wordprocessingDocument.MainDocumentPart!
-                      .ChartParts.SelectMany(p => p.ChartSpace.GetFirstChild<Chart>()!
+                var maxId = document.Charts.SelectMany(existing => WordChartXml.Read(existing).GetFirstChild<Chart>()!
                       .Descendants<AxisId>())
                     .Max(a => a.Val!.Value);
 
@@ -165,8 +160,7 @@ namespace OfficeIMO.Tests {
                 chart.AddCategories(new List<string> { "A", "B" });
                 chart.AddBar("T", new List<int> { 1, 2 }, Color.Blue);
 
-                  var newIds = document._wordprocessingDocument.MainDocumentPart!
-                      .ChartParts.Last().ChartSpace.GetFirstChild<Chart>()!
+                var newIds = WordChartXml.Read(chart).GetFirstChild<Chart>()!
                       .Descendants<AxisId>().Select(a => a.Val!.Value);
 
                 Assert.True(newIds.Min() > maxId);
@@ -375,8 +369,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var part = document._wordprocessingDocument!.MainDocumentPart!.ChartParts.First();
-                var chart = part.ChartSpace.GetFirstChild<Chart>()!;
+                var chart = WordChartXml.Read(document.Charts[0]).GetFirstChild<Chart>()!;
                 var catAxis = chart.PlotArea!.GetFirstChild<CategoryAxis>()!;
                 var valAxis = chart.PlotArea!.GetFirstChild<ValueAxis>()!;
 
@@ -421,8 +414,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Single(document.Charts);
-                var part = document._wordprocessingDocument!.MainDocumentPart!.ChartParts.First();
-                var c = part.ChartSpace.GetFirstChild<Chart>()!;
+                var c = WordChartXml.Read(document.Charts[0]).GetFirstChild<Chart>()!;
                 var bar = c.PlotArea!.GetFirstChild<BarChart>();
                 var line = c.PlotArea!.GetFirstChild<LineChart>();
                 Assert.NotNull(bar);

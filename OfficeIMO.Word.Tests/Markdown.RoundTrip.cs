@@ -64,6 +64,8 @@ namespace OfficeIMO.Tests
         public void WordToMarkdown_ReportsDirectAndInheritedTableBorders()
         {
             using var document = WordDocument.Create();
+            // The style goes in while the package is still owned: the table edits below move the document to the SDK.
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(new BasedOn { Val = "TableGrid" }) { Type = StyleValues.Table, StyleId = "InheritedGrid" }));
             WordTable direct = document.AddTable(1, 1, WordTableStyle.TableNormal);
             direct.Rows[0].Cells[0].Paragraphs[0].Text = "Direct";
             direct._table.TableProperties!.TableBorders = new TableBorders(new TopBorder { Val = BorderValues.Single });
@@ -72,7 +74,6 @@ namespace OfficeIMO.Tests
             direct._table.TableProperties.TableBorders = null;
             direct.Style = WordTableStyle.TableGrid;
             direct._table.TableProperties.TableStyle!.Val = "InheritedGrid";
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(new BasedOn { Val = "TableGrid" }) { Type = StyleValues.Table, StyleId = "InheritedGrid" });
             WordToMarkdownResult inheritedResult = document.ConvertToMarkdownWithEvidence();
             Assert.Contains(inheritedResult.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
         }
@@ -81,15 +82,15 @@ namespace OfficeIMO.Tests
         public void WordToMarkdown_ReportsBordersFromEnabledConditionalTableStyle()
         {
             using var document = WordDocument.Create();
-            WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-            table.Rows[0].Cells[0].Paragraphs[0].Text = "Conditional";
-            table._table.TableProperties!.TableStyle!.Val = "ConditionalOnly";
             var conditional = new TableStyleProperties
             {
                 Type = TableStyleOverrideValues.FirstRow
             };
             conditional.Append(new TableStyleConditionalFormattingTableCellProperties(new TableCellBorders(new TopBorder { Val = BorderValues.Single })));
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(conditional) { Type = StyleValues.Table, StyleId = "ConditionalOnly" });
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(conditional) { Type = StyleValues.Table, StyleId = "ConditionalOnly" }));
+            WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
+            table.Rows[0].Cells[0].Paragraphs[0].Text = "Conditional";
+            table._table.TableProperties!.TableStyle!.Val = "ConditionalOnly";
             table.ConditionalFormattingFirstRow = false;
             Assert.DoesNotContain(document.ConvertToMarkdownWithEvidence().Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
             table.ConditionalFormattingFirstRow = true;

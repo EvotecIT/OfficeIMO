@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Drawing.Charts;
 using OfficeIMO.Word;
 using Color = OfficeIMO.OfficeColor;
 

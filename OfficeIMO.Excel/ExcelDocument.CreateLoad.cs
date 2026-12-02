@@ -1,9 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Core.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -12,88 +8,48 @@ using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
-using System.IO.Packaging;
 using System.Xml;
 using System.Diagnostics;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument : IDisposable, IAsyncDisposable {
 
-        private static SpreadsheetDocumentType? ResolveSpreadsheetDocumentType(string? filePath) {
+        private static ExcelDocumentType? ResolveSpreadsheetDocumentType(string? filePath) {
             if (string.IsNullOrWhiteSpace(filePath)) {
                 return null;
             }
 
             return Path.GetExtension(filePath).ToLowerInvariant() switch {
-                ".xlsx" => SpreadsheetDocumentType.Workbook,
-                ".xlsm" => SpreadsheetDocumentType.MacroEnabledWorkbook,
-                ".xltx" => SpreadsheetDocumentType.Template,
-                ".xltm" => SpreadsheetDocumentType.MacroEnabledTemplate,
-                ".xlam" => SpreadsheetDocumentType.AddIn,
+                ".xlsx" => ExcelDocumentType.Workbook,
+                ".xlsm" => ExcelDocumentType.MacroEnabledWorkbook,
+                ".xltx" => ExcelDocumentType.Template,
+                ".xltm" => ExcelDocumentType.MacroEnabledTemplate,
+                ".xlam" => ExcelDocumentType.AddIn,
                 _ => null
             };
         }
 
         private void AlignSpreadsheetDocumentTypeWithFilePath(string filePath) {
-            SpreadsheetDocumentType? target = ResolveSpreadsheetDocumentType(filePath);
+            ExcelDocumentType? target = ResolveSpreadsheetDocumentType(filePath);
             if (!target.HasValue) {
                 return;
             }
 
-            bool macroFreeTarget = target.Value == SpreadsheetDocumentType.Workbook
-                || target.Value == SpreadsheetDocumentType.Template;
-            bool currentlyMacroEnabled = _spreadSheetDocument.DocumentType == SpreadsheetDocumentType.MacroEnabledWorkbook
-                || _spreadSheetDocument.DocumentType == SpreadsheetDocumentType.MacroEnabledTemplate
-                || _spreadSheetDocument.DocumentType == SpreadsheetDocumentType.AddIn;
+            bool macroFreeTarget = target.Value == ExcelDocumentType.Workbook
+                || target.Value == ExcelDocumentType.Template;
+            ExcelDocumentType current = ReadOpenDocumentType();
+            bool currentlyMacroEnabled = current == ExcelDocumentType.MacroEnabledWorkbook
+                || current == ExcelDocumentType.MacroEnabledTemplate
+                || current == ExcelDocumentType.AddIn;
             if (macroFreeTarget && HasMacros && currentlyMacroEnabled) {
                 throw new InvalidOperationException(
                     "A workbook containing VBA cannot be saved to a macro-free .xlsx or .xltx destination. Use .xlsm/.xltm or remove the VBA project first.");
             }
 
-            if (_spreadSheetDocument.DocumentType != target.Value) {
+            if (current != target.Value) {
                 ChangeSpreadsheetDocumentType(target.Value);
                 MarkPackageDirty();
             }
-        }
-
-        private static ExcelDocument CreateDocument(
-            SpreadsheetDocument spreadSheetDocument,
-            string? filePath,
-            Stream? packageStream = null,
-            Stream? sourceStream = null,
-            bool copyPackageToSourceOnDispose = false,
-            bool leaveSourceStreamOpen = true,
-            bool copyPackageToFilePathOnDispose = false,
-            Stream? ownedOpenStream = null,
-            bool packageContentTypesKnownNormalized = false,
-            byte[]? unchangedPackageBytes = null,
-            DocumentPersistenceMode persistenceMode = DocumentPersistenceMode.Explicit) {
-            bool keepPackageStream = copyPackageToSourceOnDispose || copyPackageToFilePathOnDispose;
-            var document = new ExcelDocument {
-                FilePath = filePath,
-                _spreadSheetDocument = spreadSheetDocument,
-                _workBookPart = GetWorkbookPartOrThrow(spreadSheetDocument),
-                _packageStream = keepPackageStream ? packageStream : null,
-                _sourceStream = sourceStream,
-                _ownedOpenStream = ownedOpenStream,
-                _copyPackageToSourceOnDispose = copyPackageToSourceOnDispose && sourceStream != null,
-                _copyPackageToFilePathOnDispose = copyPackageToFilePathOnDispose && packageStream != null && !string.IsNullOrEmpty(filePath),
-                _leaveSourceStreamOpen = leaveSourceStreamOpen,
-                _packageContentTypesKnownNormalized = packageContentTypesKnownNormalized,
-                _simplePackageContentKnown = false,
-                _requiresSavePreflight = false,
-                _packageDirty = false,
-                _packagePropertiesDirty = false,
-                _unchangedPackageBytes = packageContentTypesKnownNormalized ? unchangedPackageBytes : null,
-                _persistenceMode = persistenceMode,
-            };
-
-            document.Properties = new ExcelBuiltinDocumentProperties(document);
-            document.ApplicationProperties = new ExcelApplicationProperties(document);
-            document.CustomProperties.SetChangeHandler(document.MarkCustomDocumentPropertiesChanged);
-            document.LoadCustomDocumentProperties();
-            ExcelChartAxisIdGenerator.ReadChartRelationships(document._spreadSheetDocument);
-            return document;
         }
 
         /// <summary>
@@ -105,7 +61,7 @@ namespace OfficeIMO.Excel {
             ExcelDocument? document = null;
             try {
                 var deferred = new ExcelDeferredWorkbook(CreatedWorkbookPartName, new List<ExcelDeferredSheet>(), date1904: false);
-                document = CreateDeferredDocument(deferred, packageBytes: null, CreateOpenSettings(null), readOnly: false, filePath, sourceStream,
+                document = CreateDeferredDocument(deferred, packageBytes: null, loadSettings: null, readOnly: false, filePath, sourceStream,
                     leaveSourceStreamOpen: true, options.PersistenceMode, package);
                 document._deferredCreated = true;
                 document._deferredPackageWrittenHere = true;
@@ -129,7 +85,7 @@ namespace OfficeIMO.Excel {
         private static ExcelDocument CreateDeferredDocument(
             ExcelDeferredWorkbook deferred,
             byte[]? packageBytes,
-            OpenSettings openSettings,
+            OfficeOpenXmlLoadSettings? loadSettings,
             bool readOnly,
             string? filePath,
             Stream? sourceStream,
@@ -141,7 +97,7 @@ namespace OfficeIMO.Excel {
                 _deferredWorkbook = deferred,
                 _deferredPackageBytes = packageBytes,
                 _editableWorkbookPackage = ownedPackage,
-                _deferredOpenSettings = openSettings,
+                _deferredLoadSettings = loadSettings,
                 _deferredReadOnly = readOnly,
                 _sourceStream = sourceStream,
                 _leaveSourceStreamOpen = leaveSourceStreamOpen,
@@ -152,7 +108,7 @@ namespace OfficeIMO.Excel {
                 _packagePropertiesDirty = false,
                 _unchangedPackageBytes = packageBytes,
                 _persistenceMode = persistenceMode,
-                _sourceMaxCharactersInPart = openSettings.MaxCharactersInPart,
+                _sourceMaxCharactersInPart = ReadMaxCharactersInPart(loadSettings),
                 _readSnapshotAllowed = true,
             };
 
@@ -164,24 +120,9 @@ namespace OfficeIMO.Excel {
         }
 
         private static ExcelDocument CreateDeferredDocument(ExcelDeferredWorkbook deferred, byte[] packageBytes, bool readOnly) =>
-            CreateDeferredDocument(deferred, packageBytes, CreateOpenSettings(null), readOnly,
+            CreateDeferredDocument(deferred, packageBytes, loadSettings: null, readOnly,
                 filePath: null, sourceStream: null, leaveSourceStreamOpen: true, DocumentPersistenceMode.Explicit);
 
-        private static WorkbookPart GetWorkbookPartOrThrow(SpreadsheetDocument document) {
-            ArgumentNullException.ThrowIfNull(document);
-
-            var workbookPart = document.WorkbookPart;
-            if (workbookPart != null) {
-                return workbookPart;
-            }
-
-            workbookPart = document.GetPartsOfType<WorkbookPart>().FirstOrDefault();
-            if (workbookPart != null) {
-                return workbookPart;
-            }
-
-            throw new InvalidOperationException("WorkbookPart is null");
-        }
 
         private static ExcelDocument LoadFromByteArray(
             byte[] bytes,
@@ -227,7 +168,8 @@ namespace OfficeIMO.Excel {
                 return captureSourcePackageSecurity ? WithSourcePackageInspection(document, bytes, options) : document;
             }
 
-            var effectiveOpenSettings = CreateOpenSettings(options.OpenSettings);
+            OfficeOpenXmlLoadSettings? loadSettings = options.OpenSettings;
+            long maxCharactersInPart = ReadMaxCharactersInPart(loadSettings);
             bool shouldCopyBack = saveOnDispose && associatedStream != null;
             bool shouldCopyBackToFilePath = !shouldCopyBack && !string.IsNullOrEmpty(filePath) && saveOnDispose;
             bool shouldRetainPackageStream = shouldCopyBack || shouldCopyBackToFilePath;
@@ -237,13 +179,13 @@ namespace OfficeIMO.Excel {
             try {
                 byte[] unchangedPackageBytes;
                 bool contentTypesNormalized = Utilities.ExcelPackageUtilities.TryNormalizeContentTypes(
-                    bytes, effectiveOpenSettings.MaxCharactersInPart, out byte[] normalizedBytes, out _);
+                    bytes, maxCharactersInPart, out byte[] normalizedBytes, out _);
                 bool hasCompatibilityCarrier = OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(bytes);
-                ExcelDeferredWorkbook? deferred = contentTypesNormalized && !hasCompatibilityCarrier && IsPlainOpenSettings(effectiveOpenSettings)
+                ExcelDeferredWorkbook? deferred = contentTypesNormalized && !hasCompatibilityCarrier && IsPlainLoadSettings(loadSettings)
                     ? TryReadDeferredWorkbook(normalizedBytes)
                     : null;
                 if (deferred != null) {
-                    ExcelDocument deferredDocument = CreateDeferredDocument(deferred, normalizedBytes, effectiveOpenSettings, readOnly,
+                    ExcelDocument deferredDocument = CreateDeferredDocument(deferred, normalizedBytes, loadSettings, readOnly,
                         filePath, associatedStream, leaveOriginalStreamOpen, options.PersistenceMode);
                     deferredDocument._copyPackageToSourceOnDispose = shouldCopyBack;
                     deferredDocument._copyPackageToFilePathOnDispose = shouldCopyBackToFilePath;
@@ -268,37 +210,28 @@ namespace OfficeIMO.Excel {
                     bool normalizedContentTypes = Utilities.ExcelPackageUtilities.NormalizeContentTypes(
                         packageStream,
                         leaveOpen: true,
-                        maxCharactersInPart: effectiveOpenSettings.MaxCharactersInPart);
+                        maxCharactersInPart: maxCharactersInPart);
                     packageStream.Position = 0;
                     unchangedPackageBytes = normalizedContentTypes ? OfficePackageLoadSource.ReadPackageBytes(packageStream) : bytes;
                 }
 
-                var memDoc = readOnly
-                    ? OfficeIMO.OpenXml.Internal.OfficeOpenXmlReadOnlyPackage.OpenSpreadsheet(normalizedStream, effectiveOpenSettings)
-                    : SpreadsheetDocument.Open(normalizedStream, true, effectiveOpenSettings);
-                ExcelDocument document = CreateDocument(
-                    memDoc,
+                ExcelDocument document = OpenMaterializedDocument(
+                    normalizedStream,
+                    readOnly,
+                    loadSettings,
                     filePath,
-                    shouldRetainPackageStream ? normalizedStream : null,
+                    shouldRetainPackageStream,
                     associatedStream,
                     shouldCopyBack,
                     leaveOriginalStreamOpen,
-                    copyPackageToFilePathOnDispose: shouldCopyBackToFilePath,
-                    packageContentTypesKnownNormalized: true,
-                    unchangedPackageBytes: unchangedPackageBytes,
-                    persistenceMode: options.PersistenceMode);
-                // A retained package must still write its final archive for the copy back, so it is never abandoned.
-                document._packageCopyOnWriteStream = shouldRetainPackageStream ? null : normalizedStream as OfficeCopyOnWriteStream;
-                document._packageOnCopyOnWriteStream = document._packageCopyOnWriteStream != null ? memDoc : null;
-                document._sourceMaxCharactersInPart = effectiveOpenSettings.MaxCharactersInPart;
-                // The streaming readers apply neither setting, so those loads stay on the SDK route.
-                document._readSnapshotAllowed = effectiveOpenSettings.MaxCharactersInPart == 0
-                    && effectiveOpenSettings.MarkupCompatibilityProcessSettings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess;
+                    shouldCopyBackToFilePath,
+                    unchangedPackageBytes,
+                    options.PersistenceMode);
                 document._openXmlOriginalPackageBytes = hasCompatibilityCarrier
                     ? (byte[])bytes.Clone()
                     : null;
                 return captureSourcePackageSecurity ? WithSourcePackageInspection(document, bytes, options) : document;
-            } catch (Exception ex) when (ex is InvalidDataException || ex is OpenXmlPackageException || ex is XmlException) {
+            } catch (Exception ex) when (ex is InvalidDataException || ex is XmlException || IsMaterializedPackageException(ex)) {
                 normalizedStream?.Dispose();
                 var contextMessage = filePath != null
                     ? $"Failed to open '{filePath}' after normalizing package content types. The package may declare an invalid content type for '/docProps/app.xml'."
@@ -564,22 +497,6 @@ namespace OfficeIMO.Excel {
 
             var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken);
             return WithSourcePackageInspection(LoadFromByteArray(packageBytes, resolved, filePath: null, captureSourcePackageSecurity: false), encryptedBytes, resolved, "encrypted-source-container");
-        }
-
-        /// <summary>
-        /// Validates the current spreadsheet with Open XML validator and returns error messages (if any).
-        /// Useful for troubleshooting "Repaired Records" issues in Excel.
-        /// </summary>
-        public System.Collections.Generic.IReadOnlyList<string> ValidateOpenXml() {
-            var list = new System.Collections.Generic.List<string>();
-            if (_spreadSheetDocument == null) return list;
-            // Ensure worksheet element order prior to validation so schema checks reflect final layout
-            try {
-                foreach (var sheet in Sheets) {
-                    sheet.EnsureWorksheetElementOrder();
-                }
-            } catch { }
-            return ValidateCurrentPackage(new OpenXmlValidator(), error => $"{error.ErrorType}: {error.Description} at {error.Path}");
         }
 
         /// <summary>

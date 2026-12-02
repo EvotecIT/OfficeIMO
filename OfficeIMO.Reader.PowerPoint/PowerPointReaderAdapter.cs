@@ -13,7 +13,8 @@ internal static class PowerPointReaderAdapter {
     internal static ReaderPowerPointOptions Clone(ReaderPowerPointOptions? source) => new ReaderPowerPointOptions {
         IncludeNotes = source?.IncludeNotes ?? true,
         IncludeTables = source?.IncludeTables ?? true,
-        IncludeHiddenShapes = source?.IncludeHiddenShapes ?? true
+        IncludeHiddenShapes = source?.IncludeHiddenShapes ?? true,
+        IncludeHiddenSlides = source?.IncludeHiddenSlides ?? true
     };
 
     internal static OfficeDocumentReadResult ReadDocument(string path, ReaderOptions readerOptions, ReaderPowerPointOptions options, CancellationToken cancellationToken) {
@@ -148,6 +149,7 @@ internal static OfficeDocumentReadResult Project(PowerPointDocument presentation
                     IncludeNotes = options.IncludeNotes,
                     IncludeTables = options.IncludeTables,
                     IncludeHiddenShapes = options.IncludeHiddenShapes,
+                    IncludeHiddenSlides = options.IncludeHiddenSlides,
                     IncludeMarkdown = readerOptions.Projection == ReaderProjection.Full
                 },
                 new PowerPointExtractChunkingOptions { MaxChars = readerOptions.MaxChars },

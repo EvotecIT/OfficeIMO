@@ -146,14 +146,15 @@ public partial class Word {
     public void Test_SectionEditsReadBackFromTheActiveCompatibilityBranch() {
         byte[] bytes;
         using (WordDocument source = WordDocument.Create()) {
-            var section = source._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
-            var size = section.GetFirstChild<PageSize>()!;
-            var choice = new AlternateContentChoice(new FootnoteProperties(), new EndnoteProperties(), size.CloneNode(true)) {
-                Requires = "w14"
-            };
-            var fallback = new AlternateContentFallback(size.CloneNode(true));
-            size.InsertBeforeSelf(new AlternateContent(choice, fallback));
-            size.Remove();
+            WordPartXml.EditSectionProperties(source.Sections[0], section => {
+                var size = section.GetFirstChild<PageSize>()!;
+                var choice = new AlternateContentChoice(new FootnoteProperties(), new EndnoteProperties(), size.CloneNode(true)) {
+                    Requires = "w14"
+                };
+                var fallback = new AlternateContentFallback(size.CloneNode(true));
+                size.InsertBeforeSelf(new AlternateContent(choice, fallback));
+                size.Remove();
+            });
             bytes = source.ToBytes();
         }
 
@@ -171,7 +172,7 @@ public partial class Word {
         edited.FootnoteSettings.StartNumber = null;
         Assert.Null(edited.FootnoteSettings.StartNumber);
 
-        var properties = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+        var properties = WordPartXml.Body(document).GetFirstChild<SectionProperties>()!;
         var alternate = Assert.Single(properties.Elements<AlternateContent>());
         var active = alternate.GetFirstChild<AlternateContentChoice>()!;
         Assert.Single(active.ChildElements, node => node.LocalName == "type");
@@ -182,11 +183,12 @@ public partial class Word {
     public void Test_PageNumberInsertionPreservesSectionCompatibilityBranches() {
         byte[] bytes;
         using (WordDocument document = WordDocument.Create()) {
-            var section = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
-            var size = section.GetFirstChild<PageSize>()!;
-            var choice = new AlternateContentChoice(size.CloneNode(true)) { Requires = "w14" };
-            size.InsertBeforeSelf(new AlternateContent(choice, new AlternateContentFallback(size.CloneNode(true))));
-            size.Remove();
+            WordPartXml.EditSectionProperties(document.Sections[0], section => {
+                var size = section.GetFirstChild<PageSize>()!;
+                var choice = new AlternateContentChoice(size.CloneNode(true)) { Requires = "w14" };
+                size.InsertBeforeSelf(new AlternateContent(choice, new AlternateContentFallback(size.CloneNode(true))));
+                size.Remove();
+            });
             bytes = document.ToBytes();
         }
 
@@ -198,7 +200,7 @@ public partial class Word {
         bytes = edited.ToBytes();
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
-        var properties = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+        var properties = WordPartXml.Body(reopened).GetFirstChild<SectionProperties>()!;
         Assert.Collection(properties.ChildElements,
             node => {
                 var alternate = Assert.IsType<AlternateContent>(node);
@@ -213,12 +215,13 @@ public partial class Word {
     public void Test_PageNumberInsertionCanUseTheActiveSectionBranch() {
         byte[] bytes;
         using (WordDocument document = WordDocument.Create()) {
-            var section = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
-            var margin = section.GetFirstChild<PageMargin>()!;
-            var choice = new AlternateContentChoice(margin.CloneNode(true), new Columns()) { Requires = "w14" };
-            var fallback = new AlternateContentFallback(margin.CloneNode(true), new Columns());
-            margin.InsertBeforeSelf(new AlternateContent(choice, fallback));
-            margin.Remove();
+            WordPartXml.EditSectionProperties(document.Sections[0], section => {
+                var margin = section.GetFirstChild<PageMargin>()!;
+                var choice = new AlternateContentChoice(margin.CloneNode(true), new Columns()) { Requires = "w14" };
+                var fallback = new AlternateContentFallback(margin.CloneNode(true), new Columns());
+                margin.InsertBeforeSelf(new AlternateContent(choice, fallback));
+                margin.Remove();
+            });
             bytes = document.ToBytes();
         }
 
@@ -231,7 +234,7 @@ public partial class Word {
         bytes = edited.ToBytes();
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
-        var properties = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+        var properties = WordPartXml.Body(reopened).GetFirstChild<SectionProperties>()!;
         var alternate = Assert.Single(properties.Elements<AlternateContent>());
         Assert.Equal(new[] { "pgMar", "pgNumType", "cols" },
             alternate.GetFirstChild<AlternateContentChoice>()!.ChildElements.Select(node => node.LocalName));
@@ -284,11 +287,10 @@ public partial class Word {
     public void PageLayout_ImplicitOnOffValuesRemainEnabledThroughNativeDoc(bool topGutter) {
         using WordDocument document = WordDocument.Create();
         if (topGutter) {
-            var settings = document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
-            settings.AddChild(new GutterAtTop(), true);
+            WordPartXml.EditSettings(document, settings => settings.AddChild(new GutterAtTop(), true));
             Assert.True(document.Settings.GutterAtTop);
         } else {
-            document.Sections[0]._sectionProperties.AddChild(new GutterOnRight(), true);
+            WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.AddChild(new GutterOnRight(), true));
             Assert.True(document.Sections[0].RtlGutter);
         }
         document.AddParagraph("Implicit gutter");
@@ -305,11 +307,10 @@ public partial class Word {
     [Fact]
     public void PageLayout_RightGutterInsertionRetainsSectionSchemaOrder() {
         using WordDocument document = WordDocument.Create();
-        var properties = document.Sections[0]._sectionProperties;
-        properties.AddChild(new DocGrid { Type = DocGridValues.Lines }, true);
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.AddChild(new DocGrid { Type = DocGridValues.Lines }, true));
         var validator = new OpenXmlValidator();
-        Assert.Empty(validator.Validate(properties));
+        Assert.Empty(validator.Validate(WordPartXml.SectionProperties(document.Sections[0])));
         document.Sections[0].RtlGutter = true;
-        Assert.Empty(validator.Validate(properties));
+        Assert.Empty(validator.Validate(WordPartXml.SectionProperties(document.Sections[0])));
     }
 }

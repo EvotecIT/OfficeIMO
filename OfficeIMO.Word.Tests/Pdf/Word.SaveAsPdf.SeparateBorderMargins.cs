@@ -25,9 +25,9 @@ public partial class Word {
         };
 
         using WordDocument imported = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string xml = imported._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(xml, imported._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         var page = Assert.Single(pdf.GetPages());
         var cells = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle())
             .Where(box => box.HasValue && box.Value.Width > 50D && box.Value.Width < 150D && box.Value.Height > 1D)
@@ -69,9 +69,9 @@ public partial class Word {
         row.Cells[reverse ? 1 : 0].MarginBottom = global::OfficeIMO.OfficeLength.Points(9D);
 
         using WordDocument imported = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string xml = imported._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(xml, imported._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         var page = Assert.Single(pdf.GetPages());
         var cells = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle())
             .Where(box => box.HasValue && box.Value.Width > 50D && box.Value.Width < 150D && box.Value.Height > 1D)

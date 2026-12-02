@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
 
             output.Position = 0;
             using WordDocument reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-            Assert.Collection(reopened._document.Body!.ChildElements,
+            Assert.Collection(WordPartXml.Body(reopened).ChildElements,
                 item => Assert.Equal("first ", Assert.IsType<Paragraph>(item).InnerText),
                 item => Assert.IsType<AltChunk>(item),
                 item => Assert.Equal(" middle T", Assert.IsType<Paragraph>(item).InnerText),
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(document.EmbeddedDocuments);
                 Assert.Equal("Intro ", document.Paragraphs[0].Text);
                 Assert.Equal(" end", document.Paragraphs[1].Text);
-                var body = document._document.Body!;
+                var body = WordPartXml.Body(document);
                 Assert.IsType<Paragraph>(body.ChildElements[0]);
                 Assert.IsType<AltChunk>(body.ChildElements[1]);
                 Assert.IsType<Paragraph>(body.ChildElements[2]);
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, count);
                 Assert.Single(document.EmbeddedDocuments);
                 Assert.Equal(" middle", document.Paragraphs[0].Text);
-                Assert.IsType<AltChunk>(document._document.Body!.FirstChild);
+                Assert.IsType<AltChunk>(WordPartXml.Body(document).FirstChild);
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
 
             output.Position = 0;
             using WordDocument reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-            var children = reopened._document.Body!.ChildElements;
+            var children = WordPartXml.Body(reopened).ChildElements;
             Paragraph before = Assert.IsType<Paragraph>(children[0]);
             Assert.IsType<AltChunk>(children[1]);
             Paragraph middle = Assert.IsType<Paragraph>(children[2]);
@@ -152,11 +152,12 @@ namespace OfficeIMO.Tests {
             Assert.Equal(" linked ", leftLink.InnerText);
             Assert.Equal(" rest", rightLink.InnerText);
             Assert.NotEqual(leftLink.Id!.Value, rightLink.Id!.Value);
-            var relationships = System.Linq.Enumerable.ToDictionary(
-                reopened._document.MainDocumentPart!.HyperlinkRelationships, link => link.Id);
+            var mainPart = WordPartXml.MainPart(reopened);
+            var relationships = System.Linq.Enumerable.ToDictionary(System.Linq.Enumerable.Where(mainPart.Relationships,
+                link => link.Type == OfficeIMO.Word.OpenXml.WordPackageView.HyperlinkRelationshipType), link => link.Id);
             Assert.Equal(2, relationships.Count);
-            Assert.Equal("https://example.com/", relationships[leftLink.Id.Value!].Uri.AbsoluteUri);
-            Assert.Equal("https://example.com/", relationships[rightLink.Id.Value!].Uri.AbsoluteUri);
+            Assert.Equal("https://example.com/", mainPart.HyperlinkUri(relationships[leftLink.Id.Value!].Id, out _)!.AbsoluteUri);
+            Assert.Equal("https://example.com/", mainPart.HyperlinkUri(relationships[rightLink.Id.Value!].Id, out _)!.AbsoluteUri);
         }
 
         [Fact]
@@ -193,7 +194,6 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("later TO");
             }
             WordParagraph target = document.AddParagraph(text);
-            Styles styles = document._document.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
             switch (source) {
                 case "style":
                     document.Styles.AddParagraphStyle("FragmentBreakBase").PageBreakBefore = true;
@@ -201,21 +201,23 @@ namespace OfficeIMO.Tests {
                     target.SetStyleId("FragmentBreakChild");
                     break;
                 case "defaults":
-                    DocDefaults defaults = styles.DocDefaults ??= new DocDefaults();
-                    ParagraphPropertiesDefault paragraphDefaults = defaults.ParagraphPropertiesDefault ??= new ParagraphPropertiesDefault();
-                    ParagraphPropertiesBaseStyle properties = paragraphDefaults.ParagraphPropertiesBaseStyle ??= new ParagraphPropertiesBaseStyle();
-                    properties.AddChild(new PageBreakBefore(), true);
+                    WordPartXml.EditStyles(document, styles => {
+                        DocDefaults defaults = styles.DocDefaults ??= new DocDefaults();
+                        ParagraphPropertiesDefault paragraphDefaults = defaults.ParagraphPropertiesDefault ??= new ParagraphPropertiesDefault();
+                        ParagraphPropertiesBaseStyle properties = paragraphDefaults.ParagraphPropertiesBaseStyle ??= new ParagraphPropertiesBaseStyle();
+                        properties.AddChild(new PageBreakBefore(), true);
+                    });
                     break;
                 default:
                     target.PageBreakBeforeOverride = true;
                     break;
             }
-            string originalBody = document._document.Body!.OuterXml;
+            string originalBody = WordPartXml.Body(document).OuterXml;
 
             Assert.Throws<NotSupportedException>(() => document.ReplaceTextWithHtmlFragment("TOKEN", "<p>Injected</p>"));
 
-            Assert.Equal(originalBody, document._document.Body!.OuterXml);
-            Assert.Empty(document._document.MainDocumentPart!.AlternativeFormatImportParts);
+            Assert.Equal(originalBody, WordPartXml.Body(document).OuterXml);
+            Assert.Empty(WordPartXml.MainPart(document).Parts(OfficeIMO.Word.OpenXml.WordPackageView.AlternativeFormatRelationshipType));
         }
 
         [Fact]
@@ -231,7 +233,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("before TOKEN after", plain.Text);
             Assert.Equal("TOKEN", marker.InnerText);
             Assert.Empty(document.EmbeddedDocuments);
-            Assert.Empty(document._document.MainDocumentPart!.AlternativeFormatImportParts);
+            Assert.Empty(WordPartXml.MainPart(document).Parts(OfficeIMO.Word.OpenXml.WordPackageView.AlternativeFormatRelationshipType));
         }
 
         [Theory]
@@ -256,12 +258,12 @@ namespace OfficeIMO.Tests {
                         Author = "Reviewer", Id = "1"
                     });
             }
-            string originalBody = document._document.Body!.OuterXml;
+            string originalBody = WordPartXml.Body(document).OuterXml;
 
             Assert.Throws<NotSupportedException>(() => document.ReplaceTextWithHtmlFragment("TOKEN", "<p>Injected</p>"));
 
-            Assert.Equal(originalBody, document._document.Body!.OuterXml);
-            Assert.Empty(document._document.MainDocumentPart!.AlternativeFormatImportParts);
+            Assert.Equal(originalBody, WordPartXml.Body(document).OuterXml);
+            Assert.Empty(WordPartXml.MainPart(document).Parts(OfficeIMO.Word.OpenXml.WordPackageView.AlternativeFormatRelationshipType));
         }
     }
 }

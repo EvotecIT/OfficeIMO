@@ -19,8 +19,8 @@ public sealed class WordChartThemeDefaultsTests {
             new[] { new OfficeSeries("Sales", new[] { 1D, 2D, 3D }) });
         using var document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.Line, original);
-        chart.ChartPart!.ChartSpace!.Descendants<C.Marker>().Single().Symbol!.Val = visible
-            ? C.MarkerStyleValues.Diamond : C.MarkerStyleValues.None;
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.Marker>().Single().Symbol!.Val = visible
+            ? C.MarkerStyleValues.Diamond : C.MarkerStyleValues.None);
         var series = pointStyles
             ? new OfficeSeries("Sales", new[] { 3D, 4D, 5D }).WithPointStyles(
                 new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Green), null, null })

@@ -139,11 +139,12 @@ public partial class Word {
                 WordParagraph paragraph = source.AddParagraph("Body with a note").SetStyleId("IndentedBody");
                 paragraph.AddFootNote("Footnote text");
                 // A theme font without a cached family name resolves only through the document's theme.
-                Style reference = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                    .Elements<Style>().First(style => style.StyleId == "FootnoteReference");
-                (reference.StyleRunProperties ??= new StyleRunProperties()).RunFonts = new RunFonts {
-                    AsciiTheme = ThemeFontValues.MajorHighAnsi, HighAnsiTheme = ThemeFontValues.MajorHighAnsi
-                };
+                WordPartXml.EditStyles(source, styles => {
+                    Style reference = styles.Elements<Style>().First(style => style.StyleId == "FootnoteReference");
+                    (reference.StyleRunProperties ??= new StyleRunProperties()).RunFonts = new RunFonts {
+                        AsciiTheme = ThemeFontValues.MajorHighAnsi, HighAnsiTheme = ThemeFontValues.MajorHighAnsi
+                    };
+                });
                 WordTable table = source.AddTable(2, 2, WordTableStyle.TableGrid);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
                 source.Save();

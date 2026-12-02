@@ -13,58 +13,50 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var stream = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(stream);
 
-        WordprocessingDocument package = document._wordprocessingDocument;
-        MainDocumentPart mainPart = package.MainDocumentPart!;
-        Assert.Null(mainPart.DocumentSettingsPart);
-        Assert.Equal(new[] { "Normal" }, GetStyleIds(mainPart));
+        Assert.Null(WordPartXml.Settings(document));
+        Assert.Equal(new[] { "Normal" }, GetStyleIds(WordPartXml.Styles(document)));
 
         WordParagraph paragraph = Assert.Single(document.Paragraphs);
         Assert.Equal("Minimal document", paragraph.Text);
 
-        Assert.Null(mainPart.DocumentSettingsPart);
-        Assert.Equal(new[] { "Normal" }, GetStyleIds(mainPart));
+        Assert.Null(WordPartXml.Settings(document));
+        Assert.Equal(new[] { "Normal" }, GetStyleIds(WordPartXml.Styles(document)));
     }
 
     [Fact]
     public void AccessingSettingsCreatesMissingSettingsPart() {
         using var stream = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(stream);
-        MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-
-        Assert.Null(mainPart.DocumentSettingsPart);
+        Assert.Null(WordPartXml.Settings(document));
 
         Assert.NotNull(document.Settings);
-        Assert.NotNull(mainPart.DocumentSettingsPart?.Settings);
+        Assert.NotNull(WordPartXml.Settings(document));
     }
 
     [Fact]
     public void SettingsDependentSectionEditCreatesMissingSettingsPart() {
         using var stream = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(stream);
-        MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-
-        Assert.Null(mainPart.DocumentSettingsPart);
+        Assert.Null(WordPartXml.Settings(document));
 
         document.Sections[0].PageSetup.DifferentOddAndEvenPages = true;
 
-        Assert.NotNull(mainPart.DocumentSettingsPart?.Settings?.GetFirstChild<EvenAndOddHeaders>());
+        Assert.NotNull(WordPartXml.Settings(document)?.GetFirstChild<EvenAndOddHeaders>());
     }
 
     [Fact]
     public void DisablingDifferentOddAndEvenPagesDoesNotCreateMissingParts() {
         using var stream = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(stream);
-        MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-
-        Assert.Null(mainPart.DocumentSettingsPart);
-        Assert.Empty(mainPart.HeaderParts);
-        Assert.Empty(mainPart.FooterParts);
+        Assert.Null(WordPartXml.Settings(document));
+        Assert.Empty(WordPartXml.Headers(document));
+        Assert.Empty(WordPartXml.Footers(document));
 
         document.Sections[0].PageSetup.DifferentOddAndEvenPages = false;
 
-        Assert.Null(mainPart.DocumentSettingsPart);
-        Assert.Empty(mainPart.HeaderParts);
-        Assert.Empty(mainPart.FooterParts);
+        Assert.Null(WordPartXml.Settings(document));
+        Assert.Empty(WordPartXml.Headers(document));
+        Assert.Empty(WordPartXml.Footers(document));
         Assert.False(document.Sections[0].PageSetup.DifferentOddAndEvenPages);
     }
 
@@ -72,14 +64,12 @@ public sealed partial class WordLoadDeferredInitializationTests {
     public void DisablingDifferentOddAndEvenPagesRemovesExistingSetting() {
         using var stream = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(stream);
-        MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-
         document.Sections[0].PageSetup.DifferentOddAndEvenPages = true;
-        Assert.NotNull(mainPart.DocumentSettingsPart?.Settings?.GetFirstChild<EvenAndOddHeaders>());
+        Assert.NotNull(WordPartXml.Settings(document)?.GetFirstChild<EvenAndOddHeaders>());
 
         document.Sections[0].PageSetup.DifferentOddAndEvenPages = false;
 
-        Assert.Null(mainPart.DocumentSettingsPart?.Settings?.GetFirstChild<EvenAndOddHeaders>());
+        Assert.Null(WordPartXml.Settings(document)?.GetFirstChild<EvenAndOddHeaders>());
         Assert.False(document.Sections[0].PageSetup.DifferentOddAndEvenPages);
     }
 
@@ -92,13 +82,15 @@ public sealed partial class WordLoadDeferredInitializationTests {
         WordSection section = document.Sections[0];
         section.PageSetup.DifferentOddAndEvenPages = true;
 
-        if (removeHeaderReference) {
-            Assert.Single(section._sectionProperties.Elements<HeaderReference>(), reference =>
-                reference.Type?.Value == HeaderFooterValues.Even).Remove();
-        } else {
-            Assert.Single(section._sectionProperties.Elements<FooterReference>(), reference =>
-                reference.Type?.Value == HeaderFooterValues.Even).Remove();
-        }
+        WordPartXml.EditSectionProperties(section, properties => {
+            if (removeHeaderReference) {
+                Assert.Single(properties.Elements<HeaderReference>(), reference =>
+                    reference.Type?.Value == HeaderFooterValues.Even).Remove();
+            } else {
+                Assert.Single(properties.Elements<FooterReference>(), reference =>
+                    reference.Type?.Value == HeaderFooterValues.Even).Remove();
+            }
+        });
 
         Assert.True(section.PageSetup.DifferentOddAndEvenPages);
         Assert.True(Assert.Single(document.Inspect().Sections).DifferentOddAndEvenPages);
@@ -115,9 +107,9 @@ public sealed partial class WordLoadDeferredInitializationTests {
 
         WordSection inheritedSection = document.AddSection();
 
-        Assert.DoesNotContain(inheritedSection._sectionProperties.Elements<HeaderReference>(), reference =>
+        Assert.DoesNotContain(WordPartXml.SectionProperties(inheritedSection).Elements<HeaderReference>(), reference =>
             reference.Type?.Value == HeaderFooterValues.Even);
-        Assert.DoesNotContain(inheritedSection._sectionProperties.Elements<FooterReference>(), reference =>
+        Assert.DoesNotContain(WordPartXml.SectionProperties(inheritedSection).Elements<FooterReference>(), reference =>
             reference.Type?.Value == HeaderFooterValues.Even);
         Assert.True(inheritedSection.PageSetup.DifferentOddAndEvenPages);
         WordSectionInfo inheritedSnapshot = document.Inspect().Sections[1];
@@ -125,11 +117,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         Assert.Equal("Inherited even header", Assert.Single(inheritedSnapshot.EvenHeader!.Paragraphs).Text);
         Assert.Equal("Inherited even footer", Assert.Single(inheritedSnapshot.EvenFooter!.Paragraphs).Text);
 
-        EvenAndOddHeaders setting = document._wordprocessingDocument.MainDocumentPart!
-            .DocumentSettingsPart!
-            .Settings!
-            .GetFirstChild<EvenAndOddHeaders>()!;
-        setting.Val = false;
+        WordPartXml.EditSettings(document, settings => settings.GetFirstChild<EvenAndOddHeaders>()!.Val = false);
 
         Assert.False(firstSection.PageSetup.DifferentOddAndEvenPages);
         Assert.False(inheritedSection.PageSetup.DifferentOddAndEvenPages);
@@ -139,7 +127,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         Assert.Equal("Inherited even footer", Assert.Single(disabledSnapshot.EvenFooter!.Paragraphs).Text);
 
         firstSection.PageSetup.DifferentOddAndEvenPages = true;
-        Assert.True(setting.Val!.Value);
+        Assert.True(WordPartXml.Settings(document)!.GetFirstChild<EvenAndOddHeaders>()!.Val!.Value);
         Assert.True(inheritedSection.PageSetup.DifferentOddAndEvenPages);
 
         using var reloadedStream = new MemoryStream(document.ToBytes(), writable: false);
@@ -195,34 +183,34 @@ public sealed partial class WordLoadDeferredInitializationTests {
     public void BackgroundImageEditCreatesMissingSettingsPartBeforeEditing() {
         using var stream = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(stream);
-        MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
         byte[] imageBytes = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP4/w8AAv8B/h10yjMAAAAASUVORK5CYII=");
         using var imageStream = new MemoryStream(imageBytes, writable: false);
 
-        Assert.Null(mainPart.DocumentSettingsPart);
+        Assert.Null(WordPartXml.Settings(document));
 
         document.Background.SetImage(imageStream, "background.png", OfficeLength.Pixels(1), OfficeLength.Pixels(1));
 
-        Assert.NotNull(mainPart.DocumentSettingsPart?.Settings?.DisplayBackgroundShape);
-        Assert.NotNull(mainPart.Document?.DocumentBackground);
+        Assert.NotNull(WordPartXml.Settings(document)?.DisplayBackgroundShape);
+        Assert.NotNull(WordPartXml.Document(document).DocumentBackground);
     }
 
     [Fact]
     public void StyleDependentSettingsEditCreatesMissingStylesPart() {
         using var stream = CreateMinimalDocument(includeStyles: false);
         using WordDocument document = WordDocument.Load(stream);
-        MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-
-        Assert.Null(mainPart.StyleDefinitionsPart);
+        Assert.Null(WordPartXml.StylesOrNull(document));
 
         document.Settings.FontSize = global::OfficeIMO.OfficeLength.Points(13);
         document.Settings.FontFamily = "Aptos";
 
-        Assert.NotNull(mainPart.StyleDefinitionsPart?.Styles);
+        Assert.NotNull(WordPartXml.StylesOrNull(document));
         Assert.Equal(13, document.Settings.FontSize?.ToPoints());
         Assert.Equal("Aptos", document.Settings.FontFamily);
-        Assert.Empty(new OpenXmlValidator().Validate(document._wordprocessingDocument));
+        using (var current = new MemoryStream(document.ToBytes(), writable: false))
+        using (WordprocessingDocument package = WordprocessingDocument.Open(current, false)) {
+            Assert.Empty(new OpenXmlValidator().Validate(package));
+        }
     }
 
     [Theory]
@@ -233,12 +221,16 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var stream = nativeInput
             ? new MemoryStream(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "EmptyDocument.docx")))
             : CreateMinimalDocument(includeStyles);
+        string? originalStyles;
+        string originalText;
+        bool hadSettings;
+        using (var input = new MemoryStream(stream.ToArray(), writable: false))
+        using (WordprocessingDocument source = WordprocessingDocument.Open(input, false)) {
+            originalStyles = source.MainDocumentPart!.StyleDefinitionsPart?.Styles?.OuterXml;
+            originalText = source.MainDocumentPart.Document.Body!.InnerText;
+            hadSettings = source.MainDocumentPart.DocumentSettingsPart != null;
+        }
         using WordDocument document = WordDocument.Load(stream);
-        string? originalStyles = document._wordprocessingDocument.MainDocumentPart!
-            .StyleDefinitionsPart?.Styles?.OuterXml;
-        string originalText = document._wordprocessingDocument.MainDocumentPart.Document.Body!.InnerText;
-
-        bool hadSettings = document._wordprocessingDocument.MainDocumentPart.DocumentSettingsPart != null;
         byte[] saved = document.ToBytes();
 
         using var savedStream = new MemoryStream(saved, writable: false);
@@ -329,8 +321,10 @@ public sealed partial class WordLoadDeferredInitializationTests {
         return stream;
     }
 
-    private static string[] GetStyleIds(MainDocumentPart mainPart) {
-        return mainPart.StyleDefinitionsPart!.Styles!
+    private static string[] GetStyleIds(MainDocumentPart mainPart) => GetStyleIds(mainPart.StyleDefinitionsPart!.Styles!);
+
+    private static string[] GetStyleIds(Styles styles) {
+        return styles
             .Elements<Style>()
             .Select(style => style.StyleId?.Value)
             .Where(styleId => styleId != null)

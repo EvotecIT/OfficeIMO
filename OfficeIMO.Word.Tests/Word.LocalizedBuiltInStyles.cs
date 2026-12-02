@@ -100,14 +100,15 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LocalizedNormalStyleKeepsTheDocumentDefaultBodyFontInHtml() {
             using WordDocument document = WordDocument.Create();
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
-            normal.StyleId = "Standard";
-            normal.StyleRunProperties?.RemoveAllChildren<RunFonts>();
-            foreach (Style basedOnNormal in styles.Elements<Style>().Where(style => style.BasedOn?.Val == "Normal")) basedOnNormal.BasedOn!.Val = "Standard";
-            RunPropertiesBaseStyle defaults = styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!;
-            defaults.RemoveAllChildren<RunFonts>();
-            defaults.PrependChild(new RunFonts { Ascii = "Garamond", HighAnsi = "Garamond" });
+            WordPartXml.EditStyles(document, styles => {
+                Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
+                normal.StyleId = "Standard";
+                normal.StyleRunProperties?.RemoveAllChildren<RunFonts>();
+                foreach (Style basedOnNormal in styles.Elements<Style>().Where(style => style.BasedOn?.Val == "Normal")) basedOnNormal.BasedOn!.Val = "Standard";
+                RunPropertiesBaseStyle defaults = styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!;
+                defaults.RemoveAllChildren<RunFonts>();
+                defaults.PrependChild(new RunFonts { Ascii = "Garamond", HighAnsi = "Garamond" });
+            });
             document.InvalidateBuiltInStyleIndex();
             document.AddParagraph("Body").SetStyleId("Standard");
 
@@ -239,15 +240,14 @@ namespace OfficeIMO.Tests {
                     source.Styles.Remove("Heading2");
                     // A malformed file: styles of another type share names, and identifiers, with the paragraph styles,
                     // and a paragraph style has no identifier.
-                    Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    styles.Append(
+                    WordPartXml.EditStyles(source, styles => styles.Append(
                         new Style(new StyleName { Val = "heading 1" }) { Type = StyleValues.Table, StyleId = "HeadingTable" },
                         new Style(new StyleName { Val = "Body note" }) { Type = StyleValues.Character, StyleId = "BodyNoteRun" },
                         new Style(new StyleName { Val = "Body note" }) { Type = StyleValues.Paragraph },
                         new Style(new StyleName { Val = "heading 1" }) { Type = StyleValues.Paragraph, StyleId = "Titre1" },
                         new Style(new StyleName { Val = "Body note" }) { Type = StyleValues.Paragraph, StyleId = "BodyNote" },
                         new Style(new StyleName { Val = "heading 2" }) { Type = StyleValues.Table, StyleId = "Titre2" },
-                        new Style(new StyleName { Val = "heading 2" }) { Type = StyleValues.Paragraph, StyleId = "Titre2" });
+                        new Style(new StyleName { Val = "heading 2" }) { Type = StyleValues.Paragraph, StyleId = "Titre2" }));
                     source.AddParagraph("Overview").SetStyleId("Titre1");
                     source.Save();
                 }

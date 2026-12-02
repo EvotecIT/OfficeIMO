@@ -53,17 +53,17 @@ public sealed class PowerPointChartDataSourceIntegrityTests {
             series.AddChild(new C.Smooth { Val = false }, true);
             series.AddChild(new C.ScatterSerExtensionList(), true);
         });
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
         chart.UpdateData(new PowerPointScatterChartData(new[] {
             new PowerPointScatterChartSeries("Updated", new[] { 1d, 2d }, new[] { 5d, 6d })
         }));
         var series = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.ScatterChartSeries>().Single();
         Assert.Single(series.GetFirstChild<C.SeriesText>()!.ChildElements);
         Assert.Equal("extLst", series.LastChild!.LocalName);
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
         using var bytes = new MemoryStream(document.ToBytes());
         using PowerPointDocument reopened = PowerPointDocument.Load(bytes);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
     }
 
     [Theory]
@@ -82,12 +82,12 @@ public sealed class PowerPointChartDataSourceIntegrityTests {
                 new C.PointCount { Val = 2 }, new C.NumericPoint { Index = 0, NumericValue = new C.NumericValue { Text = "1" } },
                 new C.NumericPoint { Index = 1, NumericValue = new C.NumericValue { Text = "2" } })), true);
         });
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
         chart.UpdateData(new PowerPointChartData(new[] { "A", "B" }, new[] { new PowerPointChartSeries("Updated", new[] { 5d, 6d }) }));
         var series = PowerPointPackageFixture.ReadChartSpace(chart).Descendants().Single(element => element.LocalName == "ser");
         Assert.Single(series.GetFirstChild<C.SeriesText>()!.ChildElements);
         Assert.Single(series.GetFirstChild<C.CategoryAxisData>()!.ChildElements);
         Assert.NotNull(series.GetFirstChild<C.CategoryAxisData>()!.GetFirstChild<C.StringReference>());
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 }

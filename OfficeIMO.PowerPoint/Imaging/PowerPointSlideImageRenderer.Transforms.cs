@@ -21,7 +21,8 @@ internal static partial class PowerPointSlideImageRenderer {
             return;
         }
 
-        OfficeImageFrameTransform frameTransform = CreateGroupFrameTransform(groupShape, 0D, 0D, 0D, 0D);
+        OfficeXmlNode transform = PowerPointGroupGeometry.FindTransform(groupShape.XmlElement);
+        OfficeImageFrameTransform frameTransform = PowerPointGroupGeometry.CreateFrameTransform(transform, 0D, 0D, 0D, 0D);
         if (frameTransform.HasTransform) {
             if (!TryGetBounds(groupShape, drawing, diagnostics, mapping, out double left, out double top, out double width, out double height)) {
                 return;
@@ -29,12 +30,12 @@ internal static partial class PowerPointSlideImageRenderer {
 
             var groupDrawing = new OfficeDrawing(Math.Max(1D, drawing.Width - left), Math.Max(1D, drawing.Height - top));
             groupDrawing.Fonts.AddRange(drawing.Fonts);
-            PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(groupShape, mapping);
+            PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(transform, mapping, hasTransform: true);
             AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape), groupDrawing, diagnostics,
                 localChildMapping, colorScheme, options, imageBudget, groupDepth + 1, token);
 
             try {
-                OfficeImageFrameTransform groupFrameTransform = CreateGroupFrameTransform(groupShape, left, top, width, height);
+                OfficeImageFrameTransform groupFrameTransform = PowerPointGroupGeometry.CreateFrameTransform(transform, left, top, width, height);
                 if (RequiresGroupClip(groupDrawing, width, height)) {
                     drawing.AddClippedDrawing(groupDrawing, left, top, OfficeClipPath.Rectangle(width, height), groupFrameTransform);
                 } else {
@@ -50,7 +51,7 @@ internal static partial class PowerPointSlideImageRenderer {
         if (TryGetBounds(groupShape, drawing, diagnostics, mapping, out double clipLeft, out double clipTop, out double clipWidth, out double clipHeight)) {
             var groupDrawing = new OfficeDrawing(Math.Max(1D, drawing.Width - clipLeft), Math.Max(1D, drawing.Height - clipTop));
             groupDrawing.Fonts.AddRange(drawing.Fonts);
-            PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(groupShape, mapping);
+            PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(transform, mapping, hasTransform: false);
             AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape), groupDrawing, diagnostics,
                 localChildMapping, colorScheme, options, imageBudget, groupDepth + 1, token);
             if (RequiresGroupClip(groupDrawing, clipWidth, clipHeight)) {
@@ -61,7 +62,7 @@ internal static partial class PowerPointSlideImageRenderer {
             return;
         }
 
-        PowerPointShapeBoundsMapping childMapping = CreateGroupChildMapping(groupShape, mapping);
+        PowerPointShapeBoundsMapping childMapping = CreateGroupChildMapping(transform, mapping);
         AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape), drawing, diagnostics,
             childMapping, colorScheme, options, imageBudget, groupDepth + 1, token);
     }
@@ -141,78 +142,31 @@ internal static partial class PowerPointSlideImageRenderer {
         return true;
     }
 
-    private static PowerPointShapeBoundsMapping CreateGroupChildMapping(PowerPointGroupShape groupShape, PowerPointShapeBoundsMapping parentMapping) {
-        OfficeXmlNode transform = GroupTransform(groupShape);
-        long? groupXEmu = transform.Child(D, "off").Int64Attribute("x");
-        long? groupYEmu = transform.Child(D, "off").Int64Attribute("y");
-        long? groupWidthEmu = transform.Child(D, "ext").Int64Attribute("cx");
-        long? groupHeightEmu = transform.Child(D, "ext").Int64Attribute("cy");
-        long? childXEmu = transform.Child(D, "chOff").Int64Attribute("x");
-        long? childYEmu = transform.Child(D, "chOff").Int64Attribute("y");
-        long? childWidthEmu = transform.Child(D, "chExt").Int64Attribute("cx");
-        long? childHeightEmu = transform.Child(D, "chExt").Int64Attribute("cy");
-        if (!groupXEmu.HasValue || !groupYEmu.HasValue || !groupWidthEmu.HasValue || !groupHeightEmu.HasValue ||
-            !childXEmu.HasValue || !childYEmu.HasValue || !childWidthEmu.HasValue || !childHeightEmu.HasValue ||
-            childWidthEmu.Value == 0L || childHeightEmu.Value == 0L) {
+    private static PowerPointShapeBoundsMapping CreateGroupChildMapping(OfficeXmlNode transform, PowerPointShapeBoundsMapping parentMapping) {
+        if (!PowerPointGroupGeometry.TryGetOrigin(transform, out double left, out double top)
+            || !PowerPointGroupGeometry.TryGetChildMapping(transform, out var child)) {
             return parentMapping;
         }
 
-        double groupX = PowerPointUnits.ToPoints(groupXEmu.Value);
-        double groupY = PowerPointUnits.ToPoints(groupYEmu.Value);
-        double childX = PowerPointUnits.ToPoints(childXEmu.Value);
-        double childY = PowerPointUnits.ToPoints(childYEmu.Value);
-        double scaleX = groupWidthEmu.Value / (double)childWidthEmu.Value;
-        double scaleY = groupHeightEmu.Value / (double)childHeightEmu.Value;
         PowerPointShapeBoundsMapping groupMapping = new PowerPointShapeBoundsMapping(
-            groupX - (childX * scaleX),
-            groupY - (childY * scaleY),
-            scaleX,
-            scaleY);
+            left + child.OffsetX, top + child.OffsetY, child.ScaleX, child.ScaleY);
         return parentMapping.Compose(groupMapping);
     }
 
-    private static PowerPointShapeBoundsMapping CreateGroupLocalChildMapping(PowerPointGroupShape groupShape, PowerPointShapeBoundsMapping parentMapping) {
-        OfficeXmlNode transform = GroupTransform(groupShape);
-        bool hasTransformedAncestor = parentMapping.HasTransformedAncestor
-            || CreateGroupFrameTransform(groupShape, 0D, 0D, 0D, 0D).HasTransform;
-        long? groupWidthEmu = transform.Child(D, "ext").Int64Attribute("cx");
-        long? groupHeightEmu = transform.Child(D, "ext").Int64Attribute("cy");
-        long? childXEmu = transform.Child(D, "chOff").Int64Attribute("x");
-        long? childYEmu = transform.Child(D, "chOff").Int64Attribute("y");
-        long? childWidthEmu = transform.Child(D, "chExt").Int64Attribute("cx");
-        long? childHeightEmu = transform.Child(D, "chExt").Int64Attribute("cy");
-        if (!groupWidthEmu.HasValue || !groupHeightEmu.HasValue ||
-            !childXEmu.HasValue || !childYEmu.HasValue || !childWidthEmu.HasValue || !childHeightEmu.HasValue ||
-            childWidthEmu.Value == 0L || childHeightEmu.Value == 0L) {
+    private static PowerPointShapeBoundsMapping CreateGroupLocalChildMapping(OfficeXmlNode transform,
+        PowerPointShapeBoundsMapping parentMapping, bool hasTransform) {
+        bool hasTransformedAncestor = parentMapping.HasTransformedAncestor || hasTransform;
+        if (!PowerPointGroupGeometry.TryGetChildMapping(transform, out var child)) {
             return parentMapping.WithTransformedAncestor(hasTransformedAncestor);
         }
 
-        double childX = PowerPointUnits.ToPoints(childXEmu.Value);
-        double childY = PowerPointUnits.ToPoints(childYEmu.Value);
-        double scaleX = groupWidthEmu.Value / (double)childWidthEmu.Value;
-        double scaleY = groupHeightEmu.Value / (double)childHeightEmu.Value;
         return new PowerPointShapeBoundsMapping(
-            -parentMapping.MapWidth(childX * scaleX),
-            -parentMapping.MapHeight(childY * scaleY),
-            parentMapping.MapWidth(scaleX),
-            parentMapping.MapHeight(scaleY),
+            parentMapping.MapWidth(child.OffsetX),
+            parentMapping.MapHeight(child.OffsetY),
+            parentMapping.MapWidth(child.ScaleX),
+            parentMapping.MapHeight(child.ScaleY),
             hasTransformedAncestor);
     }
-
-    private static OfficeImageFrameTransform CreateGroupFrameTransform(PowerPointGroupShape groupShape, double left, double top, double width, double height) {
-        OfficeXmlNode transform = GroupTransform(groupShape);
-        double rotation = transform.Int32Attribute("rot") / 60000D ?? 0D;
-        return new OfficeImageFrameTransform(
-            rotation,
-            left + (width / 2D),
-            top + (height / 2D),
-            transform.BooleanAttribute("flipH") == true,
-            transform.BooleanAttribute("flipV") == true);
-    }
-
-    /// <summary>The group's <c>p:grpSpPr/a:xfrm</c>, or none.</summary>
-    private static OfficeXmlNode GroupTransform(PowerPointGroupShape groupShape) =>
-        groupShape.XmlElement.Child(Pml, "grpSpPr").Child(D, "xfrm");
 
     private static bool HasUnsupportedTransform(PowerPointShape shape) {
         double rotation = shape.Rotation ?? 0D;

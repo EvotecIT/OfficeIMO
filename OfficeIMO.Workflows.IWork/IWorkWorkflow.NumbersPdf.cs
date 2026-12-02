@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Excel.IWork;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.IWork;
@@ -10,6 +11,7 @@ public static partial class IWorkWorkflow {
         IWorkConversionOptions conversion, ExcelPdfExportOptions options, Stream output, CancellationToken token) {
         using NumbersToExcelResult editable = source.ToExcelPdfSource(conversion);
         editable.Report.RequireCompleteEditableReconstruction();
+        RequireQualifiedNumbersPdfCharts(source, editable, token);
         var paddedTables = new Dictionary<string, IWorkTable>(StringComparer.OrdinalIgnoreCase);
         var gridsBySheet = new Dictionary<int, List<WorksheetCanvasGrid>>();
         foreach (NumbersWorksheetMapping mapping in editable.WorksheetMappings) {
@@ -70,5 +72,30 @@ public static partial class IWorkWorkflow {
                 && table.GetPadding(row, column) is { } padding
                 ? (padding.LeftPoints, padding.TopPoints, padding.RightPoints, padding.BottomPoints)
                 : null;
+    }
+
+    private static void RequireQualifiedNumbersPdfCharts(IWorkSourceDocument source, NumbersToExcelResult editable,
+        CancellationToken token) {
+        var report = new PdfConversionReport();
+        const string message = "Numbers chart appearance and placement are not qualified for complete PDF conversion.";
+        foreach (IWorkNumbersSheet sheet in editable.Projection.Sheets) {
+            token.ThrowIfCancellationRequested();
+            foreach (IWorkNumbersChart chart in sheet.Charts) {
+                report.Add(new PdfConversionWarning("OfficeIMO.Workflows.IWork", "IWORK_NUMBERS_PDF_CHART_UNQUALIFIED",
+                    sheet.Name, message, PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission,
+                    details: new Dictionary<string, string> {
+                        ["sourceRecordIdentifier"] = chart.SourceIdentity.RecordIdentifier.ToString(CultureInfo.InvariantCulture),
+                        ["sourceEntryPath"] = chart.SourceIdentity.EntryPath
+                    }));
+            }
+        }
+        if (report.Warnings.Count == 0) return;
+
+        var facts = Evidence(editable.Report, source).Facts.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        facts["conversionStages"] = "iwork-editable,pdf";
+        facts["conversionFailureStage"] = "pdf";
+        facts["pdfReportAvailable"] = bool.TrueString;
+        throw new OfficeConversionException(message, new OfficeWorkflowConversionEvidence(
+            new OfficeConversionReport[] { editable.Report, report }, facts));
     }
 }

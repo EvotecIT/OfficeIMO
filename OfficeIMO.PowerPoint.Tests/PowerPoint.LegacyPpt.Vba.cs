@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PresentationDocumentType.MacroEnabledPresentation,
                 PowerPointPackageFixture.DocumentType(projected));
             Assert.Equal(projectBytes, projected.GetVbaProjectBytes());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             LegacyPptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
             Assert.False(projectedPreflight.CanWrite);

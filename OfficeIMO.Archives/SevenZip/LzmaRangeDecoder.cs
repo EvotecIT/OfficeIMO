@@ -2,16 +2,23 @@ namespace OfficeIMO.Archives.SevenZip;
 
 /// <summary>Binary arithmetic decoder for one bounded LZMA range-coded segment.</summary>
 internal sealed class LzmaRangeDecoder {
+    internal const int BoundedInputBufferBytes = 4096;
     private const int ProbabilityScale = 2048;
     private const uint MinimumRange = 1u << 24;
     private readonly Stream _source;
     private long _remaining;
     private uint _interval = uint.MaxValue;
     private uint _value;
+    private readonly bool _strictRange;
+    private readonly byte[]? _buffer;
+    private int _next;
+    private int _buffered;
 
-    internal LzmaRangeDecoder(Stream source, long size) {
+    internal LzmaRangeDecoder(Stream source, long size, bool strictRange = false) {
         _source = source;
         _remaining = size;
+        _strictRange = strictRange;
+        if (strictRange) _buffer = new byte[BoundedInputBufferBytes];
         if (ReadOctet() != 0) throw new InvalidDataException("The LZMA range stream has an invalid prefix.");
         for (int i = 0; i < 4; i++) _value = (_value << 8) | ReadOctet();
         if (_value == _interval) throw new InvalidDataException("The LZMA range stream has an invalid initial value.");
@@ -47,6 +54,8 @@ internal sealed class LzmaRangeDecoder {
                 value |= 1;
                 _value -= _interval;
             }
+            if (_strictRange && _value >= _interval)
+                throw new InvalidDataException("The LZMA range code is outside its interval.");
             Refill();
         }
         return value;
@@ -77,8 +86,19 @@ internal sealed class LzmaRangeDecoder {
 
     private byte ReadOctet() {
         if (_remaining <= 0) throw new InvalidDataException("The LZMA range stream ended inside a symbol.");
-        int value = _source.ReadByte();
-        if (value < 0) throw new InvalidDataException("The LZMA range stream is truncated.");
+        int value;
+        if (_buffer == null) {
+            value = _source.ReadByte();
+            if (value < 0) throw new InvalidDataException("The LZMA range stream is truncated.");
+        } else {
+            if (_next == _buffered) {
+                _buffered = _source.Read(_buffer, 0, (int)Math.Min(_remaining, _buffer.Length));
+                if (_buffered == 0) throw new InvalidDataException("The LZMA range stream is truncated.");
+                _next = 0;
+            }
+            value = _buffer[_next++];
+        }
+        // Packed completion counts consumed bytes even when the underlying stream has been read ahead.
         _remaining--;
         return (byte)value;
     }

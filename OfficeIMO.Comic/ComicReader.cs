@@ -12,6 +12,7 @@ public static partial class ComicReader {
     /// <summary>Maximum compressed comic archive input size.</summary>
     public const long MaximumInputBytes = 128L * 1024 * 1024;
     private const string Component = "OfficeIMO.Comic";
+    private const string SourcePasswordFailure = "OfficeIMO.Comic.SourcePasswordFailure";
 
     /// <summary>Projects a CBZ, CBT, CB7 or CBR stream into a writable fixed-layout EPUB publication with fidelity evidence.</summary>
     /// <param name="source">The readable comic archive stream.</param>
@@ -19,11 +20,26 @@ public static partial class ComicReader {
     /// <param name="maximumInputBytes">The caller's compressed input limit, capped by <see cref="MaximumInputBytes"/>.</param>
     /// <param name="cancellationToken">Cancels archive reading and publication projection.</param>
     public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "comic.cbz",
-        long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) {
+        long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) =>
+        Import(source, sourceName, maximumInputBytes, sourcePassword: null, cancellationToken);
+
+    /// <summary>Projects a comic archive into a writable fixed-layout EPUB, using the supplied password for supported encryption.</summary>
+    public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName,
+        long maximumInputBytes, string? sourcePassword, CancellationToken cancellationToken) {
         var diagnostics = new List<OfficeDiagnostic>();
-        var (format, pages, comicInfo) = ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken);
-        return CreatePublication(sourceName, format, pages, comicInfo, diagnostics, cancellationToken);
+        try {
+            var (format, pages, comicInfo) = ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken,
+                sourcePassword: sourcePassword);
+            return CreatePublication(sourceName, format, pages, comicInfo, diagnostics, cancellationToken);
+        } catch (ArchivePasswordException error) {
+            // Reader can retry this source using the common OpenPassword option.
+            error.Data[SourcePasswordFailure] = true;
+            throw;
+        }
     }
+
+    internal static bool IsSourcePasswordFailure(ArchivePasswordException error) =>
+        error.Data.Contains(SourcePasswordFailure);
 
     /// <summary>Projects a complete explicitly ordered RAR5 comic set into a fixed-layout EPUB publication.
     /// The caller's streams stay open and seekable volume positions are restored.</summary>
@@ -94,41 +110,52 @@ public static partial class ComicReader {
         return new OfficeConversionResult<EpubPublication>(book, new OfficeConversionReport(sourceName, "EPUB", diagnostics: diagnostics));
     }
 
-    internal static bool Probe(Stream source, string? name, long maximumInputBytes, CancellationToken token) {
+    internal static bool Probe(Stream source, string? name, long maximumInputBytes, CancellationToken token) =>
+        Probe(source, name, maximumInputBytes, sourcePassword: null, token);
+
+    internal static bool Probe(Stream source, string? name, long maximumInputBytes, string? sourcePassword, CancellationToken token) {
         if (IsCbt(name)) return ProbeTar(source, maximumInputBytes, token);
-        if (IsSevenZip(name)) return ProbeContainer(source, maximumInputBytes, false, token);
+        if (IsSevenZip(name))
+            return ProbeContainer(source, maximumInputBytes, ArchiveFormat.SevenZip, sourcePassword, token);
         ArchiveFormat expected = ArchiveFormat.Zip;
         if (IsCbr(name)) {
             ArchiveFormat? container = source.CanSeek ? ArchiveExtractor.DetectLeadingMagic(source, token) : null;
-            if (container == ArchiveFormat.SevenZip) return ProbeContainer(source, maximumInputBytes, false, token);
+            if (container == ArchiveFormat.SevenZip)
+                return ProbeContainer(source, maximumInputBytes, ArchiveFormat.SevenZip, sourcePassword, token);
             if (container == ArchiveFormat.RarLegacy) expected = ArchiveFormat.RarLegacy;
-            else if (container != ArchiveFormat.Zip) return ProbeContainer(source, maximumInputBytes, true, token);
+            else if (container != ArchiveFormat.Zip)
+                return ProbeContainer(source, maximumInputBytes, ArchiveFormat.Rar5, sourcePassword: null, token);
         }
         try {
             using var archive = ArchiveInspector.Open(source, new ArchiveInspectionOptions {
                 MaxInputBytes = maximumInputBytes, MaxEntryCount = 2_000, MaxEntryBytes = 16L * 1024 * 1024
             }, token);
             return archive.Format == expected && archive.Entries.Any(entry =>
-                !entry.IsDirectory && entry.CanRead && OfficeImageReader.IsKnownImageExtension(entry.RawName));
+                !entry.IsDirectory && OfficeImageReader.IsKnownImageExtension(entry.RawName) &&
+                (entry.CanRead || expected == ArchiveFormat.Zip && entry.Diagnostic?.Code == ZipArchiveContent.PasswordRequired));
         } catch (Exception error) when (error is InvalidDataException or NotSupportedException or IOException) {
             return false;
         }
     }
 
-    private static bool ProbeContainer(Stream source, long maximumInputBytes, bool rar, CancellationToken token) {
+    private static bool ProbeContainer(Stream source, long maximumInputBytes, ArchiveFormat format, string? sourcePassword,
+        CancellationToken token) {
         long? position = source.CanSeek ? source.Position : null;
         try {
             var options = new ArchiveReadOptions {
                 MaxInputBytes = maximumInputBytes, MaxEntryCount = 2_000, MaxEntryBytes = 16L * 1024 * 1024,
-                MaxExpandedBytes = 120L * 1024 * 1024, MaxPathDepth = 16
+                MaxExpandedBytes = 120L * 1024 * 1024, MaxPathDepth = 16, SevenZipPassword = sourcePassword
             };
-            if (rar) {
+            if (format == ArchiveFormat.Rar5) {
                 // Recognize a comic by its primary file table. Import diagnoses unsupported selected entries.
                 return ArchiveReader.ListRar5(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
                     OfficeImageReader.IsKnownImageExtension(entry.RelativePath));
             }
             return ArchiveReader.ListSevenZip(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
                 entry.Compression != ArchiveCompression.Unknown && OfficeImageReader.IsKnownImageExtension(entry.RelativePath));
+        } catch (ArchivePasswordException) {
+            // An explicit comic extension selected this container. Let import report the protected table's password failure.
+            return true;
         } catch (Exception error) when (error is not Rar5EncryptionNotSupportedException &&
             (error is InvalidDataException or NotSupportedException or IOException)) {
             return false;

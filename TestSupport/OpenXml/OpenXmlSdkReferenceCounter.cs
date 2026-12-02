@@ -152,7 +152,8 @@ internal static class OpenXmlSdkReferenceCounter {
     private static string NormalizePath(string path) =>
         Path.GetFullPath(path.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar));
 
-    private static IEnumerable<string> FindDocumentsUsing(string assemblyPath, Dependency dependency) {
+    /// <summary>The source documents, as the assembly's symbols record them, of methods that use <paramref name="dependency"/>.</summary>
+    internal static IEnumerable<string> FindDocumentsUsing(string assemblyPath, Dependency dependency) {
         using var stream = File.OpenRead(assemblyPath);
         using var peReader = new PEReader(stream);
         MetadataReader metadata = peReader.GetMetadataReader();

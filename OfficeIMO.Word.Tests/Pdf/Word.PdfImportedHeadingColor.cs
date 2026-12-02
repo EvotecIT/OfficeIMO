@@ -40,11 +40,10 @@ public sealed class WordPdfImportedHeadingColorTests {
     public void SaveAsPdf_ImportedHeadingRetainsDocumentDefaultAndInheritedStyleColors() {
         using WordDocument document = CreateDocument("336699");
         AddImportedHeadingStyle(document, "Heading1");
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new W.Style(new W.StyleName { Val = "Declared color base" },
+        WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleName { Val = "Declared color base" },
             new W.StyleRunProperties(new W.Color { Val = "993366" })) {
             Type = W.StyleValues.Paragraph, StyleId = "DeclaredColorBase"
-        });
+        }));
         AddImportedHeadingStyle(document, "Heading2", basedOn: "DeclaredColorBase");
         SetImportedHeading(document.AddParagraph(), "Heading1", "DEFAULT");
         SetImportedHeading(document.AddParagraph(), "Heading2", "INHERITED");
@@ -88,8 +87,7 @@ public sealed class WordPdfImportedHeadingColorTests {
         WordParagraph heading = document.AddParagraph("AUTHORED").SetStyle(WordParagraphStyles.Heading1);
         heading.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        W.Style sourceStyle = Assert.Single(document._wordprocessingDocument.MainDocumentPart!
-            .StyleDefinitionsPart!.Styles!.Elements<W.Style>(), style => style.StyleId?.Value == "Heading1");
+        W.Style sourceStyle = Assert.Single(WordPartXml.Styles(document).Elements<W.Style>(), style => style.StyleId?.Value == "Heading1");
         OfficeColor themeText = OfficeTheme.Default.Palette.Text;
         Assert.Equal(themeText.ToRgbHex(), sourceStyle.StyleRunProperties!.GetFirstChild<W.Color>()!.Val!.Value);
         Assert.Empty(document.ValidateDocument());
@@ -104,7 +102,6 @@ public sealed class WordPdfImportedHeadingColorTests {
     private static WordDocument CreateDocument(string? defaultColor = null) {
         WordDocument document = WordDocument.Create();
         document.Settings.FontFamily = ManagedTextShapingTestAssets.FamilyName;
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         WordSection section = document.Sections[0];
         section.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points(240D);
         section.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points(300D);
@@ -115,16 +112,15 @@ public sealed class WordPdfImportedHeadingColorTests {
             new W.RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName });
         if (defaultColor != null) runDefaults.Append(new W.Color { Val = defaultColor });
         runDefaults.Append(new W.FontSize { Val = "24" });
-        styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(runDefaults));
-        W.Style normal = Assert.Single(styles.Elements<W.Style>(), style => style.StyleId?.Value == "Normal");
-        normal.StyleRunProperties = new W.StyleRunProperties();
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(runDefaults));
+            W.Style normal = Assert.Single(styles.Elements<W.Style>(), style => style.StyleId?.Value == "Normal");
+            normal.StyleRunProperties = new W.StyleRunProperties();
+        });
         return document;
     }
 
     private static void AddImportedHeadingStyle(WordDocument document, string id, string? basedOn = null) {
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        foreach (W.Style existing in styles.Elements<W.Style>().Where(style => style.StyleId?.Value == id).ToArray())
-            existing.Remove();
         var style = new W.Style(new W.StyleName { Val = id }) {
             Type = W.StyleValues.Paragraph, StyleId = id, CustomStyle = true
         };
@@ -132,7 +128,11 @@ public sealed class WordPdfImportedHeadingColorTests {
         style.Append(new W.StyleParagraphProperties(
             new W.SpacingBetweenLines { Before = "0", After = "0", Line = "300", LineRule = W.LineSpacingRuleValues.Exact },
             new W.OutlineLevel { Val = id == "Heading2" ? 1 : 0 }));
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(document, styles => {
+            foreach (W.Style existing in styles.Elements<W.Style>().Where(style => style.StyleId?.Value == id).ToArray())
+                existing.Remove();
+            styles.Append(style);
+        });
     }
 
     private static void SetImportedHeading(WordParagraph paragraph, string id, string text) {
@@ -193,10 +193,9 @@ public sealed class WordPdfImportedHeadingColorTests {
     }
 
     private static string SourceXml(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        return main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml +
-            main.DocumentSettingsPart!.Settings!.OuterXml +
-            string.Concat(main.HeaderParts.Select(part => part.Header.OuterXml)) +
-            string.Concat(main.FooterParts.Select(part => part.Footer.OuterXml));
+        return WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml +
+            WordPartXml.Settings(document)!.OuterXml +
+            string.Concat(WordPartXml.Headers(document).Select(header => header.OuterXml)) +
+            string.Concat(WordPartXml.Footers(document).Select(footer => footer.OuterXml));
     }
 }

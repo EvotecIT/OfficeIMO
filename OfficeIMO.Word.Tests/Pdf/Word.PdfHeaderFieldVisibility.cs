@@ -32,8 +32,8 @@ public partial class Word {
     public void HeaderFieldSplitResultKeepsGeneratedTokenAndEffectiveVisibility(bool footer, bool hiddenResult, bool visibleOverride) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY");
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
-            new W.Style(new W.StyleRunProperties(new W.Vanish())) { Type = W.StyleValues.Character, StyleId = "HiddenSplitResult" });
+        WordPartXml.EditStyles(document, styles => styles.Append(
+            new W.Style(new W.StyleRunProperties(new W.Vanish())) { Type = W.StyleValues.Character, StyleId = "HiddenSplitResult" }));
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph start = story.AddParagraph("VISIBLE");
         start._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
@@ -71,11 +71,12 @@ public partial class Word {
     public void HeaderFieldSerializationRespectsEffectiveVisibility(bool footer, string route, string hiddenSource, bool visibleOverride) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY");
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        if (hiddenSource == "document") styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!
-            .AddChild(new W.Vanish(), true);
-        styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
-            Type = hiddenSource == "paragraph" ? W.StyleValues.Paragraph : W.StyleValues.Character, StyleId = "HiddenFieldText"
+        WordPartXml.EditStyles(document, styles => {
+            if (hiddenSource == "document") styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!
+                .AddChild(new W.Vanish(), true);
+            styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
+                Type = hiddenSource == "paragraph" ? W.StyleValues.Paragraph : W.StyleValues.Character, StyleId = "HiddenFieldText"
+            });
         });
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph paragraph = story.AddParagraph();
@@ -120,8 +121,8 @@ public partial class Word {
         document.AddParagraph("BODY");
         WordParagraph paragraph = document.PageSetup.Header.AddParagraph("VISIBLE");
         if (hiddenParagraph) {
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
-                new W.Style(new W.StyleRunProperties(new W.Vanish())) { Type = W.StyleValues.Paragraph, StyleId = "HiddenUncachedField" });
+            WordPartXml.EditStyles(document, styles => styles.Append(
+                new W.Style(new W.StyleRunProperties(new W.Vanish())) { Type = W.StyleValues.Paragraph, StyleId = "HiddenUncachedField" }));
             paragraph.SetStyleId("HiddenUncachedField");
             paragraph.Hidden = false;
         }

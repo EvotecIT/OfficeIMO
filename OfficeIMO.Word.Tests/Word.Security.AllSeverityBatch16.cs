@@ -26,10 +26,9 @@ public sealed class WordAllSeverityBatch16SecurityTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
         list.AddItem("Target").AddBookmark("Target");
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(
+        WordPartXml.EditStyles(document, styles => styles.Append(
             new Style { Type = StyleValues.Paragraph, StyleId = "DuplicateStyle" },
-            new Style { Type = StyleValues.Paragraph, StyleId = "duplicatestyle" });
+            new Style { Type = StyleValues.Paragraph, StyleId = "duplicatestyle" }));
         document.AddParagraph("Reference: ")._paragraph.Append(BuildSimpleField(" REF Target \\n ", "stale"));
 
         Exception? exception = Record.Exception(() => document.UpdateFieldsAndGetReport());
@@ -42,11 +41,12 @@ public sealed class WordAllSeverityBatch16SecurityTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
         list.AddItem("Target").AddBookmark("Target");
-        Numbering numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-        AbstractNum original = numbering.Elements<AbstractNum>().First();
-        int abstractId = original.AbstractNumberId!.Value;
-        original.Append(new Level { LevelIndex = 0 });
-        numbering.Append(new AbstractNum(new Level { LevelIndex = 0 }) { AbstractNumberId = abstractId });
+        WordPartXml.EditNumbering(document, numbering => {
+            AbstractNum original = numbering.Elements<AbstractNum>().First();
+            int abstractId = original.AbstractNumberId!.Value;
+            original.Append(new Level { LevelIndex = 0 });
+            numbering.Append(new AbstractNum(new Level { LevelIndex = 0 }) { AbstractNumberId = abstractId });
+        });
         document.AddParagraph("Reference: ")._paragraph.Append(BuildSimpleField(" REF Target \\n ", "stale"));
 
         Exception? exception = Record.Exception(() => document.UpdateFieldsAndGetReport());
@@ -59,9 +59,8 @@ public sealed class WordAllSeverityBatch16SecurityTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddList(WordListStyle.Numbered);
         list.AddItem("Item");
-        LevelText levelText = document._wordprocessingDocument.MainDocumentPart!
-            .NumberingDefinitionsPart!.Numbering!.Descendants<LevelText>().First();
-        levelText.Val = "%999999999999999999999";
+        WordPartXml.EditNumbering(document, numbering =>
+            numbering.Descendants<LevelText>().First().Val = "%999999999999999999999");
 
         Dictionary<WordParagraph, (int Level, string Marker)> markers = WordDocumentTraversal.BuildListMarkers(document);
 

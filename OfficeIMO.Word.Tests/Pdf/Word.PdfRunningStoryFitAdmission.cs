@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OrdinaryRunningStoryFitUsesTheActualPageNumber(bool footer, int start) {
             using WordDocument document = CreateJoinedParagraphDocument();
             document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
-            document.Sections[0]._sectionProperties.AddChild(new W.PageNumberType { Start = start }, true);
+            WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.AddChild(new W.PageNumberType { Start = start }, true));
             WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
             WordParagraph paragraph = story.AddParagraph();
             paragraph.AddField(WordFieldType.Page);

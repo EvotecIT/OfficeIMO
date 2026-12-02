@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
             Assert.Single(presentation.Slides);
             Assert.Empty(source.PartRef.RelatedParts(PowerPointPartRef.SlideRelationshipType));
             Assert.Empty(source.PartRef.Root.Descendants(OfficeXmlNamespaces.DrawingML, "hlinkClick"));
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
             byte[] bytes = presentation.ToBytes();
             using var stream = new MemoryStream(bytes, writable: false);
             using PresentationDocument document =
@@ -136,7 +136,7 @@ namespace OfficeIMO.Tests {
             presentation.RemoveSlide(0);
 
             Assert.Empty(presentation.Slides);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(presentation.ValidateWithSchema());
         }
 
         [Fact]
@@ -168,7 +168,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Speaker notes", duplicate.Notes.Text);
 
                 presentation.Save();
-                Assert.Empty(presentation.ValidateDocument());
+                Assert.Empty(presentation.ValidateWithSchema());
             }
 
             using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
@@ -267,8 +267,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("Imported notes", imported.Notes.Text);
 
                     target.Save();
-                    Assert.Empty(source.ValidateDocument());
-                    Assert.Empty(target.ValidateDocument());
+                    Assert.Empty(source.ValidateWithSchema());
+                    Assert.Empty(target.ValidateWithSchema());
                 }
             }
 
@@ -371,7 +371,7 @@ namespace OfficeIMO.Tests {
                             .SlideParts.Single().ChartParts.Single()
                             .ChartSpace!.RoundedCorners!.Val!.Value));
                     target.Save();
-                    Assert.Empty(target.ValidateDocument());
+                    Assert.Empty(target.ValidateWithSchema());
                 }
 
                 using (PowerPointDocument target = PowerPointDocument.Load(targetPath)) {
@@ -401,7 +401,7 @@ namespace OfficeIMO.Tests {
                     hiddenSlide.Hide();
 
                     presentation.Save();
-                    Assert.Empty(presentation.ValidateDocument());
+                    Assert.Empty(presentation.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -569,7 +569,7 @@ namespace OfficeIMO.Tests {
 
                     Assert.Equal("Imported notes", imported.Notes.Text);
                     target.Save();
-                    Assert.Empty(target.ValidateDocument());
+                    Assert.Empty(target.ValidateWithSchema());
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(targetPath, false)) {

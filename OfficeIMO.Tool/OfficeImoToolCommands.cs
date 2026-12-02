@@ -7,6 +7,7 @@ using OfficeIMO.Tool.Commands.Convert;
 using OfficeIMO.Tool.Commands.HiddenData;
 using OfficeIMO.Tool.Commands.Html;
 using OfficeIMO.Tool.Commands.Invoice;
+using OfficeIMO.Tool.Commands.Mailbox;
 using OfficeIMO.Tool.Commands.Markup;
 using OfficeIMO.Tool.Commands.Mcp;
 using OfficeIMO.Tool.Commands.Pdf;
@@ -72,7 +73,7 @@ internal static class OfficeImoToolCommands {
                 ["verify"] = "Verify selected members or the full inventory.",
                 ["extract"] = "Extract verified files into an absent or empty directory."
             },
-            InputFormats = static () => ["zip", "7z", "rar", "tar", "gz", "zst", "xz", "lz", "lz4", "bz2", "cab", "msi", "ar", "cpio"],
+            InputFormats = static () => ["zip", "7z", "rar", "tar", "gz", "zst", "xz", "lz", "lzma", "lz4", "bz2", "z", "cab", "msi", "ar", "cpio"],
             ResultFormats = ["json"]
         },
         new() {
@@ -251,6 +252,22 @@ internal static class OfficeImoToolCommands {
             ],
             InputFormats = static () => ["mdb", "accdb"],
             OutputFormats = static () => ["csv", "xlsx"],
+            ResultFormats = ["json"]
+        },
+        new() {
+            Id = "mailbox",
+            Title = "Mailbox",
+            Summary = "Plan, resume and verify offline Outlook PST migration to Thunderbird Local Folders.",
+            Synopsis = "<command> [options]",
+            Run = static (args, _, output, error, token) => MailboxCommand.RunAsync(args, output, error, token),
+            Help = [MailboxCommand.Usage],
+            Subcommands = new Dictionary<string, string> {
+                ["plan"] = "Review the source folders, checkpoint and output paths.",
+                ["migrate"] = "Write and verify a Thunderbird mailbox bundle.",
+                ["verify"] = "Reopen a published bundle and reconcile it with its manifest."
+            },
+            InputFormats = static () => ["pst"],
+            OutputFormats = static () => ["mbox"],
             ResultFormats = ["json"]
         },
         new() {

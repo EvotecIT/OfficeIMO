@@ -114,16 +114,15 @@ public sealed partial class WordPdfInlineContentControlTests {
         using WordDocument source = CreateDocument(inTable, out WordParagraph paragraph);
         using WordDocument reference = CreateDocument(inTable, out WordParagraph referenceParagraph);
         foreach (WordDocument document in new[] { source, reference }) {
-            W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new W.Style(new W.StyleName { Val = "Inline background base" },
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleName { Val = "Inline background base" },
                 new W.StyleRunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
                     new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "FFFF00" })) {
                 Type = W.StyleValues.Character, StyleId = "InlineBackgroundBase"
-            });
-            styles.Append(new W.Style(new W.StyleName { Val = "Inline background inherited" },
+            }));
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleName { Val = "Inline background inherited" },
                 new W.BasedOn { Val = "InlineBackgroundBase" }) {
                 Type = W.StyleValues.Character, StyleId = "InlineBackgroundInherited"
-            });
+            }));
         }
         foreach (WordParagraph target in new[] { paragraph, referenceParagraph }) {
             target._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.ParagraphMarkRunProperties(
@@ -162,12 +161,12 @@ public sealed partial class WordPdfInlineContentControlTests {
                 string.Join("\n", errors.Select(error => error.Description + " @ " + error.Path?.XPath)));
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(docx));
-        string documentBefore = loaded._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
-        string stylesBefore = loaded._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!.OuterXml;
+        string documentBefore = WordPartXml.Document(loaded).OuterXml;
+        string stylesBefore = WordPartXml.Styles(loaded).OuterXml;
         PdfCore.PdfDocumentConversionResult result = loaded.ConvertToPdfWithEvidence(InlinePaintOptions());
         byte[] bytes = result.ToBytes();
-        Assert.Equal(documentBefore, loaded._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
-        Assert.Equal(stylesBefore, loaded._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart.Styles.OuterXml);
+        Assert.Equal(documentBefore, WordPartXml.Document(loaded).OuterXml);
+        Assert.Equal(stylesBefore, WordPartXml.Styles(loaded).OuterXml);
         return (bytes, result);
     }
 

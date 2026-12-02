@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
             Assert.True(OfficePngReader.TryDecode(reopened.Slides[0].ToImage(OfficeImageExportFormat.Png).Bytes, out var image));
             Assert.Equal(OfficeColor.Yellow, image!.GetPixel(32, 32));
             Assert.Equal(OfficeColor.Red, image.GetPixel(92, 32));
-            Assert.Empty(reopened.ValidateDocument());
+            Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal((int)Math.Round(1.75D * 12700D),
                 leftBorder?.Width?.Value);
             Assert.Empty(projected.Slides[0].Images);
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]
@@ -192,7 +192,7 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<A.NoFill>());
             Assert.NotNull(projectedProperties.TopBorderLineProperties?
                 .GetFirstChild<A.SolidFill>());
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
         }
 
         [Fact]

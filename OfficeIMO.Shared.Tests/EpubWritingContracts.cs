@@ -121,19 +121,71 @@ public sealed class EpubWritingContracts {
     }
 
     [Fact]
-    public void ObfuscatedFonts_PreserveOriginalBytesAndRejectIdentityOrPayloadChanges() {
-        byte[] source = EpubIntegrityFixtures.Package(new[] {
-            ("c", "chapter.xhtml", "application/xhtml+xml", ""), ("font", "font.otf", "font/otf", "") },
-            "<itemref idref='c'/>", new[] { ("chapter.xhtml", EpubIntegrityFixtures.Xhtml("<p>Font book</p>")), ("font.otf", "obfuscated-font-bytes") });
-        source = AddEntries(source, ("META-INF/encryption.xml", Encoding.UTF8.GetBytes(
+    public void ObfuscatedFonts_WriteOnlyTheIdpfPrefixAndRekeyAfterEdits() {
+        EpubPublication book = CreateBook();
+        book.Identifier = "urn:fixture:book";
+        byte[] clear = new byte[1100];
+        clear[1040] = 123;
+        const string fontPath = "EPUB/fonts/book font.otf";
+        book.AddResource("font", fontPath, "font/otf", clear);
+
+        Assert.Equal(clear, ReadEntry(book.Write().Bytes, fontPath));
+        byte[] written = book.Write(new EpubSaveOptions { ObfuscateFonts = true }).Bytes;
+        byte[] encoded = ReadEntry(written, fontPath);
+        byte[] key = new byte[] { 0x0e, 0x90, 0x44, 0x7a, 0x3d, 0xb3, 0xa6, 0x59, 0xa9, 0xfc, 0xe3, 0x0c, 0x79, 0x7e, 0x9a, 0xbd, 0x06, 0x4e, 0x4f, 0x7b };
+        Assert.Equal(Enumerable.Repeat(key, 52).SelectMany(bytes => bytes), encoded.Take(1040));
+        Assert.Equal(clear.Skip(1040), encoded.Skip(1040));
+        XNamespace encryption = "http://www.w3.org/2001/04/xmlenc#";
+        var descriptor = XDocument.Parse(Encoding.UTF8.GetString(ReadEntry(written, "META-INF/encryption.xml")));
+        Assert.Equal("http://www.idpf.org/2008/embedding",
+            (string?)descriptor.Descendants(encryption + "EncryptionMethod").Single().Attribute("Algorithm"));
+        Assert.Equal("EPUB/fonts/book%20font.otf",
+            (string?)descriptor.Descendants(encryption + "CipherReference").Single().Attribute("URI"));
+
+        EpubPublication imported = EpubPublication.Load(new MemoryStream(written));
+        Assert.Equal(written, imported.Write(new EpubSaveOptions { ObfuscateFonts = true }).Bytes);
+        imported.Title = "A revised title";
+        Assert.Equal(encoded, ReadEntry(imported.Write().Bytes, fontPath));
+
+        imported.Identifier = "urn:fixture:revised";
+        byte[] rekeyed = imported.Write().Bytes;
+        Assert.Equal(new byte[] { 0x8c, 0xad, 0x2e, 0xf8, 0x7b, 0xca, 0x21, 0x58, 0x2e, 0x31, 0xf6, 0x1c, 0x4c, 0x0a, 0xa3, 0x5e, 0x06, 0x61, 0x3c, 0xec },
+            ReadEntry(rekeyed, fontPath).Take(20));
+        var read = new EpubLoadOptions { IncludeResourceData = true };
+        Assert.Equal(clear, EpubDocument.Load(new MemoryStream(rekeyed), read).Resources.Single(item => item.Id == "font").Data);
+
+        var reopened = EpubPublication.Load(new MemoryStream(rekeyed));
+        byte[] replacement = { 17, 47, 201 };
+        reopened.UpdateResource("font", replacement);
+        byte[] edited = reopened.Write().Bytes;
+        Assert.NotEqual(replacement, ReadEntry(edited, fontPath));
+        EpubResource font = EpubDocument.Load(new MemoryStream(edited), read).Resources.Single(item => item.Id == "font");
+        Assert.True(font.WasDeobfuscated);
+        Assert.Equal(replacement, font.Data);
+    }
+
+    [Fact]
+    public void AdobeFonts_KeepTheirAlgorithmWhenReplacingAndRekeying() {
+        var book = CreateBook(EpubVersion.Epub2);
+        book.Identifier = "urn:uuid:00112233-4455-6677-8899-aabbccddeeff";
+        const string fontPath = "EPUB/fonts/adobe.otf";
+        book.AddResource("font", fontPath, "font/otf", new byte[] { 17, 62, 235 });
+        byte[] source = AddEntries(book.Write().Bytes, ("META-INF/encryption.xml", Encoding.UTF8.GetBytes(
             "<encryption xmlns='urn:oasis:names:tc:opendocument:xmlns:container' xmlns:e='http://www.w3.org/2001/04/xmlenc#'>" +
-            "<e:EncryptedData><e:EncryptionMethod Algorithm='http://www.idpf.org/2008/embedding'/><e:CipherData>" +
-            "<e:CipherReference URI='EPUB/font.otf'/></e:CipherData></e:EncryptedData></encryption>")));
-        EpubPublication book = EpubPublication.Load(new MemoryStream(source));
-        Assert.Throws<NotSupportedException>(() => book.Identifier = "urn:new:key");
-        Assert.Throws<NotSupportedException>(() => book.UpdateResource("font", new byte[] { 1 }));
-        book.Title = "New title";
-        Assert.Equal(ReadEntry(source, "EPUB/font.otf"), ReadEntry(book.Write().Bytes, "EPUB/font.otf"));
+            "<e:EncryptedData><e:EncryptionMethod Algorithm='http://ns.adobe.com/pdf/enc#RC'/><e:CipherData>" +
+            "<e:CipherReference URI='EPUB/fonts/adobe.otf'/></e:CipherData></e:EncryptedData></encryption>")));
+
+        EpubPublication editable = EpubPublication.Load(new MemoryStream(source));
+        Assert.Throws<NotSupportedException>(() => editable.Identifier = "urn:fixture:invalid-adobe-key");
+        editable.Identifier = "urn:uuid:ffeeddcc-bbaa-9988-7766-554433221100";
+        byte[] replacement = { 7, 17, 7 };
+        editable.UpdateResource("font", replacement);
+        byte[] edited = editable.Write(new EpubSaveOptions { ObfuscateFonts = true }).Bytes;
+        Assert.Equal(new byte[] { 248, 255, 218 }, ReadEntry(edited, fontPath));
+        EpubResource editedFont = EpubDocument.Load(new MemoryStream(edited),
+            new EpubLoadOptions { IncludeResourceData = true }).Resources.Single(resource => resource.Id == "font");
+        Assert.Equal(EpubEncryptionKind.AdobeFontObfuscation, editedFont.Encryption!.Kind);
+        Assert.Equal(replacement, editedFont.Data);
     }
 
     [Fact]

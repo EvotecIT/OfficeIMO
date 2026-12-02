@@ -1,7 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Utilities;
 
@@ -10,8 +9,6 @@ namespace OfficeIMO.Excel {
         private const int ReportWorksheetMarkup = OfficeXmlNamespaces.SpreadsheetML;
 
         private static bool IsHiddenSheet(OfficeXmlNode sheet) => sheet.Attribute("state") is "hidden" or "veryHidden";
-
-        private static bool IsHiddenSheet(DocumentFormat.OpenXml.Spreadsheet.Sheet sheet) => IsHiddenSheet(OfficeXmlNode.FromSdk(sheet));
 
         private static bool HasWorkbookRecalculationRequest(OfficeXmlNode workbook) {
             OfficeXmlNode properties = workbook.Child(ReportWorksheetMarkup, "calcPr");
@@ -69,8 +66,8 @@ namespace OfficeIMO.Excel {
         }
 
         private void AddUnsupportedWorksheetHyperlinks(
-            WorkbookPart workbookPart,
-            IReadOnlyList<DocumentFormat.OpenXml.Spreadsheet.Sheet> sheets,
+            ExcelPartRef workbookPart,
+            IReadOnlyList<OfficeXmlNode> sheets,
             OfficeXmlNode worksheet,
             string sheetName,
             ref int count,
@@ -96,21 +93,30 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void AddUnsupportedDrawingHyperlinks(WorksheetPart worksheetPart, string sheetName, ref int count, List<string> details) {
-            foreach (OpenXmlPart part in EnumeratePartAndChildren(worksheetPart, new HashSet<Uri>())) {
+        private static void AddUnsupportedDrawingHyperlinks(ExcelPartRef worksheetPart, string sheetName, ref int count, List<string> details) {
+            foreach (ExcelPartRef part in EnumeratePartAndChildren(worksheetPart, new HashSet<Uri>())) {
                 if (part == worksheetPart) {
                     continue;
                 }
 
-                foreach (HyperlinkRelationship relationship in part.HyperlinkRelationships) {
+                foreach ((string id, Uri target, _) in part.Hyperlinks()) {
                     count++;
-                    details.Add($"{sheetName}: {part.Uri} {relationship.Id} -> {relationship.Uri}");
+                    details.Add($"{sheetName}: {part.Uri} {id} -> {target}");
                 }
 
-                foreach (ExternalRelationship relationship in part.ExternalRelationships.Where(IsHyperlinkRelationship)) {
+                foreach (var relationship in ReadExternalRelationships(part).Where(relationship => IsHyperlinkRelationship(relationship.Type))) {
                     count++;
-                    details.Add($"{sheetName}: {part.Uri} {relationship.Id} -> {relationship.Uri}");
+                    details.Add($"{sheetName}: {part.Uri} {relationship.Id} -> {relationship.Target}");
                 }
+            }
+        }
+
+        /// <summary>The part's external relationships, apart from its hyperlink relationships, in relationship order.</summary>
+        private static IEnumerable<(string Id, Uri Target, string Type)> ReadExternalRelationships(ExcelPartRef part) {
+            var hyperlinkIds = new HashSet<string>(part.Hyperlinks().Select(hyperlink => hyperlink.Id), StringComparer.Ordinal);
+            foreach ((string id, _, _, bool external) in part.ReferenceRelationships()) {
+                if (!external || hyperlinkIds.Contains(id)) continue;
+                if (part.GetExternalRelationship(id) is (string type, Uri target)) yield return (id, target, type);
             }
         }
 
@@ -128,23 +134,24 @@ namespace OfficeIMO.Excel {
         }
 
         private bool IsDefaultPdfExportedCell(
-            WorkbookPart workbookPart,
-            IReadOnlyList<DocumentFormat.OpenXml.Spreadsheet.Sheet> sheets,
+            ExcelPartRef workbookPart,
+            IReadOnlyList<OfficeXmlNode> sheets,
             string sheetName,
             string cellReference,
             out string reason) {
-            var sheet = SheetNameLookup.FindByRequestedName(sheets, sheetName, static tab => tab.Name?.Value);
-            if (sheet == null || string.IsNullOrWhiteSpace(sheet.Id?.Value)) {
+            OfficeXmlNode sheet = sheets.FirstOrDefault(tab => SheetNameLookup.Matches(tab.Attribute("name"), sheetName));
+            string? relationshipId = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
+            if (sheet.IsNone || string.IsNullOrWhiteSpace(relationshipId)) {
                 reason = $"target sheet '{sheetName}' was not found.";
                 return false;
             }
 
-            if (IsHiddenSheet(OfficeXmlNode.FromSdk(sheet))) {
+            if (IsHiddenSheet(sheet)) {
                 reason = $"target sheet '{sheetName}' is hidden and skipped by default PDF export.";
                 return false;
             }
 
-            if (workbookPart.GetPartById(sheet.Id!.Value!) is not WorksheetPart worksheetPart) {
+            if (workbookPart.GetRequiredPartById(relationshipId!).Kind != ExcelPartKind.Worksheet) {
                 reason = $"target sheet '{sheetName}' is not a worksheet.";
                 return false;
             }
@@ -412,8 +419,8 @@ namespace OfficeIMO.Excel {
         private static string GetPdfImageFormatDisplayName(OfficeImageFormat format) =>
             format == OfficeImageFormat.Jpeg ? "JPEG" : format.ToString().ToUpperInvariant();
 
-        private static bool IsHyperlinkRelationship(ExternalRelationship relationship) {
-            return relationship.RelationshipType.EndsWith("/hyperlink", StringComparison.OrdinalIgnoreCase);
+        private static bool IsHyperlinkRelationship(string relationshipType) {
+            return relationshipType.EndsWith("/hyperlink", StringComparison.OrdinalIgnoreCase);
         }
     }
 }

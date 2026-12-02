@@ -5,6 +5,7 @@ using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Reader.All;
+using OfficeIMO.Reader.Email;
 using OfficeIMO.Rtf;
 using OfficeIMO.Word;
 using Xunit;
@@ -109,6 +110,230 @@ public sealed class ExtractionFixtureTests {
         Assert.Equal(new ExtractionDocumentPageDimensions(420, 360), page.Dimensions);
         Assert.Equal(ExtractionDocumentCoordinateOrigin.BottomLeft, page.CoordinateOrigin);
         Assert.Same(page, Assert.Single(section.Elements[0].Sources).Page);
+    }
+
+    [Fact]
+    public async Task ArchivedPdfMembersKeepDistinctPageFramesAndAppearOnce() {
+        using var buffer = new MemoryStream();
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true)) {
+            AddMember("north.pdf", "North contract", 420);
+            AddMember("south.pdf", "South contract", 560);
+
+            void AddMember(string name, string text, int width) {
+                PdfDocument pdf = PdfDocument.Create(
+                    builder => builder.Content(content => content.AddParagraph(text)),
+                    new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeLength.Points(width), OfficeLength.Points(360)) } });
+                using Stream destination = archive.CreateEntry(name).Open();
+                byte[] bytes = pdf.ToBytes();
+                destination.Write(bytes, 0, bytes.Length);
+            }
+        }
+
+        ExtractionDocument extracted = await ExtractAsync(buffer.ToArray(), "contracts.zip");
+        var textElements = extracted.EnumerateContent().OfType<ExtractionDocumentTextElement>().ToArray();
+        var north = Assert.Single(textElements, element => Text(element).Contains("North contract", StringComparison.Ordinal));
+        var south = Assert.Single(textElements, element => Text(element).Contains("South contract", StringComparison.Ordinal));
+        ExtractionDocumentSourcePage northFrame = Assert.Single(north.Sources).Page;
+        ExtractionDocumentSourcePage southFrame = Assert.Single(south.Sources).Page;
+
+        Assert.Equal(2, extracted.SourcePages.Count);
+        Assert.NotEqual(northFrame.Identifier, southFrame.Identifier);
+        Assert.Equal(1, northFrame.PageNumber);
+        Assert.Equal(1, southFrame.PageNumber);
+        Assert.Equal(new ExtractionDocumentPageDimensions(420, 360), northFrame.Dimensions);
+        Assert.Equal(new ExtractionDocumentPageDimensions(560, 360), southFrame.Dimensions);
+        Assert.Contains("north.pdf", Assert.IsType<string>(north.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]));
+        Assert.Contains("south.pdf", Assert.IsType<string>(south.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]));
+    }
+
+    [Fact]
+    public async Task ArchivedWorkbooksKeepTheirOwnTablesAndSheetFrames() {
+        using var buffer = new MemoryStream();
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true)) {
+            AddMember("north/budget.xlsx", "North ledger", 900);
+            AddMember("south/budget.xlsx", "South ledger", 750);
+
+            void AddMember(string name, string label, int amount) {
+                using var workbook = ExcelDocument.Create();
+                ExcelSheet sheet = workbook.AddSheet("Summary");
+                sheet.Cell(1, 1).SetValue("Area");
+                sheet.Cell(1, 2).SetValue("Revenue");
+                sheet.Cell(2, 1).SetValue(label);
+                sheet.Cell(2, 2).SetValue(amount);
+                using Stream destination = archive.CreateEntry(name).Open();
+                byte[] bytes = workbook.ToBytes();
+                destination.Write(bytes, 0, bytes.Length);
+            }
+        }
+
+        ExtractionDocument extracted = await ExtractAsync(buffer.ToArray(), "budgets.zip");
+        var tables = extracted.EnumerateContent().OfType<ExtractionDocumentTableElement>().ToArray();
+        Assert.Equal(2, tables.Length);
+        Assert.Equal(2, extracted.SourcePages.Count);
+
+        var north = Assert.Single(tables, table => Text(table.Cells[1, 0]!.Content!) == "North ledger");
+        var south = Assert.Single(tables, table => Text(table.Cells[1, 0]!.Content!) == "South ledger");
+        Assert.Equal("900", Text(north.Cells[1, 1]!.Content!));
+        Assert.Equal("750", Text(south.Cells[1, 1]!.Content!));
+        Assert.NotEqual(Assert.Single(north.Sources).Page.Identifier, Assert.Single(south.Sources).Page.Identifier);
+        Assert.Contains("north/budget.xlsx", Assert.IsType<string>(north.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]));
+        Assert.Contains("south/budget.xlsx", Assert.IsType<string>(south.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]));
+    }
+
+    [Fact]
+    public async Task HtmlBodyOfEmbeddedEmailIsMappedOnceWithItsNestedTable() {
+        string message = string.Join("\r\n", new[] {
+            "MIME-Version: 1.0", "Subject: Cover", "Content-Type: multipart/mixed; boundary=example",
+            "", "--example", "Content-Type: text/plain", "", "Cover letter.", "--example",
+            "Content-Type: message/rfc822", "Content-Disposition: attachment; filename=invoice.eml",
+            "", "MIME-Version: 1.0", "Subject: Invoice", "Content-Type: text/html; charset=utf-8",
+            "", "<html><body><p>Invoice body token</p><table><tr><th>Revenue</th></tr><tr><td>900</td></tr></table></body></html>",
+            "--example--", ""
+        });
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(message), "cover.eml");
+        ExtractionDocumentElement[] elements = extracted.EnumerateContent().ToArray();
+        var body = Assert.Single(elements.OfType<ExtractionDocumentTextElement>(),
+            element => Text(element).Contains("Invoice body token", StringComparison.Ordinal));
+        var table = Assert.Single(elements.OfType<ExtractionDocumentTableElement>());
+
+        Assert.Equal("Revenue", Text(table.Cells[0, 0]!.Content!));
+        Assert.Equal("900", Text(table.Cells[1, 0]!.Content!));
+        string path = Assert.IsType<string>(body.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+        Assert.Contains("invoice.eml", path);
+        Assert.EndsWith("::email-body.html", path);
+        Assert.Equal(path, table.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+    }
+
+    [Fact]
+    public async Task ZipAttachedToEmailMapsEachMemberTableOnceAtItsFullSourcePath() {
+        using var buffer = new MemoryStream();
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true)) {
+            Write(archive, "a/metrics.csv", "Region,Revenue\r\nNorth,900\r\n");
+            Write(archive, "b/metrics.csv", "Region,Revenue\r\nSouth,750\r\n");
+        }
+        string message = string.Join("\r\n", new[] {
+            "MIME-Version: 1.0", "Subject: Report", "Content-Type: multipart/mixed; boundary=example",
+            "", "--example", "Content-Type: text/plain", "", "Two regional reports.", "--example",
+            "Content-Type: application/zip", "Content-Disposition: attachment; filename=bundle.zip",
+            "Content-Transfer-Encoding: base64", "",
+            Convert.ToBase64String(buffer.ToArray(), Base64FormattingOptions.InsertLineBreaks),
+            "--example--", ""
+        });
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(message), "report.eml");
+
+        ExtractionDocumentTextElement attachment = Assert.Single(extracted.EnumerateContent()
+            .OfType<ExtractionDocumentTextElement>(), item => item.Role == "email-attachment");
+        Assert.Contains("Attachment: bundle.zip", Text(attachment), StringComparison.Ordinal);
+        Assert.Equal("report.eml!/bundle.zip", attachment.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+
+        ExtractionDocumentTableElement[] tables = extracted.EnumerateContent().OfType<ExtractionDocumentTableElement>().ToArray();
+        Assert.Equal(2, tables.Length);
+        ExtractionDocumentTableElement north = Assert.Single(tables, table => Text(table.Cells[1, 0]!.Content!) == "North");
+        ExtractionDocumentTableElement south = Assert.Single(tables, table => Text(table.Cells[1, 0]!.Content!) == "South");
+        Assert.Equal("900", Text(north.Cells[1, 1]!.Content!));
+        Assert.Equal("750", Text(south.Cells[1, 1]!.Content!));
+        Assert.Equal("report.eml!/bundle.zip::a/metrics.csv",
+            north.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+        Assert.Equal("report.eml!/bundle.zip::b/metrics.csv",
+            south.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+
+        OfficeDocumentNestedResult zip = Assert.Single(
+            Assert.IsType<OfficeDocumentReadResult>(extracted.RawRepresentation).NestedDocuments,
+            member => member.Path == "report.eml!/bundle.zip");
+        Assert.Equal(new[] { "bundle.zip::a/metrics.csv", "bundle.zip::b/metrics.csv" },
+            zip.Document.NestedDocuments.Select(member => member.Path));
+    }
+
+    [Fact]
+    public async Task ArchivedEmailAttachmentSummaryAppearsOnceAtItsSourcePath() {
+        string message = string.Join("\r\n", new[] {
+            "MIME-Version: 1.0", "Subject: Report", "Content-Type: multipart/mixed; boundary=example",
+            "", "--example", "Content-Type: text/plain", "", "Quarterly report.", "--example",
+            "Content-Type: application/octet-stream", "Content-Disposition: attachment; filename=invoice.bin",
+            "Content-Transfer-Encoding: base64", "", "AQIDBA==", "--example--", ""
+        });
+        using var buffer = new MemoryStream();
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true)) {
+            Write(archive, "report.eml", message);
+        }
+
+        ExtractionDocument extracted = await ExtractAsync(buffer.ToArray(), "outer.zip");
+
+        ExtractionDocumentTextElement attachment = Assert.Single(extracted.EnumerateContent()
+            .OfType<ExtractionDocumentTextElement>(), element => element.Role == "email-attachment");
+        Assert.Contains("Attachment: invoice.bin", Text(attachment), StringComparison.Ordinal);
+        const string attachmentPath = "outer.zip::report.eml!/invoice.bin";
+        Assert.Equal(attachmentPath, attachment.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+
+        OfficeDocumentReadResult readerResult = Assert.IsType<OfficeDocumentReadResult>(extracted.RawRepresentation);
+        readerResult.Blocks = readerResult.Blocks.Append(new OfficeDocumentBlock {
+            Id = "parent-inventory",
+            Kind = "email-attachment",
+            Text = "Parent inventory records a separate status.",
+            Location = new ReaderLocation { Path = attachmentPath, BlockAnchor = "parent-inventory" }
+        }).ToArray();
+
+        ExtractionDocumentTextElement[] withInventory = readerResult.ToExtractionDocument("outer.zip")
+            .EnumerateContent().OfType<ExtractionDocumentTextElement>()
+            .Where(element => element.Role == "email-attachment").ToArray();
+        Assert.Equal(2, withInventory.Length);
+        Assert.Single(withInventory, element => Text(element).Contains("Attachment: invoice.bin", StringComparison.Ordinal));
+        var inventory = Assert.Single(withInventory, element => Text(element) == "Parent inventory records a separate status.");
+        Assert.Equal(attachmentPath, inventory.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+    }
+
+    [Fact]
+    public async Task EmbeddedEmailImageAppearsOnceAndKeepsParentOnlyImages() {
+        const string image = "R0lGODlhAQABAJAAAAAAAP///ywAAAAAAQABAAACAkwBADs=";
+        string message = string.Join("\r\n", new[] {
+            "MIME-Version: 1.0", "Subject: Cover", "Content-Type: multipart/mixed; boundary=outer",
+            "", "--outer", "Content-Type: text/plain", "", "Cover letter.", "--outer",
+            "Content-Type: image/gif", "Content-Disposition: attachment; filename=cover.gif",
+            "Content-Transfer-Encoding: base64", "", image, "--outer",
+            "Content-Type: message/rfc822", "Content-Disposition: attachment; filename=invoice.eml",
+            "", "MIME-Version: 1.0", "Subject: Invoice", "Content-Type: multipart/mixed; boundary=inner",
+            "", "--inner", "Content-Type: text/plain", "", "Invoice body.", "--inner",
+            "Content-Type: image/gif", "Content-Disposition: attachment; filename=logo.gif",
+            "Content-Transfer-Encoding: base64", "", image, "--inner--", "", "--outer--", ""
+        });
+
+        using var client = new OfficeIMODocumentExtractionClient(builder => builder.AddEmailHandlers());
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(message));
+        ExtractionDocument document = await client.ExtractAsync(source, "cover.eml", "message/rfc822");
+
+        const string logoPath = "cover.eml!/invoice.eml!/logo.gif";
+        ExtractionDocumentImageElement[] images = document.EnumerateContent().OfType<ExtractionDocumentImageElement>().ToArray();
+        Assert.Equal(2, images.Length);
+        Assert.Equal("cover.eml!/cover.gif", SourcePath(FindImage(images, "cover.gif")));
+        Assert.Equal(logoPath, SourcePath(FindImage(images, "logo.gif")));
+
+        OfficeDocumentReadResult native = Assert.IsType<OfficeDocumentReadResult>(document.RawRepresentation);
+        OfficeDocumentAsset flattened = Assert.Single(native.Assets, asset => asset.FileName == "logo.gif");
+        var inventory = new OfficeDocumentAsset {
+            Id = flattened.Id,
+            Kind = flattened.Kind,
+            MediaType = flattened.MediaType,
+            FileName = "inventory.gif",
+            PayloadBytes = flattened.PayloadBytes,
+            PayloadHash = flattened.PayloadHash,
+            SourceObjectId = flattened.SourceObjectId,
+            Location = new ReaderLocation { Path = logoPath, BlockAnchor = "parent-inventory-image" }
+        };
+        native.Assets = native.Assets.Select(asset => ReferenceEquals(asset, flattened) ? inventory : asset).ToArray();
+        ExtractionDocumentImageElement[] withInventory = native.ToExtractionDocument("cover.eml")
+            .EnumerateContent().OfType<ExtractionDocumentImageElement>().ToArray();
+        Assert.Equal(3, withInventory.Length);
+        Assert.Equal("cover.eml!/cover.gif", SourcePath(FindImage(withInventory, "cover.gif")));
+        Assert.Equal(logoPath, SourcePath(FindImage(withInventory, "logo.gif")));
+        Assert.Equal(logoPath, SourcePath(FindImage(withInventory, "inventory.gif")));
+
+        static ExtractionDocumentImageElement FindImage(ExtractionDocumentImageElement[] items, string fileName) =>
+            Assert.Single(items, item => item.Content?.AdditionalProperties?[OfficeIMOExtractionPropertyNames.AssetFileName] as string == fileName);
+
+        static string SourcePath(ExtractionDocumentImageElement item) =>
+            Assert.IsType<string>(item.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
     }
 
     [Fact]

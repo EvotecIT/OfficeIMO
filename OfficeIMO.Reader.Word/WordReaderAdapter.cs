@@ -124,7 +124,7 @@ internal static class WordReaderAdapter {
     internal static OfficeDocumentReadResult Project(WordDocument document, string sourceName, ReaderOptions readerOptions, ReaderWordOptions options, CancellationToken cancellationToken, IReadOnlyList<string>? sourceWarnings = null, string capabilityId = OfficeDocumentReaderBuilderWordExtensions.HandlerId) {
         bool lean = readerOptions.Projection == ReaderProjection.TextAndMetadata;
         // Text and metadata need only text, structure, links and notes, not formatting, images or statistics.
-        WordDocumentInfo snapshot = lean ? document.InspectTextStructure(cancellationToken) : document.Inspect(includeImageBytes: true, cancellationToken);
+        WordDocumentInfo snapshot = NativeReaderAdmission.Load(() => document.InspectForReader(lean, cancellationToken));
         IReadOnlyList<WordDocumentVisualInfo> pageSnapshots = Array.Empty<WordDocumentVisualInfo>();
         if (options.IncludePageLocations && !lean) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -150,10 +150,13 @@ internal static class WordReaderAdapter {
         // instead of reading the table twice, or out of order after a section with headers.
         int richBlockIndex = 0;
         int richTableIndex = 0;
+        var headings = new WordHeadingHierarchy();
         foreach (WordSectionInfo section in snapshot.Sections) {
             foreach (WordBlockInfo block in section.Elements) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (block is WordParagraphInfo paragraph) {
+                    if (paragraph.AuthoredHeadingLevel is int level)
+                        headings.Enter(level, paragraph.Text);
                     IReadOnlyList<string>? projectionWarnings = null;
                     IReadOnlyList<ParagraphRepresentation> representations = lean ? BuildPlainParagraphRepresentations(paragraph, readerOptions.MaxChars) : BuildParagraphRepresentations(
                         paragraph,
@@ -170,8 +173,8 @@ internal static class WordReaderAdapter {
                                 Path = sourceName,
                                 BlockIndex = blockIndex,
                                 SourceBlockIndex = block.Order,
-                                SourceBlockKind = "paragraph",
-                                HeadingPath = IsHeading(paragraph) ? paragraph.Text : null,
+                                SourceBlockKind = paragraph.AuthoredHeadingLevel.HasValue ? "heading" : "paragraph",
+                                HeadingPath = headings.Path,
                                 BlockAnchor = paragraph.BookmarkName
                             },
                             Text = representation.Text,
@@ -191,6 +194,7 @@ internal static class WordReaderAdapter {
                         richBlockIndex,
                         tableIndex++,
                         richTableIndex++,
+                        headings.Path,
                         readerOptions.MaxTableRows);
                     string? markdown = lean ? null : RenderTable(readerTable);
                     chunks.Add(new ReaderChunk {
@@ -200,11 +204,7 @@ internal static class WordReaderAdapter {
                         Text = string.Join(Environment.NewLine, readerTable.Rows.Select(static row => string.Join("\t", row))),
                         Markdown = markdown,
                         Tables = new[] { readerTable },
-                        Warnings = Combine(blockIndex == 0 ? legacyWarnings : null, Combine(
-                            readerTable.Truncated ? new[] { "Word table rows were truncated due to MaxTableRows." } : null,
-                            markdown?.Length > readerOptions.MaxChars
-                                ? new[] { "Word table exceeded MaxChars and was preserved as one complete chunk." }
-                                : null))
+                        Warnings = Combine(blockIndex == 0 ? legacyWarnings : null, WordTableWarnings(readerTable, markdown, readerOptions.MaxChars))
                     });
                     blockIndex++;
                 }
@@ -261,8 +261,7 @@ internal static class WordReaderAdapter {
         var fragments = new List<ParagraphRepresentation>();
         var warningList = new List<string>();
         string prefix = string.Empty;
-        int headingLevel = GetHeadingLevel(paragraph);
-        if (headingLevel > 0) prefix = new string('#', headingLevel) + " ";
+        if (paragraph.AuthoredHeadingLevel is int level) prefix = new string('#', Math.Min(level, 6)) + " ";
         else if (paragraph.IsListItem) prefix = paragraph.IsOrderedList == true ? "1. " : "- ";
 
         foreach (WordRunInfo run in paragraph.Runs) {
@@ -455,6 +454,7 @@ internal static class WordReaderAdapter {
         int sourceBlockIndex,
         int tableIndex,
         int sourceTableIndex,
+        string? headingPath,
         int maxRows) => WordTableProjection.Map(
             table,
             new ReaderLocation {
@@ -462,6 +462,7 @@ internal static class WordReaderAdapter {
                 BlockIndex = blockIndex,
                 SourceBlockIndex = sourceBlockIndex,
                 SourceBlockKind = "table",
+                HeadingPath = headingPath,
                 TableIndex = sourceTableIndex
             },
             tableIndex,
@@ -476,11 +477,11 @@ internal static class WordReaderAdapter {
     }
 
     private static string Escape(string value) => (value ?? string.Empty).Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
-    private static bool IsHeading(WordParagraphInfo paragraph) => GetHeadingLevel(paragraph) > 0;
-    private static int GetHeadingLevel(WordParagraphInfo paragraph) {
-        string style = paragraph.StyleName ?? paragraph.StyleId ?? string.Empty;
-        for (int level = 1; level <= 6; level++) if (style.IndexOf("Heading " + level, StringComparison.OrdinalIgnoreCase) >= 0 || style.Equals("Heading" + level, StringComparison.OrdinalIgnoreCase)) return level;
-        return 0;
+    private static IReadOnlyList<string>? WordTableWarnings(ReaderTable table, string? markdown, int maxChars) {
+        var warnings = new List<string>();
+        if (table.Truncated) warnings.Add("Word table rows were truncated due to MaxTableRows.");
+        if (markdown?.Length > maxChars) warnings.Add("Word table exceeded MaxChars and was preserved as one complete chunk.");
+        return warnings.Count == 0 ? null : warnings;
     }
 
     private static IReadOnlyList<string>? Combine(IReadOnlyList<string>? first, IReadOnlyList<string>? second) {

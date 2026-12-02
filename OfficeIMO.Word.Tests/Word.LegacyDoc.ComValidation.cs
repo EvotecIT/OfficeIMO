@@ -161,9 +161,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(WordParagraphStyles.Custom, convertedParagraph.Style);
             Assert.Equal("LegacyDocOfficeIMOCustomBody", convertedParagraph.StyleId);
             Assert.Contains(
-                converted._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OfType<Style>(),
+                WordPartXml.Styles(converted).OfType<Style>(),
                 style => style.StyleId?.Value == "LegacyDocOfficeIMOCustomBody" && style.StyleName?.Val?.Value == "OfficeIMO Custom Body");
-            Style customStyle = converted._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OfType<Style>()
+            Style customStyle = WordPartXml.Styles(converted).OfType<Style>()
                 .First(style => style.StyleId?.Value == "LegacyDocOfficeIMOCustomBody");
             Assert.Equal("Heading1", customStyle.BasedOn?.Val?.Value);
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.GetFirstChild<StyleParagraphProperties>());

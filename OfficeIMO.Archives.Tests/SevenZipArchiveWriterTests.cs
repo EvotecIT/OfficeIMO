@@ -78,19 +78,25 @@ public sealed class SevenZipArchiveWriterTests {
         Assert.Equal(plain, Assert.Single(ArchiveReader.ReadSevenZip(encoded)).Data);
     }
 
-    [Fact]
-    public void FailedEntrySourceLeavesBothDestinationsUnpublished() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FailedEntrySourceLeavesBothDestinationsUnpublished(bool solid) {
+        var options = new SevenZipArchiveWriterOptions {
+            Solid = solid,
+            Compression = solid ? SevenZipCompressionMethod.Lzma2 : SevenZipCompressionMethod.Copy
+        };
         ArchiveWriteEntry[] entries = {
             ArchiveWriteEntry.File("first.txt", new byte[] { 35 }),
             ArchiveWriteEntry.File("missing.txt", () => throw new IOException("Source unavailable."))
         };
         using var destination = new MemoryStream();
         destination.WriteByte(42);
-        Assert.Throws<IOException>(() => SevenZipArchiveWriter.Create(destination, entries));
+        Assert.Throws<IOException>(() => SevenZipArchiveWriter.Create(destination, entries, options));
         Assert.Equal(new byte[] { 42 }, destination.ToArray());
 
         using var fixtures = new ArchiveFixtures();
-        Assert.Throws<IOException>(() => SevenZipArchiveWriter.Create(fixtures.Destination, entries));
+        Assert.Throws<IOException>(() => SevenZipArchiveWriter.Create(fixtures.Destination, entries, options));
         Assert.False(File.Exists(fixtures.Destination));
         Assert.Empty(Directory.EnumerateFileSystemEntries(fixtures.Root));
     }

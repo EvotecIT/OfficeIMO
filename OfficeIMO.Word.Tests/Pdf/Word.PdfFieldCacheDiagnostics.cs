@@ -116,13 +116,14 @@ public partial class Word {
         _ = caseId;
         using WordDocument document = CreateFieldCacheDiagnosticDocument();
         document.AddParagraph("BODY");
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
-            Type = hiddenSource == "paragraph" ? W.StyleValues.Paragraph : W.StyleValues.Character,
-            StyleId = "HiddenMissingField"
+        WordPartXml.EditStyles(document, styles => {
+            styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
+                Type = hiddenSource == "paragraph" ? W.StyleValues.Paragraph : W.StyleValues.Character,
+                StyleId = "HiddenMissingField"
+            });
+            if (hiddenSource == "document") styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!
+                .AddChild(new W.Vanish(), true);
         });
-        if (hiddenSource == "document") styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!
-            .AddChild(new W.Vanish(), true);
         WordParagraph paragraph = document.AddParagraph();
         if (hiddenSource == "paragraph") paragraph.SetStyleId("HiddenMissingField");
         var properties = new W.RunProperties();
@@ -186,7 +187,7 @@ public partial class Word {
         WordParagraph paragraph = target.AddParagraph();
         AppendDiagnosticField(paragraph, complex: true, " LISTNUM CustomHeadings \\l 5 ", "missing");
         document.AddParagraph("BODY");
-        document.Sections[0]._sectionProperties.RemoveAllChildren<W.TitlePage>();
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.RemoveAllChildren<W.TitlePage>());
         Assert.Single(document.InspectFields());
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
         Assert.DoesNotContain(result.Warnings, item => item.Code == "native-field-result-unavailable");
@@ -273,20 +274,19 @@ public partial class Word {
         WordParagraph body = document.AddParagraph("BODY");
         if (endnote) body.AddEndNote("NOTEBEFORE");
         else body.AddFootNote("NOTEBEFORE");
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         DocumentFormat.OpenXml.OpenXmlElement reference = endnote
             ? Assert.Single(body._paragraph.Descendants<W.EndnoteReference>())
             : Assert.Single(body._paragraph.Descendants<W.FootnoteReference>());
         W.FootnoteEndnoteType note = endnote
-            ? Assert.Single(main.EndnotesPart!.Endnotes!.Elements<W.Endnote>(), item =>
+            ? Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(), item =>
                 item.Id?.Value == ((W.EndnoteReference)reference).Id!.Value)
-            : Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), item =>
+            : Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), item =>
                 item.Id?.Value == ((W.FootnoteReference)reference).Id!.Value);
         var paragraph = new WordParagraph(document, Assert.Single(note.Elements<W.Paragraph>()));
         if (hiddenField) {
-            main.StyleDefinitionsPart!.Styles!.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
                 Type = W.StyleValues.Paragraph, StyleId = "HiddenMissingNoteField"
-            });
+            }));
             paragraph.SetStyleId("HiddenMissingNoteField");
             foreach (W.Run run in paragraph._paragraph.Elements<W.Run>()) {
                 run.RunProperties ??= new W.RunProperties();
@@ -319,16 +319,18 @@ public partial class Word {
         WordDocument document = CreateJoinedParagraphDocument();
         // Use native PDF fonts so the no-loss gate isolates field results rather
         // than the deliberately disabled source-font embedding policy.
-        foreach (W.RunFonts fonts in document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Descendants<W.RunFonts>()) {
-            fonts.Ascii = "Helvetica";
-            fonts.HighAnsi = "Helvetica";
-            fonts.EastAsia = "Helvetica";
-            fonts.ComplexScript = "Helvetica";
-            fonts.AsciiTheme = null;
-            fonts.HighAnsiTheme = null;
-            fonts.EastAsiaTheme = null;
-            fonts.ComplexScriptTheme = null;
-        }
+        WordPartXml.EditStyles(document, styles => {
+            foreach (W.RunFonts fonts in styles.Descendants<W.RunFonts>()) {
+                fonts.Ascii = "Helvetica";
+                fonts.HighAnsi = "Helvetica";
+                fonts.EastAsia = "Helvetica";
+                fonts.ComplexScript = "Helvetica";
+                fonts.AsciiTheme = null;
+                fonts.HighAnsiTheme = null;
+                fonts.EastAsiaTheme = null;
+                fonts.ComplexScriptTheme = null;
+            }
+        });
         return document;
     }
 

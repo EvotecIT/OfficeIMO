@@ -27,7 +27,7 @@ public partial class Word {
         paragraph.AddImage(image, "marker.png", OfficeIMO.OfficeLength.Pixels(pictureWidth * 96D / 72D), OfficeIMO.OfficeLength.Pixels(24));
         paragraph.AddText("B");
         ReverseAutofitPreferenceRows(table, reversed);
-        string source = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string source = WordPartXml.Document(document).OuterXml;
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
@@ -47,7 +47,7 @@ public partial class Word {
         }
         Assert.Contains("M0", page.Text, StringComparison.Ordinal);
         Assert.Contains("M1", page.Text, StringComparison.Ordinal);
-        Assert.Equal(source, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(source, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]
@@ -62,7 +62,7 @@ public partial class Word {
         cell.Width = TableWidthFixture(widthType, widthType == WordTableWidthKind.Auto ? 0 : 1600);
         cell.Paragraphs[0].Text = "Alpha Bravo Charlie Delta";
         ReverseAutofitPreferenceRows(table, reversed);
-        string source = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string source = WordPartXml.Document(document).OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -76,7 +76,7 @@ public partial class Word {
         int lines = phrase.Select(letter => Math.Round(letter.StartBaseLine.Y, 3)).Distinct().Count();
         if (!reversed && widthType == WordTableWidthKind.Auto) Assert.Equal(1, lines);
         else Assert.True(lines > 1);
-        Assert.Equal(source, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(source, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]
@@ -98,7 +98,7 @@ public partial class Word {
             rows[2].Remove();
             table._table.InsertBefore(rows[2], rows[1]);
         }
-        string source = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string source = WordPartXml.Document(document).OuterXml;
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
@@ -119,7 +119,7 @@ public partial class Word {
         Assert.True(second.BoundingBox.Left - first.BoundingBox.Left > table.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList()[0] / 20D);
         Assert.Contains("P1", page.Text, StringComparison.Ordinal);
         Assert.Single(words, word => word.Text == "MERGED");
-        Assert.Equal(source, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(source, WordPartXml.Document(document).OuterXml);
     }
 
     private static WordTable CreateAutofitPreferenceOrderControl(WordDocument document) {

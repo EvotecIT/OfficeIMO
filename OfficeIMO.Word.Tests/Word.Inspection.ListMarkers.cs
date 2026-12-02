@@ -44,7 +44,7 @@ public partial class Word {
     public void InspectionListMarkersPreserveSharedCountersAndExplicitRestarts(bool restart) {
         using WordDocument document = CreateListInstanceCounterControl(out WordParagraph[] items, out Numbering numbering, out NumberingInstance second);
         if (restart) second.Append(new LevelOverride(new StartOverrideNumberingValue { Val = 3 }) { LevelIndex = 0 });
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml + numbering.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml + numbering.OuterXml;
 
         WordParagraphInfo[] snapshots = document.Inspect().Sections
             .SelectMany(section => section.Elements.OfType<WordParagraphInfo>()).ToArray();
@@ -52,7 +52,7 @@ public partial class Word {
         int[] expected = restart ? new[] { 12, 13, 3, 4 } : new[] { 12, 13, 14, 15 };
         Assert.Equal(expected.Select(value => (int?)value), snapshots.Select(paragraph => paragraph.ListIndex));
         Assert.Equal(expected.Select(value => value + "."), snapshots.Select(paragraph => paragraph.ListMarker));
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml + numbering.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml + numbering.OuterXml);
         numbering.Elements<AbstractNum>().Single().Elements<Level>().First().StartNumberingValue!.Val = 50;
         Assert.Equal(expected.Select(value => value + "."), snapshots.Select(paragraph => paragraph.ListMarker));
     }

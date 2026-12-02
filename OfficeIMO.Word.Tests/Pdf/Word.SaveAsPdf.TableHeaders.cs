@@ -156,15 +156,14 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeFirstRowConditionalTable";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native First Row Conditional Table" },
                 new TableStyleProperties(
                     new RunPropertiesBaseStyle(new Bold(), new Color { Val = "FFFFFF" }),
                     new TableStyleConditionalFormattingTableCellProperties(
                         new Shading { Val = ShadingPatternValues.Clear, Fill = "112233" }))
                 { Type = TableStyleOverrideValues.FirstRow })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(2, 2);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -199,15 +198,14 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeLastRowConditionalTable";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Last Row Conditional Table" },
                 new TableStyleProperties(
                     new RunPropertiesBaseStyle(new Bold(), new Color { Val = "FFFFFF" }),
                     new TableStyleConditionalFormattingTableCellProperties(
                         new Shading { Val = ShadingPatternValues.Clear, Fill = "336699" }))
                 { Type = TableStyleOverrideValues.LastRow })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(3, 2);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -244,8 +242,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeRowConditionalRichTextTable";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Row Conditional Rich Text Table" },
                 new TableStyleProperties(
                     new RunPropertiesBaseStyle(
@@ -259,7 +256,7 @@ public partial class Word {
                         new Color { Val = "663399" },
                         new FontSize { Val = "28" }))
                 { Type = TableStyleOverrideValues.LastRow })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(3, 2);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -305,8 +302,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeRowConditionalBorderTable";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Row Conditional Border Table" },
                 new TableStyleProperties(
                     new TableStyleConditionalFormattingTableCellProperties(
@@ -318,7 +314,7 @@ public partial class Word {
                         new TableCellBorders(
                             new TopBorder { Val = BorderValues.Double, Color = "445566", Size = 12U })))
                 { Type = TableStyleOverrideValues.LastRow })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(3, 2);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -357,8 +353,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeColumnBandBorderTable";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Column Band Border Table" },
                 new TableStyleProperties(
                     new TableStyleConditionalFormattingTableCellProperties(
@@ -382,7 +377,7 @@ public partial class Word {
                             new LeftBorder { Val = BorderValues.Single, Color = "004488", Size = 12U },
                             new RightBorder { Val = BorderValues.Single, Color = "004488", Size = 12U })))
                 { Type = TableStyleOverrideValues.Band1Vertical })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(4, 4);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -427,8 +422,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeColumnConditionalTable";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Column Conditional Table" },
                 new TableStyleProperties(
                     new TableStyleConditionalFormattingTableCellProperties(
@@ -438,7 +432,7 @@ public partial class Word {
                     new TableStyleConditionalFormattingTableCellProperties(
                         new Shading { Val = ShadingPatternValues.Clear, Fill = "FFCC99" }))
                 { Type = TableStyleOverrideValues.LastColumn })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(2, 3);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -477,8 +471,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeColumnConditionalTextTable";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Column Conditional Text Table" },
                 new TableStyleProperties(
                     new RunPropertiesBaseStyle(new Bold(), new Color { Val = "112233" }))
@@ -486,7 +479,7 @@ public partial class Word {
                 new TableStyleProperties(
                     new RunPropertiesBaseStyle(new Bold(), new Color { Val = "445566" }))
                 { Type = TableStyleOverrideValues.LastColumn })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(2, 3);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -526,8 +519,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeBandingConditionalTextTable";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Banding Conditional Text Table" },
                 new TableStyleProperties(
                     new RunPropertiesBaseStyle(new Bold(), new Color { Val = "AA0000" }))
@@ -535,7 +527,7 @@ public partial class Word {
                 new TableStyleProperties(
                     new RunPropertiesBaseStyle(new Bold(), new Color { Val = "004488" }))
                 { Type = TableStyleOverrideValues.Band1Vertical })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(4, 3);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -576,14 +568,13 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeHorizontalBandTable";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Horizontal Band Table" },
                 new TableStyleProperties(
                     new TableStyleConditionalFormattingTableCellProperties(
                         new Shading { Val = ShadingPatternValues.Clear, Fill = "99CCFF" }))
                 { Type = TableStyleOverrideValues.Band1Horizontal })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(4, 2);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
@@ -618,14 +609,13 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeVerticalBandTable";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Vertical Band Table" },
                 new TableStyleProperties(
                     new TableStyleConditionalFormattingTableCellProperties(
                         new Shading { Val = ShadingPatternValues.Clear, Fill = "CC99FF" }))
                 { Type = TableStyleOverrideValues.Band1Vertical })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(2, 4);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };

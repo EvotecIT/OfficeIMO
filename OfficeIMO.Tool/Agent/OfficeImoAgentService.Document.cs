@@ -1,4 +1,9 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using OfficeIMO.Reader;
+using OfficeIMO.Tool.Commands.Reader;
 
 namespace OfficeIMO.Tool.Agent;
 
@@ -24,6 +29,7 @@ internal sealed partial class OfficeImoAgentService {
             AssetCount = document.Assets.Count,
             MetadataCount = document.Metadata.Count,
             DiagnosticCount = document.Diagnostics.Count,
+            Extraction = ReaderToolExtraction.FromDocument(document),
             Metadata = document.Metadata
                 .Where(entry => !string.IsNullOrWhiteSpace(entry.Name))
                 .Take(8)
@@ -34,7 +40,7 @@ internal sealed partial class OfficeImoAgentService {
                 .ToList(),
             Diagnostics = document.Diagnostics
                 .Take(5)
-                .Select(MapDiagnostic)
+                .Select(diagnostic => MapDiagnostic(document, diagnostic))
                 .ToList()
         };
     }
@@ -44,20 +50,38 @@ internal sealed partial class OfficeImoAgentService {
         OfficeDocumentReadResult document,
         string query,
         int take,
-        int cursor) {
+        int cursor,
+        CancellationToken cancellationToken) {
         int requested = checked(cursor + take + 1);
         OfficeDocumentSearchResult search = document.Search(
             query,
-            new OfficeDocumentSearchOptions { MaximumResults = requested, Mode = OfficeDocumentSearchMode.Ranked });
-        OfficeDocumentSearchHit[] page = search.Hits.Skip(cursor).Take(take + 1).ToArray();
-        bool hasMore = page.Length > take || search.MaximumResultsReached;
-        if (page.Length > take) page = page.Take(take).ToArray();
-        var hits = page.Select(hit => new AgentSearchHit {
-            Id = AgentOpaqueId.Encode("block", hit.Block.Id),
+            new OfficeDocumentSearchOptions { MaximumResults = requested, Mode = OfficeDocumentSearchMode.Ranked },
+            cancellationToken);
+        bool hasMore = search.Hits.Count > cursor + take;
+        int? nextCursor = hasMore && cursor + take <= MaximumSearchCursor ? cursor + take : null;
+        bool searchLimited = search.WorkLimitReached || (hasMore && !nextCursor.HasValue);
+        OfficeDocumentSearchHit[] selected = search.Hits.Skip(cursor).Take(take).ToArray();
+        var ordinals = new Dictionary<OfficeDocumentBlock, int>(ReferenceEqualityComparer.Instance);
+        foreach (OfficeDocumentSearchHit hit in selected) ordinals.TryAdd(hit.Block, -1);
+        int unresolved = ordinals.Count;
+        for (int ordinal = 0; unresolved > 0 && ordinal < document.Blocks.Count; ordinal++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            OfficeDocumentBlock block = document.Blocks[ordinal];
+            if (ordinals.TryGetValue(block, out int index) && index < 0) {
+                ordinals[block] = ordinal;
+                unresolved--;
+            }
+        }
+        var hits = selected.Select(hit => new AgentSearchHit {
+            Id = AgentOpaqueId.Encode("block-at", BlockBinding(source, hit.Block) + "|" +
+                ordinals[hit.Block].ToString(CultureInfo.InvariantCulture) + "|" + hit.Block.Id),
             Title = AgentJson.Limit(
                 hit.Block.Location.HeadingPath ?? hit.Block.Kind,
                 160),
             Snippet = CreateSnippet(hit.Block.Text, hit.StartIndex, hit.Length, 280),
+            Location = AgentDocumentLocation.From(document, hit.Block.Location, hit.Pages),
+            MatchStart = hit.Length > 0 ? hit.StartIndex : null,
+            MatchLength = hit.Length > 0 ? hit.Length : null,
             Score = hit.Score.HasValue ? Math.Round(hit.Score.Value, 4) : null,
             Pages = hit.Pages
                 .Where(location => location.Number.HasValue)
@@ -71,8 +95,11 @@ internal sealed partial class OfficeImoAgentService {
             SourceId = source.SourceId,
             Query = AgentJson.Limit(query, 256),
             Returned = hits.Count,
-            NextCursor = hasMore ? cursor + hits.Count : null,
-            Truncated = hasMore,
+            NextCursor = nextCursor,
+            Truncated = hasMore || searchLimited,
+            SearchLimitReached = searchLimited ? true : null,
+            Extraction = ReaderToolExtraction.FromDocument(document),
+            Diagnostics = document.Diagnostics.Count == 0 ? null : document.Diagnostics.Take(5).Select(diagnostic => MapDiagnostic(document, diagnostic)).ToArray(),
             Results = hits
         };
     }
@@ -87,28 +114,31 @@ internal sealed partial class OfficeImoAgentService {
         string content;
         string? title;
         string resultKind;
+        AgentDocumentLocation? location;
         switch (kind) {
             case "block":
-                OfficeDocumentBlock block = document.Blocks.FirstOrDefault(candidate =>
-                    string.Equals(candidate.Id, value, StringComparison.Ordinal))
-                    ?? throw new AgentUsageException("The requested block no longer exists in the source.");
+            case "block-at":
+                OfficeDocumentBlock block = SelectBlock(source, document, kind, value);
                 content = block.Text ?? string.Empty;
                 title = block.Location.HeadingPath ?? block.Kind;
                 resultKind = block.Kind;
+                location = AgentDocumentLocation.From(document, block.Location, document.Locate(block));
                 break;
             case "chunk":
-                ReaderChunk chunk = document.Chunks.FirstOrDefault(candidate =>
-                    string.Equals(candidate.Id, value, StringComparison.Ordinal))
-                    ?? throw new AgentUsageException("The requested chunk no longer exists in the source.");
+                ReaderChunk chunk = SelectLegacyItem(document.Chunks, static candidate => candidate.Id, value, "chunk");
                 content = chunk.Markdown ?? chunk.Text ?? string.Empty;
                 title = chunk.Location.HeadingPath ?? chunk.Location.SourceBlockKind;
                 resultKind = chunk.Kind.ToString();
+                location = AgentDocumentLocation.From(document, chunk.Location);
                 break;
             default:
                 throw new AgentUsageException("The result id is not fetchable as document content.");
         }
         if (cursor > content.Length) {
             throw new AgentUsageException("Fetch cursor is beyond the available content.");
+        }
+        if (SplitsSurrogatePair(content, cursor)) {
+            throw new AgentUsageException("Fetch cursor must not split a Unicode character. Use the returned nextCursor.");
         }
         return new AgentFetchResult {
             ContentSafety = AgentContentSafetySummary.FromDiagnostics(document.Diagnostics.Select(value => value.Code)),
@@ -118,6 +148,8 @@ internal sealed partial class OfficeImoAgentService {
             Title = AgentJson.Limit(title, 192),
             Content = content.Substring(cursor),
             ContentLength = content.Length,
+            Location = location,
+            Extraction = ReaderToolExtraction.FromDocument(document),
             Metadata = document.Metadata
                 .Take(8)
                 .Select(entry => new AgentMetadataSummary {
@@ -125,7 +157,54 @@ internal sealed partial class OfficeImoAgentService {
                     Value = AgentJson.Limit(entry.Value, 192)
                 })
                 .ToList(),
-            Diagnostics = document.Diagnostics.Take(5).Select(MapDiagnostic).ToList()
+            Diagnostics = document.Diagnostics.Take(5).Select(diagnostic => MapDiagnostic(document, diagnostic)).ToList()
+        };
+    }
+
+    private static OfficeDocumentBlock SelectBlock(
+        AgentSourceRegistration source, OfficeDocumentReadResult document, string kind, string value) {
+        if (kind == "block") {
+            return SelectLegacyItem(document.Blocks, static candidate => candidate.Id, value, "block");
+        }
+
+        string[] fields = value.Split('|', 3);
+        if (fields.Length != 3 ||
+            !int.TryParse(fields[1], NumberStyles.None, CultureInfo.InvariantCulture, out int ordinal) ||
+            ordinal >= document.Blocks.Count) {
+            throw new AgentUsageException("The result id does not match the current source block. Search the source again.");
+        }
+
+        OfficeDocumentBlock block = document.Blocks[ordinal];
+        if (!string.Equals(fields[2], block.Id, StringComparison.Ordinal) ||
+            !string.Equals(fields[0], BlockBinding(source, block), StringComparison.Ordinal)) {
+            throw new AgentUsageException("The result id does not match the current source block. Search the source again.");
+        }
+        return block;
+    }
+
+    private static string BlockBinding(AgentSourceRegistration source, OfficeDocumentBlock block) {
+        // The current source registration has already been checked. A later registration
+        // may include changes elsewhere while preserving this block at the same location.
+        using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        AppendField(source.Path);
+        AppendField(block.Location.Path);
+        AppendField(block.Text);
+        return Convert.ToHexString(hash.GetHashAndReset())[..24];
+
+        void AppendField(string? value) {
+            Span<byte> length = stackalloc byte[sizeof(int)];
+            BinaryPrimitives.WriteInt32LittleEndian(length, value?.Length ?? -1);
+            hash.AppendData(length);
+            hash.AppendData(MemoryMarshal.AsBytes(value.AsSpan()));
+        }
+    }
+
+    private static T SelectLegacyItem<T>(IReadOnlyList<T> items, Func<T, string> getId, string value, string kind) {
+        T[] matching = items.Where(item => string.Equals(getId(item), value, StringComparison.Ordinal)).Take(2).ToArray();
+        return matching.Length switch {
+            1 => matching[0],
+            0 => throw new AgentUsageException("The requested " + kind + " no longer exists in the source."),
+            _ => throw new AgentUsageException("The requested " + kind + " id is ambiguous. Search the source again.")
         };
     }
 
@@ -149,10 +228,11 @@ internal sealed partial class OfficeImoAgentService {
         return prefix + text.Substring(snippetStart, snippetEnd - snippetStart).Trim() + suffix;
     }
 
-    private static AgentDiagnosticSummary MapDiagnostic(OfficeDocumentDiagnostic diagnostic) =>
+    private static AgentDiagnosticSummary MapDiagnostic(OfficeDocumentReadResult document, OfficeDocumentDiagnostic diagnostic) =>
         new() {
             Code = AgentJson.Limit(diagnostic.Code, 96),
             Severity = diagnostic.Severity.ToString(),
-            Message = AgentJson.Limit(diagnostic.Message, 256)
+            Message = AgentJson.Limit(diagnostic.Message, 256),
+            Location = AgentDocumentLocation.From(document, diagnostic.Location)
         };
 }

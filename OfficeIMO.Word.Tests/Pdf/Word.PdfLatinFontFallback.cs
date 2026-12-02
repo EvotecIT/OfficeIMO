@@ -19,22 +19,23 @@ public sealed class WordPdfLatinFontFallbackTests {
     public void DocumentDefaultsTryHighAnsiBeforeApplicationFont(string story, bool themed) {
         using WordDocument document = WordDocument.Create();
         document.Settings.FontFamily = "Courier New";
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        main.ThemePart!.Theme!.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface = "OfficeIMO Unavailable Font";
-        main.ThemePart.Theme.ThemeElements.FontScheme.MinorFont!.LatinFont!.Typeface = "Times New Roman";
-        main.StyleDefinitionsPart!.Styles!.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = new RunFonts {
+        WordPartXml.EditTheme(document, theme => {
+            theme.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface = "OfficeIMO Unavailable Font";
+            theme.ThemeElements.FontScheme.MinorFont!.LatinFont!.Typeface = "Times New Roman";
+        });
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = new RunFonts {
             Ascii = "OfficeIMO Unavailable Font", HighAnsi = themed ? "Arial" : "Times New Roman",
             AsciiTheme = themed ? ThemeFontValues.MajorAscii : null,
             HighAnsiTheme = themed ? ThemeFontValues.MinorHighAnsi : null
-        };
+        });
         AddStoryText(document, story);
-        string original = main.Document.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "Fallback");
         Assert.All(word.Letters, letter => Assert.Contains("Times", letter.FontName, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(original, main.Document.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml);
     }
 
     [Theory]
@@ -72,7 +73,7 @@ public sealed class WordPdfLatinFontFallbackTests {
         };
         if (layer == "conditional") style.Append(new TableStyleProperties(new RunPropertiesBaseStyle(fonts)) { Type = TableStyleOverrideValues.FirstRow });
         else style.StyleRunProperties = new StyleRunProperties(fonts);
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(document, styles => styles.Append(style));
         WordParagraph paragraph;
         if (layer is "table" or "conditional") {
             WordTable table = document.AddTable(1, 1);
@@ -173,7 +174,7 @@ public sealed class WordPdfLatinFontFallbackTests {
             if (layer == "cell") child.Append(new TableStyleProperties(new RunPropertiesBaseStyle(declared)) { Type = TableStyleOverrideValues.FirstRow });
             else child.StyleRunProperties = new StyleRunProperties(declared);
         }
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(parent, child);
+        WordPartXml.EditStyles(document, styles => styles.Append(parent, child));
         if (type == StyleValues.Table) {
             WordTable table = document.AddTable(1, 1);
             table._table.TableProperties!.TableStyle = new TableStyle { Val = "FallbackChild" };
@@ -198,10 +199,10 @@ public sealed class WordPdfLatinFontFallbackTests {
     [InlineData(true, 22D)]
     public void ExplicitPdfDefaultControlsVisibleAndBlankParagraphLineMetrics(bool blank, double expectedAdvance) {
         using WordDocument document = WordDocument.Create();
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults!
             .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = new RunFonts {
                 Ascii = "OfficeIMO Unavailable Font", HighAnsi = "Times New Roman"
-            };
+            });
         document.AddParagraph("A");
         if (blank) document.AddParagraph();
         document.AddParagraph("B");

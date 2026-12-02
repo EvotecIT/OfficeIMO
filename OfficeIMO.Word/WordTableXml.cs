@@ -103,10 +103,14 @@ internal static class WordTableXml {
 
     internal static int GridBefore(OfficeXmlNode row) => row.WChild("trPr").WChild("gridBefore").WInt32("val") ?? 0;
 
+    internal static int GridAfter(OfficeXmlNode row) => row.WChild("trPr").WChild("gridAfter").WInt32("val") ?? 0;
+
     internal static int GridSpan(OfficeXmlNode cell) => Math.Max(1, cell.WChild("tcPr").WChild("gridSpan").WInt32("val") ?? 1);
 
     internal static int GridColumnCount(OfficeXmlNode row) =>
-        GridBefore(row) + Cells(row).Sum(GridSpan) + (row.WChild("trPr").WChild("gridAfter").WInt32("val") ?? 0);
+        GridBefore(row) + Cells(row).Sum(GridSpan) + GridAfter(row);
+
+    internal static int DeclaredGridColumnCount(OfficeXmlNode table) => table.WChild("tblGrid").WElements("gridCol").Count();
 
     internal static (OfficeXmlNode Cell, int Column)? CellAtColumn(OfficeXmlNode row, int column) {
         int offset = GridBefore(row);

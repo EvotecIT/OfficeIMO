@@ -275,20 +275,27 @@ public sealed class EmailCalendarConversionTests {
         Assert.Equal(-15, appointment.ReminderDeltaMinutes);
     }
 
-    [Fact]
-    public void PreservesRoomAndResourceRecipientsThroughIcalendar() {
+    [Theory]
+    [InlineData(OutlookItemKind.Appointment, false)]
+    [InlineData(OutlookItemKind.Appointment, true)]
+    [InlineData(OutlookItemKind.Task, true)]
+    public void PreservesRoomAndResourceRecipientsThroughIcalendar(OutlookItemKind kind, bool portableMailbox) {
         DateTimeOffset start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
         var source = new EmailDocument {
-            OutlookItemKind = OutlookItemKind.Appointment,
+            OutlookItemKind = kind,
             Subject = "Resource meeting",
-            Appointment = new OutlookAppointment { Start = start, End = start.AddHours(1) }
+            Appointment = kind == OutlookItemKind.Appointment
+                ? new OutlookAppointment { Start = start, End = start.AddHours(1) } : null,
+            Task = kind == OutlookItemKind.Task ? new OutlookTask { Start = start } : null
         };
         source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Room,
             new EmailAddress("room@example.com", "Room 1")));
         source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Resource,
             new EmailAddress("projector@example.com", "Projector")));
 
-        byte[] eml = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Eml);
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { RequirePortableMailboxAddresses = portableMailbox });
+        byte[] eml = writer.ToBytes(source, EmailFileFormat.Eml, out EmailWriteResult write);
+        Assert.False(write.HasErrors);
         EmailDocument result = new EmailDocumentReader().ReadDocument(eml).Document;
         using var stream = new MemoryStream(eml);
         MimePart calendar = Assert.Single(MimeMessage.Load(stream).BodyParts.OfType<MimePart>(),
@@ -297,12 +304,40 @@ public sealed class EmailCalendarConversionTests {
         calendar.Content!.DecodeTo(content);
         string calendarText = Encoding.UTF8.GetString(content.ToArray());
 
+        Assert.Contains(kind == OutlookItemKind.Task ? "BEGIN:VTODO" : "BEGIN:VEVENT", calendarText, StringComparison.Ordinal);
         Assert.Contains("CUTYPE=ROOM", calendarText, StringComparison.Ordinal);
         Assert.Contains("CUTYPE=RESOURCE", calendarText, StringComparison.Ordinal);
         Assert.Contains(result.Recipients, recipient => recipient.Kind == EmailRecipientKind.Room &&
             recipient.Address.Address == "room@example.com");
         Assert.Contains(result.Recipients, recipient => recipient.Kind == EmailRecipientKind.Resource &&
             recipient.Address.Address == "projector@example.com");
+    }
+
+    [Fact]
+    public void PortableCalendarReportsAResourceWithoutAnSmtpMailbox() {
+        DateTimeOffset start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
+        var source = new EmailDocument {
+            OutlookItemKind = OutlookItemKind.Appointment,
+            Subject = "Resource meeting",
+            Appointment = new OutlookAppointment { Start = start, End = start.AddHours(1) }
+        };
+        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Resource,
+            new EmailAddress("/o=Example/ou=Recipients/cn=Projector") { AddressType = "SMTP" }));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { RequirePortableMailboxAddresses = true });
+
+        byte[] eml = writer.ToBytes(source, EmailFileFormat.Eml, out EmailWriteResult write);
+
+        Assert.Empty(eml);
+        Assert.Contains(write.Diagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
+            diagnostic.Location == "recipients/0");
+
+        var warn = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn) { RequirePortableMailboxAddresses = true });
+        byte[] accepted = warn.ToBytes(source, EmailFileFormat.Eml, out EmailWriteResult warned);
+
+        Assert.Equal(EmailConversionLossDisposition.Accepted, warned.LossDisposition);
+        using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(accepted);
+        Assert.NotNull(reopened.Document.Appointment);
+        Assert.Empty(reopened.Document.Recipients);
     }
 
     [Fact]

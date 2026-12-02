@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Reflection;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
@@ -288,13 +287,14 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "compare_structure_numbering_style_catalog_budget.docx");
             using (WordDocument document = WordDocument.Create(path)) {
                 document.AddParagraph("Bounded numbering style catalog");
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                for (int index = 0; index < 8; index++) {
-                    styles.Append(new Style {
-                        Type = StyleValues.Paragraph,
-                        StyleId = "BudgetStyle" + index
-                    });
-                }
+                WordPartXml.EditStyles(document, styles => {
+                    for (int index = 0; index < 8; index++) {
+                        styles.Append(new Style {
+                            Type = StyleValues.Paragraph,
+                            StyleId = "BudgetStyle" + index
+                        });
+                    }
+                });
                 document.Save();
             }
 
@@ -329,27 +329,28 @@ namespace OfficeIMO.Tests {
             const int inheritanceDepth = 5_000;
             int styleCount;
             using (WordDocument document = WordDocument.Create(path)) {
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
-                    new StyleParagraphProperties(new NumberingProperties(
-                        new NumberingLevelReference { Val = 0 },
-                        new NumberingId { Val = 1 }))) {
-                    Type = StyleValues.Paragraph,
-                    StyleId = "BudgetBaseStyle"
-                });
                 string baseStyleId = "BudgetBaseStyle";
-                for (int index = 0; index < inheritanceDepth; index++) {
-                    string styleId = "BudgetInheritedStyle" + index;
-                    styles.Append(new Style(new BasedOn { Val = baseStyleId }) {
+                WordPartXml.EditStyles(document, styles => {
+                    styles.Append(new Style(
+                        new StyleParagraphProperties(new NumberingProperties(
+                            new NumberingLevelReference { Val = 0 },
+                            new NumberingId { Val = 1 }))) {
                         Type = StyleValues.Paragraph,
-                        StyleId = styleId
+                        StyleId = "BudgetBaseStyle"
                     });
-                    baseStyleId = styleId;
-                }
+                    for (int index = 0; index < inheritanceDepth; index++) {
+                        string styleId = "BudgetInheritedStyle" + index;
+                        styles.Append(new Style(new BasedOn { Val = baseStyleId }) {
+                            Type = StyleValues.Paragraph,
+                            StyleId = styleId
+                        });
+                        baseStyleId = styleId;
+                    }
+                });
                 WordParagraph paragraph = document.AddParagraph("Bounded inherited numbering");
                 paragraph._paragraph.ParagraphProperties = new ParagraphProperties(
                     new ParagraphStyleId { Val = baseStyleId });
-                styleCount = styles.Elements<Style>().Count();
+                styleCount = WordPartXml.Styles(document).Elements<Style>().Count();
                 document.Save();
             }
 

@@ -23,32 +23,35 @@ public partial class Word {
         document.AddParagraph("After preset shape");
         var preset = new A.PresetColor(new A.Alpha { Val = 45000 });
         preset.SetAttribute(new OpenXmlAttribute("val", string.Empty, token));
-        var main = document.MainDocumentPartRoot;
         OpenXmlElement color = preset;
         if (themeEntry) {
-            A.Accent1Color accent = main.ThemePart!.Theme!.ThemeElements!.ColorScheme!.Accent1Color!;
-            accent.RemoveAllChildren();
-            accent.Append(preset);
+            WordPartXml.EditTheme(document, theme => {
+                A.Accent1Color accent = theme.ThemeElements!.ColorScheme!.Accent1Color!;
+                accent.RemoveAllChildren();
+                accent.Append(preset);
+            });
             color = new A.SchemeColor { Val = A.SchemeColorValues.Accent1 };
         }
-        Wps.ShapeProperties properties = main.Document.Descendants<Wps.ShapeProperties>().Single();
-        A.PresetGeometry? geometry = properties.GetFirstChild<A.PresetGeometry>();
-        properties.RemoveAllChildren<A.NoFill>();
-        properties.RemoveAllChildren<A.SolidFill>();
-        properties.RemoveAllChildren<A.GradientFill>();
-        OpenXmlElement fill = gradient
-            ? new A.GradientFill(new A.GradientStopList(
-                new A.GradientStop(color) { Position = 0 },
-                new A.GradientStop(new A.RgbColorModelHex { Val = "FFFFFF" }) { Position = 100000 }),
-                new A.LinearGradientFill { Angle = 0 })
-            : new A.SolidFill(color);
-        if (geometry != null) properties.InsertAfter(fill, geometry);
-        else properties.Append(fill);
-        A.Outline outline = properties.GetFirstChild<A.Outline>() ?? new A.Outline();
-        if (outline.Parent == null) properties.Append(outline);
-        outline.Width = 12700;
-        outline.RemoveAllChildren();
-        outline.Append(new A.SolidFill(new A.RgbColorModelHex(new A.Alpha { Val = 65000 }) { Val = "336699" }));
+        WordPartXml.EditDocument(document, root => {
+            Wps.ShapeProperties properties = root.Descendants<Wps.ShapeProperties>().Single();
+            A.PresetGeometry? geometry = properties.GetFirstChild<A.PresetGeometry>();
+            properties.RemoveAllChildren<A.NoFill>();
+            properties.RemoveAllChildren<A.SolidFill>();
+            properties.RemoveAllChildren<A.GradientFill>();
+            OpenXmlElement fill = gradient
+                ? new A.GradientFill(new A.GradientStopList(
+                    new A.GradientStop(color) { Position = 0 },
+                    new A.GradientStop(new A.RgbColorModelHex { Val = "FFFFFF" }) { Position = 100000 }),
+                    new A.LinearGradientFill { Angle = 0 })
+                : new A.SolidFill(color);
+            if (geometry != null) properties.InsertAfter(fill, geometry);
+            else properties.Append(fill);
+            A.Outline outline = properties.GetFirstChild<A.Outline>() ?? new A.Outline();
+            if (outline.Parent == null) properties.Append(outline);
+            outline.Width = 12700;
+            outline.RemoveAllChildren();
+            outline.Append(new A.SolidFill(new A.RgbColorModelHex(new A.Alpha { Val = 65000 }) { Val = "336699" }));
+        });
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using (var pdf = PdfPigDocument.Open(bytes)) {

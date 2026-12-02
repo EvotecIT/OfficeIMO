@@ -1,0 +1,35 @@
+{
+  "source": "native-exports/keynote-layout-inheritance-v16.0.key",
+  "sourceSha256": "cfe3595d15ce96506f00abda258db3a21fd65cfca69bba3b0603504094de6d18",
+  "fullNativeSourceSha256": "a94b1b50521124c2c55f517d978e81964db8ab388fbd2d9acdb724a52f646b49",
+  "producer": "Keynote Creator Studio 16.0 (7052.0.68)",
+  "environment": "macOS 27.2.1 (26B131), arm64",
+  "license": "MIT (OfficeIMO-authored PNG patterns, footer text, and slide arrangement)",
+  "origin": "Create a wide Basic White Keynote presentation. Enter Edit Slide Layout on the Title layout. Add an ordinary text box with the words Layout footer at x650, y460 and a fixed width of 400 points. Add a generated PNG as an ordinary layout image at x100, y100 and 240 by 144 points. Keep Allow layering disabled. Duplicate the slide and add a second generated PNG at x210, y155 and 160 by 96 points. Save the original in Keynote and export it as PPTX and PDF.",
+  "fixturePreparation": "The pinned .key is a derivative of the native save. It keeps both original authored PNG payloads and removes the remaining Data entries, which are Apple stock picture assets and application-generated thumbnails. All retained file contents, including the native IWA archives, are unchanged. The Apple exports came from the full native save. OfficeIMO output from the full and trimmed packages has identical editable picture/text frames and identical PDF rasters on both pages.",
+  "artifacts": [
+    {
+      "path": "native-exports/keynote-layout-inheritance-v16.0.pptx",
+      "sha256": "99e4ca7c0b8fc787d22df3ea84916f7e0c9493d4c26cde193aaa0a5ec897c8d4"
+    },
+    {
+      "path": "native-exports/keynote-layout-inheritance-v16.0.pdf",
+      "sha256": "0ce4aaafb8a0accf9113e4ef1a4700c1581d59c3e018f124b1793bc40ec8899d"
+    }
+  ],
+  "observations": {
+    "canvasPoints": [1920, 1080],
+    "slideDrawableIds": [[2652180, 2652199, 2652214], [2653118, 2653137, 2653135, 2653256]],
+    "selectedLayoutId": 2651742,
+    "layoutDrawableIdsInPaintOrder": [2652642, 2652735],
+    "layoutBrandFramePointsXYWH": [100, 100, 240, 144],
+    "localForegroundFramePointsXYWH": [210, 155, 160, 96],
+    "nativePptxFooterFrameEmuXYWH": [8255000, 5842000, 5080000, 808432],
+    "officeimoPptxFooterFrameEmuXYWH": [8255000, 5824576, 5080000, 843280],
+    "popplerDpi": 72,
+    "pdfFooterBaselineDifferencePoints": 0.716,
+    "pdfOverlapPixelXY": [260, 180],
+    "pdfOverlapColorRgbByPage": [[12, 120, 54], [112, 56, 200]],
+    "scope": "The Apple PPTX uses ordinary graphic objects on the selected slide-layout part. OfficeIMO writes equivalent editable objects on each selected destination slide. Both image frames and original PNG bytes agree. The fixed-width footer retains its center and text, with the recorded destination auto-height estimate and baseline difference. Per-slide interleaving with layout objects, general master editing and font equivalence remain unqualified."
+  }
+}

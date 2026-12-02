@@ -2,10 +2,11 @@ import { checkAbort, withAbort } from "../core/iteration.js";
 import { OfficeIMOError } from "../core/errors.js";
 import type { ByteSink } from "../core/sinks.js";
 import { Crc32 } from "../internal/crc32.js";
+import { zipLimit } from "./format.js";
 export { Crc32 } from "../internal/crc32.js";
+export { zipLimit } from "./format.js";
 
 export type Compression = "auto" | "store";
-export const zipLimit = 0xffffffff;
 
 export function zipSize(value: number): number {
   if (!Number.isSafeInteger(value) || value < 0 || value >= zipLimit)

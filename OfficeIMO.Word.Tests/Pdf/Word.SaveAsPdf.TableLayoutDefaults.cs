@@ -19,9 +19,9 @@ public partial class Word {
         cell.Paragraphs[0].FontFamily = "Arial";
         cell.Paragraphs[0].FontSize = global::OfficeIMO.OfficeLength.Points(12);
         table._table.TableProperties!.TableLayout = null;
-        string sourceXml = source._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string sourceXml = WordPartXml.Document(source).OuterXml;
         double originalWidth = TableLayoutContractPdfWidth(source);
-        Assert.Equal(sourceXml, source._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(sourceXml, WordPartXml.Document(source).OuterXml);
         using WordDocument native = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal(WordTableLayoutMode.AutoFit, native.Tables[0].LayoutMode);
         Assert.Equal(originalWidth, TableLayoutContractPdfWidth(native), 2);

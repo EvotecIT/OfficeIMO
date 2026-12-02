@@ -15,7 +15,6 @@ public partial class Word {
     public void SaveAsPdf_MixedPictureRunPreservesFollowingDrawable(string kind, bool leadingText) {
         string sourcePath = Path.Combine(_directoryWithFiles, $"PdfMixedRunDrawable-{kind}-{leadingText}.docx");
         using WordDocument document = WordDocument.Create(sourcePath);
-        _ = document._wordprocessingDocument;
         WordParagraph paragraph = document.AddParagraph(leadingText ? "BeforeDrawable" : string.Empty);
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
         paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
@@ -38,9 +37,9 @@ public partial class Word {
         drawableParagraph.Remove();
         sourceRun.Append(new W.Text("AfterDrawable"));
         document.Save();
-        string sourceXml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string sourceXml = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
-        Assert.Equal(sourceXml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(sourceXml, WordPartXml.Document(document).OuterXml);
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Single(pdf.GetPages().SelectMany(page => page.GetImages()));
         var words = pdf.GetPages().SelectMany(page => page.GetWords()).ToArray();

@@ -29,6 +29,9 @@ namespace OfficeIMO.Word {
     public partial class WordDocument {
         // Set while the SDK package has not been opened: the package and how the SDK opens when it is needed.
         internal WordPackageModel? _ownedModel;
+
+        /// <summary>Whether chart axis ids were raised above those of the charts this document was read with.</summary>
+        internal bool _ownedAxisIdsSeeded;
         private WordSdkDeferredLoad? _sdkDeferredLoad;
         private readonly List<string> _openXmlSdkFallbacks = new();
         // The package as it stood when a document that handed out paragraphs was disposed, and the copy parsed from it
@@ -237,7 +240,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Whether a document opened without the SDK is read-only.</summary>
-        private bool IsOwnedReadOnly => _sdkDeferredLoad?.ReadOnly == true;
+        internal bool IsOwnedReadOnly => _sdkDeferredLoad?.ReadOnly == true;
 
         /// <summary>
         /// Writes a document whose SDK package was never opened, when the save needs nothing the owned layer lacks.

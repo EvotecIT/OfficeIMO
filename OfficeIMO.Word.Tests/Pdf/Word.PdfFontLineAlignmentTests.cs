@@ -88,13 +88,33 @@ public partial class Word {
         WordLineSpacingRule lineSpacingRule = WordLineSpacingRule.Exact) {
         const string family = "OfficeIMO device alignment";
         using WordDocument source = WordDocument.Create();
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         var value = new VerticalTextAlignmentValues(alignment);
-        styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
-            new RunFonts { Ascii = family, HighAnsi = family }, new FontSize { Val = "16" })),
-            new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle(new SpacingBetweenLines {
-                Line = "800", LineRule = LineSpacingRuleValues.Exact, Before = "0", After = "0"
-            }, route == "document" ? new TextAlignment { Val = value } : null)));
+        // Every style edit happens here: the paragraph edits below move the document onto the SDK.
+        WordPartXml.EditStyles(source, styles => {
+            styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
+                new RunFonts { Ascii = family, HighAnsi = family }, new FontSize { Val = "16" })),
+                new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle(new SpacingBetweenLines {
+                    Line = "800", LineRule = LineSpacingRuleValues.Exact, Before = "0", After = "0"
+                }, route == "document" ? new TextAlignment { Val = value } : null)));
+            if (route is "style" or "override") {
+                styles.Append(new Style(new StyleName { Val = "Font alignment base" },
+                    new StyleParagraphProperties(new TextAlignment { Val = value })) {
+                    Type = StyleValues.Paragraph, StyleId = "FontAlignmentBase", CustomStyle = true
+                }, new Style(new StyleName { Val = "Font alignment child" },
+                    new BasedOn { Val = "FontAlignmentBase" }) {
+                    Type = StyleValues.Paragraph, StyleId = "FontAlignmentChild", CustomStyle = true
+                });
+            }
+            if (route is "table" or "conditional") {
+                var tableStyle = new Style(new StyleName { Val = "Table font alignment" }) {
+                    Type = StyleValues.Table, StyleId = "TableFontAlignment", CustomStyle = true
+                };
+                var tableProperties = new StyleParagraphProperties(new TextAlignment { Val = value });
+                if (route == "table") tableStyle.Append(tableProperties);
+                else tableStyle.Append(new TableStyleProperties(tableProperties) { Type = TableStyleOverrideValues.FirstRow });
+                styles.Append(tableStyle);
+            }
+        });
         var cellTable = table ? source.AddTable(1, 1, WordTableStyle.TableGrid) : null;
         WordParagraph paragraph = cellTable == null ? source.AddParagraph() : cellTable.Rows[0].Cells[0].Paragraphs[0];
         paragraph._paragraph.RemoveAllChildren<Run>();
@@ -104,23 +124,9 @@ public partial class Word {
                 new FontSize { Val = "32" }), new Text("B")));
         var properties = paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
         if (route is "style" or "override") {
-            styles.Append(new Style(new StyleName { Val = "Font alignment base" },
-                new StyleParagraphProperties(new TextAlignment { Val = value })) {
-                Type = StyleValues.Paragraph, StyleId = "FontAlignmentBase", CustomStyle = true
-            }, new Style(new StyleName { Val = "Font alignment child" },
-                new BasedOn { Val = "FontAlignmentBase" }) {
-                Type = StyleValues.Paragraph, StyleId = "FontAlignmentChild", CustomStyle = true
-            });
             properties.ParagraphStyleId = new ParagraphStyleId { Val = "FontAlignmentChild" };
         }
         if (route is "table" or "conditional") {
-            var tableStyle = new Style(new StyleName { Val = "Table font alignment" }) {
-                Type = StyleValues.Table, StyleId = "TableFontAlignment", CustomStyle = true
-            };
-            var tableProperties = new StyleParagraphProperties(new TextAlignment { Val = value });
-            if (route == "table") tableStyle.Append(tableProperties);
-            else tableStyle.Append(new TableStyleProperties(tableProperties) { Type = TableStyleOverrideValues.FirstRow });
-            styles.Append(tableStyle);
             cellTable!._table.TableProperties!.TableStyle = new TableStyle { Val = "TableFontAlignment" };
             cellTable.ConditionalFormattingFirstRow = true;
         }

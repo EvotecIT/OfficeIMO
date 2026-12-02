@@ -19,7 +19,7 @@ internal sealed class Rar5PackedReader {
     }
 
     internal int RemainingBits { get; private set; }
-    internal bool HasPackedBytes => _packedRemaining != 0;
+    internal long PackedBytesRemaining => _packedRemaining;
     internal bool IsFinal { get; private set; }
     internal bool HasTables { get; private set; }
 

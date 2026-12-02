@@ -10,12 +10,12 @@ public sealed class ReaderComparisonEvidenceTests {
         IReadOnlyList<ReaderComparisonCase> cases = ReaderComparisonCorpus.Create();
 
         Assert.Equal(
-            new[] { "csv", "docx", "epub", "html", "json", "malformed-pdf", "markdown", "msg", "pdf", "pptx", "xlsx", "xml", "yaml", "zip" },
+            new[] { "csv", "docx", "epub", "html", "json", "malformed-pdf", "markdown", "msg", "pdf", "pdf-browser-columns", "pdf-wrapped-tables", "pptx", "xlsx", "xml", "yaml", "zip" },
             cases.Select(item => item.Id).OrderBy(value => value, StringComparer.Ordinal).ToArray());
         Assert.All(cases, item => Assert.NotEmpty(item.Bytes));
         Assert.Contains(cases.SelectMany(item => item.Probes), probe => probe.Kind == ReaderComparisonProbeKind.RichTable);
         Assert.Contains(cases.SelectMany(item => item.Probes), probe => probe.Kind == ReaderComparisonProbeKind.RichAsset);
-        Assert.Contains(cases.SelectMany(item => item.Probes), probe => probe.Kind == ReaderComparisonProbeKind.LocationPage);
+        Assert.Contains(cases.SelectMany(item => item.Probes), probe => probe.Kind == ReaderComparisonProbeKind.SourceContent);
         Assert.Contains(cases.SelectMany(item => item.Probes), probe => probe.Kind == ReaderComparisonProbeKind.RejectsMalformedInput);
         Assert.All(
             cases.Where(item => item.Id is "docx" or "pptx" or "xlsx"),
@@ -62,7 +62,7 @@ public sealed class ReaderComparisonEvidenceTests {
         var probes = new[] {
             new ReaderComparisonProbe("text", ReaderComparisonProbeKind.ContainsText, "retained"),
             new ReaderComparisonProbe("table", ReaderComparisonProbeKind.RichTable),
-            new ReaderComparisonProbe("location", ReaderComparisonProbeKind.LocationPage)
+            new ReaderComparisonProbe("location", ReaderComparisonProbeKind.SourceContent)
         };
 
         IReadOnlyList<ReaderComparisonProbeResult> results = ReaderComparisonScorer.ScoreMarkdown(
@@ -76,34 +76,45 @@ public sealed class ReaderComparisonEvidenceTests {
         Assert.False(results[2].Applied);
     }
 
-    [Fact]
-    public void Scorer_RequiresTheExpectedNestedSourcePathMarker() {
-        var probe = new ReaderComparisonProbe(
-            "nested-path",
-            ReaderComparisonProbeKind.LocationPath,
-            "docs/evidence.md");
+    [Theory]
+    [InlineData("")]
+    [InlineData("/fixtures/")]
+    [InlineData("C:\\fixtures\\")]
+    public void Scorer_RequiresMatchingTextInTheExpectedNestedMember(string directory) {
+        const string expectedPath = "evidence-archive.zip::docs/evidence.md";
+        const string marker = "Retained text";
+        var probe = new ReaderComparisonProbe("nested-source", ReaderComparisonProbeKind.SourceContent, marker,
+            expectedLocation: new ReaderLocation { Path = expectedPath });
+        var otherMember = new ReaderChunk {
+            Id = "other-member",
+            Text = marker,
+            Location = new ReaderLocation { Path = "evidence-archive.zip::other.md" }
+        };
+        var expectedMember = new ReaderChunk {
+            Id = "expected-member",
+            Text = "Unrelated text",
+            Location = new ReaderLocation { Path = directory + expectedPath }
+        };
+        var otherArchive = new ReaderChunk {
+            Id = "other-archive",
+            Text = marker,
+            Location = new ReaderLocation { Path = directory + "other-" + expectedPath }
+        };
+        var nestedArchive = new ReaderChunk {
+            Id = "nested-archive",
+            Text = marker,
+            Location = new ReaderLocation { Path = directory + "outer.zip::subdir/" + expectedPath }
+        };
         var document = new OfficeDocumentReadResult {
-            Chunks = new[] {
-                new ReaderChunk { Location = new ReaderLocation { Path = "evidence-archive.zip" } }
-            }
+            Chunks = new[] { otherMember, otherArchive, nestedArchive, expectedMember }
         };
 
-        ReaderComparisonProbeResult weakLocation = ReaderComparisonScorer.ScoreOfficeDocument(
-            string.Empty,
-            document,
-            new[] { probe },
-            rejected: false)[0];
-        document.Chunks = new[] {
-            new ReaderChunk { Location = new ReaderLocation { Path = "evidence-archive.zip::docs/evidence.md" } }
-        };
-        ReaderComparisonProbeResult nestedLocation = ReaderComparisonScorer.ScoreOfficeDocument(
-            string.Empty,
-            document,
-            new[] { probe },
-            rejected: false)[0];
+        Assert.False(Assert.Single(ReaderComparisonScorer.ScoreOfficeDocument(
+            string.Empty, document, new[] { probe }, rejected: false)).Passed);
 
-        Assert.False(weakLocation.Passed);
-        Assert.True(nestedLocation.Passed);
+        expectedMember.Text = marker;
+        Assert.True(Assert.Single(ReaderComparisonScorer.ScoreOfficeDocument(
+            string.Empty, document, new[] { probe }, rejected: false)).Passed);
     }
 
     [Fact]
@@ -161,81 +172,87 @@ public sealed class ReaderComparisonEvidenceTests {
     }
 
     [Fact]
-    public void Scorer_RequiresTheExpectedPageLocation() {
-        var probe = new ReaderComparisonProbe(
-            "page-location",
-            ReaderComparisonProbeKind.LocationPage,
-            expectedPage: 2);
+    public void Scorer_RequiresTheMatchedTextToResolveToTheExpectedPage() {
+        var probe = new ReaderComparisonProbe("page-citation", ReaderComparisonProbeKind.SourceContent, "The retained quote",
+            expectedLocation: new ReaderLocation { Page = 2 });
+        var quote = new OfficeDocumentBlock {
+            Id = "quote",
+            Kind = "paragraph",
+            Text = "Prefix. The retained quote.",
+            Location = new ReaderLocation { Page = 1 }
+        };
+        var other = new OfficeDocumentBlock {
+            Id = "other",
+            Kind = "paragraph",
+            Text = "Second page text.",
+            Location = new ReaderLocation { Page = 2 }
+        };
         var document = new OfficeDocumentReadResult {
-            Chunks = new[] { new ReaderChunk { Location = new ReaderLocation { Page = 1 } } }
+            Kind = ReaderInputKind.Pdf,
+            Blocks = new[] { quote, other },
+            Pages = new[] {
+                new OfficeDocumentPage { Number = 1, Location = new ReaderLocation { Page = 1 }, Blocks = new[] { quote } },
+                new OfficeDocumentPage { Number = 2, Location = new ReaderLocation { Page = 2 }, Blocks = new[] { other } }
+            }
         };
 
-        ReaderComparisonProbeResult wrongPage = Assert.Single(ReaderComparisonScorer.ScoreOfficeDocument(
-            string.Empty,
-            document,
-            new[] { probe },
-            rejected: false));
-        document.Chunks = new[] { new ReaderChunk { Location = new ReaderLocation { Page = 2 } } };
-        ReaderComparisonProbeResult expectedPage = Assert.Single(ReaderComparisonScorer.ScoreOfficeDocument(
-            string.Empty,
-            document,
-            new[] { probe },
-            rejected: false));
+        Assert.False(Assert.Single(ReaderComparisonScorer.ScoreOfficeDocument(
+            string.Empty, document, new[] { probe }, rejected: false)).Passed);
 
-        Assert.False(wrongPage.Passed);
-        Assert.True(expectedPage.Passed);
+        quote.Location.Page = 2;
+        other.Location.Page = 1;
+        document.Pages[0].Blocks = new[] { other };
+        document.Pages[1].Blocks = new[] { quote };
+        Assert.True(Assert.Single(ReaderComparisonScorer.ScoreOfficeDocument(
+            string.Empty, document, new[] { probe }, rejected: false)).Passed);
     }
 
     [Fact]
-    public void Scorer_RequiresExpectedOfficeLocationValues() {
-        ReaderComparisonProbe[] probes = {
-            new ReaderComparisonProbe(
-                "heading-location",
-                ReaderComparisonProbeKind.LocationHeading,
-                "Evidence policy"),
-            new ReaderComparisonProbe(
-                "sheet-location",
-                ReaderComparisonProbeKind.LocationSheet,
-                "Evidence"),
-            new ReaderComparisonProbe(
-                "slide-location",
-                ReaderComparisonProbeKind.LocationSlide,
-                expectedSlide: 1)
-        };
-        var document = new OfficeDocumentReadResult {
-            Chunks = new[] {
-                new ReaderChunk {
-                    Location = new ReaderLocation {
-                        HeadingPath = "Wrong heading",
-                        Sheet = "Sheet1",
-                        Slide = 2
-                    }
-                }
+    public void Scorer_RequiresTheExpectedValueInTheNamedColumnAndMatchingRow() {
+        var probe = new ReaderComparisonProbe("status-cell", ReaderComparisonProbeKind.TableCell,
+            expectedCell: new ReaderComparisonCell("Invoice A", "Status", "Approved"),
+            expectedLocation: new ReaderLocation { Sheet = "Review", A1Range = "B2:D4" });
+        var table = new ReaderTable {
+            Location = new ReaderLocation { Sheet = "Review", A1Range = "B2:D4" },
+            Columns = new[] { "Invoice", "Status", "Previous status" },
+            Rows = new IReadOnlyList<string>[] {
+                new[] { "Invoice A", "Pending", "Approved" },
+                new[] { "Invoice B", "Approved", "Pending" }
             }
         };
+        var document = new OfficeDocumentReadResult { Tables = new[] { table } };
 
-        IReadOnlyList<ReaderComparisonProbeResult> wrong = ReaderComparisonScorer.ScoreOfficeDocument(
-            string.Empty,
-            document,
-            probes,
-            rejected: false);
-        document.Chunks = new[] {
-            new ReaderChunk {
-                Location = new ReaderLocation {
-                    HeadingPath = "Evidence policy",
-                    Sheet = "Evidence",
-                    Slide = 1
-                }
-            }
+        Assert.False(Assert.Single(ReaderComparisonScorer.ScoreOfficeDocument(
+            string.Empty, document, new[] { probe }, rejected: false)).Passed);
+
+        table.Rows = new IReadOnlyList<string>[] {
+            new[] { "Invoice A", "Approved", "Pending" },
+            new[] { "Invoice B", "Pending", "Approved" }
         };
-        IReadOnlyList<ReaderComparisonProbeResult> expected = ReaderComparisonScorer.ScoreOfficeDocument(
-            string.Empty,
-            document,
-            probes,
-            rejected: false);
+        Assert.True(Assert.Single(ReaderComparisonScorer.ScoreOfficeDocument(
+            string.Empty, document, new[] { probe }, rejected: false)).Passed);
+    }
 
-        Assert.All(wrong, result => Assert.False(result.Passed));
-        Assert.All(expected, result => Assert.True(result.Passed));
+    [Fact]
+    public void Scorer_RejectsReorderedMarkdownEvenWhenEveryParagraphIsPresent() {
+        var probe = new ReaderComparisonProbe("ordered-paragraphs", ReaderComparisonProbeKind.MarkdownOrder,
+            orderedMarkers: new[] { "First paragraph", "Second paragraph", "Third paragraph" });
+
+        Assert.False(Assert.Single(ReaderComparisonScorer.ScoreMarkdown(
+            "First paragraph\n\nThird paragraph\n\nSecond paragraph", new[] { probe }, rejected: false)).Passed);
+        Assert.True(Assert.Single(ReaderComparisonScorer.ScoreMarkdown(
+            "First paragraph\n\nSecond\nparagraph\n\nThird paragraph", new[] { probe }, rejected: false)).Passed);
+    }
+
+    [Fact]
+    public void Scorer_CountsRepeatedMarkersAsSeparateOrderedOccurrences() {
+        var probe = new ReaderComparisonProbe("repeated-markers", ReaderComparisonProbeKind.MarkdownOrder,
+            orderedMarkers: new[] { "Policy note", "Body text", "Policy note" });
+
+        Assert.False(Assert.Single(ReaderComparisonScorer.ScoreMarkdown(
+            "Policy note\n\nBody text", new[] { probe }, rejected: false)).Passed);
+        Assert.True(Assert.Single(ReaderComparisonScorer.ScoreMarkdown(
+            "Policy note\n\nBody text\n\nPolicy note", new[] { probe }, rejected: false)).Passed);
     }
 
     [Fact]

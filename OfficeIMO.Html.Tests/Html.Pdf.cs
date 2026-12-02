@@ -2144,6 +2144,25 @@ public sealed class HtmlPdfTests {
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public void Pdf_ToSemanticHtml_KeepsActualTextLinkWhenWordSpacingHasNoSpaceToMove(int wordSpacing) {
+        const string uri = "https://example.com/replaced-word";
+        // Word spacing moves only code 32, so it does not change where the replaced glyphs are painted.
+        string content = FormattableString.Invariant(
+            $"BT /F1 20 Tf {wordSpacing} Tw 20 100 Td /Span << /ActualText <FEFF0047> >> BDC (Gx) Tj EMC ( end) Tj ET");
+        byte[] bytes = CreateTextWithLinkPdf(content, "20 98 45 117", uri);
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var anchor = Assert.Single(parsed.QuerySelectorAll("a[href='" + uri + "']"));
+        Assert.Equal("G", anchor.TextContent);
+        Assert.Equal("G end", anchor.ParentElement!.TextContent);
+    }
+
+    [Theory]
     [InlineData(20)]
     [InlineData(-10)]
     public void Pdf_ToSemanticHtml_HitsThePaintedGlyphWithCharacterSpacing(int spacing) {

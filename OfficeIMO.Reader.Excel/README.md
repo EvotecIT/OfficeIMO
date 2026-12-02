@@ -132,6 +132,9 @@ SYLK/DIF project stored values through the same Excel table reader. SYLK express
 Rows are read in blocks of `ReaderExcelOptions.ChunkRows`. When a block's Markdown table would exceed
 `ReaderOptions.MaxChars`, it is split between rows into several chunks that each repeat the title and header,
 so no row is dropped; a single row longer than `MaxChars` stays whole in its own chunk with a warning.
+Each chunk and its row table cite the emitted worksheet interval. The first chunk
+includes the selected range's first row when `HeadersInFirstRow` is enabled.
+Repeated header text in later chunks comes from that first row.
 
 Reader table extraction admits at most 1,000,000 projected cell positions across
 the selected sheets and ranges. Sparse sources still occupy their full rectangular

@@ -8,19 +8,20 @@ public partial class Word {
     [Fact]
     public void InspectionCapsResolveIndependentOverridesWithoutChangingSource() {
         using WordDocument document = WordDocument.Create();
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Append(new Caps(), new SmallCaps());
-        styles.Append(
-            new Style(new StyleRunProperties(new Caps { Val = false })) {
-                Type = StyleValues.Paragraph, StyleId = "InspectionCapsParagraph"
-            },
-            new Style(new StyleRunProperties(new Caps())) {
-                Type = StyleValues.Character, StyleId = "InspectionCapsCharacterBase"
-            },
-            new Style(new BasedOn { Val = "InspectionCapsCharacterBase" },
-                new StyleRunProperties(new SmallCaps { Val = false })) {
-                Type = StyleValues.Character, StyleId = "InspectionCapsCharacter"
-            });
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Append(new Caps(), new SmallCaps());
+            styles.Append(
+                new Style(new StyleRunProperties(new Caps { Val = false })) {
+                    Type = StyleValues.Paragraph, StyleId = "InspectionCapsParagraph"
+                },
+                new Style(new StyleRunProperties(new Caps())) {
+                    Type = StyleValues.Character, StyleId = "InspectionCapsCharacterBase"
+                },
+                new Style(new BasedOn { Val = "InspectionCapsCharacterBase" },
+                    new StyleRunProperties(new SmallCaps { Val = false })) {
+                    Type = StyleValues.Character, StyleId = "InspectionCapsCharacter"
+                });
+        });
         WordParagraph paragraph = document.AddParagraph("Inherited").SetStyleId("InspectionCapsParagraph");
         paragraph.AddText("Reset")._run!.RunProperties = new RunProperties(new SmallCaps { Val = false });
         paragraph.AddText("Character").SetCharacterStyleId("InspectionCapsCharacter");
@@ -50,8 +51,10 @@ public partial class Word {
         Assert.Equal(nameof(WordCapsStyle.Caps), Assert.Single(snapshots[1].Runs).CapsStyle);
         Assert.Equal(before, SourceXml());
 
-        styles.Elements<Style>().Single(style => style.StyleId?.Value == "InspectionCapsParagraph").StyleRunProperties!.GetFirstChild<Caps>()!.Val = true;
-        styles.Elements<Style>().Single(style => style.StyleId?.Value == "InspectionCapsCharacterBase").StyleRunProperties!.GetFirstChild<Caps>()!.Val = false;
+        WordPartXml.EditStyles(document, styles => {
+            styles.Elements<Style>().Single(style => style.StyleId?.Value == "InspectionCapsParagraph").StyleRunProperties!.GetFirstChild<Caps>()!.Val = true;
+            styles.Elements<Style>().Single(style => style.StyleId?.Value == "InspectionCapsCharacterBase").StyleRunProperties!.GetFirstChild<Caps>()!.Val = false;
+        });
         string edited = SourceXml();
 
         WordParagraphInfo[] refreshed = Assert.Single(document.Inspect(includeImageBytes: false).Sections)
@@ -62,7 +65,7 @@ public partial class Word {
             nameof(WordCapsStyle.Caps) }, refreshed[0].Runs.Select(run => run.CapsStyle));
         Assert.Equal(edited, SourceXml());
 
-        string SourceXml() => document._wordprocessingDocument.MainDocumentPart.Document.OuterXml + styles.OuterXml
-            + document._wordprocessingDocument.MainDocumentPart.FootnotesPart!.Footnotes.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml
+            + WordPartXml.Footnotes(document)!.OuterXml;
     }
 }

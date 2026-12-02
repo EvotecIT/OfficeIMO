@@ -125,7 +125,7 @@ public class PowerPointNotesWithoutSdkTests {
         Assert.Same(main.NotesMasterPart, restored.NotesMasterPart);
         Assert.NotNull(restored.NotesMasterPart!.ThemePart);
         Assert.Contains("Updated notes", restored.NotesSlide!.InnerText);
-        Assert.Empty(subject.ValidateDocument());
+        Assert.Empty(subject.ValidateWithSchema());
     }
 
     [Fact]

@@ -1,5 +1,10 @@
+using OfficeIMO.Email;
+using OfficeIMO.Pdf;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Archives;
+using OfficeIMO.Reader.Csv;
+using OfficeIMO.Reader.Email;
+using OfficeIMO.Reader.Pdf;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using Xunit;
@@ -31,6 +36,73 @@ public sealed class ReaderSourceProvenanceTests {
                 Assert.True(chunk.SourceLengthBytes < document.Source.LengthBytes);
             });
         }
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void AttachedZipTablesKeepDistinctMemberPathsAndSourceAttribution(bool email, bool outerArchive) {
+        var members = new[] {
+            (Name: "a/metrics.csv", Value: "Alpha", Bytes: Encoding.UTF8.GetBytes("Project,Count\r\nAlpha,10\r\n")),
+            (Name: "b/metrics.csv", Value: "Beta", Bytes: Encoding.UTF8.GetBytes("Project,Count\r\nBeta,20\r\n"))
+        };
+        const string archiveName = "bundle.zip";
+        byte[] archive = BuildArchiveEntries(members.Select(member => (member.Name, member.Bytes)), 2020);
+        string sourceName = email ? "report.eml" : "report.pdf";
+        string attachmentPath = email ? "report.eml!/bundle.zip" : "report.pdf!/attachments/0000/bundle.zip";
+        byte[] source;
+        if (email) {
+            var message = new EmailDocument { Subject = "Archive evidence" };
+            message.Attachments.Add(new EmailAttachment { FileName = archiveName, Content = archive, ContentType = "application/zip" });
+            source = message.ToBytes();
+        } else {
+            using PdfDocument document = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile(archiveName, archive, "application/zip"));
+            document.Paragraph(paragraph => paragraph.AddText("Archive evidence"));
+            source = document.ToBytes();
+        }
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+            .AddEmailHandlers().AddPdfHandler().AddArchiveHandler().AddCsvHandler().Build();
+
+        const string outerName = "outer.zip";
+        string rootName = outerArchive ? outerName : sourceName;
+        byte[] rootBytes = outerArchive ? BuildArchiveEntries(new[] { (sourceName, source) }, 2024) : source;
+        OfficeDocumentReadResult result = reader.ReadDocument(rootBytes, rootName);
+
+        Assert.Equal(rootName, result.Source.Path);
+        Assert.Equal(Sha256(rootBytes), result.Source.SourceHash);
+        OfficeDocumentReadResult envelope = outerArchive
+            ? Assert.Single(result.NestedDocuments, item => item.Path == outerName + "::" + sourceName).Document
+            : result;
+        Assert.Equal(Sha256(source), envelope.Source.SourceHash);
+        OfficeDocumentNestedResult nested = Assert.Single(envelope.NestedDocuments, item => item.Path == attachmentPath);
+        ReaderChunk[] chunks = result.Chunks.Where(chunk => chunk.Kind == ReaderInputKind.Csv).ToArray();
+        Assert.Equal(members.Length, chunks.Length);
+        foreach (var member in members) {
+            string expectedPath = (outerArchive ? outerName + "::" : string.Empty) + attachmentPath + "::" + member.Name;
+            ReaderChunk chunk = Assert.Single(chunks, item => item.Text.Contains(member.Value, StringComparison.Ordinal));
+            ReaderTable table = Assert.Single(chunk.Tables!);
+            Assert.Equal(expectedPath, table.Location!.Path);
+            Assert.Equal(member.Value, Assert.Single(table.Rows)[0]);
+
+            string nestedMemberPath = (email ? archiveName : attachmentPath) + "::" + member.Name;
+            ReaderChunk child = Assert.Single(nested.Document.Chunks, candidate => candidate.Location.Path == nestedMemberPath);
+            Assert.Equal(nestedMemberPath, Assert.Single(child.Tables!).Location!.Path);
+            Assert.Equal(expectedPath, chunk.Location.Path);
+            if (email) {
+                Assert.Equal(envelope.Source.SourceId, chunk.SourceId);
+                Assert.Equal(envelope.Source.SourceHash, chunk.SourceHash);
+                Assert.Equal(source.LongLength, chunk.SourceLengthBytes);
+            } else {
+                string memberSourceId = outerArchive ? "src:" + Sha256(Encoding.UTF8.GetBytes(expectedPath)) : child.SourceId!;
+                Assert.Equal(memberSourceId, chunk.SourceId);
+                Assert.Equal(Sha256(member.Bytes), chunk.SourceHash);
+                Assert.Equal(member.Bytes.LongLength, chunk.SourceLengthBytes);
+                Assert.Equal(child.SourceLastWriteUtc, chunk.SourceLastWriteUtc);
+            }
+        }
+        if (!email) Assert.Equal(members.Length, chunks.Select(chunk => chunk.SourceId).Distinct(StringComparer.Ordinal).Count());
     }
 
     [Theory]
@@ -184,6 +256,19 @@ public sealed class ReaderSourceProvenanceTests {
             }
         }
         return bytes.ToArray();
+    }
+
+    private static byte[] BuildArchiveEntries(IEnumerable<(string Name, byte[] Bytes)> members, int year) {
+        using var buffer = new MemoryStream();
+        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true)) {
+            foreach (var member in members) {
+                ZipArchiveEntry entry = zip.CreateEntry(member.Name);
+                entry.LastWriteTime = new DateTimeOffset(year, 1, 1, 12, 0, 0, TimeSpan.Zero);
+                using Stream content = entry.Open();
+                content.Write(member.Bytes, 0, member.Bytes.Length);
+            }
+        }
+        return buffer.ToArray();
     }
 
     private static string Sha256(byte[] bytes) {

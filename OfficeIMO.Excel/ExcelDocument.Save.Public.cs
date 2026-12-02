@@ -1,6 +1,5 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel.Utilities;
-using System.IO.Packaging;
 using System.Xml;
 using System.Diagnostics;
 

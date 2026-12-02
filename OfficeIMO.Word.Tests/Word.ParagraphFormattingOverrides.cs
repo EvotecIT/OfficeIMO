@@ -58,7 +58,7 @@ public partial class Word {
             OnOffType saved = Assert.Single(target._paragraph.ParagraphProperties!.Elements<OnOffType>(), p => p.GetType() == property.GetType());
             Assert.False(saved.Val!.Value);
         }
-        Style enabled = reopened._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        Style enabled = WordPartXml.Styles(reopened)
             .Elements<Style>().Single(s => s.StyleName?.Val?.Value == "EnabledControls");
         Assert.True(enabled.StyleParagraphProperties?.PageBreakBefore?.Val?.Value ?? enabled.StyleParagraphProperties?.PageBreakBefore != null);
         Assert.Equal(2, enabled.StyleParagraphProperties?.OutlineLevel?.Val?.Value);
@@ -90,23 +90,23 @@ public partial class Word {
         string path = Path.Combine(_directoryWithFiles, "StyleOffControls-" + builtInStyle + ".doc");
         string styleName = builtInStyle ? "Normal" : "DisabledControls";
         using (WordDocument document = WordDocument.Create()) {
-            var styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            Style style = builtInStyle
-                ? styles.Elements<Style>().Single(s => s.StyleId?.Value == "Normal")
-                : (Style)document.Styles.AddParagraphStyle(styleName).Node.SdkElement!;
-            style.StyleParagraphProperties ??= new StyleParagraphProperties();
+            string styleId = builtInStyle ? "Normal" : document.Styles.AddParagraphStyle(styleName).StyleId;
             using WordDocument template = WordDocument.Create();
             WordParagraph controls = template.AddParagraph("Off controls");
             SetParagraphOverrides(controls, false);
-            foreach (OnOffType property in controls._paragraph.ParagraphProperties!.Elements<OnOffType>()) {
-                style.StyleParagraphProperties.AddChild(property.CloneNode(true), true);
-            }
-            foreach (OnOffType property in CreateAdditionalParagraphFlags(false)) style.StyleParagraphProperties.AddChild(property, true);
-            document.AddParagraph("Paragraph using off controls").SetStyleId(style.StyleId!.Value!);
+            WordPartXml.EditStyles(document, styles => {
+                Style style = styles.Elements<Style>().Single(s => s.StyleId?.Value == styleId);
+                style.StyleParagraphProperties ??= new StyleParagraphProperties();
+                foreach (OnOffType property in controls._paragraph.ParagraphProperties!.Elements<OnOffType>()) {
+                    style.StyleParagraphProperties.AddChild(property.CloneNode(true), true);
+                }
+                foreach (OnOffType property in CreateAdditionalParagraphFlags(false)) style.StyleParagraphProperties.AddChild(property, true);
+            });
+            document.AddParagraph("Paragraph using off controls").SetStyleId(styleId);
             document.Save(path);
         }
         using WordDocument reopened = WordDocument.Load(path);
-        Style saved = reopened._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        Style saved = WordPartXml.Styles(reopened)
             .Elements<Style>().Single(s => s.StyleName?.Val?.Value == styleName);
         Assert.Empty(new OpenXmlValidator().Validate(saved.StyleParagraphProperties!));
         Assert.Equal(15, saved.StyleParagraphProperties!.Elements<OnOffType>().Count());

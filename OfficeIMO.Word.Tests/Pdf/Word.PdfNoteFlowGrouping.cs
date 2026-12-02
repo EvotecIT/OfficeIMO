@@ -32,13 +32,13 @@ public partial class Word {
         byte[] input = source.ToBytes();
         using WordDocument document = WordDocument.Load(new MemoryStream(input));
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string documentBefore = main.Document.OuterXml;
-        string footnotesBefore = main.FootnotesPart!.Footnotes!.OuterXml;
-        string endnotesBefore = main.EndnotesPart!.Endnotes!.OuterXml;
-        var references = main.Document.Descendants<W.FootnoteReference>()
+        W.Document main = WordPartXml.Document(document);
+        string documentBefore = main.OuterXml;
+        string footnotesBefore = WordPartXml.Footnotes(document)!.OuterXml;
+        string endnotesBefore = WordPartXml.Endnotes(document)!.OuterXml;
+        var references = main.Descendants<W.FootnoteReference>()
             .Select(reference => "OfficeIMO.Footnote." + reference.Id!.Value)
-            .Concat(main.Document.Descendants<W.EndnoteReference>()
+            .Concat(main.Descendants<W.EndnoteReference>()
                 .Select(reference => "OfficeIMO.Endnote." + reference.Id!.Value)).ToArray();
 
         var result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
@@ -68,39 +68,46 @@ public partial class Word {
         }
         Assert.Single(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-note-flow-separator-omitted");
-        Assert.Equal(documentBefore, main.Document.OuterXml);
-        Assert.Equal(footnotesBefore, main.FootnotesPart.Footnotes.OuterXml);
-        Assert.Equal(endnotesBefore, main.EndnotesPart.Endnotes.OuterXml);
+        Assert.Equal(documentBefore, WordPartXml.Document(document).OuterXml);
+        Assert.Equal(footnotesBefore, WordPartXml.Footnotes(document)!.OuterXml);
+        Assert.Equal(endnotesBefore, WordPartXml.Endnotes(document)!.OuterXml);
         Assert.Empty(document.ValidateDocument());
     }
 
     private static void ConfigureMixedNoteFlowSeparators(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Footnote foot = main.FootnotesPart!.Footnotes!.Elements<W.Footnote>()
-            .Single(note => note.Type?.Value == W.FootnoteEndnoteValues.Separator);
-        SetSeparatorText(foot, "FOOTSEPARATOR");
-        W.Endnote? end = main.EndnotesPart!.Endnotes!.Elements<W.Endnote>()
-            .SingleOrDefault(note => note.Type?.Value == W.FootnoteEndnoteValues.Separator);
-        if (end == null) {
-            end = new W.Endnote { Id = -1, Type = W.FootnoteEndnoteValues.Separator };
-            main.EndnotesPart.Endnotes.PrependChild(end);
-        }
-        SetSeparatorText(end, "ENDSEPARATOR");
-        W.Settings settings = main.DocumentSettingsPart!.Settings!;
-        W.FootnoteDocumentWideProperties? footProperties = settings.GetFirstChild<W.FootnoteDocumentWideProperties>();
-        if (footProperties == null) {
-            footProperties = new W.FootnoteDocumentWideProperties();
-            settings.AddChild(footProperties, true);
-        }
-        if (!footProperties.Elements<W.FootnoteSpecialReference>().Any(reference => reference.Id?.Value == foot.Id!.Value))
-            footProperties.Append(new W.FootnoteSpecialReference { Id = (int)foot.Id!.Value });
-        W.EndnoteDocumentWideProperties? endProperties = settings.GetFirstChild<W.EndnoteDocumentWideProperties>();
-        if (endProperties == null) {
-            endProperties = new W.EndnoteDocumentWideProperties();
-            settings.AddChild(endProperties, true);
-        }
-        if (!endProperties.Elements<W.EndnoteSpecialReference>().Any(reference => reference.Id?.Value == end.Id!.Value))
-            endProperties.Append(new W.EndnoteSpecialReference { Id = (int)end.Id!.Value });
+        int footId = 0, endId = 0;
+        WordPartXml.EditFootnotes(document, footnotes => {
+            W.Footnote foot = footnotes.Elements<W.Footnote>()
+                .Single(note => note.Type?.Value == W.FootnoteEndnoteValues.Separator);
+            SetSeparatorText(foot, "FOOTSEPARATOR");
+            footId = (int)foot.Id!.Value;
+        });
+        WordPartXml.EditEndnotes(document, endnotes => {
+            W.Endnote? end = endnotes.Elements<W.Endnote>()
+                .SingleOrDefault(note => note.Type?.Value == W.FootnoteEndnoteValues.Separator);
+            if (end == null) {
+                end = new W.Endnote { Id = -1, Type = W.FootnoteEndnoteValues.Separator };
+                endnotes.PrependChild(end);
+            }
+            SetSeparatorText(end, "ENDSEPARATOR");
+            endId = (int)end.Id!.Value;
+        });
+        WordPartXml.EditSettings(document, settings => {
+            W.FootnoteDocumentWideProperties? footProperties = settings.GetFirstChild<W.FootnoteDocumentWideProperties>();
+            if (footProperties == null) {
+                footProperties = new W.FootnoteDocumentWideProperties();
+                settings.AddChild(footProperties, true);
+            }
+            if (!footProperties.Elements<W.FootnoteSpecialReference>().Any(reference => reference.Id?.Value == footId))
+                footProperties.Append(new W.FootnoteSpecialReference { Id = footId });
+            W.EndnoteDocumentWideProperties? endProperties = settings.GetFirstChild<W.EndnoteDocumentWideProperties>();
+            if (endProperties == null) {
+                endProperties = new W.EndnoteDocumentWideProperties();
+                settings.AddChild(endProperties, true);
+            }
+            if (!endProperties.Elements<W.EndnoteSpecialReference>().Any(reference => reference.Id?.Value == endId))
+                endProperties.Append(new W.EndnoteSpecialReference { Id = endId });
+        });
 
         static void SetSeparatorText(W.FootnoteEndnoteType note, string text) {
             note.RemoveAllChildren();

@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.InspectSlide(projected.Slides[0], savedPart =>
                 Assert.Equal(programUri, savedPart.HyperlinkRelationships.Single(relationship =>
                     relationship.Id == projectedProgram.Id?.Value).Uri));
-            Assert.Empty(projected.ValidateDocument());
+            Assert.Empty(projected.ValidateWithSchema());
             LegacyPptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
             Assert.False(projectedPreflight.CanWrite);

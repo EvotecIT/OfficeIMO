@@ -25,13 +25,13 @@ public sealed class WordChartExplodedSlicesTests {
         chart.SetData(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Status", new[] { 8d, 2d })
         }));
-        Assert.Equal((uint)25, chart.ChartPart!.ChartSpace!.Descendants<C.PieChartSeries>()
+        Assert.Equal((uint)25, WordChartXml.Read(chart).Descendants<C.PieChartSeries>()
             .Single().Elements<C.DataPoint>().Single(point => point.Index!.Val!.Value == 0)
             .GetFirstChild<C.Explosion>()!.Val!.Value);
         chart.SetData(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Status", new[] { 8d, 2d }).WithPointExplosions(new[] { 0, 30 })
         }));
-        C.PieChartSeries updated = chart.ChartPart.ChartSpace!.Descendants<C.PieChartSeries>().Single();
+        C.PieChartSeries updated = WordChartXml.Read(chart).Descendants<C.PieChartSeries>().Single();
         Assert.Null(updated.Elements<C.DataPoint>()
             .FirstOrDefault(point => point.Index!.Val!.Value == 0)?.GetFirstChild<C.Explosion>());
         Assert.Equal((uint)30, updated.Elements<C.DataPoint>()
@@ -47,8 +47,7 @@ public sealed class WordChartExplodedSlicesTests {
                 new OfficeSeries("Status", new[] { 7d, 3d })
                     .WithPointExplosions(new[] { 25, 0 })
             }));
-        C.PieChartSeries native = chart.ChartPart!.ChartSpace!.Descendants<C.PieChartSeries>().Single();
-        native.AddChild(new C.Explosion { Val = 10U }, true);
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.PieChartSeries>().Single().AddChild(new C.Explosion { Val = 10U }, true));
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(new[] { 25, 10 }, snapshot.Data.Series.Single().PointExplosions);
     }
@@ -74,9 +73,9 @@ public sealed class WordChartExplodedSlicesTests {
         using var document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.Pie,new OfficeChartData(
             new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 7d, 3d }) }));
-        C.PieChartSeries native = chart.ChartPart!.ChartSpace!.Descendants<C.PieChartSeries>().Single();
-        native.AddChild(new C.Explosion { Val = 401U }, true);
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.PieChartSeries>().Single().AddChild(new C.Explosion { Val = 401U }, true));
         Assert.False(chart.TryGetOfficeSnapshot(out _));
+        C.PieChartSeries native = WordChartXml.Read(chart).Descendants<C.PieChartSeries>().Single();
         Assert.Equal((uint)401, native.GetFirstChild<C.Explosion>()!.Val!.Value);
     }
 }

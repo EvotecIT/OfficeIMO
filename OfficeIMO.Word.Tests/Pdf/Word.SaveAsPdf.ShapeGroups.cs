@@ -70,11 +70,11 @@ public sealed class PdfShapeGroupTests {
             Assert.True(paragraph.ShapeGroup.TryGetLayoutSnapshot(out var layout));
             Assert.Equal(217D, layout!.WidthPoints, 6);
         }
-        string before = word._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(word).OuterXml;
         using var output = new MemoryStream();
         var result = word.ConvertToPdfWithEvidence().Save(output);
         Assert.True(result.Succeeded, string.Join(" ", result.Diagnostics));
-        Assert.Equal(before, word._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(word).OuterXml);
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(output.ToArray()));
         Assert.Single(pdf.Reader.Pages());
         var bitmap = Render(pdf, 1);

@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
                 : source.AddParagraph().AddHyperLink("Guide", new Uri("https://example.test/guide"), tooltip: tooltip).Paragraph;
             paragraph.Hyperlink!.TargetFrame = frame;
             source.AddParagraph("Destination").AddBookmark("Destination");
-            string sourceXml = source._wordprocessingDocument!.MainDocumentPart!.Document.OuterXml;
+            string sourceXml = WordPartXml.Document(source).OuterXml;
 
             using WordDocument native = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
             WordHyperLink link = Assert.Single(native.HyperLinks);
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(frame, link.TargetFrame);
             Assert.Equal(internalLink ? "Destination" : null, link.Anchor);
             Assert.Equal(internalLink ? null : "https://example.test/guide", link.Uri?.ToString());
-            Assert.Equal(sourceXml, source._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+            Assert.Equal(sourceXml, WordPartXml.Document(source).OuterXml);
             using WordDocument docx = WordDocument.Load(new MemoryStream(native.ToBytes()));
             Assert.Equal(tooltip, Assert.Single(docx.HyperLinks).Tooltip);
             Assert.Equal(frame, Assert.Single(docx.HyperLinks).TargetFrame);

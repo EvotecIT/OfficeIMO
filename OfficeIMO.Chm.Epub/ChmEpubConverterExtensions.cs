@@ -101,6 +101,7 @@ public static class ChmEpubConverterExtensions {
         EpubSaveOptions requested = options?.SaveOptions ?? new EpubSaveOptions();
         var writing = new EpubSaveOptions {
             ReaderProfile = requested.ReaderProfile, GrayscaleImages = requested.GrayscaleImages,
+            ObfuscateFonts = requested.ObfuscateFonts,
             CompressEntries = requested.CompressEntries, MaxOutputBytes = Math.Min(requested.MaxOutputBytes, configured.MaxOutputBytes),
             MaxExpandedBytes = requested.MaxExpandedBytes, MaxEntries = requested.MaxEntries,
             RemoveInvalidatedSignatures = requested.RemoveInvalidatedSignatures, ModifiedAt = requested.ModifiedAt

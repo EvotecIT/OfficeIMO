@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
 using Xunit;
 using W = DocumentFormat.OpenXml.Wordprocessing;
@@ -10,10 +9,8 @@ public sealed class WordImageVmlOwnershipTests {
     [Fact]
     public void VmlImageDimensionSettersPersistWithoutChangingOtherStyleDeclarations() {
         using var document = WordDocument.Create();
-        var imagePart = document.MainDocumentPartRoot.AddImagePart(ImagePartType.Gif);
-        imagePart.FeedData(new MemoryStream(Convert.FromBase64String(
+        string id = WordPartXml.MainPart(document).AddImagePart("image/gif", new MemoryStream(Convert.FromBase64String(
             "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")));
-        string id = document.MainDocumentPartRoot.GetIdOfPart(imagePart);
         var shape = new V.Shape(new V.ImageData { RelationshipId = id }) {
             Id = "Resizable", Style = "position:absolute;width:15pt;height:15pt;rotation:30"
         };
@@ -59,10 +56,10 @@ public sealed class WordImageVmlOwnershipTests {
         using var destination = WordDocument.Create();
         byte[] expected = Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
         var paragraph = document.AddParagraph("Image");
-        var owner = document.MainDocumentPartRoot;
+        var owner = WordPartXml.MainPart(document);
         string id;
-        if (external) id = owner.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/image", new Uri("https://example.test/shared.gif")).Id;
-        else { var part = owner.AddImagePart(ImagePartType.Gif); part.FeedData(new MemoryStream(expected)); id = owner.GetIdOfPart(part); }
+        if (external) id = owner.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/image", "https://example.test/shared.gif");
+        else id = owner.AddImagePart("image/gif", new MemoryStream(expected));
         paragraph._run!.Append(new W.Picture(new V.Shape(new V.ImageData { RelationshipId = id }) { Id = "Original", Style = "width:15pt;height:15pt" }));
         var targetDocument = otherDocument ? destination : document;
         var target = targetDocument.Sections[0].PageSetup.Header.AddParagraph();
@@ -94,7 +91,6 @@ public sealed class WordImageVmlOwnershipTests {
     [Fact]
     public void ImageRemoval_PreservesPartReferencedByVmlFill() {
         using var document = WordDocument.Create();
-        var owner = document.MainDocumentPartRoot;
         byte[] expected = Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
         var image = document.AddParagraph().AddImage(new MemoryStream(expected), "shared.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20))!;
         string id = image.RelationshipId!;
@@ -103,12 +99,10 @@ public sealed class WordImageVmlOwnershipTests {
             "http://schemas.openxmlformats.org/officeDocument/2006/relationships", id));
         document.AddParagraph("Texture")._run!.Append(new W.Picture(new V.Shape(fill) { Id = "Texture", Style = "width:15pt;height:15pt" }));
         image.Remove();
-        Assert.True(owner.TryGetPartById(id, out _));
+        Assert.NotNull(WordPartXml.MainPart(document).GetPartById(id));
         using var bytes = new System.IO.MemoryStream(document.ToBytes());
         using var reopened = WordDocument.Load(bytes);
-        using var content = new MemoryStream();
-        reopened.MainDocumentPartRoot.GetPartById(id).GetStream().CopyTo(content);
-        Assert.Equal(expected, content.ToArray());
+        Assert.Equal(expected, WordPartXml.MainPart(reopened).GetPartById(id)!.ReadBytes());
     }
     [Theory]
     [InlineData(false)]
@@ -117,16 +111,12 @@ public sealed class WordImageVmlOwnershipTests {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Images");
         var run = paragraph._run!;
-        var owner = document.MainDocumentPartRoot;
+        var owner = WordPartXml.MainPart(document);
         string id;
         byte[] expected = Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
         if (external) id = owner.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
-            new Uri("https://example.test/shared.gif")).Id;
-        else {
-            var imagePart = owner.AddImagePart(ImagePartType.Gif);
-            imagePart.FeedData(new MemoryStream(expected));
-            id = owner.GetIdOfPart(imagePart);
-        }
+            "https://example.test/shared.gif");
+        else id = owner.AddImagePart("image/gif", new MemoryStream(expected));
         run.Append(new W.Picture(new V.Shape(new V.ImageData { RelationshipId = id }) { Id = "First", Style = "width:15pt;height:15pt" }),
             new W.Picture(new V.Shape(new V.ImageData { RelationshipId = id }) { Id = "Second", Style = "width:15pt;height:15pt" }));
         var first = paragraph.Image!;
@@ -138,7 +128,7 @@ public sealed class WordImageVmlOwnershipTests {
         else Assert.Equal(expected, second.ToBytes());
         second.Remove();
         Assert.Empty(run.Descendants<V.Shape>());
-        if (external) Assert.DoesNotContain(owner.ExternalRelationships, relationship => relationship.Id == id);
-        else Assert.False(owner.TryGetPartById(id, out _));
+        if (external) Assert.DoesNotContain(WordPartXml.MainPart(document).Relationships, relationship => relationship.IsExternal && relationship.Id == id);
+        else Assert.Null(WordPartXml.MainPart(document).GetPartById(id));
     }
 }

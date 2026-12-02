@@ -24,28 +24,29 @@ public static partial class ComicWriter {
     }
 
     private static OfficeConversionReport ExportStagedComic(Stream source, string sourceName, Stream destination,
-        long maximumInputBytes, long maximumOutputBytes, bool failOnLoss, CancellationToken token) {
+        long maximumInputBytes, long maximumOutputBytes, bool failOnLoss, string? sourcePassword, CancellationToken token) {
         using var staged = new OfficeBoundedTemporaryStream(maximumOutputBytes);
         OfficeConversionReport report = WriteComicToStage(source, sourceName, staged, maximumInputBytes, maximumOutputBytes,
-            failOnLoss, token, sourceIsPrivateSnapshot: false);
+            failOnLoss, token, sourceIsPrivateSnapshot: false, sourcePassword: sourcePassword);
         PublishStagedComic(staged, destination, maximumOutputBytes, token);
         return report;
     }
 
     /// <summary>Writes a supported comic to private staging, leaving verification and publication to the caller.</summary>
     internal static OfficeConversionReport WriteComicToStage(Stream source, string sourceName, Stream staged,
-        long maximumInputBytes, long maximumOutputBytes, bool failOnLoss, CancellationToken token, bool sourceIsPrivateSnapshot) {
+        long maximumInputBytes, long maximumOutputBytes, bool failOnLoss, CancellationToken token, bool sourceIsPrivateSnapshot,
+        string? sourcePassword = null) {
         if (ComicReader.IsCbt(sourceName))
             return WriteCbtToStage(source, sourceName, staged, maximumInputBytes, maximumOutputBytes, failOnLoss, token, sourceIsPrivateSnapshot);
         ArgumentNullException.ThrowIfNull(source);
-        var options = ComicReader.ComicInspectionOptions(maximumInputBytes, ExpandedLimit(maximumInputBytes, maximumOutputBytes));
+        var options = ComicReader.ComicInspectionOptions(maximumInputBytes, ExpandedLimit(maximumInputBytes, maximumOutputBytes), sourcePassword);
         using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveReader.Snapshot(source, ArchiveInspector.CreateLimits(options), token);
         Stream input = snapshot ?? source;
         input.Position = 0;
         ArchiveFormat? leading = ArchiveExtractor.DetectLeadingMagic(input, token);
         input.Position = 0;
         if (ComicReader.IsCbr(sourceName) && leading == ArchiveFormat.Zip)
-            return ExportBufferedCbz(input, sourceName, staged, maximumInputBytes, maximumOutputBytes, failOnLoss, token);
+            return ExportBufferedCbz(input, sourceName, staged, maximumInputBytes, maximumOutputBytes, failOnLoss, token, sourcePassword);
         ArchiveFormat format = ComicReader.IsSevenZip(sourceName) ? ArchiveFormat.SevenZip : leading switch {
             ArchiveFormat.SevenZip => ArchiveFormat.SevenZip,
             ArchiveFormat.RarLegacy => ArchiveFormat.RarLegacy,

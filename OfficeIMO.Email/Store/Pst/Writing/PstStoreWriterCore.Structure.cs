@@ -68,6 +68,7 @@ internal sealed partial class PstStoreWriterCore {
         Column(MapiKnownProperties.PidTag.EntryId), Column(MapiKnownProperties.PidTag.DisplayName),
         Column(MapiKnownProperties.PidTag.AddressType), Column(MapiKnownProperties.PidTag.EmailAddress),
         Column(MapiKnownProperties.PidTag.SearchKey), Column(MapiKnownProperties.PidTag.DisplayType),
+        Column(MapiKnownProperties.PidTag.DisplayTypeEx),
         Column(MapiKnownProperties.PidTag.DisplayNamePrintable, MapiPropertyType.String8),
         Column(MapiKnownProperties.PidTag.DisplayNamePrintable, MapiPropertyType.Unicode),
         Column(MapiKnownProperties.PidTag.SendRichInfo)

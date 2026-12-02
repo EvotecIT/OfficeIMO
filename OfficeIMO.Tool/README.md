@@ -282,6 +282,27 @@ after conversions, the command reports the recording error and returns failure
 while retaining completed outputs and their conversion counts. Use a separate
 report filename for each attempt rather than replacing earlier evidence.
 
+## Verified Outlook mailbox migration
+
+Plan a local PST export, migrate it to a new Thunderbird mailbox bundle, then reopen the result against its manifest.
+
+```text
+officeimo mailbox plan ./Archive.pst ./Migrated
+officeimo mailbox migrate ./Archive.pst ./Migrated
+officeimo mailbox verify ./Migrated
+```
+
+Planning checks the source catalog and destination without writing files or reading message payloads. The migration
+stages its output and publishes the bundle after verification. The JSON result reports whether it published and
+how many items it inspected, wrote, or skipped. The default `--loss-policy block` refuses publication when known
+loss would occur. Choose `warn` or `allow` to accept reported loss.
+
+After an interruption, use `migrate --resume` if the checkpoint directory reported by `plan` or the published
+bundle exists. Reuse the same source, destination, `--loss-policy`, and `--max-items`. Keep the checkpoint
+until the migration completes. If both the checkpoint and destination are absent, rerun `migrate` without
+`--resume`. The verification command checks the published bundle against its manifest and returns exit code 1
+when reconciliation fails.
+
 ## Common workflows
 
 ```powershell
@@ -360,10 +381,16 @@ officeimo extract report.docx --format markdown --output report.md
 # Return a compact JSON inspection result
 officeimo inspect deck.pptx
 
-# List a split archive in volume order and verify one member
-officeimo archive list backup.part1.rar --volume backup.part2.rar
-officeimo archive verify backup.part1.rar --volume backup.part2.rar --ordinal 0
+# List a split ZIP in volume order and verify one member
+officeimo archive list backup.z01 --volume backup.z02 --volume backup.zip --volume-format zip
+officeimo archive verify backup.part1.rar --volume backup.part2.rar --volume-format rar5 --ordinal 0
 officeimo archive extract bundle.7z --output unpacked --entry notes/readme.txt
+
+# Read an encrypted archive using a password already set in the environment
+officeimo archive verify private.7z --password-env OFFICEIMO_ARCHIVE_PASSWORD
+
+# Read a prefixed ZIP with an explicit size limit
+officeimo archive list wrapped.zip --max-zip-prefix-bytes 262144
 
 # Inspect and convert tabular data without loading an editable workbook
 officeimo tabular sheets workbook.xlsx
@@ -426,6 +453,22 @@ Apple-to-OOXML and Apple-to-PDF conversion accept ZIP files and local directory 
 
 All `convert`, `read`, `extract`, `reader` and `agent convert` destinations are protected from accidental replacement. Pass `--force` explicitly when an existing output file should be replaced.
 
+## Export folders with a report
+
+```sh
+officeimo reader folder ./documents --output ./extracted --format json --continue-on-error
+```
+
+`--format` selects the files written to the output directory. With
+`--continue-on-error`, the command publishes readable files individually and
+writes an `officeimo.reader.folder-report.v1` JSON report to stdout. The report
+lists skipped inputs, incomplete extraction, and per-file read or output errors.
+
+Output and asset roots must be outside the input tree, and planned destinations
+must be distinct. An unsafe root or a collision between planned destinations
+stops the batch before per-file export. The command returns exit code 6 and
+writes the error on stderr only.
+
 ## Command areas
 
 - `officeimo invoice` inspects, validates, converts and renders CII/UBL invoices through the shared invoice workflows, individually or in bounded batches.
@@ -433,6 +476,7 @@ All `convert`, `read`, `extract`, `reader` and `agent convert` destinations are 
 - `officeimo convert` selects a route from the shared conversion catalog by input and output extension and runs it through the same registration as `OfficeIMO.Workflows` and the `officeimo_convert` MCP tool. `officeimo convert --help` lists the routes; the [conversion route catalog](../Docs/Compatibility/generated/conversion-routes.md) marks them in its Hosts column. Apple-to-OOXML and Apple-to-PDF destinations use `OfficeIMO.Workflows.IWork`, and Markdown/JSON destinations use OfficeIMO.Reader. Email PDF renders the styled message (subject, sender, recipients, date, HTML or plain body, inline images and the attachment list) through the HTML-to-PDF engine; `--text-only` writes the Reader text projection instead.
 - `officeimo read` and `officeimo extract` are convenient aliases for `officeimo reader read`.
 - `officeimo inspect` is a convenient alias for `officeimo agent inspect`.
+- `officeimo mailbox` plans, runs, resumes and verifies offline PST migrations to Thunderbird Local Folders.
 - `officeimo tabular` lists workbook sheets, reports reader schemas, and converts CSV, TSV, XLSX, XLSB, or XLS tabular data.
 - `officeimo access` [inspects, exports and compares native Access databases](#access-databases).
 - `officeimo query` selects values from YAML, JSON, or TOML files with wildcards, recursive descent, and filters, and prints each match's path and line and column as text or JSON.

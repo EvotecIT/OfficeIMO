@@ -461,7 +461,8 @@ namespace OfficeIMO.Excel {
             if (_formulaCalculationContext is { IsDisposed: false } context) {
                 return context.GetSharedStrings(() => SharedStringCache.Build(WorkbookBinding, new ExcelReaderOptions()), _excelDocument.CaptureFormulaInputMutationVersion());
             }
-            if (_spreadSheetDocument.FileOpenAccess != FileAccess.Read) {
+            _excelDocument.FlushPendingPackageEditsIfAny();
+            if (!WorkbookBinding.IsReadOnly) {
                 return SharedStringCache.Build(WorkbookBinding, new ExcelReaderOptions());
             }
 

@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
@@ -42,10 +41,10 @@ public partial class Word {
         // The literal values stored beside each theme selection follow the theme for applications that ignore it.
         Assert.Equal("ABCDEF", style.Node.WChild("rPr").WChild("color").WVal());
         Assert.Equal("Georgia", style.Node.WChild("rPr").WChild("rFonts").WAttr("ascii"));
-        Paragraph paragraph = reopened._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single();
+        Paragraph paragraph = WordPartXml.Body(reopened).Elements<Paragraph>().Single();
         Assert.All(paragraph.Descendants<Color>().Where(color => color.ThemeColor != null), color => Assert.Equal("123456", color.Val!.Value));
         Assert.Equal("123456", paragraph.ParagraphProperties!.ParagraphBorders!.BottomBorder!.Color!.Value);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Fact]
@@ -129,6 +128,6 @@ public partial class Word {
         Assert.Equal("Calibri Light", reopened.Theme.MajorFont);
         Assert.Equal("Calibri", reopened.Theme.MinorFont);
         Assert.Equal(OfficeColor.Parse("#5B9BD5"), reopened.Styles["Accent"].Color);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
+        Assert.Empty(reopened.ValidateDocument());
     }
 }

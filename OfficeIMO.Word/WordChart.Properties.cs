@@ -33,10 +33,31 @@ namespace OfficeIMO.Word {
         private const long PixelsPerInch = 96;
         private readonly WordDocument _document;
         private WordParagraph? _paragraph;
+        private OfficeXmlNode _drawingNode;
+        private OfficeXmlNode _chartNode;
+
         /// <summary>The chart's <c>w:drawing</c>.</summary>
-        private OfficeXmlNode _drawing;
+        private OfficeXmlNode DrawingNode {
+            get {
+                RebindAfterSdkOpened();
+                return _drawingNode;
+            }
+            set => _drawingNode = value;
+        }
+
         /// <summary>The chart's <c>c:chart</c>, or none until the first series creates it.</summary>
-        private OfficeXmlNode _chart;
+        private OfficeXmlNode ChartNode {
+            get {
+                RebindAfterSdkOpened();
+                return _chartNode;
+            }
+            set => _chartNode = value;
+        }
+
+        /// <summary>A chart read from OfficeIMO's own package follows the document once the SDK package holds it.</summary>
+        private void RebindAfterSdkOpened() {
+            if (_drawingNode.Tree != null && _document._ownedModel == null && !_document.IsDisposed) BindSdkDrawing();
+        }
 
         /// <summary>
         /// The current index for values
@@ -171,7 +192,7 @@ namespace OfficeIMO.Word {
 
         private List<string> ReadSavedCategories() {
             // The first series in the plot area's chart groups that has categories.
-            OfficeXmlNode plot = PlotAreaOf(_chart);
+            OfficeXmlNode plot = PlotAreaOf(ChartNode);
             foreach (OfficeXmlNode series in PlottedSeries(plot)) {
                 OfficeXmlNode categories = series.Child(NsC, "cat");
                 if (!categories.IsNone) return ReadCachedStrings(categories).ToList();
@@ -194,7 +215,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string? Title {
             get {
-                string? saved = !_chart.IsNone ? ReadTitle(_chart) : null;
+                string? saved = !ChartNode.IsNone ? ReadTitle(ChartNode) : null;
                 if (saved != null) {
                     return saved;
                 }
@@ -204,7 +225,7 @@ namespace OfficeIMO.Word {
                 return null;
             }
             set {
-                if (!_chart.IsNone && value != null) {
+                if (!ChartNode.IsNone && value != null) {
                     SetTitle(value);
                 }
                 PrivateTitle = value ?? string.Empty;

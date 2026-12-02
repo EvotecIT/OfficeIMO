@@ -100,10 +100,8 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var mainPart = document._wordprocessingDocument.MainDocumentPart;
-                Assert.NotNull(mainPart);
-                var headerPart = mainPart.HeaderParts.First();
-                string text = headerPart.Header!.InnerText;
+                Assert.NotNull(WordPartXml.MainPart(document));
+                string text = WordPartXml.Headers(document).First().InnerText;
                 Assert.Contains("custom", text);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue").ToList();
@@ -124,10 +122,8 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var mainPart = document._wordprocessingDocument.MainDocumentPart;
-                Assert.NotNull(mainPart);
-                var footerPart = mainPart.FooterParts.First();
-                string text = footerPart.Footer!.InnerText;
+                Assert.NotNull(WordPartXml.MainPart(document));
+                string text = WordPartXml.Footers(document).First().InnerText;
                 Assert.Contains(" of ", text);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue").ToList();
@@ -220,10 +216,8 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var mainPart2 = document._wordprocessingDocument.MainDocumentPart;
-                Assert.NotNull(mainPart2);
-                var footerPart = mainPart2.FooterParts.First();
-                string xml = footerPart.Footer!.InnerXml;
+                Assert.NotNull(WordPartXml.MainPart(document));
+                string xml = WordPartXml.Footers(document).First().InnerXml;
                 Assert.Contains($"\\@ \"{format}\"", xml);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue" && e.Id != "Sch_UnexpectedElementContentExpectingComplex").ToList();

@@ -32,7 +32,7 @@ public sealed class PowerPointLayoutChartRecoveryTests {
         Assert.Equal("123456", bar.ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
         Assert.Equal("654321", line.ChartShapeProperties!.GetFirstChild<A.Outline>()!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
         Assert.Equal(C.MarkerStyleValues.Diamond, line.Marker!.Symbol!.Val!.Value);
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class PowerPointLayoutChartRecoveryTests {
         saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         Assert.Single(reopened.Slides);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
     }
 
     [Theory]
@@ -68,7 +68,7 @@ public sealed class PowerPointLayoutChartRecoveryTests {
         var slide = Assert.Single(PowerPointLayoutEngine.AddSlides(document, content));
         var line = ReadChart(Assert.Single(slide.Charts)).Descendants<C.LineChartSeries>().Single();
         Assert.NotNull(line.ChartShapeProperties!.GetFirstChild<A.Outline>()!.GetFirstChild<A.NoFill>());
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class PowerPointLayoutChartRecoveryTests {
         var outline = line.ChartShapeProperties!.GetFirstChild<A.Outline>()!;
         Assert.Equal(25400, outline.Width!.Value);
         Assert.Equal(theme.Accent1, outline.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 
     [Theory]
@@ -103,7 +103,7 @@ public sealed class PowerPointLayoutChartRecoveryTests {
         var properties = line ? chart.Descendants<C.LineChartSeries>().Single().ChartShapeProperties!
             : chart.Descendants<C.BarChartSeries>().Single().ChartShapeProperties!;
         Assert.NotNull(line ? properties.GetFirstChild<A.Outline>()!.GetFirstChild<A.NoFill>() : properties.GetFirstChild<A.NoFill>());
-        Assert.Empty(document.ValidateDocument());
+        Assert.Empty(document.ValidateWithSchema());
     }
 
     [Theory]
@@ -127,6 +127,6 @@ public sealed class PowerPointLayoutChartRecoveryTests {
         saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         Assert.Single(reopened.Slides);
-        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(reopened.ValidateWithSchema());
     }
 }

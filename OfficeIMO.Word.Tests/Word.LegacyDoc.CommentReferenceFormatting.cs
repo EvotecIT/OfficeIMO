@@ -29,7 +29,7 @@ public partial class Word {
             revision.Append(reference);
         }
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Run imported = reopened._document!.Body!.Descendants<Run>().Single(run => run.Elements<CommentReference>().Any());
+        Run imported = WordPartXml.Body(reopened).Descendants<Run>().Single(run => run.Elements<CommentReference>().Any());
         Assert.Equal("28", imported.RunProperties?.FontSize?.Val?.Value);
         Assert.Equal("Arial", imported.RunProperties?.RunFonts?.Ascii?.Value);
         Assert.Equal("3355CC", imported.RunProperties?.Color?.Val?.Value);
@@ -46,6 +46,6 @@ public partial class Word {
         }
         Assert.Equal("Comment text", Assert.Single(reopened.Comments).Text);
         reopened.AcceptRevisions();
-        Assert.Equal(revisionKind == 2 ? 0 : 1, reopened._document.Body.Descendants<CommentReference>().Count());
+        Assert.Equal(revisionKind == 2 ? 0 : 1, WordPartXml.Body(reopened).Descendants<CommentReference>().Count());
     }
 }

@@ -4975,6 +4975,272 @@
       ]
     },
     {
+      "name": "Get-OfficeEmailMigrationPlan",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Plans an offline PST migration to a Thunderbird mailbox bundle without writing files.",
+      "outputType": [
+        "OfficeIMO.Email.Store.EmailStoreMailboxMigrationPlan"
+      ],
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "wildcards": true
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "LossPolicy",
+              "type": "OfficeIMO.Email.EmailConversionLossPolicy",
+              "mandatory": false
+            },
+            {
+              "name": "MaxItems",
+              "type": "int",
+              "mandatory": false
+            },
+            {
+              "name": "Resume",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "CheckpointInterval",
+              "type": "int",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "LossPolicy",
+              "type": "OfficeIMO.Email.EmailConversionLossPolicy",
+              "mandatory": false
+            },
+            {
+              "name": "MaxItems",
+              "type": "int",
+              "mandatory": false
+            },
+            {
+              "name": "Resume",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "CheckpointInterval",
+              "type": "int",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Plan a migration",
+          "description": "Inspects the source and computes the destination and checkpoint paths.",
+          "code": "Get-OfficeEmailMigrationPlan -LiteralPath 'Archive[2026].pst' -OutputDirectory Migrated"
+        },
+        {
+          "title": "Inspect an interrupted migration",
+          "description": "Checks the plan with the same options used to create the checkpoint.",
+          "code": "Get-OfficeEmailMigrationPlan -Path Archive.pst -OutputDirectory Migrated -LossPolicy Warn -CheckpointInterval 32 -Resume"
+        }
+      ]
+    },
+    {
+      "name": "Convert-OfficeEmailStore",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable checkpoint.",
+      "outputType": [
+        "OfficeIMO.Email.Store.EmailStoreMailboxMigrationReport"
+      ],
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "wildcards": true
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "LossPolicy",
+              "type": "OfficeIMO.Email.EmailConversionLossPolicy",
+              "mandatory": false
+            },
+            {
+              "name": "MaxItems",
+              "type": "int",
+              "mandatory": false
+            },
+            {
+              "name": "Resume",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "CheckpointInterval",
+              "type": "int",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "LossPolicy",
+              "type": "OfficeIMO.Email.EmailConversionLossPolicy",
+              "mandatory": false
+            },
+            {
+              "name": "MaxItems",
+              "type": "int",
+              "mandatory": false
+            },
+            {
+              "name": "Resume",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "CheckpointInterval",
+              "type": "int",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Migrate an Outlook PST",
+          "description": "Uses the default policy, which blocks publication if the migration detects loss.",
+          "code": "$report = Convert-OfficeEmailStore -Path Archive.pst -OutputDirectory Migrated"
+        },
+        {
+          "title": "Resume a migration",
+          "description": "Continues from the durable checkpoint using the same options as the interrupted migration.",
+          "code": "Convert-OfficeEmailStore -Path Archive.pst -OutputDirectory Migrated -LossPolicy Warn -CheckpointInterval 32 -Resume"
+        }
+      ]
+    },
+    {
+      "name": "Test-OfficeEmailMigration",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Reopens a published mailbox bundle and verifies its contents against the migration manifest.",
+      "outputType": [
+        "OfficeIMO.Email.Store.EmailStoreMailboxMigrationVerification",
+        "bool"
+      ],
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "wildcards": true
+            },
+            {
+              "name": "Quiet",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "Quiet",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Verify a published mailbox",
+          "description": "Returns the verification report and reconciled item and attachment counts.",
+          "code": "Test-OfficeEmailMigration -LiteralPath Migrated"
+        },
+        {
+          "title": "Verify a mailbox in a script",
+          "description": "Stops the script if the published mailbox cannot be verified.",
+          "code": "if (-not (Test-OfficeEmailMigration -LiteralPath Migrated -Quiet)) { throw 'Mailbox verification failed.' }"
+        }
+      ]
+    },
+    {
       "name": "New-OfficeEmailReaderOptions",
       "alias": null,
       "status": "existing",

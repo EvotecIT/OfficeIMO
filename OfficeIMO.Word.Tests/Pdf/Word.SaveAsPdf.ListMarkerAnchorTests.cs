@@ -84,8 +84,8 @@ public sealed class PdfListMarkerAnchorTests {
             replacement.PreviousParagraphProperties!.RemoveAllChildren<Tabs>();
             if (mode == 3) replacement.PreviousParagraphProperties.InsertAt(new Tabs(
                 new TabStop { Val = TabStopValues.Number, Position = 2000 }), 0);
-            document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-                .Elements<NumberingInstance>().Single().Append(new LevelOverride(replacement) { LevelIndex = 0 });
+            WordPartXml.EditNumbering(document, numbering => numbering
+                .Elements<NumberingInstance>().Single().Append(new LevelOverride(replacement) { LevelIndex = 0 }));
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Courier"

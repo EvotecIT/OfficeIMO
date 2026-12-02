@@ -5,6 +5,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.All;
 using OfficeIMO.Reader.Email;
+using OfficeIMO.Reader.Pdf;
 using OfficeIMO.Tool.Commands.Convert;
 using OfficeIMO.Tool.Commands.Reader;
 using OfficeIMO.Workflows;
@@ -112,7 +113,7 @@ internal sealed partial class OfficeImoAgentService {
                     "Email-store filters are only valid for PST, OST, OLM, EMLX, Mbox, MBX, or mailbox directories.");
             }
             var captured = await ReadDocumentSourceAsync(inputPath, source, cancellationToken).ConfigureAwait(false);
-            result = SearchDocument(captured.Source, captured.Document, query!, take, cursor);
+            result = SearchDocument(captured.Source, captured.Document, query!, take, cursor, cancellationToken);
         }
         TrimSearch(result, maxOutputCharacters, cursor);
         return result;
@@ -355,7 +356,7 @@ internal sealed partial class OfficeImoAgentService {
             return converted;
         }
         ReaderToolOutputFormat outputFormat = requested == "json" ? ReaderToolOutputFormat.Json : ReaderToolOutputFormat.Markdown;
-        var captured = await ReadDocumentSourceAsync(inputPath, source, cancellationToken).ConfigureAwait(false);
+        var captured = await ReadDocumentSourceAsync(inputPath, source, cancellationToken, useIngestionProfile: false).ConfigureAwait(false);
         source = captured.Source;
         OfficeDocumentReadResult document = captured.Document;
         string content = ReaderToolOutput.FormatDocument(document, outputFormat);
@@ -380,7 +381,7 @@ internal sealed partial class OfficeImoAgentService {
         };
     }
 
-    private static OfficeDocumentReader CreateReader() {
+    private static OfficeDocumentReader CreateReader(bool useIngestionProfile = true) {
         var email = new ReaderEmailHandlersOptions {
             Artifacts = new ReaderEmailOptions {
                 ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable,
@@ -397,7 +398,10 @@ internal sealed partial class OfficeImoAgentService {
             }
         };
         return new OfficeDocumentReaderBuilder()
-            .AddAllOfficeIMOHandlers(new ReaderAllOptions { Email = email })
+            .AddAllOfficeIMOHandlers(new ReaderAllOptions {
+                Email = email,
+                Pdf = useIngestionProfile ? ReaderPdfOptions.CreateIngestionProfile() : null
+            })
             .Build();
     }
 
@@ -405,16 +409,14 @@ internal sealed partial class OfficeImoAgentService {
         string path,
         CancellationToken cancellationToken,
         bool computeHashes = false,
-        long maximumInputBytes = ReaderToolArguments.DefaultMaxInputBytes) {
-        OfficeDocumentReader reader = CreateReader();
-        return await reader.ReadDocumentAsync(
-            path,
-            new ReaderOptions {
-                MaxInputBytes = maximumInputBytes,
-                MaxChars = DefaultFetchOutputCharacters,
-                ComputeHashes = computeHashes
-            },
-            cancellationToken).ConfigureAwait(false);
+        long maximumInputBytes = ReaderToolArguments.DefaultMaxInputBytes,
+        bool useIngestionProfile = true) {
+        OfficeDocumentReader reader = CreateReader(useIngestionProfile);
+        ReaderOptions options = useIngestionProfile ? ReaderOptions.CreateSafeIngestion() : new ReaderOptions();
+        options.MaxInputBytes = maximumInputBytes;
+        options.MaxChars = DefaultFetchOutputCharacters;
+        options.ComputeHashes = computeHashes;
+        return await reader.ReadDocumentAsync(path, options, cancellationToken).ConfigureAwait(false);
     }
 
     private static bool IsEmailStoreSource(AgentSourceRegistration source) {

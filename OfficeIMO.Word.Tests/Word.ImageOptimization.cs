@@ -306,7 +306,7 @@ public class WordImageOptimizationTests {
         Insert(paragraph, 192, 96);
         Insert(word.PageSetup.Header.AddParagraph("Header"), 96, 48);
         Insert(word.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0], 96, 48);
-        string before = word._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(word).OuterXml;
         var policy = new WordImageOptimizationOptions { TargetDpi = 72, KeepOriginalWhenNotSmaller = false };
         WordImageOptimizationReport analysis = word.AnalyzeImageOptimization(policy);
         Assert.False(analysis.Applied);
@@ -316,7 +316,7 @@ public class WordImageOptimizationTests {
         var applied = word.OptimizeImages(policy);
         Assert.True(applied.Applied);
         Assert.Equal(analysis.BytesSaved, applied.BytesSaved);
-        Assert.Equal(before, word._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(word).OuterXml);
         using var saved = new MemoryStream(word.ToBytes());
         using WordDocument reopened = WordDocument.Load(saved);
         Assert.Equal(4, reopened.AnalyzeImageOptimization(policy).ImageCount);

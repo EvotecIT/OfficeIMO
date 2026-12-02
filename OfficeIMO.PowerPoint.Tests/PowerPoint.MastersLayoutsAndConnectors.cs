@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<InvalidOperationException>(() => _ = staleLayout.Name);
                 Assert.Equal(2, presentation.SlideMasters.Count);
 
-                Assert.Empty(presentation.ValidateDocument());
+                Assert.Empty(presentation.ValidateWithSchema());
                 presentation.Save();
             }
 
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(placeholdersBefore <= 1);
                 Assert.Equal(pictureBox.Width.ToEmus(), picture.Width.ToEmus());
                 Assert.Equal(pictureBox.Left.ToEmus(), picture.Left.ToEmus());
-                Assert.Empty(presentation.ValidateDocument());
+                Assert.Empty(presentation.ValidateWithSchema());
                 presentation.Save();
             }
 
@@ -226,7 +226,7 @@ namespace OfficeIMO.Tests {
 
                 OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions());
                 Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Message.Contains("connector", StringComparison.OrdinalIgnoreCase));
-                Assert.Empty(presentation.ValidateDocument());
+                Assert.Empty(presentation.ValidateWithSchema());
                 presentation.Save();
             }
 

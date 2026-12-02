@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
 
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
 
-            AssertFieldCharactersNested(document._document.Body!);
+            AssertFieldCharactersNested(WordPartXml.Body(document));
             SdtContentBlock content = document.TableOfContent!.SdtBlock.SdtContentBlock!;
             // Word's ToC begins with its first entry (or the content control's title); there is no empty line above it.
             Paragraph first = content.Elements<Paragraph>().First(paragraph => !IsTocHeadingParagraph(paragraph));
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             Assert.StartsWith("Contents of ", string.Concat(first.Descendants<Text>().Select(text => text.Text)), StringComparison.Ordinal);
             Assert.Contains(first.Descendants<FieldCode>(), code => code.Text.Contains("DOCPROPERTY", StringComparison.Ordinal));
             Assert.Equal(30, document.TableOfContent.SdtBlock.Descendants<Hyperlink>().Count());
-            AssertFieldCharactersNested(document._document.Body!);
+            AssertFieldCharactersNested(WordPartXml.Body(document));
         }
 
         [Fact]
@@ -91,11 +91,12 @@ namespace OfficeIMO.Tests {
             using WordDocument generated = CreateLeveledHeadings();
             using WordDocument stored = CreateLeveledHeadings();
             foreach (WordDocument document in new[] { generated, stored }) {
-                Style entryStyle = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                    .Elements<Style>().Single(style => style.StyleId?.Value == "TOC2");
-                StyleParagraphProperties properties = entryStyle.StyleParagraphProperties ??= new StyleParagraphProperties();
-                properties.SpacingBetweenLines = new SpacingBetweenLines { Before = "120", After = "360" };
-                properties.ContextualSpacing = new ContextualSpacing();
+                WordPartXml.EditStyles(document, styles => {
+                    Style entryStyle = styles.Elements<Style>().Single(style => style.StyleId?.Value == "TOC2");
+                    StyleParagraphProperties properties = entryStyle.StyleParagraphProperties ??= new StyleParagraphProperties();
+                    properties.SpacingBetweenLines = new SpacingBetweenLines { Before = "120", After = "360" };
+                    properties.ContextualSpacing = new ContextualSpacing();
+                });
                 foreach (WordParagraph paragraph in document.Paragraphs.Where(paragraph => paragraph.Style == WordParagraphStyles.Heading3)) {
                     paragraph.Style = WordParagraphStyles.Heading2;
                 }
@@ -139,7 +140,7 @@ namespace OfficeIMO.Tests {
             Assert.True(document.IsSdkDeferred);
 #endif
 
-            var body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
+            var body = WordPartXml.Body(document);
             Paragraph[] paragraphs = body.Elements<Paragraph>().ToArray();
             Assert.Equal(3, paragraphs.Length);
             Assert.Equal("Text before index", paragraphs[0].InnerText);
@@ -193,7 +194,7 @@ namespace OfficeIMO.Tests {
             if (kind == "figures") table.RefreshListOfFigures();
             else table.RefreshIndex();
 
-            AssertFieldCharactersNested(document._document.Body!);
+            AssertFieldCharactersNested(WordPartXml.Body(document));
             var errors = document.ValidateDocument();
             Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
