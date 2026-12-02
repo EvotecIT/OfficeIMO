@@ -29,6 +29,9 @@ namespace OfficeIMO.Visio {
 
         private void WriteConnectorShapeBody(XmlWriter writer, string ns, VisioConnector connector, IReadOnlyDictionary<string, string> persistedIds, IReadOnlyDictionary<string, int> layerIndexes) {
             ComputeConnectorEndpoints(connector, out double startX, out double startY, out double endX, out double endY);
+            var glue = (
+                Start: GetConnectionPointGlueFormula(connector.From, connector.FromConnectionPoint, persistedIds),
+                End: GetConnectionPointGlueFormula(connector.To, connector.ToConnectionPoint, persistedIds));
             KeyValuePair<string, string>? connectorOriginalId = GetOriginalIdEntry(persistedIds, connector.Id);
 
             if (connector.PreservedShapeChildren.Count > 0) {
@@ -46,19 +49,19 @@ namespace OfficeIMO.Visio {
                     if (entry.Token is string token &&
                         !string.IsNullOrWhiteSpace(token) &&
                         emittedTokens.Add(token) &&
-                        TryWriteConnectorShapeChildToken(writer, ns, connector, connectorOriginalId, token, startX, startY, endX, endY, layerIndexes)) {
+                        TryWriteConnectorShapeChildToken(writer, ns, connector, connectorOriginalId, token, startX, startY, endX, endY, layerIndexes, glue)) {
                         continue;
                     }
                 }
 
                 foreach (string name in ConnectorTransformCells)
                     if (emittedTokens.Add("Cell:" + name)) WriteConnectorTransform(writer, ns, connector, name);
-                WriteRemainingConnectorShapeChildren(writer, ns, connector, connectorOriginalId, emittedTokens, startX, startY, endX, endY, layerIndexes);
+                WriteRemainingConnectorShapeChildren(writer, ns, connector, connectorOriginalId, emittedTokens, startX, startY, endX, endY, layerIndexes, glue);
                 return;
             }
 
             WriteConnectorTransform(writer, ns, connector);
-            WriteXForm1D(writer, ns, startX, startY, endX, endY);
+            WriteConnectorEndpoints(writer, ns, connector, startX, startY, endX, endY, glue);
             WriteModeledConnectorCells(writer, ns, connector, startX, startY, endX, endY, layerIndexes);
             WritePreservedConnectorCells(writer, connector.PreservedCellElements.Where(cell =>
                 !VisioConnectorGeometry.IsTransformCell((string?)cell.Attribute("N")) &&
@@ -66,7 +69,7 @@ namespace OfficeIMO.Visio {
             WritePreservedConnectorSections(writer, connector.PreservedNonGeometrySections);
             WriteTextStyleSections(writer, ns, connector.TextStyle, connector.CharacterSectionSource, connector.ParagraphSectionSource, connector.PreservedNonGeometrySections);
             WriteHyperlinkSection(writer, ns, connector.Hyperlinks, VisioHyperlinkRowNames.Inherited(connector, this));
-            WriteConnectorGeometry(writer, ns, connector, startX, startY, endX, endY);
+            WriteConnectorGeometry(writer, connector, glue);
             WriteDataSection(writer, ns, GetConnectorLabelData(connector), connector.PreservedDataRows, connectorOriginalId, connector.ShapeData, connector.ShapeDataSectionName);
             WriteTextElement(writer, ns, connector.Label, connector.PreservedTextElement, connector.PreservedTextValue);
         }
@@ -95,14 +98,15 @@ namespace OfficeIMO.Visio {
             double startY,
             double endX,
             double endY,
-            IReadOnlyDictionary<string, int> layerIndexes) {
+            IReadOnlyDictionary<string, int> layerIndexes,
+            (string? Start, string? End) glue) {
             if (string.Equals(token, "XForm1D", StringComparison.OrdinalIgnoreCase)) {
-                WriteXForm1D(writer, ns, startX, startY, endX, endY);
+                WriteConnectorEndpoints(writer, ns, connector, startX, startY, endX, endY, glue);
                 return true;
             }
 
             if (string.Equals(token, "Section:Geometry", StringComparison.OrdinalIgnoreCase)) {
-                WriteConnectorGeometry(writer, ns, connector, startX, startY, endX, endY);
+                WriteConnectorGeometry(writer, connector, glue);
                 return true;
             }
 
@@ -132,7 +136,7 @@ namespace OfficeIMO.Visio {
             }
 
             if (token.StartsWith("Cell:", StringComparison.OrdinalIgnoreCase)) {
-                return TryWriteModeledConnectorCell(writer, ns, connector, token.Substring("Cell:".Length), startX, startY, endX, endY, layerIndexes);
+                return TryWriteModeledConnectorCell(writer, ns, connector, token.Substring("Cell:".Length), startX, startY, endX, endY, layerIndexes, glue);
             }
 
             return false;
@@ -148,13 +152,14 @@ namespace OfficeIMO.Visio {
             double startY,
             double endX,
             double endY,
-            IReadOnlyDictionary<string, int> layerIndexes) {
+            IReadOnlyDictionary<string, int> layerIndexes,
+            (string? Start, string? End) glue) {
             bool hasEndpointCells = emittedTokens.Contains("Cell:BeginX") &&
                 emittedTokens.Contains("Cell:BeginY") &&
                 emittedTokens.Contains("Cell:EndX") &&
                 emittedTokens.Contains("Cell:EndY");
             if (!hasEndpointCells && emittedTokens.Add("XForm1D")) {
-                WriteXForm1D(writer, ns, startX, startY, endX, endY);
+                WriteConnectorEndpoints(writer, ns, connector, startX, startY, endX, endY, glue);
             }
 
             WriteRemainingModeledConnectorCells(writer, ns, connector, emittedTokens, startX, startY, endX, endY, layerIndexes);
@@ -172,7 +177,7 @@ namespace OfficeIMO.Visio {
             }
 
             if (emittedTokens.Add("Section:Geometry")) {
-                WriteConnectorGeometry(writer, ns, connector, startX, startY, endX, endY);
+                WriteConnectorGeometry(writer, connector, glue);
             }
 
             if (emittedTokens.Add("Section:Prop")) {
@@ -199,19 +204,21 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private bool TryWriteModeledConnectorCell(XmlWriter writer, string ns, VisioConnector connector, string cellName, double startX, double startY, double endX, double endY, IReadOnlyDictionary<string, int> layerIndexes) {
+        private bool TryWriteModeledConnectorCell(XmlWriter writer, string ns, VisioConnector connector, string cellName,
+            double startX, double startY, double endX, double endY, IReadOnlyDictionary<string, int> layerIndexes,
+            (string? Start, string? End) glue = default) {
             switch (cellName) {
                 case "BeginX":
-                    WriteConnectorEndpointCell(writer, ns, connector, "BeginX", startX);
+                    WriteConnectorEndpointCell(writer, ns, connector, "BeginX", startX, glue.Start);
                     return true;
                 case "BeginY":
-                    WriteConnectorEndpointCell(writer, ns, connector, "BeginY", startY);
+                    WriteConnectorEndpointCell(writer, ns, connector, "BeginY", startY, glue.Start);
                     return true;
                 case "EndX":
-                    WriteConnectorEndpointCell(writer, ns, connector, "EndX", endX);
+                    WriteConnectorEndpointCell(writer, ns, connector, "EndX", endX, glue.End);
                     return true;
                 case "EndY":
-                    WriteConnectorEndpointCell(writer, ns, connector, "EndY", endY);
+                    WriteConnectorEndpointCell(writer, ns, connector, "EndY", endY, glue.End);
                     return true;
                 case "LineWeight":
                     WriteCell(writer, ns, "LineWeight", connector.LineWeight);
@@ -357,12 +364,34 @@ namespace OfficeIMO.Visio {
             }
         }
 
+        private static string? GetConnectionPointGlueFormula(VisioShape? shape, VisioConnectionPoint? point,
+            IReadOnlyDictionary<string, string> persistedIds) {
+            if (shape == null || point == null) return null;
+            var (xCell, pointIndex) = ResolveConnectionCell(shape, point);
+            if (!pointIndex.HasValue) return null;
+
+            // Both Begin/End coordinate cells use the same point-valued ShapeSheet formula.
+            // The Connect row records the attachment, while this formula keeps it live in Visio.
+            string sheet = "Sheet." + GetPersistedId(persistedIds, shape.Id) + "!";
+            string yCell = "Connections.Y" + XmlConvert.ToString((long)pointIndex.Value + 1);
+            return $"PAR(PNT({sheet}{xCell},{sheet}{yCell}))";
+        }
+
+        private static void WriteConnectorEndpoints(XmlWriter writer, string ns, VisioConnector connector,
+            double startX, double startY, double endX, double endY, (string? Start, string? End) glue) {
+            WriteConnectorEndpointCell(writer, ns, connector, "BeginX", startX, glue.Start);
+            WriteConnectorEndpointCell(writer, ns, connector, "BeginY", startY, glue.Start);
+            WriteConnectorEndpointCell(writer, ns, connector, "EndX", endX, glue.End);
+            WriteConnectorEndpointCell(writer, ns, connector, "EndY", endY, glue.End);
+        }
+
         private static void WriteConnectorEndpointCell(
             XmlWriter writer,
             string ns,
             VisioConnector connector,
             string cellName,
-            double value) {
+            double value,
+            string? glueFormula) {
             if (connector.PreservedEndpointCellElements.TryGetValue(cellName,
                     out XElement? preserved)) {
                 XElement current = new(preserved);
@@ -373,7 +402,7 @@ namespace OfficeIMO.Visio {
                 return;
             }
 
-            WriteCell(writer, ns, cellName, value);
+            WriteCell(writer, ns, cellName, value, unit: null, formula: glueFormula);
         }
 
         private static bool TryResolveConnectorLabelPlacement(

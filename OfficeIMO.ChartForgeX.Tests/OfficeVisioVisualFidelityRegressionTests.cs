@@ -1,3 +1,4 @@
+using global::ChartForgeX;
 using ChartForgeX.Topology;
 using ChartForgeX.Primitives;
 using ChartForgeX.Themes;
@@ -66,8 +67,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
     [Fact]
     public void ThemeLossesIdentifyTheArtifactInsteadOfANode() {
-        TopologyChart chart = TopologyChart.Create().WithThemeMode(VisualThemeMode.Light).AddNode("service", "Service", 100, 100);
-        chart.ConfigureTheme(theme => theme.Light.Foreground = ChartColor.FromRgba(1, 2, 3, 128));
+        TopologyChart chart = TopologyChart.Create().ThemeMode(ThemeMode.Light).AddNode("service", "Service", 100, 100);
+        chart.Theme(theme => theme.Light.Foreground = ChartColor.FromRgba(1, 2, 3, 128));
         var envelope = chart.ToVisualArtifact().ToInterchangeEnvelope();
         var result = envelope.ToOfficeVisio();
         var losses = result.Report.NativeDiagnostics.Where(item => item.Code == OfficeVisioVisualDiagnosticCode.ColorNotProjected).ToArray();
@@ -80,8 +81,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
     [Fact]
     public void RejectedTypedProjectionIncludesAllRequestedFeatureLosses() {
-        TopologyChart chart = TopologyChart.Create().WithThemeMode(VisualThemeMode.Light).AddAutoNode("service", "Service");
-        var artifact = chart.ToVisualArtifact().WithWatermarks(VisualWatermark.FromText("CONFIDENTIAL"));
+        TopologyChart chart = TopologyChart.Create().ThemeMode(ThemeMode.Light).AddAutoNode("service", "Service");
+        var artifact = chart.ToVisualArtifact().AddWatermarks(VisualWatermark.FromText("CONFIDENTIAL"));
         var error = Assert.Throws<OfficeVisioVisualFidelityException>(() => artifact.ToOfficeVisio(
             new OfficeVisioVisualOptions { RequireLossless = true }));
         Assert.Contains(error.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.WatermarkNotProjected);

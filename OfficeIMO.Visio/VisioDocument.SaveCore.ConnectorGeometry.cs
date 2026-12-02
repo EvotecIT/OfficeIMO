@@ -8,9 +8,26 @@ using Color = OfficeIMO.OfficeColor;
 namespace OfficeIMO.Visio {
     public partial class VisioDocument {
 
-        private static void WriteConnectorGeometry(XmlWriter writer, string ns, VisioConnector connector, double startX, double startY, double endX, double endY) {
+        private static void WriteConnectorGeometry(XmlWriter writer, VisioConnector connector, (string? Start, string? End) glue) {
             VisioShape shape = VisioConnectorGeometry.CreateShape(connector);
+            if ((glue.Start != null || glue.End != null) && connector.NativeGeometry?.AppliesTo(connector) != true) {
+                var vertices = shape.PreservedGeometrySections.SelectMany(section => section.Elements(section.Name.Namespace + "Row")).ToArray();
+                if (vertices.Length >= 2) {
+                    if (glue.Start != null) BindConnectorVertex(vertices[0], "Begin");
+                    if (glue.End != null) BindConnectorVertex(vertices[vertices.Length - 1], "End");
+                }
+            }
             WritePreservedGeometrySections(writer, shape.PreservedGeometrySections);
+        }
+
+        private static void BindConnectorVertex(XElement vertex, string endpoint) {
+            // Generated connectors live at page level. Bind the painted endpoint to the
+            // connector's own ShapeSheet cells while leaving intermediate route points fixed.
+            string local = $"LOCTOLOC(PNT({endpoint}X,{endpoint}Y),ThePage!PageWidth,Width)";
+            foreach (XElement cell in vertex.Elements(vertex.Name.Namespace + "Cell")) {
+                string? coordinate = (string?)cell.Attribute("N");
+                if (coordinate is "X" or "Y") cell.SetAttributeValue("F", $"PNT{coordinate}({local})");
+            }
         }
 
         private static readonly string[] ConnectorTransformCells = { "PinX", "PinY", "Width", "Height", "LocPinX", "LocPinY", "Angle", "FlipX", "FlipY" };
@@ -74,16 +91,23 @@ namespace OfficeIMO.Visio {
             XName toSheetName = XName.Get("ToSheet");
             XName toCellName = XName.Get("ToCell");
 
+            bool start = endpointScope == VisioConnectorEndpointScope.Start;
+            VisioShape target = start ? connector.From! : connector.To!;
+            VisioConnectionPoint? point = start ? connector.FromConnectionPoint : connector.ToConnectionPoint;
+            string? preservedCell = start ? connector.PreservedFromConnectionCell : connector.PreservedToConnectionCell;
+            var (cell, pointIndex) = ResolveConnectionCell(target, point, preservedCell);
             List<(XName Name, string Value)> standardAttributeList = new() {
                 (fromSheetName, GetPersistedId(persistedIds, connector.Id)),
-                (fromCellName, endpointScope == VisioConnectorEndpointScope.Start ? "BeginX" : "EndX"),
-                (toSheetName, endpointScope == VisioConnectorEndpointScope.Start
-                    ? GetPersistedId(persistedIds, connector.From!.Id)
-                    : GetPersistedId(persistedIds, connector.To!.Id)),
-                (toCellName, endpointScope == VisioConnectorEndpointScope.Start
-                    ? GetConnectionCell(connector.From!, connector.FromConnectionPoint, connector.PreservedFromConnectionCell)
-                    : GetConnectionCell(connector.To!, connector.ToConnectionPoint, connector.PreservedToConnectionCell))
+                (fromCellName, start ? "BeginX" : "EndX"),
+                (toSheetName, GetPersistedId(persistedIds, target.Id)),
+                (toCellName, cell)
             };
+            // A loaded Connect row retains its native attributes. New static glue identifies
+            // the complete 1D endpoint and the zero-based connection row in Visio.
+            if (pointIndex is int index && index <= int.MaxValue - 100 && !attributeOrder.Any()) {
+                standardAttributeList.Insert(2, (XName.Get("FromPart"), start ? "9" : "12"));
+                standardAttributeList.Add((XName.Get("ToPart"), XmlConvert.ToString(100 + index)));
+            }
             Dictionary<XName, string> standardAttributes = standardAttributeList.ToDictionary(attribute => attribute.Name, attribute => attribute.Value);
 
             List<XAttribute> preservedAttributeList = preservedAttributes.ToList();

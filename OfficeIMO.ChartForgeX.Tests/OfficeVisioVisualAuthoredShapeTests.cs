@@ -1,0 +1,75 @@
+using System.IO.Packaging;
+using System.Xml;
+using System.Xml.Linq;
+using global::ChartForgeX.Topology;
+using OfficeIMO.Visio;
+using Xunit;
+
+namespace OfficeIMO.ChartForgeX.Tests;
+
+public sealed partial class OfficeVisioVisualIntegrationTests {
+    [Fact]
+    public void AuthoredEllipseAndDiamondRemainNativeAfterSaving() {
+        var envelope = PlacementEnvelope();
+        envelope.Nodes[0].Topology!.Shape = TopologyNodeShape.Ellipse;
+        envelope.Nodes[1].Topology!.Shape = TopologyNodeShape.Diamond;
+        var options = new OfficeVisioVisualOptions { PixelsPerInch = 100, LayoutMode = OfficeVisioVisualLayoutMode.Preserve };
+        var result = envelope.ToOfficeVisio(options);
+        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
+
+        byte[] bytes = result.Document.ToBytes();
+        var copy = VisioDocument.Load(new MemoryStream(bytes));
+        var page = Assert.Single(copy.Pages);
+        Assert.Contains(page.Shapes, shape => shape.Id == "api" && shape.MasterNameU == "Ellipse" && shape.Text == "API");
+        Assert.Contains(page.Shapes, shape => shape.Id == "database" && shape.MasterNameU == "Diamond");
+        Assert.Equal("api", Assert.Single(page.Connectors).From!.Id);
+        Assert.Equal("database", Assert.Single(page.Connectors).To!.Id);
+
+        using var package = Package.Open(new MemoryStream(bytes), FileMode.Open, FileAccess.Read);
+        using var part = package.GetPart(new Uri("/visio/pages/page1.xml", UriKind.Relative)).GetStream();
+        var pageXml = XDocument.Load(part);
+        XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
+
+        (double X, double Y)[] Outline(string shapeName) {
+            var shape = Assert.Single(pageXml.Root!.Element(ns + "Shapes")!.Elements(ns + "Shape"),
+                element => (string?)element.Attribute("NameU") == shapeName);
+            var geometry = Assert.Single(shape.Elements(ns + "Section"), element => (string?)element.Attribute("N") == "Geometry");
+            return geometry.Elements(ns + "Row").Where(row => (string?)row.Attribute("T") is "MoveTo" or "LineTo")
+                .Select(row => (Cell(row, "X"), Cell(row, "Y"))).ToArray();
+        }
+
+        double Cell(XElement row, string name) =>
+            XmlConvert.ToDouble(Assert.Single(row.Elements(ns + "Cell"), cell => (string?)cell.Attribute("N") == name).Attribute("V")!.Value);
+
+        Assert.Contains(Outline("Ellipse"), point => point.X > 1D && point.X < 2D && point.Y > .5D && point.Y < 1D);
+        var diamond = Outline("Diamond");
+        Assert.Contains((1D, 0D), diamond);
+        Assert.Contains((2D, .5D), diamond);
+        Assert.Contains((1D, 1D), diamond);
+        Assert.Contains((0D, .5D), diamond);
+        Assert.DoesNotContain((0D, 0D), diamond);
+    }
+
+    [Theory]
+    [InlineData(TopologyNodeShape.Stadium, null)]
+    [InlineData(TopologyNodeShape.Circle, null)]
+    [InlineData(TopologyNodeShape.Rectangle, 12D)]
+    public void UnrepresentableContourReportsLossAndCanBeRejected(TopologyNodeShape shape, double? cornerRadius) {
+        var envelope = PlacementEnvelope();
+        envelope.Nodes[0].Topology!.Shape = shape;
+        envelope.Nodes[0].Topology!.CornerRadius = cornerRadius;
+        var options = new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve };
+
+        var result = envelope.ToOfficeVisio(options);
+        Assert.True(result.Report.AllProjectedObjectsEditable);
+        Assert.True(result.Report.HasSemanticLoss);
+        var diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
+        Assert.Equal("api", diagnostic.EntityId);
+        Assert.Equal("nodeShape", diagnostic.Feature);
+        Assert.Equal(OfficeVisioVisualDiagnosticSeverity.Warning, diagnostic.Severity);
+
+        options.RejectedDiagnostics.Add(OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
+        var error = Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(options));
+        Assert.Contains(error.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
+    }
+}

@@ -43,6 +43,9 @@ public sealed class OfficeVisioVisualOptions {
     /// <summary>Gets or sets whether topology and flow groups become editable Visio containers.</summary>
     public bool IncludeGroups { get; set; } = true;
 
+    /// <summary>Groups prepared topology shapes under their native Visio group shapes. Applies when groups are included and layout is preserved.</summary>
+    public bool UseNativeShapeGroups { get; set; }
+
     /// <summary>Gets or sets whether product-neutral metadata and details are written as Visio Shape Data.</summary>
     public bool IncludeShapeData { get; set; } = true;
 

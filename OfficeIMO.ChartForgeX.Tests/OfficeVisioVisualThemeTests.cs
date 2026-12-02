@@ -1,3 +1,4 @@
+using global::ChartForgeX;
 using System.Xml.Linq;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
@@ -12,11 +13,11 @@ namespace OfficeIMO.ChartForgeX.Tests;
 
 public sealed partial class OfficeVisioVisualIntegrationTests {
     [Theory]
-    [InlineData(VisualThemeMode.Light, true)]
-    [InlineData(VisualThemeMode.Dark, true)]
-    [InlineData(VisualThemeMode.Dark, false)]
-    public void PreparedThemePageAndLabelFillsPersistBehindEditableTopology(VisualThemeMode mode, bool preparedRoute) {
-        var chart = TopologyChart.Create().WithViewport(640, 400);
+    [InlineData(ThemeMode.Light, true)]
+    [InlineData(ThemeMode.Dark, true)]
+    [InlineData(ThemeMode.Dark, false)]
+    public void PreparedThemePageAndLabelFillsPersistBehindEditableTopology(ThemeMode mode, bool preparedRoute) {
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(640, 400));
         chart.LayoutMode = TopologyLayoutMode.Manual;
         chart.Nodes.Add(new TopologyNode { Id = "api", Label = "API", X = 40, Y = 160, Width = 120, Height = 64 });
         chart.Nodes.Add(new TopologyNode { Id = "worker", Label = "Worker", X = 380, Y = 160, Width = 120, Height = 64 });

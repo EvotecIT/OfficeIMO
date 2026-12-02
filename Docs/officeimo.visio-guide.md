@@ -239,6 +239,10 @@ var bounds = shape.GetPageShapeBounds();
 var neighbors = page.ShapesIntersecting(bounds);
 ```
 
+### Connector glue at connection points
+
+Connectors authored with a `FromConnectionPoint` or `ToConnectionPoint` save a ShapeSheet formula for the attached end together with its cached coordinates. The first or last painted vertex follows the corresponding endpoint when its shape moves in Microsoft Visio. Intermediate authored waypoints retain their positions.
+
 ### Cached connector text-frame placement
 
 Imported connectors with an explicit cached text frame retain its position, dimensions, local pin and angle relative to the preserved native connector frame. Translating endpoints moves the label with the curve; rotating or uniformly scaling the retained curve transforms the cached text box. Font sizes and margins keep their physical size. Saving materializes the projected frame in native text cells without changing the imported caches, source formatting or text markers. SVG, PNG, label layout and resolved inspection pins use the same projection.

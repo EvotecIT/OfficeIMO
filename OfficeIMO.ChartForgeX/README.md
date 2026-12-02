@@ -2,7 +2,7 @@
 
 `OfficeIMO.ChartForgeX` is the optional bridge for placing any ChartForgeX `VisualArtifact` in Word, Excel, PowerPoint, PDF, or another `OfficeDrawing` consumer, and for projecting supported diagram semantics into native editable Visio. Existing OfficeIMO packages do not acquire a ChartForgeX dependency.
 
-The bridge uses ChartForgeX 4.0.2. Add `ChartForgeX.Visuals` when producing factual tables, canvases, or watermark decoration. Add `ChartForgeX.Stories` when composing stories or animation scenes; GIF and APNG encoding is available in the ChartForgeX core package. Both optional producers can supply a common static artifact to the bridge; the bridge itself keeps a core-only ChartForgeX dependency.
+The bridge uses ChartForgeX 5.0.0. Add `ChartForgeX.Visuals` when producing factual tables, canvases, or watermark decoration. Add `ChartForgeX.Stories` when composing stories or animation scenes; GIF and APNG encoding is available in the ChartForgeX core package. Both optional producers can supply a common static artifact to the bridge; the bridge itself keeps a core-only ChartForgeX dependency.
 
 For source builds, reference `OfficeIMO.ChartForgeX.csproj` from the consuming project and make the ChartForgeX source projects available through the repository's project-reference configuration. The bridge remains optional: applications that do not reference it keep the standard OfficeIMO dependency graph.
 
@@ -15,6 +15,8 @@ dotnet add package OfficeIMO.ChartForgeX
 ## Supported delivery path
 
 All five destinations accept a `VisualArtifact` and run offline without Office or a browser. Chart and diagram artifacts can go to Word, Excel, PowerPoint and PDF. Editable Visio requires a supported diagram family.
+
+For a draw.io source file, see how to render a page and place it in Word or PDF, or project its editable graph into Visio. [draw.io files and fences](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.ChartForgeX.Markdown/README.md#drawio-files-and-fences)
 
 | Destination | Call | What is placed | Fallback |
 | --- | --- | --- | --- |
@@ -46,7 +48,7 @@ var chart = Chart.Create().AddLine("Revenue", new[] {
 var context = OfficeVisualDocumentStyle.Default.CreateContext(
     frame: new VisualFrame("Quarterly sales", showLegend: false));
 var artifact = chart.Prepare(context).ToArtifact("sales-quarter");
-artifact.Accessibility.WithTextAlternative("Quarterly sales", "Revenue: 42, 58 and 73.");
+artifact.Accessibility.TextAlternative("Quarterly sales", "Revenue: 42, 58 and 73.");
 
 using var document = WordDocument.Create("sales.docx");
 document.AddParagraph().AddVisualArtifact(artifact);
@@ -126,7 +128,7 @@ OfficeVisualConversionResult visual = new OfficeVisualSource(canvas.ToSvg()) {
 Apply static watermarks before conversion with the Visuals decorator:
 
 ```csharp
-artifact.WithWatermarks(VisualWatermark.FromText("Internal"));
+artifact.AddWatermarks(VisualWatermark.FromText("Internal"));
 OfficeVisualConversionResult visual = artifact.ToOfficeVisual();
 ```
 
@@ -171,6 +173,10 @@ ChartForgeX owns chart and diagram semantics, deterministic rendering, interchan
 ### Preserve placement and enforce fidelity
 
 `LayoutMode = Auto` preserves complete topology bounds and reflows other inputs. Choose `Preserve` to require prepared topology coordinates, or `Reflow` to explicitly request native layout. Prepared topology graphs retain their resolved connector routes and label rectangles. Envelopes without a resolved route retain authored connector bends and named port offsets; native route construction is reported when neither is available. Native titles use clear space above the preserved content; when no header band is available, the title is omitted and `TitleNotProjected` is reported. Native graph styling maps the source page background, card, surface, border, and foreground colors, with Arial text for portable previews. The page fill is a protected native adornment behind the editable graph objects; it keeps the same page count and gives titles and connector captions the intended light or dark surface. Set `NativeTheme` to override it, for example with `VisioStyleTheme.Technical()` for the previous native defaults. Curves, advanced edge styling, icons, source fonts, and complete CFX themes still have limits described by the diagnostics.
+
+Native topology nodes preserve authored rectangle, ellipse, and diamond contours, and circles with square bounds. Rounded corners and other authored contours use native fallback geometry and report `NodeShapeNormalized` in the fidelity report.
+
+Set `UseNativeShapeGroups = true` to preserve prepared topology membership as native, editable groups, including nested groups. Keep `IncludeGroups` enabled and use preserved layout. Group members retain their page positions, while connectors remain on the page and glued to their endpoints. Incomplete or unsupported group membership is reported as `GroupNotProjected`. The default projection uses background zones.
 
 Flow and sequence remain native editable diagrams with recomputed layout. Their prepared coordinates remain in the interchange envelope, and `LayoutRecomputed` reports that the native page uses a different layout. `Preserve` rejects those families instead of claiming exact placement.
 

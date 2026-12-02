@@ -1,3 +1,4 @@
+using global::ChartForgeX;
 using global::ChartForgeX.Core;
 using global::ChartForgeX.Primitives;
 using global::ChartForgeX.Rendering;
@@ -18,7 +19,7 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
 
     [Fact]
     public void TopologyKeepsPreparedShapesConnectorsShapeDataAndReportsAdornmentLoss() {
-        var chart = TopologyChart.Create().WithViewport(640, 400);
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(640, 400));
         chart.LayoutMode = TopologyLayoutMode.Manual;
         chart.Nodes.Add(new TopologyNode { Id = "api", Label = "API", Kind = TopologyNodeKind.Service, IconId = "server",
             Href = "https://example.test/api", X = 40, Y = 120, Width = 140, Height = 64 });
@@ -50,7 +51,7 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
     public void FlowKeepsStepsConnectorsShapeDataAndReportsNativeReflow() {
         VisualArtifact artifact = FlowArtifact.Create("flow").AddLane("ops", "Operations")
             .AddStep("submit", "Submit", FlowArtifactStepKind.Start, "ops")
-            .AddStep("review", "Review", FlowArtifactStepKind.Decision, "ops", VisualStatus.Warning)
+            .AddStep("review", "Review", FlowArtifactStepKind.Decision, "ops", Tone.Warning)
             .AddStep("deploy", "Deploy", FlowArtifactStepKind.Process, "ops")
             .AddConnector("submit", "review", "Request").AddConnector("review", "deploy", "Approved")
             .Prepare(Context).ToArtifact("flow", VisualArtifactKind.Flow);
@@ -66,7 +67,7 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
         Assert.Equal("Start", page.Shapes.Single(shape => shape.Id == "submit").GetShapeDataValue("CFX.FlowStepKind"));
         VisioShape review = page.Shapes.Single(shape => shape.Id == "review");
         Assert.Equal("Decision", review.GetShapeDataValue("CFX.FlowStepKind"));
-        Assert.Equal("Warning", review.GetShapeDataValue("CFX.Status"));
+        Assert.Equal("warning", review.GetShapeDataValue("CFX.Status"));
         VisioConnector approved = page.Connectors.Single(connector => connector.Label == "Approved");
         Assert.Equal("review", approved.From!.Id);
         Assert.Equal("deploy", approved.To!.Id);
@@ -75,7 +76,7 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
 
     [Fact]
     public void SequenceKeepsParticipantsMessagesShapeDataAndReportsNativeReflow() {
-        VisualArtifact artifact = SequenceArtifact.Create("sequence").WithSize(640, 400)
+        VisualArtifact artifact = SequenceArtifact.Create("sequence").Width(640).Height(400)
             .AddParticipant("client", "Client").AddParticipant("api", "API")
             .AddMessage("client", "api", "Create order").AddMessage("api", "client", "Created")
             .Prepare(Context).ToArtifact("sequence", VisualArtifactKind.Sequence);

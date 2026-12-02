@@ -96,16 +96,21 @@ public static partial class OfficeVisioVisualConversionExtensions {
         OfficeVisioVisualConversionReport report,
         bool flow) {
         bool preserve = ShouldPreserveLayout(envelope, options);
+        bool nativeShapeGroups = options.UseNativeShapeGroups && options.IncludeGroups && preserve && !flow;
         List<VisioGraphNodeRecord> nodes = envelope.Nodes.Select(node => MapGraphNode(node, options, report, flow)).ToList();
         List<VisioGraphEdgeRecord> edges = envelope.Edges.Select(edge => MapGraphEdge(edge, options, report, flow, preserve)).ToList();
         List<VisioGraphClusterRecord> groups = options.IncludeGroups
-            ? MapGraphGroups(envelope, options, report)
+            ? MapGraphGroups(envelope, options, report, nativeShapeGroups)
             : new List<VisioGraphClusterRecord>();
         report.GroupCount = groups.Count;
         report.AnnotationCount = 0;
         foreach (VisualArtifactInterchangeAnnotation annotation in envelope.Annotations) {
             report.Warn(OfficeVisioVisualDiagnosticCode.AnnotationNotProjected, OfficeVisioVisualEntityKind.Annotation, annotation.Id, annotation.Kind,
                 $"Annotation '{annotation.Id}' of kind '{annotation.Kind}' remains in the CFX envelope but has no native graph mapping.");
+        }
+        if (options.UseNativeShapeGroups && options.IncludeGroups && !nativeShapeGroups && envelope.Groups.Count > 0) {
+            report.Warn(OfficeVisioVisualDiagnosticCode.GroupNotProjected, OfficeVisioVisualEntityKind.Artifact, envelope.Id, "nativeShapeGroups",
+                "Native shape membership requires a topology diagram with preserved layout. This diagram uses background zones.");
         }
         if (!options.IncludeGroups && envelope.Groups.Count > 0) {
             report.Warn(OfficeVisioVisualDiagnosticCode.GroupNotProjected, OfficeVisioVisualEntityKind.Artifact, envelope.Id, "groups",
@@ -129,14 +134,16 @@ public static partial class OfficeVisioVisualConversionExtensions {
             } else ConfigureGraph(builder, envelope, options, report, flow);
             builder.Import(nodes, edges, groups);
         });
+        var page = document.Pages[document.Pages.Count - 1];
+        if (!flow) ApplyAuthoredNodeShapes(page, envelope, report);
         if (preserve) {
-            var page = document.Pages[document.Pages.Count - 1];
             RouteComputedConnectors(page, envelope, report);
             ApplyResolvedLabelGeometry(page, envelope, options);
             ValidatePreservedLabels(page, envelope, options, report);
+            if (nativeShapeGroups) ApplyNativeShapeGroups(page, envelope, groups, report);
         }
         if (options.UseNaturalPageSize && !preserve) {
-            document.Pages[document.Pages.Count - 1].CenterContent();
+            page.CenterContent();
         }
     }
 
@@ -245,10 +252,21 @@ public static partial class OfficeVisioVisualConversionExtensions {
     private static List<VisioGraphClusterRecord> MapGraphGroups(
         VisualArtifactInterchangeEnvelope envelope,
         OfficeVisioVisualOptions options,
-        OfficeVisioVisualConversionReport report) {
+        OfficeVisioVisualConversionReport report,
+        bool nativeShapeGroups) {
         var groups = new List<VisioGraphClusterRecord>();
+        var nodesByGroup = envelope.Nodes.ToLookup(node => node.GroupId, node => node.Id, StringComparer.Ordinal);
+        var descendantMembers = nativeShapeGroups ? FindRepresentativeGroupMembers(envelope) : null;
         foreach (VisualArtifactInterchangeGroup group in envelope.Groups) {
-            string[] nodeIds = envelope.Nodes.Where(node => string.Equals(node.GroupId, group.Id, StringComparison.Ordinal)).Select(node => node.Id).ToArray();
+            string[] nodeIds = nodesByGroup[group.Id].ToArray();
+            if (nativeShapeGroups) {
+                if (!HasBounds(group.X, group.Y, group.Width, group.Height)) {
+                    report.Warn(OfficeVisioVisualDiagnosticCode.GroupNotProjected, OfficeVisioVisualEntityKind.Group, group.Id, "nativeShapeGroupGeometry",
+                        $"Group '{group.Id}' lacks prepared bounds. Its projected members remain outside this group.");
+                    continue;
+                }
+                if (nodeIds.Length == 0 && descendantMembers!.TryGetValue(group.Id, out string? member)) nodeIds = new[] { member };
+            }
             if (nodeIds.Length == 0) {
                 report.Warn(OfficeVisioVisualDiagnosticCode.GroupNotProjected, OfficeVisioVisualEntityKind.Group, group.Id, "emptyGroup",
                     $"Group '{group.Id}' was not emitted because native Visio containers require at least one node.");

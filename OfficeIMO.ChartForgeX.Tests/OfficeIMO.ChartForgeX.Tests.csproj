@@ -20,7 +20,6 @@
     <ProjectReference Include="..\OfficeIMO.ChartForgeX\OfficeIMO.ChartForgeX.csproj" />
     <ProjectReference Include="..\OfficeIMO.Word.Pdf\OfficeIMO.Word.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.PowerPoint.Pdf\OfficeIMO.PowerPoint.Pdf.csproj" />
-    <PackageReference Include="ChartForgeX.Visuals" Version="4.0.2" />
     <None Include="..\OfficeIMO.TestAssets\Fonts\OfficeIMOBaselineSans-*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -34,6 +33,14 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(ChartForgeXProjectPath)' == '' Or !Exists('$(ChartForgeXProjectPath)')">
-    <PackageReference Include="ChartForgeX" Version="4.0.2" />
+    <PackageReference Include="ChartForgeX" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(ChartForgeXVisualsProjectPath)' != '' And Exists('$(ChartForgeXVisualsProjectPath)')">
+    <ProjectReference Include="$(ChartForgeXVisualsProjectPath)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(ChartForgeXVisualsProjectPath)' == '' Or !Exists('$(ChartForgeXVisualsProjectPath)')">
+    <PackageReference Include="ChartForgeX.Visuals" Version="5.0.0" />
   </ItemGroup>
 </Project>

@@ -6,7 +6,7 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public class VisioConnectionPointsTests {
         [Fact]
-        public void ConnectionPointsAreSavedAndLoaded() {
+        public void ConnectionPointsAndNativeGlueFormulasAreSaved() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             VisioDocument document = VisioDocument.Create(filePath);
@@ -24,6 +24,7 @@ namespace OfficeIMO.Tests {
                 FromConnectionPoint = from.ConnectionPoints[0],
                 ToConnectionPoint = to.ConnectionPoints[0]
             };
+            connector.Waypoints.Add(VisioConnectorWaypoint.At(4, 3));
             page.Connectors.Add(connector);
 
             document.Save();
@@ -45,6 +46,21 @@ namespace OfficeIMO.Tests {
             XElement[] connectRows = connects.Elements(ns + "Connect").ToArray();
             Assert.Equal("Connections.X1", connectRows[0].Attribute("ToCell")?.Value);
             Assert.Equal("Connections.X1", connectRows[1].Attribute("ToCell")?.Value);
+            Assert.Equal("9", connectRows[0].Attribute("FromPart")?.Value);
+            Assert.Equal("12", connectRows[1].Attribute("FromPart")?.Value);
+            Assert.All(connectRows, row => Assert.Equal("100", row.Attribute("ToPart")?.Value));
+
+            XElement connectorXml = FindShape(pageXml, ns, connector.Id);
+            AssertEndpointCells(connectorXml, ns, "Begin", "PAR(PNT(Sheet.1!Connections.X1,Sheet.1!Connections.Y1))", "3", "2");
+            AssertEndpointCells(connectorXml, ns, "End", "PAR(PNT(Sheet.2!Connections.X1,Sheet.2!Connections.Y1))", "5", "2");
+
+            XElement geometry = Assert.Single(connectorXml.Elements(ns + "Section"), section => (string?)section.Attribute("N") == "Geometry");
+            const string beginPoint = "LOCTOLOC(PNT(BeginX,BeginY),ThePage!PageWidth,Width)";
+            const string endPoint = "LOCTOLOC(PNT(EndX,EndY),ThePage!PageWidth,Width)";
+            Assert.Collection(geometry.Elements(ns + "Row"),
+                row => AssertEndpointCells(row, ns, "", $"PNTX({beginPoint})", "0", "0", $"PNTY({beginPoint})"),
+                row => AssertEndpointCells(row, ns, "", null, "1", "1"),
+                row => AssertEndpointCells(row, ns, "", $"PNTX({endPoint})", "2", "0", $"PNTY({endPoint})"));
         }
 
         [Fact]
@@ -274,7 +290,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ReconnectClearsPreservedAttributesOnlyForUpdatedEndpoint() {
+        public void ReconnectReplacesNativeMetadataOnlyForUpdatedEndpoint() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             VisioDocument document = VisioDocument.Create(filePath);
@@ -309,12 +325,30 @@ namespace OfficeIMO.Tests {
             loaded.Save();
 
             XNamespace verifyNs = "http://schemas.microsoft.com/office/visio/2012/main";
-            XElement[] connectRows = ReadPage(filePath).Root!.Element(verifyNs + "Connects")!.Elements(verifyNs + "Connect").ToArray();
+            XDocument saved = ReadPage(filePath);
+            XElement[] connectRows = saved.Root!.Element(verifyNs + "Connects")!.Elements(verifyNs + "Connect").ToArray();
             XElement begin = connectRows.First(e => (string?)e.Attribute("FromCell") == "BeginX");
             XElement end = connectRows.First(e => (string?)e.Attribute("FromCell") == "EndX");
-            Assert.Null(begin.Attribute("ToPart"));
+            Assert.Equal("9", begin.Attribute("FromPart")?.Value);
+            Assert.Equal("100", begin.Attribute("ToPart")?.Value);
             Assert.Equal("Connections.X1", begin.Attribute("ToCell")?.Value);
             Assert.Equal("12", end.Attribute("ToPart")?.Value);
+
+            XElement connectorXml = FindShape(saved, verifyNs, connector.Id);
+            AssertEndpointCells(connectorXml, verifyNs, "Begin", "PAR(PNT(Sheet.2!Connections.X1,Sheet.2!Connections.Y1))", "3", "2");
+            AssertEndpointCells(connectorXml, verifyNs, "End", null, "6", "2");
+        }
+
+        private static XElement FindShape(XDocument page, XNamespace ns, string id) =>
+            page.Root!.Element(ns + "Shapes")!.Elements(ns + "Shape").Single(shape => (string?)shape.Attribute("ID") == id);
+
+        private static void AssertEndpointCells(XElement shape, XNamespace ns, string prefix, string? formula, string x, string y, string? yFormula = null) {
+            var xCell = Assert.Single(shape.Elements(ns + "Cell"), cell => (string?)cell.Attribute("N") == prefix + "X");
+            var yCell = Assert.Single(shape.Elements(ns + "Cell"), cell => (string?)cell.Attribute("N") == prefix + "Y");
+            Assert.Equal(x, (string?)xCell.Attribute("V"));
+            Assert.Equal(y, (string?)yCell.Attribute("V"));
+            Assert.Equal(formula, (string?)xCell.Attribute("F"));
+            Assert.Equal(yFormula ?? formula, (string?)yCell.Attribute("F"));
         }
 
         private static XDocument ReadPage(string vsdxPath) {

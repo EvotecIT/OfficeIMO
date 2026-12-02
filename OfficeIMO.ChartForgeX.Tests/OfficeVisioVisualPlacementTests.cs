@@ -1,3 +1,4 @@
+using global::ChartForgeX;
 using System.Xml.Linq;
 using ChartForgeX.Topology;
 using ChartForgeX.Primitives;
@@ -344,8 +345,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
     [Fact]
     public void NativeGraphUsesSourceCardColorsAndAllowsExplicitThemeOverride() {
-        TopologyChart chart = TopologyChart.Create().WithThemeMode(VisualThemeMode.Light).AddNode("a", "Service", 100, 100);
-        chart.ConfigureTheme(theme => {
+        TopologyChart chart = TopologyChart.Create().ThemeMode(ThemeMode.Light).AddNode("a", "Service", 100, 100);
+        chart.Theme(theme => {
             theme.Light.Surface = ChartColor.FromHex("#F0F4FA");
             theme.Light.Foreground = ChartColor.FromHex("#14243A");
         });

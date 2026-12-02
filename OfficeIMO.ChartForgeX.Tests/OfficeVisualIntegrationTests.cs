@@ -107,7 +107,7 @@ public sealed partial class OfficeVisualIntegrationTests {
     public void VectorImportWithoutNaturalSizeUsesSvgViewportDimensions() {
         VisualArtifact artifact = CreateArtifact();
         artifact.NaturalSize = null;
-        artifact.WithWatermarks(VisualWatermark.FromImage(
+        artifact.AddWatermarks(VisualWatermark.FromImage(
             CreateArtifact().ToPng(),
             "image/png"));
 
@@ -249,7 +249,7 @@ public sealed partial class OfficeVisualIntegrationTests {
             imageWatermark.Height = 18D;
             imageWatermark.Padding = 8D;
             OfficeVisualConversionResult visual = CreateArtifact()
-                .WithWatermarks(VisualWatermark.FromText("INTERNAL"), imageWatermark).ToOfficeVisual(
+                .AddWatermarks(VisualWatermark.FromText("INTERNAL"), imageWatermark).ToOfficeVisual(
                 new OfficeVisualConversionOptions {
                     WidthPoints = 300D
                 });
@@ -319,7 +319,7 @@ public sealed partial class OfficeVisualIntegrationTests {
     [Fact]
     public void DecorativeArtifactUsesPdfArtifactStructureByDefault() {
         VisualArtifact artifact = CreateArtifact();
-        artifact.Accessibility.AsDecorative();
+        artifact.Accessibility.IsDecorative = true;
         OfficeVisualConversionResult visual = artifact.ToOfficeVisual(new OfficeVisualConversionOptions { WidthPoints = 300D });
 
         byte[] pdf = PdfDocument.Create(
@@ -338,7 +338,7 @@ public sealed partial class OfficeVisualIntegrationTests {
     [Fact]
     public void DecorativeArtifactMarksPowerPointImageWithoutInformativeMetadata() {
         VisualArtifact artifact = CreateArtifact();
-        artifact.Accessibility.AsDecorative();
+        artifact.Accessibility.IsDecorative = true;
         OfficeVisualConversionResult visual = artifact.ToOfficeVisual(new OfficeVisualConversionOptions { WidthPoints = 300D });
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-ChartForgeX-decorative-" + Guid.NewGuid().ToString("N") + ".pptx");
         string wordPath = Path.ChangeExtension(path, ".docx");
@@ -475,14 +475,14 @@ public sealed partial class OfficeVisualIntegrationTests {
 
     private static VisualArtifact CreateArtifact() {
         var table = TableArtifact.Create("service-health")
-            .WithTitle("Service Health")
-            .WithSubtitle("Current production status")
+            .Title("Service Health")
+            .Subtitle("Current production status")
             .AddColumn("service", "Service")
             .AddColumn("state", "State", TableArtifactColumnType.Status)
             .AddRow("api", "API", "Healthy")
             .AddRow("worker", "Worker", "Warning");
         VisualArtifact artifact = table.ToVisualArtifact();
-        artifact.Accessibility.WithTextAlternative(
+        artifact.Accessibility.TextAlternative(
             "Service health",
             "Quarterly service health across API and worker tiers.",
             "en");

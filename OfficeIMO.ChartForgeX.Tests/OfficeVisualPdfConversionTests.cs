@@ -17,7 +17,7 @@ public sealed class OfficeVisualPdfConversionTests {
     [InlineData("PowerPoint")]
     public void VisualPlacedInOfficeDocumentConvertsToVectorPdf(string format) {
         VisualArtifact artifact = TableArtifact.Create("service-health")
-            .WithTitle("Service Health")
+            .Title("Service Health")
             .AddColumn("service", "Service")
             .AddColumn("state", "State", TableArtifactColumnType.Status)
             .AddRow("api", "API", "Healthy")

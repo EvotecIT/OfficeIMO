@@ -13,7 +13,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         bool complete = envelope.Family == VisualArtifactInterchangeFamily.Topology &&
             envelope.Width > 0 && envelope.Height > 0 &&
             envelope.Nodes.All(node => HasBounds(node.X, node.Y, node.Width, node.Height)) &&
-            (!options.IncludeGroups || envelope.Groups.Where(group => projectedGroupIds.Contains(group.Id)).All(group => HasBounds(group.X, group.Y, group.Width, group.Height)));
+            (!options.IncludeGroups || options.UseNativeShapeGroups || envelope.Groups.Where(group => projectedGroupIds.Contains(group.Id)).All(group => HasBounds(group.X, group.Y, group.Width, group.Height)));
         if (!complete && options.LayoutMode == OfficeVisioVisualLayoutMode.Preserve) {
             throw new NotSupportedException("Preserving geometry requires a topology envelope with complete node, group, and viewport bounds. Use Reflow explicitly for other inputs.");
         }

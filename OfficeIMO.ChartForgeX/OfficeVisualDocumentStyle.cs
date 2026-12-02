@@ -1,3 +1,4 @@
+using global::ChartForgeX;
 using global::ChartForgeX.Primitives;
 using global::ChartForgeX.Rendering;
 using global::ChartForgeX.Themes;
@@ -41,7 +42,7 @@ public sealed class OfficeVisualDocumentStyle {
     /// <param name="frame">Optional title, subtitle, legend and surface configuration.</param>
     /// <param name="theme">Optional palette and geometry. This style supplies its typography.</param>
     public VisualRenderContext CreateContext(double widthPoints = 450D, double heightPoints = 270D,
-        VisualThemeMode themeMode = VisualThemeMode.Light, VisualFrame? frame = null, VisualTheme? theme = null) {
+        ThemeMode themeMode = ThemeMode.Light, VisualFrame? frame = null, VisualTheme? theme = null) {
         Positive(widthPoints, nameof(widthPoints));
         Positive(heightPoints, nameof(heightPoints));
         var typography = new VisualTypography(FontFamily, HeadingSizePoints / PointsPerPixel,
