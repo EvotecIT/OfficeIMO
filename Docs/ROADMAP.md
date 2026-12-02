@@ -43,7 +43,7 @@ The [Jupyter support matrix](../OfficeIMO.Notebook/SUPPORT.md) and [notebook imp
 | Open milestone | Content and acceptance | Consumers |
 | --- | --- | --- |
 | [ ] 4. Adoption | Qualify OfficeIMO JavaScript as the standard CanopyX/HtmlForgeX Excel and PDF export path, preserving current-view selection, typed data and licensed fonts. Keep native XLSX/pdfmake customization behind an explicit legacy engine choice; qualify both delivery paths in their owning consumers. | HtmlForgeX, CanopyX |
-| [ ] 6. Readers, on demand | Streaming ZIP reader, XLSX reader for values/types/basic styles and streaming CSV reader. Begin a bounded import slice when a report/application needs it, such as importing a domain list. | The report/application with an identified import workflow |
+| [ ] 6. Extended tabular imports | Add workbook features beyond the [bounded CSV and XLSX import profile](../OfficeIMO.JavaScript/README.md#import-csv-and-xlsx) when a consumer needs them. Qualify formulas, richer styles or template preservation as separate contracts. | The application with an identified import workflow |
 | [ ] 7. Word writer, later | Paragraphs, runs, headings, lists, tables, images, headers/footers and sections, mapping to `OfficeIMO.Word` vocabulary and independent DOCX qualification. | A browser consumer that needs Export to Word |
 | [ ] 8. PowerPoint writer, later | Slides, text, tables, images and charts as visuals, with independent PPTX qualification. | A browser consumer that needs PowerPoint export |
 

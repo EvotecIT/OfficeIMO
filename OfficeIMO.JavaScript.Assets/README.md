@@ -37,6 +37,7 @@ Each `JavaScriptAsset` exposes `FileName`, `Content`, `ContentHash` and `HashedF
 | `Module` | Combined standalone ES module |
 | `XlsxModule` | Standalone XLSX ES module |
 | `CsvModule` | Standalone CSV ES module |
+| `TabularImportModule` | Standalone ES module for CSV and XLSX input |
 | `PdfModule` | Standalone PDF ES module |
 | `ExecutionModule` | Standalone worker handoff ES module |
 | `DataTablesScript` | Optional classic DataTables/Buttons bridge with XLSX/CSV/PDF writers |

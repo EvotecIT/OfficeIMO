@@ -8,7 +8,7 @@ namespace OfficeIMO.JavaScript.Assets.Tests;
 public sealed class JavaScriptAssetsTests {
     private static readonly JavaScriptAsset[] Readable = {
         JavaScriptAssets.Script, JavaScriptAssets.XlsxScript, JavaScriptAssets.CsvScript,
-        JavaScriptAssets.Module, JavaScriptAssets.XlsxModule, JavaScriptAssets.CsvModule,
+        JavaScriptAssets.Module, JavaScriptAssets.XlsxModule, JavaScriptAssets.CsvModule, JavaScriptAssets.TabularImportModule,
         JavaScriptAssets.PdfScript, JavaScriptAssets.PdfModule, JavaScriptAssets.ExecutionScript, JavaScriptAssets.ExecutionModule,
         JavaScriptAssets.DataTablesScript, JavaScriptAssets.DataTablesModule, JavaScriptAssets.DataTablesAdapterScript, JavaScriptAssets.DataTablesAdapterModule,
         JavaScriptAssets.CanopyXScript, JavaScriptAssets.CanopyXModule, JavaScriptAssets.CanopyXAdapterScript, JavaScriptAssets.CanopyXAdapterModule,

@@ -1534,14 +1534,9 @@ _modules.set("8ece66b561682170c879991995105163f4c484c8355d5e451fc6f52a9fbc3f82",
 return _exports;
 })();
 
-const _m28 = _modules.get("227236fd7adc9472e188831b8f16fdc69338c4d779f2b69a8abbd8dbfa95b585") ?? (() => {
+const _m29 = _modules.get("522c0d7013359376b4d40d6ad6c2ba8dba98acfb67dd2a6bc2c7faae35b7578d") ?? (() => {
 const { OfficeIMOError } = _m2;
 
-const { ChunkedTextSink } = _m3;
-
-const xmlDeclaration = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-const xmlEscapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;",
-    "\r": "&#13;", "\n": "&#10;", "\t": "&#9;" };
 /** XML 1.0 characters; Unicode mode retains valid surrogate pairs. */
 function cleanXml(value, policy = "strip") {
     if (policy !== "strip" && policy !== "reject")
@@ -1551,6 +1546,23 @@ function cleanXml(value, policy = "strip") {
         throw new OfficeIMOError("INVALID_XML", "Text contains XML 1.0-invalid characters.");
     return text.replace(invalid, "");
 }
+const _exports = Object.freeze({ cleanXml: cleanXml });
+_modules.set("522c0d7013359376b4d40d6ad6c2ba8dba98acfb67dd2a6bc2c7faae35b7578d", _exports);
+return _exports;
+})();
+
+const _m28 = _modules.get("b037f213f5ebb64073ca583338a962b6cefa2b5a0202293d39ff55c6386297cd") ?? (() => {
+const { OfficeIMOError } = _m2;
+
+const { ChunkedTextSink } = _m3;
+
+const { cleanXml } = _m29;
+
+
+
+const xmlDeclaration = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const xmlEscapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;",
+    "\r": "&#13;", "\n": "&#10;", "\t": "&#9;" };
 /** Escape data, including whitespace that XML parsers otherwise normalize. */
 function escapeXml(value, policy = "strip") {
     return cleanXml(value, policy).replace(/[&<>"'\r\n\t]/g, c => xmlEscapes[c]);
@@ -1611,12 +1623,12 @@ class XmlWriter {
     open() { if (this.closed)
         throw new OfficeIMOError("INVALID_STATE", "XML writer is closed."); }
 }
-const _exports = Object.freeze({ xmlDeclaration: xmlDeclaration, cleanXml: cleanXml, escapeXml: escapeXml, escapeOoxmlAttribute: escapeOoxmlAttribute, validateXmlName: validateXmlName, XmlWriter: XmlWriter });
-_modules.set("227236fd7adc9472e188831b8f16fdc69338c4d779f2b69a8abbd8dbfa95b585", _exports);
+const _exports = Object.freeze({ cleanXml: _m29.cleanXml, xmlDeclaration: xmlDeclaration, escapeXml: escapeXml, escapeOoxmlAttribute: escapeOoxmlAttribute, validateXmlName: validateXmlName, XmlWriter: XmlWriter });
+_modules.set("b037f213f5ebb64073ca583338a962b6cefa2b5a0202293d39ff55c6386297cd", _exports);
 return _exports;
 })();
 
-const _m27 = _modules.get("56b2057461a668e8c90abd1fbf4f13ff93efd9854e590c82a195799f0f842c2a") ?? (() => {
+const _m27 = _modules.get("c7077ee3faa61cebea926e99bac63de85da72728d151367b00f4d281737f0d9e") ?? (() => {
 const { escapeXml, xmlDeclaration } = _m28;
 
 const { isDate } = _m6;
@@ -1638,11 +1650,11 @@ function appPropertiesXml(properties = {}, policy = "strip") {
         '<Application>' + escapeXml(properties.application ?? "OfficeIMO", policy) + '</Application><Company>' + escapeXml(properties.company ?? "", policy) + '</Company></Properties>';
 }
 const _exports = Object.freeze({ corePropertiesXml: corePropertiesXml, appPropertiesXml: appPropertiesXml });
-_modules.set("56b2057461a668e8c90abd1fbf4f13ff93efd9854e590c82a195799f0f842c2a", _exports);
+_modules.set("c7077ee3faa61cebea926e99bac63de85da72728d151367b00f4d281737f0d9e", _exports);
 return _exports;
 })();
 
-const _m31 = _modules.get("790c15edc51b308be3e7d8222630d407f8c79c31ab21ba0b9f92c00f44ab4021") ?? (() => {
+const _m32 = _modules.get("790c15edc51b308be3e7d8222630d407f8c79c31ab21ba0b9f92c00f44ab4021") ?? (() => {
 const crcTable = new Uint32Array(256).map((_, index) => {
     let value = index;
     for (let bit = 0; bit < 8; bit++)
@@ -1665,16 +1677,45 @@ _modules.set("790c15edc51b308be3e7d8222630d407f8c79c31ab21ba0b9f92c00f44ab4021",
 return _exports;
 })();
 
-const _m30 = _modules.get("597d152d20a2a28ee5cd6d4243a79a71ce8b83769a77441bfc944aadc0a6efbd") ?? (() => {
+const _m33 = _modules.get("e0613d2949f33da3156fdde70d5fab399df142d6cdfde2dd717915605ab26014") ?? (() => {
+const zipLimit = 0xffffffff;
+const encoder = new TextEncoder();
+function validateEntryName(name) {
+    if (typeof name !== "string" || !name || /[\u0000-\u001f\\]/.test(name) || name.startsWith("/") ||
+        /^[A-Za-z]:/.test(name) || name.split("/").some(s => !s || s === "." || s === ".."))
+        throw new TypeError("ZIP entry names must be relative paths without empty, dot or parent segments.");
+    for (let i = 0; i < name.length; i++) {
+        const unit = name.charCodeAt(i);
+        if (unit >= 0xd800 && unit <= 0xdbff) {
+            const next = name.charCodeAt(++i);
+            if (!(next >= 0xdc00 && next <= 0xdfff))
+                throw new TypeError("ZIP entry names must contain well-formed Unicode.");
+        }
+        else if (unit >= 0xdc00 && unit <= 0xdfff)
+            throw new TypeError("ZIP entry names must contain well-formed Unicode.");
+    }
+    if (encoder.encode(name).length > 65535)
+        throw new RangeError("ZIP entry name exceeds 65,535 UTF-8 bytes.");
+    return name;
+}
+const _exports = Object.freeze({ zipLimit: zipLimit, validateEntryName: validateEntryName });
+_modules.set("e0613d2949f33da3156fdde70d5fab399df142d6cdfde2dd717915605ab26014", _exports);
+return _exports;
+})();
+
+const _m31 = _modules.get("cea67d7a5d199dfdcc50dcc820a2350871f80711e8586494badd05a62a45c23a") ?? (() => {
 const { checkAbort, withAbort } = _m4;
 
 const { OfficeIMOError } = _m2;
 
-const { Crc32 } = _m31;
+const { Crc32 } = _m32;
+
+const { zipLimit } = _m33;
 
 
 
-const zipLimit = 0xffffffff;
+
+
 function zipSize(value) {
     if (!Number.isSafeInteger(value) || value < 0 || value >= zipLimit)
         throw new OfficeIMOError("ZIP64_REQUIRED", "Classic ZIP entries and archives must stay below 4 GiB; ZIP64 is not supported yet.");
@@ -1792,15 +1833,15 @@ class EntryWriter {
         this.reader?.releaseLock();
     }
 }
-const _exports = Object.freeze({ Crc32: _m31.Crc32, zipLimit: zipLimit, zipSize: zipSize, EntryWriter: EntryWriter });
-_modules.set("597d152d20a2a28ee5cd6d4243a79a71ce8b83769a77441bfc944aadc0a6efbd", _exports);
+const _exports = Object.freeze({ Crc32: _m32.Crc32, zipLimit: _m33.zipLimit, zipSize: zipSize, EntryWriter: EntryWriter });
+_modules.set("cea67d7a5d199dfdcc50dcc820a2350871f80711e8586494badd05a62a45c23a", _exports);
 return _exports;
 })();
 
-const _m29 = _modules.get("95ad9353bc249780b7f03aa7abd6151ef6747ff44dde4565d4300269385e3f27") ?? (() => {
+const _m30 = _modules.get("2046b5c78cbbe9487e400c96241744ecee70500ac220077b273e926fb7285cae") ?? (() => {
 
 
-const { EntryWriter, zipSize } = _m30;
+const { EntryWriter, zipSize } = _m31;
 
 const { checkAbort, withAbort, pause, taskYieldDue } = _m4;
 
@@ -1810,25 +1851,11 @@ const { BlobByteSink, writeBytes } = _m3;
 
 const { captureFields } = _m10;
 
+const { validateEntryName } = _m33;
+
+
+
 const encoder = new TextEncoder();
-function validateEntryName(name) {
-    if (typeof name !== "string" || !name || /[\u0000-\u001f\\]/.test(name) || name.startsWith("/") ||
-        /^[A-Za-z]:/.test(name) || name.split("/").some(s => !s || s === "." || s === ".."))
-        throw new TypeError("ZIP entry names must be relative paths without empty, dot or parent segments.");
-    for (let i = 0; i < name.length; i++) {
-        const unit = name.charCodeAt(i);
-        if (unit >= 0xd800 && unit <= 0xdbff) {
-            const next = name.charCodeAt(++i);
-            if (!(next >= 0xdc00 && next <= 0xdfff))
-                throw new TypeError("ZIP entry names must contain well-formed Unicode.");
-        }
-        else if (unit >= 0xdc00 && unit <= 0xdfff)
-            throw new TypeError("ZIP entry names must contain well-formed Unicode.");
-    }
-    if (encoder.encode(name).length > 65535)
-        throw new RangeError("ZIP entry name exceeds 65,535 UTF-8 bytes.");
-    return name;
-}
 function header(signature, length, name = new Uint8Array()) {
     const bytes = new Uint8Array(length + name.length), data = new DataView(bytes.buffer);
     data.setUint32(0, signature, true);
@@ -2074,12 +2101,12 @@ class ZipWriter {
         return this.owned.toBlob(type);
     }
 }
-const _exports = Object.freeze({ Crc32: _m30.Crc32, validateEntryName: validateEntryName, ZipWriter: ZipWriter });
-_modules.set("95ad9353bc249780b7f03aa7abd6151ef6747ff44dde4565d4300269385e3f27", _exports);
+const _exports = Object.freeze({ Crc32: _m31.Crc32, validateEntryName: _m33.validateEntryName, ZipWriter: ZipWriter });
+_modules.set("2046b5c78cbbe9487e400c96241744ecee70500ac220077b273e926fb7285cae", _exports);
 return _exports;
 })();
 
-const _m25 = _modules.get("14e61a00251ebf08bfd97b502454db324f6cf94de8664df2c03acd7b7204cc59") ?? (() => {
+const _m25 = _modules.get("d3e7ce6134bc59fc17b210b447227664abaeb021474ee09a67829b3bb8f1bb1d") ?? (() => {
 
 
 
@@ -2088,7 +2115,7 @@ const { partUri, relationshipPartUri, relativePartTarget } = _m26;
 
 const { corePropertiesXml, appPropertiesXml } = _m27;
 
-const { ZipWriter } = _m29;
+const { ZipWriter } = _m30;
 
 const { ChunkedTextSink } = _m3;
 
@@ -2350,11 +2377,11 @@ class OpcPackage {
     }
 }
 const _exports = Object.freeze({ partUri: _m26.partUri, relationshipPartUri: _m26.relationshipPartUri, relativePartTarget: _m26.relativePartTarget, corePropertiesXml: _m27.corePropertiesXml, appPropertiesXml: _m27.appPropertiesXml, relationshipsNamespace: relationshipsNamespace, officeRelationshipsNamespace: officeRelationshipsNamespace, contentTypesNamespace: contentTypesNamespace, relationshipTypes: relationshipTypes, ContentTypes: ContentTypes, OpcPackage: OpcPackage });
-_modules.set("14e61a00251ebf08bfd97b502454db324f6cf94de8664df2c03acd7b7204cc59", _exports);
+_modules.set("d3e7ce6134bc59fc17b210b447227664abaeb021474ee09a67829b3bb8f1bb1d", _exports);
 return _exports;
 })();
 
-const _m33 = _modules.get("204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359") ?? (() => {
+const _m35 = _modules.get("204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359") ?? (() => {
 function colorArgb(value) {
     if (typeof value !== "string" || !/^#?(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value))
         throw new TypeError("Color must be RGB or ARGB hex.");
@@ -2366,12 +2393,12 @@ _modules.set("204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359",
 return _exports;
 })();
 
-const _m34 = _modules.get("6ae88f25e1c09d00fbb828917498569f883fae88ec25d37caebaf8a2b802b148") ?? (() => {
+const _m36 = _modules.get("1ef90142638438d2c0de3947e1547737bb23f8c88b7fd56fb18a44cbb902f1a7") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { cleanXml, escapeOoxmlAttribute } = _m28;
 
-const { colorArgb } = _m33;
+const { colorArgb } = _m35;
 
 /** @internal Reject unsupported properties rather than silently losing presentation. */
 function fields(value, allowed, label) {
@@ -2473,20 +2500,20 @@ function differentialXml(style, policy, numberFormat) {
     return xml;
 }
 const _exports = Object.freeze({ fields: fields, optionalBoolean: optionalBoolean, DifferentialStyles: DifferentialStyles, differentialXml: differentialXml });
-_modules.set("6ae88f25e1c09d00fbb828917498569f883fae88ec25d37caebaf8a2b802b148", _exports);
+_modules.set("1ef90142638438d2c0de3947e1547737bb23f8c88b7fd56fb18a44cbb902f1a7", _exports);
 return _exports;
 })();
 
-const _m32 = _modules.get("bac9e86e33dd48467fefc1427e1ea95e482cda23f874726b571fdd2f89e782bd") ?? (() => {
+const _m34 = _modules.get("297c79681cfe61ba78879af7fc09dce015dd46a25cae3d75b80e9d84eac6b8d6") ?? (() => {
 const { escapeOoxmlAttribute, cleanXml, xmlDeclaration } = _m28;
 
 const { OfficeIMOError } = _m2;
 
 const { captureFields } = _m10;
 
-const { colorArgb } = _m33;
+const { colorArgb } = _m35;
 
-const { DifferentialStyles } = _m34;
+const { DifferentialStyles } = _m36;
 
 
 
@@ -2723,12 +2750,12 @@ class StyleRegistry {
         }).join("") + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' + this.differential.toXml() + '</styleSheet>';
     }
 }
-const _exports = Object.freeze({ colorArgb: _m33.colorArgb, spreadsheetNamespace: spreadsheetNamespace, normalizeBorder: normalizeBorder, NumberFormats: NumberFormats, validateStylePatch: validateStylePatch, copyStylePatch: copyStylePatch, StyleRegistry: StyleRegistry });
-_modules.set("bac9e86e33dd48467fefc1427e1ea95e482cda23f874726b571fdd2f89e782bd", _exports);
+const _exports = Object.freeze({ colorArgb: _m35.colorArgb, spreadsheetNamespace: spreadsheetNamespace, normalizeBorder: normalizeBorder, NumberFormats: NumberFormats, validateStylePatch: validateStylePatch, copyStylePatch: copyStylePatch, StyleRegistry: StyleRegistry });
+_modules.set("297c79681cfe61ba78879af7fc09dce015dd46a25cae3d75b80e9d84eac6b8d6", _exports);
 return _exports;
 })();
 
-const _m36 = _modules.get("f1de2157d2aefa347a314940eb7f89c16545e11f69923920e605409433742f93") ?? (() => {
+const _m38 = _modules.get("087bd85f8dc0ca2919a5c1d4bd2a88d45a6c19044a7500608d9e6a01120d63b1") ?? (() => {
 const { NotSupportedError } = _m2;
 
 const { cleanXml, escapeXml } = _m28;
@@ -2836,16 +2863,16 @@ function formulaXml(cell) {
     return "<f>" + escapeXml(cell.formula, "reject") + "</f><v>" + (cell.cachedValue ?? "") + "</v>";
 }
 const _exports = Object.freeze({ FormulaCell: FormulaCell, isSubtotalFormula: isSubtotalFormula, formulaXml: formulaXml });
-_modules.set("f1de2157d2aefa347a314940eb7f89c16545e11f69923920e605409433742f93", _exports);
+_modules.set("087bd85f8dc0ca2919a5c1d4bd2a88d45a6c19044a7500608d9e6a01120d63b1", _exports);
 return _exports;
 })();
 
-const _m35 = _modules.get("e88a83ca79cd099fc2de29689554c913c7d04b17018098f81c43044064fcdfb8") ?? (() => {
+const _m37 = _modules.get("117b39256debcb31748725a19f23b7b734e5da3df93c7ad7ed007b98d68fc678") ?? (() => {
 const { cleanXml, escapeXml } = _m28;
 
 const { assertExportValue, assertScalar } = _m5;
 
-const { FormulaCell } = _m36;
+const { FormulaCell } = _m38;
 
 const { copyExportValue } = _m13;
 
@@ -2942,11 +2969,11 @@ function excelDate(date, mode) {
     return (time - Date.UTC(1899, 11, 31)) / 86400000 + (time >= Date.UTC(1900, 2, 1) ? 1 : 0);
 }
 const _exports = Object.freeze({ Cell: Cell, assertXlsxValue: assertXlsxValue, copyValue: copyValue, cellText: cellText, inlineText: inlineText, columnName: columnName, sheetName: sheetName, excelDate: excelDate });
-_modules.set("e88a83ca79cd099fc2de29689554c913c7d04b17018098f81c43044064fcdfb8", _exports);
+_modules.set("117b39256debcb31748725a19f23b7b734e5da3df93c7ad7ed007b98d68fc678", _exports);
 return _exports;
 })();
 
-const _m37 = _modules.get("e92456dbf0c50db97c8b6cf9a09365489ca3a882b4d506ad4dd841805b1146d1") ?? (() => {
+const _m39 = _modules.get("e92456dbf0c50db97c8b6cf9a09365489ca3a882b4d506ad4dd841805b1146d1") ?? (() => {
 const { captureFields } = _m10;
 
 /** Capture bounded disjoint ranges before asynchronous serialization; absent columns stay visible. */
@@ -2992,14 +3019,14 @@ _modules.set("e92456dbf0c50db97c8b6cf9a09365489ca3a882b4d506ad4dd841805b1146d1",
 return _exports;
 })();
 
-const _m40 = _modules.get("ebd31907db58e2f92d0699d26f0514c0e0e9eaa22c6dd6c2e6b109cb0c9a2955") ?? (() => {
+const _m42 = _modules.get("064c8966ced82d9fe3a7d9f45d31517e10bbe1c08f13f85abcc17bcf4d92d3dc") ?? (() => {
 const { ChunkedTextSink } = _m3;
 
 const { escapeXml, xmlDeclaration } = _m28;
 
 const { officeRelationshipsNamespace } = _m25;
 
-const { columnName } = _m35;
+const { columnName } = _m37;
 
 const chartNamespace = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 const chartContentType = "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
@@ -3101,18 +3128,18 @@ async function writeChartXml(chart, destination, policy, signal) {
     await text.close();
 }
 const _exports = Object.freeze({ chartNamespace: chartNamespace, chartContentType: chartContentType, chartAnchorXml: chartAnchorXml, writeChartXml: writeChartXml });
-_modules.set("ebd31907db58e2f92d0699d26f0514c0e0e9eaa22c6dd6c2e6b109cb0c9a2955", _exports);
+_modules.set("064c8966ced82d9fe3a7d9f45d31517e10bbe1c08f13f85abcc17bcf4d92d3dc", _exports);
 return _exports;
 })();
 
-const _m39 = _modules.get("0b20fd607dd758571a131224878c49e8c3371756abe0c80cde8fc59e099977e1") ?? (() => {
+const _m41 = _modules.get("dbff786023a673faddfdc4bfbe2abb9cf12fc28031814fbec6e93f71f27eb216") ?? (() => {
 const { cleanXml, escapeXml, escapeOoxmlAttribute, xmlDeclaration } = _m28;
 
 const { copyExportLink } = _m7;
 
 const { officeRelationshipsNamespace } = _m25;
 
-const { chartAnchorXml } = _m40;
+const { chartAnchorXml } = _m42;
 
 const { captureFields } = _m10;
 
@@ -3179,14 +3206,14 @@ function drawingXml(images, policy, charts = []) {
 }
 const drawingContentType = "application/vnd.openxmlformats-officedocument.drawing+xml";
 const _exports = Object.freeze({ copyDrawingAnchor: copyDrawingAnchor, cellPosition: cellPosition, copyHyperlink: copyHyperlink, copyImage: copyImage, hyperlinksXml: hyperlinksXml, drawingXml: drawingXml, drawingContentType: drawingContentType });
-_modules.set("0b20fd607dd758571a131224878c49e8c3371756abe0c80cde8fc59e099977e1", _exports);
+_modules.set("dbff786023a673faddfdc4bfbe2abb9cf12fc28031814fbec6e93f71f27eb216", _exports);
 return _exports;
 })();
 
-const _m42 = _modules.get("75bde28a8f02ad5406161b3b0cecfb5513af29a9cc4c9419436165645ae8e3c0") ?? (() => {
+const _m44 = _modules.get("ff917e8e0eb56459e848a74d95b04ce13e5b0dbadd3d5218fffc8e3df230397f") ?? (() => {
 const { OfficeIMOError } = _m2;
 
-const { cellPosition } = _m39;
+const { cellPosition } = _m41;
 
 function indexRows(regions) {
     if (!regions.length)
@@ -3284,16 +3311,16 @@ class MergeRegions {
         throw new RangeError("Merged ranges must stay within exported rows."); }
 }
 const _exports = Object.freeze({ MergeRegions: MergeRegions });
-_modules.set("75bde28a8f02ad5406161b3b0cecfb5513af29a9cc4c9419436165645ae8e3c0", _exports);
+_modules.set("ff917e8e0eb56459e848a74d95b04ce13e5b0dbadd3d5218fffc8e3df230397f", _exports);
 return _exports;
 })();
 
-const _m43 = _modules.get("2a51a034ac74f5a0656731f46740bb80adee48101e7a4b51253d9399df11d238") ?? (() => {
+const _m45 = _modules.get("1a94d0ec20acc4d7fc7a4fde2e4f54e8ae7a99616adb6076b0dc73f6eb259cd5") ?? (() => {
 const { ExportCell } = _m5;
 
 const { tableSpans } = _m17;
 
-const { copyValue, columnName } = _m35;
+const { copyValue, columnName } = _m37;
 
 /** Bounded heading/footer values and relative merges captured before row production. */
 class StructuredRows {
@@ -3321,28 +3348,28 @@ class StructuredRows {
     }
 }
 const _exports = Object.freeze({ StructuredRows: StructuredRows });
-_modules.set("2a51a034ac74f5a0656731f46740bb80adee48101e7a4b51253d9399df11d238", _exports);
+_modules.set("1a94d0ec20acc4d7fc7a4fde2e4f54e8ae7a99616adb6076b0dc73f6eb259cd5", _exports);
 return _exports;
 })();
 
-const _m41 = _modules.get("997d25ee2eda68f602460481a7a776d74f2d97f6f76584cd9141b0222408ba86") ?? (() => {
+const _m43 = _modules.get("006db90573c80759e0032ef56c6446c56c4f3f5ddb94531be6c3f1db0a85cd26") ?? (() => {
 const { ExportCell } = _m5;
 
 const { isDate } = _m6;
 
-const { Cell, cellText, columnName } = _m35;
+const { Cell, cellText, columnName } = _m37;
 
-const { FormulaCell } = _m36;
+const { FormulaCell } = _m38;
 
 const { escapeOoxmlAttribute } = _m28;
 
-const { MergeRegions } = _m42;
+const { MergeRegions } = _m44;
 
 const { OfficeIMOError } = _m2;
 
 const { createTotals } = _m12;
 
-const { StructuredRows } = _m43;
+const { StructuredRows } = _m45;
 
 /** @internal A computed formula with a numeric cache; no public arbitrary-formula input. */
 class ComputedTotal {
@@ -3522,12 +3549,12 @@ function printXml(options, policy) {
             (options.footer === undefined ? "" : '<oddFooter>' + escapeOoxmlAttribute("&C" + options.footer.replace(/&/g, "&&"), policy) + '</oddFooter>') + '</headerFooter>' : "");
 }
 const _exports = Object.freeze({ ComputedTotal: ComputedTotal, ReportLayout: ReportLayout, totalFormula: totalFormula, printXml: printXml });
-_modules.set("997d25ee2eda68f602460481a7a776d74f2d97f6f76584cd9141b0222408ba86", _exports);
+_modules.set("006db90573c80759e0032ef56c6446c56c4f3f5ddb94531be6c3f1db0a85cd26", _exports);
 return _exports;
 })();
 
-const _m45 = _modules.get("09d589ff8f82302ce4c17411c7b811a87fb034e61e4b3013b7f8b18853a90449") ?? (() => {
-const { columnName } = _m35;
+const _m47 = _modules.get("6b2a33ade0545c9518242198278c203426c65984cb581d9e800dca75b6a31a53") ?? (() => {
+const { columnName } = _m37;
 
 /** @internal Data-column selectors use stable keys or one-based worksheet columns. */
 function resolveDataColumn(columns, value, context = "Data") {
@@ -3553,14 +3580,14 @@ function qualifiedCell(sheetName, column, row) {
     return qualifiedColumnRange(sheetName, column, row, 1).split(":")[0];
 }
 const _exports = Object.freeze({ resolveDataColumn: resolveDataColumn, qualifiedColumnRange: qualifiedColumnRange, qualifiedCell: qualifiedCell });
-_modules.set("09d589ff8f82302ce4c17411c7b811a87fb034e61e4b3013b7f8b18853a90449", _exports);
+_modules.set("6b2a33ade0545c9518242198278c203426c65984cb581d9e800dca75b6a31a53", _exports);
 return _exports;
 })();
 
-const _m46 = _modules.get("55a9bd1fb59ea19bf98a03859769a119fdc71a44075e560937e7184720e53514") ?? (() => {
+const _m48 = _modules.get("faa527f22ae38db61de80a9d25679e3d6cf5d2de223f4d21abcdb0b8ed8ac898") ?? (() => {
 const { OfficeIMOError } = _m2;
 
-const { columnName } = _m35;
+const { columnName } = _m37;
 
 const scopes = new WeakMap();
 /** @internal A format adapter owns this bounded list until worksheet completion. */
@@ -3600,22 +3627,22 @@ function dataRowReference(firstColumn, lastColumn, headerRows, dataRows, ranges)
     return reference || undefined;
 }
 const _exports = Object.freeze({ retainDataRowRanges: retainDataRowRanges, dataRowRanges: dataRowRanges, dataRowCount: dataRowCount, dataRowReference: dataRowReference });
-_modules.set("55a9bd1fb59ea19bf98a03859769a119fdc71a44075e560937e7184720e53514", _exports);
+_modules.set("faa527f22ae38db61de80a9d25679e3d6cf5d2de223f4d21abcdb0b8ed8ac898", _exports);
 return _exports;
 })();
 
-const _m44 = _modules.get("03cd23b8e8d3f6442227e99887883712f5f27ff5105401c05ff32971f9eea9be") ?? (() => {
+const _m46 = _modules.get("195b912815b0626547ec962b724f7f9e9e3ad308a542c51a8eb46eb8371f2f2f") ?? (() => {
 const { cleanXml, escapeXml, escapeOoxmlAttribute } = _m28;
 
-const { cellPosition } = _m39;
+const { cellPosition } = _m41;
 
-const { colorArgb } = _m33;
+const { colorArgb } = _m35;
 
-const { fields, optionalBoolean, differentialXml } = _m34;
+const { fields, optionalBoolean, differentialXml } = _m36;
 
-const { resolveDataColumn } = _m45;
+const { resolveDataColumn } = _m47;
 
-const { dataRowReference } = _m46;
+const { dataRowReference } = _m48;
 
 function target(range, columns) {
     if (typeof range === "string") {
@@ -3770,22 +3797,22 @@ class ConditionalFormats {
     }
 }
 const _exports = Object.freeze({ prepareConditionalFormats: prepareConditionalFormats, ConditionalFormats: ConditionalFormats });
-_modules.set("03cd23b8e8d3f6442227e99887883712f5f27ff5105401c05ff32971f9eea9be", _exports);
+_modules.set("195b912815b0626547ec962b724f7f9e9e3ad308a542c51a8eb46eb8371f2f2f", _exports);
 return _exports;
 })();
 
-const _m47 = _modules.get("13fa96d976e4dec7343dd3a392829567f1fcb574324a98f5a5d3a61c9a0dc27d") ?? (() => {
+const _m49 = _modules.get("d9a062a7dec74bd0b10d0d3f69cfc93a24a4e9849b3dc223ebc5a7d7e876c73e") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
 
 const { cleanXml, escapeOoxmlAttribute, escapeXml } = _m28;
 
-const { fields, optionalBoolean } = _m34;
+const { fields, optionalBoolean } = _m36;
 
-const { resolveDataColumn } = _m45;
+const { resolveDataColumn } = _m47;
 
-const { dataRowReference } = _m46;
+const { dataRowReference } = _m48;
 
 function message(value, maximum, name) {
     if (value === undefined)
@@ -3874,11 +3901,11 @@ function* dataValidationsXml(prepared, headerRows, dataRows, ranges) {
     yield '</dataValidations>';
 }
 const _exports = Object.freeze({ prepareDataValidations: prepareDataValidations, dataValidationsXml: dataValidationsXml });
-_modules.set("13fa96d976e4dec7343dd3a392829567f1fcb574324a98f5a5d3a61c9a0dc27d", _exports);
+_modules.set("d9a062a7dec74bd0b10d0d3f69cfc93a24a4e9849b3dc223ebc5a7d7e876c73e", _exports);
 return _exports;
 })();
 
-const _m38 = _modules.get("8efe50314d904e1759775c96aed8962d7923d4c5fcaa84a767d90646b2d2e2b9") ?? (() => {
+const _m40 = _modules.get("6e35bf36b58e5403ae5b49376319776866c5bd559caee0c62047779c601eb18f") ?? (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m4;
 
 const { ChunkedTextSink, BlobByteSink } = _m3;
@@ -3889,37 +3916,37 @@ const { notifyProgress, notifySynchronously } = _m24;
 
 const { copyColumns, createRowProjector } = _m11;
 
-const { EntryWriter } = _m30;
+const { EntryWriter } = _m31;
 
 const { xmlDeclaration } = _m28;
 
 const { officeRelationshipsNamespace } = _m25;
 
-const { Cell, cellText, columnName, inlineText, excelDate, copyValue } = _m35;
+const { Cell, cellText, columnName, inlineText, excelDate, copyValue } = _m37;
 
-const { spreadsheetNamespace, colorArgb, validateStylePatch, copyStylePatch } = _m32;
+const { spreadsheetNamespace, colorArgb, validateStylePatch, copyStylePatch } = _m34;
 
-const { copyHyperlink, copyImage, hyperlinksXml, cellPosition } = _m39;
+const { copyHyperlink, copyImage, hyperlinksXml, cellPosition } = _m41;
 
 const { ExportCell, assertScalar } = _m5;
 
-const { ReportLayout, ComputedTotal, printXml } = _m41;
+const { ReportLayout, ComputedTotal, printXml } = _m43;
 
 const { cleanXml } = _m28;
 
-const { ConditionalFormats, prepareConditionalFormats } = _m44;
+const { ConditionalFormats, prepareConditionalFormats } = _m46;
 
 const { isDate } = _m6;
 
-const { FormulaCell, formulaXml, isSubtotalFormula } = _m36;
+const { FormulaCell, formulaXml, isSubtotalFormula } = _m38;
 
-const { prepareDataValidations, dataValidationsXml } = _m47;
+const { prepareDataValidations, dataValidationsXml } = _m49;
 
-const { qualifiedCell, qualifiedColumnRange, resolveDataColumn } = _m45;
+const { qualifiedCell, qualifiedColumnRange, resolveDataColumn } = _m47;
 
-const { dataRowRanges, dataRowCount } = _m46;
+const { dataRowRanges, dataRowCount } = _m48;
 
-const { captureColumnOutlines, columnOutlineMap, validateOutlinePositions } = _m37;
+const { captureColumnOutlines, columnOutlineMap, validateOutlinePositions } = _m39;
 
 const maximumHyperlinks = 65530;
 const builtInColumnTypes = new Set(["string", "number", "boolean", "date"]);
@@ -4670,22 +4697,22 @@ class Worksheet {
     async discard(error) { this.failed = true; this.error = error; this.pending = []; this.pendingCharacters = 0; this.prepared = undefined; this.buffer = undefined; this.nativeCharts.length = 0; this.chartSources.length = 0; this.output.discard(); await this.entry?.discard(error); }
 }
 const _exports = Object.freeze({ Worksheet: Worksheet });
-_modules.set("8efe50314d904e1759775c96aed8962d7923d4c5fcaa84a767d90646b2d2e2b9", _exports);
+_modules.set("6e35bf36b58e5403ae5b49376319776866c5bd559caee0c62047779c601eb18f", _exports);
 return _exports;
 })();
 
-const _m48 = _modules.get("a74e6adabd23d592bc1e756178230b4c781687afa7907cddcf228f8a571a8cf2") ?? (() => {
+const _m50 = _modules.get("a94a2f1769a7efcfa26315cb1b061b2a4b9a3c59161745cceb7cb43cd3ce1964") ?? (() => {
 const { escapeOoxmlAttribute, escapeXml, xmlDeclaration } = _m28;
 
-const { cellText, columnName } = _m35;
+const { cellText, columnName } = _m37;
 
-const { spreadsheetNamespace } = _m32;
+const { spreadsheetNamespace } = _m34;
 
 const { ExportCell } = _m5;
 
-const { Cell } = _m35;
+const { Cell } = _m37;
 
-const { totalFormula } = _m41;
+const { totalFormula } = _m43;
 
 function defineTable(id, options, columns, policy) {
     const name = options.name ?? "Table" + id;
@@ -4717,11 +4744,11 @@ function tableXml(table, rowCount, policy, headerRow = 1, footer) {
         '" showColumnStripes="' + (options.bandedColumns ? 1 : 0) + '"/></table>';
 }
 const _exports = Object.freeze({ defineTable: defineTable, tableXml: tableXml });
-_modules.set("a74e6adabd23d592bc1e756178230b4c781687afa7907cddcf228f8a571a8cf2", _exports);
+_modules.set("a94a2f1769a7efcfa26315cb1b061b2a4b9a3c59161745cceb7cb43cd3ce1964", _exports);
 return _exports;
 })();
 
-const _m49 = _modules.get("0c395783b9d7cc62dd39a21adeb698ad4a61e2c89f7b1fc8712e2eb2ccfe9d92") ?? (() => {
+const _m51 = _modules.get("a16b86e034abe5434d5cc9860e6af0875e9201dc459bf0972f4053fbbc29e15a") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { cleanXml } = _m28;
@@ -4785,11 +4812,11 @@ function* splitText(text) {
     }
 }
 const _exports = Object.freeze({ TextOverflow: TextOverflow, clipText: clipText });
-_modules.set("0c395783b9d7cc62dd39a21adeb698ad4a61e2c89f7b1fc8712e2eb2ccfe9d92", _exports);
+_modules.set("a16b86e034abe5434d5cc9860e6af0875e9201dc459bf0972f4053fbbc29e15a", _exports);
 return _exports;
 })();
 
-const _m51 = _modules.get("35db01801a6b2e3e0c5acd7493e56f04b5b41b1d57afa8be28b8358378ad6494") ?? (() => {
+const _m53 = _modules.get("aa80c8b6e985a283d0cb4d37b306d1a6f5702483a9ae10f0711f77517abe03dc") ?? (() => {
 const { checkAbort } = _m4;
 
 const { NotSupportedError, OfficeIMOError } = _m2;
@@ -4917,22 +4944,22 @@ function prepareChartBinding(input, descriptor, budgets, signal, type = "columnC
         }, finish });
 }
 const _exports = Object.freeze({ captureChartRange: captureChartRange, prepareChartBinding: prepareChartBinding });
-_modules.set("35db01801a6b2e3e0c5acd7493e56f04b5b41b1d57afa8be28b8358378ad6494", _exports);
+_modules.set("aa80c8b6e985a283d0cb4d37b306d1a6f5702483a9ae10f0711f77517abe03dc", _exports);
 return _exports;
 })();
 
-const _m50 = _modules.get("1a1aa13274f085f67c5ec241a1405aeffd79e72b0c8d6d2c5866d24b7ce40d94") ?? (() => {
+const _m52 = _modules.get("a3ad9ca9df8d3510db18470e899cf09535a83b99aa0f8378d8a69f58a2af1188") ?? (() => {
 const { checkAbort } = _m4;
 
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { cleanXml } = _m28;
 
-const { copyDrawingAnchor } = _m39;
+const { copyDrawingAnchor } = _m41;
 
 const { captureFields } = _m10;
 
-const { captureChartRange, prepareChartBinding } = _m51;
+const { captureChartRange, prepareChartBinding } = _m53;
 
 function fields(value, allowed, context) {
     if (!value || typeof value !== "object" || Array.isArray(value))
@@ -5088,11 +5115,11 @@ function prepareChart(input, policy, availablePoints, availableText, signal, res
         points, textCharacters });
 }
 const _exports = Object.freeze({ prepareChart: prepareChart });
-_modules.set("1a1aa13274f085f67c5ec241a1405aeffd79e72b0c8d6d2c5866d24b7ce40d94", _exports);
+_modules.set("a3ad9ca9df8d3510db18470e899cf09535a83b99aa0f8378d8a69f58a2af1188", _exports);
 return _exports;
 })();
 
-const _m23 = _modules.get("66edfd333bc286e945b8e85b26e62a910ec92442fea4367fe4f4f40cd312a0a4") ?? (() => {
+const _m23 = _modules.get("5cd1115838cd37d9742c3fb9402c177810ec936ba3250434feaa55aee1f2047b") ?? (() => {
 const { beginTask, checkAbort, pause, taskYieldDue } = _m4;
 
 const { OfficeIMOError } = _m2;
@@ -5107,35 +5134,35 @@ const { OpcPackage, officeRelationshipsNamespace, relationshipTypes, corePropert
 
 const { escapeOoxmlAttribute, cleanXml, xmlDeclaration } = _m28;
 
-const { StyleRegistry, spreadsheetNamespace, normalizeBorder } = _m32;
+const { StyleRegistry, spreadsheetNamespace, normalizeBorder } = _m34;
 
-const { sheetName, assertXlsxValue, copyValue } = _m35;
+const { sheetName, assertXlsxValue, copyValue } = _m37;
 
 const { copyColumns } = _m11;
 
 const { captureFields } = _m10;
 
-const { captureColumnOutlines } = _m37;
+const { captureColumnOutlines } = _m39;
 
 const { captureTableSpans } = _m17;
 
 const { assertExportValue } = _m5;
 
-const { Worksheet } = _m38;
+const { Worksheet } = _m40;
 
-const { defineTable, tableXml } = _m48;
+const { defineTable, tableXml } = _m50;
 
-const { copyHyperlink, drawingXml, drawingContentType } = _m39;
+const { copyHyperlink, drawingXml, drawingContentType } = _m41;
 
-const { TextOverflow } = _m49;
+const { TextOverflow } = _m51;
 
 const { captureWorkbookOptions, sheetOptionFields } = _m21;
 
-const { prepareChart } = _m50;
+const { prepareChart } = _m52;
 
-const { qualifiedColumnRange, resolveDataColumn } = _m45;
+const { qualifiedColumnRange, resolveDataColumn } = _m47;
 
-const { chartContentType, writeChartXml } = _m40;
+const { chartContentType, writeChartXml } = _m42;
 
 const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const formatType = (name) => "application/vnd.openxmlformats-officedocument.spreadsheetml." + name + "+xml";
@@ -5590,11 +5617,11 @@ class Workbook {
     }
 }
 const _exports = Object.freeze({ Workbook: Workbook });
-_modules.set("66edfd333bc286e945b8e85b26e62a910ec92442fea4367fe4f4f40cd312a0a4", _exports);
+_modules.set("5cd1115838cd37d9742c3fb9402c177810ec936ba3250434feaa55aee1f2047b", _exports);
 return _exports;
 })();
 
-const _m53 = _modules.get("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2") ?? (() => {
+const _m55 = _modules.get("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2") ?? (() => {
 const { ExportCell, assertScalar } = _m5;
 
 const { captureWorkbookOptions, sheetOptionFields } = _m21;
@@ -5647,14 +5674,14 @@ _modules.set("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2",
 return _exports;
 })();
 
-const _m52 = _modules.get("d8c28c08c715415eeb9435996d6830e5420bf0efb46aa7bad1d93ea732720c2a") ?? (() => {
+const _m54 = _modules.get("40e83968eda07b0609fa46ef061d8f8c2b792d69e19d1c8349d6cefe95ed318b") ?? (() => {
 const { withDestination } = _m3;
 
 const { copyColumns } = _m11;
 
 const { Workbook } = _m23;
 
-const { portableSheet, portableWorkbook } = _m53;
+const { portableSheet, portableWorkbook } = _m55;
 
 const { captureFields } = _m10;
 
@@ -5702,26 +5729,26 @@ async function writeXlsxTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo });
-_modules.set("d8c28c08c715415eeb9435996d6830e5420bf0efb46aa7bad1d93ea732720c2a", _exports);
+_modules.set("40e83968eda07b0609fa46ef061d8f8c2b792d69e19d1c8349d6cefe95ed318b", _exports);
 return _exports;
 })();
 
-const _m55 = _modules.get("62098257593d030d260d1ed81147529e1b428e88812e5217f06d58fdc7ce17a4") ?? (() => {
+const _m57 = _modules.get("e75ac77eedd96de60855f8db2282cbdfa1dcf5fb88363d52e6e793f69ebfb423") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { captureFields } = _m10;
 
 const { OfficeIMOError } = _m2;
 
-const { fields } = _m34;
+const { fields } = _m36;
 
 const { sheetOptionFields } = _m21;
 
-const { portableSheet } = _m53;
+const { portableSheet } = _m55;
 
-const { resolveDataColumn } = _m45;
+const { resolveDataColumn } = _m47;
 
-const { copyStylePatch } = _m32;
+const { copyStylePatch } = _m34;
 
 /** @internal */
 const groupedOptionFields = ["labelColumn", "subtotalLabel", "grandTotalLabel", "includeGrandTotal", "collapseGroups", "sheet", "groupStyle", "subtotalStyle", "grandTotalStyle", "conditionalFormats", "dataValidation"];
@@ -5795,11 +5822,11 @@ function prepareGroupedSheet(report, configuration, maxConditionalFormats = 1000
         ...(options.grandTotalStyle ? { grandTotalStyle: copyStylePatch(options.grandTotalStyle) } : {}) };
 }
 const _exports = Object.freeze({ groupedOptionFields: groupedOptionFields, prepareGroupedSheet: prepareGroupedSheet });
-_modules.set("62098257593d030d260d1ed81147529e1b428e88812e5217f06d58fdc7ce17a4", _exports);
+_modules.set("e75ac77eedd96de60855f8db2282cbdfa1dcf5fb88363d52e6e793f69ebfb423", _exports);
 return _exports;
 })();
 
-const _m54 = _modules.get("ff5701aef9db4480e837c758ecc7738a260e65d108d9ffcbb421960be1bd4abc") ?? (() => {
+const _m56 = _modules.get("ef034605fb34857651e63362d251ab26351350408339f2f2b47cdf3af91c4d4f") ?? (() => {
 const { groupedReportOperation } = _m8;
 
 const { checkAbort, withAbort } = _m4;
@@ -5810,15 +5837,15 @@ const { captureFields } = _m10;
 
 const { Workbook } = _m23;
 
-const { FormulaCell } = _m36;
+const { FormulaCell } = _m38;
 
-const { columnName } = _m35;
+const { columnName } = _m37;
 
 const { captureWorkbookLimits, workbookOptionFields } = _m21;
 
-const { retainDataRowRanges } = _m46;
+const { retainDataRowRanges } = _m48;
 
-const { groupedOptionFields, prepareGroupedSheet } = _m55;
+const { groupedOptionFields, prepareGroupedSheet } = _m57;
 
 const subtotalOperations = { average: 1, count: 2, max: 4, min: 5, sum: 9 };
 function label(value) {
@@ -5972,18 +5999,18 @@ async function writeGroupedXlsxTo(report, destination, options) {
     return withDestination(destination, async (sink) => (await write(report, prepared, sink)).result);
 }
 const _exports = Object.freeze({ addGroupedXlsx: addGroupedXlsx, writeGroupedXlsx: writeGroupedXlsx, writeGroupedXlsxTo: writeGroupedXlsxTo });
-_modules.set("ff5701aef9db4480e837c758ecc7738a260e65d108d9ffcbb421960be1bd4abc", _exports);
+_modules.set("ef034605fb34857651e63362d251ab26351350408339f2f2b47cdf3af91c4d4f", _exports);
 return _exports;
 })();
 
-const _m22 = _modules.get("965f16e24c76465f3f2193a56da065fc1e811fb91fe61bb467a21559c5fc2ef1") ?? (() => {
+const _m22 = _modules.get("79fc6a5a082e11acbe40b1b9681a2e82bfc35daf5d849016e5ec852b8ffd0b2f") ?? (() => {
 
-const _exports = Object.freeze({ Workbook: _m23.Workbook, writeXlsx: _m52.writeXlsx, writeXlsxTo: _m52.writeXlsxTo, writeGroupedXlsx: _m54.writeGroupedXlsx, writeGroupedXlsxTo: _m54.writeGroupedXlsxTo, addGroupedXlsx: _m54.addGroupedXlsx, createGroupedReport: _m8.createGroupedReport, Worksheet: _m38.Worksheet, Cell: _m35.Cell, FormulaCell: _m36.FormulaCell, StyleRegistry: _m32.StyleRegistry, NumberFormats: _m32.NumberFormats, saveBlob: _m1.saveBlob, ExportCell: _m5.ExportCell });
-_modules.set("965f16e24c76465f3f2193a56da065fc1e811fb91fe61bb467a21559c5fc2ef1", _exports);
+const _exports = Object.freeze({ Workbook: _m23.Workbook, writeXlsx: _m54.writeXlsx, writeXlsxTo: _m54.writeXlsxTo, writeGroupedXlsx: _m56.writeGroupedXlsx, writeGroupedXlsxTo: _m56.writeGroupedXlsxTo, addGroupedXlsx: _m56.addGroupedXlsx, createGroupedReport: _m8.createGroupedReport, Worksheet: _m40.Worksheet, Cell: _m37.Cell, FormulaCell: _m38.FormulaCell, StyleRegistry: _m34.StyleRegistry, NumberFormats: _m34.NumberFormats, saveBlob: _m1.saveBlob, ExportCell: _m5.ExportCell });
+_modules.set("79fc6a5a082e11acbe40b1b9681a2e82bfc35daf5d849016e5ec852b8ffd0b2f", _exports);
 return _exports;
 })();
 
-const _m60 = _modules.get("e3d39f39aebcbaf063fd8221df0d9cb5902ad2545a9d9e474bb59d47f15e2c01") ?? (() => {
+const _m62 = _modules.get("e3d39f39aebcbaf063fd8221df0d9cb5902ad2545a9d9e474bb59d47f15e2c01") ?? (() => {
 /** @internal One type byte, an eight-byte offset/container number and a two-byte generation/index. */
 const pdfXrefEntryBytes = 11;
 function unsigned(bytes, offset, value, width) {
@@ -6019,12 +6046,12 @@ _modules.set("e3d39f39aebcbaf063fd8221df0d9cb5902ad2545a9d9e474bb59d47f15e2c01",
 return _exports;
 })();
 
-const _m59 = _modules.get("e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f") ?? (() => {
+const _m61 = _modules.get("e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f") ?? (() => {
 const { checkAbort, withAbort, pause, taskYieldDue } = _m4;
 
 const { OfficeIMOError } = _m2;
 
-const { pdfXrefChunks, pdfXrefEntryBytes } = _m60;
+const { pdfXrefChunks, pdfXrefEntryBytes } = _m62;
 
 const compactObjectCount = 256, compactObjectBytes = 32768;
 const compactIndexChunkEntries = 4096;
@@ -6348,7 +6375,7 @@ _modules.set("e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f",
 return _exports;
 })();
 
-const _m64 = _modules.get("1e169e6ecdeceff319b5da4bf01f4c653c1a3d9e8ad696b141bf8ac52d9f446c") ?? (() => {
+const _m66 = _modules.get("1e169e6ecdeceff319b5da4bf01f4c653c1a3d9e8ad696b141bf8ac52d9f446c") ?? (() => {
 /** @internal Bounded big-endian reader used for caller-provided TrueType programs. */
 class FontReader {
     bytes;
@@ -6378,8 +6405,8 @@ _modules.set("1e169e6ecdeceff319b5da4bf01f4c653c1a3d9e8ad696b141bf8ac52d9f446c",
 return _exports;
 })();
 
-const _m65 = _modules.get("ecf6c6ab2f9c5f747338d0d59d9f2cae0b006d9d2a210bcb1545db1f046eb80c") ?? (() => {
-const { align4 } = _m64;
+const _m67 = _modules.get("ecf6c6ab2f9c5f747338d0d59d9f2cae0b006d9d2a210bcb1545db1f046eb80c") ?? (() => {
+const { align4 } = _m66;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
@@ -6603,12 +6630,12 @@ _modules.set("ecf6c6ab2f9c5f747338d0d59d9f2cae0b006d9d2a210bcb1545db1f046eb80c",
 return _exports;
 })();
 
-const _m63 = _modules.get("2e1fa1582af797386e2e2914c0a27237309b1692a3cc2be688f46590eb74480d") ?? (() => {
+const _m65 = _modules.get("2e1fa1582af797386e2e2914c0a27237309b1692a3cc2be688f46590eb74480d") ?? (() => {
 const { NotSupportedError } = _m2;
 
-const { FontReader } = _m64;
+const { FontReader } = _m66;
 
-const { subsetTrueType, subsetTrueTypeCooperatively } = _m65;
+const { subsetTrueType, subsetTrueTypeCooperatively } = _m67;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
@@ -6848,8 +6875,8 @@ _modules.set("2e1fa1582af797386e2e2914c0a27237309b1692a3cc2be688f46590eb74480d",
 return _exports;
 })();
 
-const _m62 = _modules.get("d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596") ?? (() => {
-const { TrueTypeFont } = _m63;
+const _m64 = _modules.get("d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596") ?? (() => {
+const { TrueTypeFont } = _m65;
 
 const { beginTask, checkAbort } = _m4;
 
@@ -6912,7 +6939,7 @@ _modules.set("d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596",
 return _exports;
 })();
 
-const _m67 = _modules.get("1ed4965a6e2963a91190baa8a58ada8ce0edde8fe653bcb6609002e872af0d61") ?? (() => {
+const _m69 = _modules.get("1ed4965a6e2963a91190baa8a58ada8ce0edde8fe653bcb6609002e872af0d61") ?? (() => {
 // Generated by scripts/pdf-widths.mjs from OfficeIMO.Pdf's Adobe AFM-derived metrics.
 const helveticaWidths = new Map([
     [32, [278, 278]],
@@ -7235,12 +7262,12 @@ _modules.set("1ed4965a6e2963a91190baa8a58ada8ce0edde8fe653bcb6609002e872af0d61",
 return _exports;
 })();
 
-const _m66 = _modules.get("59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070") ?? (() => {
+const _m68 = _modules.get("59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070") ?? (() => {
 const { OfficeIMOError } = _m2;
 
-const { PdfFont, fontProgram } = _m62;
+const { PdfFont, fontProgram } = _m64;
 
-const { helveticaWidths } = _m67;
+const { helveticaWidths } = _m69;
 
 const winAnsiExtras = new Map([0x20ac, 0, 0x201a, 0x192, 0x201e, 0x2026, 0x2020, 0x2021, 0x2c6, 0x2030, 0x160, 0x2039, 0x152, 0, 0x17d, 0, 0, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x2dc, 0x2122, 0x161, 0x203a, 0x153, 0, 0x17e, 0x178].map((cp, i) => [cp, i + 128]));
 /** @internal Called after scalar support succeeds when encoding a standard-font run. */
@@ -7304,14 +7331,14 @@ _modules.set("59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070",
 return _exports;
 })();
 
-const _m61 = _modules.get("7825c87ba92a9992baf6b5c8a5e146948268985c31584ef9c8bf395359942e4f") ?? (() => {
+const _m63 = _modules.get("7825c87ba92a9992baf6b5c8a5e146948268985c31584ef9c8bf395359942e4f") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
-const { fontProgram } = _m62;
+const { fontProgram } = _m64;
 
-const { resolveScalar, selectFont, standardCode, validateFonts } = _m66;
+const { resolveScalar, selectFont, standardCode, validateFonts } = _m68;
 
-const { pdfNumber, unicodeHex } = _m59;
+const { pdfNumber, unicodeHex } = _m61;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
@@ -7539,7 +7566,7 @@ _modules.set("7825c87ba92a9992baf6b5c8a5e146948268985c31584ef9c8bf395359942e4f",
 return _exports;
 })();
 
-const _m69 = _modules.get("253db2c0eab1f298fda61fb40a5ddaacbf6ad12a7408ee3d8c12d27f88e7ca27") ?? (() => {
+const _m71 = _modules.get("253db2c0eab1f298fda61fb40a5ddaacbf6ad12a7408ee3d8c12d27f88e7ca27") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { ExportCell, assertExportValue } = _m5;
@@ -7651,7 +7678,7 @@ _modules.set("253db2c0eab1f298fda61fb40a5ddaacbf6ad12a7408ee3d8c12d27f88e7ca27",
 return _exports;
 })();
 
-const _m71 = _modules.get("8be3fb029e08d100ce8ffcf50916d5ba7f7bc00d62156cc33815fd58554a9ed6") ?? (() => {
+const _m73 = _modules.get("8be3fb029e08d100ce8ffcf50916d5ba7f7bc00d62156cc33815fd58554a9ed6") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue, withAbort } = _m4;
@@ -7864,7 +7891,7 @@ _modules.set("8be3fb029e08d100ce8ffcf50916d5ba7f7bc00d62156cc33815fd58554a9ed6",
 return _exports;
 })();
 
-const _m70 = _modules.get("abbfad7ffb3c318822659c9fbde9126630ce2c137dc2e2b88402148424255e2d") ?? (() => {
+const _m72 = _modules.get("abbfad7ffb3c318822659c9fbde9126630ce2c137dc2e2b88402148424255e2d") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { copyExportLink } = _m7;
@@ -7873,11 +7900,11 @@ const { checkAbort, pause, taskYieldDue } = _m4;
 
 const { presentation, color } = _m16;
 
-const { wrapShapedPdfText } = _m71;
+const { wrapShapedPdfText } = _m73;
 
-const { PdfFont } = _m62;
+const { PdfFont } = _m64;
 
-const { pdfBudgetText } = _m69;
+const { pdfBudgetText } = _m71;
 
 /** @internal Callers supply an owned, validated, frozen base presentation. A run list is a PDF presentation value, never an alternate shared table value model. */
 function capturePdfText(value, base, settings, fonts, countEmpty = true, reserveBudget = true) {
@@ -8060,10 +8087,10 @@ _modules.set("abbfad7ffb3c318822659c9fbde9126630ce2c137dc2e2b88402148424255e2d",
 return _exports;
 })();
 
-const _m72 = _modules.get("41719c63a3416bc6e006e49f6e81f6917a80fa4f3c275a6f271dc5b54030d82d") ?? (() => {
+const _m74 = _modules.get("41719c63a3416bc6e006e49f6e81f6917a80fa4f3c275a6f271dc5b54030d82d") ?? (() => {
 const { OfficeIMOError } = _m2;
 
-const { wrapPdfText } = _m70;
+const { wrapPdfText } = _m72;
 
 /** Plan before reading rows. Projected summaries prefer repeating their leading label and can fall back to detail widths. */
 function planTableBands(widths, settings, projectedDetailWidths) {
@@ -8176,7 +8203,7 @@ _modules.set("41719c63a3416bc6e006e49f6e81f6917a80fa4f3c275a6f271dc5b54030d82d",
 return _exports;
 })();
 
-const _m68 = _modules.get("c910a4e503e89e5bdbd614f72a4202b94abbb4ec40e57d943a2864621df9cb88") ?? (() => {
+const _m70 = _modules.get("c910a4e503e89e5bdbd614f72a4202b94abbb4ec40e57d943a2864621df9cb88") ?? (() => {
 const { ExportCell } = _m5;
 
 const { copyExportLink } = _m7;
@@ -8187,11 +8214,11 @@ const { createTotals } = _m12;
 
 const { presentation, positive } = _m16;
 
-const { displayText, pdfBudgetText } = _m69;
+const { displayText, pdfBudgetText } = _m71;
 
-const { capturePdfText, wrapPdfText } = _m70;
+const { capturePdfText, wrapPdfText } = _m72;
 
-const { planTableBands, projectBandRows, alignBandBlocks } = _m72;
+const { planTableBands, projectBandRows, alignBandBlocks } = _m74;
 
 class PdfTableLayout {
     settings;
@@ -8412,7 +8439,7 @@ _modules.set("c910a4e503e89e5bdbd614f72a4202b94abbb4ec40e57d943a2864621df9cb88",
 return _exports;
 })();
 
-const _m74 = _modules.get("9ea74d93c18250e809a7be745444b886bcd5ec924a78e6ab004d649789db1f72") ?? (() => {
+const _m76 = _modules.get("9ea74d93c18250e809a7be745444b886bcd5ec924a78e6ab004d649789db1f72") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
@@ -8554,7 +8581,7 @@ _modules.set("9ea74d93c18250e809a7be745444b886bcd5ec924a78e6ab004d649789db1f72",
 return _exports;
 })();
 
-const _m75 = _modules.get("9deed79565a5da5009f7a01579df8d6a3f019b78eb7b17d831c7964840e9a6bf") ?? (() => {
+const _m77 = _modules.get("9deed79565a5da5009f7a01579df8d6a3f019b78eb7b17d831c7964840e9a6bf") ?? (() => {
 /** @internal Source-cell identities survive page fragments and horizontal band projections.
  * Only column headers and still-owned row objects remain reachable from this table owner. */
 class PdfTableStructure {
@@ -8669,10 +8696,10 @@ _modules.set("9deed79565a5da5009f7a01579df8d6a3f019b78eb7b17d831c7964840e9a6bf",
 return _exports;
 })();
 
-const _m76 = _modules.get("09c712096a1028af340e275d5a273e870546413797e71ed709657ad0482ea170") ?? (() => {
+const _m78 = _modules.get("09c712096a1028af340e275d5a273e870546413797e71ed709657ad0482ea170") ?? (() => {
 const { OfficeIMOError } = _m2;
 
-const { pdfNumber, unicodeHex } = _m59;
+const { pdfNumber, unicodeHex } = _m61;
 
 const encoder = new TextEncoder();
 /** @internal URI actions are byte strings; tooltips are Unicode PDF text strings. */
@@ -8715,10 +8742,10 @@ _modules.set("09c712096a1028af340e275d5a273e870546413797e71ed709657ad0482ea170",
 return _exports;
 })();
 
-const _m77 = _modules.get("c68d18d668366fb9b96d1b53c79dc6305f84cb83c05e4942fcf1cdf96ed1a73f") ?? (() => {
+const _m79 = _modules.get("c68d18d668366fb9b96d1b53c79dc6305f84cb83c05e4942fcf1cdf96ed1a73f") ?? (() => {
 const { OfficeIMOError } = _m2;
 
-const { unicodeHex } = _m59;
+const { unicodeHex } = _m61;
 
 const { captureFields } = _m10;
 
@@ -8764,7 +8791,7 @@ _modules.set("c68d18d668366fb9b96d1b53c79dc6305f84cb83c05e4942fcf1cdf96ed1a73f",
 return _exports;
 })();
 
-const _m78 = _modules.get("8fc594bfca7312071f0f128ad25fb929d023d176323e66e389cddd27032a4d15") ?? (() => {
+const _m80 = _modules.get("8fc594bfca7312071f0f128ad25fb929d023d176323e66e389cddd27032a4d15") ?? (() => {
 const { settings } = _m16;
 
 /** @internal Every section derives from captured document defaults, never the preceding section. */
@@ -8783,28 +8810,28 @@ _modules.set("8fc594bfca7312071f0f128ad25fb929d023d176323e66e389cddd27032a4d15",
 return _exports;
 })();
 
-const _m73 = _modules.get("3c41c4dac034761dd1dde00f89e65aa63e8de4527a999c11be179cc79d1e14d0") ?? (() => {
+const _m75 = _modules.get("3c41c4dac034761dd1dde00f89e65aa63e8de4527a999c11be179cc79d1e14d0") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
 
-const { pdfNumber } = _m59;
+const { pdfNumber } = _m61;
 
 const { color } = _m16;
 
-const { PdfTableBandFlow } = _m74;
+const { PdfTableBandFlow } = _m76;
 
-const { PdfTableStructure } = _m75;
+const { PdfTableStructure } = _m77;
 
-const { wrapText, wrapTextCooperatively, synchronousText, pdfBudgetText } = _m69;
+const { wrapText, wrapTextCooperatively, synchronousText, pdfBudgetText } = _m71;
 
-const { linkAnnotation } = _m76;
+const { linkAnnotation } = _m78;
 
-const { unicodeHex } = _m59;
+const { unicodeHex } = _m61;
 
-const { captureSection, captureBookmark } = _m77;
+const { captureSection, captureBookmark } = _m79;
 
-const { sectionSettings } = _m78;
+const { sectionSettings } = _m80;
 
 /** @internal One page of drawing commands and O(page count) references, never the complete report body. */
 class PdfPages {
@@ -9540,7 +9567,7 @@ _modules.set("3c41c4dac034761dd1dde00f89e65aa63e8de4527a999c11be179cc79d1e14d0",
 return _exports;
 })();
 
-const _m80 = _modules.get("7a58e8ccb5164de51db14e39ca9695af6487c354df909509f0ae6bfac8ae3887") ?? (() => {
+const _m82 = _modules.get("7a58e8ccb5164de51db14e39ca9695af6487c354df909509f0ae6bfac8ae3887") ?? (() => {
 /** @internal Incremental PDF number tree: at most 64 entries/children per retained level. */
 class PdfParentTree {
     objects;
@@ -9603,14 +9630,14 @@ _modules.set("7a58e8ccb5164de51db14e39ca9695af6487c354df909509f0ae6bfac8ae3887",
 return _exports;
 })();
 
-const _m79 = _modules.get("1c1828a3d6dfc2edda674566203e7aa8e97c984114b7928df13cb373859977d0") ?? (() => {
+const _m81 = _modules.get("1c1828a3d6dfc2edda674566203e7aa8e97c984114b7928df13cb373859977d0") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
 
-const { unicodeHex } = _m59;
+const { unicodeHex } = _m61;
 
-const { PdfParentTree } = _m80;
+const { PdfParentTree } = _m82;
 
 /** Same-page marked content uses integer K; cross-page MCR and annotation OBJR stay explicit. */
 function structureChild(child) {
@@ -9915,12 +9942,12 @@ _modules.set("1c1828a3d6dfc2edda674566203e7aa8e97c984114b7928df13cb373859977d0",
 return _exports;
 })();
 
-const _m81 = _modules.get("52c78ca6833cee7e5a96b657e2c00172d550176daf2c95e742692f8416977bea") ?? (() => {
+const _m83 = _modules.get("52c78ca6833cee7e5a96b657e2c00172d550176daf2c95e742692f8416977bea") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
 
-const { pdfNumber, unicodeHex } = _m59;
+const { pdfNumber, unicodeHex } = _m61;
 
 /** @internal Bounded native bookmarks; destinations are captured only when their content is painted. */
 class PdfOutlines {
@@ -9979,18 +10006,18 @@ _modules.set("52c78ca6833cee7e5a96b657e2c00172d550176daf2c95e742692f8416977bea",
 return _exports;
 })();
 
-const _m58 = _modules.get("38d7f62710ee6bae13abfe3326ae79f0f24ad50b5373182f4130994b94ba7cb6") ?? (() => {
-const { PdfObjects, unicodeHex } = _m59;
+const _m60 = _modules.get("38d7f62710ee6bae13abfe3326ae79f0f24ad50b5373182f4130994b94ba7cb6") ?? (() => {
+const { PdfObjects, unicodeHex } = _m61;
 
-const { PdfFontResources } = _m61;
+const { PdfFontResources } = _m63;
 
-const { PdfTableLayout } = _m68;
+const { PdfTableLayout } = _m70;
 
-const { PdfPages } = _m73;
+const { PdfPages } = _m75;
 
-const { PdfStructure } = _m79;
+const { PdfStructure } = _m81;
 
-const { PdfOutlines } = _m81;
+const { PdfOutlines } = _m83;
 
 /** One resource/catalog owner shared by table convenience exports and composed documents. */
 class PdfWriteSession {
@@ -10047,7 +10074,7 @@ _modules.set("38d7f62710ee6bae13abfe3326ae79f0f24ad50b5373182f4130994b94ba7cb6",
 return _exports;
 })();
 
-const _m57 = _modules.get("1b24260ae768383ea79c12d0961a80e3486c30a6f7774841db15da1d59191485") ?? (() => {
+const _m59 = _modules.get("1b24260ae768383ea79c12d0961a80e3486c30a6f7774841db15da1d59191485") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { beginTask, checkAbort, consumeRows, pause, taskYieldDue } = _m4;
@@ -10058,7 +10085,7 @@ const { createRowProjector } = _m11;
 
 const { settings } = _m16;
 
-const { PdfWriteSession } = _m58;
+const { PdfWriteSession } = _m60;
 
 async function writePdf(rows, configuration) {
     const sink = new BlobByteSink();
@@ -10116,12 +10143,12 @@ _modules.set("1b24260ae768383ea79c12d0961a80e3486c30a6f7774841db15da1d59191485",
 return _exports;
 })();
 
-const _m85 = _modules.get("6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8") ?? (() => {
+const _m87 = _modules.get("6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue, withAbort } = _m4;
 
-const { Crc32 } = _m31;
+const { Crc32 } = _m32;
 
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];
 const unsupportedChunks = new Set(["PLTE", "tRNS", "iCCP", "sRGB", "gAMA", "cHRM", "cICP", "mDCV", "cLLI", "sBIT", "eXIf", "acTL", "fcTL", "fdAT"]);
@@ -10411,12 +10438,12 @@ _modules.set("6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8",
 return _exports;
 })();
 
-const _m84 = _modules.get("32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec") ?? (() => {
+const _m86 = _modules.get("32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
-const { pngPixels, pngShape } = _m85;
+const { pngPixels, pngShape } = _m87;
 
 /** Shared document image resources; source objects are captured on first consumption. */
 class PdfDocumentImages {
@@ -10580,14 +10607,14 @@ _modules.set("32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec",
 return _exports;
 })();
 
-const _m86 = _modules.get("9ba2dfd6f5c8ef9b1a51427ddee0d0971b139afdd49a175bf6525812ca7d87c8") ?? (() => {
+const _m88 = _modules.get("9ba2dfd6f5c8ef9b1a51427ddee0d0971b139afdd49a175bf6525812ca7d87c8") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
 const { color, positive } = _m16;
 
-const { pdfNumber: n } = _m59;
+const { pdfNumber: n } = _m61;
 
 /** Capture and serialize one bounded display path, with no markup parser or resource loading. */
 async function vectorCommands(block, settings, used) {
@@ -10667,14 +10694,14 @@ _modules.set("9ba2dfd6f5c8ef9b1a51427ddee0d0971b139afdd49a175bf6525812ca7d87c8",
 return _exports;
 })();
 
-const _m87 = _modules.get("da0657c49ac1393409d051be5e5dd70d2a0dc5221d363b422d7da31e9b940ea2") ?? (() => {
+const _m89 = _modules.get("da0657c49ac1393409d051be5e5dd70d2a0dc5221d363b422d7da31e9b940ea2") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
 const { color, pdfDrawingMaxDepth, positive } = _m16;
 
-const { pdfNumber: n } = _m59;
+const { pdfNumber: n } = _m61;
 
 /** Portable drawings are an exact schema: unsupported data must never be silently discarded. */
 function record(value, keys, name) {
@@ -10988,20 +11015,20 @@ _modules.set("da0657c49ac1393409d051be5e5dd70d2a0dc5221d363b422d7da31e9b940ea2",
 return _exports;
 })();
 
-const _m88 = _modules.get("37923737a6bcae4c342ab023bd3cb01ddeaced28543718aad078b51b54d8f31d") ?? (() => {
+const _m90 = _modules.get("37923737a6bcae4c342ab023bd3cb01ddeaced28543718aad078b51b54d8f31d") ?? (() => {
 const { OfficeIMOError } = _m2;
 
-const { capturePdfText, wrapPdfText } = _m70;
+const { capturePdfText, wrapPdfText } = _m72;
 
 const { positive } = _m16;
 
 const { resolveParagraphStyle } = _m18;
 
-const { captureBookmark } = _m77;
+const { captureBookmark } = _m79;
 
 const { captureFields } = _m10;
 
-const { pdfBudgetText } = _m69;
+const { pdfBudgetText } = _m71;
 
 /** @internal Copy public paragraph input before any cooperative layout or source enumeration. */
 function captureParagraph(block, settings, fonts, budgetOnPaint = false) {
@@ -11072,10 +11099,10 @@ _modules.set("37923737a6bcae4c342ab023bd3cb01ddeaced28543718aad078b51b54d8f31d",
 return _exports;
 })();
 
-const _m89 = _modules.get("964206f2e7c45a34e414d4d690243bf90eb4cf99793e13d1cda834de3d386773") ?? (() => {
-const { capturePdfText, wrapPdfText } = _m70;
+const _m91 = _modules.get("964206f2e7c45a34e414d4d690243bf90eb4cf99793e13d1cda834de3d386773") ?? (() => {
+const { capturePdfText, wrapPdfText } = _m72;
 
-const { captureParagraph, prepareParagraph } = _m88;
+const { captureParagraph, prepareParagraph } = _m90;
 
 const { resolveParagraphStyle } = _m18;
 
@@ -11130,7 +11157,7 @@ _modules.set("964206f2e7c45a34e414d4d690243bf90eb4cf99793e13d1cda834de3d386773",
 return _exports;
 })();
 
-const _m91 = _modules.get("9d6f9b52dd11c6ac62cd23114e3bc01df6c14a53e298ce841111213a4915af54") ?? (() => {
+const _m93 = _modules.get("9d6f9b52dd11c6ac62cd23114e3bc01df6c14a53e298ce841111213a4915af54") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { captureFields } = _m10;
@@ -11182,22 +11209,22 @@ _modules.set("9d6f9b52dd11c6ac62cd23114e3bc01df6c14a53e298ce841111213a4915af54",
 return _exports;
 })();
 
-const _m90 = _modules.get("1254d1f479fa34d3ee406d020f41fbd6bf4237fa285d0ec57a72691734f50e8c") ?? (() => {
+const _m92 = _modules.get("1254d1f479fa34d3ee406d020f41fbd6bf4237fa285d0ec57a72691734f50e8c") ?? (() => {
 const { assertGroupedReportSource, groupedReportOperation } = _m8;
 
 const { consumeRows } = _m4;
 
 const { ExportCell } = _m5;
 
-const { captureGroupedPdfTableOptions, verifiedGroupedPdfTotals } = _m91;
+const { captureGroupedPdfTableOptions, verifiedGroupedPdfTotals } = _m93;
 
 const { settings } = _m16;
 
-const { PdfTableLayout } = _m68;
+const { PdfTableLayout } = _m70;
 
-const { captureCaption, captureParagraph, prepareParagraph } = _m88;
+const { captureCaption, captureParagraph, prepareParagraph } = _m90;
 
-const { synchronousText } = _m69;
+const { synchronousText } = _m71;
 
 /** @internal Render one analytical source in the existing document session. Retain one detail row and
  * at most four closing subtotals. All captions, rows, pages, bytes and fonts use the document owners. */
@@ -11448,7 +11475,7 @@ _modules.set("1254d1f479fa34d3ee406d020f41fbd6bf4237fa285d0ec57a72691734f50e8c",
 return _exports;
 })();
 
-const _m83 = _modules.get("c3eaf969b2b7d32c3a27bbba6d65ff82884667b59933b4c17ef370670c723c90") ?? (() => {
+const _m85 = _modules.get("c3eaf969b2b7d32c3a27bbba6d65ff82884667b59933b4c17ef370670c723c90") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { OfficeIMOError } = _m2;
@@ -11463,27 +11490,27 @@ const { captureFields } = _m10;
 
 const { settings, captureWideTable } = _m16;
 
-const { pdfNumber: n } = _m59;
+const { pdfNumber: n } = _m61;
 
-const { PdfTableLayout } = _m68;
+const { PdfTableLayout } = _m70;
 
-const { PdfWriteSession } = _m58;
+const { PdfWriteSession } = _m60;
 
-const { PdfDocumentImages } = _m84;
+const { PdfDocumentImages } = _m86;
 
-const { vectorCommands } = _m86;
+const { vectorCommands } = _m88;
 
-const { graphicAlternative } = _m79;
+const { graphicAlternative } = _m81;
 
-const { checkDrawingBlock, prepareDrawing } = _m87;
+const { checkDrawingBlock, prepareDrawing } = _m89;
 
-const { captureParagraph, captureCaption, prepareParagraph, checkParagraphBuffer, paragraphStartHeight } = _m88;
+const { captureParagraph, captureCaption, prepareParagraph, checkParagraphBuffer, paragraphStartHeight } = _m90;
 
-const { captureListOptions, prepareListItem } = _m89;
+const { captureListOptions, prepareListItem } = _m91;
 
-const { captureSection } = _m77;
+const { captureSection } = _m79;
 
-const { renderGroupedPdfTable } = _m90;
+const { renderGroupedPdfTable } = _m92;
 
 const tableOptionFields = ["columns", "includeHeader", "headerRows", "footer", "headerPresentation", "footerPresentation", "alternateRowColor", "columnWidths", "wideTable", "formatValue", "formatRuns"];
 /** Capture typed columns for a single-use table source in a composed document. */
@@ -11744,18 +11771,18 @@ _modules.set("c3eaf969b2b7d32c3a27bbba6d65ff82884667b59933b4c17ef370670c723c90",
 return _exports;
 })();
 
-const _m82 = _modules.get("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422") ?? (() => {
+const _m84 = _modules.get("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { BlobByteSink } = _m3;
 
-const { writePdfDocumentTo } = _m83;
+const { writePdfDocumentTo } = _m85;
 
 const { pdfOptionFields } = _m16;
 
 const { captureFields } = _m10;
 
-const { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields, verifiedGroupedPdfTotals } = _m91;
+const { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields, verifiedGroupedPdfTotals } = _m93;
 
 
 
@@ -11795,15 +11822,15 @@ async function writeGroupedPdfToWithVerifiedTotals(report, destination, configur
     const block = resolveTotals === undefined ? table : Object.freeze({ ...table, [verifiedGroupedPdfTotals]: resolveTotals });
     return writePdfDocumentTo([block], destination, documentOptions);
 }
-const _exports = Object.freeze({ pdfGroupedTable: _m91.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo, writeGroupedPdfToWithVerifiedTotals: writeGroupedPdfToWithVerifiedTotals });
+const _exports = Object.freeze({ pdfGroupedTable: _m93.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo, writeGroupedPdfToWithVerifiedTotals: writeGroupedPdfToWithVerifiedTotals });
 _modules.set("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422", _exports);
 return _exports;
 })();
 
-const _m92 = _modules.get("3d777096288d1be55a05a80bc015d4674212e587703f25a7e7cf99a8065feb86") ?? (() => {
-const { fontProgram } = _m62;
+const _m94 = _modules.get("3d777096288d1be55a05a80bc015d4674212e587703f25a7e7cf99a8065feb86") ?? (() => {
+const { fontProgram } = _m64;
 
-const { resolveScalar, selectFont, validateFonts } = _m66;
+const { resolveScalar, selectFont, validateFonts } = _m68;
 
 /**
  * Check one text run against the writer's selected font and scalar-layout rules.
@@ -11840,14 +11867,14 @@ _modules.set("3d777096288d1be55a05a80bc015d4674212e587703f25a7e7cf99a8065feb86",
 return _exports;
 })();
 
-const _m56 = _modules.get("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038") ?? (() => {
+const _m58 = _modules.get("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038") ?? (() => {
 
-const _exports = Object.freeze({ writePdf: _m57.writePdf, writePdfTo: _m57.writePdfTo, writeGroupedPdf: _m82.writeGroupedPdf, writeGroupedPdfTo: _m82.writeGroupedPdfTo, pdfGroupedTable: _m82.pdfGroupedTable, createGroupedReport: _m8.createGroupedReport, writePdfDocument: _m83.writePdfDocument, writePdfDocumentTo: _m83.writePdfDocumentTo, pdfTable: _m83.pdfTable, PdfFont: _m62.PdfFont, preflightPdfText: _m92.preflightPdfText, ExportCell: _m5.ExportCell, saveBlob: _m1.saveBlob });
+const _exports = Object.freeze({ writePdf: _m59.writePdf, writePdfTo: _m59.writePdfTo, writeGroupedPdf: _m84.writeGroupedPdf, writeGroupedPdfTo: _m84.writeGroupedPdfTo, pdfGroupedTable: _m84.pdfGroupedTable, createGroupedReport: _m8.createGroupedReport, writePdfDocument: _m85.writePdfDocument, writePdfDocumentTo: _m85.writePdfDocumentTo, pdfTable: _m85.pdfTable, PdfFont: _m64.PdfFont, preflightPdfText: _m94.preflightPdfText, ExportCell: _m5.ExportCell, saveBlob: _m1.saveBlob });
 _modules.set("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038", _exports);
 return _exports;
 })();
 
-const _m93 = _modules.get("a40edb9f16de8bd9a498c72a5a1c9bb2f57336caf3ed0f11436774cd4ccb33dd") ?? (() => {
+const _m95 = _modules.get("a40edb9f16de8bd9a498c72a5a1c9bb2f57336caf3ed0f11436774cd4ccb33dd") ?? (() => {
 const { NotSupportedError } = _m2;
 
 function record(value, name) {
@@ -11960,12 +11987,12 @@ _modules.set("a40edb9f16de8bd9a498c72a5a1c9bb2f57336caf3ed0f11436774cd4ccb33dd",
 return _exports;
 })();
 
-const _m95 = _modules.get("f54d4d4723150fc5bcef9dc5e60d5b819452cd5007edfa3494a3c876459a0b01") ?? (() => {
+const _m97 = _modules.get("f54d4d4723150fc5bcef9dc5e60d5b819452cd5007edfa3494a3c876459a0b01") ?? (() => {
 const { OfficeIMOError } = _m2;
 
-const { jpegSize } = _m84;
+const { jpegSize } = _m86;
 
-const { pngEmbeddableSize } = _m85;
+const { pngEmbeddableSize } = _m87;
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const values = new Int16Array(128).fill(-1);
@@ -12015,7 +12042,7 @@ _modules.set("f54d4d4723150fc5bcef9dc5e60d5b819452cd5007edfa3494a3c876459a0b01",
 return _exports;
 })();
 
-const _m96 = _modules.get("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7") ?? (() => {
+const _m98 = _modules.get("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7") ?? (() => {
 const { NotSupportedError } = _m2;
 
 const attributePattern = /([A-Za-z_][\w.:-]*)\s*=\s*("([^"]*)"|'([^']*)')/y;
@@ -12146,7 +12173,7 @@ _modules.set("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7",
 return _exports;
 })();
 
-const _m97 = _modules.get("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0") ?? (() => {
+const _m99 = _modules.get("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0") ?? (() => {
 const identity = [1, 0, 0, 1, 0, 0];
 function multiply(m, n) {
     return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
@@ -12456,7 +12483,7 @@ _modules.set("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0",
 return _exports;
 })();
 
-const _m98 = _modules.get("becca30c7e9e27df78ddbfc4fa7737f4c6565f3d55ed0e6347253b1b0a11f2e7") ?? (() => {
+const _m100 = _modules.get("becca30c7e9e27df78ddbfc4fa7737f4c6565f3d55ed0e6347253b1b0a11f2e7") ?? (() => {
 const named = {
     black: "000000", white: "ffffff", red: "ff0000", green: "008000", blue: "0000ff", yellow: "ffff00", orange: "ffa500", purple: "800080",
     gray: "808080", grey: "808080", silver: "c0c0c0", maroon: "800000", navy: "000080", teal: "008080", olive: "808000", lime: "00ff00",
@@ -12610,8 +12637,8 @@ _modules.set("becca30c7e9e27df78ddbfc4fa7737f4c6565f3d55ed0e6347253b1b0a11f2e7",
 return _exports;
 })();
 
-const _m99 = _modules.get("121725bdf2bbb700556fc2c27134a47be8f7f0314a1bcffdab5bbc886f1ef089") ?? (() => {
-const { standardCode } = _m66;
+const _m101 = _modules.get("121725bdf2bbb700556fc2c27134a47be8f7f0314a1bcffdab5bbc886f1ef089") ?? (() => {
+const { standardCode } = _m68;
 
 const replacements = new Map([[0x2212, "-"], [0x2010, "-"], [0x2011, "-"], [0x2012, "-"], [0x2009, " "], [0x200a, " "],
     [0x202f, " "], [0x2007, " "], [0x2002, " "], [0x2003, " "], [0x200b, ""], [0x200e, ""], [0x200f, ""], [0x2060, ""], [0xfeff, ""]]);
@@ -12665,24 +12692,24 @@ _modules.set("121725bdf2bbb700556fc2c27134a47be8f7f0314a1bcffdab5bbc886f1ef089",
 return _exports;
 })();
 
-const _m94 = _modules.get("4599d39d61044f4e2130cfd55b65353010326733fd18a04ef77fdc9643d10fb3") ?? (() => {
+const _m96 = _modules.get("4599d39d61044f4e2130cfd55b65353010326733fd18a04ef77fdc9643d10fb3") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
 
-const { pdfNumber } = _m59;
+const { pdfNumber } = _m61;
 
 const { capturePdfLimits, pdfDrawingLimits, pdfDrawingMaxDepth } = _m16;
 
-const { svgDataImage } = _m95;
+const { svgDataImage } = _m97;
 
-const { parseSvgMarkup } = _m96;
+const { parseSvgMarkup } = _m98;
 
-const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m97;
+const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m99;
 
-const { alpha, flatten, length, parseColor, parseStyle } = _m98;
+const { alpha, flatten, length, parseColor, parseStyle } = _m100;
 
-const { winAnsiText } = _m99;
+const { winAnsiText } = _m101;
 
 const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "paint-order",
     "stroke-dasharray", "stroke-dashoffset", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "alignment-baseline",
@@ -13545,10 +13572,10 @@ _modules.set("4599d39d61044f4e2130cfd55b65353010326733fd18a04ef77fdc9643d10fb3",
 return _exports;
 })();
 
-const _m100 = _modules.get("d5ae8ac90406463d366d16a6819039566c23d721eeb8bc49cb24602839ac9a11") ?? (() => {
+const _m102 = _modules.get("4989c1c341afb2d7a0e05c2105c59a5090c1a9ff1fade7c153d7842272a09bfd") ?? (() => {
 const { ExportCell } = _m5;
 
-const { NumberFormats } = _m32;
+const { NumberFormats } = _m34;
 
 const { ExportBudget } = _m9;
 
@@ -13687,11 +13714,11 @@ function chartTable(chart, layout = "auto", limits) {
     return { columns, rows: rows() };
 }
 const _exports = Object.freeze({ chartTable: chartTable });
-_modules.set("d5ae8ac90406463d366d16a6819039566c23d721eeb8bc49cb24602839ac9a11", _exports);
+_modules.set("4989c1c341afb2d7a0e05c2105c59a5090c1a9ff1fade7c153d7842272a09bfd", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("45b7a911889703c4cd36e5e7ceece12ef829f23dc91852a0ea436b4fb51732a6") ?? (() => {
+const _m0 = _modules.get("269cb23b788a9faf3251d5a724ccaf106586647e5bb88282f1f7fffb743fbf87") ?? (() => {
 const { BlobByteSink, checkAbort } = _m1;
 
 const { captureFields } = _m10;
@@ -13700,17 +13727,17 @@ const { captureCommonLimits, captureXlsxOptions, mergeAdapterLimits } = _m14;
 
 const { writeXlsxTo } = _m22;
 
-const { writePdfDocumentTo } = _m56;
+const { writePdfDocumentTo } = _m58;
 
 const { capturePdfLimits } = _m16;
 
-const { prepareChart } = _m93;
+const { prepareChart } = _m95;
 
-const { svgToPdfDrawing } = _m94;
+const { svgToPdfDrawing } = _m96;
 
-const { chartTable } = _m100;
+const { chartTable } = _m102;
 
-const { winAnsiText } = _m99;
+const { winAnsiText } = _m101;
 
 
 
@@ -13791,8 +13818,8 @@ async function exportChartForgeX(capture, format, options = {}) {
         throw error;
     }
 }
-const _exports = Object.freeze({ PdfFont: _m62.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("45b7a911889703c4cd36e5e7ceece12ef829f23dc91852a0ea436b4fb51732a6", _exports);
+const _exports = Object.freeze({ PdfFont: _m64.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
+_modules.set("269cb23b788a9faf3251d5a724ccaf106586647e5bb88282f1f7fffb743fbf87", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);
