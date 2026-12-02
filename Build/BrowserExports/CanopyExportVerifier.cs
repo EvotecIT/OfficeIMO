@@ -41,8 +41,11 @@ internal static class CanopyExportVerifier {
         foreach (JsonElement row in rows) {
             WorkbookVerifier.Require(reader.Read(), "Canopy export lost a record.");
             for (int c = 0; c < columns.Length; c++) {
-                JsonElement cell = row.GetProperty("cells").GetProperty(columns[c].GetProperty("id").GetString()!);
-                JsonElement wanted = cell.GetProperty(values == "display" ? "text" : "value");
+                JsonElement column = columns[c];
+                JsonElement cell = row.GetProperty("cells").GetProperty(column.GetProperty("id").GetString()!);
+                bool relativeLabel = column.GetProperty("kind").GetString() == "text" &&
+                    cell.TryGetProperty("diagnostics", out var notices) && notices.EnumerateArray().Any(notice => notice.GetString() == "relative-link");
+                JsonElement wanted = cell.GetProperty(values == "display" || relativeLabel ? "text" : "value");
                 object actual = reader.GetValue(c);
                 bool equal;
                 if (!excel) {
