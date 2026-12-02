@@ -112,13 +112,17 @@ internal static class EmailConversionAnalyzer {
         bool requirePortableAddress = options.RequirePortableMailboxAddresses;
         if (!requirePortableAddress && document.OutlookItemKind is not (OutlookItemKind.Message or OutlookItemKind.Unknown)) return;
         HashSet<string>? reportedAddressLosses = requirePortableAddress ? new HashSet<string>(StringComparer.Ordinal) : null;
+        bool writesCalendarAttendees = requirePortableAddress &&
+            document.OutlookItemKind is OutlookItemKind.Appointment or OutlookItemKind.Task;
         CheckScalarAddress(document.From, "From");
         CheckScalarAddress(document.Sender, "Sender");
         for (int index = 0; index < document.Recipients.Count; index++) {
             EmailRecipient recipient = document.Recipients[index];
             if (recipient.Kind == EmailRecipientKind.Bcc && !options.IncludeBccHeader) continue;
             string location = "recipients/" + index.ToString(CultureInfo.InvariantCulture);
-            if (recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.Bcc or EmailRecipientKind.ReplyTo) {
+            if (writesCalendarAttendees && recipient.Kind is EmailRecipientKind.Room or EmailRecipientKind.Resource) {
+                if (!IcsCalendarCodec.HasPortableMailtoAddress(recipient.Address)) AddMailboxAddressLoss(location);
+            } else if (recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.Bcc or EmailRecipientKind.ReplyTo) {
                 CheckAddress(recipient.Address, location);
             } else {
                 diagnostics.Add(CreateLossDiagnostic(options.ConversionLossPolicy,
@@ -172,18 +176,19 @@ internal static class EmailConversionAnalyzer {
         void CheckRetainedHeaders(string name, bool singleAddress = false) {
             foreach (EmailHeader header in document.Headers) {
                 if (string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase)) {
-                    CheckAddressHeader(header, singleAddress);
+                    CheckAddressHeader(header, singleAddress, allowEmptyGroupList: !singleAddress);
                     if (singleAddress) return;
                 }
             }
         }
 
-        void CheckAddressHeader(EmailHeader header, bool singleAddress = false) {
+        void CheckAddressHeader(EmailHeader header, bool singleAddress = false, bool allowEmptyGroupList = false) {
             string value = header.RawValue ?? header.Value;
             if (string.IsNullOrWhiteSpace(value)) return;
             string location = "headers/" + header.Name.ToLowerInvariant();
             var parseDiagnostics = new List<EmailDiagnostic>();
             EmailAddress[] addresses = MimeAddressParser.ParseMany(value, parseDiagnostics, location).ToArray();
+            if (addresses.Length == 0 && allowEmptyGroupList && MimeAddressParser.IsEmptyGroupList(value)) return;
             if (addresses.Length == 0 || singleAddress && addresses.Length > 1 ||
                 parseDiagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_MIME_ADDRESS_INVALID") ||
                 addresses.Any(address => EmailSmtpAddress.NormalizeValue(address.Address) == null)) {

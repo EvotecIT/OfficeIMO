@@ -7,6 +7,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         preferStreamingAttachmentContent: true) {
         UsePerItemAttachmentBudget = true
     };
+    private int _nextCatalogDiagnostic;
     private bool _sourceCatalogLossRecorded;
 
     private void WriteMailboxes(EmailStoreSession session, IReadOnlyList<ThunderbirdMailboxFolder> folders,
@@ -130,6 +131,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
         } catch (Exception exception) when (exception is EmailLimitExceededException or EmailStoreLimitExceededException) {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_LIMIT",
                 exception.Message);
+        } catch (InvalidDataException exception) {
+            return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_FAILED",
+                exception.Message);
         }
         string[] lossCodes = write.Diagnostics
             .Where(IsWriteLoss)
@@ -155,7 +159,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
             ThunderbirdMigrationJournal.Encode(reference.Id), ThunderbirdMigrationJournal.Number(write.BytesWritten),
             rawFingerprint, ThunderbirdMigrationJournal.Number(flags),
             ThunderbirdMigrationJournal.Number(evidence.AttachmentCount), evidence.Digest,
-            string.Join(",", lossCodes), ThunderbirdMigrationJournal.Number(evidence.BodyFields.GetValueOrDefault()));
+            string.Join(",", lossCodes), ThunderbirdMigrationJournal.Number(evidence.BodyFields.GetValueOrDefault()),
+            document.ReceivedDate?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture) ?? string.Empty);
         return true;
     }
 
@@ -174,13 +179,21 @@ internal sealed partial class ThunderbirdMailboxMigration {
 
     private void SaveCheckpoint(EmailStoreSession session, ThunderbirdMigrationJournal journal,
         ThunderbirdMigrationCheckpoint state, FileStream output, IProgress<EmailStoreMailboxMigrationProgress>? progress) {
-        if (!_sourceCatalogLossRecorded && session.Diagnostics.Any(static diagnostic => diagnostic.IndicatesIncompleteCatalog))
+        if (!_sourceCatalogLossRecorded && HasSourceCatalogLoss(session.Diagnostics))
             RecordCatalogLoss(journal, state);
         output.Flush(flushToDisk: true);
         journal.Checkpoint(state);
         state.Save(_workspace);
         progress?.Report(new EmailStoreMailboxMigrationProgress(state.InspectedItems,
             state.WrittenItems, state.SkippedItems));
+    }
+
+    private bool HasSourceCatalogLoss(IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        for (; _nextCatalogDiagnostic < diagnostics.Count; _nextCatalogDiagnostic++) {
+            // Leave the first loss available until a checkpoint journals it.
+            if (diagnostics[_nextCatalogDiagnostic].IndicatesIncompleteCatalog) return true;
+        }
+        return false;
     }
 
     private void RecordCatalogLoss(ThunderbirdMigrationJournal journal, ThunderbirdMigrationCheckpoint state) {

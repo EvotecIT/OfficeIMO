@@ -141,6 +141,28 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
         Assert.False(Directory.Exists(plan.CheckpointDirectory));
     }
 
+    [Fact]
+    public void ResumePlanAndRunRejectAFileAtTheCheckpointPath() {
+        using var fixture = new Fixture();
+        string workspace = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination).CheckpointDirectory;
+        File.WriteAllText(workspace, "existing file");
+        var options = Options(resume: true);
+
+        EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination, options);
+        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, options);
+
+        const string invalidCheckpoint = "EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_INVALID";
+        Assert.False(plan.CanMigrate);
+        Assert.Contains(plan.Diagnostics, diagnostic => diagnostic.Code == invalidCheckpoint &&
+            diagnostic.Severity == EmailStoreDiagnosticSeverity.Error && diagnostic.Location == workspace);
+        Assert.False(report.IsCommitted);
+        Assert.False(report.WasResumed);
+        Assert.Equal(0, report.InspectedItems);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == invalidCheckpoint);
+        Assert.Equal("existing file", File.ReadAllText(workspace));
+        Assert.False(Directory.Exists(fixture.Destination));
+    }
+
     private static EmailStoreMailboxMigrationOptions Options(bool resume) =>
         new EmailStoreMailboxMigrationOptions(EmailConversionLossPolicy.Warn, resume: resume, checkpointInterval: 1);
 

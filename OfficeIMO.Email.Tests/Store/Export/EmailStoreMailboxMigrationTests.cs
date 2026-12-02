@@ -229,6 +229,48 @@ public sealed class EmailStoreMailboxMigrationTests {
     }
 
     [Fact]
+    public void ManifestRetainsNativeDeliveryTimeWithoutInventingAReceivedHeader() {
+        var delivered = new DateTimeOffset(2026, 12, 1, 10, 4, 25, TimeSpan.Zero).AddTicks(1234567);
+        using var fixture = new MailboxFixture(configureFirst: message => message.ReceivedDate = delivered);
+
+        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options());
+
+        AssertCommittedAndVerified(report);
+        string manifest = Path.Combine(fixture.Destination, ManifestName);
+        string row = File.ReadLines(manifest)
+            .First(line => line.StartsWith("item\t", StringComparison.Ordinal));
+        Assert.EndsWith("\t2026-12-01T10:04:25.1234567+00:00", row, StringComparison.Ordinal);
+        EmailDocument reopened = new EmailMailboxReader().ReadEntries(FindMailbox(fixture.Destination)).First().Entry.Document;
+        Assert.Null(reopened.ReceivedDate);
+
+        string journal = File.ReadAllText(manifest);
+        File.WriteAllText(manifest, journal.Replace("10:04:25.1234567+00:00", "10:14:25.1234567+00:00"));
+        Assert.False(EmailStoreConverter.VerifyMailboxMigration(fixture.Destination).IsSuccessful);
+    }
+
+    [Fact]
+    public void WarnPublishesReadableMessagesWhenAnotherExceedsTheMimePartLimit() {
+        using var fixture = new MailboxFixture(configureFirst: message => {
+            // With the fixture's plain and HTML bodies, 9,999 attachments cross the MIME entity limit.
+            for (int index = message.Attachments.Count; index < 9_999; index++) {
+                message.Attachments.Add(new EmailAttachment {
+                    FileName = "payload.bin", ContentType = "application/octet-stream", Content = AttachmentBytes
+                });
+            }
+        });
+
+        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options());
+
+        Assert.True(report.IsCommitted, string.Join("\n", report.Diagnostics.Select(diagnostic => diagnostic.Message)));
+        Assert.True(report.HasLoss);
+        Assert.Equal(1, report.SkippedItems);
+        var limit = Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_LIMIT");
+        Assert.Contains("MaxPartCount", limit.Message, StringComparison.Ordinal);
+        Assert.Equal("Second", Assert.Single(new EmailMailboxReader().ReadEntries(FindMailbox(fixture.Destination))).Entry.Document.Subject);
+        Assert.True(EmailStoreConverter.VerifyMailboxMigration(fixture.Destination).IsSuccessful);
+    }
+
+    [Fact]
     public void StrictMigrationDoesNotPublishWhenTheItemBudgetOmitsAMessage() {
         using var fixture = new MailboxFixture();
 
@@ -442,12 +484,13 @@ public sealed class EmailStoreMailboxMigrationTests {
         private readonly string _root = Path.Combine(Path.GetTempPath(), "officeimo-verified-mailbox-" + Guid.NewGuid().ToString("N"));
 
         internal MailboxFixture(bool partialMessage = false, IReadOnlyList<string>? additionalFolders = null,
-            bool unresolvedAddresses = false, bool withTask = false) {
+            bool unresolvedAddresses = false, bool withTask = false, Action<EmailDocument>? configureFirst = null) {
             Directory.CreateDirectory(_root);
             Source = Path.Combine(_root, "source.pst");
             Destination = Path.Combine(_root, "destination");
             try {
-                WriteArchive(Source, partialMessage, additionalFolders ?? Array.Empty<string>(), unresolvedAddresses, withTask);
+                WriteArchive(Source, partialMessage, additionalFolders ?? Array.Empty<string>(), unresolvedAddresses,
+                    withTask, configureFirst);
             } catch {
                 Dispose();
                 throw;
@@ -460,7 +503,7 @@ public sealed class EmailStoreMailboxMigrationTests {
         public void Dispose() => Directory.Delete(_root, recursive: true);
 
         private static void WriteArchive(string path, bool partialMessage, IReadOnlyList<string> additionalFolders,
-            bool unresolvedAddresses, bool withTask) {
+            bool unresolvedAddresses, bool withTask, Action<EmailDocument>? configureFirst) {
             using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
             string folder = writer.AddFolder(MailboxName);
             writer.AddFolder(EmptyFolderName, folder);
@@ -477,6 +520,7 @@ public sealed class EmailStoreMailboxMigrationTests {
                 FileName = "payload.bin", ContentType = "application/octet-stream",
                 Content = AttachmentBytes, Length = AttachmentBytes.Length
             });
+            configureFirst?.Invoke(first);
             writer.AddItem(folder, first);
 
             EmailDocument second = CreateMessage("Second");

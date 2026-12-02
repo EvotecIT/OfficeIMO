@@ -297,9 +297,11 @@ stages its output and publishes the bundle after verification. The JSON result r
 how many items it inspected, wrote, or skipped. The default `--loss-policy block` refuses publication when known
 loss would occur. Choose `warn` or `allow` to accept reported loss.
 
-After an interruption, repeat `migrate` with `--resume` and the same source, destination and options. Keep the
-checkpoint directory reported by `plan` until the migration completes. The verification command checks the published
-bundle without opening the original PST. It returns exit code 1 when reconciliation fails.
+After an interruption, use `migrate --resume` if the checkpoint directory reported by `plan` or the published
+bundle exists. Reuse the same source, destination, `--loss-policy`, and `--max-items`. Keep the checkpoint
+until the migration completes. If both the checkpoint and destination are absent, rerun `migrate` without
+`--resume`. The verification command checks the published bundle against its manifest and returns exit code 1
+when reconciliation fails.
 
 ## Common workflows
 

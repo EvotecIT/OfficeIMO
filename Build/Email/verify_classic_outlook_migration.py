@@ -15,6 +15,7 @@ import pypff
 
 EXPECTED_SOURCE = "e17b8c393fc3478c9a6bd59628d551798c4bf35d2a68ac891341dc611bbf1119"
 EXPECTED_SOURCE_BYTES = 2_326_528
+BODY_CODECS = {20127: "ascii", 1252: "cp1252", 28591: "iso-8859-1", 65001: "utf-8"}
 
 
 def decode(encoded):
@@ -60,6 +61,43 @@ def canonical_message_id(value):
     return "".join(str(value).split()).removeprefix("<").removesuffix(">")
 
 
+def canonical_body(value):
+    return value.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def verify_bodies(native, values, migrated, counts, projection_disagreements):
+    identifier = hex(native.identifier)
+    codepage = integer_property(values, 0x3FDE)
+    for tag, accessor, subtype, count in (
+            (0x1000, "plain_text_body", "plain", "plainTextBodies"),
+            (0x1013, "html_body", "html", "htmlBodies")):
+        projected = getattr(native, accessor)
+        entry = values.get(tag)
+        if entry is None and projected is None:
+            continue
+        if entry is None or entry.data is None:
+            raise ValueError(f"Native text/{subtype} body {identifier} is missing readable property bytes")
+        # Decode the raw property with the message's body codepage. libpff's plain-text
+        # accessor can instead use the file's ANSI codepage. Report that divergence.
+        codec = BODY_CODECS.get(codepage)
+        if codec is None:
+            raise ValueError(f"Native text/{subtype} body {identifier} uses unsupported codepage {codepage}")
+        expected = canonical_body(entry.data.decode(codec, errors="strict"))
+        part = migrated.get_body(preferencelist=(subtype,))
+        if part is None:
+            raise ValueError(f"Reopened message {identifier} is missing its native text/{subtype} body")
+        actual = canonical_body(part.get_content(errors="strict"))
+        if actual != expected:
+            raise ValueError(f"Reopened message {identifier} differs from its native text/{subtype} body")
+        counts[count] += 1
+        if subtype == "plain" and projected is not None:
+            if canonical_body(projected.decode("utf-8", errors="strict")) != expected:
+                projection_disagreements.append({"itemId": identifier, "declaredCodepage": codepage})
+        elif subtype == "plain":
+            counts["libpffPlainTextProjectionsMissing"] += 1
+    counts["rtfBodiesOutsideComparison"] += 0x1009 in values
+
+
 def verify(source, bundle):
     if source.stat().st_size != EXPECTED_SOURCE_BYTES:
         raise ValueError("The reference PST size does not match the pinned fixture")
@@ -71,7 +109,9 @@ def verify(source, bundle):
         raise ValueError("The migration manifest does not describe the pinned fixture")
     pst = pypff.file()
     pst.open(str(source))
-    counts = Counter()
+    counts = Counter(plainTextBodies=0, htmlBodies=0, rtfBodiesOutsideComparison=0,
+                     libpffPlainTextProjectionsMissing=0)
+    projection_disagreements = []
     try:
         by_id = {folder.identifier: (folder, parent) for folder, parent in folders(pst.root_folder)
                  if folder.identifier & 31 == 2}
@@ -117,6 +157,7 @@ def verify(source, bundle):
                     status = int(str(migrated["X-Mozilla-Status"]), 16) | int(str(migrated["X-Mozilla-Status2"]), 16)
                     if status != source_flags(values):
                         raise ValueError("A reopened message's Thunderbird flags differ from the native message flags")
+                    verify_bodies(native, values, migrated, counts, projection_disagreements)
                     expected = Counter()
                     for attachment in native.attachments:
                         if integer_property(properties(attachment), 0x3705) != 1:
@@ -144,7 +185,9 @@ def verify(source, bundle):
             raise ValueError("The published mailbox tree contains unexpected files")
     finally:
         pst.close()
-    return {"sourceSha256": actual_source_hash, "sourceReader": f"libpff {pypff.get_version()}", "destinationReader": "Python mailbox and email", **counts}
+    return {"sourceSha256": actual_source_hash, "sourceReader": f"libpff {pypff.get_version()}",
+            "destinationReader": "Python mailbox and email", **counts,
+            "libpffPlainTextProjectionDisagreements": projection_disagreements}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

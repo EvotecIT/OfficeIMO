@@ -141,8 +141,13 @@ messages. Both runs published the same 258 items in 16 folders, including 12
 empty folders, with zero skipped items. Libpff and Python's standard-library
 mbox and MIME readers independently matched folder membership, subjects,
 Message-IDs, the read/replied/forwarded flags, and all nine attachment SHA-256
-digests. The source hash remained unchanged. Warn reported unrepresentable
-native envelope addresses while retaining the affected message and attachments.
+digests. Both runs also matched 68 plain-text and 207 HTML bodies against the
+native property bytes decoded with each message's declared code page. The
+verifier normalizes line endings and reports one plain-text case where libpff's
+file-level Windows-1252 projection differs from the declared ISO-8859-1 body.
+The single RTF body is outside this comparison. The source hash remained
+unchanged. Warn reported unrepresentable native envelope addresses while
+retaining the affected message and attachments.
 
 ## Migration scale evidence
 

@@ -48,7 +48,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         CancellationToken cancellationToken) {
         using EmailStoreSession session = EmailStoreSession.Open(_source, cancellationToken: cancellationToken);
         IReadOnlyList<ThunderbirdMailboxFolder> folders = PlanFolders(session, cancellationToken);
-        bool initialCatalogLoss = session.Diagnostics.Any(static item => item.IndicatesIncompleteCatalog);
+        bool initialCatalogLoss = HasSourceCatalogLoss(session.Diagnostics);
         var state = new ThunderbirdMigrationCheckpoint {
             HasLoss = CheckFolderNames(folders) || initialCatalogLoss
         };
@@ -61,11 +61,12 @@ internal sealed partial class ThunderbirdMailboxMigration {
         CheckDestination();
         if (HasErrors()) return Result(state, committed: false, resumed: false, verification: null);
         string sourceFingerprint = session.GetDurableSourceFingerprint(cancellationToken);
-        if (ThunderbirdMigrationPaths.Exists(_destination)) {
+        var (published, resumed) = CheckDestination();
+        if (HasErrors()) return Result(state, committed: false, resumed: false, verification: null);
+        if (published) {
             return ReconcilePublication(sourceFingerprint, folders, cancellationToken);
         }
 
-        bool resumed = ThunderbirdMigrationPaths.Exists(_workspace);
         if (resumed) {
             ThunderbirdMigrationPaths.RequireDirectory(_workspace);
             state = ThunderbirdMigrationCheckpoint.Read(_workspace);
@@ -147,20 +148,27 @@ internal sealed partial class ThunderbirdMailboxMigration {
         return hasRenames;
     }
 
-    private void CheckDestination() {
-        bool published = ThunderbirdMigrationPaths.Exists(_destination);
-        bool hasCheckpoint = ThunderbirdMigrationPaths.Exists(_workspace);
-        if (published && (!_options.Resume || !Directory.Exists(_destination))) {
+    private (bool Published, bool HasWorkspace) CheckDestination() {
+        FileAttributes? destination = ThunderbirdMigrationPaths.GetEntryAttributes(_destination);
+        FileAttributes? workspace = ThunderbirdMigrationPaths.GetEntryAttributes(_workspace);
+        if (destination is FileAttributes published && (!_options.Resume || !ThunderbirdMigrationPaths.IsRegularDirectory(published))) {
             AddDestinationConflict();
-        } else if (hasCheckpoint && !_options.Resume) {
+        } else if (workspace.HasValue && !_options.Resume) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_EXISTS",
                 "A checkpoint exists for this destination. Use resume to continue its migration.",
                 EmailStoreDiagnosticSeverity.Error);
-        } else if (!published && !hasCheckpoint && _options.Resume) {
-            Add("EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_MISSING",
-                "No checkpoint or published mailbox exists for this destination.",
-                EmailStoreDiagnosticSeverity.Error);
+        } else if (!destination.HasValue && _options.Resume) {
+            if (workspace is not FileAttributes checkpoint) {
+                Add("EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_MISSING",
+                    "No checkpoint or published mailbox exists for this destination.",
+                    EmailStoreDiagnosticSeverity.Error);
+            } else if (!ThunderbirdMigrationPaths.IsRegularDirectory(checkpoint)) {
+                Add("EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_INVALID",
+                    "The checkpoint workspace must be a regular directory.",
+                    EmailStoreDiagnosticSeverity.Error, _workspace);
+            }
         }
+        return (destination.HasValue, workspace.HasValue);
     }
 
     private void AddDestinationConflict() => Add("EMAIL_STORE_MAILBOX_MIGRATION_DESTINATION_EXISTS",

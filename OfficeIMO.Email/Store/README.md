@@ -468,9 +468,9 @@ Resume checks the entire persisted PST fingerprint and the committed output befo
 Attachment limits are applied to each message, including embedded messages, so a resumed read uses the same limits.
 Reopening the staged result reconciles the folder hierarchy, every written mbox frame, subject, Message-ID, message
 date, portable envelope addresses, readable plain-text and HTML bodies, native Thunderbird flags, and top-level
-by-value attachment hashes. The manifest records folder and source
-item identifiers, counts, flags, hashes, and coverage and loss codes. It provides integrity and migration evidence
-for a locally trusted bundle. Final publication moves the verified bundle into the new destination as a unit.
+by-value attachment hashes. The manifest records folder and source item identifiers, counts, flags, hashes, and
+coverage and loss codes. It retains source delivery times as UTC timestamps alongside the mailbox files.
+Final publication moves the verified bundle into the new destination as a unit.
 
 Keep the verified bundle intact. With Thunderbird closed, copy the mailbox files and `.sbd` directories from the
 bundle's `Local Folders` directory into a dedicated Local Folders archive folder in the destination profile.

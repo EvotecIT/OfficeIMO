@@ -9,8 +9,11 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <code>$report = Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrated</code>
 /// </example>
 /// <example>
-/// <summary>Resume an interrupted migration with its original source, destination, loss policy and item limit.</summary>
-/// <code>Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrated -Resume</code>
+/// <summary>Start a migration with explicit settings and reuse them to resume from a checkpoint.</summary>
+/// <code>$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Warn'; MaxItems = 5000 }
+/// Convert-OfficeEmailStore @migration
+/// # After interruption, if the checkpoint exists:
+/// Convert-OfficeEmailStore @migration -Resume</code>
 /// </example>
 [Cmdlet(VerbsData.Convert, "OfficeEmailStore", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 [OutputType(typeof(EmailStoreMailboxMigrationReport))]

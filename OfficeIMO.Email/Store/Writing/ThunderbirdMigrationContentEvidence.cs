@@ -18,11 +18,12 @@ internal sealed class ThunderbirdMigrationContentEvidence {
 
     internal static ThunderbirdMigrationContentEvidence ReadSource(EmailDocument document, CancellationToken cancellationToken) {
         int bodyFields = (document.Body.Text == null ? 0 : TextBody) | (document.Body.Html == null ? 0 : HtmlBody);
-        return Read(document, bodyFields, source: true, cancellationToken);
+        return Read(document, bodyFields, document.ReceivedDate, source: true, cancellationToken);
     }
 
     internal static ThunderbirdMigrationContentEvidence ReadReopened(EmailDocument document, int? bodyFields,
-        CancellationToken cancellationToken) => Read(document, bodyFields, source: false, cancellationToken);
+        DateTimeOffset? sourceReceivedDate, CancellationToken cancellationToken) =>
+        Read(document, bodyFields, sourceReceivedDate, source: false, cancellationToken);
 
     internal static int ParseBodyFields(string value) {
         int fields = ThunderbirdMigrationJournal.ParseCount(value);
@@ -30,8 +31,8 @@ internal sealed class ThunderbirdMigrationContentEvidence {
             throw new InvalidDataException("The mailbox manifest body evidence mask is invalid.");
     }
 
-    private static ThunderbirdMigrationContentEvidence Read(EmailDocument document, int? bodyFields, bool source,
-        CancellationToken cancellationToken) {
+    private static ThunderbirdMigrationContentEvidence Read(EmailDocument document, int? bodyFields,
+        DateTimeOffset? sourceReceivedDate, bool source, CancellationToken cancellationToken) {
         var payloads = new List<string>();
         foreach (EmailAttachment attachment in document.Attachments) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -66,6 +67,8 @@ internal sealed class ThunderbirdMigrationContentEvidence {
             if ((fields & TextBody) != 0)
                 digest.WriteString(source || document.Body.TextCharset != null ? document.Body.Text : null);
             if ((fields & HtmlBody) != 0) digest.WriteString(document.Body.Html);
+            // A PST delivery time is source metadata, not necessarily a transport trace in the message.
+            if (sourceReceivedDate.HasValue) digest.WriteInt64(sourceReceivedDate.Value.UtcDateTime.Ticks);
         }
         return new ThunderbirdMigrationContentEvidence(payloads.Count, EmailHashing.ToHexLower(digest.Complete()), bodyFields);
     }

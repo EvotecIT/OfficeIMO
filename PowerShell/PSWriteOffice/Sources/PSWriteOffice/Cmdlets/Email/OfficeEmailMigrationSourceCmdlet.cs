@@ -32,6 +32,7 @@ public abstract class OfficeEmailMigrationSourceCmdlet : OfficeCmdlet, IDisposab
 
     /// <summary>
     /// Maximum number of source items to inspect during migration. The default is 1,000,000.
+    /// The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
     /// If additional items remain, migration reports loss. <c>Block</c> prevents publication.
     /// <c>Warn</c> and <c>Allow</c> can publish a verified bundle of messages written within the limit.
     /// </summary>

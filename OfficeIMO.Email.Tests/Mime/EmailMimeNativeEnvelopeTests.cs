@@ -110,4 +110,29 @@ public sealed class EmailMimeNativeEnvelopeTests {
         Assert.Equal("reply@example.test", Assert.Single(reopened.Document.Recipients,
             recipient => recipient.Kind == EmailRecipientKind.ReplyTo).Address.Address);
     }
+
+    [Theory]
+    [InlineData("undisclosed-recipients:;", true)]
+    [InlineData("\"Empty, Group\": (hidden);, Staff:;", true)]
+    [InlineData("undisclosed-recipients:", false)]
+    [InlineData("undisclosed-recipients:;, Broken <", false)]
+    [InlineData("undisclosed-recipients:; Staff:;", false)]
+    public void PortableEmlAcceptsEmptyGroupsAndReportsMalformedAddressLists(string value, bool valid) {
+        var message = new EmailDocument { Subject = "Recipient group" };
+        message.Headers.Add(new EmailHeader("To", value));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { RequirePortableMailboxAddresses = true });
+
+        byte[] eml = writer.ToBytes(message, EmailFileFormat.Eml, out EmailWriteResult write);
+
+        if (!valid) {
+            Assert.Empty(eml);
+            Assert.Contains(write.Diagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
+                diagnostic.Location == "headers/to");
+            return;
+        }
+
+        Assert.False(write.HasErrors);
+        using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(eml);
+        Assert.Empty(reopened.Document.Recipients);
+    }
 }

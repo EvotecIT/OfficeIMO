@@ -40,24 +40,29 @@ internal static class ThunderbirdMigrationPaths {
         return Path.Combine(Path.Combine(bundle, LocalFolders), Path.Combine(segments));
     }
 
-    internal static bool Exists(string path) {
+    internal static bool Exists(string path) => GetEntryAttributes(path).HasValue;
+
+    internal static FileAttributes? GetEntryAttributes(string path) {
         try {
-            _ = File.GetAttributes(path);
-            return true;
+            return File.GetAttributes(path);
         } catch (FileNotFoundException) {
-            return false;
+            return null;
         } catch (DirectoryNotFoundException) {
-            return false;
+            return null;
         }
     }
+
+    internal static bool IsRegularDirectory(FileAttributes attributes) =>
+        (attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == FileAttributes.Directory;
 
     internal static void RequireDirectory(string path) => RequireEntry(path, directory: true);
     internal static void RequireFile(string path) => RequireEntry(path, directory: false);
 
     private static void RequireEntry(string path, bool directory) {
         FileAttributes attributes = File.GetAttributes(path);
-        if ((attributes & FileAttributes.ReparsePoint) != 0 ||
-            ((attributes & FileAttributes.Directory) != 0) != directory ||
+        bool expectedType = directory ? IsRegularDirectory(attributes) :
+            (attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == 0;
+        if (!expectedType ||
             (!directory && (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || OfficePathIdentity.IsDarwinFileSystem) &&
                 !OfficePathIdentity.GetMetadata(path).IsRegularFile)) {
             throw new InvalidDataException("The migration path is not a regular " +

@@ -520,9 +520,7 @@ internal static partial class IcsCalendarCodec {
 
     /// <summary>Determines whether an address can be represented safely as an iCalendar mailto URI.</summary>
     internal static bool HasPortableMailtoAddress(EmailAddress? address) =>
-        !string.IsNullOrWhiteSpace(address?.Address) &&
-        (string.IsNullOrWhiteSpace(address!.AddressType) ||
-         string.Equals(address.AddressType, "SMTP", StringComparison.OrdinalIgnoreCase));
+        EmailSmtpAddress.Normalize(address) != null;
 
     internal static string GetMethod(EmailDocument document) {
         string messageClass = document.MessageClass ?? string.Empty;

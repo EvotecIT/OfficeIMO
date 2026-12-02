@@ -116,7 +116,11 @@ internal sealed class ThunderbirdMigrationBundle {
                     continue;
                 }
                 bool isItem = row[0] == "item";
-                RequireRow(row, isItem ? (row.Length == 10 ? 10 : 9) : 4, isItem ? "item" : "skip");
+                if (isItem) {
+                    if (row.Length is < 9 or > 11) throw Invalid("The mailbox manifest item row has an invalid width.");
+                } else {
+                    RequireRow(row, 4, "skip");
+                }
                 int folderIndex = ThunderbirdMigrationJournal.ParseCount(row[1]);
                 if (folderIndex >= _folders.Count || folderIndex != _completedFolders ||
                     string.IsNullOrEmpty(ThunderbirdMigrationJournal.Decode(row[2])))
@@ -135,8 +139,9 @@ internal sealed class ThunderbirdMigrationBundle {
                 int flags = ThunderbirdMigrationJournal.ParseCount(row[5]);
                 int attachments = ThunderbirdMigrationJournal.ParseCount(row[6]);
                 string contentDigest = RequireDigest(row[7]);
-                int? bodyFields = row.Length == 10 ? ThunderbirdMigrationContentEvidence.ParseBodyFields(row[9]) : null;
-                current.Check(length, rawDigest, flags, attachments, contentDigest, bodyFields);
+                int? bodyFields = row.Length >= 10 ? ThunderbirdMigrationContentEvidence.ParseBodyFields(row[9]) : null;
+                DateTimeOffset? sourceReceivedDate = row.Length == 11 ? ParseSourceReceivedDate(row[10]) : null;
+                current.Check(length, rawDigest, flags, attachments, contentDigest, bodyFields, sourceReceivedDate);
                 folder.Bytes = checked(folder.Bytes + length);
                 ItemCount = checked(ItemCount + 1);
                 AttachmentCount = checked(AttachmentCount + attachments);
@@ -152,6 +157,14 @@ internal sealed class ThunderbirdMigrationBundle {
                 }
             }
         }
+    }
+
+    private static DateTimeOffset? ParseSourceReceivedDate(string value) {
+        if (value.Length == 0) return null;
+        if (!DateTimeOffset.TryParseExact(value, "O", CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out DateTimeOffset receivedDate) || receivedDate.Offset != TimeSpan.Zero)
+            throw Invalid("The mailbox manifest received time is invalid.");
+        return receivedDate;
     }
 
     private void RecordFolderBoundary(string[] row) {
@@ -304,7 +317,8 @@ internal sealed class ThunderbirdMigrationBundle {
             }
         }
 
-        internal void Check(long length, string rawDigest, int flags, int attachments, string contentDigest, int? bodyFields) {
+        internal void Check(long length, string rawDigest, int flags, int attachments, string contentDigest, int? bodyFields,
+            DateTimeOffset? sourceReceivedDate) {
             if (length <= 0 || !string.Equals(HashFrame(length), rawDigest, StringComparison.Ordinal))
                 throw Invalid("A staged mailbox message frame does not match its recorded bytes.");
             if (_messages == null) return;
@@ -314,7 +328,7 @@ internal sealed class ThunderbirdMigrationBundle {
             if (!ThunderbirdMboxStatus.TryReadFromHeaders(document, out int actual) || actual != flags)
                 throw Invalid("Reopened Thunderbird flags do not match the source evidence.");
             ThunderbirdMigrationContentEvidence evidence = ThunderbirdMigrationContentEvidence.ReadReopened(document, bodyFields,
-                _cancellationToken);
+                sourceReceivedDate, _cancellationToken);
             if (evidence.AttachmentCount != attachments || evidence.Digest != contentDigest)
                 throw Invalid("The reopened message or decoded attachment evidence does not match the source.");
         }

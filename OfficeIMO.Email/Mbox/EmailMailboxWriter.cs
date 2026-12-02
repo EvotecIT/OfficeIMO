@@ -3,6 +3,8 @@ namespace OfficeIMO.Email;
 
 /// <summary>Writes deterministic mboxo or mboxrd mailbox aggregates.</summary>
 public sealed class EmailMailboxWriter {
+    private static readonly EmailMailboxReader _thunderbirdFrameReader = new EmailMailboxReader(
+        new EmailMailboxReaderOptions(variant: MboxVariant.Mboxrd, maxMessageCount: 1));
     private readonly EmailMailboxWriterOptions _options;
 
     /// <summary>Creates a writer with the default mboxrd policy.</summary>
@@ -87,7 +89,14 @@ public sealed class EmailMailboxWriter {
         byte[] bytes = SerializeEntry(entry, 0, diagnostics, cancellationToken, ref hasAcceptedLoss,
             leadingHeaders: headers);
         frameFingerprint = bytes.Length == 0 ? string.Empty : EmailHashing.ComputeSha256HexLower(bytes);
-        if (bytes.Length != 0) stream.Write(bytes, 0, bytes.Length);
+        if (bytes.Length != 0) {
+            // A frame must satisfy the same per-message MIME limits as the staged bundle reader.
+            EmailMailboxReadResult reopened = _thunderbirdFrameReader.Read(bytes, cancellationToken);
+            if (reopened.Mailbox.Messages.Count != 1 ||
+                reopened.Diagnostics.Any(static diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error))
+                throw new InvalidDataException("A written frame could not be reopened as a complete mailbox message.");
+            stream.Write(bytes, 0, bytes.Length);
+        }
         return CreateMailboxResult(bytes.Length, diagnostics, bytes.Length == 0, hasAcceptedLoss);
     }
 

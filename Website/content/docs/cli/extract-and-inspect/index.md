@@ -189,10 +189,11 @@ officeimo mailbox verify ./Migrated
 ```
 
 `plan` reports the source folder count and checkpoint location without writing files. `migrate` publishes after
-checking the staged output. If it is interrupted, keep the checkpoint directory and repeat the migration with
-`--resume`, using the same source, destination and options. Known fidelity loss blocks publication by default.
-Choose `--loss-policy warn` to accept and report omissions. `verify` reports whether the published bundle matches
-its manifest.
+checking the staged output. After an interruption, use `migrate --resume` if the checkpoint directory or the
+published bundle exists. Reuse the same source, destination, `--loss-policy`, and `--max-items`. If both the
+checkpoint and destination are absent, rerun `migrate` without `--resume`. Known fidelity loss blocks publication
+by default. Choose `--loss-policy warn` to accept and report omissions. `verify` reports whether the published
+bundle matches its manifest.
 
 The commands return JSON with `schema` and `result` fields. PowerShell exposes the same operations through
 `Get-OfficeEmailMigrationPlan`, `Convert-OfficeEmailStore`, and `Test-OfficeEmailMigration`.
