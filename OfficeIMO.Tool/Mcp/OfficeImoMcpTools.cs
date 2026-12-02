@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using System.ComponentModel;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -162,9 +163,11 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Maximum generated destination bytes for route and iWork conversions.")] long maximumOutputBytes = 512L * 1024L * 1024L,
         CancellationToken cancellationToken = default,
         [Description("Output profile supported by the selected route. TextOnly uses the Reader text projection for email and EPUB PDF.")] OfficeConversionProfile outputProfile = OfficeConversionProfile.Faithful,
-        [Description("Layout for PDF-to-EPUB conversion. Choose Auto, Reflowable, or FixedLayout. Omit for automatic layout selection.")] PdfEpubLayout? epubLayout = null) =>
+        [Description("Layout for PDF-to-EPUB conversion. Choose Auto, Reflowable, or FixedLayout. Omit for automatic layout selection.")] PdfEpubLayout? epubLayout = null,
+        [Description("Profile for EPUB output: Standard, Kobo, SendToKindle, EInkCompact or EInkLarge. Kobo requires a .kepub.epub output path. SendToKindle returns offline findings.")] EpubReaderProfile? epubProfile = null,
+        [Description("Convert supported raster pixels to grayscale with an e-ink EPUB profile.")] bool epubGrayscale = false) =>
         await ExecuteAsync(
-            () => _service.ConvertAsync(path, outputPath, format, overwrite, cancellationToken, iworkOptions, maximumInputBytes, maximumOutputBytes, outputProfile, epubLayout),
+            () => _service.ConvertAsync(path, outputPath, format, overwrite, cancellationToken, iworkOptions, maximumInputBytes, maximumOutputBytes, outputProfile, epubLayout, epubProfile, epubGrayscale),
             result => result.Workflow is { Succeeded: false } failed ? failed.Summary : "Wrote " + result.Format + " to " + result.OutputPath + ".",
             result => result.Workflow is { Succeeded: false }).ConfigureAwait(false);
 

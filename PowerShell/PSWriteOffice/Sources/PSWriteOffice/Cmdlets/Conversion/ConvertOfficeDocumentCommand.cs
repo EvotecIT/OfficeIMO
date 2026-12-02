@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using System.Management.Automation;
 using System.Security;
 using OfficeIMO;
@@ -79,6 +80,24 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Document")]
     public object[]? Options { get; set; }
+
+    /// <summary>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</summary>
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [Parameter(ParameterSetName = "PathFile")]
+    [Parameter(ParameterSetName = "LiteralPathFile")]
+    [Parameter(ParameterSetName = "Text")]
+    [Parameter(ParameterSetName = "Document")]
+    public EpubReaderProfile EpubReaderProfile { get; set; }
+
+    /// <summary>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</summary>
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [Parameter(ParameterSetName = "PathFile")]
+    [Parameter(ParameterSetName = "LiteralPathFile")]
+    [Parameter(ParameterSetName = "Text")]
+    [Parameter(ParameterSetName = "Document")]
+    public SwitchParameter EpubGrayscale { get; set; }
 
     /// <summary>Built-in theme, shared theme object or document/template theme for Markdown to Word/PowerPoint and HTML to Word. Overrides route-option themes. Advanced creation settings are execution-only in saved jobs.</summary>
     [Parameter(ParameterSetName = "Path")]

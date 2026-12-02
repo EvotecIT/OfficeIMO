@@ -41,8 +41,10 @@ public sealed partial class BookProject {
         EpubSaveOptions? options, long maximumOutputBytes, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new EpubSaveOptions();
+        EpubSaveOptions.ValidateReaderOutputPath("publication.epub", options.ReaderProfile, options.GrayscaleImages);
         // Copy caller options so imposing the delivery bound does not change subsequent exports.
         var writerOptions = new EpubSaveOptions {
+            ReaderProfile = options.ReaderProfile, GrayscaleImages = options.GrayscaleImages,
             CompressEntries = options.CompressEntries,
             MaxOutputBytes = Math.Min(options.MaxOutputBytes, Math.Min(MaximumPublicationBytes, maximumOutputBytes)),
             MaxExpandedBytes = options.MaxExpandedBytes, MaxEntries = options.MaxEntries,

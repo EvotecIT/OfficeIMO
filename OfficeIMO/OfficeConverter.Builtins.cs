@@ -22,7 +22,7 @@ namespace OfficeIMO;
 
 public static partial class OfficeConverter {
     private static readonly HashSet<string> BuiltinRouteIds = new HashSet<string>(new[] {
-        "email-msg-eml", "email-pdf", "email-tnef-msg", "epub-pdf", "reader-visio-pdf", "doc-pdf", "docx-pdf", "xls-pdf", "xlsb-pdf", "xlsx-pdf", "ppt-pdf", "pptx-pdf", "markdown-pdf", "html-pdf", "txt-pdf",
+        "email-msg-eml", "email-pdf", "email-tnef-msg", "epub-pdf", "epub-epub", "reader-visio-pdf", "doc-pdf", "docx-pdf", "xls-pdf", "xlsb-pdf", "xlsx-pdf", "ppt-pdf", "pptx-pdf", "markdown-pdf", "html-pdf", "txt-pdf",
         "notebook-pdf", "notebook-markdown", "notebook-html", "notebook-docx", "notebook-source-ipynb", "notebook-source-pdf",
         "word-xml-docx", "spreadsheet-xml-xlsx", "pdf-docx", "pdf-xlsx", "pdf-pptx", "pdf-html", "docx-html", "pptx-html", "docx-markdown", "html-docx", "html-markdown", "markdown-docx", "markdown-html"
     }.Concat(OfficeConversionCapabilityCatalog.All.Where(route => route.Id.StartsWith("native-", StringComparison.Ordinal)).Select(route => route.Id))
@@ -31,6 +31,7 @@ public static partial class OfficeConverter {
     private static async Task<OfficeConversionReport> ConvertCapturedCoreAsync(Stream input, Stream output,
         OfficeConversionOptions settings, CancellationToken token) {
         token.ThrowIfCancellationRequested();
+        ValidateEpubReaderOutput(settings);
         if (IsNativePair(settings)) {
             if (settings.RouteId != null) _ = SelectRoute(settings);
             if (settings.OutputProfile != OfficeConversionProfile.Faithful) throw new ArgumentException("Native Office conversion supports the Faithful output profile.");
@@ -44,6 +45,8 @@ public static partial class OfficeConverter {
             throw new ArgumentException("The selected route supports only the Faithful output profile.", nameof(settings));
         if (Registrations.TryGetValue(id, out IOfficeConversionRoute? registration)) {
             OfficeConversionReport registeredReport = await registration.ConvertAsync(input, output, settings, token).ConfigureAwait(false);
+            if (id is not ("chm-epub" or "book-project-epub") && settings.EpubReaderProfile != Epub.EpubReaderProfile.Standard)
+                registeredReport = ApplyConvertedEpubReaderProfile(output, settings, registeredReport, token);
             if (settings.FailOnLoss) registeredReport.ThrowIfLoss();
             await ApplyRegisteredSaveOptionsAsync(output, settings, registeredReport, token).ConfigureAwait(false);
             await OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(registeredReport,
@@ -55,6 +58,9 @@ public static partial class OfficeConverter {
         OfficeConversionReport? sourceReport = null;
         try {
         switch (id) {
+            case "epub-epub":
+                result = WriteReaderProfileEpub(input, output, settings, settings.MaximumInputBytes, token);
+                break;
             case "email-msg-eml":
             case "email-tnef-msg":
                 result = await ConvertEmailArtifactAsync(input, output, settings, id, token).ConfigureAwait(false);
