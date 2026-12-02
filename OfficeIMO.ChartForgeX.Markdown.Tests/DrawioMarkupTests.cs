@@ -122,6 +122,7 @@ public sealed class DrawioMarkupTests {
         }
         var error = Assert.Single(diagnostics);
         Assert.Equal("MissingStencil", error.Code);
+        Assert.Contains("Page 'approval', cell 'review'.", error.Message);
         Assert.Equal(VisualDiagnosticSeverity.Error, error.Severity);
     }
 }

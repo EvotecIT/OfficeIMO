@@ -80,7 +80,7 @@ public static class DrawioMarkdownAdapter {
         }
 
         foreach (DrawioDiagnostic item in rendered.Diagnostics) Report(item, contentLine, diagnostic);
-        return rendered.Diagnostics.Any(item => item.Severity == DrawioDiagnosticSeverity.Error) ? null : rendered.Artifact;
+        return rendered.Diagnostics.Any(item => item.Severity == VisualDiagnosticSeverity.Error) ? null : rendered.Artifact;
     }
 
     private static DrawioPage? SelectPage(DrawioDocument document, string? selector, int line, Action<MarkupDiagnostic>? diagnostic) {
@@ -106,13 +106,16 @@ public static class DrawioMarkdownAdapter {
     private static void Report(DrawioDiagnostic item, int line, Action<MarkupDiagnostic>? diagnostic, bool rejected = false) =>
         diagnostic?.Invoke(new MarkupDiagnostic {
             Code = item.Code,
-            Message = item.Message,
+            Message = (item.PageId, item.CellId) switch {
+                ({ } pageId, { } cellId) => $"Page '{pageId}', cell '{cellId}'. {item.Message}",
+                ({ } pageId, _) => $"Page '{pageId}'. {item.Message}",
+                (_, { } cellId) => $"Cell '{cellId}'. {item.Message}",
+                _ => item.Message
+            },
             Line = line,
-            Severity = item.Severity switch {
-                DrawioDiagnosticSeverity.Information => VisualDiagnosticSeverity.Information,
-                DrawioDiagnosticSeverity.Warning when !rejected => VisualDiagnosticSeverity.Warning,
-                _ => VisualDiagnosticSeverity.Error
-            }
+            Severity = rejected && item.Severity == VisualDiagnosticSeverity.Warning
+                ? VisualDiagnosticSeverity.Error
+                : item.Severity
         });
 
     private static void ReportError(string code, string message, int line, Action<MarkupDiagnostic>? diagnostic) =>
