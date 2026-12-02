@@ -18,21 +18,23 @@ public sealed class WordChartSurfaceWidthQualificationTests {
         WordChart chart = document.AddChart(OfficeChartType.Line,            new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Status", new[] { 7d, 3d })
             }));
-        C.ChartSpace space = chart.ChartPart!.ChartSpace!;
-        C.Chart native = space.GetFirstChild<C.Chart>()!;
-        var outline = new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) {
-            Width = 0
-        };
-        if (target == "chart") space.AddChild(new C.ShapeProperties(outline), true);
-        else if (target == "plot") native.PlotArea!.AddChild(new C.ShapeProperties(outline), true);
-        else {
-            DocumentFormat.OpenXml.OpenXmlCompositeElement owner = target switch {
+        DocumentFormat.OpenXml.OpenXmlCompositeElement Owner(C.ChartSpace space) {
+            C.Chart native = space.GetFirstChild<C.Chart>()!;
+            return target switch {
+                "chart" => space,
+                "plot" => native.PlotArea!,
                 "legend" => native.GetFirstChild<C.Legend>()!,
                 "axis" => native.PlotArea!.Elements<C.ValueAxis>().Single(),
                 _ => native.PlotArea!.Elements<C.ValueAxis>().Single().GetFirstChild<C.MajorGridlines>()!
             };
-            owner.AddChild(new C.ChartShapeProperties(outline), true);
         }
+        WordChartXml.Edit(document, chart, space => {
+            var added = new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) {
+                Width = 0
+            };
+            if (target == "chart" || target == "plot") Owner(space).AddChild(new C.ShapeProperties(added), true);
+            else Owner(space).AddChild(new C.ChartShapeProperties(added), true);
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         double? projectedWidth = target switch {
             "chart" => snapshot.Style.ChartBorderWidth,
@@ -42,6 +44,8 @@ public sealed class WordChartSurfaceWidthQualificationTests {
             _ => snapshot.Style.ValueGridLineWidth
         };
         Assert.Equal(0.25, projectedWidth);
+        A.Outline outline = Owner(WordChartXml.Read(chart)).Elements()
+            .Single(element => element is C.ShapeProperties || element is C.ChartShapeProperties).GetFirstChild<A.Outline>()!;
         Assert.Equal(0, outline.Width!.Value);
     }
 
@@ -51,8 +55,8 @@ public sealed class WordChartSurfaceWidthQualificationTests {
         WordChart chart = document.AddChart(OfficeChartType.Line,            new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Status", new[] { 7d, 3d })
             }));
-        chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!
-            .AddChild(new C.ShapeProperties(new A.Outline(new A.NoFill()) { Width = 0 }), true);
+        WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.Chart>()!.PlotArea!
+            .AddChild(new C.ShapeProperties(new A.Outline(new A.NoFill()) { Width = 0 }), true));
         Assert.True(chart.TryGetOfficeSnapshot(out _));
     }
 }

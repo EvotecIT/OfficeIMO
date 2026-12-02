@@ -113,7 +113,7 @@ public sealed class WordSharedPageLayoutTests {
         document.AddParagraph("Visible text before the unsupported chart.");
         var chart = document.AddChart(OfficeChartType.Pie,new OfficeChartData(new[] { "A" },
             new[] { new OfficeSeries("Values", new[] { 1D }) }));
-        chart.ChartPart!.ChartSpace!.RemoveAllChildren();
+        WordChartXml.Edit(document, chart, space => space.RemoveAllChildren());
         var conversion = document.ConvertToPdfWithEvidence();
         Assert.Contains(conversion.Warnings, warning => warning.Code == "native-body-chart-unsupported"
             && warning.LossKind == OfficeConversionLossKind.Omission);
