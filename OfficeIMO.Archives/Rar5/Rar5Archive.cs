@@ -193,7 +193,10 @@ internal sealed partial class Rar5Archive {
         new(Array.AsReadOnly(_members.Select(member => member.Describe(_limits.Rar5Password != null)).ToArray()),
             volumeCount, _comment, _commentCompression);
 
-    internal bool MemberNeedsPassword(int ordinal) => _limits.Rar5Password == null && _members[ordinal].Extras.Encryption != null;
+    internal bool MemberNeedsPassword(int ordinal) {
+        Member member = _members[ordinal];
+        return _limits.Rar5Password == null && member.Extras.Encryption != null && member.UnsupportedReason == null;
+    }
 
     private static InvalidDataException Location(int volume, long offset, string message, Exception? error = null) =>
         new(FormattableString.Invariant($"RAR 5 volume {volume + 1}, byte offset {offset}: {message}"), error);

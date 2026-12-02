@@ -126,7 +126,12 @@ internal sealed class Rar5EncryptionRecord {
         return folded;
     }
 
-    internal static byte[] KeyedHash(byte[] hash, byte[] key) {
+    internal static bool MatchesKeyedHash(byte[] expected, byte[] hash, byte[] key) {
+        byte[] actual = KeyedHash(hash, key);
+        return expected.Length == actual.Length && Matches(expected, 0, actual, actual.Length);
+    }
+
+    private static byte[] KeyedHash(byte[] hash, byte[] key) {
         using var hmac = new HMACSHA256(key);
         return hmac.ComputeHash(hash);
     }

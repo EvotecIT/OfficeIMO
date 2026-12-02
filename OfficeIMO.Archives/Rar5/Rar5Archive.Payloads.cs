@@ -225,8 +225,9 @@ internal sealed partial class Rar5Archive {
             }
             if (_expected.Hash is { } hash) {
                 byte[] actual = _tree!.Finish();
-                if (_checksumKey != null) actual = Rar5EncryptionRecord.KeyedHash(actual, _checksumKey);
-                if (!actual.SequenceEqual(hash)) RejectChecksum("BLAKE2sp checksum", name, offset, volume);
+                bool matches = _checksumKey == null ? actual.SequenceEqual(hash)
+                    : Rar5EncryptionRecord.MatchesKeyedHash(hash, actual, _checksumKey);
+                if (!matches) RejectChecksum("BLAKE2sp checksum", name, offset, volume);
             }
         }
     }
