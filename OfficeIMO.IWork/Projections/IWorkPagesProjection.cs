@@ -535,12 +535,12 @@ internal static partial class IWorkPagesReader {
         var textCache = new Dictionary<ulong, IWorkTextContent>();
         int sectionIndex = 0;
         foreach (IWorkWireMessage entry in entries) {
-            List<IWorkTextContent>? firstPageHeaders = null;
-            List<IWorkTextContent>? firstPageFooters = null;
-            List<IWorkTextContent>? evenPageHeaders = null;
-            List<IWorkTextContent>? evenPageFooters = null;
-            List<IWorkTextContent>? defaultPageHeaders = null;
-            List<IWorkTextContent>? defaultPageFooters = null;
+            List<IWorkPagesRunningText>? firstPageHeaders = null;
+            List<IWorkPagesRunningText>? firstPageFooters = null;
+            List<IWorkPagesRunningText>? evenPageHeaders = null;
+            List<IWorkPagesRunningText>? evenPageFooters = null;
+            List<IWorkPagesRunningText>? defaultPageHeaders = null;
+            List<IWorkPagesRunningText>? defaultPageFooters = null;
             IReadOnlyList<IWorkArchiveRecord> referencedSections = references.ReadAll(
                 body, entry, 2, out int unresolvedSectionCount,
                 "17/1[" + (sectionIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + "]/2", allowedType: type => type == SectionArchive);
@@ -574,13 +574,12 @@ internal static partial class IWorkPagesReader {
                 references, diagnostics, ref supportsEditableReconstruction);
             bool inheritsPreviousPageText = sectionIndex > 0 && ReadSectionSelectionFlag(sectionMessage,
                 section, 17, references, diagnostics, ref supportsEditableReconstruction);
-            bool hasPositionedPageText = false;
             foreach (int field in new[] {
                          FirstPageTemplateField, EvenPageTemplateField, DefaultPageTemplateField
                      }) {
                 if (!sectionMessage.HasField(field)) continue;
-                var headers = new List<IWorkTextContent>();
-                var footers = new List<IWorkTextContent>();
+                var headers = new List<IWorkPagesRunningText>();
+                var footers = new List<IWorkPagesRunningText>();
                 switch (field) {
                     case FirstPageTemplateField:
                         firstPageHeaders = headers;
@@ -617,25 +616,21 @@ internal static partial class IWorkPagesReader {
                         archive.EntryPath, archive.Identifier));
                     continue;
                 }
-                bool positionedHeaders = AddSectionStorageText(index, archiveMessage, 1, archive, headers,
+                AddSectionStorageText(index, archiveMessage, 1, archive, headers,
                     textCache, projectionBudget, references, diagnostics, incompleteTextStorages, omittedUnits, ref supportsEditableReconstruction);
-                bool positionedFooters = AddSectionStorageText(index, archiveMessage, 2, archive, footers,
+                AddSectionStorageText(index, archiveMessage, 2, archive, footers,
                     textCache, projectionBudget, references, diagnostics, incompleteTextStorages, omittedUnits, ref supportsEditableReconstruction);
-                bool selected = field == DefaultPageTemplateField
-                    || field == FirstPageTemplateField && differentFirstPage && !hideFirstPageHeadersAndFooters
-                    || field == EvenPageTemplateField && differentOddAndEvenPages;
-                hasPositionedPageText |= selected && (positionedHeaders || positionedFooters);
             }
             sections.Add(new IWorkPagesSection(sectionIndex++,
                 firstPageHeaders, firstPageFooters, evenPageHeaders, evenPageFooters,
                 defaultPageHeaders, defaultPageFooters, differentFirstPage,
                 differentOddAndEvenPages, hideFirstPageHeadersAndFooters,
-                hasPositionedPageText, inheritsPreviousPageText));
+                inheritsPreviousPageText));
         }
     }
 
-    private static bool AddSectionStorageText(IWorkObjectIndex index, IWorkWireMessage message, int field,
-        IWorkArchiveRecord archive, List<IWorkTextContent> destination,
+    private static void AddSectionStorageText(IWorkObjectIndex index, IWorkWireMessage message, int field,
+        IWorkArchiveRecord archive, List<IWorkPagesRunningText> destination,
         Dictionary<ulong, IWorkTextContent> textCache, IWorkProjectionBudget projectionBudget,
         IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics, HashSet<ulong> incompleteTextStorages,
@@ -653,7 +648,6 @@ internal static partial class IWorkPagesReader {
                 archive.EntryPath, archive.Identifier));
         }
         var seen = new HashSet<ulong>();
-        bool hasPositionedPageText = false;
         for (int storageIndex = 0; storageIndex < storages.Count; storageIndex++) {
             IWorkArchiveRecord storage = storages[storageIndex];
             if (storage.MessageType != TextStorageArchive) {
@@ -696,12 +690,8 @@ internal static partial class IWorkPagesReader {
                 continue;
             }
             if (reused) projectionBudget.AddTextContentUse(text, includeCharacters: true);
-            destination.Add(text);
-            // Disabled native header/footer slots can contain only a paragraph terminator.
-            hasPositionedPageText |= storagePositions[storageIndex] > 1
-                && !string.IsNullOrWhiteSpace(text.PlainText);
+            destination.Add(new IWorkPagesRunningText(text, storagePositions[storageIndex]));
         }
-        return hasPositionedPageText;
     }
 
     internal static string StorageText(IWorkWireMessage storage, IWorkProjectionBudget projectionBudget,

@@ -21,6 +21,7 @@ namespace OfficeIMO.Excel.Pdf {
 
         // A composed converter can provide layout data that has no XLSX representation.
         internal Func<string, int, int, (double Left, double Top, double Right, double Bottom)?>? WorksheetCellInsets { get; set; }
+        internal IReadOnlyList<WorksheetCanvasGroup>? WorksheetCanvasGroups { get; set; }
 
         private int _headerRowCount = 1;
         private bool _headerRowCountSpecified;

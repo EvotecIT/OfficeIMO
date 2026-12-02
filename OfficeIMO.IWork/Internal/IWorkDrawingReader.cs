@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.IWork.Internal;
 
@@ -192,7 +193,17 @@ internal static class IWorkDrawingReader {
             requirePositiveSize: requireGeometry);
         if (!geometryComplete) complete = false;
         bool hasMask = message.HasBytes(5);
-        if (hasMask || message.HasUnexpectedWireKind(5, IWorkWireKind.Bytes)) complete = false;
+        OfficeImageSourceCrop sourceCrop = default;
+        if (message.HasField(5)) {
+            if (source.Kind == IWorkDocumentKind.Keynote && complete && geometry != null
+                && data.Identifier == DataIdentifier(message, 11, out _)
+                && IWorkKeynoteImageCropReader.TryRead(source.Index, record, message, drawable, geometry,
+                    pixelWidth, pixelHeight, out IWorkGeometry? visibleFrame, out sourceCrop)) {
+                geometry = visibleFrame;
+            } else {
+                complete = false;
+            }
+        }
         string? hyperlink = drawable.GetString(4, out bool hyperlinkComplete);
         string? accessibilityDescription = drawable.GetString(8, out bool accessibilityComplete);
         if (!hyperlinkComplete || !accessibilityComplete) complete = false;
@@ -203,7 +214,7 @@ internal static class IWorkDrawingReader {
         }
         return new IWorkImageAsset(data.PreferredFileName, entry.Path, mediaType, entry.Bytes,
             pixelWidth, pixelHeight, geometry, hasMask,
-            hyperlink, accessibilityDescription, new IWorkObjectIdentity(record));
+            hyperlink, accessibilityDescription, new IWorkObjectIdentity(record), sourceCrop);
     }
 
     internal static bool IsEditableOwnerImageMediaType(string mediaType) =>
