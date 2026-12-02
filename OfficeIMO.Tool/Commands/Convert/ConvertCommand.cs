@@ -14,6 +14,7 @@ Usage:
                     [--max-characters-in-part <characters>]
                     [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss]
                     [--diagram-layers screen|print] [--require-no-loss] [--text-only]
+                    [--epub-layout auto|reflowable|fixed-layout]
   officeimo convert <data-input> <data-output> [--select <path>] [--columns <path,...>]
                     [--root-name <name>] [--sheet <name>] [--range <A1:B2>] [--require-no-loss] [--force]
   officeimo convert <input.pages|input.numbers|input.key> [output.docx|output.xlsx|output.pptx|output.pdf]
@@ -34,6 +35,7 @@ MSG to EML reports omitted Outlook-specific metadata. Use --require-no-loss to r
 Other reported fidelity losses block MSG to EML and TNEF (winmail.dat) to MSG.
 EPUB PDF renders styled chapters in reading order and includes a navigation outline.
 Use --text-only to select the Reader text projection for email or EPUB.
+PDF to EPUB defaults to automatic layout selection. Use --epub-layout to choose reflowable or fixed layout.
 Draw PDF output keeps source page dimensions and uses print-visible layers by default.
 DjVu PDF output preserves scan pixels, page sizes and existing searchable text.
 Publisher PDF output keeps source page dimensions and reports fidelity losses.
@@ -170,6 +172,7 @@ internal sealed class ConvertRoute {
                 case "--text-encoding":
                 case "--tab-size":
                 case "--diagram-layers":
+                case "--epub-layout":
                     _ = NextValue(args, ref index, token);
                     hasPdfOnlyOption = true;
                     break;

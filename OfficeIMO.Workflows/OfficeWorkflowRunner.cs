@@ -584,11 +584,12 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                     OfficeWorkflow.ValidateCbzArtifact(stream, request.Limits.MaximumOutputBytes,
                         OfficeWorkflow.IsDiskBackedComicRoute(request.Route?.Id), cancellationToken);
                 break;
-            case ".epub" when request.Registration is null && OfficeWorkflow.IsManuscriptEpubRoute(request.Route?.Id): {
+            case ".epub" when request.Registration is null && OfficeWorkflow.IsPublicationEpubRoute(request.Route?.Id): {
                 using FileStream stream = OpenStagedArtifact(stagingPath);
                 var settings = request.UnifiedConversionOptions?.RegisteredSettings as OfficeWorkflowRouteSettings;
+                var retentionLimits = request.Route!.Id == "pdf-epub" ? null : settings?.EpubManuscript?.RetentionLimits;
                 await OfficeWorkflow.ValidateManuscriptArtifactAsync(stream, request.Limits.MaximumOutputBytes,
-                    settings?.EpubManuscript?.RetentionLimits, cancellationToken).ConfigureAwait(false);
+                    retentionLimits, cancellationToken).ConfigureAwait(false);
                 break;
             }
             case ".epub":

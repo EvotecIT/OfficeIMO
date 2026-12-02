@@ -167,6 +167,9 @@ internal static class OfficeConversionSupportAssessments {
         "pdf-html" => Targeted(
             "Semantic and positioned-review profiles verify readable text, detected tables, page geometry hints, images, links, forms, and deterministic diagnostics.",
             "The result is review HTML, not a full PDF renderer; complex graphics, optional content, scans without OCR, and pixel-perfect composition are not preserved."),
+        "pdf-epub" => Targeted(
+            "The workflow reports pages requiring OCR, opens the generated EPUB, and retains resolvable local navigation and selected page order.",
+            "Reflow depends on recovered body text and reconstructs source layout. Auto uses fixed layout when a selected page has no recoverable body text. Fixed layout contains page images and does not retain selectable text or interactive PDF features. OCR requires a configured provider."),
         "pdf-markdown" => Targeted(
             "Native logical readback fixtures verify Markdown headings, paragraphs, tables, selected page order, stream output, and configurable page separators.",
             "Reading order and structure are reconstructed from supported PDF content. Fixed page layout, graphics, interactive behavior, and scans without OCR are not preserved; the canonical conversion reports layout approximation."),

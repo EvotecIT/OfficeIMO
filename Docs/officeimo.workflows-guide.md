@@ -196,6 +196,52 @@ runner reopens and publishes the artifact. See the [native preservation limits](
 
 Ordinary batches support the existing `Fail`, `Rename` and `Replace` conflict policies. Directory discovery is incremental and skips filesystem links. Outputs retain the full relative source filename plus the target extension, so `report.doc` and `report.docx` have distinct PDF names. Explicit files retain relative paths when `InputDirectory` supplies their common root; otherwise they use their filenames, and destination collisions follow the selected policy.
 
+## PDF to EPUB
+
+Convert a PDF to an EPUB with the same route in the workflow runner, CLI,
+PowerShell, MCP and the Windows and Linux Studio conversion workbench.
+
+```sh
+officeimo convert source.pdf book.epub
+officeimo convert source.pdf book.epub --epub-layout fixed-layout
+```
+
+Auto creates a reflowable book if every selected page has recoverable body text.
+When some pages lack that text, Auto creates one fixed-layout book. The report
+identifies the pages that may need OCR. Explicit Reflowable mode requires body
+text on each selected page. It uses reconstructed reading order, headings,
+images and local page destinations where the source exposes them. Fixed Layout
+uses one rendered image per selected page and keeps resolvable local bookmark
+targets. Page images have no selectable body text.
+
+Set layout and optional metadata through the route settings in .NET.
+
+```csharp
+using OfficeIMO;
+using OfficeIMO.Workflows;
+
+var runner = new OfficeWorkflowRunner();
+OfficeWorkflowResult result = await runner.RunAsync(new OfficeWorkflowRequest {
+    Operation = OfficeWorkflowOperation.Convert,
+    ConversionRouteId = "pdf-epub",
+    InputPath = "source.pdf",
+    OutputPath = "book.epub",
+    ConversionOptions = new OfficeConversionOptions {
+        RegisteredSettings = new OfficeWorkflowRouteSettings {
+            PdfEpub = new PdfEpubOptions { Layout = PdfEpubLayout.Reflowable }
+        }
+    }
+});
+
+if (!result.Succeeded) throw new InvalidOperationException(result.Summary);
+```
+
+For scanned input, a .NET caller can supply a configured
+`PdfEpubOptions.OcrEngine` and an optional `OcrLanguage`. The workflow invokes
+it only on selected pages missing body text. Recognition results require review.
+The default limit is 500 selected pages. Use a smaller page selection for a
+shorter book or adjust the limit and output budget for the workload.
+
 ## Book publishing
 
 

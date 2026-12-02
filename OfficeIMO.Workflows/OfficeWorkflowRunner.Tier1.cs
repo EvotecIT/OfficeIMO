@@ -20,7 +20,7 @@ public sealed partial class OfficeWorkflowRunner {
         OfficeConversionOptions options = request.UnifiedConversionOptions?.Clone() ?? new();
         options.RouteId = request.Route!.Id;
         options.SourceName = request.InputStream is { } provider &&
-            (OfficeWorkflow.IsManuscriptEpubRoute(request.Route.Id) || OfficeWorkflow.IsImportedEbookRoute(request.Route.Id))
+            (OfficeWorkflow.IsPublicationEpubRoute(request.Route.Id) || OfficeWorkflow.IsImportedEbookRoute(request.Route.Id))
             ? provider.Name : Path.GetFileName(request.InputPath);
         options.TargetName = "output" + request.Route.TargetExtension;
         options.MaximumInputBytes = request.Limits.MaximumInputBytes;

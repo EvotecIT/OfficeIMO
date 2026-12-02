@@ -22571,6 +22571,20 @@
       "limitation":"Reads unencrypted PalmDOC, legacy MOBI and reflowable KF8 with stored or PalmDOC-compressed text. Dual-format books use the shared legacy raster resources. Separate Kindle styling and font flows are omitted with a conversion warning. HUFF/CDIC, scripting and Kindle fixed-layout presentation are outside the reader profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
+      "id":"conversion:pdf-epub",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"PDF",
+      "targetFormatId":"EPUB",
+      "capabilityId":"pdf-epub",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"The workflow reports pages requiring OCR, opens the generated EPUB, and retains resolvable local navigation and selected page order.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".pdf"],
+      "limitation":"Reflow depends on recovered body text and reconstructs source layout. Auto uses fixed layout when a selected page has no recoverable body text. Fixed layout contains page images and does not retain selectable text or interactive PDF features. OCR requires a configured provider."
+    },
+    {
       "id":"conversion:project-jpeg",
       "packageId":"OfficeIMO.Workflows",
       "formatId":"Project",
