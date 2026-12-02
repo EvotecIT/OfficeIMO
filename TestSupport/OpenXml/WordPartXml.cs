@@ -169,7 +169,7 @@ internal static class WordPartXml {
         EditNode(document, root, parse, edit);
     }
 
-    private static void EditNode<T>(WordDocument document, OfficeXmlNode root, Func<string, T> parse, Action<T> edit) where T : OpenXmlElement {
+    internal static void EditNode<T>(WordDocument document, OfficeXmlNode root, Func<string, T> parse, Action<T> edit) where T : OpenXmlElement {
         T copy = parse(Encoding.UTF8.GetString(root.OuterXml()));
         edit(copy);
 
