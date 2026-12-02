@@ -58,10 +58,11 @@ namespace OfficeIMO.Archives {
                                 outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid,
                                     "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as ArchiveCorruptionException)?.Offset));
                         }
-                    } catch (BZip2RandomizedBlockException error) {
+                    } catch (NotSupportedException error) when (error is BZip2RandomizedBlockException or XzUnsupportedProfileException) {
+                        string code = error is XzUnsupportedProfileException
+                            ? XzUnsupportedProfileException.DiagnosticCode : BZip2RandomizedBlockException.DiagnosticCode;
                         foreach (var entry in group)
-                            outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported,
-                                BZip2RandomizedBlockException.DiagnosticCode, error.Message));
+                            outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, code, error.Message));
                     } catch (ArchivePasswordException error) {
                         bool sevenZip = Format == ArchiveFormat.SevenZip;
                         var status = sevenZip

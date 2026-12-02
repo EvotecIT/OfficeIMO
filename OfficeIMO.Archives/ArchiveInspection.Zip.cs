@@ -30,6 +30,7 @@ namespace OfficeIMO.Archives {
                     ZipEncryption.BZip2 => ArchiveCompression.BZip2,
                     ZipEncryption.Lzma => ArchiveCompression.Lzma,
                     ZipEncryption.Zstandard => ArchiveCompression.Zstandard,
+                    ZipEncryption.Xz => ArchiveCompression.Xz,
                     _ => ArchiveCompression.Unknown
                 };
                 entries.Add(new ArchiveInspectionEntry(entries.Count, name, null, name, record.UncompressedSize,

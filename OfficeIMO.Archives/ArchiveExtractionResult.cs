@@ -6,7 +6,7 @@ public enum ArchiveFormat {
     Cab,
     /// <summary>A Windows Installer database with embedded cabinets.</summary>
     Msi,
-    /// <summary>A single-disk ZIP archive.</summary>
+    /// <summary>A ZIP archive.</summary>
     Zip,
     /// <summary>A POSIX ustar, pax, GNU or v7 TAR archive.</summary>
     Tar,

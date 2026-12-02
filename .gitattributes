@@ -272,3 +272,9 @@ Build/Archives/BinaryCpio/*.sh text eol=lf
 OfficeIMO.Archives.Tests/Fixtures/IndependentUnixCompress/* -text
 Build/Archives/UnixCompress/evidence/* -text
 Build/Archives/UnixCompress/*.py text eol=lf
+
+# ZIP XZ evidence preserves oracle and fixture bytes across platforms.
+OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz/* -text
+OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz/README.md text
+Build/Archives/ZipXz/evidence/* -text
+Build/Archives/ZipXz/*.py text eol=lf

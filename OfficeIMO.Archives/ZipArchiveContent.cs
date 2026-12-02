@@ -115,7 +115,7 @@ internal static partial class ZipArchiveContent {
 
     private static bool HasStrictLocalExtent(OfficeArchiveSafety.ZipCentralDirectoryRecord record) =>
         record.CompressionMethod == ZipEncryption.Lzma && (record.Flags & 1) == 0
-        || record.CompressionMethod == ZipEncryption.Deflate64 && (record.Flags & 9) == 8;
+        || (record.CompressionMethod is ZipEncryption.Deflate64 or ZipEncryption.Xz) && (record.Flags & 9) == 8;
 
     internal static ArchiveInspectionDiagnostic? Unsupported(OfficeArchiveSafety.ZipCentralDirectoryRecord record, string? password, out ZipMemberScheme scheme) {
         ArchiveInspectionDiagnostic? problem = ZipEncryption.Inspect(record, out scheme, allowReadOnlyMethods: true);
