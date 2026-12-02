@@ -571,9 +571,11 @@ test("copied DataTables rows retain source column correspondence through indepen
       { ...options, exportOptions: { customizeData: data => { data.body.reverse(); } } });
     assert.deepEqual(await collect(retained.rows), [[2, 1], [1, 2]]);
     const identical = fixture({ grouped: false, header: ["D", "D"], data: [[1, 2], [1, 2]], selected: [0, 1] });
-    const copies = createDataTablesExport(identical.host, identical.table,
-      { ...options, exportOptions: { customizeData: customizeData([0, 1]) } });
-    assert.deepEqual(await collect(copies.rows), [[1, 2], [1, 2]]);
+    const copies = createDataTablesExport(identical.host, identical.table, { ...options, exportOptions: { customizeData: data => {
+      customizeData([0, 1])(data);
+      data.body.push([...data.body[0]]);
+    } } });
+    assert.deepEqual(await collect(copies.rows), [[1, 2], [1, 2], [1, 2]]);
   });
 
   await t.test("editing a copied note does not steal correspondence from another source row", async () => {
@@ -591,6 +593,21 @@ test("copied DataTables rows retain source column correspondence through indepen
     assert.throws(() => createDataTablesExport(edited.host, edited.table, { ...options, exportOptions: { customizeData: data => {
       data.body[0] = [data.body[0][1], data.body[0][0], "b"];
     } } }), /cannot verify the order of duplicate headings/);
+  });
+
+  await t.test("filtering needs verifiable copies or retained references, and new positional rows must be appended", async () => {
+    const filtered = fixture({ grouped: false, header: ["ID", "Value", "Value"], data: [["A", 10, 20], ["B", 30, 40]], selected: [0, 1] });
+    const transform = customizeData => createDataTablesExport(filtered.host, filtered.table,
+      { ...options, columnOptions: { 1: { format: "0.00" }, 2: { format: "0%" } }, exportOptions: { customizeData } });
+    assert.throws(() => transform(data => { data.body = data.body.slice(0, 1).map(([, first, second]) => ["Z", second, first]); }),
+      /cannot verify the order of duplicate headings/);
+    const retained = transform(data => { data.body = data.body.slice(0, 1); data.body[0][0] = "Z"; });
+    assert.deepEqual(await collect(retained.rows), [["Z", 10, 20]]);
+    const copied = transform(data => { data.body = data.body.slice(1).map(row => [...row]); });
+    assert.deepEqual(await collect(copied.rows), [["B", 30, 40]]);
+    const appended = transform(data => { data.body.push(["Z", 50, 60]); });
+    assert.deepEqual(await collect(appended.rows), [["A", 10, 20], ["B", 30, 40], ["Z", 50, 60]]);
+    assert.throws(() => transform(data => { data.body.unshift(["Z", 50, 60]); }), /cannot verify the order of duplicate headings/);
   });
 });
 

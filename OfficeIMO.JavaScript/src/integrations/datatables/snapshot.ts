@@ -52,13 +52,17 @@ interface DuplicateRow {
   readonly values: readonly unknown[];
   readonly order: string;
 }
+interface DuplicateContentGroup {
+  readonly rows: DuplicateRow[];
+  order: string | null;
+}
 
 /** Match copied rows independently of output order before interpreting values under duplicate headings. */
 function duplicateRows(body: readonly unknown[], groups: readonly (readonly number[])[], distinct: readonly number[], signal?: AbortSignal) {
   const originalCount = body.length;
   const duplicates = groups.flat(), tokens = new Map<unknown, number>();
   const retained = new WeakMap<readonly unknown[], DuplicateRow>(), originals: (DuplicateRow | undefined)[] = [];
-  const rowContents = new Map<string, DuplicateRow[]>();
+  const rowContents = new Map<string, DuplicateContentGroup>();
   const token = (value: unknown): number => {
     const existing = tokens.get(value);
     if (existing !== undefined) return existing;
@@ -82,18 +86,22 @@ function duplicateRows(body: readonly unknown[], groups: readonly (readonly numb
     const source = signatures(row), entry = { index, values: source.values, order: source.order };
     retained.set(row, entry); originals[index] = entry;
     const group = rowContents.get(source.content);
-    if (group) group.push(entry);
-    else rowContents.set(source.content, [entry]);
+    if (group) {
+      group.rows.push(entry);
+      if (group.order !== entry.order) group.order = null;
+    } else rowContents.set(source.content, { rows: [entry], order: entry.order });
   }
   return (after: readonly unknown[], order: readonly number[] | undefined, headingsChanged: boolean,
     isPermutation: (before: readonly unknown[], after: readonly unknown[]) => boolean, ambiguous: () => never): void => {
     const positions = order && new Array<number>(order.length);
     if (positions) order!.forEach((source, output) => { positions[source] = output; });
     const reserved = new Set<number>(), counts = new Map<string, number>();
-    const copied = after.map(row => {
+    let retainsOriginalPrefix = true;
+    const copied = after.map((row, index) => {
       checkAbort(signal);
+      const original = Array.isArray(row) ? retained.get(row) : undefined;
+      if (index < originalCount && (!original || reserved.has(original.index))) retainsOriginalPrefix = false;
       if (!Array.isArray(row)) return undefined;
-      const original = retained.get(row);
       if (original) { reserved.add(original.index); return undefined; }
       const current = signatures(row, positions);
       counts.set(current.content, (counts.get(current.content) ?? 0) + 1);
@@ -105,13 +113,15 @@ function duplicateRows(body: readonly unknown[], groups: readonly (readonly numb
     const matches = new Map<string, { readonly source: DuplicateRow; readonly indexes: ReadonlySet<number> }>();
     for (const [content, count] of counts) {
       checkAbort(signal);
-      const eligible = rowContents.get(content)?.filter(source => !reserved.has(source.index)) ?? [];
+      const group = rowContents.get(content);
+      const eligible = group?.rows.filter(source => !reserved.has(source.index)) ?? [];
       const source = eligible[0];
       if (!source) continue;
-      if (eligible.some(candidate => candidate.order !== source.order)) ambiguous();
+      if (group?.order === null && eligible.some(candidate => candidate.order !== source.order)) ambiguous();
       if (count <= eligible.length) matches.set(content, { source, indexes: new Set(eligible.map(candidate => candidate.index)) });
     }
     const sameSize = after.length === originalCount;
+    const canAppend = !headingsChanged && after.length > originalCount && retainsOriginalPrefix;
     const samePositions = !headingsChanged && sameSize && after.every((row, index) => {
       if (!Array.isArray(row)) return true;
       const original = retained.get(row), copy = copied[index];
@@ -126,10 +136,12 @@ function duplicateRows(body: readonly unknown[], groups: readonly (readonly numb
         const values = copy?.values ?? duplicates.map(column => row[column]);
         if (values.some((value, position) => !Object.is(value, original.values[position])) &&
           isPermutation(original.values, values)) ambiguous();
-      } else if (copy && (headingsChanged || sameSize && !samePositions ||
-        rowContents.get(copy.content)?.some(candidate => candidate.order !== copy.order))) {
-        // Without stable order, a known source-shaped copy cannot silently select a different duplicate order.
-        ambiguous();
+      } else if (copy) {
+        // A surplus copy needs a known common order. New positional rows are safe only after
+        // every original row is present by reference under the unchanged headings.
+        const group = rowContents.get(copy.content);
+        const verified = group ? group.order === copy.order : canAppend && index >= originalCount;
+        if (headingsChanged || !verified) ambiguous();
       }
     }
   };
