@@ -9,11 +9,11 @@ internal static partial class EpubReaderAdapter {
         Func<Exception, string?>? classifyReadError = null) =>
         CreatePasswordAwareImportHandler(format, extensions, kind, maxInputBytes,
             (stream, name, maximum, _, token) => import(stream, name, maximum, token),
-            probe, useDetectedKindFallback, classifyReadError);
+            (stream, name, maximum, _, token) => probe(stream, name, maximum, token), useDetectedKindFallback, classifyReadError);
 
     internal static ReaderHandlerRegistration CreatePasswordAwareImportHandler(string format, string[] extensions, ReaderInputKind kind,
         long maxInputBytes, Func<Stream, string, long, string?, CancellationToken, OfficeConversionResult<EpubPublication>> import,
-        Func<Stream, string?, long, CancellationToken, bool> probe, bool useDetectedKindFallback = false,
+        Func<Stream, string?, long, string?, CancellationToken, bool> probe, bool useDetectedKindFallback = false,
         Func<Exception, string?>? classifyReadError = null) {
         OfficeDocumentReadResult ReadPath(string path, ReaderOptions options, CancellationToken token) {
             using var input = File.OpenRead(path);
@@ -69,7 +69,7 @@ internal static partial class EpubReaderAdapter {
             MaxInputBytesCeiling = maxInputBytes,
             ClassifyReadError = classifyReadError,
             ExtensionValidationProbeStream = (stream, name, options, token) =>
-                probe(stream, name, Math.Min(options.MaxInputBytes ?? maxInputBytes, maxInputBytes), token),
+                probe(stream, name, Math.Min(options.MaxInputBytes ?? maxInputBytes, maxInputBytes), options.OpenPassword, token),
             ReadDocumentPath = ReadPath,
             ReadDocumentStream = ReadStream,
             ReadPath = (path, options, token) => ReadPath(path, options, token).Chunks,

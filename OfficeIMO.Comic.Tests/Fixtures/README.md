@@ -47,6 +47,30 @@ member matched the original CBZ byte for byte. The frozen SHA-256 values are
 `0628c4f52a28c5c84797f7dbef03cf09440e41ea5075473fddfe0a183ced7179` for CBZ
 and `88f56ca4582042b7ab444e3e4c9b89d43a324fda39ad3e4ea380d6fccc39ba04` for CB7.
 
+`harbour-aes-content-marker.cb7` and `text-aes-content-marker.7z` retain
+the encrypted file tables and encrypted member streams from Linux 7-Zip
+26.06. The first uses `harbour-aes.cb7` as its source. Create the second
+source with the same synthetic password and a single text member.
+
+    printf '%s\n' 'No image pages are present in this archive.' >plain.txt
+    7zz a -t7z -m0=LZMA2 -ms=off -mhe=on -mhc=off -mtm=off -mta=off -mtc=off -pofficeimo-fixture-comic text-header.7z plain.txt
+
+In each source, insert the ASCII bytes
+`Inert archive text %PDF- inside unused packed area.` followed by LF
+immediately before the encrypted file-table stream. Increase the outer
+encoded header's PackPos and the start header's NextHeaderOffset by the
+inserted length. Recompute the start header's NextHeaderSize,
+NextHeaderCRC and StartHeaderCRC. The ordinary member streams and the
+encrypted file table stay byte-identical. The literal marker occurs at
+byte 547 of the comic and at byte 99 of the text-only control.
+
+The frozen archive hashes are
+`13c31577d2cc2907bc1ae0117746b43346ebb392fed652780e2d8c20784ae7e0` and
+`32992bb74093fafd831c554540efe3e84bc8a00f5439d13e935b1f584dbc4618`,
+respectively. Both 7-Zip and OfficeIMO.Tool extracted every member
+byte for byte. 7-Zip refused to list either file table with a missing
+or incorrect password. [7z format description](https://raw.githubusercontent.com/ip7z/7zip/26.06/DOC/7zFormat.txt)
+
 [RARLAB's fixture manifest](rar5-provenance.json) records the stored and
 compressed CBR commands, producer version and SHA-256 checksums. To regenerate
 the RAR samples, run `Build/Generate-Rar5Fixtures.py` with paths to the official

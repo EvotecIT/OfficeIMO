@@ -116,6 +116,8 @@
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cb7" Link="EbookFixtures/harbour.cb7" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-aes.cbz" Link="EbookFixtures/harbour-aes.cbz" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-aes.cb7" Link="EbookFixtures/harbour-aes.cb7" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-aes-content-marker.cb7" Link="EbookFixtures/harbour-aes-content-marker.cb7" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Comic.Tests/Fixtures/text-aes-content-marker.7z" Link="EbookFixtures/text-aes-content-marker.7z" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-rar5-encrypted.cbr" Link="EbookFixtures/harbour-rar5-encrypted.cbr" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cbr" Link="EbookFixtures/harbour.cbr" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Fb2.Tests/Fixtures/harbour.fb2.zip" Link="EbookFixtures/harbour.fb2.zip" CopyToOutputDirectory="PreserveNewest" />
