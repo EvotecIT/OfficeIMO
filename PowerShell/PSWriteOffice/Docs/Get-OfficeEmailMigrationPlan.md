@@ -20,7 +20,7 @@ Get-OfficeEmailMigrationPlan [-OutputDirectory] <string> -LiteralPath <string> [
 ```
 
 ## DESCRIPTION
-Plans an offline PST migration to a Thunderbird mailbox bundle without writing files.
+CanMigrate reports the outcome of source folder and destination checks. Convert-OfficeEmailStore counts items and enforces MaxItems during migration.
 
 ## EXAMPLES
 
@@ -82,6 +82,7 @@ Accept wildcard characters: False
 
 ### -MaxItems
 Maximum number of source items to inspect during migration. The default is 1,000,000.
+The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
 If additional items remain, migration reports loss. Block prevents publication.
 Warn and Allow can publish a verified bundle of messages written within the limit.
 

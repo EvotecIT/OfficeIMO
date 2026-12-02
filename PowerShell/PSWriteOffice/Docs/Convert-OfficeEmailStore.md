@@ -32,7 +32,10 @@ $report = Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrat
 
 ### EXAMPLE 2
 ```powershell
-Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrated -Resume
+$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Warn'; MaxItems = 5000 }
+Convert-OfficeEmailStore @migration
+# After interruption, if the checkpoint exists:
+Convert-OfficeEmailStore @migration -Resume
 ```
 
 
@@ -88,6 +91,7 @@ Accept wildcard characters: False
 
 ### -MaxItems
 Maximum number of source items to inspect during migration. The default is 1,000,000.
+The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
 If additional items remain, migration reports loss. Block prevents publication.
 Warn and Allow can publish a verified bundle of messages written within the limit.
 
