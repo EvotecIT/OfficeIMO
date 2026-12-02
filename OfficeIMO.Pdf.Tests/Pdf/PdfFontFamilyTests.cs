@@ -398,16 +398,29 @@ public partial class PdfFontFamilyTests {
         }
         string? fontPath = PdfComplianceTestFonts.FindBundledTrueTypeFont();
         Assert.NotNull(fontPath);
+        var report = new PdfConversionReport();
         var options = new PdfCreateOptions { CompressContentStreams = false };
         options.UseFontFamily(new PdfEmbeddedFontFamily("Chosen Family", File.ReadAllBytes(fontPath!)));
         options.UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+        options.ReportDiagnosticsTo(report);
 
+        // The chosen family stays the document font, and the installed document family is kept as a run fallback.
+        PdfEmbeddedFontFallbackSet fallbacks = Assert.IsType<PdfEmbeddedFontFallbackSet>(options.EmbeddedFontFallbacksSnapshot);
+        string[] documentFamilies = PdfCreateOptions.DefaultDocumentFontFamilyFallback.Split(',').Select(static name => name.Trim()).ToArray();
+        Assert.Contains(fallbacks.Candidates, candidate => documentFamilies.Any(family =>
+            candidate.FontName.Replace(" ", string.Empty).StartsWith(family.Replace(" ", string.Empty), StringComparison.OrdinalIgnoreCase)));
+
+        const string arabic = "\u0645\u0631\u062D\u0628\u0627";
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("Latin text and \u0645\u0631\u062D\u0628\u0627"))
+            .Paragraph(paragraph => paragraph.AddText("Latin text and " + arabic))
             .ToBytes();
 
         Assert.Matches(PdfTestContentText.BaseFontPattern("ChosenFamily-Regular"), Encoding.ASCII.GetString(bytes));
-        Assert.Contains("\u0645\u0631\u062D\u0628\u0627", PdfReadDocument.Open(bytes).ExtractText());
+        // Which installed face covers Arabic depends on the machine; when the fallback covers it, nothing is lost.
+        if (fallbacks.PlanText(arabic).IsFullyCovered) {
+            Assert.False(report.HasLoss, string.Join("; ", report.Diagnostics.Select(static diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
+            Assert.Contains(arabic, PdfReadDocument.Open(bytes).ExtractText());
+        }
     }
 
     [Fact]
