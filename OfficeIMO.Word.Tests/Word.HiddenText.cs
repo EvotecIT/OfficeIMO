@@ -131,7 +131,7 @@ public partial class Word {
             BasedOn = new W.BasedOn { Val = "Normal" },
             StyleRunProperties = new W.StyleRunProperties(new W.Vanish())
         };
-        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(source, styles => styles.Append(style));
         source.AddParagraph("VISIBLECONTROL");
         WordParagraph inherited = source.AddParagraph("INHERITEDSECRET").SetStyleId("HiddenTextStyle");
         WordParagraph visible = source.AddParagraph("VISIBLEOVERRIDE").SetStyleId("HiddenTextStyle");

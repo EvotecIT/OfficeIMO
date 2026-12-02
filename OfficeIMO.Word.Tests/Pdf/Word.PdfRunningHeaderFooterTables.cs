@@ -41,9 +41,9 @@ public partial class Word {
             up ? WordTextDirection.BottomToTopLeftToRight : WordTextDirection.TopToBottomRightToLeft);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         Assert.Empty(document.ValidateDocument());
-        string StoryXml() => document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml +
-            string.Concat(document._wordprocessingDocument.MainDocumentPart.HeaderParts.Select(part => part.Header.OuterXml)) +
-            string.Concat(document._wordprocessingDocument.MainDocumentPart.FooterParts.Select(part => part.Footer.OuterXml));
+        string StoryXml() => WordPartXml.Document(document).OuterXml +
+            string.Concat(WordPartXml.Headers(document).Select(header => header.OuterXml)) +
+            string.Concat(WordPartXml.Footers(document).Select(footer => footer.OuterXml));
         string before = StoryXml();
         using var pdf = OpenJoinedParagraphPdf(document);
         var page = Assert.Single(pdf.GetPages());

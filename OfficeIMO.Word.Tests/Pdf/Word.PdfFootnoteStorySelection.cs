@@ -16,31 +16,34 @@ public partial class WordPdfPageFootnoteTests {
     public void SaveAsPdf_FootnoteContinuationStoryFollowsCompatibilityMode(string? mode, bool ordinaryOnContinuation) {
         using WordDocument document = LoadFootnoteStorySelectionFixture();
         SetFootnoteStorySelectionMode(document, mode);
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Footnote ordinary = main.FootnotesPart!.Footnotes!.Elements<W.Footnote>()
-            .Single(note => note.Type?.Value == W.FootnoteEndnoteValues.Separator);
-        W.Footnote continuation = main.FootnotesPart.Footnotes.Elements<W.Footnote>()
-            .Single(note => note.Type?.Value == W.FootnoteEndnoteValues.ContinuationSeparator);
-        // Registered identity, rather than conventional -1/0 IDs or part order,
-        // selects the two stories. Keep their native-qualified content intact.
-        ordinary.Id = -7;
-        continuation.Id = -4;
-        var properties = main.DocumentSettingsPart!.Settings!.GetFirstChild<W.FootnoteDocumentWideProperties>()!;
-        properties.RemoveAllChildren<W.FootnoteSpecialReference>();
-        properties.Append(new W.FootnoteSpecialReference { Id = -4 }, new W.FootnoteSpecialReference { Id = -7 });
-        continuation.Remove();
-        main.FootnotesPart.Footnotes.PrependChild(continuation);
         const string unusedFamily = "Unused Modern Note Face";
-        if (ordinaryOnContinuation) {
-            // A registered continuation story is still unused by modern layout.
-            // It cannot force an unsupported-profile fallback or a font warning.
-            W.Paragraph paragraph = continuation.Elements<W.Paragraph>().Single();
-            paragraph.ParagraphProperties!.KeepNext = new W.KeepNext();
-            foreach (W.Run run in paragraph.Elements<W.Run>()) {
-                run.RunProperties ??= new W.RunProperties();
-                run.RunProperties.RunFonts = new W.RunFonts { Ascii = unusedFamily, HighAnsi = unusedFamily };
+        WordPartXml.EditFootnotes(document, footnotes => {
+            W.Footnote ordinary = footnotes.Elements<W.Footnote>()
+                .Single(note => note.Type?.Value == W.FootnoteEndnoteValues.Separator);
+            W.Footnote continuation = footnotes.Elements<W.Footnote>()
+                .Single(note => note.Type?.Value == W.FootnoteEndnoteValues.ContinuationSeparator);
+            // Registered identity, rather than conventional -1/0 IDs or part order,
+            // selects the two stories. Keep their native-qualified content intact.
+            ordinary.Id = -7;
+            continuation.Id = -4;
+            continuation.Remove();
+            footnotes.PrependChild(continuation);
+            if (ordinaryOnContinuation) {
+                // A registered continuation story is still unused by modern layout.
+                // It cannot force an unsupported-profile fallback or a font warning.
+                W.Paragraph paragraph = continuation.Elements<W.Paragraph>().Single();
+                paragraph.ParagraphProperties!.KeepNext = new W.KeepNext();
+                foreach (W.Run run in paragraph.Elements<W.Run>()) {
+                    run.RunProperties ??= new W.RunProperties();
+                    run.RunProperties.RunFonts = new W.RunFonts { Ascii = unusedFamily, HighAnsi = unusedFamily };
+                }
             }
-        }
+        });
+        WordPartXml.EditSettings(document, settings => {
+            var properties = settings.GetFirstChild<W.FootnoteDocumentWideProperties>()!;
+            properties.RemoveAllChildren<W.FootnoteSpecialReference>();
+            properties.Append(new W.FootnoteSpecialReference { Id = -4 }, new W.FootnoteSpecialReference { Id = -7 });
+        });
 
         using var pdf = PdfPigDocument.Open(ConvertFootnoteStorySelection(document,
             ordinaryOnContinuation ? unusedFamily : null));
@@ -61,13 +64,14 @@ public partial class WordPdfPageFootnoteTests {
     public void SaveAsPdf_RegisteredEmptyFootnoteStoryDoesNotRecreateAnImplicitRule(string mode, bool emptyOrdinary) {
         using WordDocument document = LoadFootnoteStorySelectionFixture();
         SetFootnoteStorySelectionMode(document, mode);
-        W.Footnotes notes = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!;
-        W.Footnote story = notes.Elements<W.Footnote>().Single(note => note.Type?.Value ==
-            (emptyOrdinary ? W.FootnoteEndnoteValues.Separator : W.FootnoteEndnoteValues.ContinuationSeparator));
-        story.RemoveAllChildren();
-        story.Append(new W.Paragraph(new W.ParagraphProperties(new W.SpacingBetweenLines {
-            Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
-        })));
+        WordPartXml.EditFootnotes(document, notes => {
+            W.Footnote story = notes.Elements<W.Footnote>().Single(note => note.Type?.Value ==
+                (emptyOrdinary ? W.FootnoteEndnoteValues.Separator : W.FootnoteEndnoteValues.ContinuationSeparator));
+            story.RemoveAllChildren();
+            story.Append(new W.Paragraph(new W.ParagraphProperties(new W.SpacingBetweenLines {
+                Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
+            })));
+        });
 
         using var pdf = PdfPigDocument.Open(ConvertFootnoteStorySelection(document));
         Assert.True(pdf.NumberOfPages > 1);
@@ -89,20 +93,21 @@ public partial class WordPdfPageFootnoteTests {
     public void SaveAsPdf_UnregisteredFootnoteStoriesDoNotSupplyContentFontsOrAdmissionRestrictions() {
         using WordDocument document = LoadFootnoteStorySelectionFixture();
         SetFootnoteStorySelectionMode(document, "14");
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        main.DocumentSettingsPart!.Settings!.GetFirstChild<W.FootnoteDocumentWideProperties>()!
-            .RemoveAllChildren<W.FootnoteSpecialReference>();
+        WordPartXml.EditSettings(document, settings => settings.GetFirstChild<W.FootnoteDocumentWideProperties>()!
+            .RemoveAllChildren<W.FootnoteSpecialReference>());
         const string unusedFamily = "Unused Footnote Story Face";
-        foreach (W.Footnote story in main.FootnotesPart!.Footnotes!.Elements<W.Footnote>().Where(note =>
-            note.Type?.Value == W.FootnoteEndnoteValues.Separator ||
-            note.Type?.Value == W.FootnoteEndnoteValues.ContinuationSeparator)) {
-            W.Paragraph paragraph = story.Elements<W.Paragraph>().Single();
-            paragraph.ParagraphProperties!.KeepNext = new W.KeepNext();
-            foreach (W.Run run in paragraph.Elements<W.Run>()) {
-                run.RunProperties ??= new W.RunProperties();
-                run.RunProperties.RunFonts = new W.RunFonts { Ascii = unusedFamily, HighAnsi = unusedFamily };
+        WordPartXml.EditFootnotes(document, footnotes => {
+            foreach (W.Footnote story in footnotes.Elements<W.Footnote>().Where(note =>
+                note.Type?.Value == W.FootnoteEndnoteValues.Separator ||
+                note.Type?.Value == W.FootnoteEndnoteValues.ContinuationSeparator)) {
+                W.Paragraph paragraph = story.Elements<W.Paragraph>().Single();
+                paragraph.ParagraphProperties!.KeepNext = new W.KeepNext();
+                foreach (W.Run run in paragraph.Elements<W.Run>()) {
+                    run.RunProperties ??= new W.RunProperties();
+                    run.RunProperties.RunFonts = new W.RunFonts { Ascii = unusedFamily, HighAnsi = unusedFamily };
+                }
             }
-        }
+        });
 
         using var pdf = PdfPigDocument.Open(ConvertFootnoteStorySelection(document, unusedFamily));
         Assert.True(pdf.NumberOfPages > 1);
@@ -120,28 +125,31 @@ public partial class WordPdfPageFootnoteTests {
     }
 
     private static void SetFootnoteStorySelectionMode(WordDocument document, string? mode) {
-        W.Settings settings = document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
-        W.Compatibility compatibility = settings.GetFirstChild<W.Compatibility>()!;
-        foreach (W.CompatibilitySetting setting in compatibility.Elements<W.CompatibilitySetting>()
-            .Where(setting => setting.Name?.Value == W.CompatSettingNameValues.CompatibilityMode).ToList()) setting.Remove();
-        if (mode != null) compatibility.Append(new W.CompatibilitySetting {
-            Name = W.CompatSettingNameValues.CompatibilityMode,
-            Uri = "http://schemas.microsoft.com/office/word", Val = mode
+        WordPartXml.EditSettings(document, settings => {
+            W.Compatibility compatibility = settings.GetFirstChild<W.Compatibility>()!;
+            foreach (W.CompatibilitySetting setting in compatibility.Elements<W.CompatibilitySetting>()
+                .Where(setting => setting.Name?.Value == W.CompatSettingNameValues.CompatibilityMode).ToList()) setting.Remove();
+            if (mode != null) compatibility.Append(new W.CompatibilitySetting {
+                Name = W.CompatSettingNameValues.CompatibilityMode,
+                Uri = "http://schemas.microsoft.com/office/word", Val = mode
+            });
         });
     }
 
+    private static string[] FootnoteStorySnapshot(WordDocument document) => new[] {
+        WordPartXml.Document(document).OuterXml, WordPartXml.Footnotes(document)!.OuterXml,
+        WordPartXml.Settings(document)!.OuterXml, WordPartXml.Styles(document).OuterXml
+    };
+
     private static byte[] ConvertFootnoteStorySelection(WordDocument document, string? unusedFamily = null) {
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string[] before = { main.Document.OuterXml, main.FootnotesPart!.Footnotes!.OuterXml,
-            main.DocumentSettingsPart!.Settings!.OuterXml, main.StyleDefinitionsPart!.Styles!.OuterXml };
+        string[] before = FootnoteStorySnapshot(document);
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         byte[] actual = result.ToBytes();
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
         if (unusedFamily != null) Assert.DoesNotContain(result.Warnings,
             warning => warning.Details.Values.Any(value => value.IndexOf(unusedFamily, StringComparison.Ordinal) >= 0));
-        Assert.Equal(before, new[] { main.Document.OuterXml, main.FootnotesPart.Footnotes.OuterXml,
-            main.DocumentSettingsPart.Settings.OuterXml, main.StyleDefinitionsPart.Styles.OuterXml });
+        Assert.Equal(before, FootnoteStorySnapshot(document));
         Assert.Empty(document.ValidateDocument());
         Assert.Equal(PageFootnoteFixtureHashes["richnote-long-rich-continuation"].Input,
             PageFootnoteSha256(File.ReadAllBytes(PageFootnoteFixturePath("richnote-long-rich-continuation.docx"))));

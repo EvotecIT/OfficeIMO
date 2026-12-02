@@ -92,7 +92,6 @@ public partial class Word {
     [Fact]
     public void InlineEditing_VisibleRunTextSkipsVendorMarkupAndInactiveBranches() {
         using var fixture = WordDocument.Create();
-        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         var run = new Run {
             InnerXml = """
                 <w:t xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">Before</w:t>
@@ -106,9 +105,11 @@ public partial class Word {
                 <w:t xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">After</w:t>
                 """
         };
-        main.Document.AddNamespaceDeclaration("vendor", "urn:officeimo:review");
-        main.Document.MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "vendor" };
-        main.Document.Body!.PrependChild(new Paragraph(run));
+        WordPartXml.EditDocument(fixture, root => {
+            root.AddNamespaceDeclaration("vendor", "urn:officeimo:review");
+            root.MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "vendor" };
+            root.Body!.PrependChild(new Paragraph(run));
+        });
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
 
         Assert.Equal("BeforeFallbackAfter", document.Paragraphs[0].Text);
@@ -172,7 +173,6 @@ public partial class Word {
     [InlineData(true)]
     public void InlineEditing_RemoveSelectedControlKeepsRunsAndTerminalExtension(bool openSdk) {
         using var fixture = WordDocument.Create();
-        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
         const string w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
         var paragraph = new Paragraph {
             InnerXml = $"""
@@ -183,7 +183,7 @@ public partial class Word {
                 <v:extLst xmlns:v="urn:officeimo:review"><v:marker>Preserve</v:marker></v:extLst>
                 """
         };
-        main.Document.Body!.PrependChild(paragraph);
+        WordPartXml.EditBody(fixture, body => body.PrependChild(paragraph));
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         WordParagraph selected = document.Paragraphs.SelectMany(p => new[] {p}.Concat(p.GetRuns()))
             .First(p => p.StructuredDocumentTag?.Tag == "remove");
@@ -321,22 +321,22 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8APRAwQCgAhVgQ5cqX/DQAAAABJRU5ErkJggg==");
         fixture.AddParagraph().AddImage(new MemoryStream(png), "fallback.png");
-        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
-        var svg = main.AddImagePart(ImagePartType.Svg);
         byte[] vector = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>");
-        svg.FeedData(new MemoryStream(vector));
-        var blip = main.Document.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single();
-        var list = blip.GetFirstChild<DocumentFormat.OpenXml.Drawing.BlipExtensionList>() ??
-            blip.AppendChild(new DocumentFormat.OpenXml.Drawing.BlipExtensionList());
-        list.Append(new DocumentFormat.OpenXml.Drawing.BlipExtension {
-            Uri = "{96DAC541-7B7A-43D3-8B79-37D633B846F1}",
-            InnerXml = $"""
-                <v:wrapper xmlns:v="urn:officeimo:review"
-                           xmlns:svg="http://schemas.microsoft.com/office/drawing/2016/SVG/main"
-                           xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-                  <svg:svgBlip r:embed="{main.GetIdOfPart(svg)}"/>
-                </v:wrapper>
-                """
+        string svgId = WordPartXml.MainPart(fixture).AddImagePart("image/svg+xml", new MemoryStream(vector));
+        WordPartXml.EditDocument(fixture, root => {
+            var blip = root.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single();
+            var list = blip.GetFirstChild<DocumentFormat.OpenXml.Drawing.BlipExtensionList>() ??
+                blip.AppendChild(new DocumentFormat.OpenXml.Drawing.BlipExtensionList());
+            list.Append(new DocumentFormat.OpenXml.Drawing.BlipExtension {
+                Uri = "{96DAC541-7B7A-43D3-8B79-37D633B846F1}",
+                InnerXml = $"""
+                    <v:wrapper xmlns:v="urn:officeimo:review"
+                               xmlns:svg="http://schemas.microsoft.com/office/drawing/2016/SVG/main"
+                               xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+                      <svg:svgBlip r:embed="{svgId}"/>
+                    </v:wrapper>
+                    """
+            });
         });
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
 
@@ -349,9 +349,10 @@ public partial class Word {
     public void InlineEditing_WatermarkGeometryKeepsColonsInOtherStyleValues() {
         using var fixture = WordDocument.Create();
         fixture.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Draft");
-        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
-        var vml = main.Document.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single();
-        vml.Style = vml.Style?.Value + ";vendor-setting:urn:officeimo:watermark";
+        WordPartXml.EditDocument(fixture, root => {
+            var vml = root.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single();
+            vml.Style = vml.Style?.Value + ";vendor-setting:urn:officeimo:watermark";
+        });
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
 
         Assert.Single(document.Sections[0].Watermarks).Width = OfficeLength.Points(80);

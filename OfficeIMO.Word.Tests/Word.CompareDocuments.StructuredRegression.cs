@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
@@ -645,16 +644,15 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AddVmlImageParagraph(WordDocument document, string imagePath) {
-            MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            ImagePart imagePart = Path.GetExtension(imagePath).Equals(".jpg", System.StringComparison.OrdinalIgnoreCase) ||
-                                  Path.GetExtension(imagePath).Equals(".jpeg", System.StringComparison.OrdinalIgnoreCase)
-                ? mainPart.AddImagePart(ImagePartType.Jpeg)
-                : mainPart.AddImagePart(ImagePartType.Png);
+            string contentType = Path.GetExtension(imagePath).Equals(".jpg", System.StringComparison.OrdinalIgnoreCase) ||
+                                 Path.GetExtension(imagePath).Equals(".jpeg", System.StringComparison.OrdinalIgnoreCase)
+                ? "image/jpeg"
+                : "image/png";
+            string relationshipId;
             using (FileStream stream = File.OpenRead(imagePath)) {
-                imagePart.FeedData(stream);
+                relationshipId = WordPartXml.MainPart(document).AddImagePart(contentType, stream);
             }
 
-            string relationshipId = mainPart.GetIdOfPart(imagePart);
             var imageData = new V.ImageData {
                 RelationshipId = relationshipId,
                 Title = "Legacy image"
@@ -667,7 +665,7 @@ namespace OfficeIMO.Tests {
                 Stroked = false
             };
 
-            document._document.Body!.Append(new Paragraph(new Run(new Picture(shape))));
+            WordPartXml.EditBody(document, body => body.Append(new Paragraph(new Run(new Picture(shape)))));
         }
 
         private static void AddTextBoxParagraph(WordDocument document, string text) {
@@ -684,19 +682,17 @@ namespace OfficeIMO.Tests {
                 Stroked = true
             };
 
-            document._document.Body!.Append(
+            WordPartXml.EditBody(document, body => body.Append(
                 new Paragraph(
                     new Run(new Text("Host paragraph")),
-                    new Run(new Picture(shape))));
+                    new Run(new Picture(shape)))));
         }
 
         private static void AddExternalVmlImageParagraph(WordDocument document, string uri) {
-            MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            ExternalRelationship relationship = mainPart.AddExternalRelationship(
-                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
-                new System.Uri(uri));
+            string relationshipId = WordPartXml.MainPart(document).AddExternalRelationship(
+                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image", uri);
             var imageData = new V.ImageData {
-                RelationshipId = relationship.Id,
+                RelationshipId = relationshipId,
                 Title = "Linked legacy image"
             };
             var shape = new V.Shape(imageData) {
@@ -707,7 +703,7 @@ namespace OfficeIMO.Tests {
                 Stroked = false
             };
 
-            document._document.Body!.Append(new Paragraph(new Run(new Picture(shape))));
+            WordPartXml.EditBody(document, body => body.Append(new Paragraph(new Run(new Picture(shape)))));
         }
 
         private static void ReplaceCellWithBlockContentControl(WordTableCell cell, string text) {

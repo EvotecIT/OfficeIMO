@@ -58,10 +58,11 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
     [InlineData(true)]
     public void ConfiguredDefaultTableFontAndLeadingReachTheRenderedUnstyledCell(bool authored) {
         using var document = WordDocument.Create();
-        var styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults?.ParagraphPropertiesDefault?.ParagraphPropertiesBaseStyle?.RemoveAllChildren<W.SpacingBetweenLines>();
-        foreach (var style in styles.Elements<W.Style>().Where(style => style.StyleId?.Value == "Normal"))
-            style.StyleParagraphProperties?.RemoveAllChildren<W.SpacingBetweenLines>();
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults?.ParagraphPropertiesDefault?.ParagraphPropertiesBaseStyle?.RemoveAllChildren<W.SpacingBetweenLines>();
+            foreach (var style in styles.Elements<W.Style>().Where(style => style.StyleId?.Value == "Normal"))
+                style.StyleParagraphProperties?.RemoveAllChildren<W.SpacingBetweenLines>();
+        });
         var table = document.AddTable(1, 1);
         table._table.TableProperties!.TableStyle?.Remove();
         var paragraph = table.Rows[0].Cells[0].Paragraphs[0];
@@ -98,8 +99,7 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
         var cover = new W.SdtBlock(new W.SdtProperties(new W.SdtContentDocPartObject(
             new W.DocPartGallery { Val = "Cover Pages" }, new W.DocPartUnique())),
             new W.SdtContentBlock(new W.Paragraph(new W.Run(new W.Picture(shape)))));
-        var body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
-        body.InsertBefore(cover, body.Elements<W.SectionProperties>().FirstOrDefault());
+        WordPartXml.EditBody(document, body => body.InsertBefore(cover, body.Elements<W.SectionProperties>().FirstOrDefault()));
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value is "A" or "B" or "C").ToArray();
         Assert.Equal(3, letters.Length);
