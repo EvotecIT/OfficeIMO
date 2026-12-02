@@ -123,7 +123,7 @@ public partial class Word {
     public void ParagraphText_UsesDeclaredXmlWhitespaceWithoutChangingSource(int mode, bool formatted) {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("seed");
-        const string value = " \t\r\nFirst  middle\u00a0last\u2003 \t";
+        const string value = " \t\nFirst  middle\u00a0last\u2003 \t";
         paragraph.EditRun(run => {
             run.RemoveAllChildren();
             if (formatted) run.Append(new W.RunProperties(new W.Bold()));

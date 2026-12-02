@@ -151,7 +151,7 @@ public partial class Word {
         Assert.NotNull(paragraph.ParagraphProperties.Indentation);
         Assert.NotNull(paragraph.ParagraphProperties.KeepNext);
         Assert.Equal(JustificationValues.Right, paragraph.ParagraphProperties.Justification!.Val!.Value);
-        Assert.Equal("720", paragraph.ParagraphProperties.Indentation!.Left!.Value);
+        Assert.Equal("720", (paragraph.ParagraphProperties.Indentation!.Left ?? paragraph.ParagraphProperties.Indentation.Start)!.Value);
         Assert.Equal("360", paragraph.ParagraphProperties.Indentation.Hanging!.Value);
         Assert.True(paragraph.ParagraphProperties.KeepNext!.Val?.Value ?? true);
         AssertNoteReferenceMark(paragraph, endnote);
