@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.LegacyDoc.Model;
@@ -79,7 +78,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 AssertBookmarkRoundTrip(reloaded, "InteriorSimpleFieldBookmark");
                 AssertBookmarkRoundTrip(reloaded, "InteriorFootnoteSimpleFieldBookmark");
-                SimpleField[] dateFields = GetReloadedDateTimeFields(reloaded._wordprocessingDocument!.MainDocumentPart!).ToArray();
+                SimpleField[] dateFields = GetReloadedDateTimeFields(reloaded).ToArray();
                 Assert.Contains(dateFields, field => IsFieldWithText(field, "DATE", "Alpha"));
                 Assert.Contains(dateFields, field => IsFieldWithText(field, "DATE", "Beta"));
             } finally {
@@ -173,8 +172,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                SimpleField[] dateFields = GetReloadedDateTimeFields(mainPart).ToArray();
+                SimpleField[] dateFields = GetReloadedDateTimeFields(reloaded).ToArray();
                 Assert.Equal(6, dateFields.Length);
                 Assert.Contains(dateFields, field => IsFieldWithText(field, "DATE", "2026-07-01"));
                 Assert.Contains(dateFields, field => IsFieldWithText(field, "DATE", "2026-07-02"));
@@ -205,7 +203,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                SimpleField[] dateTimeFields = reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!
+                SimpleField[] dateTimeFields = WordPartXml.Body(reloaded)
                     .Descendants<SimpleField>()
                     .Where(IsStaticDateTimeField)
                     .ToArray();
@@ -271,7 +269,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                SimpleField[] fields = GetReloadedDateTimeFields(reloaded._wordprocessingDocument!.MainDocumentPart!).ToArray();
+                SimpleField[] fields = GetReloadedDateTimeFields(reloaded).ToArray();
                 AssertFieldResultInlineContent(fields, "DATE", "BodyTextSoftHyphenHardHyphenWrap", BreakValues.TextWrapping);
                 AssertFieldResultInlineContent(fields, "TIME", "CellTextSoftHyphenHardHyphenWrap", BreakValues.Page);
                 AssertFieldResultInlineContent(fields, "CREATEDATE", "HeaderTextSoftHyphenHardHyphenWrap", BreakValues.Column);
@@ -315,8 +313,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                SimpleField[] documentPropertyFields = GetReloadedDocumentPropertyFields(mainPart).ToArray();
+                SimpleField[] documentPropertyFields = GetReloadedDocumentPropertyFields(reloaded).ToArray();
                 Assert.Equal(6, documentPropertyFields.Length);
                 Assert.Contains(documentPropertyFields, field => IsFieldWithText(field, "AUTHOR", "Ada Writer"));
                 Assert.Contains(documentPropertyFields, field => IsFieldWithText(field, "TITLE", "Quarterly Plan"));
@@ -400,8 +397,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                SimpleField[] dateTimeFields = GetReloadedDateTimeFields(mainPart).ToArray();
+                SimpleField[] dateTimeFields = GetReloadedDateTimeFields(reloaded).ToArray();
                 Assert.Equal(6, dateTimeFields.Length);
                 Assert.Contains(dateTimeFields, field => IsFieldWithText(field, "DATE", "2026-07-01"));
                 Assert.Contains(dateTimeFields, field => IsFieldWithText(field, "TIME", "09:30"));
@@ -409,11 +405,11 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(dateTimeFields, field => IsFieldWithText(field, "SAVEDATE", "2026-06-02"));
                 Assert.Contains(dateTimeFields, field => IsFieldWithText(field, "PRINTDATE", "2026-06-03"));
                 Assert.Contains(dateTimeFields, field => IsFieldWithText(field, "DATE", "2026-07-02"));
-                Assert.Empty(mainPart.Document.Descendants<SdtRun>());
-                Assert.Empty(mainPart.HeaderParts.SelectMany(part => part.Header.Descendants<SdtRun>()));
-                Assert.Empty(mainPart.FooterParts.SelectMany(part => part.Footer.Descendants<SdtRun>()));
-                Assert.Empty(mainPart.FootnotesPart!.Footnotes!.Descendants<SdtRun>());
-                Assert.Empty(mainPart.EndnotesPart!.Endnotes!.Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Document(reloaded).Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Headers(reloaded).SelectMany(header => header.Descendants<SdtRun>()));
+                Assert.Empty(WordPartXml.Footers(reloaded).SelectMany(footer => footer.Descendants<SdtRun>()));
+                Assert.Empty(WordPartXml.Footnotes(reloaded)!.Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Endnotes(reloaded)!.Descendants<SdtRun>());
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -460,12 +456,11 @@ namespace OfficeIMO.Tests {
                     equation.Text == "stack(e,f)" &&
                     equation.FieldInstruction!.Contains("\\a\\co1(e,f)", StringComparison.Ordinal));
 
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                SimpleField[] equationFields = mainPart.Document.Descendants<SimpleField>()
-                    .Concat(mainPart.HeaderParts.SelectMany(part => part.Header.Descendants<SimpleField>()))
-                    .Concat(mainPart.FooterParts.SelectMany(part => part.Footer.Descendants<SimpleField>()))
-                    .Concat(mainPart.FootnotesPart!.Footnotes!.Descendants<SimpleField>())
-                    .Concat(mainPart.EndnotesPart!.Endnotes!.Descendants<SimpleField>())
+                SimpleField[] equationFields = WordPartXml.Document(reloaded).Descendants<SimpleField>()
+                    .Concat(WordPartXml.Headers(reloaded).SelectMany(header => header.Descendants<SimpleField>()))
+                    .Concat(WordPartXml.Footers(reloaded).SelectMany(footer => footer.Descendants<SimpleField>()))
+                    .Concat(WordPartXml.Footnotes(reloaded)!.Descendants<SimpleField>())
+                    .Concat(WordPartXml.Endnotes(reloaded)!.Descendants<SimpleField>())
                     .Where(field => field.Instruction?.Value.TrimStart().StartsWith("EQ", StringComparison.OrdinalIgnoreCase) == true)
                     .ToArray();
                 Assert.Equal(7, equationFields.Length);
@@ -524,17 +519,16 @@ namespace OfficeIMO.Tests {
                 using WordDocument reloaded = WordDocument.Load(docPath);
                 Assert.Equal(WordFileFormat.Doc, reloaded.SourceFormat);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                Hyperlink hyperlink = Assert.Single(mainPart.Document.Descendants<Hyperlink>());
+                Hyperlink hyperlink = Assert.Single(WordPartXml.Document(reloaded).Descendants<Hyperlink>());
                 Assert.Equal("equation-target", hyperlink.Anchor?.Value);
                 SimpleField[] linkedEquations = hyperlink.Elements<SimpleField>()
                     .Where(field => field.Instruction?.Value.TrimStart().StartsWith("EQ", StringComparison.OrdinalIgnoreCase) == true)
                     .ToArray();
                 Assert.Equal(new[] { "linked", "nested" }, linkedEquations.Select(field => field.InnerText));
-                Hyperlink headerHyperlink = Assert.Single(mainPart.HeaderParts.SelectMany(part => part.Header.Descendants<Hyperlink>()));
+                Hyperlink headerHyperlink = Assert.Single(WordPartXml.Headers(reloaded).SelectMany(header => header.Descendants<Hyperlink>()));
                 Assert.Equal("header-equation-target", headerHyperlink.Anchor?.Value);
                 Assert.Equal("header-linked", Assert.Single(headerHyperlink.Elements<SimpleField>()).InnerText);
-                Hyperlink noteHyperlink = Assert.Single(mainPart.FootnotesPart!.Footnotes!.Descendants<Hyperlink>());
+                Hyperlink noteHyperlink = Assert.Single(WordPartXml.Footnotes(reloaded)!.Descendants<Hyperlink>());
                 Assert.Equal("note-equation-target", noteHyperlink.Anchor?.Value);
                 Assert.Equal("note-linked", Assert.Single(noteHyperlink.Elements<SimpleField>()).InnerText);
                 Assert.Equal(new[] { "linked", "nested" }, reloaded.Equations.Select(equation => equation.Text));
@@ -549,8 +543,7 @@ namespace OfficeIMO.Tests {
                 using WordDocument resaved = WordDocument.Load(resavedDocPath);
                 Assert.Equal(WordFileFormat.Doc, resaved.SourceFormat);
                 Assert.Empty(resaved.LegacyDocUnsupportedFeatures);
-                MainDocumentPart resavedMainPart = resaved._wordprocessingDocument!.MainDocumentPart!;
-                Hyperlink resavedBodyHyperlink = Assert.Single(resavedMainPart.Document.Descendants<Hyperlink>());
+                Hyperlink resavedBodyHyperlink = Assert.Single(WordPartXml.Document(resaved).Descendants<Hyperlink>());
                 Assert.Equal(
                     new[] { "linked", "nested" },
                     resavedBodyHyperlink.Elements<SimpleField>()
@@ -558,11 +551,11 @@ namespace OfficeIMO.Tests {
                         .Select(field => field.InnerText));
                 Assert.Equal(
                     "header-linked",
-                    Assert.Single(resavedMainPart.HeaderParts.SelectMany(part => part.Header.Descendants<Hyperlink>()))
+                    Assert.Single(WordPartXml.Headers(resaved).SelectMany(header => header.Descendants<Hyperlink>()))
                         .Elements<SimpleField>().Single().InnerText);
                 Assert.Equal(
                     "note-linked",
-                    Assert.Single(resavedMainPart.FootnotesPart!.Footnotes!.Descendants<Hyperlink>())
+                    Assert.Single(WordPartXml.Footnotes(resaved)!.Descendants<Hyperlink>())
                         .Elements<SimpleField>().Single().InnerText);
                 Assert.Empty(resaved.ValidateDocument());
             } finally {
@@ -685,35 +678,35 @@ namespace OfficeIMO.Tests {
             return simpleField;
         }
 
-        private static IEnumerable<SimpleField> GetReloadedDateTimeFields(MainDocumentPart mainPart) {
-            return GetReloadedFields(mainPart, IsStaticDateTimeField);
+        private static IEnumerable<SimpleField> GetReloadedDateTimeFields(WordDocument document) {
+            return GetReloadedFields(document, IsStaticDateTimeField);
         }
 
-        private static IEnumerable<SimpleField> GetReloadedDocumentPropertyFields(MainDocumentPart mainPart) {
-            return GetReloadedFields(mainPart, IsDocumentPropertyField);
+        private static IEnumerable<SimpleField> GetReloadedDocumentPropertyFields(WordDocument document) {
+            return GetReloadedFields(document, IsDocumentPropertyField);
         }
 
-        private static IEnumerable<SimpleField> GetReloadedFields(MainDocumentPart mainPart, Func<SimpleField, bool> predicate) {
-            foreach (SimpleField field in mainPart.Document.Body!.Descendants<SimpleField>().Where(predicate)) {
+        private static IEnumerable<SimpleField> GetReloadedFields(WordDocument document, Func<SimpleField, bool> predicate) {
+            foreach (SimpleField field in WordPartXml.Body(document).Descendants<SimpleField>().Where(predicate)) {
                 yield return field;
             }
 
-            foreach (SimpleField field in mainPart.HeaderParts.SelectMany(part => part.Header.Descendants<SimpleField>()).Where(predicate)) {
+            foreach (SimpleField field in WordPartXml.Headers(document).SelectMany(header => header.Descendants<SimpleField>()).Where(predicate)) {
                 yield return field;
             }
 
-            foreach (SimpleField field in mainPart.FooterParts.SelectMany(part => part.Footer.Descendants<SimpleField>()).Where(predicate)) {
+            foreach (SimpleField field in WordPartXml.Footers(document).SelectMany(footer => footer.Descendants<SimpleField>()).Where(predicate)) {
                 yield return field;
             }
 
-            if (mainPart.FootnotesPart?.Footnotes != null) {
-                foreach (SimpleField field in mainPart.FootnotesPart.Footnotes.Descendants<SimpleField>().Where(predicate)) {
+            if (WordPartXml.Footnotes(document) is { } footnotes) {
+                foreach (SimpleField field in footnotes.Descendants<SimpleField>().Where(predicate)) {
                     yield return field;
                 }
             }
 
-            if (mainPart.EndnotesPart?.Endnotes != null) {
-                foreach (SimpleField field in mainPart.EndnotesPart.Endnotes.Descendants<SimpleField>().Where(predicate)) {
+            if (WordPartXml.Endnotes(document) is { } endnotes) {
+                foreach (SimpleField field in endnotes.Descendants<SimpleField>().Where(predicate)) {
                     yield return field;
                 }
             }

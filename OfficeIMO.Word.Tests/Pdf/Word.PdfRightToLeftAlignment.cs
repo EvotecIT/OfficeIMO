@@ -109,10 +109,12 @@ public sealed class WordPdfRightToLeftAlignmentTests {
         paragraphs.Add(missing);
 
         using var pdf = PdfPigDocument.Open(Convert("body", paragraphs, document => {
-            W.DocDefaults defaults = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!;
-            defaults.ParagraphPropertiesDefault ??= new W.ParagraphPropertiesDefault();
-            defaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle ??= new W.ParagraphPropertiesBaseStyle();
-            defaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle.BiDi = new W.BiDi();
+            WordPartXml.EditStyles(document, styles => {
+                W.DocDefaults defaults = styles.DocDefaults!;
+                defaults.ParagraphPropertiesDefault ??= new W.ParagraphPropertiesDefault();
+                defaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle ??= new W.ParagraphPropertiesBaseStyle();
+                defaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle.BiDi = new W.BiDi();
+            });
         }));
         var letters = Assert.Single(pdf.GetPages()).Letters.ToList();
         double right = Word(letters, "RIGHTREF").Last().EndBaseLine.X;
@@ -206,28 +208,31 @@ public sealed class WordPdfRightToLeftAlignmentTests {
     private static byte[] Convert(string container, IReadOnlyList<W.Paragraph> paragraphs, Action<WordDocument>? prepare = null) {
         using WordDocument document = WordDocument.Create();
         prepare?.Invoke(document);
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        main.StyleDefinitionsPart!.Styles!.Append(new W.Style(new W.StyleName { Val = RightToLeftStyleId },
-            new W.StyleParagraphProperties(new W.BiDi())) { Type = W.StyleValues.Paragraph, StyleId = RightToLeftStyleId });
+        WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleName { Val = RightToLeftStyleId },
+            new W.StyleParagraphProperties(new W.BiDi())) { Type = W.StyleValues.Paragraph, StyleId = RightToLeftStyleId }));
         switch (container) {
             case "body":
                 document.AddParagraph("BODY");
-                InsertAfter(main.Document.Body!.Elements<W.Paragraph>().Last(), paragraphs);
+                WordPartXml.EditBody(document, body => InsertAfter(body.Elements<W.Paragraph>().Last(), paragraphs));
                 break;
             case "cell":
                 document.AddTable(1, 1);
-                W.TableCell cell = main.Document.Body!.Descendants<W.TableCell>().Single();
-                cell.RemoveAllChildren<W.Paragraph>();
-                cell.Append(paragraphs);
+                WordPartXml.EditBody(document, body => {
+                    W.TableCell cell = body.Descendants<W.TableCell>().Single();
+                    cell.RemoveAllChildren<W.Paragraph>();
+                    cell.Append(paragraphs);
+                });
                 break;
             case "nestedcell":
                 // A nested table sends the cell's paragraphs through the contained-flow planner.
                 document.AddTable(1, 1);
-                W.TableCell outer = main.Document.Body!.Descendants<W.TableCell>().Single();
-                W.Table nested = (W.Table)main.Document.Body!.Elements<W.Table>().Single().CloneNode(true);
-                outer.RemoveAllChildren<W.Paragraph>();
-                outer.Append(paragraphs);
-                outer.Append(nested, new W.Paragraph());
+                WordPartXml.EditBody(document, body => {
+                    W.TableCell outer = body.Descendants<W.TableCell>().Single();
+                    W.Table nested = (W.Table)body.Elements<W.Table>().Single().CloneNode(true);
+                    outer.RemoveAllChildren<W.Paragraph>();
+                    outer.Append(paragraphs);
+                    outer.Append(nested, new W.Paragraph());
+                });
                 break;
             case "header":
                 document.AddParagraph("BODY"); _ = document.PageSetup.Header;

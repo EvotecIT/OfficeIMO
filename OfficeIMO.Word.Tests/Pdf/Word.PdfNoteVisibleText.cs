@@ -17,17 +17,17 @@ public partial class Word {
         W.Paragraph body = source.AddParagraph("BODYREFERENCE")._paragraph;
         AppendNoteRevisionVisibilityProbe(body, "BODY", firstRevisionId: 100);
         source.AddParagraph("ENDREFERENCE").AddEndNote("ENDVISIBLE");
-        W.Paragraph note = source._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!
-            .Elements<W.Endnote>().Single(item => item.Id?.Value > 0).Elements<W.Paragraph>().Single();
-        AppendNoteRevisionVisibilityProbe(note, "END", firstRevisionId: 200);
+        WordPartXml.EditEndnotes(source, endnotes => {
+            W.Paragraph note = endnotes.Elements<W.Endnote>().Single(item => item.Id?.Value > 0).Elements<W.Paragraph>().Single();
+            AppendNoteRevisionVisibilityProbe(note, "END", firstRevisionId: 200);
+        });
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string bodyBefore = main.Document.OuterXml;
-        string notesBefore = main.EndnotesPart!.Endnotes!.OuterXml;
-        Assert.Equal("BODYREFERENCEBODYKEPT", WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(main.Document.Body!.Elements<W.Paragraph>().First())));
+        string bodyBefore = WordPartXml.Document(document).OuterXml;
+        string notesBefore = WordPartXml.Endnotes(document)!.OuterXml;
+        Assert.Equal("BODYREFERENCEBODYKEPT", WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(WordPartXml.Body(document).Elements<W.Paragraph>().First())));
         var options = FootnoteDiagnosticOptions();
         options.TrackedChanges = view;
         var result = document.ConvertToPdfWithEvidence(options);
@@ -43,8 +43,8 @@ public partial class Word {
             }
             Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
         }
-        Assert.Equal(bodyBefore, main.Document.OuterXml);
-        Assert.Equal(notesBefore, main.EndnotesPart.Endnotes.OuterXml);
+        Assert.Equal(bodyBefore, WordPartXml.Document(document).OuterXml);
+        Assert.Equal(notesBefore, WordPartXml.Endnotes(document)!.OuterXml);
         Assert.Empty(document.ValidateDocument());
     }
 
@@ -52,21 +52,21 @@ public partial class Word {
     public void SaveAsPdf_ComplexFieldFootnoteFallbackRetainsCachedDisplayWithoutInstructionsOrRemovedRevisions() {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         source.AddParagraph("FOOTREFERENCE").AddFootNote("FOOTVISIBLE");
-        W.Paragraph note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
-            .Elements<W.Footnote>().Single(item => item.Id?.Value > 0).Elements<W.Paragraph>().Single();
-        AppendNoteRevisionVisibilityProbe(note, "FOOT", firstRevisionId: 300);
-        note.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
-            new W.Run(new W.FieldCode(" PRIVATE FOOTINSTRUCTIONSENTINEL ") { Space = SpaceProcessingModeValues.Preserve }),
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
-            new W.Run(new W.Text("FOOTCACHEDDISPLAY")),
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+        WordPartXml.EditFootnotes(source, footnotes => {
+            W.Paragraph note = footnotes.Elements<W.Footnote>().Single(item => item.Id?.Value > 0).Elements<W.Paragraph>().Single();
+            AppendNoteRevisionVisibilityProbe(note, "FOOT", firstRevisionId: 300);
+            note.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+                new W.Run(new W.FieldCode(" PRIVATE FOOTINSTRUCTIONSENTINEL ") { Space = SpaceProcessingModeValues.Preserve }),
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
+                new W.Run(new W.Text("FOOTCACHEDDISPLAY")),
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+        });
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string bodyBefore = main.Document.OuterXml;
-        string notesBefore = main.FootnotesPart!.Footnotes!.OuterXml;
+        string bodyBefore = WordPartXml.Document(document).OuterXml;
+        string notesBefore = WordPartXml.Footnotes(document)!.OuterXml;
         var result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
 
         for (int serialization = 0; serialization < 2; serialization++) {
@@ -80,8 +80,8 @@ public partial class Word {
             Assert.True(result.HasLoss);
             Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
         }
-        Assert.Equal(bodyBefore, main.Document.OuterXml);
-        Assert.Equal(notesBefore, main.FootnotesPart.Footnotes.OuterXml);
+        Assert.Equal(bodyBefore, WordPartXml.Document(document).OuterXml);
+        Assert.Equal(notesBefore, WordPartXml.Footnotes(document)!.OuterXml);
         Assert.Empty(document.ValidateDocument());
     }
 

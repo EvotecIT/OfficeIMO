@@ -28,8 +28,7 @@ public partial class Word {
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlCompositeElement loadedNotes = endnote ? main.EndnotesPart!.Endnotes! : main.FootnotesPart!.Footnotes!;
+        OpenXmlCompositeElement loadedNotes = endnote ? WordPartXml.Endnotes(document)! : WordPartXml.Footnotes(document)!;
         W.SdtBlock loadedControl = Assert.Single(loadedNotes.Descendants<W.SdtBlock>());
         Assert.False(document.Settings.UpdateFieldsOnOpen);
         if (profile == "nestedTable") {
@@ -78,9 +77,8 @@ public partial class Word {
     }
 
     private static string[] CaptureReadOnlyNoteControlXml(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        return new[] { main.Document.OuterXml, main.FootnotesPart?.Footnotes?.OuterXml ?? string.Empty,
-            main.EndnotesPart?.Endnotes?.OuterXml ?? string.Empty, main.StyleDefinitionsPart!.Styles!.OuterXml,
-            main.DocumentSettingsPart!.Settings!.OuterXml };
+        return new[] { WordPartXml.Document(document).OuterXml, WordPartXml.Footnotes(document)?.OuterXml ?? string.Empty,
+            WordPartXml.Endnotes(document)?.OuterXml ?? string.Empty, WordPartXml.Styles(document).OuterXml,
+            WordPartXml.Settings(document)!.OuterXml };
     }
 }

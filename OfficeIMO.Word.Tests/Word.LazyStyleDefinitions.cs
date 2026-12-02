@@ -56,9 +56,12 @@ public sealed partial class WordLoadDeferredInitializationTests {
     [Fact]
     public void CreatingTablesAddsOnlyTheirStyleAndItsDependencies() {
         using WordDocument document = WordDocument.Create();
-        MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-        Assert.Equal(new[] { "TableNormal" }, GetTableStyleIds(mainPart));
-        Assert.True(mainPart.StyleDefinitionsPart!.Styles!.Elements<Style>()
+        Styles styles = WordPartXml.Styles(document);
+        Assert.Equal(new[] { "TableNormal" }, styles.Elements<Style>()
+            .Where(style => style.Type?.Value == StyleValues.Table)
+            .Select(style => style.StyleId!.Value!)
+            .OrderBy(styleId => styleId, StringComparer.Ordinal));
+        Assert.True(styles.Elements<Style>()
             .Single(style => style.StyleId == "TableNormal").Default!.Value);
 
         document.AddTable(1, 1, WordTableStyle.TableGrid);
@@ -232,8 +235,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         }
         input.Position = 0;
         using WordDocument document = WordDocument.Load(input);
-        string authoredXml = document._wordprocessingDocument.MainDocumentPart!
-            .StyleDefinitionsPart!.Styles!.Elements<Style>().Single().OuterXml;
+        string authoredXml = WordPartXml.Styles(document).Elements<Style>().Single().OuterXml;
         string selectedId;
         string baseId;
         if (kind == "paragraph") {

@@ -32,15 +32,16 @@ public partial class Word {
     [InlineData("snap-disabled", 34.5D)]
     public void SaveAsPdf_InheritedLineUnitsTakePrecedenceOverDirectPointSpacing(string route, double expected) {
         using WordDocument source = CreateLineUnitsDocument(true, WordLineSpacingRule.Auto, 240);
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        if (route == "document") {
-            ParagraphPropertiesBaseStyle defaults = styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!;
-            (defaults.SpacingBetweenLines ??= new SpacingBetweenLines()).BeforeLines = 100;
-        } else {
-            Style normal = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Normal");
-            StyleParagraphProperties properties = normal.StyleParagraphProperties ??= new StyleParagraphProperties();
-            (properties.SpacingBetweenLines ??= new SpacingBetweenLines()).BeforeLines = 100;
-        }
+        WordPartXml.EditStyles(source, styles => {
+            if (route == "document") {
+                ParagraphPropertiesBaseStyle defaults = styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!;
+                (defaults.SpacingBetweenLines ??= new SpacingBetweenLines()).BeforeLines = 100;
+            } else {
+                Style normal = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Normal");
+                StyleParagraphProperties properties = normal.StyleParagraphProperties ??= new StyleParagraphProperties();
+                (properties.SpacingBetweenLines ??= new SpacingBetweenLines()).BeforeLines = 100;
+            }
+        });
         if (route == "snap-disabled") foreach (WordParagraph paragraph in source.Paragraphs)
             paragraph._paragraph.ParagraphProperties!.Append(new SnapToGrid { Val = false });
         double[] baselines = ExportGridDocumentBaselines(source);
@@ -78,8 +79,8 @@ public partial class Word {
         using WordDocument spaced = CreateLineUnitsDocument(grid, WordLineSpacingRule.Auto, 240, route);
         if (route == "columns") { plain.Sections[0].ColumnCount = 2; spaced.Sections[0].ColumnCount = 2; }
         if (route == "automatic-break") {
-            plain.Sections[0]._sectionProperties.GetFirstChild<PageSize>()!.Height = 5000;
-            spaced.Sections[0]._sectionProperties.GetFirstChild<PageSize>()!.Height = 5000;
+            WordPartXml.EditSectionProperties(plain.Sections[0], properties => properties.GetFirstChild<PageSize>()!.Height = 5000);
+            WordPartXml.EditSectionProperties(spaced.Sections[0], properties => properties.GetFirstChild<PageSize>()!.Height = 5000);
         }
         WordParagraph[] paragraphs = spaced.Paragraphs.ToArray();
         for (int index = 0; index < paragraphs.Length; index++) {
@@ -184,24 +185,30 @@ public partial class Word {
 
     private static WordDocument CreateOmittedAutomaticLineUnitsDocument(string location, bool explicitRule) {
         WordDocument document = CreateLineUnitsDocument(false, WordLineSpacingRule.Auto, 360);
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        foreach (Style style in styles.Elements<Style>())
-            if (style.StyleParagraphProperties != null) style.StyleParagraphProperties.SpacingBetweenLines = null;
-        ParagraphPropertiesBaseStyle defaults = styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!;
-        defaults.SpacingBetweenLines = null;
+        WordPartXml.EditStyles(document, styles => {
+            foreach (Style style in styles.Elements<Style>())
+                if (style.StyleParagraphProperties != null) style.StyleParagraphProperties.SpacingBetweenLines = null;
+            styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines = null;
+        });
         WordParagraph[] paragraphs = document.Paragraphs.ToArray();
         foreach (WordParagraph paragraph in paragraphs) paragraph.LineSpacing = null;
         var spacing = new SpacingBetweenLines { Line = "360", BeforeLines = 100,
             LineRule = explicitRule ? LineSpacingRuleValues.Auto : null };
-        if (location == "document") defaults.SpacingBetweenLines = spacing;
-        else if (location == "paragraph-style") {
-            Style normal = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Normal");
-            (normal.StyleParagraphProperties ??= new StyleParagraphProperties()).SpacingBetweenLines = spacing;
+        if (location == "document") {
+            WordPartXml.EditStyles(document, styles =>
+                styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines = spacing);
+        } else if (location == "paragraph-style") {
+            WordPartXml.EditStyles(document, styles => {
+                Style normal = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Normal");
+                (normal.StyleParagraphProperties ??= new StyleParagraphProperties()).SpacingBetweenLines = spacing;
+            });
         } else {
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table.ConditionalFormattingFirstRow = false;
-            Style grid = styles.Elements<Style>().Single(style => style.StyleId?.Value == "TableGrid");
-            (grid.StyleParagraphProperties ??= new StyleParagraphProperties()).SpacingBetweenLines = spacing;
+            WordPartXml.EditStyles(document, styles => {
+                Style grid = styles.Elements<Style>().Single(style => style.StyleId?.Value == "TableGrid");
+                (grid.StyleParagraphProperties ??= new StyleParagraphProperties()).SpacingBetweenLines = spacing;
+            });
             TableCell cell = table.Rows[0].Cells[0].SdkCell();
             cell.RemoveAllChildren<Paragraph>();
             foreach (WordParagraph paragraph in paragraphs) { paragraph._paragraph.Remove(); cell.Append(paragraph._paragraph); }
@@ -211,7 +218,7 @@ public partial class Word {
 
     private static WordDocument CreateLineUnitsDocument(bool grid, WordLineSpacingRule rule, int line, string route = "body") {
         WordDocument source = WordDocument.Create();
-        if (grid) source.Sections[0]._sectionProperties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 });
+        if (grid) WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 }));
         WordList? list = route is "list" or "inline" ? source.AddCustomList() : null;
         list?.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot) {
             LevelSuffix = route == "inline" ? WordListLevelSuffix.Space : WordListLevelSuffix.Tab

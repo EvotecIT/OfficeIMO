@@ -26,7 +26,7 @@ public partial class Word {
         if (policy == "collapse") pdfOptions!.PreserveTextWhitespace = false;
         if (policy == "preformatted") pdfOptions!.PreserveTextWhitespace = true;
         bool? callerValue = pdfOptions?.PreserveTextWhitespace;
-        string source = word._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string source = WordPartXml.Document(word).OuterXml;
         using var pdf = PdfPigDocument.Open(word.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Arial", ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
             PdfOptions = pdfOptions
@@ -35,7 +35,7 @@ public partial class Word {
         Assert.Equal("ALPHABETA", string.Concat(letters.Select(l => l.Value)));
         Assert.InRange(Math.Abs(letters[5].StartBaseLine.X - letters[0].StartBaseLine.X - 39.348D - separatorCount * 3.336D), 0, .02D);
         Assert.Equal(callerValue, pdfOptions?.PreserveTextWhitespace);
-        Assert.Equal(source, word._wordprocessingDocument.MainDocumentPart!.Document.OuterXml);
+        Assert.Equal(source, WordPartXml.Document(word).OuterXml);
     }
 
     [Fact]
