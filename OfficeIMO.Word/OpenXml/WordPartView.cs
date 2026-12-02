@@ -581,6 +581,27 @@ internal sealed partial class WordPartView {
         return Added(package.AddRelationship(PartName, WordPackageView.ImageRelationshipType, partName));
     }
 
+    internal const string PackageRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "package";
+
+    /// <summary>Adds an embedded package holding <paramref name="content"/> and returns its relationship id.</summary>
+    internal string AddEmbeddedPackagePart(string contentType, byte[] content) {
+        if (SdkPart != null) return Added(WordPackageView.SdkAddEmbeddedPackagePart(SdkPart, contentType, content));
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        string prefix = PartName.Substring(0, PartName.LastIndexOf('/') + 1) + "embeddings/package";
+        string target = prefix + ".bin";
+        for (int index = 2; package.PartExists(target); index++) {
+            target = prefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".bin";
+        }
+
+        using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
+        package.CreateBinaryPart(target, contentType, content);
+        string id = package.AddRelationship(PartName, PackageRelationshipType, target,
+            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+        edit.Commit();
+        Package.Document?._ownedModel?.MarkChanged();
+        return Added(id);
+    }
+
     internal static string CreateOwnedImagePart(OfficeOpcEditablePackage package, string contentType, byte[] bytes) {
         string extension = OfficeIMO.Drawing.OfficeImageInfo.GetDefaultExtension(OfficeIMO.Drawing.OfficeImageInfo.FromMimeType(contentType));
         int index = 1;

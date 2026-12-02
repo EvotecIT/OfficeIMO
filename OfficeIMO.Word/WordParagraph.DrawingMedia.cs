@@ -86,7 +86,7 @@ namespace OfficeIMO.Word {
                 if (!InlineRunNode.IsNone) {
                     foreach (OfficeXmlNode child in VisibleSourceRunChildNodes()) {
                         if (IsOleObject(child) || child.DescendantElements(excludeUnknownContent: true).Any(IsOleObject)) {
-                            return SdkEmbeddedObject();
+                            return new WordEmbeddedObject(_document, InlineRunNode);
                         }
                     }
                 }

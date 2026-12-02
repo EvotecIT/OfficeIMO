@@ -749,7 +749,7 @@ namespace OfficeIMO.Word {
 
                 foreach (OfficeXmlNode run in element.ModelChildren("r")) {
                     if (run.Descendants(OfficeXmlNamespaces.VmlOffice, "OLEObject").Any(WordConverterNodes.IsModelElement)) {
-                        var embeddedObject = WrapSdkEmbeddedObject(_document, run);
+                        var embeddedObject = new WordEmbeddedObject(_document, run);
                         if (section == targetSection) {
                             embeddedObjects.Add(embeddedObject);
                         }
