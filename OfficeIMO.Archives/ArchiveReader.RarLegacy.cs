@@ -3,15 +3,15 @@ using OfficeIMO.Archives.RarLegacy;
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveReader {
-    /// <summary>Reads selected stored files from an ordinary legacy RAR archive. The source is consumed from its
-    /// current position through EOF and left open.</summary>
+    /// <summary>Reads selected stored or supported compressed files from a standalone legacy RAR archive.
+    /// The source is consumed from its current position through EOF and left open.</summary>
     public static IReadOnlyList<ArchiveEntryData> ReadRarLegacy(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         return ReadRarLegacyVolumes(new[] { source }, options, cancellationToken);
     }
 
-    /// <summary>Reads selected stored files from a complete, explicitly ordered legacy RAR set. Each caller-owned
+    /// <summary>Reads selected supported files from a complete, explicitly ordered legacy RAR set. Each caller-owned
     /// volume is consumed from its current position through EOF and left open. Results follow authored order.</summary>
     public static IReadOnlyList<ArchiveEntryData> ReadRarLegacyVolumes(IReadOnlyList<Stream> volumes,
         ArchiveReadOptions? options = null, CancellationToken cancellationToken = default) {

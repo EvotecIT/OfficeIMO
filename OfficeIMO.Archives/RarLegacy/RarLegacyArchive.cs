@@ -69,7 +69,7 @@ internal sealed partial class RarLegacyArchive {
                 throw Invalid(needsSuccessor ? "A required legacy RAR successor volume is missing." :
                     "An unexpected volume follows the end of the legacy RAR set.");
         }
-        ProbeLiteralMember(firstFlags, token);
+        ProbeVersion29Member(firstFlags, token);
         _paths = null;
         token.ThrowIfCancellationRequested();
     }
@@ -185,8 +185,8 @@ internal sealed partial class RarLegacyArchive {
     }
 
     private void Transfer(Member member, Stream output, CancellationToken token) {
-        if (member.LiteralDecoder is { } decoder) {
-            CopyLiteralMember(member, decoder, output, token);
+        if (member.Version29Decoder is { } decoder) {
+            CopyVersion29Member(member, decoder, output, token);
             return;
         }
         uint fileCrc = OfficePngCrc32.Begin();
@@ -246,10 +246,10 @@ internal sealed partial class RarLegacyArchive {
         internal byte Method => Identity.Method;
         internal int? UnixMode => Identity.Host == 3 ? (int)(Identity.Attributes & 0x0fff) : null;
         internal bool IsDirectory => Identity.IsDirectory;
-        internal bool CanRead => LiteralDecoder != null || !IsDirectory && Method == Stored && Identity.Version == VerifiedStoredVersion;
-        internal Rar29LiteralDecoder? LiteralDecoder { get; set; }
+        internal bool CanRead => Version29Decoder != null || !IsDirectory && Method == Stored && Identity.Version == VerifiedStoredVersion;
+        internal Rar29Decoder? Version29Decoder { get; set; }
         internal string? StructuralIssue { get; set; }
-        internal long ReadWork => LiteralDecoder is { } decoder
+        internal long ReadWork => Version29Decoder is { } decoder
             ? checked(PackedLength - decoder.PrefixBits / 8 + Length)
             : PackedLength;
         internal IReadOnlyList<Part> Parts => _parts;

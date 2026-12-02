@@ -646,7 +646,7 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Read Brotli-wrapped TAR and write `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
 - [ ] Read additional 7z branch filters. Reuse verified simple filters in xz with its own start offsets and reset rules.
 - [ ] Add 7z PPMd data coders.
-- [ ] Read legacy RAR generations with version-specific codecs, solid state and both volume naming schemes. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
+- [ ] Extend legacy RAR reading to more codec versions, methods and dictionary sizes, multi-member compression, solid state and compressed volumes in both naming schemes. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
 - [ ] Decode Brotli (RFC 7932) in managed code on every target, so WOFF2 fonts and Brotli CSV files no longer require .NET 8.
 - [ ] Add further deterministic encoder profiles for Zstandard levels, LZMA, LZMA2 and xz, lzip, Brotli qualities and Deflate levels. Check exact output across platforms and target frameworks.
 - [ ] Connect newly supported containers and codecs to detection, inventory, planning, verified reads and extraction. Select Brotli by explicit format or a `.br` name because it has no signature.
@@ -658,7 +658,7 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 - [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 
-PPMd, additional branch filters and CAB Quantum need independently verified clean-room wire briefs as described in the design. Legacy RAR compression and name decoding, RAR4 encryption, broader RAR5 encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
+PPMd, additional branch filters and CAB Quantum need independently verified clean-room wire briefs as described in the design. Further legacy RAR compression and name-decoding profiles, RAR4 encryption, broader RAR5 encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
 
 ## Email artifacts and archives
 

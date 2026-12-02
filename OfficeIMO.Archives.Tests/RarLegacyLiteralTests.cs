@@ -14,6 +14,7 @@ public sealed class RarLegacyLiteralTests {
     [InlineData("equivalent-long-repeat.rar", 257, "f080e2ffdc0b75f8a104c9044ef9a1371ba3ccf2889fb084b87b4e7bdb115584")]
     [InlineData("authored-full-byte-alphabet.rar", 516, "a9bb3bde7f02cb3e6f5997d1ef89700076712adb6411d4eef7896d380cae98c1")]
     [InlineData(LiteralReference, 410, "e0abd5a4dfcd61ac44a724cb695be66b82fe5c9f686ea17dd83f55b2d3ccbd83")]
+    [InlineData("literal-alternate-terminal.rar", 410, "e0abd5a4dfcd61ac44a724cb695be66b82fe5c9f686ea17dd83f55b2d3ccbd83")]
     public void ReadsIndependentlyVerifiedLiteralMembers(string fixture, int length, string digest) {
         using var inspection = ArchiveInspector.Open(Fixture(fixture));
         ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
@@ -31,11 +32,9 @@ public sealed class RarLegacyLiteralTests {
     }
 
     [Theory]
-    [InlineData("general-matches.rar")]
     [InlineData("forced-ppm.rar")]
     [InlineData("incomplete-literal-table-control.rar")]
     [InlineData("literal-without-footer.rar")]
-    [InlineData("literal-alternate-terminal.rar")]
     public void LeavesOtherValidProfilesUnsupported(string fixture) {
         using var inspection = ArchiveInspector.Open(Fixture(fixture));
         var member = Assert.Single(inspection.Entries);

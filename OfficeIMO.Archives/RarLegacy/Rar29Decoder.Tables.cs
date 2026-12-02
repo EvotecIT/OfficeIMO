@@ -1,28 +1,24 @@
-using OfficeIMO.Drawing;
-
 namespace OfficeIMO.Archives.RarLegacy;
 
-/// <summary>Decodes a fresh version-29 Huffman block whose body can emit only literals and one terminator.</summary>
-internal sealed class Rar29LiteralDecoder {
+internal sealed partial class Rar29Decoder {
     private const int PrecodeLengthCount = 20;
-    private const int LengthCount = 404;
-    private const int Terminal = 256;
+    private const int MainCount = 299;
+    private const int DistanceCount = 60;
+    private const int LowDistanceCount = 17;
+    private const int RecentLengthCount = 28;
+    private const int LengthCount = MainCount + DistanceCount + LowDistanceCount + RecentLengthCount;
     internal const int MaximumPrefixBytes = (9050 + 7) / 8;
-    // Account for an examined prefix and the bounded construction of both Huffman alphabets.
+    // Account for building the fixed size precode and expanded alphabets for each accepted table.
     internal const int TableWork = PrecodeLengthCount + LengthCount;
-    private readonly HuffmanTable _table;
 
-    private Rar29LiteralDecoder(HuffmanTable table, int prefixBits) {
-        _table = table;
-        PrefixBits = prefixBits;
-    }
+    private static Tables ReadTables(PackedBits bits, Tables? previous, CancellationToken token) {
+        int flags = bits.Read(2);
+        if ((flags & 2) != 0)
+            throw new UnsupportedProfileException("A legacy RAR version-29 PPM block is outside the supported profile.");
+        if (flags == 1 && previous == null)
+            throw new UnsupportedProfileException("A standalone legacy RAR version-29 member needs a fresh first table.");
+        byte[]? baseline = flags == 1 ? previous!.Lengths : null;
 
-    internal int PrefixBits { get; }
-
-    internal static Rar29LiteralDecoder ReadPrefix(Stream source, CancellationToken token) {
-        var bits = new PackedBits(source, token);
-        if (bits.Read(2) != 0)
-            throw new UnsupportedProfileException("Legacy RAR version 29 requires a fresh general-mode literal table.");
         var precode = new byte[PrecodeLengthCount];
         for (int index = 0; index < precode.Length;) {
             int width = bits.Read(4);
@@ -32,12 +28,13 @@ internal sealed class Rar29LiteralDecoder {
         }
 
         var lengths = new byte[LengthCount];
-        var lengthsTable = new HuffmanTable(precode, precode.Length);
+        var lengthsTable = new HuffmanTable(precode, 0, precode.Length);
         for (int index = 0; index < lengths.Length;) {
             token.ThrowIfCancellationRequested();
             int symbol = lengthsTable.Read(bits);
             if (symbol < 16) {
-                lengths[index++] = (byte)symbol;
+                lengths[index] = (byte)((symbol + (baseline?[index] ?? 0)) & 15);
+                index++;
                 continue;
             }
             bool repeat = symbol is 16 or 17;
@@ -45,48 +42,25 @@ internal sealed class Rar29LiteralDecoder {
             int count = symbol is 16 or 18 ? bits.Read(3) + 3 : bits.Read(7) + 11;
             int end = CheckRun(index, count, lengths.Length);
             if (repeat) {
-                byte previous = lengths[index - 1];
-                while (index < end) lengths[index++] = previous;
+                byte priorLength = lengths[index - 1];
+                while (index < end) lengths[index++] = priorLength;
             } else {
                 index = end;
             }
         }
 
-        for (int i = Terminal + 1; i < lengths.Length; i++) {
-            if (lengths[i] != 0)
-                throw new UnsupportedProfileException("The legacy RAR version-29 member declares nonliteral codes.");
-        }
-        if (lengths[Terminal] == 0) throw Invalid("The legacy RAR literal alphabet has no terminal symbol.");
-        return new Rar29LiteralDecoder(new HuffmanTable(lengths, Terminal + 1), checked((int)bits.Position));
+        if (lengths[Terminal] == 0) throw Invalid("The legacy RAR main alphabet has no terminal symbol.");
+        return new Tables(lengths, new HuffmanTable(lengths, 0, MainCount),
+            BuildOptional(lengths, MainCount, DistanceCount),
+            BuildOptional(lengths, MainCount + DistanceCount, LowDistanceCount),
+            BuildOptional(lengths, MainCount + DistanceCount + LowDistanceCount, RecentLengthCount));
     }
 
-    /// <summary>Copies and verifies one member. The input starts at the byte containing its first body bit.</summary>
-    internal void CopyVerified(Stream source, long length, uint expectedCrc, Stream privateOutput, CancellationToken token) {
-        var bits = new PackedBits(source, token);
-        bits.Read(PrefixBits % 8);
-        uint crc = OfficePngCrc32.Begin();
-        var buffer = new byte[(int)Math.Min(65536, length)];
-        while (length > 0) {
-            token.ThrowIfCancellationRequested();
-            int count = (int)Math.Min(buffer.Length, length);
-            for (int i = 0; i < count; i++) {
-                int symbol = _table.Read(bits);
-                if (symbol == Terminal) throw Invalid("The legacy RAR literal block ended before its declared decoded size.");
-                buffer[i] = (byte)symbol;
-            }
-            crc = OfficePngCrc32.Append(crc, buffer, 0, count);
-            privateOutput.Write(buffer, 0, count);
-            length -= count;
+    private static HuffmanTable? BuildOptional(byte[] lengths, int start, int count) {
+        for (int i = start; i < start + count; i++) {
+            if (lengths[i] != 0) return new HuffmanTable(lengths, start, count);
         }
-
-        if (_table.Read(bits) != Terminal) throw Invalid("The legacy RAR literal block exceeds its declared decoded size.");
-        if (bits.Read(2) != 1)
-            throw new UnsupportedProfileException("The legacy RAR literal block uses an unsupported terminal control.");
-        int pad = (int)((8 - bits.Position % 8) % 8);
-        if (bits.Read(pad) != 0 || bits.Position / 8 != source.Length)
-            throw Invalid("The legacy RAR literal block has nonzero padding or extra packed bytes.");
-        if (OfficePngCrc32.Complete(crc) != expectedCrc) throw Invalid("The legacy RAR member checksum does not match.");
-        token.ThrowIfCancellationRequested();
+        return null;
     }
 
     private static int CheckRun(int index, int count, int limit) {
@@ -94,11 +68,8 @@ internal sealed class Rar29LiteralDecoder {
         return index + count;
     }
 
-    private static InvalidDataException Invalid(string message) => new(message);
-
-    internal sealed class UnsupportedProfileException : NotSupportedException {
-        internal UnsupportedProfileException(string message) : base(message) { }
-    }
+    private sealed record Tables(byte[] Lengths, HuffmanTable Main, HuffmanTable? Distance, HuffmanTable? LowDistance,
+        HuffmanTable? RecentLength);
 
     private sealed class PackedBits(Stream source, CancellationToken token) {
         private readonly byte[] _buffer = new byte[(int)Math.Min(8192, source.Length)];
@@ -108,13 +79,14 @@ internal sealed class Rar29LiteralDecoder {
         private int _available;
 
         internal long Position { get; private set; }
+        internal int AlignmentBits => (int)((8 - Position % 8) % 8);
 
         internal int Read(int count) {
             while (_available < count) {
                 if (_next == _end) {
                     token.ThrowIfCancellationRequested();
                     _end = source.Read(_buffer, 0, _buffer.Length);
-                    if (_end == 0) throw Invalid("The legacy RAR literal block is truncated.");
+                    if (_end == 0) throw Invalid("The legacy RAR block is truncated.");
                     _next = 0;
                 }
                 _reservoir = (_reservoir << 8) | _buffer[_next++];
@@ -133,9 +105,10 @@ internal sealed class Rar29LiteralDecoder {
         private readonly int[] _firstIndexes = new int[MaximumWidth + 1];
         private readonly ushort[] _symbols;
 
-        internal HuffmanTable(byte[] lengths, int count) {
+        internal HuffmanTable(byte[] lengths, int start, int count) {
             for (int symbol = 0; symbol < count; symbol++) {
-                if (lengths[symbol] != 0) _counts[lengths[symbol]]++;
+                int length = lengths[start + symbol];
+                if (length != 0) _counts[length]++;
             }
             int code = 0, index = 0;
             for (int width = 1; width <= MaximumWidth; width++) {
@@ -144,16 +117,16 @@ internal sealed class Rar29LiteralDecoder {
                 _firstIndexes[width] = index;
                 index += _counts[width];
                 if (code + _counts[width] > (1 << width))
-                    throw Invalid("A legacy RAR literal-profile Huffman alphabet is oversubscribed.");
+                    throw Invalid("A legacy RAR Huffman alphabet is oversubscribed.");
             }
-            if (index == 0) throw Invalid("A legacy RAR literal-profile Huffman alphabet is empty.");
+            if (index == 0) throw Invalid("A legacy RAR Huffman alphabet is empty.");
             if (code + _counts[MaximumWidth] != (1 << MaximumWidth))
                 throw new UnsupportedProfileException("The legacy RAR member uses an incomplete Huffman alphabet.");
 
             _symbols = new ushort[index];
             var next = (int[])_firstIndexes.Clone();
             for (int symbol = 0; symbol < count; symbol++) {
-                int length = lengths[symbol];
+                int length = lengths[start + symbol];
                 if (length != 0) _symbols[next[length]++] = (ushort)symbol;
             }
         }

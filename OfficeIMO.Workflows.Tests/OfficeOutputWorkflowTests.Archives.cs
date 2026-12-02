@@ -102,6 +102,43 @@ public sealed partial class OfficeOutputWorkflowTests {
         Assert.False(File.Exists(output));
     }
 
+    [Theory]
+    [InlineData("control-vm-marker.rar", true, false, null)]
+    [InlineData("control-vm-marker.rar", true, true, "filter command")]
+    [InlineData("control-vm-marker.rar", false, false, "filter command")]
+    [InlineData("control-packed-trimmed.rar", true, false, "truncated")]
+    public async Task DiscoverySkipsOnlyDeferredUnsupportedLegacyRarProfiles(string fixture, bool ignore,
+        bool explicitlySelected, string? expectedError) {
+        using var scope = new TestDirectory();
+        string folder = Directory.CreateDirectory(Path.Combine(scope.Path, "input")).FullName;
+        string report = CreatePdf(folder, "report.pdf", "Folder report");
+        string archivePath = Path.Combine(folder, "backup.rar");
+        byte[] archive = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ArchiveBundles", fixture));
+        int file = 7 + BinaryPrimitives.ReadUInt16LittleEndian(archive.AsSpan(12));
+        int headerSize = BinaryPrimitives.ReadUInt16LittleEndian(archive.AsSpan(file + 5));
+        Span<byte> header = archive.AsSpan(file, headerSize);
+        int name = header.IndexOf("PAYLOAD.BIN"u8);
+        Assert.True(name >= 0);
+        "PAYLOAD.PDF"u8.CopyTo(header[name..]);
+        BinaryPrimitives.WriteUInt16LittleEndian(header, (ushort)StoredRar5Fixture.Crc(header[2..]));
+        File.WriteAllBytes(archivePath, archive);
+
+        string output = Path.Combine(scope.Path, "assembled.pdf");
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
+            Sources = explicitlySelected ? [report, archivePath] : [folder], OutputPath = output,
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = ignore }
+        });
+
+        if (expectedError == null) {
+            Assert.True(result.Succeeded, result.Summary);
+            Assert.Equal("Folder report", Assert.Single(PdfReadDocument.Open(File.ReadAllBytes(output)).Pages).ExtractText().Trim());
+        } else {
+            Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+            Assert.Contains(expectedError, result.Summary, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(output));
+        }
+    }
+
     private static string LegacyFixture(string mode) =>
         Path.Combine(AppContext.BaseDirectory, "Fixtures", "ArchiveBundles", "legacy-" + mode + ".pdf.rar");
 

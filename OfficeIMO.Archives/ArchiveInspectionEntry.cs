@@ -32,7 +32,7 @@ public enum ArchiveCompression {
     Bcj2,
     /// <summary>ZIP XZ compression (method 95).</summary>
     Xz,
-    /// <summary>Legacy RAR version 29, method 0x33, using a supported single-block literal-only profile.</summary>
+    /// <summary>Legacy RAR version 29, method 0x33, using a supported general LZ profile.</summary>
     RarLegacy
 }
 

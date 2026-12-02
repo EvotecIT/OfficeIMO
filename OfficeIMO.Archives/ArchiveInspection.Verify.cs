@@ -61,10 +61,10 @@ namespace OfficeIMO.Archives {
                                     "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as ArchiveCorruptionException)?.Offset));
                         }
                     } catch (NotSupportedException error) when (error is BZip2RandomizedBlockException or XzUnsupportedProfileException
-                        or RarLegacy.Rar29LiteralDecoder.UnsupportedProfileException) {
+                        or RarLegacy.Rar29Decoder.UnsupportedProfileException) {
                         string code = error switch {
                             XzUnsupportedProfileException => XzUnsupportedProfileException.DiagnosticCode,
-                            RarLegacy.Rar29LiteralDecoder.UnsupportedProfileException => RarLegacy.RarLegacyArchive.CompressionDiagnostic,
+                            RarLegacy.Rar29Decoder.UnsupportedProfileException => RarLegacy.RarLegacyArchive.CompressionDiagnostic,
                             _ => BZip2RandomizedBlockException.DiagnosticCode
                         };
                         foreach (var entry in group)

@@ -17,8 +17,8 @@ namespace OfficeIMO.Archives {
         /// <summary>Declared compressed payload bytes, including required shared folders and RAR5 solid prefixes.
         /// Container headers, input snapshots and checksum passes are outside this count.</summary>
         public long CompressedPayloadBytes { get; }
-        /// <summary>Planned work units. For 7z, RAR5 and ZIP bzip2, Zstandard or XZ this is a lower bound that excludes additional work
-        /// discovered during decoding. The batch reports the actual charged units.</summary>
+        /// <summary>Planned work units. For 7z, RAR5, compressed legacy RAR and ZIP bzip2, Zstandard or XZ this is a lower bound
+        /// that excludes additional work discovered during decoding. The batch reports the actual charged units.</summary>
         public long DecompressionWorkBytes { get; }
         /// <summary>Distinct selected cabinet/folder pairs, including embedded MSI cabinets; zero for ZIP.</summary>
         public int CabinetFolderCount { get; }

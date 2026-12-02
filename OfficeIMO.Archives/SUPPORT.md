@@ -245,13 +245,15 @@ read as data. Recovery of damaged or zero-placeholder headers is unsupported.
   The header check validates the extent of optional extended-time fields.
   On supported Unix runtimes, `RestoreUnixExecutePermissions` applies only the three execute
   bits from regular files authored by a Unix host.
-- The version-29 profile reads one known-size, unencrypted, non-solid regular
-  member in a standalone archive. Inventory probes the bounded Huffman table
-  prefix. Selected reads verify literal-only coding, terminal bits, padding,
-  packed EOF, decoded length and CRC-32. Literal-table and payload work count
-  toward the operation budget. Match commands and other compression profiles
-  remain unsupported. See the [version-29 wire evidence](../Build/Archives/RarLegacy/LITERAL-V29.md).
-- Compressed member payloads return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
+- The version-29 method-`0x33` profile reads one known-size, unencrypted,
+  non-solid regular member with a 64 KiB dictionary in a standalone archive.
+  It reads literals, overlapping matches and recent-distance commands, with
+  fresh or retained Huffman tables within the member. Inventory probes the
+  bounded first table. Selected reads verify terminal framing, final padding,
+  packed EOF, decoded length and CRC-32. Table and payload work count toward
+  the operation budget. PPMd and VM-filter commands remain unsupported. See the
+  [general LZ wire evidence](../Build/Archives/RarLegacy/GeneralLz/V29-GENERAL-LZ-WIRE.md).
+- Unsupported compressed profiles return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
   The [independent fixture provenance](../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)
   records producer files and separately checked checksum cases.
   The [wire specification and replay](../Build/Archives/RarLegacy/README.md) document both volume layouts.
