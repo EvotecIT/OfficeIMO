@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
         public double ToCharacters(ExcelSheet sheet) {
             ArgumentNullException.ThrowIfNull(sheet);
             if (!_isLength) return _characters;
-            double digit = ExcelColumnGeometry.GetMaximumDigitWidth(sheet.WorksheetPart);
+            double digit = ExcelColumnGeometry.GetMaximumDigitWidth(OpenXml.ExcelPartRef.Worksheet(sheet));
             return ExcelColumnGeometry.ToStoredWidth(_length.ToPixels(), digit);
         }
 
@@ -48,14 +48,14 @@ namespace OfficeIMO.Excel {
         public OfficeLength ToLength(ExcelSheet sheet) {
             ArgumentNullException.ThrowIfNull(sheet);
             if (_isLength) return _length;
-            double digit = ExcelColumnGeometry.GetMaximumDigitWidth(sheet.WorksheetPart);
+            double digit = ExcelColumnGeometry.GetMaximumDigitWidth(OpenXml.ExcelPartRef.Worksheet(sheet));
             return OfficeLength.Pixels(_characters <= 0D ? _characters * digit
                 : Math.Truncate((256D * _characters + Math.Truncate(128D / digit)) / 256D * digit));
         }
 
         /// <summary>Resolves a row height without applying column padding or column-width rounding.</summary>
         internal double ToRowPoints(ExcelSheet sheet) => _isLength ? _length.ToPoints()
-            : _characters * ExcelColumnGeometry.GetMaximumDigitWidth(sheet.DeferredMetadataWorksheetPart) * 72D / 96D;
+            : _characters * ExcelColumnGeometry.GetMaximumDigitWidth(sheet.WorksheetMetadataPart) * 72D / 96D;
 
         /// <inheritdoc />
         public bool Equals(ExcelColumnWidth other) => _isLength == other._isLength

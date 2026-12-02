@@ -83,7 +83,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordEmbeddedObject? EmbeddedObject {
             get {
-                if (!SdkInlineRunNode.IsNone) {
+                if (!InlineRunNode.IsNone) {
                     foreach (OfficeXmlNode child in VisibleSourceRunChildNodes()) {
                         if (IsOleObject(child) || child.DescendantElements(excludeUnknownContent: true).Any(IsOleObject)) {
                             return SdkEmbeddedObject();
@@ -102,12 +102,11 @@ namespace OfficeIMO.Word {
         /// <summary>Yields a chart for every chart drawing in this run, in document order.</summary>
         /// <remarks>An inline content control, hyperlink or field yields the charts inside it.</remarks>
         internal IEnumerable<WordChart> EnumerateCharts() {
-            if (SdkInlineRunNode.IsNone) {
-                object? wrapper = SdkInlineRunControlElement ?? SdkHyperlinkElement ?? SdkSimpleFieldElement;
-                IEnumerable<OfficeXmlNode>? content = wrapper != null ? OfficeXmlNode.FromSdk(wrapper).Elements() : SdkFieldRunNodes;
+            if (InlineRunNode.IsNone) {
+                IEnumerable<OfficeXmlNode>? content = WrapperContentNodes();
                 if (content != null) {
                     var charts = new List<WordChart>();
-                    CollectCharts(content, charts);
+                    _document.CollectChartNodes(content, charts);
                     foreach (WordChart chart in charts) yield return chart;
                 }
                 yield break;
@@ -121,29 +120,20 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Lists every chart drawing in the given content in document order, at any depth. Deleted and moved-from
-        /// content is skipped, and only the branch the Word reader selects from each markup-compatibility block is read.
+        /// The content of the inline content control, hyperlink or field this paragraph wraps instead of a run, or null
+        /// when it wraps none of them.
         /// </summary>
-        private void CollectCharts(IEnumerable<OfficeXmlNode> content, List<WordChart> charts) {
-            foreach (OfficeXmlNode element in content) {
-                // Below markup the SDK doesn't know, every element is untyped, so nothing there is a chart.
-                if (!WordXml.IsWordStoryMarkup(element)) continue;
-                if (element.Is(W, "del") || element.Is(W, "moveFrom")) continue;
-                if (element.Is(WordXml.Mc, "AlternateContent")) {
-                    OfficeXmlNode branch = WordAlternateContentResolver.SelectBranch(element);
-                    if (!branch.IsNone) CollectCharts(branch.Elements(), charts);
-                    continue;
-                }
-                if (element.Is(W, "drawing") && DrawingNodeOwnsChart(element)) {
-                    OfficeXmlNode run = element.Ancestor(W, "r");
-                    OfficeXmlNode paragraph = run.Ancestor(W, "p");
-                    if (!run.IsNone && !paragraph.IsNone) {
-                        charts.Add(new WordChart(_document, Wrap(_document, paragraph, run), element));
-                    }
-                    continue;
-                }
-                CollectCharts(element.Elements(), charts);
+        private IEnumerable<OfficeXmlNode>? WrapperContentNodes() {
+            OfficeXmlNode control = InlineControl;
+            if (!control.IsNone) return control.Elements();
+            OfficeXmlNode hyperlink = InlineHyperlinkNode;
+            if (!hyperlink.IsNone) return hyperlink.Elements();
+            if (_ownedTree == null) {
+                return SdkSimpleFieldElement is { } simple ? OfficeXmlNode.FromSdk(simple).Elements() : SdkFieldRunNodes;
             }
+            if (_authoredField == null) return null;
+            (OfficeXmlNode simpleField, List<OfficeXmlNode> runs) = _authoredField.CurrentNodes();
+            return simpleField.Exists ? simpleField.Elements() : runs;
         }
 
         /// <summary>Whether the <c>w:drawing</c> holds a chart reference of its own, not one of a nested drawing.</summary>

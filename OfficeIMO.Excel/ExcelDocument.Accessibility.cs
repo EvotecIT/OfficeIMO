@@ -3,21 +3,23 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Text.RegularExpressions;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.Utilities;
-using A = DocumentFormat.OpenXml.Drawing;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        // English plus the default sheet prefixes of the most common Excel display languages.
-        private static readonly Regex DefaultSheetNamePattern = new Regex(
-            @"^(Sheet|Arkusz|Tabelle|Feuil|Hoja|Foglio|Planilha|Plan|Blad|Blatt|List|Munka|Sayfa|Ark|Лист|Аркуш|Taulukko|Φύλλο)\s?\d+$",
-            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        // Kept in a nested class so the patterns initialize on their own, apart from the workbook's shared static state.
+        private static class AccessibilityPatterns {
+            // English plus the default sheet prefixes of the most common Excel display languages.
+            internal static readonly Regex DefaultSheetName = new Regex(
+                @"^(Sheet|Arkusz|Tabelle|Feuil|Hoja|Foglio|Planilha|Plan|Blad|Blatt|List|Munka|Sayfa|Ark|Лист|Аркуш|Taulukko|Φύλλο)\s?\d+$",
+                RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+            internal static readonly Regex HyperlinkFormula = new Regex(
+                "^\\s*=?\\s*HYPERLINK\\s*\\(\\s*\"((?:[^\"]|\"\")*)\"\\s*(?:,\\s*\"((?:[^\"]|\"\")*)\"\\s*)?\\)\\s*$",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        }
 
         /// <summary>
         /// Inspects the workbook against an accessibility policy: alternative text for pictures, charts and shapes,
@@ -61,7 +63,7 @@ namespace OfficeIMO.Excel {
                     OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle, "The workbook does not define a title.", "Workbook"), null, null));
             }
 
-            var context = new ExcelAccessibilityContext(_spreadSheetDocument.WorkbookPart, options);
+            var context = new ExcelAccessibilityContext(ExcelPartRef.Workbook(this), options);
             IReadOnlyList<ExcelSheet> sheets = Sheets;
             for (int index = 0; index < sheets.Count; index++) {
                 InspectSheetAccessibility(sheets[index], index, context, hits);
@@ -71,8 +73,9 @@ namespace OfficeIMO.Excel {
 
         private static void InspectSheetAccessibility(ExcelSheet sheet, int sheetIndex, ExcelAccessibilityContext context, List<ExcelAccessibilityHit> hits) {
             ExcelAccessibilityOptions options = context.Options;
-            WorksheetPart part = sheet.WorksheetPart;
-            Worksheet worksheet = sheet.WorksheetRoot;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef part = ExcelPartRef.Worksheet(sheet);
+            OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
             string sheetName = sheet.Name;
 
             void Add(OfficeAccessibilitySeverity severity, string code, string message, string? address,
@@ -84,9 +87,11 @@ namespace OfficeIMO.Excel {
             }
 
             var linkRanges = new List<LinkRange>();
-            if (options.CheckMeaningfulLinks && worksheet != null) {
-                foreach (Hyperlink link in worksheet.Elements<Hyperlinks>().SelectMany(list => list.Elements<Hyperlink>())) {
-                    if (LinkRange.TryParse(link.Reference?.Value, out LinkRange? range)) linkRanges.Add(range!);
+            if (options.CheckMeaningfulLinks && worksheet.Exists) {
+                foreach (OfficeXmlNode list in worksheet.Children(spreadsheet, "hyperlinks")) {
+                    foreach (OfficeXmlNode link in list.Children(spreadsheet, "hyperlink")) {
+                        if (LinkRange.TryParse(link.Attribute("ref"), out LinkRange? range)) linkRanges.Add(range!);
+                    }
                 }
             }
 
@@ -96,13 +101,13 @@ namespace OfficeIMO.Excel {
             // A sheet holding only a chart or picture still has content worth naming and showing.
             bool hasContent = scan.HasContent || HasDrawings(part);
 
-            SheetStateValues? state = sheet.SheetElement.State?.Value;
-            if (options.CheckHiddenSheets && hasContent && state != null && state.Value != SheetStateValues.Visible) {
-                string kind = state.Value == SheetStateValues.VeryHidden ? "very hidden" : "hidden";
+            string? state = sheet.SheetEntryMarkup.Attribute("state");
+            if (options.CheckHiddenSheets && hasContent && state != null && state != "visible") {
+                string kind = state == "veryHidden" ? "very hidden" : "hidden";
                 Add(options.Structural, OfficeDiagnosticCodes.AccessibilityHiddenSheetContent,
                     "The worksheet is " + kind + " but has content, so people navigating the visible sheets can miss it.", null);
             }
-            if (options.CheckDefaultSheetNames && hasContent && DefaultSheetNamePattern.IsMatch(sheetName.Trim())) {
+            if (options.CheckDefaultSheetNames && hasContent && AccessibilityPatterns.DefaultSheetName.IsMatch(sheetName.Trim())) {
                 Add(options.Structural, OfficeDiagnosticCodes.AccessibilityDefaultSheetName,
                     "The worksheet keeps the default name '" + sheetName + "', which does not say what it contains.", null);
             }
@@ -110,22 +115,24 @@ namespace OfficeIMO.Excel {
             if (options.RequireAlternativeText) InspectDrawingAccessibility(part, Add);
 
             if (options.RequireTableHeaders) {
-                foreach (TableDefinitionPart tablePart in part.TableDefinitionParts) {
-                    Table? table = tablePart.Table;
-                    if (table == null || table.HeaderRowCount == null || table.HeaderRowCount.Value != 0) continue;
-                    string name = table.DisplayName?.Value ?? table.Name?.Value ?? string.Empty;
+                foreach (ExcelPartRef tablePart in part.PartsOfKind(ExcelPartKind.Table)) {
+                    OfficeXmlNode table = tablePart.Root;
+                    if (table.IsNone || table.UInt32Attribute("headerRowCount") != 0U) continue;
+                    string name = table.Attribute("displayName") ?? table.Attribute("name") ?? string.Empty;
                     Add(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingTableHeader,
                         "Table '" + name + "' has no header row, so its columns have no names for screen readers.",
-                        table.Reference?.Value, table.Id?.Value, name);
+                        table.Attribute("ref"), table.UInt32Attribute("id"), name);
                 }
             }
 
-            if (options.CheckMergedCells && worksheet != null) {
-                foreach (MergeCell merge in worksheet.Elements<MergeCells>().SelectMany(list => list.Elements<MergeCell>())) {
-                    string? range = merge.Reference?.Value;
-                    if (string.IsNullOrWhiteSpace(range)) continue;
-                    Add(options.Structural, OfficeDiagnosticCodes.AccessibilityMergedCells,
-                        "Merged cells make sorting, filtering and screen-reader navigation harder.", range);
+            if (options.CheckMergedCells && worksheet.Exists) {
+                foreach (OfficeXmlNode list in worksheet.Children(spreadsheet, "mergeCells")) {
+                    foreach (OfficeXmlNode merge in list.Children(spreadsheet, "mergeCell")) {
+                        string? range = merge.Attribute("ref");
+                        if (string.IsNullOrWhiteSpace(range)) continue;
+                        Add(options.Structural, OfficeDiagnosticCodes.AccessibilityMergedCells,
+                            "Merged cells make sorting, filtering and screen-reader navigation harder.", range);
+                    }
                 }
             }
 
@@ -164,30 +171,42 @@ namespace OfficeIMO.Excel {
             uint? objectId = null, string? objectName = null, bool isHeuristic = false,
             double? measuredValue = null, double? requiredValue = null);
 
-        private static void InspectDrawingAccessibility(WorksheetPart part, AccessibilityAdd add) {
-            Xdr.WorksheetDrawing? drawing = part.DrawingsPart?.WorksheetDrawing;
-            if (drawing == null) return;
-            foreach (OpenXmlElement anchor in drawing.ChildElements) {
-                if (anchor is not (Xdr.TwoCellAnchor or Xdr.OneCellAnchor or Xdr.AbsoluteAnchor)) continue;
-                OpenXmlElement? graphic = anchor.ChildElements.FirstOrDefault(child =>
-                    child is Xdr.Picture or Xdr.GraphicFrame or Xdr.Shape or Xdr.GroupShape);
-                if (graphic == null) continue;
-                Xdr.NonVisualDrawingProperties? properties = graphic.Descendants<Xdr.NonVisualDrawingProperties>().FirstOrDefault();
-                if (properties == null || ExcelDrawingAccessibility.IsDecorative(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(properties))) continue;
-                if (!string.IsNullOrWhiteSpace(properties.Description?.Value) || !string.IsNullOrWhiteSpace(properties.Title?.Value)) continue;
-                if (graphic is Xdr.Shape shape && !string.IsNullOrWhiteSpace(shape.TextBody?.InnerText)) continue;
+        private static void InspectDrawingAccessibility(ExcelPartRef part, AccessibilityAdd add) {
+            const int drawingMarkup = OfficeXmlNamespaces.SpreadsheetDrawing;
+            OfficeXmlNode drawing = part.Drawings.Root;
+            if (drawing.IsNone) return;
+            foreach (OfficeXmlNode anchor in drawing.Children()) {
+                if (!IsDrawingAnchor(anchor)) continue;
+                OfficeXmlNode graphic = default;
+                foreach (OfficeXmlNode child in anchor.Children()) {
+                    if (child.Is(drawingMarkup, "pic") || child.Is(drawingMarkup, "graphicFrame")
+                        || child.Is(drawingMarkup, "sp") || child.Is(drawingMarkup, "grpSp")) {
+                        graphic = child;
+                        break;
+                    }
+                }
+                if (graphic.IsNone) continue;
+                OfficeXmlNode properties = graphic.ContentDescendants(drawingMarkup, "cNvPr").FirstOrDefault();
+                if (properties.IsNone || ExcelDrawingAccessibility.IsDecorative(properties)) continue;
+                if (!string.IsNullOrWhiteSpace(properties.Attribute("descr")) || !string.IsNullOrWhiteSpace(properties.Attribute("title"))) continue;
+                if (graphic.Is(drawingMarkup, "sp") && !string.IsNullOrWhiteSpace(graphic.Child(drawingMarkup, "txBody").InnerText)) continue;
 
-                string kind = graphic switch {
-                    Xdr.Picture => "picture",
-                    Xdr.Shape => "shape",
-                    Xdr.GroupShape => "group",
-                    _ => DescribeGraphicFrame(graphic.Descendants<A.GraphicData>().FirstOrDefault()?.Uri?.Value)
+                string kind = graphic.LocalName switch {
+                    "pic" => "picture",
+                    "sp" => "shape",
+                    "grpSp" => "group",
+                    _ => DescribeGraphicFrame(graphic.ContentDescendants(OfficeXmlNamespaces.DrawingML, "graphicData").FirstOrDefault().Attribute("uri"))
                 };
                 add(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText,
                     "The " + kind + " is neither decorative nor described with alternative text.",
-                    AnchorAddress(anchor), properties.Id?.Value, properties.Name?.Value);
+                    AnchorAddress(anchor), properties.UInt32Attribute("id"), properties.Attribute("name"));
             }
         }
+
+        private static bool IsDrawingAnchor(OfficeXmlNode element) =>
+            element.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "twoCellAnchor")
+            || element.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "oneCellAnchor")
+            || element.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "absoluteAnchor");
 
         private static void InspectBlankLayout(SheetScan scan, AccessibilityAdd add) {
             if (!scan.HasContent || scan.Truncated) return;
@@ -259,7 +278,7 @@ namespace OfficeIMO.Excel {
                     if (!context.Options.CheckContrast) continue;
                     uint style = cell.StyleIndex ?? 0;
                     // Rich-text runs can override the cell font, so each differently formatted run is measured on its own.
-                    foreach (RunProperties? run in context.TextRunFormats(cell)) {
+                    foreach (OfficeXmlNode run in context.TextRunFormats(cell)) {
                         string key = ExcelAccessibilityContext.FormatKey(style, run);
                         if (!contrastByFormat.TryGetValue(key, out ContrastIssue? template)) {
                             template = context.MeasureContrast(style, run);
@@ -281,17 +300,13 @@ namespace OfficeIMO.Excel {
             return scan;
         }
 
-        private static readonly Regex HyperlinkFormulaPattern = new Regex(
-            "^\\s*=?\\s*HYPERLINK\\s*\\(\\s*\"((?:[^\"]|\"\")*)\"\\s*(?:,\\s*\"((?:[^\"]|\"\")*)\"\\s*)?\\)\\s*$",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
         /// <summary>Reads the visible label of a <c>HYPERLINK("location", "friendly name")</c> formula with literal arguments.</summary>
         /// <remarks>Formulas whose arguments are references or expressions are skipped unless the cell has a cached result.</remarks>
         private static bool TryReadHyperlinkFormula(ExcelGridCell cell, out string? label) {
             label = null;
             string? formula = cell.CellFormula?.Text;
             if (string.IsNullOrWhiteSpace(formula) || formula!.IndexOf("HYPERLINK", StringComparison.OrdinalIgnoreCase) < 0) return false;
-            Match match = HyperlinkFormulaPattern.Match(formula);
+            Match match = AccessibilityPatterns.HyperlinkFormula.Match(formula);
             if (match.Success) {
                 label = (match.Groups[2].Success ? match.Groups[2].Value : match.Groups[1].Value).Replace("\"\"", "\"");
                 return true;
@@ -307,11 +322,12 @@ namespace OfficeIMO.Excel {
             return "object";
         }
 
-        private static string? AnchorAddress(OpenXmlElement anchor) {
-            Xdr.FromMarker? from = anchor.GetFirstChild<Xdr.FromMarker>();
-            if (from == null) return null;
-            if (!int.TryParse(from.RowId?.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int row) ||
-                !int.TryParse(from.ColumnId?.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int column)) return null;
+        private static string? AnchorAddress(OfficeXmlNode anchor) {
+            const int drawingMarkup = OfficeXmlNamespaces.SpreadsheetDrawing;
+            OfficeXmlNode from = anchor.Child(drawingMarkup, "from");
+            if (from.IsNone) return null;
+            if (!int.TryParse(from.ChildText(drawingMarkup, "row"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int row) ||
+                !int.TryParse(from.ChildText(drawingMarkup, "col"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int column)) return null;
             return ExcelA1.CellReference(row + 1, column + 1);
         }
 
@@ -325,8 +341,12 @@ namespace OfficeIMO.Excel {
             return linked;
         }
 
-        private static bool HasDrawings(WorksheetPart part) =>
-            part.DrawingsPart?.WorksheetDrawing?.ChildElements.Any(anchor => anchor is Xdr.TwoCellAnchor or Xdr.OneCellAnchor or Xdr.AbsoluteAnchor) == true;
+        private static bool HasDrawings(ExcelPartRef part) {
+            foreach (OfficeXmlNode anchor in part.Drawings.Root.Children()) {
+                if (IsDrawingAnchor(anchor)) return true;
+            }
+            return false;
+        }
 
         /// <summary>The cells one hyperlink covers; a reference can be a single cell or a range.</summary>
         private sealed class LinkRange {
@@ -419,17 +439,16 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class ExcelAccessibilityContext {
-            private readonly SharedStringItem[] _sharedStrings;
+            private readonly OfficeXmlNode[] _sharedStrings;
             private readonly OfficeXmlNode[] _cellFormats;
             private readonly OfficeXmlNode[] _fonts;
             private readonly OfficeXmlNode[] _fills;
             private readonly OfficeXmlNode _palette;
             private readonly ExcelPartRef _theme;
 
-            internal ExcelAccessibilityContext(WorkbookPart? workbookPart, ExcelAccessibilityOptions options) {
+            internal ExcelAccessibilityContext(ExcelPartRef workbook, ExcelAccessibilityOptions options) {
                 Options = options;
-                _sharedStrings = workbookPart?.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().ToArray() ?? Array.Empty<SharedStringItem>();
-                ExcelPartRef workbook = ExcelPartRef.FromSdk(workbookPart);
+                _sharedStrings = workbook.WorkbookSharedStrings.Root.Children(OfficeXmlNamespaces.SpreadsheetML, "si").ToList().ToArray();
                 OfficeXmlNode styles = ReadWorkbookStyles(workbook);
                 _cellFormats = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(styles, "cellXfs"), "xf").ToArray();
                 _fonts = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(styles, "fonts"), "font").ToArray();
@@ -456,8 +475,9 @@ namespace OfficeIMO.Excel {
             /// Returns the formatting of each text run in the cell: one null entry for plain text that uses the cell font,
             /// or the run properties of every non-empty rich-text run.
             /// </summary>
-            internal IEnumerable<RunProperties?> TextRunFormats(ExcelGridCell cell) {
-                OpenXmlElement? rich = null;
+            internal IEnumerable<OfficeXmlNode> TextRunFormats(ExcelGridCell cell) {
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode rich = default;
                 ExcelCellValueType? type = cell.ValueType;
                 if (type == ExcelCellValueType.InlineString) {
                     return InlineRunFormats(cell.InlineString);
@@ -466,32 +486,33 @@ namespace OfficeIMO.Excel {
                     index >= 0 && index < _sharedStrings.Length) {
                     rich = _sharedStrings[index];
                 }
-                List<Run>? runs = rich?.Elements<Run>().Where(run => !string.IsNullOrWhiteSpace(run.Text?.Text)).ToList();
-                if (runs == null || runs.Count == 0) return new RunProperties?[] { null };
-                return runs.Select(run => run.RunProperties);
+                List<OfficeXmlNode> runs = rich.Children(spreadsheet, "r").ToList()
+                    .Where(run => !string.IsNullOrWhiteSpace(run.ChildText(spreadsheet, "t"))).ToList();
+                if (runs.Count == 0) return new OfficeXmlNode[] { default };
+                return runs.Select(run => run.Child(spreadsheet, "rPr"));
             }
 
-            private static IEnumerable<RunProperties?> InlineRunFormats(OfficeXmlNode inline) {
-                var runs = new List<RunProperties?>();
+            private static IEnumerable<OfficeXmlNode> InlineRunFormats(OfficeXmlNode inline) {
+                var runs = new List<OfficeXmlNode>();
                 foreach (OfficeXmlNode run in inline.Children(inline.NamespaceId, "r")) {
                     if (string.IsNullOrWhiteSpace(run.Child(inline.NamespaceId, "t").InnerText)) continue;
-                    OfficeXmlNode properties = run.Child(inline.NamespaceId, "rPr");
-                    runs.Add(properties.Exists ? new RunProperties(System.Text.Encoding.UTF8.GetString(properties.OuterXmlPreservingMarkup())) : null);
+                    runs.Add(run.Child(inline.NamespaceId, "rPr"));
                 }
-                if (runs.Count == 0) runs.Add(null);
+                if (runs.Count == 0) runs.Add(default);
                 return runs;
             }
 
-            internal static string FormatKey(uint styleIndex, RunProperties? run) =>
-                run == null ? styleIndex.ToString(CultureInfo.InvariantCulture) : styleIndex.ToString(CultureInfo.InvariantCulture) + "|" + run.OuterXml;
+            internal static string FormatKey(uint styleIndex, OfficeXmlNode run) =>
+                run.IsNone ? styleIndex.ToString(CultureInfo.InvariantCulture)
+                    : styleIndex.ToString(CultureInfo.InvariantCulture) + "|" + System.Text.Encoding.UTF8.GetString(run.OuterXml());
 
             /// <summary>Returns the contrast failure for a cell format and optional run override, or null when it passes or uses default colours.</summary>
-            internal ContrastIssue? MeasureContrast(uint styleIndex, RunProperties? run = null) {
+            internal ContrastIssue? MeasureContrast(uint styleIndex, OfficeXmlNode run = default) {
                 OfficeXmlNode format = styleIndex < _cellFormats.Length ? _cellFormats[styleIndex] : default;
-                if (format.IsNone && run == null) return null;
+                if (format.IsNone && run.IsNone) return null;
                 OfficeXmlNode font = format.UInt32Attribute("fontId") is uint fontId && fontId < _fonts.Length ? _fonts[fontId] : default;
                 OfficeXmlNode fill = format.UInt32Attribute("fillId") is uint fillId && fillId < _fills.Length ? _fills[fillId] : default;
-                OfficeXmlNode properties = OfficeXmlNode.FromSdk(run);
+                OfficeXmlNode properties = run;
                 int ns = OfficeXmlNamespaces.SpreadsheetML;
                 OfficeXmlNode color = properties.Child(ns, "color");
                 OfficeColor? foreground = ResolveColor(color.Exists ? color : ExcelStylesheet.StyleCollection(font, "color"));

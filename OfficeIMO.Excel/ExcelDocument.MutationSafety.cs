@@ -1,8 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -15,9 +13,9 @@ namespace OfficeIMO.Excel {
             ExcelCellShiftDirection? cellShiftDirection = null,
             Func<ExcelReference, ExcelReference?>? capacityTransform = null,
             ExcelFormulaAxisShift? plainFormulaShift = null) {
-            List<Sheet> sheets = WorkbookRoot.Sheets?.Elements<Sheet>().ToList() ?? new List<Sheet>();
+            List<OfficeXmlNode> sheets = WorkbookSheetNodes();
             int editedSheetIndex = sheets.FindIndex(sheet =>
-                string.Equals(sheet.Name?.Value, editedSheet.Name, StringComparison.OrdinalIgnoreCase));
+                string.Equals(sheet.Attribute("name"), editedSheet.Name, StringComparison.OrdinalIgnoreCase));
             if (editedSheetIndex < 0) return;
             int sr1 = 0;
             int sc1 = 0;
@@ -59,7 +57,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (rewriteBoundary == null && capacityTransform == null) return;
-            foreach (string referenceText in EnumerateMutationRangeMetadataReferences(editedSheet.DeferredMetadataWorksheetPart)) {
+            foreach (string referenceText in EnumerateMutationRangeMetadataReferences(editedSheet.DeferredMetadataWorksheetPartRef)) {
                 consumeScannedElement?.Invoke();
                 if (!ExcelReference.TryParse(referenceText, out ExcelReference? reference)) continue;
                 ValidateMutationReferenceCapacity(reference!, referenceText, operation, capacityTransform);
@@ -123,16 +121,13 @@ namespace OfficeIMO.Excel {
             return intersects && !contained;
         }
 
-        private static IEnumerable<string> EnumerateMutationRangeMetadataReferences(WorksheetPart worksheetPart) {
-            IEnumerable<OpenXmlPartRootElement?> roots = new OpenXmlPartRootElement?[] { worksheetPart.Worksheet }
-                .Concat(worksheetPart.NamedSheetViewsParts.Select(part => part.NamedSheetViews));
-            foreach (OpenXmlPartRootElement? root in roots) {
-                if (root == null) continue;
-                IEnumerable<OpenXmlElement> elements = root is Worksheet worksheet
-                    ? worksheet.MetadataDescendants<OpenXmlElement>()
-                    : root.Descendants();
-                foreach (OpenXmlElement element in elements.Prepend(root).Where(IsMutationRangeMetadataElement)) {
-                    foreach (OpenXmlAttribute attribute in element.GetAttributes().Where(attribute =>
+        private static IEnumerable<string> EnumerateMutationRangeMetadataReferences(ExcelPartRef worksheetPart) {
+            IEnumerable<OfficeXmlNode> roots = new[] { worksheetPart.Root }
+                .Concat(worksheetPart.PartsOfKind(ExcelPartKind.NamedSheetViews).Select(part => part.Root));
+            foreach (OfficeXmlNode root in roots) {
+                if (root.IsNone) continue;
+                foreach (OfficeXmlNode element in EnumerateMutationMetadataElements(root).Prepend(root).Where(IsMutationRangeMetadataElement)) {
+                    foreach (OfficeXmlAttribute attribute in element.Attributes().Where(attribute =>
                         string.Equals(attribute.LocalName, "ref", StringComparison.OrdinalIgnoreCase)
                         || string.Equals(attribute.LocalName, "sqref", StringComparison.OrdinalIgnoreCase))) {
                         foreach (string item in (attribute.Value ?? string.Empty)
@@ -145,13 +140,13 @@ namespace OfficeIMO.Excel {
         }
 
         private IEnumerable<string> EnumerateMutationPivotSourceReferences(ExcelSheet editedSheet) {
-            foreach (PivotTableCacheDefinitionPart cachePart in WorkbookPartRoot.PivotTableCacheDefinitionParts) {
-                foreach (PivotXml.WorksheetSource source in cachePart.ReadPivotCacheDefinitionXml()?.ContentDescendants<PivotXml.WorksheetSource>() ?? Enumerable.Empty<PivotXml.WorksheetSource>()) {
+            foreach (ExcelPartRef cachePart in ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.PivotCacheDefinition)) {
+                foreach (PivotXml.WorksheetSource source in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.ContentDescendants<PivotXml.WorksheetSource>() ?? Enumerable.Empty<PivotXml.WorksheetSource>()) {
                     if (string.IsNullOrWhiteSpace(source.Id)
                         && string.Equals(source.Sheet, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
                         && source.Reference is string reference) yield return reference;
                 }
-                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.ContentDescendants<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.ContentDescendants<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
                     if (string.IsNullOrWhiteSpace(rangeSet.Id)
                         && string.Equals(rangeSet.Sheet, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
                         && rangeSet.Reference is string reference) yield return reference;
@@ -160,69 +155,80 @@ namespace OfficeIMO.Excel {
         }
 
         private IEnumerable<string> EnumerateMutationExternalRangeMetadataReferences(ExcelSheet editedSheet) {
-            foreach (WorksheetPart worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                foreach (DataReference source in worksheetPart.Worksheet?.MetadataDescendants<DataReference>()
-                    ?? Enumerable.Empty<DataReference>()) {
-                    if (string.IsNullOrWhiteSpace(source.Id?.Value)
-                        && string.Equals(source.Sheet?.Value, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
-                        && source.Reference?.Value is string reference) yield return reference;
+            foreach (ExcelPartRef worksheetPart in ExcelPartRef.WorksheetParts(this)) {
+                OfficeXmlNode worksheet = worksheetPart.Root;
+                if (worksheet.IsNone) continue;
+                foreach (OfficeXmlNode source in ExcelWorksheetMarkupScan.MetadataDescendants(worksheet, SpreadsheetMl, "dataRef")) {
+                    if (string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
+                        && string.Equals(source.Attribute("sheet"), editedSheet.Name, StringComparison.OrdinalIgnoreCase)
+                        && source.Attribute("ref") is string reference) yield return reference;
                 }
             }
-            foreach (WebPublishItem item in WorkbookRoot.Descendants<WebPublishItem>()) {
-                if (item.SourceType?.Value == WebSourceValues.Range
-                    && string.Equals(item.SourceObject?.Value, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
-                    && item.SourceRef?.Value is string reference) yield return reference;
+            foreach (OfficeXmlNode item in WorkbookRootNode.Descendants(SpreadsheetMl, "webPublishItem")) {
+                if (item.Attribute("sourceType") == "range"
+                    && string.Equals(item.Attribute("sourceObject"), editedSheet.Name, StringComparison.OrdinalIgnoreCase)
+                    && item.Attribute("sourceRef") is string reference) yield return reference;
             }
         }
 
-        private static bool IsMutationRangeMetadataElement(OpenXmlElement element) =>
-            element.GetAttributes().Any(attribute =>
+        private static bool IsMutationRangeMetadataElement(OfficeXmlNode element) =>
+            element.Attributes().Any(attribute =>
                 string.Equals(attribute.LocalName, "sqref", StringComparison.OrdinalIgnoreCase))
-            || element is AutoFilter
+            || element.Is(SpreadsheetMl, "autoFilter")
             || string.Equals(element.LocalName, "nsvFilter", StringComparison.OrdinalIgnoreCase);
 
+        /// <summary>The elements below a part root; for a worksheet, only those outside the cell grid.</summary>
+        private static IEnumerable<OfficeXmlNode> EnumerateMutationMetadataElements(OfficeXmlNode root) =>
+            root.Is(SpreadsheetMl, "worksheet")
+                ? ExcelWorksheetMarkupScan.MetadataDescendants(root)
+                : ExcelWorksheetMarkupScan.SelfAndDescendants(root).Skip(1);
+
         private IEnumerable<MutationFormulaContext> EnumerateMutationFormulaContexts(
-            IReadOnlyList<Sheet> sheets,
+            IReadOnlyList<OfficeXmlNode> sheets,
             int editedSheetIndex,
             string? excludedDefinedName = null) {
-            foreach (DefinedName name in WorkbookRoot.DefinedNames?.Elements<DefinedName>()
-                ?? Enumerable.Empty<DefinedName>()) {
+            foreach (OfficeXmlNode name in WorkbookRootNode.Child(SpreadsheetMl, "definedNames").Children(SpreadsheetMl, "definedName")) {
                 if (!string.IsNullOrEmpty(excludedDefinedName)
-                    && string.Equals(name.Name?.Value, excludedDefinedName, StringComparison.OrdinalIgnoreCase)) {
+                    && string.Equals(name.Attribute("name"), excludedDefinedName, StringComparison.OrdinalIgnoreCase)) {
                     continue;
                 }
-                if (!string.IsNullOrEmpty(name.Text)) {
-                    bool local = name.LocalSheetId?.Value is uint localIndex && localIndex == (uint)editedSheetIndex;
-                    yield return new MutationFormulaContext(name.Text, local);
+                string text = name.InnerText;
+                if (!string.IsNullOrEmpty(text)) {
+                    bool local = name.UInt32Attribute("localSheetId") is uint localIndex && localIndex == (uint)editedSheetIndex;
+                    yield return new MutationFormulaContext(text, local);
                 }
             }
 
+            ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
             for (int sheetIndex = 0; sheetIndex < sheets.Count; sheetIndex++) {
-                Sheet sheet = sheets[sheetIndex];
-                if (sheet.Id?.Value is not string relationshipId) continue;
-                OpenXmlPart part = WorkbookPartRoot.GetPartById(relationshipId);
-                if (part is WorksheetPart worksheetPart) {
+                OfficeXmlNode sheet = sheets[sheetIndex];
+                if (sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string relationshipId) continue;
+                ExcelPartRef part = workbookPart.GetRequiredPartById(relationshipId);
+                if (part.Kind == ExcelPartKind.Worksheet) {
                     bool ownerIsEdited = sheetIndex == editedSheetIndex;
-                    ExcelSheet owner = GetWorksheetForPart(worksheetPart);
-                    foreach (string formula in EnumerateMutationFormulaTexts(owner.WorksheetRoot, owner.GetOrCreateSheetData())) yield return new MutationFormulaContext(formula, ownerIsEdited);
-                    foreach (Hyperlink hyperlink in worksheetPart.Worksheet?.MetadataDescendants<Hyperlink>()
-                        ?? Enumerable.Empty<Hyperlink>()) {
-                        if (string.IsNullOrWhiteSpace(hyperlink.Id?.Value)
-                            && !string.IsNullOrWhiteSpace(hyperlink.Location?.Value)) {
-                            yield return new MutationFormulaContext(hyperlink.Location!.Value!, ownerIsEdited);
+                    ExcelSheet owner = GetWorksheetForPart(part);
+                    foreach (string formula in EnumerateMutationFormulaTexts(owner.WorksheetMetadataRoot, owner.GetOrCreateSheetData())) yield return new MutationFormulaContext(formula, ownerIsEdited);
+                    OfficeXmlNode worksheet = part.Root;
+                    if (worksheet.Exists) {
+                        foreach (OfficeXmlNode hyperlink in ExcelWorksheetMarkupScan.MetadataDescendants(worksheet, SpreadsheetMl, "hyperlink")) {
+                            string? location = hyperlink.Attribute("location");
+                            if (string.IsNullOrWhiteSpace(hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id"))
+                                && !string.IsNullOrWhiteSpace(location)) {
+                                yield return new MutationFormulaContext(location!, ownerIsEdited);
+                            }
                         }
                     }
-                    foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts) {
-                        foreach (string formula in EnumerateMutationFormulaTexts(tablePart.Table)) yield return new MutationFormulaContext(formula, ownerIsEdited);
+                    foreach (ExcelPartRef tablePart in part.PartsOfKind(ExcelPartKind.Table)) {
+                        foreach (string formula in EnumerateMutationFormulaTexts(tablePart.Root)) yield return new MutationFormulaContext(formula, ownerIsEdited);
                     }
-                    foreach (PivotTablePart pivotPart in worksheetPart.PivotTableParts) {
-                        foreach (var formula in PivotXml.PivotReferences.FormulaElements(pivotPart.ReadPivotTableDefinitionXml())) {
+                    foreach (ExcelPartRef pivotPart in part.PartsOfKind(ExcelPartKind.Pivot)) {
+                        foreach (var formula in PivotXml.PivotReferences.FormulaElements(pivotPart.ReadPivotXml<PivotXml.PivotTableDefinition>())) {
                             if (formula.Value.Length != 0) yield return new MutationFormulaContext(formula.Value, ownerIsEdited);
                         }
                     }
-                    foreach (string formula in EnumerateMutationDrawingFormulaTexts(worksheetPart.DrawingsPart)) yield return new MutationFormulaContext(formula, ownerIsEdited);
-                } else if (part is ChartsheetPart chartsheetPart) {
-                    foreach (string formula in EnumerateMutationDrawingFormulaTexts(chartsheetPart.DrawingsPart)) yield return new MutationFormulaContext(formula, false);
+                    foreach (string formula in EnumerateMutationDrawingFormulaTexts(part.Drawings)) yield return new MutationFormulaContext(formula, ownerIsEdited);
+                } else if (part.Kind == ExcelPartKind.Chartsheet) {
+                    foreach (string formula in EnumerateMutationDrawingFormulaTexts(part.Drawings)) yield return new MutationFormulaContext(formula, false);
                 }
             }
         }
@@ -237,33 +243,34 @@ namespace OfficeIMO.Excel {
             internal bool UnqualifiedTargetsEdited { get; }
         }
 
-        private static IEnumerable<string> EnumerateMutationDrawingFormulaTexts(DrawingsPart? drawingsPart) {
-            if (drawingsPart == null) yield break;
-            foreach (Xdr.Shape shape in drawingsPart.WorksheetDrawing?.Descendants<Xdr.Shape>()
-                ?? Enumerable.Empty<Xdr.Shape>()) {
-                if (!string.IsNullOrEmpty(shape.TextLink?.Value)) yield return shape.TextLink!.Value!;
+        private static IEnumerable<string> EnumerateMutationDrawingFormulaTexts(ExcelPartRef drawingsPart) {
+            if (drawingsPart.IsNone) yield break;
+            OfficeXmlNode drawing = drawingsPart.Root;
+            if (drawing.Exists) {
+                foreach (OfficeXmlNode shape in drawing.ContentDescendants(OfficeXmlNamespaces.SpreadsheetDrawing, "sp")) {
+                    string? textLink = shape.Attribute("textlink");
+                    if (!string.IsNullOrEmpty(textLink)) yield return textLink!;
+                }
             }
-            foreach (ChartPart chartPart in drawingsPart.ChartParts) {
-                foreach (string formula in EnumerateMutationFormulaTexts(chartPart.ChartSpace)) yield return formula;
+            foreach (ExcelPartRef chartPart in drawingsPart.PartsOfKind(ExcelPartKind.Chart)) {
+                foreach (string formula in EnumerateMutationFormulaTexts(chartPart.Root)) yield return formula;
             }
-            foreach (ExtendedChartPart chartPart in drawingsPart.ExtendedChartParts) {
-                foreach (string formula in EnumerateMutationFormulaTexts(chartPart.ChartSpace)) yield return formula;
+            foreach (ExcelPartRef chartPart in drawingsPart.PartsOfKind(ExcelPartKind.ExtendedChart)) {
+                foreach (string formula in EnumerateMutationFormulaTexts(chartPart.Root)) yield return formula;
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> EnumerateMutationFormulaLeaves(OpenXmlPartRootElement root, ExcelWorksheetGrid? grid = null) {
+        private static IEnumerable<OfficeXmlNode> EnumerateMutationFormulaLeaves(OfficeXmlNode root, ExcelWorksheetGrid? grid = null) {
             if (grid != null) {
                 foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(grid)) yield return formula.Markup;
             }
-            IEnumerable<OpenXmlLeafTextElement> leaves = root is Worksheet worksheet
-                ? worksheet.MetadataDescendants<OpenXmlLeafTextElement>() : root.Descendants<OpenXmlLeafTextElement>();
-            foreach (OpenXmlLeafTextElement leaf in leaves) {
-                if (IsMutationFormulaLeaf(leaf)) yield return OfficeXmlNode.FromSdk(leaf);
+            foreach (OfficeXmlNode leaf in EnumerateMutationMetadataElements(root)) {
+                if (IsMutationFormulaLeaf(leaf)) yield return leaf;
             }
         }
 
-        private static IEnumerable<string> EnumerateMutationFormulaTexts(OpenXmlPartRootElement? root, ExcelWorksheetGrid? grid = null) {
-            if (root == null) yield break;
+        private static IEnumerable<string> EnumerateMutationFormulaTexts(OfficeXmlNode root, ExcelWorksheetGrid? grid = null) {
+            if (root.IsNone) yield break;
             foreach (OfficeXmlNode leaf in EnumerateMutationFormulaLeaves(root, grid)) {
                 string text = leaf.InnerText;
                 if (text.Length != 0) yield return text;
@@ -271,11 +278,11 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool TryFindSheetIndex(
-            IReadOnlyList<Sheet> sheets,
+            IReadOnlyList<OfficeXmlNode> sheets,
             string sheetName,
             out int sheetIndex) {
             for (int index = 0; index < sheets.Count; index++) {
-                if (SheetNameLookup.Matches(sheets[index].Name?.Value, sheetName)) {
+                if (SheetNameLookup.Matches(sheets[index].Attribute("name"), sheetName)) {
                     sheetIndex = index;
                     return true;
                 }

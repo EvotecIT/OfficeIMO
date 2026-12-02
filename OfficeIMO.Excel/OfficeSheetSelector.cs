@@ -55,7 +55,7 @@ public sealed class OfficeSheetSelector {
                     ? string.Equals(getName(item), Name, StringComparison.OrdinalIgnoreCase)
                     : ReferenceEquals(item, Sheet) || item is ExcelSheet candidate
                         && ReferenceEquals(candidate.Document, Sheet.Document)
-                        && ReferenceEquals(candidate.SheetElement, Sheet.SheetElement);
+                        && candidate.SheetEntryMarkup.Equals(Sheet.SheetEntryMarkup);
                 if (matches) return item;
             }
         }

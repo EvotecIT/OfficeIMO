@@ -1,8 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using X14 = DocumentFormat.OpenXml.Office2010.Excel;
-using X15 = DocumentFormat.OpenXml.Office2013.Excel;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -20,13 +18,13 @@ namespace OfficeIMO.Excel {
                 StringComparer.OrdinalIgnoreCase);
             var emptyCaches = new List<(ExcelPivotInteractionCacheKind Kind, string Name)>();
 
-            foreach (SlicerCachePart part in WorkbookPartRoot.SlicerCacheParts.ToList()) {
-                PivotXml.SlicerCachePivotTables? targets = part.ReadSlicerCacheDefinitionXml()?.SlicerCachePivotTables;
+            foreach (ExcelPartRef part in ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.SlicerCache).ToList()) {
+                PivotXml.SlicerCachePivotTables? targets = part.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?.SlicerCachePivotTables;
                 PivotXml.SlicerCachePivotTable[] removedTargets = targets?.Elements<PivotXml.SlicerCachePivotTable>()
                     .Where(item => removedPivotNames.Contains(item.Name ?? string.Empty)).ToArray()
                     ?? Array.Empty<PivotXml.SlicerCachePivotTable>();
                 if (removedTargets.Length == 0) continue;
-                string cacheName = part.ReadSlicerCacheDefinitionXml()?.Name ?? string.Empty;
+                string cacheName = part.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?.Name ?? string.Empty;
                 if (targets!.Elements<PivotXml.SlicerCachePivotTable>().Count() == removedTargets.Length) {
                     emptyCaches.Add((ExcelPivotInteractionCacheKind.Slicer, cacheName));
                     foreach (ExcelPivotInteractionInfo interaction in interactions.Where(item =>
@@ -36,17 +34,17 @@ namespace OfficeIMO.Excel {
                     }
                 } else {
                     foreach (PivotXml.SlicerCachePivotTable target in removedTargets) target.Remove();
-                    part.ReadSlicerCacheDefinitionXml()!.Save();
+                    part.ReadPivotXml<PivotXml.SlicerCacheDefinition>()!.Save();
                 }
             }
 
-            foreach (TimeLineCachePart part in WorkbookPartRoot.TimeLineCacheParts.ToList()) {
-                PivotXml.TimelineCachePivotTables? targets = part.ReadTimelineCacheDefinitionXml()?.TimelineCachePivotTables;
+            foreach (ExcelPartRef part in ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.TimelineCache).ToList()) {
+                PivotXml.TimelineCachePivotTables? targets = part.ReadPivotXml<PivotXml.TimelineCacheDefinition>()?.TimelineCachePivotTables;
                 PivotXml.TimelineCachePivotTable[] removedTargets = targets?.Elements<PivotXml.TimelineCachePivotTable>()
                     .Where(item => removedPivotNames.Contains(item.Name ?? string.Empty)).ToArray()
                     ?? Array.Empty<PivotXml.TimelineCachePivotTable>();
                 if (removedTargets.Length == 0) continue;
-                string cacheName = part.ReadTimelineCacheDefinitionXml()?.Name ?? string.Empty;
+                string cacheName = part.ReadPivotXml<PivotXml.TimelineCacheDefinition>()?.Name ?? string.Empty;
                 if (targets!.Elements<PivotXml.TimelineCachePivotTable>().Count() == removedTargets.Length) {
                     emptyCaches.Add((ExcelPivotInteractionCacheKind.Timeline, cacheName));
                     foreach (ExcelPivotInteractionInfo interaction in interactions.Where(item =>
@@ -56,90 +54,107 @@ namespace OfficeIMO.Excel {
                     }
                 } else {
                     foreach (PivotXml.TimelineCachePivotTable target in removedTargets) target.Remove();
-                    part.ReadTimelineCacheDefinitionXml()!.Save();
+                    part.ReadPivotXml<PivotXml.TimelineCacheDefinition>()!.Save();
                 }
             }
 
             foreach (string interactionName in interactionNamesToRemove) RemovePivotInteraction(interactionName);
             foreach ((ExcelPivotInteractionCacheKind kind, string cacheName) in emptyCaches) {
                 bool exists = kind == ExcelPivotInteractionCacheKind.Slicer
-                    ? WorkbookPartRoot.SlicerCacheParts.Any(part =>
-                        string.Equals(part.ReadSlicerCacheDefinitionXml()?.Name, cacheName, StringComparison.OrdinalIgnoreCase))
-                    : WorkbookPartRoot.TimeLineCacheParts.Any(part =>
-                        string.Equals(part.ReadTimelineCacheDefinitionXml()?.Name, cacheName, StringComparison.OrdinalIgnoreCase));
+                    ? ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.SlicerCache).Any(part =>
+                        string.Equals(part.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?.Name, cacheName, StringComparison.OrdinalIgnoreCase))
+                    : ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.TimelineCache).Any(part =>
+                        string.Equals(part.ReadPivotXml<PivotXml.TimelineCacheDefinition>()?.Name, cacheName, StringComparison.OrdinalIgnoreCase));
                 if (exists) RemoveNativeInteractionCache(kind, cacheName);
             }
         }
 
-        private static void CleanupSlicerViewPart(WorksheetPart worksheetPart, SlicersPart part) {
-            if (part.ReadSlicersXml()?.Elements<PivotXml.Slicer>().Any() == true) {
-                part.ReadSlicersXml()!.Save();
+        private static void CleanupSlicerViewPart(ExcelPartRef worksheetPart, ExcelPartRef part) {
+            if (part.ReadPivotXml<PivotXml.Slicers>()?.Elements<PivotXml.Slicer>().Any() == true) {
+                part.ReadPivotXml<PivotXml.Slicers>()!.Save();
                 return;
             }
-            string id = worksheetPart.GetIdOfPart(part);
-            RemoveWorksheetPartReference<X14.SlicerList, X14.SlicerRef>(
-                worksheetPart.Worksheet ?? throw new InvalidDataException("Worksheet root is missing."),
+            string id = RequireRelationshipId(worksheetPart, part);
+            RemovePartReference(
+                RequireWorksheetRoot(worksheetPart),
                 SlicerListExtensionUri,
+                Excel2010PivotInteractionNamespace,
+                "slicerList",
+                "slicer",
                 id);
             worksheetPart.DeletePart(part);
         }
 
-        private static void CleanupTimelineViewPart(WorksheetPart worksheetPart, TimeLinePart part) {
-            if (part.ReadTimelinesXml()?.Elements<PivotXml.Timeline>().Any() == true) {
-                part.ReadTimelinesXml()!.Save();
+        private static void CleanupTimelineViewPart(ExcelPartRef worksheetPart, ExcelPartRef part) {
+            if (part.ReadPivotXml<PivotXml.Timelines>()?.Elements<PivotXml.Timeline>().Any() == true) {
+                part.ReadPivotXml<PivotXml.Timelines>()!.Save();
                 return;
             }
-            string id = worksheetPart.GetIdOfPart(part);
-            RemoveWorksheetPartReference<X15.TimelineReferences, X15.TimelineReference>(
-                worksheetPart.Worksheet ?? throw new InvalidDataException("Worksheet root is missing."),
+            string id = RequireRelationshipId(worksheetPart, part);
+            RemovePartReference(
+                RequireWorksheetRoot(worksheetPart),
                 TimelineListExtensionUri,
+                Excel2013PivotInteractionNamespace,
+                "timelineRefs",
+                "timelineRef",
                 id);
             worksheetPart.DeletePart(part);
         }
 
-        private static void RemoveWorksheetPartReference<TList, TReference>(Worksheet worksheet, string uri, string relationshipId)
-            where TList : OpenXmlCompositeElement
-            where TReference : OpenXmlElement {
-            WorksheetExtensionList? extensionList = worksheet.GetFirstChild<WorksheetExtensionList>();
-            WorksheetExtension? extension = extensionList?.Elements<WorksheetExtension>()
-                .FirstOrDefault(item => item.Uri?.Value == uri);
-            TList? list = extension?.GetFirstChild<TList>();
-            TReference? reference = list?.Elements<TReference>().FirstOrDefault(item =>
-                item.GetAttribute("id", OfficeDocumentRelationshipsNamespace).Value == relationshipId);
-            reference?.Remove();
-            if (list != null && !list.ChildElements.Any()) list.Remove();
-            if (extension != null && !extension.ChildElements.Any()) extension.Remove();
-            if (extensionList != null && !extensionList.ChildElements.Any()) extensionList.Remove();
+        private static OfficeXmlNode RequireWorksheetRoot(ExcelPartRef worksheetPart) {
+            OfficeXmlNode worksheet = worksheetPart.Root;
+            return worksheet.Is(OfficeXmlNamespaces.SpreadsheetML, "worksheet")
+                ? worksheet
+                : throw new InvalidDataException("Worksheet root is missing.");
+        }
+
+        /// <summary>
+        /// Removes the relationship reference from the list inside the <c>extLst/ext</c> with this uri, then removes the
+        /// list, the extension and the extension list when they are left empty.
+        /// </summary>
+        private static void RemovePartReference(OfficeXmlNode root, string uri, string namespaceUri, string listName,
+            string referenceName, string relationshipId) {
+            OfficeXmlNode extensionList = root.Child(OfficeXmlNamespaces.SpreadsheetML, "extLst");
+            OfficeXmlNode extension = extensionList.IsNone ? default : FindPivotInteractionExtension(extensionList, uri);
+            OfficeXmlNode list = extension.IsNone ? default : extension.Child(namespaceUri, listName);
+            OfficeXmlNode reference = list.IsNone ? default : FindRelationshipReference(list, namespaceUri, referenceName, relationshipId);
+            if (reference.Exists) reference.Remove();
+            if (list.Exists && list.FirstChild.IsNone) list.Remove();
+            if (extension.Exists && extension.FirstChild.IsNone) extension.Remove();
+            if (extensionList.Exists && extensionList.FirstChild.IsNone) extensionList.Remove();
         }
 
         private void RemoveNativeInteractionCache(ExcelPivotInteractionCacheKind kind, string cacheName) {
             string[] pivotNames;
+            ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
             if (kind == ExcelPivotInteractionCacheKind.Slicer) {
-                SlicerCachePart? part = WorkbookPartRoot.SlicerCacheParts.FirstOrDefault(candidate =>
-                    string.Equals(candidate.ReadSlicerCacheDefinitionXml()?.Name, cacheName, StringComparison.OrdinalIgnoreCase));
-                if (part == null) return;
-                pivotNames = part.ReadSlicerCacheDefinitionXml()?.SlicerCachePivotTables?
+                ExcelPartRef part = workbookPart.PartsOfKind(ExcelPartKind.SlicerCache).FirstOrDefault(candidate =>
+                    string.Equals(candidate.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?.Name, cacheName, StringComparison.OrdinalIgnoreCase));
+                if (part.IsNone) return;
+                pivotNames = part.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?.SlicerCachePivotTables?
                     .Elements<PivotXml.SlicerCachePivotTable>()
                     .Select(item => item.Name ?? string.Empty)
                     .Where(name => name.Length > 0)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray() ?? Array.Empty<string>();
-                string id = WorkbookPartRoot.GetIdOfPart(part);
-                RemoveWorkbookPartReference<X14.SlicerCaches, X14.SlicerCache>(SlicerCachesExtensionUri, id);
-                WorkbookPartRoot.DeletePart(part);
+                string id = RequireRelationshipId(workbookPart, part);
+                RemovePartReference(RequireWorkbookRoot(workbookPart), SlicerCachesExtensionUri, Excel2010PivotInteractionNamespace,
+                    "slicerCaches", "slicerCache", id);
+                workbookPart.DeletePart(part);
             } else {
-                TimeLineCachePart? part = WorkbookPartRoot.TimeLineCacheParts.FirstOrDefault(candidate =>
-                    string.Equals(candidate.ReadTimelineCacheDefinitionXml()?.Name, cacheName, StringComparison.OrdinalIgnoreCase));
-                if (part == null) return;
-                pivotNames = part.ReadTimelineCacheDefinitionXml()?.TimelineCachePivotTables?
+                ExcelPartRef part = workbookPart.PartsOfKind(ExcelPartKind.TimelineCache).FirstOrDefault(candidate =>
+                    string.Equals(candidate.ReadPivotXml<PivotXml.TimelineCacheDefinition>()?.Name, cacheName, StringComparison.OrdinalIgnoreCase));
+                if (part.IsNone) return;
+                pivotNames = part.ReadPivotXml<PivotXml.TimelineCacheDefinition>()?.TimelineCachePivotTables?
                     .Elements<PivotXml.TimelineCachePivotTable>()
                     .Select(item => item.Name ?? string.Empty)
                     .Where(name => name.Length > 0)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray() ?? Array.Empty<string>();
-                string id = WorkbookPartRoot.GetIdOfPart(part);
-                RemoveWorkbookPartReference<X15.TimelineCacheReferences, X15.TimelineCacheReference>(TimelineCachesExtensionUri, id);
-                WorkbookPartRoot.DeletePart(part);
+                string id = RequireRelationshipId(workbookPart, part);
+                RemovePartReference(RequireWorkbookRoot(workbookPart), TimelineCachesExtensionUri, Excel2013PivotInteractionNamespace,
+                    "timelineCacheRefs", "timelineCacheRef", id);
+                workbookPart.DeletePart(part);
             }
             uint[] pivotCacheIds = GetPivotTables()
                 .Where(pivot => pivotNames.Contains(pivot.Name, StringComparer.OrdinalIgnoreCase))
@@ -147,15 +162,25 @@ namespace OfficeIMO.Excel {
                 .Distinct()
                 .ToArray();
             foreach (uint pivotCacheId in pivotCacheIds) CleanupPivotInteractionExtension(pivotCacheId, kind);
-            (WorkbookPartRoot.Workbook ?? throw new InvalidDataException("Workbook root is missing.")).Save();
+            ExcelPartRef workbookAfterCleanup = ExcelPartRef.Workbook(this);
+            RequireWorkbookRoot(workbookAfterCleanup);
+            workbookAfterCleanup.SaveRoot();
+        }
+
+        private static OfficeXmlNode RequireWorkbookRoot(ExcelPartRef workbookPart) {
+            OfficeXmlNode workbook = workbookPart.Root;
+            return workbook.Is(OfficeXmlNamespaces.SpreadsheetML, "workbook")
+                ? workbook
+                : throw new InvalidDataException("Workbook root is missing.");
         }
 
         private void CleanupPivotInteractionExtension(uint pivotCacheId, ExcelPivotInteractionCacheKind kind) {
+            ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
             bool stillUsed = kind == ExcelPivotInteractionCacheKind.Slicer
-                ? WorkbookPartRoot.SlicerCacheParts.Any(part => part.ReadSlicerCacheDefinitionXml()?.SlicerCachePivotTables?
+                ? workbookPart.PartsOfKind(ExcelPartKind.SlicerCache).Any(part => part.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?.SlicerCachePivotTables?
                     .Elements<PivotXml.SlicerCachePivotTable>().Any(item =>
                         PivotInteractionTargetUsesCache(item.Name, pivotCacheId)) == true)
-                : WorkbookPartRoot.TimeLineCacheParts.Any(part => part.ReadTimelineCacheDefinitionXml()?.TimelineCachePivotTables?
+                : workbookPart.PartsOfKind(ExcelPartKind.TimelineCache).Any(part => part.ReadPivotXml<PivotXml.TimelineCacheDefinition>()?.TimelineCachePivotTables?
                     .Elements<PivotXml.TimelineCachePivotTable>().Any(item =>
                         PivotInteractionTargetUsesCache(item.Name, pivotCacheId)) == true);
             if (stillUsed) return;
@@ -163,7 +188,7 @@ namespace OfficeIMO.Excel {
                 item.CacheId == pivotCacheId);
             PivotXml.PivotCacheDefinition? definition = pivot == null
                 ? null
-                : FindPivotTablePart(pivot)?.PivotTableCacheDefinitionPart?.ReadPivotCacheDefinitionXml();
+                : FindPivotTablePartRef(pivot).FirstPartOfKind(ExcelPartKind.PivotCacheDefinition).ReadPivotXml<PivotXml.PivotCacheDefinition>();
             PivotXml.PivotCacheDefinitionExtensionList? list = definition?.PivotCacheDefinitionExtensionList;
             string uri = kind == ExcelPivotInteractionCacheKind.Slicer
                 ? PivotSlicerExtensionUri
@@ -173,23 +198,6 @@ namespace OfficeIMO.Excel {
                 .Remove();
             if (list != null && !list.ChildElements.Any()) list.Remove();
             definition?.Save();
-        }
-
-        private void RemoveWorkbookPartReference<TList, TReference>(string uri, string relationshipId)
-            where TList : OpenXmlCompositeElement
-            where TReference : OpenXmlElement {
-            Workbook workbook = WorkbookPartRoot.Workbook
-                ?? throw new InvalidDataException("Workbook root is missing.");
-            WorkbookExtensionList? extensionList = workbook.GetFirstChild<WorkbookExtensionList>();
-            WorkbookExtension? extension = extensionList?.Elements<WorkbookExtension>()
-                .FirstOrDefault(item => item.Uri?.Value == uri);
-            TList? list = extension?.GetFirstChild<TList>();
-            TReference? reference = list?.Elements<TReference>().FirstOrDefault(item =>
-                item.GetAttribute("id", OfficeDocumentRelationshipsNamespace).Value == relationshipId);
-            reference?.Remove();
-            if (list != null && !list.ChildElements.Any()) list.Remove();
-            if (extension != null && !extension.ChildElements.Any()) extension.Remove();
-            if (extensionList != null && !extensionList.ChildElements.Any()) extensionList.Remove();
         }
     }
 }

@@ -282,6 +282,27 @@ after conversions, the command reports the recording error and returns failure
 while retaining completed outputs and their conversion counts. Use a separate
 report filename for each attempt rather than replacing earlier evidence.
 
+## Verified Outlook mailbox migration
+
+Plan a local PST export, migrate it to a new Thunderbird mailbox bundle, then reopen the result against its manifest.
+
+```text
+officeimo mailbox plan ./Archive.pst ./Migrated
+officeimo mailbox migrate ./Archive.pst ./Migrated
+officeimo mailbox verify ./Migrated
+```
+
+Planning checks the source catalog and destination without writing files or reading message payloads. The migration
+stages its output and publishes the bundle after verification. The JSON result reports whether it published and
+how many items it inspected, wrote, or skipped. The default `--loss-policy block` refuses publication when known
+loss would occur. Choose `warn` or `allow` to accept reported loss.
+
+After an interruption, use `migrate --resume` if the checkpoint directory reported by `plan` or the published
+bundle exists. Reuse the same source, destination, `--loss-policy`, and `--max-items`. Keep the checkpoint
+until the migration completes. If both the checkpoint and destination are absent, rerun `migrate` without
+`--resume`. The verification command checks the published bundle against its manifest and returns exit code 1
+when reconciliation fails.
+
 ## Common workflows
 
 ```powershell
@@ -455,6 +476,7 @@ writes the error on stderr only.
 - `officeimo convert` selects a route from the shared conversion catalog by input and output extension and runs it through the same registration as `OfficeIMO.Workflows` and the `officeimo_convert` MCP tool. `officeimo convert --help` lists the routes; the [conversion route catalog](../Docs/Compatibility/generated/conversion-routes.md) marks them in its Hosts column. Apple-to-OOXML and Apple-to-PDF destinations use `OfficeIMO.Workflows.IWork`, and Markdown/JSON destinations use OfficeIMO.Reader. Email PDF renders the styled message (subject, sender, recipients, date, HTML or plain body, inline images and the attachment list) through the HTML-to-PDF engine; `--text-only` writes the Reader text projection instead.
 - `officeimo read` and `officeimo extract` are convenient aliases for `officeimo reader read`.
 - `officeimo inspect` is a convenient alias for `officeimo agent inspect`.
+- `officeimo mailbox` plans, runs, resumes and verifies offline PST migrations to Thunderbird Local Folders.
 - `officeimo tabular` lists workbook sheets, reports reader schemas, and converts CSV, TSV, XLSX, XLSB, or XLS tabular data.
 - `officeimo access` [inspects, exports and compares native Access databases](#access-databases).
 - `officeimo query` selects values from YAML, JSON, or TOML files with wildcards, recursive descent, and filters, and prints each match's path and line and column as text or JSON.

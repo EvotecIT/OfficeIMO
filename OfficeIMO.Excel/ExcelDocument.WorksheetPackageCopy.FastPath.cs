@@ -1,6 +1,7 @@
 using System.Xml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -10,7 +11,7 @@ namespace OfficeIMO.Excel {
             string validatedName,
             out WorksheetPackageCopyResult? result) {
             result = null;
-            WorksheetPart sourcePart = sourceSheet.WorksheetPart;
+            ExcelPartRef sourcePart = ExcelPartRef.Worksheet(sourceSheet);
             if (!CanAdoptSourceWorkbookIndexParts(sourceDocument)
                 || CountWorkbookViews(sourceDocument) > CountWorkbookViews(this)
                 || !CanCopyWorksheetPartGraphDirectly(sourceDocument, sourcePart)) {
@@ -18,88 +19,96 @@ namespace OfficeIMO.Excel {
             }
 
             AdoptSourceWorkbookIndexParts(sourceDocument);
-            WorksheetPart copiedPart = WorkbookPartRoot.AddPart(sourcePart);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            ExcelPartRef copiedPart = workbook.AddRelatedPart(sourcePart);
             IReadOnlyDictionary<string, string> tableNameMap = BuildIdentityTableNameMap(copiedPart);
-            Sheet sheet = AppendWorksheetElement(copiedPart, validatedName);
-            CopyWorksheetVisibility(sourceSheet.SheetElement, sheet);
-            var targetSheet = new ExcelSheet(this, _spreadSheetDocument, sheet);
+            OfficeXmlNode sheet = AppendWorksheetElement(copiedPart, validatedName);
+            CopyWorksheetVisibility(sourceSheet.SheetEntryMarkup, sheet);
+            var targetSheet = new ExcelSheet(this, ExcelPartRef.Workbook(this), sheet);
             _tableNameCache = null;
             _nextTableId = null;
             MarkSheetCacheDirty();
             MarkPackageDirty();
             _requiresSavePreflight = false;
-            WorkbookRoot.Save();
+            workbook.SaveRoot();
             result = new WorksheetPackageCopyResult(targetSheet, tableNameMap);
             return true;
         }
 
         // The part is copied unread, so its sheet views must already match workbook views the target has.
         private static int CountWorkbookViews(ExcelDocument document) =>
-            Math.Max(1, document.WorkbookRoot.GetFirstChild<BookViews>()?.Elements<WorkbookView>().Count() ?? 0);
+            Math.Max(1, ExcelPartRef.Workbook(document).Root
+                .Child(OfficeXmlNamespaces.SpreadsheetML, "bookViews")
+                .Children(OfficeXmlNamespaces.SpreadsheetML, "workbookView").Count);
 
         private bool CanAdoptSourceWorkbookIndexParts(ExcelDocument sourceDocument) {
-            WorkbookPart sourceWorkbookPart = sourceDocument.WorkbookPartRoot;
+            ExcelPartRef sourceWorkbookPart = ExcelPartRef.Workbook(sourceDocument);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             if (DateSystem != sourceDocument.DateSystem
                 || ReadSheetElements().Any()
-                || WorkbookPartRoot.WorksheetParts.Any()
-                || WorkbookPartRoot.WorkbookStylesPart != null
-                || WorkbookPartRoot.SharedStringTablePart != null
-                || WorkbookPartRoot.GetPartsOfType<ThemePart>().Any()
-                || sourceWorkbookPart.WorkbookStylesPart?.IsRootElementLoaded == true
-                || sourceWorkbookPart.SharedStringTablePart?.IsRootElementLoaded == true
-                || sourceWorkbookPart.GetPartsOfType<ThemePart>().Any(static part => part.IsRootElementLoaded)) {
+                || workbook.PartsOfKind(ExcelPartKind.Worksheet).Any()
+                || workbook.WorkbookStyles.Exists
+                || workbook.WorkbookSharedStrings.Exists
+                || workbook.PartsOfKind(ExcelPartKind.Theme).Any()
+                || sourceWorkbookPart.WorkbookStyles.IsRootLoaded
+                || sourceWorkbookPart.WorkbookSharedStrings.IsRootLoaded
+                || sourceWorkbookPart.PartsOfKind(ExcelPartKind.Theme).Any(static part => part.IsRootLoaded)) {
                 return false;
             }
 
             // Owned edits can be pending even when there is no styles part or the SDK has not loaded its root.
             // Publish them before deciding whether the source's raw index parts can be carried over together.
             CommitPendingStylesheet();
-            if (WorkbookPartRoot.WorkbookStylesPart != null) {
+            if (ExcelPartRef.Workbook(this).WorkbookStyles.Exists) {
                 return false;
             }
 
             sourceDocument.CommitPendingStylesheet();
-            return sourceWorkbookPart.WorkbookStylesPart?.IsRootElementLoaded != true;
+            return !ExcelPartRef.Workbook(sourceDocument).WorkbookStyles.IsRootLoaded;
         }
 
-        private static bool CanCopyWorksheetPartGraphDirectly(ExcelDocument sourceDocument, WorksheetPart sourcePart) {
-            WorkbookPart sourceWorkbookPart = sourceDocument.WorkbookPartRoot;
-            if (sourcePart.IsRootElementLoaded
-                || sourceWorkbookPart.SharedStringTablePart != null
-                || sourceWorkbookPart.CellMetadataPart != null
-                || sourceDocument.WorkbookRoot.ExternalReferences != null
-                || sourceDocument.WorkbookRoot.DefinedNames?.Elements<DefinedName>().Any() == true
-                || sourcePart.ExternalRelationships.Any()
-                || sourcePart.HyperlinkRelationships.Any()
-                || sourcePart.Parts.Any(pair => pair.OpenXmlPart is not TableDefinitionPart)
+        private static bool CanCopyWorksheetPartGraphDirectly(ExcelDocument sourceDocument, ExcelPartRef sourcePart) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef sourceWorkbookPart = ExcelPartRef.Workbook(sourceDocument);
+            OfficeXmlNode sourceWorkbook = sourceWorkbookPart.Root;
+            if (sourcePart.IsRootLoaded
+                || sourceWorkbookPart.WorkbookSharedStrings.Exists
+                || sourceWorkbookPart.FirstPartOfKind(ExcelPartKind.CellMetadata).Exists
+                || sourceWorkbook.Child(ns, "externalReferences").Exists
+                || sourceWorkbook.Child(ns, "definedNames").Child(ns, "definedName").Exists
+                || sourcePart.ExternalRelationships().Any()
+                || sourcePart.Hyperlinks().Any()
+                || sourcePart.Parts.Any(pair => pair.Part.Kind != ExcelPartKind.Table)
                 || PartContainsFormulaOrCellMetadata(sourcePart)) {
                 return false;
             }
 
-            return sourcePart.TableDefinitionParts.All(tablePart =>
-                !tablePart.IsRootElementLoaded
+            return sourcePart.PartsOfKind(ExcelPartKind.Table).All(tablePart =>
+                !tablePart.IsRootLoaded
                 && !tablePart.Parts.Any()
-                && !tablePart.ExternalRelationships.Any()
+                && !tablePart.ExternalRelationships().Any()
                 && !PartContainsFormulaOrCellMetadata(tablePart));
         }
 
         private void AdoptSourceWorkbookIndexParts(ExcelDocument sourceDocument) {
-            WorkbookPart sourceWorkbookPart = sourceDocument.WorkbookPartRoot;
-            if (sourceWorkbookPart.WorkbookStylesPart is WorkbookStylesPart sourceStylesPart) {
-                WorkbookPartRoot.AddPart(sourceStylesPart);
+            ExcelPartRef sourceWorkbookPart = ExcelPartRef.Workbook(sourceDocument);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            if (sourceWorkbookPart.WorkbookStyles is { Exists: true } sourceStylesPart) {
+                workbook.AddRelatedPart(sourceStylesPart);
             }
 
-            ThemePart? sourceThemePart = sourceWorkbookPart.GetPartsOfType<ThemePart>().FirstOrDefault();
-            if (sourceThemePart != null) {
-                WorkbookPartRoot.AddPart(sourceThemePart);
+            ExcelPartRef sourceThemePart = sourceWorkbookPart.FirstPartOfKind(ExcelPartKind.Theme);
+            if (sourceThemePart.Exists) {
+                workbook.AddRelatedPart(sourceThemePart);
             }
         }
 
-        private static IReadOnlyDictionary<string, string> BuildIdentityTableNameMap(WorksheetPart copiedPart) {
+        private static IReadOnlyDictionary<string, string> BuildIdentityTableNameMap(ExcelPartRef copiedPart) {
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (TableDefinitionPart tablePart in copiedPart.TableDefinitionParts) {
-                string? name = tablePart.Table?.Name?.Value;
-                string? displayName = tablePart.Table?.DisplayName?.Value;
+            foreach (ExcelPartRef tablePart in copiedPart.PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode table = tablePart.Root;
+                string? name = table.Attribute("name");
+                string? displayName = table.Attribute("displayName");
                 if (!string.IsNullOrWhiteSpace(name)) {
                     map[name!] = name!;
                 }
@@ -112,8 +121,8 @@ namespace OfficeIMO.Excel {
             return map;
         }
 
-        private static bool PartContainsFormulaOrCellMetadata(OpenXmlPart part) {
-            using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
+        private static bool PartContainsFormulaOrCellMetadata(ExcelPartRef part) {
+            using Stream stream = part.OpenRead();
             using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
                 DtdProcessing = DtdProcessing.Prohibit,
                 IgnoreComments = true,

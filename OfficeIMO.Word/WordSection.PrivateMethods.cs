@@ -448,6 +448,10 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>The body the document currently edits: the owned body while the document holds its own package.</summary>
+        private static OfficeXmlNode CurrentBody(WordDocument document) =>
+            document._ownedModel != null ? document.BodyNode() : SdkDocumentBody(document);
+
         private int GetSectionOrdinal() {
             int sectionIndex = _document.Sections.IndexOf(this);
             if (sectionIndex < 0) {
@@ -495,7 +499,7 @@ namespace OfficeIMO.Word {
             if (TryReadOwnedSectionParagraphs(out List<WordParagraph> owned)) return owned;
             EnsureSdkSection();
             int targetSection = GetSectionOrdinal();
-            OfficeXmlNode body = SdkDocumentBody(_document);
+            OfficeXmlNode body = CurrentBody(_document);
             if (body.IsNone) {
                 return new List<WordParagraph>();
             }
@@ -517,7 +521,7 @@ namespace OfficeIMO.Word {
         private List<OfficeXmlNode> GetSectionBodyChildNodes() {
             int targetSection = GetSectionOrdinal();
             var children = new List<OfficeXmlNode>();
-            OfficeXmlNode body = SdkDocumentBody(_document);
+            OfficeXmlNode body = CurrentBody(_document);
             if (body.IsNone) return children;
             foreach (var (element, section) in EnumerateBodyChildrenBySection(body, targetSection)) {
                 if (section > targetSection) break;
@@ -593,7 +597,7 @@ namespace OfficeIMO.Word {
         }
 
         private static IEnumerable<OfficeXmlNode> BodyParagraphsOfAllSections(WordDocument document) {
-            OfficeXmlNode body = SdkDocumentBody(document);
+            OfficeXmlNode body = CurrentBody(document);
             if (body.IsNone || document.Sections.Count == 0) {
                 yield break;
             }

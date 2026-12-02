@@ -132,6 +132,26 @@ namespace OfficeIMO.Excel.OpenXml {
         internal string? RelationshipType => _part?.RelationshipType;
         internal bool IsReadOnly => _part?.OpenXmlPackage.FileOpenAccess == FileAccess.Read;
         internal bool ProcessesMarkupCompatibility => _part?.OpenXmlPackage.MarkupCompatibilityProcessSettings.ProcessMode != MarkupCompatibilityProcessMode.NoProcess;
+        /// <summary>
+        /// The Office version whose markup-compatibility branches the package reads, or null when it keeps alternate
+        /// content as written.
+        /// </summary>
+        internal OfficeOpenXmlFileFormatVersion? CompatibilityTarget {
+            get {
+                if (_part == null) return null;
+                MarkupCompatibilityProcessSettings settings = _part.OpenXmlPackage.MarkupCompatibilityProcessSettings;
+                if (settings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess) return null;
+                return settings.TargetFileFormatVersions switch {
+                    FileFormatVersions.Office2010 => OfficeOpenXmlFileFormatVersion.Office2010,
+                    FileFormatVersions.Office2013 => OfficeOpenXmlFileFormatVersion.Office2013,
+                    FileFormatVersions.Office2016 => OfficeOpenXmlFileFormatVersion.Office2016,
+                    FileFormatVersions.Office2019 => OfficeOpenXmlFileFormatVersion.Office2019,
+                    FileFormatVersions.Office2021 => OfficeOpenXmlFileFormatVersion.Office2021,
+                    FileFormatVersions.Microsoft365 => OfficeOpenXmlFileFormatVersion.Microsoft365,
+                    _ => OfficeOpenXmlFileFormatVersion.Office2007
+                };
+            }
+        }
         internal bool HasExternalRelationships => _part?.ExternalRelationships.Any() == true;
         internal bool IsRootLoaded => _part?.IsRootElementLoaded == true;
         internal ExcelPartKind Kind => _part switch {
@@ -407,6 +427,7 @@ namespace OfficeIMO.Excel.OpenXml {
             if (_part == null) throw new InvalidOperationException("There is no part to add a part to.");
             OpenXmlPart added = kind switch {
                 ExcelPartKind.CellMetadata => id == null ? _part.AddNewPart<CellMetadataPart>() : _part.AddNewPart<CellMetadataPart>(id),
+                ExcelPartKind.SharedStrings => id == null ? _part.AddNewPart<SharedStringTablePart>() : _part.AddNewPart<SharedStringTablePart>(id),
                 ExcelPartKind.RichValues => id == null ? _part.AddNewPart<RdRichValuePart>() : _part.AddNewPart<RdRichValuePart>(id),
                 ExcelPartKind.RichValueStructures => id == null ? _part.AddNewPart<RdRichValueStructurePart>() : _part.AddNewPart<RdRichValueStructurePart>(id),
                 ExcelPartKind.ThreadedComments => id == null ? _part.AddNewPart<WorksheetThreadedCommentsPart>() : _part.AddNewPart<WorksheetThreadedCommentsPart>(id),
@@ -501,6 +522,12 @@ namespace OfficeIMO.Excel.OpenXml {
                 case QueryTablePart part: part.QueryTable = (QueryTable)sdk; break;
                 default: throw new InvalidOperationException("The part does not support a root snapshot.");
             }
+        }
+
+        /// <summary>The root of a shared string part, created as an empty table when the part has none.</summary>
+        internal OfficeXmlNode EnsureSharedStringRoot() {
+            var part = (SharedStringTablePart)_part!;
+            return OfficeXmlNode.FromSdk(part.SharedStringTable ??= new SharedStringTable());
         }
 
         internal void AttachSharedStringSnapshot(byte[] xml) =>
@@ -707,7 +734,7 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>The maximum digit width of a worksheet part's default font.</summary>
         internal static double GetMaximumDigitWidth(ExcelPartRef worksheet) =>
-            Utilities.ExcelColumnGeometry.GetMaximumDigitWidth(worksheet._part as WorksheetPart);
+            Utilities.ExcelColumnGeometry.GetMaximumDigitWidth(worksheet);
 
         /// <summary>The largest <c>xdr:cNvPr</c> id in a worksheet drawing, read through the SDK's typed elements.</summary>
         internal uint MaxSdkDrawingId() {

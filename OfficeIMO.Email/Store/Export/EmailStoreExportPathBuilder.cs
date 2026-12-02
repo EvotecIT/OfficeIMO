@@ -101,7 +101,7 @@ internal sealed class EmailStoreExportPathBuilder {
     }
 
     internal static string SanitizeSegmentByUtf8Bytes(string? value, int maximumLength,
-        int maximumBytes, string fallback) {
+        int maximumBytes, string fallback, bool allowSpaces = false) {
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumBytes, 1);
         if (string.IsNullOrWhiteSpace(value)) return fallback;
         var builder = new StringBuilder(Math.Min(value!.Length, maximumLength));
@@ -109,7 +109,8 @@ internal sealed class EmailStoreExportPathBuilder {
         bool previousReplacement = false;
         for (int index = 0; index < value.Length && builder.Length < maximumLength; index++) {
             char character = value[index];
-            bool allowed = char.IsLetterOrDigit(character) || character == '-' || character == '_' || character == '.';
+            bool allowed = char.IsLetterOrDigit(character) || character == '-' || character == '_' || character == '.' ||
+                allowSpaces && character == ' ';
             char output;
             if (allowed) {
                 output = character;

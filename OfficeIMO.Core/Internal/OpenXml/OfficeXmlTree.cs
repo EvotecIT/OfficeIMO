@@ -74,6 +74,9 @@ internal sealed partial class OfficeXmlTree {
     /// <summary>Namespace ids shared with the other parts of the package.</summary>
     internal OfficeXmlNamespaces.Table Namespaces { get; }
 
+    /// <summary>The package whose part this tree is, when an editable package parsed or created it; otherwise null.</summary>
+    internal OfficeOpcEditablePackage? Package { get; set; }
+
     /// <summary>The root element.</summary>
     internal int Root { get; private set; }
 

@@ -6,6 +6,41 @@ namespace OfficeIMO.Shared.Tests {
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
+        public void DirectoryPublicationPreservesExistingEntriesAndMovesOnlyToAnAbsentPath(bool occupiedByDirectory) {
+            string root = Path.Combine(Path.GetTempPath(), "officeimo-directory-commit-" + Guid.NewGuid().ToString("N"));
+            string staging = Path.Combine(root, "staging");
+            string stagedFile = Path.Combine(staging, "contents.txt");
+            string destination = Path.Combine(root, "destination");
+            Directory.CreateDirectory(staging);
+            try {
+                File.WriteAllText(stagedFile, "staged contents");
+                if (occupiedByDirectory) Directory.CreateDirectory(destination);
+                else File.WriteAllText(destination, "existing contents");
+
+                Assert.False(OfficeFileCommit.TryCommitTemporaryDirectoryIfAbsent(staging, destination));
+                Assert.Equal("staged contents", File.ReadAllText(stagedFile));
+                if (occupiedByDirectory) {
+                    Assert.Empty(Directory.GetFileSystemEntries(destination));
+                    Directory.Delete(destination);
+                } else {
+                    Assert.Equal("existing contents", File.ReadAllText(destination));
+                    File.Delete(destination);
+                }
+
+                Assert.True(OfficeFileCommit.TryCommitTemporaryDirectoryIfAbsent(
+                    staging + Path.DirectorySeparatorChar, destination + Path.DirectorySeparatorChar));
+                Assert.False(Directory.Exists(staging));
+                Assert.Equal("staged contents", File.ReadAllText(Path.Combine(destination, "contents.txt")));
+                Assert.ThrowsAny<IOException>(() => OfficeFileCommit.TryCommitTemporaryDirectoryIfAbsent(
+                    staging, Path.Combine(root, "unused")));
+            } finally {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
         public async Task FailIfExistsPreservesTheOnlySuccessfulWritersBytes(bool asynchronous) {
             const int writers = 12;
             string root = Path.Combine(Path.GetTempPath(), "officeimo-commit-" + Guid.NewGuid().ToString("N"));

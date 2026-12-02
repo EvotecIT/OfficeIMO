@@ -1,5 +1,8 @@
 using System.Data;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Reports;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -52,12 +55,15 @@ namespace OfficeIMO.Excel {
                 return null;
             }
 
-            return _worksheetPart.TableDefinitionParts
-                .Select(part => part.Table)
-                .FirstOrDefault(table => string.Equals(table?.Reference?.Value, tableRange, StringComparison.OrdinalIgnoreCase))
-                is { } table
-                    ? table.Name?.Value ?? table.DisplayName?.Value
-                    : null;
+            foreach (ExcelPartRef part in WorksheetMetadataPart.PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode table = part.Root;
+                if (!table.Is(OfficeXmlNamespaces.SpreadsheetML, "table")) continue;
+                if (string.Equals(table.Attribute("ref"), tableRange, StringComparison.OrdinalIgnoreCase)) {
+                    return table.Attribute("name") ?? table.Attribute("displayName");
+                }
+            }
+
+            return null;
         }
 
         private void WriteDashboardHeader(ExcelDashboardOptions options) {

@@ -287,9 +287,12 @@ namespace OfficeIMO.Excel {
     }
 
     public partial class ExcelDocument {
-        private static readonly HashSet<string> VolatileFormulaFunctions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "NOW", "TODAY", "RAND", "RANDBETWEEN", "OFFSET", "INDIRECT", "INFO", "CELL"
-        };
+        // Kept in a nested class so the set initializes on its own, apart from the workbook's shared static state.
+        private static class WorkbookIntelligenceFunctions {
+            internal static readonly HashSet<string> Volatile = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+                "NOW", "TODAY", "RAND", "RANDBETWEEN", "OFFSET", "INDIRECT", "INFO", "CELL"
+            };
+        }
 
         /// <summary>
         /// Runs workbook diagnostics and optional safe repairs for common automation hazards.
@@ -353,7 +356,7 @@ namespace OfficeIMO.Excel {
                         references,
                         functions,
                         formulaText!.IndexOf('[') >= 0,
-                        functions.Any(function => VolatileFormulaFunctions.Contains(function))));
+                        functions.Any(function => WorkbookIntelligenceFunctions.Volatile.Contains(function))));
                 }
             }
 

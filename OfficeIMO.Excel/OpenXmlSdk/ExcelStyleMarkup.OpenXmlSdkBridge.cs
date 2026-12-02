@@ -79,14 +79,3 @@ namespace OfficeIMO.Excel.Utilities {
                 color => ExcelThemeColorResolver.Resolve(color.SdkElement as Color, workbook), out gradient);
     }
 }
-
-namespace OfficeIMO.Excel.Xlsb.Projection {
-    internal static partial class XlsbStylesheetProjector {
-        internal static RunProperties CreateRunProperties(Model.XlsbFont font) {
-            const int spreadsheet = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode properties = ExcelStylesheet.Parse(Array.Empty<byte>()).Root.CreateElement(spreadsheet, "rPr");
-            XlsbStylesheetMarkup.WriteFont(properties, font, run: true);
-            return new RunProperties(Encoding.UTF8.GetString(properties.OuterXml()));
-        }
-    }
-}

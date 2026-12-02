@@ -1,6 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -16,7 +15,7 @@ public partial class WordDocument {
     public IReadOnlyList<WordChart> AllCharts {
         get {
             var charts = new List<WordChart>(Charts);
-            var visited = new HashSet<OpenXmlElement>();
+            var visited = new HashSet<OfficeXmlNode>();
             using (UseBodySectionSnapshot()) {
                 foreach (WordSection section in Sections) {
                     WordHeaderFooter?[] stories = {
@@ -24,18 +23,17 @@ public partial class WordDocument {
                         section.Footers.Default, section.Footers.First, section.Footers.Even
                     };
                     foreach (WordHeaderFooter? story in stories) {
-                        OpenXmlCompositeElement? root = (OpenXmlCompositeElement?)story?._header ?? story?._footer;
-                        if (root != null && visited.Add(root)) charts.AddRange(CollectCharts(root.ChildElements));
+                        OfficeXmlNode root = story?.StoryRoot ?? default;
+                        if (root.Exists && visited.Add(root)) CollectChartNodes(root.Elements(), charts);
                     }
                 }
             }
 
-            var main = _wordprocessingDocument.MainDocumentPart;
-            if (main?.FootnotesPart?.Footnotes is { } footnotes) {
-                foreach (Footnote note in footnotes.Elements<Footnote>().Where(WordNoteResolver.IsOrdinary)) charts.AddRange(CollectCharts(note.ChildElements));
-            }
-            if (main?.EndnotesPart?.Endnotes is { } endnotes) {
-                foreach (Endnote note in endnotes.Elements<Endnote>().Where(WordNoteResolver.IsOrdinary)) charts.AddRange(CollectCharts(note.ChildElements));
+            foreach (OfficeXmlNode notes in new[] { this.FootnotesNode(), this.EndnotesNode() }) {
+                foreach (OfficeXmlNode note in notes.Elements().Where(note => note.NamespaceId == WordXml.W &&
+                             note.LocalName is "footnote" or "endnote" && WordNoteResolver.IsOrdinary(note))) {
+                    CollectChartNodes(note.Elements(), charts);
+                }
             }
             return charts.AsReadOnly();
         }
@@ -46,34 +44,31 @@ public partial class WordDocument {
     /// hyperlinks, fields, custom XML and tracked insertions. Deleted and moved-from content is skipped, and
     /// only the branch the Word reader selects from each markup-compatibility block is read.
     /// </summary>
-    internal List<WordChart> CollectCharts(IEnumerable<OpenXmlElement> content) {
+    internal List<WordChart> CollectCharts(IEnumerable<OfficeXmlNode> content) {
         var charts = new List<WordChart>();
-        CollectCharts(content, charts);
+        CollectChartNodes(content, charts);
         return charts;
     }
 
-    private void CollectCharts(IEnumerable<OpenXmlElement> content, List<WordChart> charts) {
-        foreach (OpenXmlElement element in content) {
-            switch (element) {
-                case DeletedRun:
-                case MoveFromRun:
-                    break;
-                case AlternateContent alternateContent:
-                    if (WordAlternateContentResolver.SelectBranch(alternateContent) is { } branch) {
-                        CollectCharts(branch.ChildElements, charts);
-                    }
-                    break;
-                case WordDrawing drawing when WordParagraph.DrawingOwnsChart(drawing):
-                    Run? run = drawing.Ancestors<Run>().FirstOrDefault();
-                    Paragraph? paragraph = run?.Ancestors<Paragraph>().FirstOrDefault();
-                    if (run != null && paragraph != null) {
-                        charts.Add(new WordChart(this, new WordParagraph(this, paragraph, run), drawing));
-                    }
-                    break;
-                default:
-                    if (element.HasChildren) CollectCharts(element.ChildElements, charts);
-                    break;
+    internal void CollectChartNodes(IEnumerable<OfficeXmlNode> content, List<WordChart> charts) {
+        foreach (OfficeXmlNode element in content) {
+            // Below markup the SDK doesn't know, every element is untyped, so nothing there is a chart.
+            if (!WordXml.IsWordStoryMarkup(element)) continue;
+            if (element.Is(WordXml.W, "del") || element.Is(WordXml.W, "moveFrom")) continue;
+            if (element.Is(WordXml.Mc, "AlternateContent")) {
+                OfficeXmlNode branch = WordAlternateContentResolver.SelectBranch(element);
+                if (!branch.IsNone) CollectChartNodes(branch.Elements(), charts);
+                continue;
             }
+            if (element.Is(WordXml.W, "drawing") && WordParagraph.DrawingNodeOwnsChart(element)) {
+                OfficeXmlNode run = element.Ancestor(WordXml.W, "r");
+                OfficeXmlNode paragraph = run.Ancestor(WordXml.W, "p");
+                if (!run.IsNone && !paragraph.IsNone) {
+                    charts.Add(new WordChart(this, WordParagraph.Wrap(this, paragraph, run), element));
+                }
+                continue;
+            }
+            CollectChartNodes(element.Elements(), charts);
         }
     }
 }

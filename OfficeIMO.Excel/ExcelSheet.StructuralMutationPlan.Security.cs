@@ -15,9 +15,9 @@ namespace OfficeIMO.Excel {
                 options.MaximumScannedCharacters);
             var visited = new HashSet<ExcelPartRef>();
             var pending = new Stack<ExcelPartRef>();
-            foreach (var relationship in _spreadSheetDocument.Parts) {
+            foreach (ExcelPartRef rootPart in ReadSheetPackageRootParts()) {
                 budget.Consume();
-                pending.Push(ExcelPartRef.FromSdk(relationship.OpenXmlPart));
+                pending.Push(rootPart);
             }
 
             while (pending.Count > 0) {

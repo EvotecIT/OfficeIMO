@@ -24,13 +24,13 @@ public partial class WordChart {
     // Literal slice appends must use logical cache positions, not the number of stored points.
     // A missing point is a gap; category and value caches can omit different positions.
     private void PrepareLiteralSliceAppend(string category, bool doughnut) {
-        if (_chart.IsNone && !ChartSpaceNode.IsNone) _chart = ChartSpaceNode.Child(NsC, "chart");
-        if (_chart.IsNone) {
+        if (ChartNode.IsNone && !ChartSpaceNode.IsNone) ChartNode = ChartSpaceNode.Child(NsC, "chart");
+        if (ChartNode.IsNone) {
             _currentIndexCategory = 0U;
             _currentIndexValues = 0U;
             return;
         }
-        OfficeXmlNode plot = PlotAreaOf(_chart);
+        OfficeXmlNode plot = PlotAreaOf(ChartNode);
         int groups = 0;
         if (!plot.IsNone) {
             foreach (OfficeXmlNode child in plot.Children()) {
@@ -58,7 +58,7 @@ public partial class WordChart {
         uint nextCategory = _currentIndexCategory;
         bool numericCategories = !categoryLiteral.IsNone && categoryLiteral.LocalName == "numLit";
         if (nextCategory > 0U && nextCategory == _currentIndexValues &&
-            _chart == _validatedSliceChart &&
+            ChartNode == _validatedSliceChart &&
             family == _validatedSliceFamily &&
             categoryLiteral == _validatedCategoryLiteral &&
             valueLiteral == _validatedValueLiteral &&
@@ -80,7 +80,7 @@ public partial class WordChart {
             throw new ArgumentException("A numeric category literal requires a finite invariant numeric category.", nameof(category));
         _currentIndexCategory = categoryLength;
         _currentIndexValues = valueLength;
-        _validatedSliceChart = _chart;
+        _validatedSliceChart = ChartNode;
         _validatedSliceFamily = family;
         _validatedCategoryLiteral = categoryLiteral;
         _validatedValueLiteral = valueLiteral;

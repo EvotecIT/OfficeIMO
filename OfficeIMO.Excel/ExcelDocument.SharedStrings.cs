@@ -1,18 +1,20 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Core.Internal;
-using System.IO.Packaging;
 using System.Xml;
 using System.Diagnostics;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument : IDisposable, IAsyncDisposable {
 
+        private const int SpreadsheetML = OfficeXmlNamespaces.SpreadsheetML;
+        // The workbook's shared string part once a value has needed it.
+        private ExcelPartRef _sharedStringPart;
+
         internal void ResetMutationCachesAfterRollback(IReadOnlyList<ExcelDrawingHandle.ReloadSnapshot>? drawingHandles) {
-            _sharedStringTablePart = null;
+            _sharedStringPart = default;
             _sharedStringCache.Clear();
             _sharedStringTableCount = -1;
             _sharedStringTableDirty = false;
@@ -27,51 +29,48 @@ namespace OfficeIMO.Excel {
             if (drawingHandles != null) RebindDrawingHandlesAfterPackageReload(drawingHandles);
         }
 
-        internal SharedStringTablePart SharedStringTablePart {
+        /// <summary>The workbook's shared string part, added with an empty table when the workbook has none.</summary>
+        internal ExcelPartRef SharedStringPart {
             get {
                 // Check if already initialized without lock first (double-check locking pattern)
-                if (_sharedStringTablePart != null) {
-                    return _sharedStringTablePart;
+                if (_sharedStringPart.Exists) {
+                    return _sharedStringPart;
                 }
 
                 // Check if we're in a NoLock scope or already have a lock - if so, initialize without locking
                 if (Locking.IsNoLock || (_lock != null && _lock.IsWriteLockHeld)) {
-                    var existingPart = _workBookPart.GetPartsOfType<SharedStringTablePart>().FirstOrDefault();
-                    if (existingPart != null) {
-                        _sharedStringTablePart = existingPart;
-                    } else {
-                        _sharedStringTablePart = _workBookPart.AddNewPart<SharedStringTablePart>();
-                        _sharedStringTablePart.SharedStringTable = new SharedStringTable();
-                        _sharedStringTableCount = 0;
-                    }
-                    return _sharedStringTablePart!;
+                    return FindOrAddSharedStringPart();
                 }
 
                 // Use write lock for initialization when no lock is held
-                return Locking.ExecuteWrite(EnsureLock(), () => {
-                    // Double-check inside the lock
-                    if (_sharedStringTablePart == null) {
-                        var existingPart = _workBookPart.GetPartsOfType<SharedStringTablePart>().FirstOrDefault();
-                        if (existingPart != null) {
-                            _sharedStringTablePart = existingPart;
-                        } else {
-                            _sharedStringTablePart = _workBookPart.AddNewPart<SharedStringTablePart>();
-                            _sharedStringTablePart.SharedStringTable = new SharedStringTable();
-                            _sharedStringTableCount = 0;
-                        }
-                    }
-                    return _sharedStringTablePart;
-                });
+                return Locking.ExecuteWrite(EnsureLock(), () => _sharedStringPart.Exists ? _sharedStringPart : FindOrAddSharedStringPart());
             }
         }
+
+        private ExcelPartRef FindOrAddSharedStringPart() {
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            ExcelPartRef existing = workbook.FirstPartOfKind(ExcelPartKind.SharedStrings);
+            if (existing.Exists) {
+                _sharedStringPart = existing;
+            } else {
+                _sharedStringPart = workbook.AddNewPart(ExcelPartKind.SharedStrings);
+                _sharedStringPart.EnsureSharedStringRoot();
+                _sharedStringTableCount = 0;
+            }
+            return _sharedStringPart;
+        }
+
+        /// <summary>The shared string table root, created empty when the part has none.</summary>
+        private OfficeXmlNode SharedStringRoot => SharedStringPart.EnsureSharedStringRoot();
 
         internal int GetSharedStringIndex(string text) {
             return GetSharedStringIndex(text, validateNewString: false);
         }
 
         private void SaveSharedStringsPreservingLineEndings() {
-            if (_sharedStringTablePart?.SharedStringTable is not SharedStringTable table) return;
-            ExcelXmlPartWriter.SavePreservingLineEndings(_sharedStringTablePart.GetStream, table.WriteTo);
+            if (_sharedStringPart.IsNone || _sharedStringPart.Root is not { Exists: true } table) return;
+            ExcelPartRef part = _sharedStringPart;
+            ExcelXmlPartWriter.SavePreservingLineEndings((_, _) => part.OpenWrite(), writer => ExcelPartRef.WriteMarkup(table, writer));
         }
 
         internal int GetSharedStringIndex(string text, bool validateNewString) {
@@ -120,7 +119,7 @@ namespace OfficeIMO.Excel {
                 return cachedIndex;
             }
 
-            var sharedStringTable = SharedStringTablePart.SharedStringTable ??= new SharedStringTable();
+            OfficeXmlNode sharedStringTable = SharedStringRoot;
             int tableCount = EnsureSharedStringCacheAndCount(sharedStringTable);
 
             // Check again after rebuilding cache
@@ -134,7 +133,7 @@ namespace OfficeIMO.Excel {
 
             // Add new string
             int newIndex = tableCount;
-            sharedStringTable.AppendChild(new SharedStringItem(CreateSharedStringText(text)));
+            AppendSharedStringItem(sharedStringTable, text);
             _sharedStringTableCount = newIndex + 1;
             _sharedStringTableDirty = true;
             MarkPackageDirty();
@@ -149,7 +148,7 @@ namespace OfficeIMO.Excel {
                 return cachedIndex;
             }
 
-            var sharedStringTable = SharedStringTablePart.SharedStringTable ??= new SharedStringTable();
+            OfficeXmlNode sharedStringTable = SharedStringRoot;
             int tableCount = EnsureSharedStringCacheAndCount(sharedStringTable);
 
             if (_sharedStringCache.TryGetValue(text, out int foundIndex)) {
@@ -164,7 +163,7 @@ namespace OfficeIMO.Excel {
             containsLineBreak = ContainsLineBreak(text);
 
             int newIndex = tableCount;
-            sharedStringTable.AppendChild(new SharedStringItem(CreateSharedStringText(text)));
+            AppendSharedStringItem(sharedStringTable, text);
             _sharedStringTableCount = newIndex + 1;
             _sharedStringTableDirty = true;
             MarkPackageDirty();
@@ -180,24 +179,25 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (_sharedStringTablePart != null && _sharedStringTableCount >= 0 && _sharedStringCache.Count > 0) {
+            if (_sharedStringPart.Exists && _sharedStringTableCount >= 0 && _sharedStringCache.Count > 0) {
                 index = -1;
                 containsLineBreak = false;
                 sharedStringCount = _sharedStringTableCount;
                 return false;
             }
 
-            SharedStringTablePart? sharedStringTablePart = _sharedStringTablePart
-                ?? _workBookPart.GetPartsOfType<SharedStringTablePart>().FirstOrDefault();
-            var sharedStringTable = sharedStringTablePart?.SharedStringTable;
-            if (sharedStringTable == null) {
+            ExcelPartRef sharedStringTablePart = _sharedStringPart.Exists
+                ? _sharedStringPart
+                : ExcelPartRef.Workbook(this).FirstPartOfKind(ExcelPartKind.SharedStrings);
+            OfficeXmlNode sharedStringTable = sharedStringTablePart.Root;
+            if (sharedStringTable.IsNone) {
                 index = -1;
                 containsLineBreak = false;
                 sharedStringCount = 0;
                 return false;
             }
 
-            _sharedStringTablePart = sharedStringTablePart;
+            _sharedStringPart = sharedStringTablePart;
             sharedStringCount = EnsureSharedStringCacheAndCount(sharedStringTable);
             if (_sharedStringCache.TryGetValue(text, out index)) {
                 containsLineBreak = GetCachedOrComputeSharedStringLineBreak(text);
@@ -215,7 +215,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            var sharedStringTable = SharedStringTablePart.SharedStringTable ??= new SharedStringTable();
+            OfficeXmlNode sharedStringTable = SharedStringRoot;
             int tableCount = EnsureSharedStringCacheAndCount(sharedStringTable);
             if (_sharedStringCache.TryGetValue(text, out index)) {
                 containsLineBreak = GetCachedOrComputeSharedStringLineBreak(text);
@@ -234,7 +234,7 @@ namespace OfficeIMO.Excel {
 
             containsLineBreak = ContainsLineBreak(text);
             index = tableCount;
-            sharedStringTable.AppendChild(new SharedStringItem(CreateSharedStringText(text)));
+            AppendSharedStringItem(sharedStringTable, text);
             _sharedStringTableCount = index + 1;
             _sharedStringTableDirty = true;
             MarkPackageDirty();
@@ -256,7 +256,7 @@ namespace OfficeIMO.Excel {
             return containsLineBreak;
         }
 
-        internal int SharedStringCount => EnsureSharedStringCacheAndCount(SharedStringTablePart.SharedStringTable ??= new SharedStringTable());
+        internal int SharedStringCount => EnsureSharedStringCacheAndCount(SharedStringRoot);
 
         private static bool ContainsLineBreak(string text) {
             return text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0;
@@ -271,7 +271,7 @@ namespace OfficeIMO.Excel {
             }
 
             lock (_sharedStringLock) {
-                var sharedStringTable = SharedStringTablePart.SharedStringTable ??= new SharedStringTable();
+                OfficeXmlNode sharedStringTable = SharedStringRoot;
                 int tableCount = EnsureSharedStringCacheAndCount(sharedStringTable);
 
                 var result = capacity > 0
@@ -290,7 +290,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     int newIndex = tableCount++;
-                    sharedStringTable.AppendChild(new SharedStringItem(CreateSharedStringText(text)));
+                    AppendSharedStringItem(sharedStringTable, text);
                     _sharedStringCache[text] = newIndex;
                     result[text] = newIndex;
                     changed = true;
@@ -307,10 +307,15 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static Text CreateSharedStringText(string text) => new Text(ExcelSanitizer.EncodeXString(text)) {
-            Space = text.Length > 0 && (char.IsWhiteSpace(text[0]) || char.IsWhiteSpace(text[text.Length - 1]))
-                ? SpaceProcessingModeValues.Preserve : null
-        };
+        /// <summary>Appends a plain-text item; edge whitespace keeps <c>xml:space="preserve"</c>.</summary>
+        private static void AppendSharedStringItem(OfficeXmlNode table, string text) {
+            OfficeXmlNode item = table.Append(table.CreateElement(SpreadsheetML, "si"));
+            OfficeXmlNode value = item.Append(item.CreateElement(SpreadsheetML, "t"));
+            value.SetInnerText(ExcelSanitizer.EncodeXString(text));
+            if (text.Length > 0 && (char.IsWhiteSpace(text[0]) || char.IsWhiteSpace(text[text.Length - 1]))) {
+                value.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+            }
+        }
 
         internal int[] GetSharedStringIndexArray(IReadOnlyList<string> texts, bool assumeDistinct = false) {
             ArgumentNullException.ThrowIfNull(texts);
@@ -320,7 +325,7 @@ namespace OfficeIMO.Excel {
             }
 
             lock (_sharedStringLock) {
-                var sharedStringTable = SharedStringTablePart.SharedStringTable ??= new SharedStringTable();
+                OfficeXmlNode sharedStringTable = SharedStringRoot;
                 int tableCount = EnsureSharedStringCacheAndCount(sharedStringTable);
                 var result = new int[texts.Count];
                 Dictionary<string, int>? localIndexes = assumeDistinct
@@ -337,7 +342,7 @@ namespace OfficeIMO.Excel {
 
                     if (!_sharedStringCache.TryGetValue(text, out int sharedStringIndex)) {
                         sharedStringIndex = tableCount++;
-                        sharedStringTable.AppendChild(new SharedStringItem(CreateSharedStringText(text)));
+                        AppendSharedStringItem(sharedStringTable, text);
                         _sharedStringCache[text] = sharedStringIndex;
                         changed = true;
                     }
@@ -357,17 +362,18 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private int EnsureSharedStringCacheAndCount(SharedStringTable sharedStringTable) {
+        private int EnsureSharedStringCacheAndCount(OfficeXmlNode sharedStringTable) {
             if (_sharedStringCache.Count == 0) {
                 int idx = 0;
-                foreach (SharedStringItem item in sharedStringTable.Elements<SharedStringItem>()) {
-                    _sharedStringCache[item.Text != null ? ExcelSanitizer.DecodeXString(item.Text.Text) : SharedStringCache.GetRunText(item)] = idx;
+                foreach (OfficeXmlNode item in sharedStringTable.Children(SpreadsheetML, "si")) {
+                    OfficeXmlNode text = item.Child(SpreadsheetML, "t");
+                    _sharedStringCache[text.Exists ? ExcelSanitizer.DecodeXString(text.InnerText) : SharedStringCache.GetRunText(item)] = idx;
                     idx++;
                 }
 
                 _sharedStringTableCount = idx;
             } else if (_sharedStringTableCount < 0) {
-                _sharedStringTableCount = sharedStringTable.Elements<SharedStringItem>().Count();
+                _sharedStringTableCount = sharedStringTable.Children(SpreadsheetML, "si").Count;
             }
 
             return _sharedStringTableCount;

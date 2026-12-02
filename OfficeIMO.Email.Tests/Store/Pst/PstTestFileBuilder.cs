@@ -9,12 +9,25 @@ internal static class PstTestFileBuilder {
         byte[]? attachmentContent = null, uint? storePasswordChecksum = null,
         bool corruptPageCrc = false, bool corruptBlockCrc = false,
         bool includeFixedNidSearchFolder = false, uint? inboxParentNid = null,
-        long? attachmentDeclaredLength = null) {
+        long? attachmentDeclaredLength = null,
+        (byte[] Bytes, int InternetCodePage, int? MessageCodePage)? ansiSubject = null,
+        bool includeFallbackArchive = false) {
         if (fourK && (!ost || ansi)) throw new ArgumentException("4K test stores must use the Unicode OST variant.");
         if (compressBlocks && !fourK) throw new ArgumentException("Only 4K test blocks can be compressed.");
         if (compressBlocks && cryptMethod != 0) throw new ArgumentException("The fixture does not combine compression and encoding.");
         if (includeEmbeddedMessage && attachmentContent != null) {
             throw new ArgumentException("The compact fixture supports one attachment shape at a time.");
+        }
+        var messageProperties = new List<(ushort Id, object Value)> {
+            (0x001A, "IPM.Note"),
+            (0x0037, ansiSubject is { } subject ? subject.Bytes : "Synthetic PST message"),
+            (0x1000, "Body from the PST property context")
+        };
+        if (ansiSubject is { } encodedSubject) {
+            messageProperties.Add((0x3FDE, encodedSubject.InternetCodePage));
+            if (encodedSubject.MessageCodePage is int messageCodePage) {
+                messageProperties.Add((0x3FFD, messageCodePage));
+            }
         }
         var nodeList = new List<TestNode> {
             new TestNode(0x21, 0, storePasswordChecksum.HasValue
@@ -22,15 +35,17 @@ internal static class PstTestFileBuilder {
                 : CreatePropertyContext((0x3001, "Test Store"))),
             new TestNode(0x122, 0x122, CreatePropertyContext((0x3001, "Root"))),
             new TestNode(0x8022, inboxParentNid ?? 0x122, CreatePropertyContext((0x3001, "Inbox"))),
-            new TestNode(0x8004, 0x8022, CreatePropertyContext(
-                (0x001A, "IPM.Note"),
-                (0x0037, "Synthetic PST message"),
-                (0x1000, "Body from the PST property context")))
+            new TestNode(0x8004, 0x8022, CreatePropertyContext(messageProperties.ToArray()))
         };
         if (includeFixedNidSearchFolder) {
             nodeList.Add(new TestNode(0x2223, 0x122, CreatePropertyContext(
                 (0x3001, "External fixed-NID search"),
                 (0x3613, "IPF.Note"))));
+        }
+        if (includeFallbackArchive) {
+            nodeList.Add(new TestNode(0x8042, 0x122, CreatePropertyContext((0x3001, "Archive"))));
+            nodeList.Add(new TestNode(0x8024, 0x8042, CreatePropertyContext((0x0037, "Archive message"))));
+            nodeList.Add(new TestNode(0x8044, 0x8022, CreatePropertyContext((0x0037, "Second inbox message"))));
         }
         TestNode[] nodes = nodeList.ToArray();
 
@@ -198,44 +213,26 @@ internal static class PstTestFileBuilder {
         }
     }
 
-    private static byte[] CreatePropertyContext(params (ushort Id, string Value)[] strings) {
-        int allocationCount = 2 + strings.Length;
+    private static byte[] CreatePropertyContext(params (ushort Id, object Value)[] properties) {
+        var records = new byte[properties.Length * 8];
         var allocations = new List<byte[]> {
-            new byte[] { 0xB5, 0x02, 0x06, 0x00, 0x40, 0x00, 0x00, 0x00 }
+            new byte[] { 0xB5, 0x02, 0x06, 0x00, 0x40, 0x00, 0x00, 0x00 },
+            records
         };
-        var records = new byte[strings.Length * 8];
-        for (int index = 0; index < strings.Length; index++) {
+        for (int index = 0; index < properties.Length; index++) {
             int recordOffset = index * 8;
-            WriteUInt16(records, recordOffset, strings[index].Id);
-            WriteUInt16(records, recordOffset + 2, 0x001F);
-            uint hid = checked((uint)((3 + index) << 5));
-            WriteUInt32(records, recordOffset + 4, hid);
+            (ushort id, object value) = properties[index];
+            WriteUInt16(records, recordOffset, id);
+            if (value is int integer) {
+                WriteUInt16(records, recordOffset + 2, 0x0003);
+                WriteUInt32(records, recordOffset + 4, checked((uint)integer));
+            } else {
+                WriteUInt16(records, recordOffset + 2, value is byte[] ? 0x001E : 0x001F);
+                WriteUInt32(records, recordOffset + 4, checked((uint)((allocations.Count + 1) << 5)));
+                allocations.Add(value is byte[] bytes ? bytes : Encoding.Unicode.GetBytes((string)value + "\0"));
+            }
         }
-        allocations.Add(records);
-        foreach ((ushort _, string value) in strings) allocations.Add(Encoding.Unicode.GetBytes(value + "\0"));
-
-        int dataEnd = 12 + allocations.Sum(item => item.Length);
-        int mapOffset = (dataEnd + 1) & ~1;
-        int mapLength = 4 + (allocationCount + 1) * 2;
-        var block = new byte[mapOffset + mapLength];
-        WriteUInt16(block, 0, mapOffset);
-        block[2] = 0xEC;
-        block[3] = 0xBC;
-        WriteUInt32(block, 4, 0x20);
-
-        int cursor = 12;
-        var boundaries = new List<int> { cursor };
-        foreach (byte[] allocation in allocations) {
-            Buffer.BlockCopy(allocation, 0, block, cursor, allocation.Length);
-            cursor += allocation.Length;
-            boundaries.Add(cursor);
-        }
-        WriteUInt16(block, mapOffset, allocationCount);
-        WriteUInt16(block, mapOffset + 2, 0);
-        for (int index = 0; index < boundaries.Count; index++) {
-            WriteUInt16(block, mapOffset + 4 + index * 2, boundaries[index]);
-        }
-        return block;
+        return CreateHeapBlock(allocations);
     }
 
     private static byte[] CreateStorePropertyContext(uint passwordChecksum) {

@@ -10,7 +10,7 @@ caller-selected output directory. A requested lane must execute every named test
 [CmdletBinding()]
 param(
     [ValidateSet('Managed', 'MsgReader', 'MimeKit', 'LibPff', 'Outlook', 'ScanPst', 'ScanPstLarge', 'Smime',
-        'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'NativeKeychain')]
+        'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'NativeKeychain', 'NativeOutlookMailbox')]
     [string[]] $Lane = @('Managed'),
     [ValidateSet('net8.0', 'net10.0', 'net472')]
     [string] $Framework = 'net8.0',
@@ -71,6 +71,9 @@ $lanes = [ordered] @{
         $stores + 'OutlookPstWriterInteropTests.Generated_pst_with_sixty_thousand_contents_rows_passes_scanpst'
     )
     ScanPstLarge = @($stores + 'OutlookPstWriterInteropTests.Generated_multi_gigabyte_pst_with_a_free_page_map_passes_scanpst')
+    NativeOutlookMailbox = @(
+        $stores + 'NativeOutlookMailboxMigrationTests.ResumesClassicOutlookArchiveAndMimeKitReopensEveryMessageInItsThunderbirdFolder'
+    )
     Smime = @($tests + 'ExternalOutlookSmimeCorpusTests.VerifiesAndDecryptsRealOutlookEmlAndMsgCorpusWhenAvailable')
     PrivateStores = @($stores + 'ExternalEmailStoreCorpusTests.ReadsBoundedPrivatePstAndOstCorpusWithoutTableTraversalFailures')
     PrivateStoreConversion = @($stores + 'ExternalEmailStoreCorpusTests.ConvertsBoundedPrivateStoresToTemporaryPstWithoutRetainingCorpusContent')

@@ -3,7 +3,8 @@ $binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'OfficeIM
 $parentCounts = Get-BenchmarkInput Parents 0, 32, 128 -Int
 if ([Environment]::Version.Major -lt 8) { throw 'Run this suite with PowerShell on .NET 8 or newer.' }
 $references = @([IO.Directory]::GetFiles((Join-Path $PSHOME 'ref'), '*.dll'))
-foreach ($name in 'OfficeIMO.Core', 'OfficeIMO.Word', 'DocumentFormat.OpenXml', 'DocumentFormat.OpenXml.Framework', 'System.IO.Packaging') {
+# LoadFrom resolves the engine's own dependencies from the same folder.
+foreach ($name in 'OfficeIMO.Core', 'OfficeIMO.Word') {
     $path = Join-Path $binaryRoot "$name.dll"
     [void] [Reflection.Assembly]::LoadFrom($path)
     $references += $path

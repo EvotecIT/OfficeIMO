@@ -2,11 +2,10 @@ using System.Data;
 using System.Globalization;
 using System.ComponentModel;
 using System.Text;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using SpreadsheetNamespaces = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -18,32 +17,41 @@ namespace OfficeIMO.Excel {
                 }
                 return null;
             }
-            Sheet? sheetElement = null;
-            var sheets = WorkbookRoot.Sheets;
-            if (sheets != null) {
-                foreach (var candidate in sheets.Elements<Sheet>()) {
-                    if (string.Equals(candidate.Name?.Value, sheetName, StringComparison.Ordinal)) {
-                        sheetElement = candidate;
-                        break;
-                    }
+            ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
+            OfficeXmlNode sheetElement = default;
+            OfficeXmlNode sheets = RequireWorkbookElement(workbookPart).Child(SpreadsheetNamespaces.SpreadsheetML, "sheets");
+            foreach (OfficeXmlNode candidate in sheets.Children(SpreadsheetNamespaces.SpreadsheetML, "sheet")) {
+                if (string.Equals(candidate.Attribute("name"), sheetName, StringComparison.Ordinal)) {
+                    sheetElement = candidate;
+                    break;
                 }
             }
 
-            if (sheetElement?.Id == null) {
+            string? relationshipId = sheetElement.IsNone ? null : ReadSheetRelationshipId(sheetElement);
+            if (relationshipId == null) {
                 return null;
             }
 
-            if (WorkbookPartRoot.GetPartById(sheetElement.Id!) is not WorksheetPart) {
+            if (workbookPart.GetRequiredPartById(relationshipId).Kind != ExcelPartKind.Worksheet) {
                 return null;
             }
 
-            return new ExcelSheet(this, _spreadSheetDocument, sheetElement);
+            return new ExcelSheet(this, ExcelPartRef.WorkbookIfPresent(this), sheetElement);
+        }
+
+        /// <summary>The workbook element, which a workbook part must have.</summary>
+        private static OfficeXmlNode RequireWorkbookElement(ExcelPartRef workbookPart) {
+            OfficeXmlNode workbook = workbookPart.Root;
+            return workbook.Is(SpreadsheetNamespaces.SpreadsheetML, "workbook")
+                ? workbook
+                : throw new InvalidOperationException("Workbook is null.");
         }
 
         private void ResetWorksheetForDirectDataSetMaterialization(ExcelSheet sheet) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
-            foreach (var tablePart in worksheetPart.TableDefinitionParts.ToList()) {
-                string? tableName = tablePart.Table?.Name?.Value;
+            ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(sheet);
+            foreach (ExcelPartRef tablePart in worksheetPart.PartsOfKind(ExcelPartKind.Table).ToList()) {
+                OfficeXmlNode table = tablePart.Root;
+                string? tableName = table.Is(SpreadsheetNamespaces.SpreadsheetML, "table") ? table.Attribute("name") : null;
                 if (!string.IsNullOrWhiteSpace(tableName)) {
                     RemoveReservedTableName(tableName!);
                 }
@@ -52,7 +60,7 @@ namespace OfficeIMO.Excel {
                 worksheetPart.DeletePart(tablePart);
             }
 
-            sheet.ResetWorksheet(new Worksheet(ExcelSheet.CreateDefaultSheetViews(), new SheetData()));
+            sheet.ResetToDefaultWorksheet();
         }
 
         private bool TryWriteDirectDataSetPackage(
@@ -93,7 +101,8 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (WorkbookRoot.DefinedNames?.Elements<DocumentFormat.OpenXml.Spreadsheet.DefinedName>().Any() == true) {
+            if (RequireWorkbookElement(ExcelPartRef.Workbook(this)).Child(SpreadsheetNamespaces.SpreadsheetML, "definedNames")
+                    .Child(SpreadsheetNamespaces.SpreadsheetML, "definedName").Exists) {
                 skipReason = "Workbook defined names require the standard package finalization path.";
                 return false;
             }
@@ -116,9 +125,9 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (WorkbookPartRoot.GetPartsOfType<DocumentFormat.OpenXml.Packaging.ThemePart>().Any(theme =>
-                    theme.Parts.Any() || theme.ExternalRelationships.Any() || theme.HyperlinkRelationships.Any() ||
-                    theme.DataPartReferenceRelationships.Any())) {
+            if (ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.Theme).Any(theme =>
+                    theme.Parts.Any() || theme.HasExternalRelationships || theme.Hyperlinks().Any() ||
+                    theme.HasDataPartReferences)) {
                 skipReason = "Theme relationships require the extended package writer.";
                 return false;
             }
@@ -182,6 +191,15 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        private static string MarkupText(OfficeXmlNode element) => Encoding.UTF8.GetString(element.OuterXml());
+
+        private static bool HasStyledColumn(OfficeXmlNode columns) {
+            foreach (OfficeXmlNode column in columns.Children(SpreadsheetNamespaces.SpreadsheetML, "col")) {
+                if (column.HasAttribute("style")) return true;
+            }
+            return false;
+        }
+
         private bool CanWriteMaterializedDirectDataSetPackage(DirectDataSetWorkbookModel model) {
             for (int i = 0; i < model.Sheets.Count; i++) {
                 var sheetModel = model.Sheets[i];
@@ -191,7 +209,7 @@ namespace OfficeIMO.Excel {
 
                 ExcelSheet? sheet = TryGetExistingSheet(sheetModel.SheetName);
                 // Checking for a drawing must not write the model's rows into the worksheet.
-                if (sheet?.DeferredMetadataWorksheetPart.DrawingsPart != null) {
+                if (sheet != null && sheet.WorksheetMetadataPart.Drawings.Exists) {
                     return false;
                 }
             }
@@ -387,30 +405,30 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            var worksheetPart = sheet.DeferredMetadataWorksheetPart;
-            if (worksheetPart.DrawingsPart != null && !allowDrawings) {
+            ExcelPartRef worksheetPart = sheet.WorksheetMetadataPart;
+            if (worksheetPart.Drawings.Exists && !allowDrawings) {
                 skipReason = "Worksheet contains drawings.";
                 return false;
             }
 
             bool bufferedSheet = sheetModel.Table.CellValueBuffer != null;
             bool allowWorksheetParts = bufferedSheet && allowDrawings;
-            if (worksheetPart.WorksheetCommentsPart != null && !allowWorksheetParts) {
+            if (worksheetPart.FirstPartOfKind(ExcelPartKind.WorksheetComments).Exists && !allowWorksheetParts) {
                 skipReason = "Worksheet contains comments.";
                 return false;
             }
 
-            if (worksheetPart.ExternalRelationships.Any()) {
+            if (worksheetPart.HasExternalRelationships) {
                 skipReason = "Worksheet contains external relationships.";
                 return false;
             }
 
-            if (worksheetPart.HyperlinkRelationships.Any() && !allowWorksheetParts) {
+            if (worksheetPart.Hyperlinks().Any() && !allowWorksheetParts) {
                 skipReason = "Worksheet contains hyperlink relationships.";
                 return false;
             }
 
-            foreach (var tableDefinitionPart in worksheetPart.TableDefinitionParts) {
+            foreach (ExcelPartRef tableDefinitionPart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
                 if (allowWorksheetParts) {
                     break;
                 }
@@ -420,15 +438,18 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                var tableAutoFilter = tableDefinitionPart.Table?.Elements<AutoFilter>().FirstOrDefault();
-                if (tableAutoFilter != null && tableAutoFilter.HasChildren) {
+                OfficeXmlNode table = tableDefinitionPart.Root;
+                OfficeXmlNode tableAutoFilter = table.Is(SpreadsheetNamespaces.SpreadsheetML, "table")
+                    ? table.Child(SpreadsheetNamespaces.SpreadsheetML, "autoFilter")
+                    : default;
+                if (tableAutoFilter.Exists && tableAutoFilter.FirstChild.Exists) {
                     skipReason = "Worksheet contains table AutoFilter criteria outside the direct table model.";
                     return false;
                 }
             }
 
-            var worksheet = worksheetPart.Worksheet;
-            if (worksheet == null) {
+            OfficeXmlNode worksheet = worksheetPart.Root;
+            if (!worksheet.Is(SpreadsheetNamespaces.SpreadsheetML, "worksheet")) {
                 return true;
             }
 
@@ -448,74 +469,75 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<DirectOverlayCell> overlayCells = Array.Empty<DirectOverlayCell>();
             List<string>? conditionalFormattingXml = null;
             List<string>? postDataValidationXml = null;
-            foreach (var child in worksheet.ChildElements) {
-                switch (child) {
-                    case SheetProperties sheetProperties when sheetPropertiesXml == null:
-                        sheetPropertiesXml = sheetProperties.OuterXml;
+            for (OfficeXmlNode child = worksheet.FirstChild; child.Exists; child = child.NextSibling) {
+                string? name = child.NamespaceId == SpreadsheetNamespaces.SpreadsheetML ? child.LocalName : null;
+                switch (name) {
+                    case "sheetPr" when sheetPropertiesXml == null:
+                        sheetPropertiesXml = MarkupText(child);
                         break;
-                    case SheetDimension:
+                    case "dimension":
                         break;
-                    case SheetData:
+                    case "sheetData":
                         ExcelWorksheetGrid sheetData = sheet.GetOrCreateSheetData();
                         rowAttributes = bufferedSheet ? CaptureDirectRowAttributes(sheetData) : null;
-                        if (!TryCaptureDirectWorksheetOverlayCells(sheet, sheetModel, sheetData, ReadWorkbookStyles(ExcelPartRef.FromSdk(_spreadSheetDocument.WorkbookPart)), allowUnsupportedOverlayStyles, out overlayCells, out skipReason)) {
+                        if (!TryCaptureDirectWorksheetOverlayCells(sheet, sheetModel, sheetData, ReadWorkbookStyles(ExcelPartRef.WorkbookIfPresent(this)), allowUnsupportedOverlayStyles, out overlayCells, out skipReason)) {
                             return false;
                         }
                         break;
-                    case SheetViews sheetViews when sheetViewsXml == null:
-                        sheetViewsXml = sheetViews.OuterXml;
+                    case "sheetViews" when sheetViewsXml == null:
+                        sheetViewsXml = MarkupText(child);
                         break;
-                    case SheetFormatProperties sheetFormatProperties when sheetFormatPropertiesXml == null:
-                        sheetFormatPropertiesXml = sheetFormatProperties.OuterXml;
+                    case "sheetFormatPr" when sheetFormatPropertiesXml == null:
+                        sheetFormatPropertiesXml = MarkupText(child);
                         break;
-                    case SheetProtection sheetProtection when sheetProtectionXml == null:
-                        sheetProtectionXml = sheetProtection.OuterXml;
+                    case "sheetProtection" when sheetProtectionXml == null:
+                        sheetProtectionXml = MarkupText(child);
                         break;
-                    case Columns when sheetModel.ColumnWidths is { Length: > 0 }:
+                    case "cols" when sheetModel.ColumnWidths is { Length: > 0 }:
                         break;
-                    case Columns columns when bufferedSheet && !columns.Elements<Column>().Any(static column => column.Style != null):
-                        columnsXml = columns.OuterXml;
+                    case "cols" when bufferedSheet && !HasStyledColumn(child):
+                        columnsXml = MarkupText(child);
                         break;
-                    case MergeCells mergeCells when bufferedSheet:
-                        mergeCellsXml = mergeCells.OuterXml;
+                    case "mergeCells" when bufferedSheet:
+                        mergeCellsXml = MarkupText(child);
                         break;
-                    case Hyperlinks hyperlinks when allowWorksheetParts:
-                        hyperlinksXml = hyperlinks.OuterXml;
+                    case "hyperlinks" when allowWorksheetParts:
+                        hyperlinksXml = MarkupText(child);
                         break;
-                    case LegacyDrawing legacyDrawing when allowWorksheetParts:
-                        legacyDrawingXml = legacyDrawing.OuterXml;
+                    case "legacyDrawing" when allowWorksheetParts:
+                        legacyDrawingXml = MarkupText(child);
                         break;
-                    case Columns:
+                    case "cols":
                         skipReason = "Worksheet contains column metadata outside the direct DataSet column width model.";
                         return false;
-                    case AutoFilter autoFilter when autoFilterXml == null:
-                        autoFilterXml = autoFilter.OuterXml;
+                    case "autoFilter" when autoFilterXml == null:
+                        autoFilterXml = MarkupText(child);
                         break;
-                    case DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatting conditionalFormatting when !bufferedSheet || allowWorksheetParts:
+                    case "conditionalFormatting" when !bufferedSheet || allowWorksheetParts:
                         conditionalFormattingXml ??= new List<string>();
-                        conditionalFormattingXml.Add(conditionalFormatting.OuterXml);
+                        conditionalFormattingXml.Add(MarkupText(child));
                         break;
-                    case DataValidations dataValidations when dataValidationsXml == null:
-                        dataValidationsXml = dataValidations.OuterXml;
+                    case "dataValidations" when dataValidationsXml == null:
+                        dataValidationsXml = MarkupText(child);
                         break;
-                    case PrintOptions:
-                    case PageMargins:
-                    case PageSetup:
-                    case HeaderFooter:
-                    case RowBreaks:
-                    case ColumnBreaks:
-                    case CellWatches:
-                    case DocumentFormat.OpenXml.Spreadsheet.IgnoredErrors:
+                    case "printOptions":
+                    case "pageMargins":
+                    case "pageSetup":
+                    case "headerFooter":
+                    case "rowBreaks":
+                    case "colBreaks":
+                    case "cellWatches":
+                    case "ignoredErrors":
                         postDataValidationXml ??= new List<string>();
-                        postDataValidationXml.Add(child.OuterXml);
+                        postDataValidationXml.Add(MarkupText(child));
                         break;
-                    case DocumentFormat.OpenXml.Spreadsheet.Drawing drawing when allowDrawings && drawingXml == null:
-                        drawingXml = drawing.OuterXml;
+                    case "drawing" when allowDrawings && drawingXml == null:
+                        drawingXml = MarkupText(child);
                         break;
-                    case TableParts when sheetModel.HasTable:
+                    case "tableParts" when sheetModel.HasTable:
                         break;
-                    case TableParts tableParts when allowWorksheetParts:
-                        tablePartsXml = tableParts.OuterXml;
+                    case "tableParts" when allowWorksheetParts:
+                        tablePartsXml = MarkupText(child);
                         break;
                     default:
                         skipReason = "Worksheet contains unsupported element '" + child.LocalName + "' for the direct DataSet package writer.";
