@@ -27,6 +27,17 @@ The stored and compressed archives have SHA-256
 `cecde9903585708ecc655bcb3ee2f3c441dd049325efbe0466ba0b1486f08ba6` and
 `4233b70ed0c54859528af1d4d60af13ed2071445ece32e7fb52e30f83a38d9a8`, respectively.
 
+Linux RAR 7.23 wrote `harbour-rar5-encrypted.cbr` with encrypted headers
+and stored, non-solid members. The synthetic password is `officeimo-fixture-comic`.
+
+    rar a -cfg- -inul -ep -ts- -qo- -s- -htc -m0 -hpofficeimo-fixture-comic harbour-rar5-encrypted.cbr page10.png ComicInfo.xml cover.png page2.png
+
+The frozen archive is 2,078 bytes with SHA-256
+`d07960c294448f5b698d3d177782054df9c5f90b96e90dc1ee4d977fd34e504b`.
+UNRAR 7.23 and 7-Zip 26.06 independently extracted all four members byte for
+byte against `harbour.cbz`. Both refused missing and incorrect credentials.
+A new producer run uses fresh salts and IVs.
+
 [RARLAB's fixture manifest](rar5-provenance.json) records the stored and
 compressed CBR commands, producer version and SHA-256 checksums. To regenerate
 the RAR samples, run `Build/Generate-Rar5Fixtures.py` with paths to the official

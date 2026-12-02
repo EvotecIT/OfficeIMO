@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Archives;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Epub;
 
 namespace OfficeIMO.Comic;
@@ -13,6 +12,7 @@ public static partial class ComicReader {
     /// <summary>Maximum compressed comic archive input size.</summary>
     public const long MaximumInputBytes = 128L * 1024 * 1024;
     private const string Component = "OfficeIMO.Comic";
+    private const string SourcePasswordFailure = "OfficeIMO.Comic.SourcePasswordFailure";
 
     /// <summary>Projects a CBZ, CBT, CB7 or CBR stream into a writable fixed-layout EPUB publication with fidelity evidence.</summary>
     /// <param name="source">The readable comic archive stream.</param>
@@ -20,11 +20,26 @@ public static partial class ComicReader {
     /// <param name="maximumInputBytes">The caller's compressed input limit, capped by <see cref="MaximumInputBytes"/>.</param>
     /// <param name="cancellationToken">Cancels archive reading and publication projection.</param>
     public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "comic.cbz",
-        long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) {
+        long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) =>
+        Import(source, sourceName, maximumInputBytes, sourcePassword: null, cancellationToken);
+
+    /// <summary>Projects a comic archive into a writable fixed-layout EPUB, using the supplied password for supported encryption.</summary>
+    public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName,
+        long maximumInputBytes, string? sourcePassword, CancellationToken cancellationToken) {
         var diagnostics = new List<OfficeDiagnostic>();
-        var (format, pages, comicInfo) = ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken);
-        return CreatePublication(sourceName, format, pages, comicInfo, diagnostics, cancellationToken);
+        try {
+            var (format, pages, comicInfo) = ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken,
+                sourcePassword: sourcePassword);
+            return CreatePublication(sourceName, format, pages, comicInfo, diagnostics, cancellationToken);
+        } catch (ArchivePasswordException error) {
+            // Reader can retry this source using the common OpenPassword option.
+            error.Data[SourcePasswordFailure] = true;
+            throw;
+        }
     }
+
+    internal static bool IsSourcePasswordFailure(ArchivePasswordException error) =>
+        error.Data.Contains(SourcePasswordFailure);
 
     /// <summary>Projects a complete explicitly ordered RAR5 comic set into a fixed-layout EPUB publication.
     /// The caller's streams stay open and seekable volume positions are restored.</summary>
@@ -130,9 +145,9 @@ public static partial class ComicReader {
             }
             return ArchiveReader.ListSevenZip(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
                 entry.Compression != ArchiveCompression.Unknown && OfficeImageReader.IsKnownImageExtension(entry.RelativePath));
-        } catch (ArchivePasswordException error) when (rar) {
-            OfficeUnsupportedEncryption.Mark(error);
-            throw;
+        } catch (ArchivePasswordException) when (rar) {
+            // The archive declares supported RAR5 encryption. Defer member admission to the credentialed read.
+            return true;
         } catch (Exception error) when (error is not Rar5EncryptionNotSupportedException &&
             (error is InvalidDataException or NotSupportedException or IOException)) {
             return false;
