@@ -1,11 +1,10 @@
 using OfficeIMO.Drawing;
-using DocumentFormat.OpenXml;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 /// <summary>Machine-readable catalog of Word formats supported or classified by OfficeIMO.</summary>
-internal static class WordFormatCatalog {
+internal static partial class WordFormatCatalog {
     internal const string MacroDocumentContentType = "application/vnd.ms-word.document.macroEnabled.main+xml";
     internal const string TemplateContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml";
     internal const string MacroTemplateContentType = "application/vnd.ms-word.template.macroEnabledTemplate.main+xml";
@@ -53,13 +52,6 @@ internal static class WordFormatCatalog {
 
         return format == WordFileFormat.Doc ? Formats[0] : Formats[2];
     }
-
-    internal static OfficeFormatDescriptor GetDescriptor(WordprocessingDocumentType documentType) => documentType switch {
-        WordprocessingDocumentType.MacroEnabledDocument => Formats[3],
-        WordprocessingDocumentType.Template => Formats[4],
-        WordprocessingDocumentType.MacroEnabledTemplate => Formats[5],
-        _ => Formats[2]
-    };
 
     internal static OfficeFormatDescriptor? GetOpenXmlDescriptor(string? mainContentType) {
         if (string.Equals(mainContentType, WordPackageModel.DocumentMainContentType, StringComparison.OrdinalIgnoreCase)) return Formats[2];

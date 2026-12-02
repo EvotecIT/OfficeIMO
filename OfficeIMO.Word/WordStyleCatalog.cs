@@ -165,6 +165,12 @@ internal sealed class WordStyleCatalog {
         return _loaded?.Elements<Style>().FirstOrDefault(style => string.Equals(style.StyleId?.Value, styleId, StringComparison.Ordinal));
     }
 
+    /// <summary>The first style with <paramref name="styleId"/>, whatever its type, as a node.</summary>
+    internal OfficeXmlNode FindNodeById(string? styleId) => OfficeXmlNode.FromSdk(FindById(styleId));
+
+    /// <summary>The first style whose trimmed <c>w:name</c> matches <paramref name="name"/>, ignoring case, as a node.</summary>
+    internal OfficeXmlNode FindNodeByName(string name) => OfficeXmlNode.FromSdk(FindDefinitionByName(name)?.Element);
+
     /// <summary>The facts of the first style with <paramref name="styleId"/>, whatever its type.</summary>
     internal StyleDefinition? FindDefinitionById(string? styleId) {
         if (string.IsNullOrEmpty(styleId)) return null;

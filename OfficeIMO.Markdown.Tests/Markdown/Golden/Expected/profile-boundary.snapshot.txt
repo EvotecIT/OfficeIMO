@@ -36,7 +36,7 @@
 7: DefinitionList(entries=1)
   entry[0]: term="\[^shape\]"
     0: Paragraph("Footnote paragraph one.")
-8: Paragraph("Visit https://example.com/path\_\(x\) now.")
+8: Paragraph("Visit https://example.com/path\_\(x) now.")
 
 [portable.html]
 <h1 id="compatibility-boundary">Compatibility Boundary</h1><p>[TOC]</p><h2 id="scope">Scope</h2><p>Portable versus OfficeIMO profile behavior.</p><blockquote><p>[!NOTE] Important Callout body with <a href="https://example.com/docs">link</a>.</p><ul><li>Nested item A</li><li>Nested item B</li></ul></blockquote><ul><li>[ ] Track parser parity</li><li>[x] Keep AST honest</li></ul><p>Footnote ref[^shape].</p><dl><dt>[^shape]</dt><dd>Footnote paragraph one.</dd></dl><p>Visit https://example.com/path_(x) now.</p>

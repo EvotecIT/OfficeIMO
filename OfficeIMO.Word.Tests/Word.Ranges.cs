@@ -202,6 +202,98 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_Range_OnAParagraphMergedAwayFollowsItAfterAStyleOpensTheSdkPackage() {
+            string filePath = Path.Combine(_directoryWithFiles, "RangeMergedThenStyle.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                WordParagraph a = document.AddParagraph("a");
+                WordParagraph b = document.AddParagraph("bTWO");
+                WordRange two = b.GetRange(1, 3);
+
+                a.GetRange(1, 0).ExtendTo(b.GetRange(0, 0)).Replace("+");
+                document.Styles.AddParagraphStyle("Added");
+                two.Replace("X");
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                Assert.Equal(new[] { "a+bX" }, document._document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+            }
+        }
+
+        [Fact]
+        public void Test_Range_FormatReachesEveryParagraphWhenTheCallbackOpensTheSdkPackage() {
+            string filePath = Path.Combine(_directoryWithFiles, "RangeFormatOpensSdk.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                WordParagraph first = document.AddParagraph("one");
+                document.AddParagraph("two");
+                WordParagraph last = document.AddParagraph("three");
+                WordRange range = first.GetRange(1, 2).ExtendTo(last.GetRange(0, 3));
+
+                range.Format(run => {
+                    Assert.NotNull(document._document.Body);
+                    Assert.Equal("ne\ntwo\nthr", range.Text);
+                    run.SetBold();
+                });
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                Assert.Equal(new[] { "ne", "two", "thr" },
+                    document._document.Body!.Descendants<Run>().Where(r => r.RunProperties?.Bold != null).Select(r => r.InnerText));
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_Range_FollowsItsParagraphThroughTwoMergesWhenTheSdkPackageOpens(bool openSdkPackage) {
+            string filePath = Path.Combine(_directoryWithFiles, $"RangeTwoMerges{openSdkPackage}.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                WordParagraph a = document.AddParagraph("a");
+                WordParagraph b = document.AddParagraph("bONE");
+                WordParagraph c = document.AddParagraph("c");
+                WordParagraph d = document.AddParagraph("dTWO");
+                WordRange two = d.GetRange(1, 3);
+                Assert.Equal("TWO", two.Text);
+
+                a.GetRange(1, 0).ExtendTo(b.GetRange(0, 0)).Replace("+");
+                c.GetRange(1, 0).ExtendTo(d.GetRange(0, 0)).Replace("+");
+                if (openSdkPackage) Assert.NotNull(document._document.Body);
+
+                two.Replace("X");
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                Assert.Equal(new[] { "a+bONE", "c+dX" }, document._document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_Range_InARemovedParagraphStaysRemovedWhenTheSdkPackageOpens(bool openSdkPackage) {
+            string filePath = Path.Combine(_directoryWithFiles, $"RangeRemovedParagraph{openSdkPackage}.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                WordParagraph first = document.AddParagraph("one");
+                WordParagraph middle = document.AddParagraph("two");
+                WordParagraph last = document.AddParagraph("three");
+                WordRange removed = middle.GetRange(0, 3);
+                Assert.Equal("two", removed.Text);
+
+                first.GetRange(3, 0).ExtendTo(last.GetRange(0, 0)).Replace("+");
+                if (openSdkPackage) Assert.NotNull(document._document.Body);
+
+                Assert.Throws<InvalidOperationException>(() => removed.Replace("X"));
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                Assert.Equal(new[] { "one+three" }, document._document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+            }
+        }
+
+        [Fact]
         public void Test_Range_FieldResultSpanningParagraphsIsNotEditable() {
             using WordDocument document = WordDocument.Create();
             Body body = document._document.Body!;

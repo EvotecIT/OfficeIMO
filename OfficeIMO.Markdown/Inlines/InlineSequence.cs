@@ -111,9 +111,20 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                 if (prev is not HardBreakInline && cur is not HardBreakInline &&
                     prev is not SoftBreakInline && cur is not SoftBreakInline) sb.Append(' ');
             }
-            AppendMarkdown(sb, _inlines[i], context);
+            int start = sb.Length;
+            bool overridden = AppendMarkdown(sb, _inlines[i], context);
+            if (!overridden && _inlines[i] is MarkdownTextRun or LineStartEscapedTextRun) DropUnneededLeadingParenthesisEscape(sb, start);
             MarkdownRenderContext.ThrowIfCancellationRequested();
         }
+    }
+
+    // Text escaping keeps a parenthesis at the start of a run escaped, because the run cannot see what precedes
+    // it: a footnote reference's ']' or a bare URL would take the parenthesis. Here the preceding output is known.
+    // At the start of the sequence or after whitespace nothing can take it, so "(4) Four" stays as written.
+    private static void DropUnneededLeadingParenthesisEscape(StringBuilder sb, int start) {
+        if (sb.Length < start + 2 || sb[start] != '\\' || sb[start + 1] is not ('(' or ')')) return;
+        if (start > 0 && !char.IsWhiteSpace(sb[start - 1])) return;
+        sb.Remove(start, 1);
     }
 
     // Only render extensions read the inline context, so it is created when one is registered.
@@ -125,12 +136,13 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
             : new MarkdownInlineMarkdownRenderContext(options, MarkdownRenderContext.WriteContext);
     }
 
-    private static void AppendMarkdown(StringBuilder sb, IMarkdownInline node, MarkdownInlineMarkdownRenderContext? context) {
+    // Returns true when a render extension wrote the inline; its output is kept exactly as returned.
+    private static bool AppendMarkdown(StringBuilder sb, IMarkdownInline node, MarkdownInlineMarkdownRenderContext? context) {
         var overridden = TryRenderInlineSyntaxMarkdownOverride(node, context)
             ?? TryRenderInlineMarkdownOverride(node, context);
         if (overridden != null) {
             sb.Append(overridden);
-            return;
+            return true;
         }
 
         if (node is IMarkdownAppendableMarkdownInline appendable) {
@@ -140,10 +152,11 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                 sb.Append(MarkdownAttributeBlockRenderer.RenderInlineTrailing(markdownObject.Attributes));
             }
 
-            return;
+            return false;
         }
 
         sb.Append(MarkdownInlineAttributeRenderer.RenderMarkdown(node, GetRenderable(node).RenderMarkdown()));
+        return false;
     }
 
     internal string RenderMarkdownWithTextEscaper(Func<string?, string> textEscaper) {

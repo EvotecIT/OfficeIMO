@@ -1,13 +1,7 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 using System.Reflection;
 using System.Xml.Linq;
-using MathParagraph = DocumentFormat.OpenXml.Math.Paragraph;
-using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
-using V = DocumentFormat.OpenXml.Vml;
-using W14 = DocumentFormat.OpenXml.Office2010.Word;
 
 namespace OfficeIMO.Word {
     // Contains public methods for editing paragraphs.
@@ -47,15 +41,14 @@ namespace OfficeIMO.Word {
         /// <returns>The new Paragraph after the line.</returns>
         public WordParagraph AddHorizontalLine(WordBorderStyle? lineType = null, OfficeIMO.OfficeColor? color = null, uint size = 12, uint space = 1) {
             lineType ??= WordBorderStyle.Single;
-            var paragraphProperties = _paragraph!.ParagraphProperties ??= new ParagraphProperties();
-            paragraphProperties.ParagraphBorders = new ParagraphBorders {
-                BottomBorder = new BottomBorder() {
-                    Val = lineType.Value.ToOpenXml(),
-                    Size = size,
-                    Space = space,
-                    Color = color != null ? color.Value.ToRgbHex() : "auto"
-                }
-            };
+            OfficeXmlNode paragraphProperties = OfficeXmlNode.FromSdk(SdkEditParagraphPropertiesElement());
+            paragraphProperties.RemoveChildren(W, "pBdr");
+            OfficeXmlNode borders = paragraphProperties.AddOrdered(W, "pBdr", WPPrView.Order);
+            OfficeXmlNode bottom = borders.Append(borders.CreateElement(W, "bottom"));
+            bottom.SetAttribute(W, "val", lineType.Value.ToOpenXmlToken());
+            bottom.SetAttribute(W, "color", color != null ? color.Value.ToRgbHex() : "auto");
+            bottom.SetAttribute(W, "sz", size.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            bottom.SetAttribute(W, "space", space.ToString(System.Globalization.CultureInfo.InvariantCulture));
             return this;
         }
 

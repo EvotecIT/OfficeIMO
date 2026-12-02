@@ -1,7 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 using Color = OfficeIMO.OfficeColor;
 
 namespace OfficeIMO.Word {
@@ -18,12 +17,6 @@ namespace OfficeIMO.Word {
 
         private readonly OfficeXmlNode _cellNode;
         internal OfficeXmlNode CellNode => _document.ReadRetainedNode(_cellNode);
-
-        // The SDK's XML comments and processing instructions are physical children too.
-        internal static IEnumerable<OfficeXmlNode> PhysicalChildren(OfficeXmlNode cell) =>
-            cell.SdkElement is DocumentFormat.OpenXml.OpenXmlElement element
-                ? element.ChildElements.Select(OfficeXmlNode.FromSdk)
-                : cell.Elements();
 
         /// <summary>
         /// Gets all <see cref="WordParagraph"/> instances contained in the cell.
@@ -160,8 +153,7 @@ namespace OfficeIMO.Word {
             if (paragraph != null) _document.OpenSdkPackage("Adding an existing paragraph to a table cell");
             OfficeXmlNode cell = CellNode;
             paragraph ??= new WordParagraph(_document, newParagraph: true, newRun: false);
-            WordParagraph.EnsureParagraphCanBeInserted(_document, (TableCell)cell.SdkElement!, paragraph,
-                "append a paragraph to the table cell");
+            EnsureParagraphCanBeInserted(cell, paragraph, "append a paragraph to the table cell");
             RemoveExisting(cell);
             cell.InsertBefore(paragraph.ParagraphNode, WordTableXml.TerminalExtension(cell));
             paragraph.Parent = this;
@@ -190,7 +182,7 @@ namespace OfficeIMO.Word {
                 if (element.Is(W, "p")) {
                     elements.AddRange(_document.ConvertParagraphNodeToWordParagraphs(element));
                 } else if (element.Is(W, "altChunk")) {
-                    elements.Add(new WordEmbeddedDocument(_document, (AltChunk)element.SdkElement!));
+                    elements.Add(WrapEmbeddedDocument(element));
                 } else if (element.Is(W, "sdt")) {
                     elements.Add(WordDocumentTraversal.ProjectBlockControl(_document, element));
                 } else if (element.Is(W, "tbl")) {

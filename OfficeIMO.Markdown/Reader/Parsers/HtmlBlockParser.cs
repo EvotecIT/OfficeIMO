@@ -125,7 +125,7 @@ internal static partial class MarkdownReader {
             } else if (blockState.Kind == HtmlBlockKind.Type2) {
                 doc.Add(new HtmlCommentBlock(htmlContent));
             } else {
-                doc.Add(new HtmlRawBlock(htmlContent) { IsParsedBlock = true });
+                doc.Add(new HtmlRawBlock(htmlContent) { IsParsedBlock = true, AppliesGitHubHtmlTagFilter = options.GitHubHtmlTagFilter });
             }
             i = j;
             return true;

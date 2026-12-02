@@ -162,6 +162,10 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     // by the synchronous rendering API.
     internal HtmlRenderSynchronousResourceResolver? SynchronousResourceResolver { get; set; }
 
+    // Set by hosts whose resource policy grants local file access. A document that kept its default
+    // resource policy then admits file: resources under the directory of its file base URI.
+    internal bool HostAllowsLocalResourcesUnderBase { get; set; }
+
     /// <summary>Deadline after which one resolver invocation's cancellation token is cancelled.</summary>
     /// <remarks>Resolvers must observe cancellation. The renderer waits for each callback to return and rejects content returned after the deadline.</remarks>
     public TimeSpan ResourceTimeout { get; set; } = TimeSpan.FromSeconds(30D);
@@ -320,6 +324,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target.ResourceUrlPolicy = ResourceUrlPolicy?.Clone();
         target.ResourceResolver = ResourceResolver;
         target.SynchronousResourceResolver = SynchronousResourceResolver;
+        target.HostAllowsLocalResourcesUnderBase = HostAllowsLocalResourcesUnderBase;
         target.ResourceTimeout = ResourceTimeout;
         target.MaxConcurrentResourceLoads = MaxConcurrentResourceLoads;
         target.MaxResourceBytes = MaxResourceBytes;
