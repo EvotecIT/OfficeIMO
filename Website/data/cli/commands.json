@@ -3463,6 +3463,117 @@
       ]
     },
     {
+      "id": "mailbox",
+      "title": "Mailbox",
+      "summary": "Plan, resume and verify offline Outlook PST migration to Thunderbird Local Folders.",
+      "docsUrl": "/docs/cli/extract-and-inspect/#migrate-an-outlook-mailbox",
+      "aliases": [],
+      "shortcutFor": null,
+      "usage": [
+        "officeimo mailbox <command> [options]"
+      ],
+      "subcommands": [
+        {
+          "name": "plan",
+          "names": [
+            "plan"
+          ],
+          "summary": "Review the source folders, checkpoint and output paths.",
+          "usage": [
+            "officeimo mailbox plan <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
+          ],
+          "options": [
+            {
+              "name": "--loss-policy",
+              "value": "<block|warn|allow>"
+            },
+            {
+              "name": "--max-items",
+              "value": "<count>"
+            },
+            {
+              "name": "--resume",
+              "value": null
+            },
+            {
+              "name": "--checkpoint-interval",
+              "value": "<count>"
+            }
+          ]
+        },
+        {
+          "name": "migrate",
+          "names": [
+            "migrate"
+          ],
+          "summary": "Write and verify a Thunderbird mailbox bundle.",
+          "usage": [
+            "officeimo mailbox migrate <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
+          ],
+          "options": [
+            {
+              "name": "--loss-policy",
+              "value": "<block|warn|allow>"
+            },
+            {
+              "name": "--max-items",
+              "value": "<count>"
+            },
+            {
+              "name": "--resume",
+              "value": null
+            },
+            {
+              "name": "--checkpoint-interval",
+              "value": "<count>"
+            }
+          ]
+        },
+        {
+          "name": "verify",
+          "names": [
+            "verify"
+          ],
+          "summary": "Reopen a published bundle and reconcile it with its manifest.",
+          "usage": [
+            "officeimo mailbox verify <destination>"
+          ],
+          "options": []
+        }
+      ],
+      "keyOptions": [
+        {
+          "name": "--loss-policy",
+          "value": "<policy>",
+          "description": "Block known loss by default, or record accepted loss as warnings or information."
+        },
+        {
+          "name": "--max-items",
+          "value": "<count>",
+          "description": "Bound the number of source items inspected. The default is 1,000,000."
+        },
+        {
+          "name": "--resume",
+          "value": null,
+          "description": "Use the saved checkpoint for the same source, destination and options."
+        },
+        {
+          "name": "--checkpoint-interval",
+          "value": "<count>",
+          "description": "Record progress after this many inspected items. The default is 128."
+        }
+      ],
+      "inputFormats": [
+        "pst"
+      ],
+      "outputFormats": [
+        "mbox"
+      ],
+      "resultFormats": [
+        "json"
+      ]
+    },
+    {
       "id": "workflow",
       "title": "Workflow",
       "summary": "Batch conversion with checkpoints, saved jobs, page images, assembly, comparison, print plans and printing.",
