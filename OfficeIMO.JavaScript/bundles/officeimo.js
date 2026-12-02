@@ -8912,7 +8912,7 @@ _modules.set("8fc594bfca7312071f0f128ad25fb929d023d176323e66e389cddd27032a4d15",
 return _exports;
 })();
 
-const _m74 = _modules.get("9f621a54baa9e0d8f51f1fdff1b3e1a048e113838f3e53fea75ba826974032c5") ?? (() => {
+const _m74 = _modules.get("3c41c4dac034761dd1dde00f89e65aa63e8de4527a999c11be179cc79d1e14d0") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
@@ -9198,7 +9198,7 @@ class PdfPages {
             await this.paragraphs([continuation], headerHeight + lineHeight + this.settings.padding * 2, true, { artifact: true, ...(this.tableCaptionOwner === undefined ? {} : { annotationParent: this.tableCaptionOwner }) });
         }
         this.continuationTop = page.height - margins.top - headerHeight - (continuation?.height ?? 0);
-        if (tableHeadings && this.layout && this.y - headerHeight - lineHeight - this.settings.padding * 2 < margins.bottom)
+        if ((headerHeight > 0 || continuation?.lines.length) && this.y - headerHeight - lineHeight - this.settings.padding * 2 < margins.bottom)
             throw new RangeError("PDF title and repeated headings leave no room for a data line.");
         if (tableHeadings && this.layout && this.structure && this.tableElement === undefined) {
             this.tableElement = this.structure.element("Table", this.groupParent);
@@ -9297,7 +9297,7 @@ class PdfPages {
         let first = 0;
         while (first < row.lines) {
             let lines = Math.min(row.lines - first, Math.floor((this.y - margins.bottom - padding * 2 + .001) / row.lineHeight));
-            if (lines <= 0) {
+            if (lines <= 0 && row.lineHeight + padding * 2 <= full + .001) {
                 await this.finishPage();
                 await this.start();
                 lines = Math.min(row.lines - first, Math.floor((this.y - margins.bottom - padding * 2 + .001) / row.lineHeight));
@@ -9665,7 +9665,7 @@ class PdfPages {
     }
 }
 const _exports = Object.freeze({ PdfPages: PdfPages });
-_modules.set("9f621a54baa9e0d8f51f1fdff1b3e1a048e113838f3e53fea75ba826974032c5", _exports);
+_modules.set("3c41c4dac034761dd1dde00f89e65aa63e8de4527a999c11be179cc79d1e14d0", _exports);
 return _exports;
 })();
 
@@ -10108,7 +10108,7 @@ _modules.set("52c78ca6833cee7e5a96b657e2c00172d550176daf2c95e742692f8416977bea",
 return _exports;
 })();
 
-const _m59 = _modules.get("4b8fdaccd64f3a467aab0db3b109944de3cb0260e61993171471d959c27da904") ?? (() => {
+const _m59 = _modules.get("38d7f62710ee6bae13abfe3326ae79f0f24ad50b5373182f4130994b94ba7cb6") ?? (() => {
 const { PdfObjects, unicodeHex } = _m60;
 
 const { PdfFontResources } = _m62;
@@ -10172,11 +10172,11 @@ class PdfWriteSession {
     }
 }
 const _exports = Object.freeze({ PdfWriteSession: PdfWriteSession });
-_modules.set("4b8fdaccd64f3a467aab0db3b109944de3cb0260e61993171471d959c27da904", _exports);
+_modules.set("38d7f62710ee6bae13abfe3326ae79f0f24ad50b5373182f4130994b94ba7cb6", _exports);
 return _exports;
 })();
 
-const _m55 = _modules.get("c474140221c504c883dcb9d81aa0ccf6bbb5ffc2e53f132cb0ff55ec4da99295") ?? (() => {
+const _m55 = _modules.get("1b24260ae768383ea79c12d0961a80e3486c30a6f7774841db15da1d59191485") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { beginTask, checkAbort, consumeRows, pause, taskYieldDue } = _m4;
@@ -10241,7 +10241,7 @@ async function writePdfTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writePdf: writePdf, writePdfTo: writePdfTo });
-_modules.set("c474140221c504c883dcb9d81aa0ccf6bbb5ffc2e53f132cb0ff55ec4da99295", _exports);
+_modules.set("1b24260ae768383ea79c12d0961a80e3486c30a6f7774841db15da1d59191485", _exports);
 return _exports;
 })();
 
@@ -11577,7 +11577,7 @@ _modules.set("1254d1f479fa34d3ee406d020f41fbd6bf4237fa285d0ec57a72691734f50e8c",
 return _exports;
 })();
 
-const _m84 = _modules.get("8e5d2b9bf58d3f9aea7bd29b47d318420406935460fb506f52d9aff097a57f38") ?? (() => {
+const _m84 = _modules.get("c3eaf969b2b7d32c3a27bbba6d65ff82884667b59933b4c17ef370670c723c90") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { OfficeIMOError } = _m2;
@@ -11869,11 +11869,11 @@ function captureTableOptions(options) {
     return { ...captured, ...(captured.wideTable === undefined ? {} : { wideTable: captureWideTable(captured.wideTable) }) };
 }
 const _exports = Object.freeze({ pdfTable: pdfTable, writePdfDocument: writePdfDocument, writePdfDocumentTo: writePdfDocumentTo });
-_modules.set("8e5d2b9bf58d3f9aea7bd29b47d318420406935460fb506f52d9aff097a57f38", _exports);
+_modules.set("c3eaf969b2b7d32c3a27bbba6d65ff82884667b59933b4c17ef370670c723c90", _exports);
 return _exports;
 })();
 
-const _m83 = _modules.get("ca85b133c86da02f04b49219bb7b3dfd77e7a290ef34034ba82f49f4508f7bc8") ?? (() => {
+const _m83 = _modules.get("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { BlobByteSink } = _m3;
@@ -11925,7 +11925,7 @@ async function writeGroupedPdfToWithVerifiedTotals(report, destination, configur
     return writePdfDocumentTo([block], destination, documentOptions);
 }
 const _exports = Object.freeze({ pdfGroupedTable: _m92.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo, writeGroupedPdfToWithVerifiedTotals: writeGroupedPdfToWithVerifiedTotals });
-_modules.set("ca85b133c86da02f04b49219bb7b3dfd77e7a290ef34034ba82f49f4508f7bc8", _exports);
+_modules.set("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422", _exports);
 return _exports;
 })();
 
@@ -11969,17 +11969,17 @@ _modules.set("3d777096288d1be55a05a80bc015d4674212e587703f25a7e7cf99a8065feb86",
 return _exports;
 })();
 
-const _m54 = _modules.get("b1e8274b6e75baaa155a2c57d990ac181cc4753456508698ee37a27fc1669b8b") ?? (() => {
+const _m54 = _modules.get("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038") ?? (() => {
 
 const _exports = Object.freeze({ writePdf: _m55.writePdf, writePdfTo: _m55.writePdfTo, writeGroupedPdf: _m83.writeGroupedPdf, writeGroupedPdfTo: _m83.writeGroupedPdfTo, pdfGroupedTable: _m83.pdfGroupedTable, createGroupedReport: _m8.createGroupedReport, writePdfDocument: _m84.writePdfDocument, writePdfDocumentTo: _m84.writePdfDocumentTo, pdfTable: _m84.pdfTable, PdfFont: _m63.PdfFont, preflightPdfText: _m93.preflightPdfText, ExportCell: _m5.ExportCell, saveBlob: _m1.saveBlob });
-_modules.set("b1e8274b6e75baaa155a2c57d990ac181cc4753456508698ee37a27fc1669b8b", _exports);
+_modules.set("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("68f298ec339c146906dbff33f5327cbc506187df695d621c8ea0e66333499ac0") ?? (() => {
+const _m0 = _modules.get("fb7496bd2ccbdf78e4945b2b81398d1b7e91cccb6932577e7700fc0cd5ac966c") ?? (() => {
 
 const _exports = Object.freeze({ core: _m1, zip: _m14, xml: _m17, opc: _m18, xlsx: _m21, csv: _m50, pdf: _m54, Workbook: _m21.Workbook, Worksheet: _m21.Worksheet, Cell: _m21.Cell, FormulaCell: _m21.FormulaCell, StyleRegistry: _m21.StyleRegistry, NumberFormats: _m21.NumberFormats, writeXlsx: _m21.writeXlsx, writeXlsxTo: _m21.writeXlsxTo, writeCsv: _m50.writeCsv, writeCsvTo: _m50.writeCsvTo, createGroupedReport: _m8.createGroupedReport, writeGroupedXlsx: _m48.writeGroupedXlsx, writeGroupedXlsxTo: _m48.writeGroupedXlsxTo, addGroupedXlsx: _m48.addGroupedXlsx, writeGroupedPdf: _m83.writeGroupedPdf, writeGroupedPdfTo: _m83.writeGroupedPdfTo, pdfGroupedTable: _m83.pdfGroupedTable, writePdf: _m54.writePdf, writePdfTo: _m54.writePdfTo, writePdfDocument: _m54.writePdfDocument, writePdfDocumentTo: _m54.writePdfDocumentTo, pdfTable: _m54.pdfTable, PdfFont: _m54.PdfFont, preflightPdfText: _m54.preflightPdfText, OfficeIMOError: _m1.OfficeIMOError, NotSupportedError: _m1.NotSupportedError, detectFeatures: _m1.detectFeatures, saveBlob: _m1.saveBlob, ExportCell: _m1.ExportCell });
-_modules.set("68f298ec339c146906dbff33f5327cbc506187df695d621c8ea0e66333499ac0", _exports);
+_modules.set("fb7496bd2ccbdf78e4945b2b81398d1b7e91cccb6932577e7700fc0cd5ac966c", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

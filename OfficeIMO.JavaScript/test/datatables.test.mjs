@@ -550,6 +550,16 @@ test("copied DataTables rows retain source column correspondence through indepen
   assert.deepEqual(safe.columns.map(column => [column.key, column.format]),
     [["dt:0", "0.00"], ["dt:1", undefined], ["code-b", undefined], ["dt:2", undefined]]);
   assert.deepEqual(await collect(safe.rows), [[3, 4, "b2", "a2"], [1, 2, "b1", "a1"]]);
+  const withAppendedCopy = order => data => {
+    customizeData(order)(data);
+    data.body.push([...data.body[0]]);
+  };
+  const repeated = createDataTablesExport(host, table, { ...options, exportOptions: { customizeData: withAppendedCopy([0, 1, 3, 2]) } });
+  assert.deepEqual(repeated.columns.map(column => [column.key, column.format]),
+    [["dt:0", "0.00"], ["dt:1", undefined], ["code-b", undefined], ["dt:2", undefined]]);
+  assert.deepEqual(await collect(repeated.rows), [[3, 4, "b2", "a2"], [1, 2, "b1", "a1"], [3, 4, "b2", "a2"]]);
+  assert.throws(() => createDataTablesExport(host, table, { ...options, exportOptions: { customizeData: withAppendedCopy([1, 0, 3, 2]) } }),
+    /cannot verify the order of duplicate headings/);
   const unanchored = fixture({ grouped: false, header: ["D", "D"], data: [[1, 2], [3, 4]], selected: [0, 1] });
   const sorted = createDataTablesExport(unanchored.host, unanchored.table,
     { ...options, exportOptions: { customizeData: customizeData([0, 1]) } });

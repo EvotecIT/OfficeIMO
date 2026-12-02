@@ -42,6 +42,15 @@ test("short paragraph-only pages fit authored lines without a table row reservat
   assert.deepEqual(pdf.pages.map(page => page.lines), [["First"], ["Second"]]);
 });
 
+test("short headerless PDF exports reserve a table line only when there is a row", async () => {
+  const options = { columns: [{ header: "Item", key: "name" }], includeHeader: false, pageSize: { width: 50, height: 12 },
+    orientation: "landscape", margins: 0, pageNumbers: false, limits: { maxPages: 1 } };
+  async function* rows(includeRow) { if (includeRow) yield { name: "One" }; }
+  const pdf = await inspectPdf(await writePdf(rows(false), options));
+  assert.deepEqual(pdf.pages.map(page => page.lines), [[]]);
+  await assert.rejects(writePdf(rows(true), options), /PDF page cannot fit a table line/);
+});
+
 test("PDF documents embed valid JPEG bytes without re-encoding and contain oversized graphics", async () => {
   const pdf = await inspectPdf(await writePdfDocument([{ kind: "image", image: { format: "jpeg", data: jpeg }, width: 1000, height: 1000 }, vector],
     { pageSize: "A5", pageNumbers: false, compression: false }));

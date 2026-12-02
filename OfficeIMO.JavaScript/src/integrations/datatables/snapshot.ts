@@ -141,7 +141,7 @@ function duplicateRows(body: readonly unknown[], groups: readonly (readonly numb
         // every original row is present by reference under the unchanged headings.
         const group = rowContents.get(copy.content);
         const verified = group ? group.order === copy.order : canAppend && index >= originalCount;
-        if (headingsChanged || !verified) ambiguous();
+        if (!verified || (headingsChanged && order === undefined)) ambiguous();
       }
     }
   };

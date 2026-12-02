@@ -8987,7 +8987,7 @@ class PdfPages {
             await this.paragraphs([continuation], headerHeight + lineHeight + this.settings.padding * 2, true, { artifact: true, ...(this.tableCaptionOwner === undefined ? {} : { annotationParent: this.tableCaptionOwner }) });
         }
         this.continuationTop = page.height - margins.top - headerHeight - (continuation?.height ?? 0);
-        if (tableHeadings && this.layout && this.y - headerHeight - lineHeight - this.settings.padding * 2 < margins.bottom)
+        if ((headerHeight > 0 || continuation?.lines.length) && this.y - headerHeight - lineHeight - this.settings.padding * 2 < margins.bottom)
             throw new RangeError("PDF title and repeated headings leave no room for a data line.");
         if (tableHeadings && this.layout && this.structure && this.tableElement === undefined) {
             this.tableElement = this.structure.element("Table", this.groupParent);
@@ -9086,7 +9086,7 @@ class PdfPages {
         let first = 0;
         while (first < row.lines) {
             let lines = Math.min(row.lines - first, Math.floor((this.y - margins.bottom - padding * 2 + .001) / row.lineHeight));
-            if (lines <= 0) {
+            if (lines <= 0 && row.lineHeight + padding * 2 <= full + .001) {
                 await this.finishPage();
                 await this.start();
                 lines = Math.min(row.lines - first, Math.floor((this.y - margins.bottom - padding * 2 + .001) / row.lineHeight));

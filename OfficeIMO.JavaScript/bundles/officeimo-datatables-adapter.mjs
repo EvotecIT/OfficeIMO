@@ -5,7 +5,7 @@ const _c0 = _core("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0e
 const _c1 = _core("4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244");
 const _c2 = _core("406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580");
 const _c3 = _core("004f76444abfac6ef638080e0ab82553142f105e8c09d85e068e1a3bf6bf59e7");
-const _c4 = _core("b1e8274b6e75baaa155a2c57d990ac181cc4753456508698ee37a27fc1669b8b");
+const _c4 = _core("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038");
 const _c5 = _core("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2");
 const _c6 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
 const _c7 = _core("d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da");
@@ -282,7 +282,7 @@ function duplicateRows(body, groups, distinct, signal) {
                 // every original row is present by reference under the unchanged headings.
                 const group = rowContents.get(copy.content);
                 const verified = group ? group.order === copy.order : canAppend && index >= originalCount;
-                if (headingsChanged || !verified)
+                if (!verified || (headingsChanged && order === undefined))
                     ambiguous();
             }
         }
