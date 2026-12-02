@@ -188,6 +188,21 @@ public sealed class ExtractionFixtureTests {
     }
 
     [Fact]
+    public async Task RtfListKeepsCountingThroughATable() {
+        RtfDocument rtf = RtfDocument.Create();
+        rtf.AddListDefinition(100, "Steps").AddLevel(RtfListKind.Decimal);
+        rtf.AddListOverride(1, 100);
+        rtf.AddParagraph("Before").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Inside").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddParagraph("After").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "table-list.rtf");
+
+        Assert.Equal(new[] { "1. Before", "3. After" },
+            extracted.EnumerateContent().OfType<ExtractionDocumentTextElement>().Where(element => element.Role == "listItem").Select(Text).ToArray());
+    }
+
+    [Fact]
     public async Task RtfHyperlinkIsMatchedOnItsDisplayTextNotItsScreenTip() {
         RtfDocument rtf = RtfDocument.Create();
         RtfParagraph paragraph = rtf.AddParagraph("Download: ");

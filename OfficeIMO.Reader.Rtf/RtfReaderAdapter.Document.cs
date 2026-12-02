@@ -155,7 +155,11 @@ internal static partial class RtfReaderAdapter {
                     ApplyRtfTableLimit(mapped, maxTableRows);
                     projection.Blocks.Add(new OfficeDocumentBlock { Id = location.BlockAnchor!, Kind = "table", Text = BuildRtfTableText(mapped), Location = location });
                     projection.Tables.Add(mapped);
-                    foreach (RtfTableRow row in table.Rows) foreach (RtfTableCell cell in row.Cells) foreach (RtfParagraph paragraph in cell.Paragraphs) ProjectRtfParagraphContent(paragraph, location, projection, ref linkIndex, ref assetIndex, ref formIndex);
+                    foreach (RtfTableRow row in table.Rows) foreach (RtfTableCell cell in row.Cells) foreach (RtfParagraph paragraph in cell.Paragraphs) {
+                        // Cell paragraphs are part of the body story, so a list that runs through the table keeps counting.
+                        numbering.Next(paragraph);
+                        ProjectRtfParagraphContent(paragraph, location, projection, ref linkIndex, ref assetIndex, ref formIndex);
+                    }
                     tableIndex++;
                     break;
                 case RtfImage image when options.IncludeImagePlaceholders:
