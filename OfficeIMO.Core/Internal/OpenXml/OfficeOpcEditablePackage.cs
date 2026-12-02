@@ -666,7 +666,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
                         continue;
                     }
 #endif
-                    bool unchanged = part.FromSource && tree == part.Tree && (tree == null || !tree.IsChanged);
+                    bool unchanged = part.FromSource && (tree == null || tree == part.Tree && !tree.IsChanged);
                     if (unchanged && _zip!.TryReadStored(part.Member, out OfficeZipStoredMember stored)) {
                         using (stored) {
                             zip.WriteStored(member, stored.Method, stored.Flags, stored.DosTime, stored.DosDate, stored.Crc, stored.Size,
