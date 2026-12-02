@@ -27,7 +27,7 @@ public sealed partial class PowerPointDocument {
             if (part.Definition.Markup && part.View.ContentType is { Length: > 0 } contentType && !definitionsByContentType.ContainsKey(contentType))
                 definitionsByContentType.Add(contentType, part.Definition);
         }
-        foreach (var known in PresentationMarkupDefinitions) {
+        foreach (var known in PresentationMarkupDefinitions.Append(ChartMarkupDefinition)) {
             if (!definitionsByContentType.ContainsKey(known.Key)) definitionsByContentType.Add(known.Key, known.Value);
         }
         package.SetXmlPartProcessor((name, tree) => {
@@ -50,6 +50,10 @@ public sealed partial class PowerPointDocument {
         PresentationMarkup("notesMaster+xml", "notesMaster"),
         PresentationMarkup("handoutMaster+xml", "handoutMaster")
     };
+
+    private static readonly KeyValuePair<string, LegacyPptPackageParts.Definition> ChartMarkupDefinition =
+        new("application/vnd.openxmlformats-officedocument.drawingml.chart+xml",
+            new LegacyPptPackageParts.Definition(true, "chartSpace", OfficeXmlNamespaces.Chart));
 
     private static KeyValuePair<string, LegacyPptPackageParts.Definition> PresentationMarkup(string contentType, string root) =>
         new(PresentationContentTypePrefix + contentType,

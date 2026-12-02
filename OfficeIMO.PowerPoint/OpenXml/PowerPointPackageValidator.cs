@@ -119,7 +119,40 @@ internal sealed class PowerPointPackageValidator {
             else if (!relationship.IsExternal && relationship.TargetPart.IsNone)
                 Add("relationship-target", OfficeOpenXmlValidationErrorType.Package,
                     "The relationship targets the missing part '" + relationship.Target + "'.", relationshipsPart, path);
+            else if (!relationship.IsExternal && ExpectedContentTypes(relationship, sourcePart == null) is { } expected
+                && Array.IndexOf(expected, relationship.TargetPart.ContentType ?? string.Empty) < 0)
+                Add("content-type", OfficeOpenXmlValidationErrorType.Package,
+                    "The part '" + relationship.TargetPart.Name + "' has the content type '" + relationship.TargetPart.ContentType
+                    + "', which its relationship type does not allow.", relationshipsPart, path);
         }
+    }
+
+    private const string PresentationContentType = "application/vnd.openxmlformats-officedocument.presentationml.";
+    private const string MacroContentType = "application/vnd.ms-powerpoint.";
+
+    private static readonly string[] MainContentTypes = {
+        PresentationContentType + "presentation.main+xml", PresentationContentType + "slideshow.main+xml",
+        PresentationContentType + "template.main+xml", MacroContentType + "presentation.macroEnabled.main+xml",
+        MacroContentType + "slideshow.macroEnabled.main+xml", MacroContentType + "template.macroEnabled.main+xml"
+    };
+
+    // The content types the presentation's own relationship types require. Other relationships stay unchecked.
+    private static readonly (string Type, string[] ContentTypes)[] PresentationContentTypes = {
+        (LegacyPptPackageView.SlideRelationshipType, new[] { PresentationContentType + "slide+xml" }),
+        (LegacyPptPackageView.SlideLayoutRelationshipType, new[] { PresentationContentType + "slideLayout+xml" }),
+        (LegacyPptPackageView.SlideMasterRelationshipType, new[] { PresentationContentType + "slideMaster+xml" }),
+        (LegacyPptPackageView.NotesSlideRelationshipType, new[] { PresentationContentType + "notesSlide+xml" }),
+        (LegacyPptPackageView.NotesMasterRelationshipType, new[] { PresentationContentType + "notesMaster+xml" }),
+        (LegacyPptPackageView.HandoutMasterRelationshipType, new[] { PresentationContentType + "handoutMaster+xml" }),
+        (LegacyPptPackageView.ThemeRelationshipType, new[] { "application/vnd.openxmlformats-officedocument.theme+xml" })
+    };
+
+    private static string[]? ExpectedContentTypes(LegacyPptRelationshipView relationship, bool packageLevel) {
+        if (packageLevel) return relationship.IsType(LegacyPptPackageView.OfficeDocumentRelationshipType) ? MainContentTypes : null;
+        foreach (var (type, contentTypes) in PresentationContentTypes) {
+            if (relationship.IsType(type)) return contentTypes;
+        }
+        return null;
     }
 
     private void CheckPresentation(string partName, OfficeXmlTree tree, int root) {
@@ -194,7 +227,7 @@ internal sealed class PowerPointPackageValidator {
     private LegacyPptPartView CheckListedRelationship(OfficeXmlTree tree, int entry,
         Dictionary<string, LegacyPptRelationshipView> relationships, string type, string partName, string path) {
         string? id = tree.GetAttribute(entry, R, "id");
-        if (id == null) {
+        if (string.IsNullOrEmpty(id)) {
             Add("required-attribute", OfficeOpenXmlValidationErrorType.Schema, "The required attribute 'r:id' is missing.", partName, path);
             return default;
         }
@@ -227,7 +260,6 @@ internal sealed class PowerPointPackageValidator {
             while (pending.Count != 0) {
                 (int node, IgnorableScope? scope, bool opaque) = pending.Pop();
                 scope = ReadCompatibilityAttributes(node, scope);
-                CheckRelationshipReferences(node);
 
                 if (_tree.IsElement(node, Mc, "AlternateContent")) {
                     int selected = CheckAlternateContent(node);
@@ -251,6 +283,8 @@ internal sealed class PowerPointPackageValidator {
                     continue;
                 }
 
+                // Ignored elements are dropped before anything reads their relationships, so only surviving ones are checked.
+                CheckRelationshipReferences(node);
                 if (!opaque) {
                     CheckAttributes(node, scope);
                     CheckTypedAttributes(node);
@@ -464,10 +498,13 @@ internal sealed class PowerPointPackageValidator {
     }
 
     private static bool TryReadUInt(OfficeXmlTree tree, int node, string attribute, out uint value) =>
-        uint.TryParse(tree.GetAttribute(node, OfficeXmlNamespaces.None, attribute), NumberStyles.None, CultureInfo.InvariantCulture, out value);
+        uint.TryParse(tree.GetAttribute(node, OfficeXmlNamespaces.None, attribute), XmlIntegerStyle, CultureInfo.InvariantCulture, out value);
 
     private static bool TryReadLong(string? value, out long number) =>
-        long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out number);
+        long.TryParse(value, XmlIntegerStyle, CultureInfo.InvariantCulture, out number);
+
+    // XML Schema integers allow a leading sign and collapse surrounding whitespace.
+    private const NumberStyles XmlIntegerStyle = NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite;
 
     private static bool IsNcName(string value) {
         if (value.Length == 0) return false;

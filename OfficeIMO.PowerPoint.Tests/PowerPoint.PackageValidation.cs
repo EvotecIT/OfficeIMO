@@ -67,6 +67,42 @@ public sealed class PowerPointPackageValidationTests {
     }
 
     [Fact]
+    public void ValidateDocumentSkipsDiscardedElementsAndAcceptsSchemaIntegerForms() {
+        XNamespace ignored = "urn:officeimo:ignored";
+        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide => {
+            slide.Add(new XAttribute(XNamespace.Xmlns + "w9", ignored.NamespaceName), new XAttribute(Mc + "Ignorable", "w9"));
+            XElement shape = Shape(904, "Signed offsets");
+            shape.Element(P + "spPr")!.Add(new XElement(A + "xfrm",
+                new XElement(A + "off", new XAttribute("x", " +12 "), new XAttribute("y", "0")),
+                new XElement(A + "ext", new XAttribute("cx", "+100"), new XAttribute("cy", " 100 "))));
+            SpTree(slide).Add(shape, new XElement(ignored + "note", new XAttribute(R + "id", "rIdMissing")));
+        });
+        using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
+
+        Assert.Empty(presentation.ValidateDocument());
+    }
+
+    [Theory]
+    [InlineData("empty-slide-relationship", "required-attribute")]
+    [InlineData("slide-content-type", "content-type")]
+    public void ValidateDocumentReportsBrokenPresentationParts(string defect, string expected) {
+        byte[] deck = CreateDeck(slides: 1);
+        byte[] bytes = defect == "empty-slide-relationship"
+            ? RewriteSlide(deck, "ppt/presentation.xml", presentation =>
+                presentation.Element(P + "sldIdLst")!.Element(P + "sldId")!.SetAttributeValue(R + "id", ""))
+            : RewriteSlide(deck, "[Content_Types].xml", types => {
+                XNamespace ct = types.Name.Namespace;
+                types.Elements(ct + "Override").Single(item => (string?)item.Attribute("PartName") == "/ppt/slides/slide1.xml")
+                    .SetAttributeValue("ContentType", "application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml");
+            });
+        // Loading may refuse these packages, so the validator reads the bytes directly.
+        using var input = new MemoryStream(bytes, writable: false);
+
+        Assert.Contains(PowerPointPackageValidator.Validate(input, OfficeOpenXmlFileFormatVersion.Microsoft365),
+            finding => finding.Id == expected);
+    }
+
+    [Fact]
     public void ValidateDocumentHonorsTheConfiguredPartCharacterLimit() {
         byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide =>
             slide.AddFirst(new XComment(new string('x', 200_000))));
