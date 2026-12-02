@@ -379,8 +379,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> ReadStructuralDrawingMarkers(OfficeXmlNode drawing) =>
-            ReadSelectedStructuralMarkup(drawing).Where(element => element.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "from")
+        private static IEnumerable<OfficeXmlNode> ReadStructuralDrawingMarkers(OfficeXmlNode drawing, bool allDrawingBranches = false) =>
+            ReadSelectedStructuralMarkup(drawing, allDrawingBranches).Where(element => element.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "from")
                 || element.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "to"));
 
         private static IEnumerable<OfficeXmlNode> ReadSelectedStructuralMarkup(OfficeXmlNode root, bool allDrawingBranches = false, bool skipSheetData = false) {

@@ -238,7 +238,7 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>Replaces the part's root element with a new one of this name, written back to the part.</summary>
         internal OfficeXmlNode SetRootMarkup(byte[] markup) {
             if (_part == null) throw new InvalidOperationException("There is no part.");
-            using (var stream = new MemoryStream(markup, writable: false)) _part.FeedData(stream);
+            RestoreUnloadedMetadata(markup);
             return Root;
         }
 

@@ -586,7 +586,7 @@ namespace OfficeIMO.Excel {
             const int drawingNamespace = OfficeXmlNamespaces.SpreadsheetDrawing;
             bool IsAffectedMarker(OfficeXmlNode marker) =>
                 int.TryParse(marker.Child(drawingNamespace, "row").InnerText, out int row) && row + 1 >= firstRow;
-            foreach (OfficeXmlNode marker in ReadStructuralDrawingMarkers(mutatedPart.Drawings.Root)) {
+            foreach (OfficeXmlNode marker in ReadStructuralDrawingMarkers(mutatedPart.Drawings.Root, allDrawingBranches: true)) {
                 if (DrawingMarkerMovesWithPlacement(marker, IsAffectedMarker)
                     && int.TryParse(marker.Child(drawingNamespace, "row").InnerText, out int zeroBasedRow)
                     && zeroBasedRow + 1 >= firstRow

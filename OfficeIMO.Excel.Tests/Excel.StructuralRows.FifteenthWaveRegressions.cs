@@ -93,25 +93,45 @@ namespace OfficeIMO.Tests {
             Assert.Empty(dimension.Elements<Cx.NumericLevel>());
         }
 
-        [Fact]
-        public void Test_StructuralRows_RemapsDrawingAnchorsInsideAlternateContent() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = CreateDrawingSheet(document);
-            Xdr.WorksheetDrawing drawing = sheet.WorksheetPart.DrawingsPart!.WorksheetDrawing!;
-            Xdr.OneCellAnchor original = Assert.Single(drawing.Elements<Xdr.OneCellAnchor>());
-            Xdr.OneCellAnchor fallbackAnchor = (Xdr.OneCellAnchor)original.CloneNode(true);
-            original.Remove();
-            var choice = new AlternateContentChoice(original) { Requires = "xdr" };
-            choice.AddNamespaceDeclaration("xdr", "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing");
-            drawing.Append(new AlternateContent(
-                choice,
-                new AlternateContentFallback(fallbackAnchor)));
+        [Theory]
+        [InlineData(false, "6", "6")]
+        [InlineData(true, "4", "1048575")]
+        public void Test_StructuralRows_ValidatesAndRemapsEverySavedDrawingBranch(
+            bool fallbackOverflows, string expectedChoiceRow, string expectedFallbackRow) {
+            using var output = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                ExcelSheet sheet = CreateDrawingSheet(document);
+                Xdr.WorksheetDrawing drawing = sheet.WorksheetPart.DrawingsPart!.WorksheetDrawing!;
+                Xdr.OneCellAnchor original = Assert.Single(drawing.Elements<Xdr.OneCellAnchor>());
+                Xdr.OneCellAnchor fallbackAnchor = (Xdr.OneCellAnchor)original.CloneNode(true);
+                if (fallbackOverflows) fallbackAnchor.FromMarker!.RowId!.Text = "1048575";
+                original.Remove();
+                var choice = new AlternateContentChoice(original) { Requires = "xdr" };
+                choice.AddNamespaceDeclaration("xdr", "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing");
+                drawing.Append(new AlternateContent(choice, new AlternateContentFallback(fallbackAnchor)));
+                sheet.Cell("A5").SetValue(123);
 
-            sheet.InsertRows(5, 2);
+                if (fallbackOverflows) {
+                    InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(5, 2));
+                    Assert.Contains("drawing anchor beyond Excel's row limit", error.Message);
+                } else {
+                    sheet.InsertRows(5, 2);
+                }
 
-            Assert.Equal("6", original.FromMarker!.RowId!.Text);
-            Assert.Equal("6", fallbackAnchor.FromMarker!.RowId!.Text);
-            Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateOpenXml());
+                document.Save(output);
+            }
+
+            output.Position = 0;
+            using var reopened = SpreadsheetDocument.Open(output, false);
+            WorksheetPart worksheet = Assert.Single(reopened.WorkbookPart!.WorksheetParts);
+            AlternateContent alternateContent = Assert.Single(worksheet.DrawingsPart!.WorksheetDrawing!.Elements<AlternateContent>());
+            Xdr.OneCellAnchor selected = Assert.Single(alternateContent.GetFirstChild<AlternateContentChoice>()!.Elements<Xdr.OneCellAnchor>());
+            Xdr.OneCellAnchor fallback = Assert.Single(alternateContent.GetFirstChild<AlternateContentFallback>()!.Elements<Xdr.OneCellAnchor>());
+            Assert.Equal(expectedChoiceRow, selected.FromMarker!.RowId!.Text);
+            Assert.Equal(expectedFallbackRow, fallback.FromMarker!.RowId!.Text);
+            Cell marker = Assert.Single(worksheet.Worksheet.Descendants<Cell>(), cell => cell.CellReference!.Value == (fallbackOverflows ? "A5" : "A7"));
+            Assert.Equal("123", marker.CellValue!.Text);
         }
     }
 }

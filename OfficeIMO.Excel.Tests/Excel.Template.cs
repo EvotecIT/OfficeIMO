@@ -973,6 +973,39 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_ExcelTemplate_RepeatsMaterializedSheetWithSavedMetadata() {
+            using var output = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                _ = document.OpenXmlDocument;
+                ExcelSheet template = document.AddSheet("Template");
+                template.Cell("A1").SetValue("{{Region}}");
+                template.Range("A1:B1").Merge();
+                template.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
+                template.Range("A3").ConditionalFormat().Formula("A3>0");
+                template.SetHyperlink("B3", "https://example.com/help", "Help");
+                template.Cell("A4").SetValue("Name");
+                template.Cell("A5").SetValue("Sample");
+                template.AddTable("A4:A5", hasHeader: true, name: "TemplateTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+
+                document.ApplyTemplateSheets("Template", new[] { new { Region = "North" } }, (model, _) => model.Region);
+                document.Save(output);
+            }
+
+            output.Position = 0;
+            using var reopened = SpreadsheetDocument.Open(output, false);
+            WorksheetPart source = GetWorksheetPartByNameForTemplateTests(reopened, "Template");
+            WorksheetPart generated = GetWorksheetPartByNameForTemplateTests(reopened, "North");
+            Assert.Equal("A1:B1", Assert.Single(generated.Worksheet.Descendants<MergeCell>()).Reference!.Value);
+            Assert.Equal(Assert.Single(source.Worksheet.Descendants<Column>()).Width!.Value,
+                Assert.Single(generated.Worksheet.Descendants<Column>()).Width!.Value);
+            Assert.Equal("A3>0", Assert.Single(generated.Worksheet.Elements<ConditionalFormatting>()
+                .SelectMany(owner => owner.Descendants<Formula>())).Text);
+            Assert.Equal("B3", Assert.Single(generated.Worksheet.Descendants<Hyperlink>()).Reference!.Value);
+            TablePart table = Assert.Single(generated.Worksheet.Descendants<TablePart>());
+            Assert.Equal("A4:A5", ((TableDefinitionPart)generated.GetPartById(table.Id!.Value!)).Table.Reference!.Value);
+        }
+
+        [Fact]
         public void Test_ExcelTemplate_RepeatsTemplateSheetPreservesChartEmbeddedPackageParts() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelTemplate.RepeatingSheets.ChartEmbeddedPackage.xlsx");
             byte[] embeddedBytes = { 0x50, 0x4B, 0x03, 0x04, 0x4F, 0x49, 0x4D, 0x4F };
