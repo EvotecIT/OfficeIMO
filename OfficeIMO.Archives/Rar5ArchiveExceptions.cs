@@ -19,16 +19,16 @@ public sealed class Rar5CompressionNotSupportedException : NotSupportedException
 
 /// <summary>A RAR5 encryption record or containing archive falls outside the supported reader profile.</summary>
 public sealed class Rar5EncryptionNotSupportedException : NotSupportedException {
-    internal Rar5EncryptionNotSupportedException(long byteOffset, string? entryName, string reason)
+    internal Rar5EncryptionNotSupportedException(long byteOffset, string? entryName, string reason, bool archiveEnvelope = false)
         : base((entryName is null
-            ? FormattableString.Invariant($"Unsupported RAR5 header encryption at byte offset {byteOffset}.")
+            ? FormattableString.Invariant($"Unsupported RAR5 {(archiveEnvelope ? "encrypted archive profile" : "header encryption")} at byte offset {byteOffset}.")
             : FormattableString.Invariant($"Unsupported RAR5 encryption for '{entryName}' at byte offset {byteOffset}.")) + " " + reason) {
         ByteOffset = byteOffset;
         EntryName = entryName;
     }
 
-    /// <summary>Offset of the encryption declaration in its volume.</summary>
+    /// <summary>Byte offset of the rejected location within its RAR5 volume.</summary>
     public long ByteOffset { get; }
-    /// <summary>Encrypted member name, or null for archive-header encryption.</summary>
+    /// <summary>Encrypted member name, or null for an archive-level rejection.</summary>
     public string? EntryName { get; }
 }

@@ -67,8 +67,10 @@ namespace OfficeIMO.Archives {
                             RarLegacy.Rar29Decoder.UnsupportedProfileException => RarLegacy.RarLegacyArchive.CompressionDiagnostic,
                             _ => BZip2RandomizedBlockException.DiagnosticCode
                         };
-                        foreach (var entry in group)
-                            outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, code, error.Message));
+                        foreach (var entry in group) {
+                            if (!outcomes.ContainsKey(entry.Ordinal))
+                                outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, code, error.Message));
+                        }
                     } catch (ArchivePasswordException error) {
                         bool sevenZip = Format == ArchiveFormat.SevenZip;
                         var status = sevenZip
@@ -80,6 +82,7 @@ namespace OfficeIMO.Archives {
                             _ => error.PasswordSupplied ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired
                         };
                         foreach (var entry in group) {
+                            if (outcomes.ContainsKey(entry.Ordinal)) continue;
                             string message = sevenZip && !error.PasswordSupplied ? entry.Diagnostic?.Message ?? error.Message : error.Message;
                             outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, code, message));
                         }

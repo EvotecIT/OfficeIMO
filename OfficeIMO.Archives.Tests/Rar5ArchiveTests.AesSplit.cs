@@ -51,9 +51,11 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(SolidAesResetHash, Sha256(unsplitContinuation));
     }
 
-    [Fact]
-    public void RejectsATrailerAfterTheEncryptedSolidSetEndHeader() {
-        string[] paths = EncryptedVolumePaths("headers-blake-solid-split", 6);
+    [Theory]
+    [InlineData("data-blake-solid-split")]
+    [InlineData("headers-blake-solid-split")]
+    public void RejectsATrailerAsAnArchiveProfileFailure(string archive) {
+        string[] paths = EncryptedVolumePaths(archive, 6);
         using var fixture = new ArchiveFixtures();
         byte[] withTrailer = File.ReadAllBytes(paths[5]).Append((byte)0xab).ToArray();
         paths[5] = fixture.Package(withTrailer);
@@ -61,6 +63,9 @@ public sealed partial class Rar5ArchiveTests {
 
         var error = Assert.Throws<Rar5EncryptionNotSupportedException>(() => ArchiveInspector.OpenRar5Volumes(paths, options));
 
+        Assert.Null(error.EntryName);
+        Assert.Equal(withTrailer.LongLength - 1, error.ByteOffset);
+        Assert.Contains("encrypted archive profile", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("volume 6", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("trailing bytes", error.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -108,6 +113,38 @@ public sealed partial class Rar5ArchiveTests {
 
         Assert.Contains("volume 2", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(diagnostic, error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void EquivalentEncryptedVolumeHeadersShareOneBoundedKeyDerivation() {
+        string[] paths = EncryptedVolumePaths("headers-crc-split", 4);
+        var options = new ArchiveInspectionOptions {
+            Rar5Password = SolidAesPassword,
+            MaxDecompressionWorkBytes = 128 * 1024
+        };
+
+        using var inspection = ArchiveInspector.OpenRar5Volumes(paths, options);
+        Assert.Equal(new[] { "a.bin", "c.bin" }, inspection.Entries.Select(entry => entry.RawName));
+
+        options.MaxDecompressionWorkBytes = 96 * 1024;
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.OpenRar5Volumes(paths, options));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes), error.LimitName);
+    }
+
+    [Fact]
+    public void RejectsMismatchedSuccessorKeyParametersBeforeOpeningEncryptedHeaders() {
+        string[] paths = EncryptedVolumePaths("headers-crc-split", 4);
+        byte[] successor = File.ReadAllBytes(paths[1]);
+        const int saltOffset = 18; // First salt byte in the plaintext type-4 record of the pinned second volume.
+        ReplaceAndRefreshHeader(successor, saltOffset, new[] { (byte)(successor[saltOffset] ^ 1) });
+        using var fixture = new ArchiveFixtures();
+        paths[1] = fixture.Package(successor);
+        var options = new ArchiveInspectionOptions { Rar5Password = SolidAesPassword };
+
+        var error = Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenRar5Volumes(paths, options));
+
+        Assert.Contains("volume 2", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("volume key records disagree", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

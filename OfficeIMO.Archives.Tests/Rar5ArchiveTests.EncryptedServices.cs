@@ -110,11 +110,17 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Contains("locator does not match the primary header", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-
     private static void AssertEncryptedServiceContinuation(string[] paths) {
         using var inspection = ArchiveInspector.OpenRar5Volumes(paths, new ArchiveInspectionOptions { Rar5Password = SolidAesPassword });
-        using Stream content = inspection.OpenRead(2);
-        Assert.Equal("c.bin", inspection.Entries[2].RawName);
-        Assert.Equal(SolidAesResetHash, Sha256(content));
+        using ArchiveReadBatch result = inspection.ReadMembersToTemporaryStorage(new[] { 1, 2 }, 61_653);
+        Assert.Collection(result.Members,
+            member => {
+                Assert.Equal("b.bin", member.Entry.RawName);
+                Assert.Equal(SolidAesContinuationHash, Sha256(member.Content));
+            },
+            member => {
+                Assert.Equal("c.bin", member.Entry.RawName);
+                Assert.Equal(SolidAesResetHash, Sha256(member.Content));
+            });
     }
 }

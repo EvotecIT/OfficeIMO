@@ -35,7 +35,7 @@ internal sealed partial class Rar5Archive {
     }
 
     private static Rar5EncryptionNotSupportedException UnsupportedEnvelope(int volume, long offset, string reason) =>
-        new(offset, null, FormattableString.Invariant($"RAR5 volume {volume + 1}. {reason}"));
+        new(offset, null, FormattableString.Invariant($"RAR5 volume {volume + 1}. {reason}"), archiveEnvelope: true);
 
     private static void ValidateEncryptedFile(Rar5Block block, FileFields fields, FileExtras extras, long offset,
         bool encryptedHeaders, bool isSolid, bool isVolume) {

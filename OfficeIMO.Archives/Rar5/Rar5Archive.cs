@@ -24,16 +24,22 @@ internal sealed partial class Rar5Archive {
 
     internal static Rar5Archive Open(IReadOnlyList<Stream> volumes, ArchiveLimits limits, CancellationToken token) {
         var archive = new Rar5Archive(limits);
-        for (int i = 0; i < volumes.Count; i++) {
-            bool more = archive.WalkVolume(volumes[i], i, volumes.Count > 1, token);
-            if (more != (i + 1 < volumes.Count))
-                throw Location(i, volumes[i].Position, more ? "The next RAR5 volume is required." : "Unexpected volume after the end of the RAR5 set.");
+        Rar5EncryptionRecord.Keys? openHeaderKeys = null;
+        try {
+            for (int i = 0; i < volumes.Count; i++) {
+                bool more = archive.WalkVolume(volumes[i], i, volumes.Count > 1, ref openHeaderKeys, token);
+                if (more != (i + 1 < volumes.Count))
+                    throw Location(i, volumes[i].Position, more ? "The next RAR5 volume is required." : "Unexpected volume after the end of the RAR5 set.");
+            }
+            if (archive._split != null) throw Location(volumes.Count - 1, volumes[volumes.Count - 1].Position, "The final RAR5 member is incomplete.");
+            return archive;
+        } finally {
+            openHeaderKeys?.Dispose();
         }
-        if (archive._split != null) throw Location(volumes.Count - 1, volumes[volumes.Count - 1].Position, "The final RAR5 member is incomplete.");
-        return archive;
     }
 
-    private bool WalkVolume(Stream source, int volume, bool suppliedSet, CancellationToken token) {
+    private bool WalkVolume(Stream source, int volume, bool suppliedSet, ref Rar5EncryptionRecord.Keys? openHeaderKeys,
+        CancellationToken token) {
         if (!Rar5Signature.TryFind(source, token)) throw new NotSupportedException("A RAR 5 signature was not found within the first 1 MiB.");
         bool startsAtSignature = source.Position == 8;
         if (suppliedSet && !startsAtSignature)
@@ -45,98 +51,98 @@ internal sealed partial class Rar5Archive {
         bool firstFile = true;
         Rar5EncryptionRecord.Keys? headerKeys = null;
         EncryptedServiceVolume? encryptedServices = null;
-        try {
-            while (source.Position < source.Length) {
-                token.ThrowIfCancellationRequested();
-                long headerOffset = source.Position;
-                try {
-                    Rar5Block block = Rar5Block.Read(source, prefix, _limits, _budget, ref _metadataBytes, token, headerKeys?.AesKey);
-                    long dataOffset = source.Position;
-                    if (block.Type == 4) {
-                        if (!startsAtSignature || mainSeen || headerKeys != null || block.Flags != 0)
-                            throw new Rar5EncryptionNotSupportedException(headerOffset, null, "Archive header encryption requires the first primary record immediately after the RAR5 signature.");
-                        var record = Rar5EncryptionRecord.Read(block.Fields, archiveHeader: true, keyedChecksum: false, headerOffset, null);
-                        TrackHeaderEncryption(record, volume);
+        while (source.Position < source.Length) {
+            token.ThrowIfCancellationRequested();
+            long headerOffset = source.Position;
+            try {
+                Rar5Block block = Rar5Block.Read(source, prefix, _limits, _budget, ref _metadataBytes, token, headerKeys?.AesKey);
+                long dataOffset = source.Position;
+                if (block.Type == 4) {
+                    if (!startsAtSignature || mainSeen || headerKeys != null || block.Flags != 0)
+                        throw new Rar5EncryptionNotSupportedException(headerOffset, null, "Archive header encryption requires the first primary record immediately after the RAR5 signature.");
+                    var record = Rar5EncryptionRecord.Read(block.Fields, archiveHeader: true, keyedChecksum: false, headerOffset, null);
+                    TrackHeaderEncryption(record, volume);
+                    if (openHeaderKeys == null) {
                         if (_limits.Rar5Password == null) throw Rar5EncryptionRecord.MissingPassword(null, headerOffset);
                         _budget.Charge(0, record.Work);
-                        headerKeys = record.Derive(_limits.Rar5Password, null, headerOffset, token);
-                        continue;
+                        openHeaderKeys = record.Derive(_limits.Rar5Password, null, headerOffset, token);
                     }
-                    if (!mainSeen) {
-                        if (volume != 0 && _headerEncryption != null && headerKeys == null)
-                            throw new InvalidDataException("The encrypted RAR5 header record is missing from this volume.");
-                        if (block.Type != 1) throw new InvalidDataException("The RAR5 archive is missing its main header.");
-                    }
-                    if ((block.Flags & 24) != 0 && (!isVolume || block.Type != 2))
-                        throw new InvalidDataException("The RAR5 split flags are unexpected on this header.");
-                    if (encryptedServices?.QuickOpenSeen == true && block.Type != 5)
-                        throw UnsupportedEnvelope(volume, headerOffset, "The encrypted RAR5 Quick Open record must immediately precede the end header.");
-                    if ((isSolid || suppliedSet) && block.Type is not (1 or 2 or 5) && (block.Type != 3 || encryptedServices == null))
-                        RejectOrRecordEnvelope(volume, headerOffset, "Services and other non-file records are outside this encrypted RAR5 profile.");
-                    switch (block.Type) {
-                        case 1:
-                            if (mainSeen) throw new InvalidDataException("The RAR5 volume has more than one main header.");
-                            Rar5HeaderReader? mainExtras = headerKeys != null && suppliedSet ? block.Extras.Copy() : null;
-                            ulong mainFlags = ValidateMain(block, volume, suppliedSet, token);
-                            isVolume = (mainFlags & 1) != 0;
-                            isSolid = (mainFlags & 4) != 0;
-                            if (headerKeys != null && isVolume && !suppliedSet)
-                                throw UnsupportedEnvelope(volume, headerOffset, "Encrypted RAR5 headers require an explicitly ordered volume set.");
-                            if (suppliedSet) TrackVolumeMainFlags(mainFlags, volume, headerOffset);
-                            if (mainExtras != null && isSolid)
-                                encryptedServices = new EncryptedServiceVolume(headerOffset, dataOffset, block.Flags, mainExtras);
-                            mainSeen = true;
-                            break;
-                        case 2:
-                            if ((block.Flags & 8) != 0 && !firstFile)
-                                throw new InvalidDataException("A continued RAR5 member must be the first file of its volume.");
-                            bool encrypted = ReadFile(source, block, volume, headerOffset, dataOffset, token,
-                                allowEncryption: startsAtSignature && (!isVolume || suppliedSet), encryptedHeaders: headerKeys != null, isSolid, isVolume);
-                            if (isSolid || suppliedSet) TrackFileEncryption(encrypted, volume, headerOffset);
-                            firstFile = false;
-                            break;
-                        case 3:
-                            if (encryptedServices != null) {
-                                ReadEncryptedService(source, block, encryptedServices, volume, headerOffset, firstFile, token);
-                                break;
-                            }
-                            if (headerKeys != null)
-                                throw new Rar5EncryptionNotSupportedException(headerOffset, null, "Encrypted RAR5 service headers are outside the supported profile.");
-                            ReadService(source, block, volume, headerOffset, token);
-                            break;
-                        case 5:
-                            ulong endFlags = block.Fields.Number();
-                            bool more = (endFlags & 1) != 0;
-                            if (firstFile && _split is { Fields.Method: not 0 })
-                                throw new InvalidDataException("The next volume is missing its compressed RAR5 continuation.");
-                            if ((!isVolume && more) || (!more && _split != null))
-                                throw new InvalidDataException("The RAR5 end header has inconsistent volume flags.");
-                            ValidateControlBlock(block, token);
-                            if (suppliedSet && (firstFile || endFlags > 1))
-                                RejectOrRecordEnvelope(volume, headerOffset, "An encrypted RAR5 volume requires regular files and the supported end flags.");
-                            long tailOffset = source.Position;
-                            if ((isSolid || suppliedSet) && tailOffset != source.Length &&
-                                !(more && encryptedServices?.QuickOpenSeen == true && ConsumeQuickOpenTail(source, token)))
-                                RejectOrRecordEnvelope(volume, tailOffset, "Trailing bytes are outside this encrypted RAR5 profile.");
-                            return more;
-                        default:
-                            if (headerKeys != null)
-                                throw new Rar5EncryptionNotSupportedException(headerOffset, null, "This encrypted RAR5 header type is outside the supported profile.");
-                            if ((block.Flags & 4) == 0) throw new NotSupportedException($"RAR5 header type {block.Type} is unsupported at byte offset {headerOffset}.");
-                            break;
-                    }
-                    source.Position = dataOffset + block.PackedLength;
-                } catch (InvalidDataException error) {
-                    throw Location(volume, headerOffset, error.Message, error);
-                } catch (OfficeInspectionResourceLimitException error) {
-                    throw new OfficeInspectionResourceLimitException("archives", error.LimitName, error.Maximum,
-                        error, FormattableString.Invariant($"RAR 5 volume {volume + 1}, byte offset {headerOffset}."));
+                    // A successor only borrows the key after its own checked plaintext record agrees.
+                    headerKeys = openHeaderKeys;
+                    continue;
                 }
+                if (!mainSeen) {
+                    if (volume != 0 && _headerEncryption != null && headerKeys == null)
+                        throw new InvalidDataException("The encrypted RAR5 header record is missing from this volume.");
+                    if (block.Type != 1) throw new InvalidDataException("The RAR5 archive is missing its main header.");
+                }
+                if ((block.Flags & 24) != 0 && (!isVolume || block.Type != 2))
+                    throw new InvalidDataException("The RAR5 split flags are unexpected on this header.");
+                if (encryptedServices?.QuickOpenSeen == true && block.Type != 5)
+                    throw UnsupportedEnvelope(volume, headerOffset, "The encrypted RAR5 Quick Open record must immediately precede the end header.");
+                if ((isSolid || suppliedSet) && block.Type is not (1 or 2 or 5) && (block.Type != 3 || encryptedServices == null))
+                    RejectOrRecordEnvelope(volume, headerOffset, "Services and other non-file records are outside this encrypted RAR5 profile.");
+                switch (block.Type) {
+                    case 1:
+                        if (mainSeen) throw new InvalidDataException("The RAR5 volume has more than one main header.");
+                        Rar5HeaderReader? mainExtras = headerKeys != null && suppliedSet ? block.Extras.Copy() : null;
+                        ulong mainFlags = ValidateMain(block, volume, suppliedSet, token);
+                        isVolume = (mainFlags & 1) != 0;
+                        isSolid = (mainFlags & 4) != 0;
+                        if (headerKeys != null && isVolume && !suppliedSet)
+                            throw UnsupportedEnvelope(volume, headerOffset, "Encrypted RAR5 headers require an explicitly ordered volume set.");
+                        if (suppliedSet) TrackVolumeMainFlags(mainFlags, volume, headerOffset);
+                        if (mainExtras != null && isSolid)
+                            encryptedServices = new EncryptedServiceVolume(headerOffset, dataOffset, block.Flags, mainExtras);
+                        mainSeen = true;
+                        break;
+                    case 2:
+                        if ((block.Flags & 8) != 0 && !firstFile)
+                            throw new InvalidDataException("A continued RAR5 member must be the first file of its volume.");
+                        bool encrypted = ReadFile(source, block, volume, headerOffset, dataOffset, token,
+                            allowEncryption: startsAtSignature && (!isVolume || suppliedSet), encryptedHeaders: headerKeys != null, isSolid, isVolume);
+                        if (isSolid || suppliedSet) TrackFileEncryption(encrypted, volume, headerOffset);
+                        firstFile = false;
+                        break;
+                    case 3:
+                        if (encryptedServices != null) {
+                            ReadEncryptedService(source, block, encryptedServices, volume, headerOffset, firstFile, token);
+                            break;
+                        }
+                        if (headerKeys != null)
+                            throw new Rar5EncryptionNotSupportedException(headerOffset, null, "Encrypted RAR5 service headers are outside the supported profile.");
+                        ReadService(source, block, volume, headerOffset, token);
+                        break;
+                    case 5:
+                        ulong endFlags = block.Fields.Number();
+                        bool more = (endFlags & 1) != 0;
+                        if (firstFile && _split is { Fields.Method: not 0 })
+                            throw new InvalidDataException("The next volume is missing its compressed RAR5 continuation.");
+                        if ((!isVolume && more) || (!more && _split != null))
+                            throw new InvalidDataException("The RAR5 end header has inconsistent volume flags.");
+                        ValidateControlBlock(block, token);
+                        if (suppliedSet && (firstFile || endFlags > 1))
+                            RejectOrRecordEnvelope(volume, headerOffset, "An encrypted RAR5 volume requires regular files and the supported end flags.");
+                        long tailOffset = source.Position;
+                        if ((isSolid || suppliedSet) && tailOffset != source.Length &&
+                            !(more && encryptedServices?.QuickOpenSeen == true && ConsumeQuickOpenTail(source, token)))
+                            RejectOrRecordEnvelope(volume, tailOffset, "Trailing bytes are outside this encrypted RAR5 profile.");
+                        return more;
+                    default:
+                        if (headerKeys != null)
+                            throw new Rar5EncryptionNotSupportedException(headerOffset, null, "This encrypted RAR5 header type is outside the supported profile.");
+                        if ((block.Flags & 4) == 0) throw new NotSupportedException($"RAR5 header type {block.Type} is unsupported at byte offset {headerOffset}.");
+                        break;
+                }
+                source.Position = dataOffset + block.PackedLength;
+            } catch (InvalidDataException error) {
+                throw Location(volume, headerOffset, error.Message, error);
+            } catch (OfficeInspectionResourceLimitException error) {
+                throw new OfficeInspectionResourceLimitException("archives", error.LimitName, error.Maximum,
+                    error, FormattableString.Invariant($"RAR 5 volume {volume + 1}, byte offset {headerOffset}."));
             }
-            throw Location(volume, source.Position, "The RAR5 archive is missing its end header.");
-        } finally {
-            headerKeys?.Dispose();
         }
+        throw Location(volume, source.Position, "The RAR5 archive is missing its end header.");
     }
 
     private static ulong ValidateMain(Rar5Block block, int volume, bool suppliedSet, CancellationToken token) {
