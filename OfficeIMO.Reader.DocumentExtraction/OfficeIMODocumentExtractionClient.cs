@@ -59,7 +59,8 @@ public sealed class OfficeIMODocumentExtractionClient : DocumentExtractionClient
         // Snapshot the per-call settings before any asynchronous work, as the extraction contract requires.
         ReaderOptions? readerOptions = ResolveReaderOptions(options);
         OfficeIMODocumentExtractionOptions mapping = _options.Clone();
-        string sourceName = OfficeIMOMediaTypes.ResolveSourceName(identifier, mediaType);
+        string name = string.IsNullOrWhiteSpace(identifier) ? "document" : identifier.Trim();
+        string sourceName = ReaderMediaTypes.ResolveSourceName(name, mediaType, preferDeclaredMediaType: true);
 
         OfficeDocumentReadResult result = await _reader
             .ReadDocumentAsync(document, sourceName, readerOptions, cancellationToken)

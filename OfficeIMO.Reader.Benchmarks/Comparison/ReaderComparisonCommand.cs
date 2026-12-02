@@ -417,6 +417,8 @@ internal static class ReaderComparisonCommand {
             Deterministic = deterministic,
             DurationMilliseconds = durationMilliseconds,
             InputBytes = item.Bytes.LongLength,
+            InputSha256 = Hash(item.Bytes),
+            Producer = item.Producer,
             OutputBytes = Encoding.UTF8.GetByteCount(markdown),
             AllocatedBytes = allocatedBytes,
             PeakWorkingSetBytes = peakWorkingSetBytes,
@@ -445,7 +447,7 @@ internal static class ReaderComparisonCommand {
         builder.Append("Source tree dirty: ").Append(report.SourceTreeDirty ? "yes" : "no").AppendLine("  ");
         builder.Append("Runtime: ").Append(report.Runtime).AppendLine("  ");
         builder.Append("Operating system: ").Append(report.OperatingSystem).AppendLine().AppendLine();
-        builder.AppendLine("Each runner is reported independently. Probe denominators are runner-specific: OfficeIMO-native tables, links, assets, and source locations do not apply to external Markdown runners. These sections are extraction evidence, not a performance leaderboard.").AppendLine();
+        builder.AppendLine("Each runner has its own probe counts. External Markdown runners are scored on Markdown content and order. The OfficeIMO section also scores ordered native content, table cells and source locations.").AppendLine();
         foreach (ReaderComparisonToolResult tool in report.Tools) {
             bool inProcess = string.Equals(tool.ExecutionMode, "in-process", StringComparison.Ordinal);
             builder.Append("## ").AppendLine(tool.Tool).AppendLine();
@@ -476,12 +478,25 @@ internal static class ReaderComparisonCommand {
                     .AppendLine(" |");
             }
             builder.AppendLine();
+            foreach (ReaderComparisonCaseResult item in tool.Cases) {
+                string[] missed = item.Probes
+                    .Where(probe => probe.Applied && !probe.Passed)
+                    .Select(probe => probe.Id)
+                    .ToArray();
+                if (missed.Length > 0) {
+                    builder.Append("- ").Append(item.CaseId).Append(" failed probes — ")
+                        .AppendLine(string.Join(", ", missed));
+                }
+            }
+            builder.AppendLine();
         }
         builder.AppendLine("Duration and memory values describe each execution mode on this machine. OfficeIMO allocation is measured in process; its retained, managed-peak, and working-set-growth values come from an isolated child process per case. External-process peak working set is a different measurement and must not be compared with managed allocation. Output bytes measure normalized extracted Markdown, not a source-format round trip. Use BenchmarkDotNet lanes for release performance decisions.");
         return builder.ToString();
     }
 
-    private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
+    private static string Hash(string value) => Hash(Encoding.UTF8.GetBytes(value));
+
+    private static string Hash(byte[] value) => Convert.ToHexString(SHA256.HashData(value)).ToLowerInvariant();
 
     private static string ResolveCommit() => RunGit("rev-parse", "HEAD") ?? "unknown";
 

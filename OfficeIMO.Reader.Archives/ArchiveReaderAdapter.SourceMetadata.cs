@@ -12,7 +12,8 @@ namespace OfficeIMO.Reader.Archives {
             string warning,
             bool computeHashes,
             long? sourceLengthBytes = null,
-            DateTimeOffset? sourceLastWriteTime = null) {
+            DateTimeOffset? sourceLastWriteTime = null,
+            bool diagnosticOnly = false) {
             var warningPath = string.IsNullOrWhiteSpace(entryName)
                 ? archivePath
                 : BuildVirtualPath(archivePath, entryName);
@@ -22,9 +23,10 @@ namespace OfficeIMO.Reader.Archives {
                 Kind = ReaderInputKind.Zip,
                 Location = new ReaderLocation {
                     Path = warningPath,
-                    BlockIndex = warningIndex
+                    BlockIndex = warningIndex,
+                    SourceBlockKind = DocumentReaderEngine.ArchiveOmissionKind
                 },
-                Text = warning,
+                Text = diagnosticOnly ? string.Empty : warning,
                 Warnings = new[] { warning }
             };
 

@@ -276,6 +276,34 @@ public sealed class ReaderArchivesModularTests {
     }
 
     [Fact]
+    public void ArchiveMembersWithoutExtensionsFollowExplicitContentDetection() {
+        using var source = new MemoryStream();
+        using (var archive = new ZipArchive(source, ZipArchiveMode.Create, leaveOpen: true)) {
+            WriteTextEntry(archive, "notes", "# Archived handover\n\nCheck the isolation relay.");
+            WriteTextEntry(archive, "readme.md", "# Known member");
+        }
+
+        OfficeDocumentReader reader = CreateMarkdownZipReader();
+        source.Position = 0;
+        OfficeDocumentReadResult byName = reader.ReadDocument(source, "handover.zip");
+        Assert.Contains(byName.Diagnostics, diagnostic => diagnostic.Code == "unsupported-content" &&
+            diagnostic.Location?.Path == "handover.zip::notes");
+        Assert.DoesNotContain("Check the isolation relay.", byName.Markdown ?? string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("unsupported", byName.Markdown ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Known member", byName.Markdown ?? string.Empty, StringComparison.Ordinal);
+
+        source.Position = 0;
+        OfficeDocumentReadResult byContent = reader.ReadDocument(source, "handover.zip",
+            new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent });
+        OfficeDocumentNestedResult nested = Assert.Single(byContent.NestedDocuments, item => item.Path == "handover.zip::notes");
+        Assert.Equal(ReaderInputKind.Markdown, nested.Document.Kind);
+        Assert.Contains("Check the isolation relay.", nested.Document.Markdown ?? string.Empty, StringComparison.Ordinal);
+        Assert.Contains("Known member", byContent.Markdown ?? string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain(byContent.Diagnostics, diagnostic => diagnostic.Code == "unsupported-content" &&
+            diagnostic.Location?.Path == "handover.zip::notes");
+    }
+
+    [Fact]
     public void DocumentReaderZip_UsesVirtualPathForSourceIdentity() {
         var zipBytes = BuildSimpleZipBytes();
 

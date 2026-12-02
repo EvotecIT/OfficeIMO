@@ -146,12 +146,16 @@ internal static partial class ArchiveReaderAdapter {
         ReadContext context) {
         ArchiveReader.ValidateZipSource(source, context.Traversal, context.Token);
         using var archive = OpenInspection(source, InspectionOptions(context.Traversal, budget), context.Token);
-        var traversal = ArchiveReader.TraverseZip(archive, context.Traversal, context.Token, name => IsWanted(name, context.Archive));
+        var selectionWarnings = new SelectionWarnings();
+        var traversal = ArchiveReader.TraverseZip(archive, context.Traversal, context.Token,
+            name => !name.EndsWith("/", StringComparison.Ordinal) && SelectMember(name, selectionWarnings, context));
         foreach (var traversalWarning in traversal.Warnings) {
             context.Token.ThrowIfCancellationRequested();
             yield return BuildWarningChunk(context.Source, archivePath, traversalWarning.EntryPath, context.Warnings.Next(),
                 traversalWarning.Warning, context.ReaderOptions.ComputeHashes);
         }
+
+        foreach (ReaderChunk warning in selectionWarnings.Chunks(archivePath, context)) yield return warning;
 
         var duplicatePathSet = new HashSet<string>(traversal.Entries.GroupBy(item => item.FullName, StringComparer.Ordinal)
             .Where(group => group.Count() > 1).Select(group => group.Key), StringComparer.Ordinal);
@@ -179,12 +183,10 @@ internal static partial class ArchiveReaderAdapter {
     /// allocates the payload.</summary>
     private static IEnumerable<ReaderChunk> EmitMember(string entryName, string archivePath, long length, DateTimeOffset? lastWriteTime,
         Func<byte[]> read, int nestedDepth, ArchiveOperationBudget budget, ReadContext context) {
-        if (IsNestedArchive(entryName, context.Archive) && !DocumentReaderEngine.MayBeCabinetNotebook(Path.GetExtension(entryName))) {
+        if (IsNamedNestedArchive(entryName, context.Archive)) {
             foreach (var chunk in ReadNested(entryName, archivePath, length, lastWriteTime, read, nestedDepth, budget, context)) yield return chunk;
             yield break;
         }
-        if (!ShouldAttemptRead(entryName)) yield break;
-
         ReaderOptions readerOptions = context.ReaderOptions;
         string? skip = readerOptions.MaxInputBytes.HasValue && length > readerOptions.MaxInputBytes.Value
             ? $"Skipped archive entry because it exceeds MaxInputBytes ({length} > {readerOptions.MaxInputBytes.Value})."
@@ -206,18 +208,22 @@ internal static partial class ArchiveReaderAdapter {
         string virtualPath = BuildVirtualPath(archivePath, entryName);
         OfficeDocumentReadResult? document = null;
         string? parseError = null;
+        bool unsupported = false;
         bool archive = false;
         try {
             using var content = new MemoryStream(bytes!, 0, (int)length, writable: false, publiclyVisible: true);
             archive = DocumentReaderEngine.ResolvesToHandler(content, entryName, readerOptions,
                 OfficeDocumentReaderBuilderArchiveExtensions.HandlerId, context.Token);
             if (!archive) document = ReaderNestedContent.ReadDocumentInContainer(content, entryName, virtualPath, readerOptions, context.Token);
+        } catch (NotSupportedException) when (!ShouldAttemptRead(entryName)) {
+            unsupported = true;
+            parseError = "Skipped archive entry because its content is unsupported by the configured Reader.";
         } catch (Exception ex) when (IsRecoverable(ex)) {
             parseError = $"Skipped archive entry due parse error: {ex.GetType().Name}.";
         }
         if (parseError != null) {
             yield return BuildWarningChunk(context.Source, archivePath, entryName, context.Warnings.Next(), parseError, readerOptions.ComputeHashes,
-                sourceLengthBytes: length, sourceLastWriteTime: lastWriteTime);
+                sourceLengthBytes: length, sourceLastWriteTime: lastWriteTime, diagnosticOnly: unsupported);
             yield break;
         }
 
@@ -231,7 +237,7 @@ internal static partial class ArchiveReaderAdapter {
             lastWriteTime.HasValue ? NormalizeLastWriteUtc(lastWriteTime.Value) : null, length, readerOptions.ComputeHashes);
         foreach (var child in document!.Chunks) {
             context.Token.ThrowIfCancellationRequested();
-            var chunk = child.CopyForContainer();
+            var chunk = child.CopyForContainer(virtualPath);
             ApplyVirtualSourceMetadata(chunk, context.Source, virtualPath, length, lastWriteTime ?? default, readerOptions.ComputeHashes);
             yield return chunk;
         }
@@ -309,15 +315,13 @@ internal static partial class ArchiveReaderAdapter {
         return TextLikeExtensions.Contains(ext);
     }
 
-    private static bool IsNestedArchive(string entryName, ReaderArchiveOptions options) {
-        if (string.IsNullOrWhiteSpace(entryName)) return false;
-        string extension = Path.GetExtension(entryName);
-        return ArchiveExtensions.Contains(extension)
-            || options.ReadInstallerPackages && string.Equals(extension, ".msi", StringComparison.OrdinalIgnoreCase);
+    private static bool IsNamedNestedArchive(string entryName, ReaderArchiveOptions options) {
+        string extension = DocumentReaderEngine.GetRoutingExtension(entryName);
+        // Cabinet entries may be OneNote notebooks. Let the active Reader identify those from their content.
+        return !DocumentReaderEngine.MayBeCabinetNotebook(extension)
+            && (ArchiveExtensions.Contains(extension)
+                || options.ReadInstallerPackages && string.Equals(extension, ".msi", StringComparison.OrdinalIgnoreCase));
     }
-
-    /// <summary>Whether a member would be read: a nested archive or a supported document.</summary>
-    private static bool IsWanted(string entryName, ReaderArchiveOptions options) => IsNestedArchive(entryName, options) || ShouldAttemptRead(entryName);
 
     private static byte[] ReadAllBytes(ArchiveInspection archive, ArchiveInspectionEntry entry, CancellationToken cancellationToken,
         int nestedDepth = 0) {

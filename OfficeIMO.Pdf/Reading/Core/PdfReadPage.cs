@@ -804,9 +804,10 @@ public sealed partial class PdfReadPage {
         int maximumPlacements,
         Action<long> consumeWork,
         Action cancellationCheck,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        bool prepareOutputIntent = true) =>
         GetImagePlacementsBounded(pageNumber, maximumPlacements, consumeWork, cancellationCheck,
-            prepareOutputIntent: true, cancellationToken);
+            prepareOutputIntent, cancellationToken);
 
     private IReadOnlyList<PdfImagePlacement> GetImagePlacementsBounded(
         int pageNumber, int maximumPlacements, Action<long> consumeWork, Action cancellationCheck,

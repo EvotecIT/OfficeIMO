@@ -99,9 +99,11 @@ internal sealed partial class PdfUnderstandingPipeline {
     private readonly PdfUnderstandingPipelineOptions _limits;
     private readonly bool _restrictLogicalProjectionToReadingOrder;
     private readonly bool _includeImages;
+    private readonly bool _collectImagePlacements;
 
     /// <summary>Creates a pipeline by overlaying caller stages on the canonical structured stage set.</summary>
-    internal PdfUnderstandingPipeline(PdfTextLayoutOptions layout, PdfUnderstandingPipelineOptions? options = null, bool includeImages = true) {
+    internal PdfUnderstandingPipeline(PdfTextLayoutOptions layout, PdfUnderstandingPipelineOptions? options = null,
+        bool includeImages = true, bool collectImagePlacements = false) {
         PdfUnderstandingPipelineOptions effective = PdfUnderstandingPipelineOptions.Resolve(options);
         _glyphDecoding = effective.GlyphDecoding!;
         _wordGrouping = effective.WordGrouping!;
@@ -121,6 +123,7 @@ internal sealed partial class PdfUnderstandingPipeline {
         _maxPages = effective.MaxPages;
         _limits = effective;
         _includeImages = includeImages;
+        _collectImagePlacements = collectImagePlacements;
         if (_maxPages <= 0) throw new ArgumentOutOfRangeException(nameof(options), effective.MaxPages, "Maximum pages must be positive.");
         ValidateLimit(effective.MaxRunsPerPage, nameof(effective.MaxRunsPerPage));
         ValidateLimit(effective.MaxTextCharactersPerPage, nameof(effective.MaxTextCharactersPerPage));
@@ -365,7 +368,7 @@ internal sealed partial class PdfUnderstandingPipeline {
                 logicalProjectionLines: null,
                 restrictLogicalProjectionToReadingOrder: _restrictLogicalProjectionToReadingOrder,
                 tableCandidates: Array.Empty<PdfUnderstandingTableCandidate>(),
-                imagePlacements: context.ImagePlacements,
+                imagePlacements: GetResultImagePlacements(context, cancellationToken),
                 imageRegions: Array.Empty<PdfUnderstandingImageRegion>(),
                 maxWorkUnitsPerPage: context.MaxWorkUnitsPerPage,
                 textDecodingDiagnostics: context.TextDecodingDiagnostics)
@@ -457,14 +460,20 @@ internal sealed partial class PdfUnderstandingPipeline {
             MaxTableCandidatesPerPage = _limits.MaxTableCandidatesPerPage,
             MaxImageCaptionCandidatesPerPage = _limits.MaxImageCaptionCandidatesPerPage
         };
-        if (_includeImages) context.ImagePlacements = page.GetImagePlacements(
-            pageNumber,
-            _limits.MaxImageRegionsPerPage,
-            context.ConsumeWork,
-            context.ThrowIfCancellationRequested,
-            cancellationToken);
+        if (_includeImages) context.ImagePlacements = GetImagePlacements(context, cancellationToken);
         return context;
     }
+
+    private IReadOnlyList<PdfImagePlacement> GetImagePlacements(
+        PdfUnderstandingPageContext context, CancellationToken cancellationToken) =>
+        context.Page.GetImagePlacements(context.PageNumber, _limits.MaxImageRegionsPerPage,
+            context.ConsumeWork, context.ThrowIfCancellationRequested, cancellationToken, prepareOutputIntent: _includeImages);
+
+    private IReadOnlyList<PdfImagePlacement> GetResultImagePlacements(
+        PdfUnderstandingPageContext context, CancellationToken cancellationToken) =>
+        // Placement-only evidence follows text/table inference so lean extraction keeps its usual stage inputs.
+        _collectImagePlacements && !_includeImages
+            ? GetImagePlacements(context, cancellationToken) : context.ImagePlacements;
 
     private PdfUnderstandingPageResult RunFromLines(
         PdfUnderstandingPageContext context,
@@ -525,7 +534,7 @@ internal sealed partial class PdfUnderstandingPipeline {
             logicalProjectionLines: null,
             restrictLogicalProjectionToReadingOrder: _restrictLogicalProjectionToReadingOrder,
             tableCandidates: tableCandidates,
-            imagePlacements: context.ImagePlacements,
+            imagePlacements: GetResultImagePlacements(context, cancellationToken),
             imageRegions: imageRegions,
             maxWorkUnitsPerPage: context.MaxWorkUnitsPerPage,
             textDecodingDiagnostics: context.TextDecodingDiagnostics);

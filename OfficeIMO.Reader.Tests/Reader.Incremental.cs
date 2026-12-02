@@ -23,10 +23,46 @@ public sealed class ReaderIncrementalTests {
             var rich = reader.ReadDocument(path, options);
             var incremental = reader.Enumerate(path, options).ToArray();
             Assert.Equal(rich.Chunks.Select(c => c.Markdown), incremental.Select(c => c.Markdown));
-            Assert.True(incremental.Length > 1);
+            Assert.Equal(new[] { "A1:A4", "A5:A8", "A9:A12", "A13:A16", "A17:A20" },
+                incremental.Select(c => c.Location.A1Range));
+            Assert.Equal(incremental.Select(c => c.Location.A1Range), rich.Chunks.Select(c => c.Location.A1Range));
             using (var iterator = reader.Enumerate(path, options).GetEnumerator()) Assert.True(iterator.MoveNext());
             using var exclusive = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         } finally { File.Delete(path); }
+    }
+
+    [Theory]
+    [InlineData(ReaderProjection.Full, 4)]
+    [InlineData(ReaderProjection.TextAndMetadata, 2)]
+    public void WorkbookChunkRangesCiteOnlyEmittedWorksheetRows(ReaderProjection projection, int expectedChunkCount) {
+        using ExcelDocument workbook = ExcelDocument.Create();
+        ExcelSheet sheet = workbook.AddSheet("Citations");
+        sheet.Cell(5, 2).SetValue("Line");
+        sheet.Cell(5, 3).SetValue("Details");
+        for (int row = 6; row <= 9; row++) {
+            sheet.Cell(row, 2).SetValue("Line " + row);
+            sheet.Cell(row, 3).SetValue(new string('x', 140));
+        }
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions {
+            A1Range = "B5:C9", ChunkRows = 3, HeadersInFirstRow = true
+        }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(workbook.ToBytes(), "citations.xlsx",
+            new ReaderOptions { Projection = projection, MaxChars = 256 });
+
+        Assert.Equal(expectedChunkCount, result.Chunks.Count);
+        string[] ranges = projection == ReaderProjection.Full
+            ? new[] { "B5:C6", "B7:C7", "B8:C8", "B9:C9" }
+            : new[] { "B5:C7", "B8:C9" };
+        Assert.Equal(ranges, result.Chunks.Select(c => c.Location.A1Range));
+        var rows = new List<string>();
+        foreach (ReaderChunk chunk in result.Chunks) {
+            ReaderTable table = Assert.Single(chunk.Tables!);
+            Assert.Equal(chunk.Location.A1Range, table.Location!.A1Range);
+            Assert.Equal(new[] { "Line", "Details" }, table.Columns);
+            rows.AddRange(table.Rows.Select(row => row[0]));
+        }
+        Assert.Equal(new[] { "Line 6", "Line 7", "Line 8", "Line 9" }, rows);
     }
 
     [Fact]

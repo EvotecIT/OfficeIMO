@@ -6,6 +6,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 namespace OfficeIMO.Word {
     public partial class WordDocument {
         private const int MaximumInspectionNoteDepth = 32;
+        private const int MaximumReaderTableDepth = 32;
 
         /// <summary>Creates an independent snapshot of document metadata, sections, stories, paragraphs, tables, notes, and images.</summary>
         /// <returns>A snapshot suitable for inspection or serialization without retaining live Open XML elements.</returns>
@@ -16,24 +17,26 @@ namespace OfficeIMO.Word {
         /// <param name="includeImageBytes">When false, image payloads are not read or copied; image metadata remains available.</param>
         /// <param name="cancellationToken">Cancellation checked between source sections, paragraphs, table cells and notes.</param>
         public WordDocumentInfo Inspect(bool includeImageBytes, CancellationToken cancellationToken = default) =>
-            Inspect(includeImageBytes, textStructureOnly: false, cancellationToken);
+            Inspect(includeImageBytes, textStructureOnly: false, forReader: false, cancellationToken);
 
         /// <summary>
-        /// Creates the snapshot a text-and-metadata read needs: document properties, sections, stories, paragraph text,
-        /// styles, lists, bookmarks, hyperlinks, notes and table content. Paragraph, run and cell formatting, tab stops
-        /// and images are left at their defaults, which keeps large documents cheap to read.
+        /// Creates the Reader snapshot with authored hierarchy and nested table content.
+        /// Text-only structure skips formatting, tab stops, images and statistics.
         /// </summary>
-        internal WordDocumentInfo InspectTextStructure(CancellationToken cancellationToken = default) =>
-            Inspect(includeImageBytes: false, textStructureOnly: true, cancellationToken);
+        internal WordDocumentInfo InspectForReader(bool textStructureOnly, CancellationToken cancellationToken) =>
+            Inspect(includeImageBytes: !textStructureOnly, textStructureOnly, forReader: true, cancellationToken);
 
-        private WordDocumentInfo Inspect(bool includeImageBytes, bool textStructureOnly, CancellationToken cancellationToken) {
+        private WordDocumentInfo Inspect(bool includeImageBytes, bool textStructureOnly, bool forReader, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             using var storyScope = WordHeaderFooterResolutionSnapshot.Begin(this, cancellationToken);
             using var visibilityScope = WordComplexFieldRunVisibility.BeginConversionScope();
             using var styleCatalogScope = WordListNumberingResolver.BeginReadOnlyPass(this);
             var expansionContext = new InspectionExpansionContext(BuildParagraphStyleNameLookup(),
                 WordDocumentTraversal.BuildResolvedListMarkers(this)) {
-                IncludeImageBytes = includeImageBytes, TextStructureOnly = textStructureOnly, CancellationToken = cancellationToken
+                IncludeImageBytes = includeImageBytes,
+                TextStructureOnly = textStructureOnly,
+                ReaderStyleCatalog = forReader ? WordStyleCatalog.ForLoaded(_wordprocessingDocument.MainDocumentPart?.StyleDefinitionsPart?.Styles) : null,
+                CancellationToken = cancellationToken
             };
             var snapshot = new WordDocumentInfo {
                 FilePath = string.IsNullOrWhiteSpace(FilePath) ? null : FilePath,
@@ -204,6 +207,11 @@ namespace OfficeIMO.Word {
                     ? bookmark.Id
                     : int.TryParse(bookmarkStart?.Id?.Value, out var bookmarkId) ? bookmarkId : null,
             };
+            if (expansionContext.ReaderStyleCatalog is { } catalog
+                && ResolveAuthoredParagraphRole(paragraph._paragraph, catalog) is ThemeTextRole role
+                && role >= ThemeTextRole.Heading1 && role <= ThemeTextRole.Heading9) {
+                snapshot.AuthoredHeadingLevel = (int)role;
+            }
             if (!expansionContext.TextStructureOnly) {
                 // A border view reads the paragraph's live properties, so one view serves all sixteen reads.
                 WordParagraphBorders borders = paragraph.Borders;
@@ -417,7 +425,7 @@ namespace OfficeIMO.Word {
                 : style?.ToString();
         }
 
-        private WordTableInfo BuildTableSnapshot(WordTable table, InspectionExpansionContext expansionContext) {
+        private WordTableInfo BuildTableSnapshot(WordTable table, InspectionExpansionContext expansionContext, int depth = 1) {
             expansionContext.CancellationToken.ThrowIfCancellationRequested();
             // Rows and Cells build a new list on each access, so read them once.
             List<WordTableRow> rows = table.Rows;
@@ -428,6 +436,7 @@ namespace OfficeIMO.Word {
             var snapshot = new WordTableInfo {
                 RowCount = rows.Count,
                 ColumnCount = rows.Count == 0 ? 0 : rowCells.Max(cells => cells.Count),
+                LogicalColumnCount = rows.Count == 0 ? 0 : WordTableXml.DeclaredGridColumnCount(table.TableNode),
                 StyleName = table.Style?.ToString(),
                 Title = table.Title,
                 Description = table.Description,
@@ -451,6 +460,8 @@ namespace OfficeIMO.Word {
 
             for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
                 List<WordTableCell> cells = rowCells[rowIndex];
+                OfficeXmlNode row = rows[rowIndex].RowNode;
+                long logicalColumn = Math.Max(0, WordTableXml.GridBefore(row));
                 var rowSnapshot = new WordTableRowInfo {
                     RowIndex = rowIndex,
                 };
@@ -459,9 +470,13 @@ namespace OfficeIMO.Word {
                     var cell = cells[columnIndex];
                     var cellSnapshot = new WordTableCellInfo {
                         ColumnIndex = columnIndex,
+                        LogicalColumnIndex = logicalColumn,
                         HasHorizontalMerge = cell.HasHorizontalMerge,
                         HasVerticalMerge = cell.HasVerticalMerge,
                     };
+                    int gridSpan = WordTableXml.GridSpan(cell.CellNode);
+                    logicalColumn += gridSpan;
+                    snapshot.HasGridSpans |= gridSpan > 1;
                     if (!expansionContext.TextStructureOnly) {
                         cellSnapshot.ColumnSpan = cell.ColumnSpan;
                         cellSnapshot.RowSpan = cell.RowSpan;
@@ -487,17 +502,37 @@ namespace OfficeIMO.Word {
                     snapshot.HasHorizontalMerges |= cellSnapshot.HasHorizontalMerge;
                     snapshot.HasVerticalMerges |= cellSnapshot.HasVerticalMerge;
 
-                    foreach (var paragraphGroup in GroupParagraphs(cell.Paragraphs)) {
-                        cellSnapshot.AddParagraph(BuildParagraphSnapshot(paragraphGroup, expansionContext));
-                    }
+                    BuildCellContentSnapshot(cell, cellSnapshot, expansionContext, depth);
 
                     rowSnapshot.AddCell(cellSnapshot);
                 }
 
+                snapshot.LogicalColumnCount = Math.Max(snapshot.LogicalColumnCount, logicalColumn + Math.Max(0, WordTableXml.GridAfter(row)));
                 snapshot.AddRow(rowSnapshot);
             }
 
             return snapshot;
+        }
+
+        private void BuildCellContentSnapshot(WordTableCell cell, WordTableCellInfo snapshot,
+            InspectionExpansionContext expansionContext, int depth) {
+            if (expansionContext.ReaderStyleCatalog == null) {
+                foreach (WordParagraph paragraph in GroupParagraphs(cell.Paragraphs))
+                    snapshot.AddParagraph(BuildParagraphSnapshot(paragraph, expansionContext));
+                return;
+            }
+
+            Paragraph? previous = null;
+            foreach (WordElement element in cell.Elements) {
+                if (element is WordParagraph paragraph && !ReferenceEquals(paragraph._paragraph, previous)) {
+                    previous = paragraph._paragraph;
+                    snapshot.AddParagraph(BuildParagraphSnapshot(new WordParagraph(this, previous), expansionContext));
+                } else if (element is WordTable nested) {
+                    if (depth >= MaximumReaderTableDepth)
+                        throw new OfficeInspectionResourceLimitException("word", nameof(MaximumReaderTableDepth), MaximumReaderTableDepth);
+                    snapshot.AddNestedTable(BuildTableSnapshot(nested, expansionContext, depth + 1));
+                }
+            }
         }
 
         private WordFootnoteInfo? BuildFootnoteSnapshot(WordFootNote? footNote, InspectionExpansionContext expansionContext) {

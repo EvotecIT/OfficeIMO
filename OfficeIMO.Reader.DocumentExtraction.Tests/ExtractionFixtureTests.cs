@@ -110,6 +110,99 @@ public sealed class ExtractionFixtureTests {
     }
 
     [Fact]
+    public async Task ArchivedPdfMembersKeepDistinctPageFramesAndAppearOnce() {
+        using var buffer = new MemoryStream();
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true)) {
+            AddMember("north.pdf", "North contract", 420);
+            AddMember("south.pdf", "South contract", 560);
+
+            void AddMember(string name, string text, int width) {
+                PdfDocument pdf = PdfDocument.Create(
+                    builder => builder.Content(content => content.AddParagraph(text)),
+                    new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeLength.Points(width), OfficeLength.Points(360)) } });
+                using Stream destination = archive.CreateEntry(name).Open();
+                byte[] bytes = pdf.ToBytes();
+                destination.Write(bytes, 0, bytes.Length);
+            }
+        }
+
+        ExtractionDocument extracted = await ExtractAsync(buffer.ToArray(), "contracts.zip");
+        var textElements = extracted.EnumerateContent().OfType<ExtractionDocumentTextElement>().ToArray();
+        var north = Assert.Single(textElements, element => Text(element).Contains("North contract", StringComparison.Ordinal));
+        var south = Assert.Single(textElements, element => Text(element).Contains("South contract", StringComparison.Ordinal));
+        ExtractionDocumentSourcePage northFrame = Assert.Single(north.Sources).Page;
+        ExtractionDocumentSourcePage southFrame = Assert.Single(south.Sources).Page;
+
+        Assert.Equal(2, extracted.SourcePages.Count);
+        Assert.NotEqual(northFrame.Identifier, southFrame.Identifier);
+        Assert.Equal(1, northFrame.PageNumber);
+        Assert.Equal(1, southFrame.PageNumber);
+        Assert.Equal(new ExtractionDocumentPageDimensions(420, 360), northFrame.Dimensions);
+        Assert.Equal(new ExtractionDocumentPageDimensions(560, 360), southFrame.Dimensions);
+        Assert.Contains("north.pdf", Assert.IsType<string>(north.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]));
+        Assert.Contains("south.pdf", Assert.IsType<string>(south.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]));
+    }
+
+    [Fact]
+    public async Task ArchivedWorkbooksKeepTheirOwnTablesAndSheetFrames() {
+        using var buffer = new MemoryStream();
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true)) {
+            AddMember("north/budget.xlsx", "North ledger", 900);
+            AddMember("south/budget.xlsx", "South ledger", 750);
+
+            void AddMember(string name, string label, int amount) {
+                using var workbook = ExcelDocument.Create();
+                ExcelSheet sheet = workbook.AddSheet("Summary");
+                sheet.Cell(1, 1).SetValue("Area");
+                sheet.Cell(1, 2).SetValue("Revenue");
+                sheet.Cell(2, 1).SetValue(label);
+                sheet.Cell(2, 2).SetValue(amount);
+                using Stream destination = archive.CreateEntry(name).Open();
+                byte[] bytes = workbook.ToBytes();
+                destination.Write(bytes, 0, bytes.Length);
+            }
+        }
+
+        ExtractionDocument extracted = await ExtractAsync(buffer.ToArray(), "budgets.zip");
+        var tables = extracted.EnumerateContent().OfType<ExtractionDocumentTableElement>().ToArray();
+        Assert.Equal(2, tables.Length);
+        Assert.Equal(2, extracted.SourcePages.Count);
+
+        var north = Assert.Single(tables, table => Text(table.Cells[1, 0]!.Content!) == "North ledger");
+        var south = Assert.Single(tables, table => Text(table.Cells[1, 0]!.Content!) == "South ledger");
+        Assert.Equal("900", Text(north.Cells[1, 1]!.Content!));
+        Assert.Equal("750", Text(south.Cells[1, 1]!.Content!));
+        Assert.NotEqual(Assert.Single(north.Sources).Page.Identifier, Assert.Single(south.Sources).Page.Identifier);
+        Assert.Contains("north/budget.xlsx", Assert.IsType<string>(north.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]));
+        Assert.Contains("south/budget.xlsx", Assert.IsType<string>(south.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]));
+    }
+
+    [Fact]
+    public async Task HtmlBodyOfEmbeddedEmailIsMappedOnceWithItsNestedTable() {
+        string message = string.Join("\r\n", new[] {
+            "MIME-Version: 1.0", "Subject: Cover", "Content-Type: multipart/mixed; boundary=example",
+            "", "--example", "Content-Type: text/plain", "", "Cover letter.", "--example",
+            "Content-Type: message/rfc822", "Content-Disposition: attachment; filename=invoice.eml",
+            "", "MIME-Version: 1.0", "Subject: Invoice", "Content-Type: text/html; charset=utf-8",
+            "", "<html><body><p>Invoice body token</p><table><tr><th>Revenue</th></tr><tr><td>900</td></tr></table></body></html>",
+            "--example--", ""
+        });
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(message), "cover.eml");
+        ExtractionDocumentElement[] elements = extracted.EnumerateContent().ToArray();
+        var body = Assert.Single(elements.OfType<ExtractionDocumentTextElement>(),
+            element => Text(element).Contains("Invoice body token", StringComparison.Ordinal));
+        var table = Assert.Single(elements.OfType<ExtractionDocumentTableElement>());
+
+        Assert.Equal("Revenue", Text(table.Cells[0, 0]!.Content!));
+        Assert.Equal("900", Text(table.Cells[1, 0]!.Content!));
+        string path = Assert.IsType<string>(body.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+        Assert.Contains("invoice.eml", path);
+        Assert.EndsWith("::email-body.html", path);
+        Assert.Equal(path, table.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+    }
+
+    [Fact]
     public async Task HtmlKeepsHeadingHierarchyListsAndTableHeaders() {
         const string html = "<html><head><title>Guide</title></head><body>" +
             "<h1>Guide</h1><p>Intro text.</p><h2>Steps</h2><ul><li>Open</li><li>Close</li></ul>" +

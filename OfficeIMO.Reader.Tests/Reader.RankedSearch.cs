@@ -111,6 +111,25 @@ public sealed class ReaderRankedSearchTests {
         });
         Assert.Single(result.Hits);
         Assert.True(result.MaximumResultsReached);
+        Assert.False(result.WorkLimitReached);
+    }
+
+    [Fact]
+    public void RankedIndexLimitReportsIncompleteWithNoHits() {
+        var document = new OfficeDocumentReadResult {
+            Blocks = new[] {
+                new OfficeDocumentBlock { Id = "title", Text = "General" },
+                new OfficeDocumentBlock { Id = "target", Text = "Budget" }
+            }
+        };
+        OfficeDocumentSearchResult limited = document.Search("Budget", new OfficeDocumentSearchOptions {
+            Mode = OfficeDocumentSearchMode.Ranked,
+            Ranking = new OfficeDocumentRankingOptions { MaximumIndexedTokens = 1 }
+        });
+
+        Assert.Empty(limited.Hits);
+        Assert.True(limited.WorkLimitReached);
+        Assert.Equal("target", Assert.Single(document.Search("Budget", Ranked).Hits).Block.Id);
     }
 
     [Fact]

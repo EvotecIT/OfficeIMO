@@ -38,6 +38,7 @@ internal static class PowerPointStreamingTextReader {
             var chunks = new List<ReaderChunk>();
             var projection = new StreamedSlideProjection();
             foreach (PowerPointSlideContent slide in reader.ReadSlides(options.IncludeNotes, cancellationToken)) {
+                if (!options.IncludeHiddenSlides && slide.Hidden) continue;
                 foreach (PowerPointExtractChunk chunk in PowerPointExtractionExtensions.ExtractSlideChunks(slide, extract, maxChars, sourceName, cancellationToken)) {
                     chunks.Add(PowerPointReaderAdapter.ToReaderChunk(chunk, chunks.Count, sourceName, null));
                 }

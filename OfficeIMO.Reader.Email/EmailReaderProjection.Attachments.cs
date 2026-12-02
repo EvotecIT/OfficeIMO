@@ -56,7 +56,7 @@ internal static partial class EmailReaderProjection {
         EmailAttachment attachment, string fileName, string attachmentPath, string subject,
         ReaderChunk attachmentChunk, Projection projection, ReaderOptions options,
         EmailDocumentProjectionCursor cursor, CancellationToken cancellationToken) {
-        string sourceName = ReaderNestedContent.ResolveSourceName(fileName, attachment.ContentType);
+        string sourceName = ReaderMediaTypes.ResolveSourceName(fileName, attachment.ContentType);
         bool hasHandler = ReaderNestedContent.CanRead(sourceName);
         bool plainText = IsPlainTextAttachment(sourceName, attachment.ContentType);
         if (!hasHandler && !plainText) {
@@ -103,7 +103,7 @@ internal static partial class EmailReaderProjection {
             }
 
             for (int index = 0; index < nested.Count; index++) {
-                ReaderChunk child = nested[index].CopyForContainer();
+                ReaderChunk child = nested[index].CopyForContainer(attachmentPath);
                 int blockIndex = cursor.NextBlockIndex++;
                 child.Id = $"email:attachment-content:{blockIndex.ToString("D6", CultureInfo.InvariantCulture)}:{index.ToString("D4", CultureInfo.InvariantCulture)}";
                 child.Location = CloneNestedLocation(child.Location, attachmentPath,

@@ -27,7 +27,7 @@ internal static partial class PdfReaderAdapter {
         foreach (var chunk in Read(document, source, effectiveReaderOptions, effectivePdfOptions, applyPageRanges: false, cancellationToken, pdf)) {
             yield return chunk;
         }
-        foreach (ReaderChunk warning in BuildInspectionWarningChunks(inspection, source)) yield return warning;
+        foreach (ReaderChunk warning in BuildInspectionWarningChunks(inspection, source, includeWarningText: !effectivePdfOptions.AllowPartialPageResults)) yield return warning;
     }
 
     /// <summary>
@@ -53,7 +53,7 @@ internal static partial class PdfReaderAdapter {
         foreach (var chunk in Read(document, source, effectiveReaderOptions, effectivePdfOptions, applyPageRanges: false, cancellationToken, pdf)) {
             yield return chunk;
         }
-        foreach (ReaderChunk warning in BuildInspectionWarningChunks(inspection, source)) yield return warning;
+        foreach (ReaderChunk warning in BuildInspectionWarningChunks(inspection, source, includeWarningText: !effectivePdfOptions.AllowPartialPageResults)) yield return warning;
     }
 
     /// <summary>
@@ -993,6 +993,7 @@ internal static partial class PdfReaderAdapter {
         public DateTime? LastWriteUtc { get; set; }
         public long? LengthBytes { get; set; }
         public IReadOnlyList<int>? ProjectedPageSelectionIndexes { get; set; }
+        public bool HasLeanOcrReviewEvidence { get; set; }
     }
 
     private sealed class TextPart {

@@ -13,6 +13,7 @@ internal static class PowerPointReaderImageAssets {
         IReadOnlyList<PowerPointSlide> slides = deck.Slides;
         for (int index = 0; index < slides.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!powerPointOptions.IncludeHiddenSlides && slides[index].Hidden) continue;
             foreach (var (owner, relationshipId, image) in PowerPointImageAssets.Enumerate(
                 slides[index].PartRef, powerPointOptions.IncludeNotes, cancellationToken)) {
                 var placements = new List<(string? Alt, string? Title, bool Hidden)>();

@@ -98,6 +98,55 @@ public sealed class ReaderBatchDetailedTests {
             Assert.Equal(new[] { first, second }, recursive);
             Assert.Equal(new[] { first }, byteBounded);
             Assert.Equal(new[] { ignored }, explicitUnsupported);
+
+            ReaderDocumentPathOutcome[] outcomes = reader.EnumerateDocumentPathOutcomes(root, new ReaderFolderOptions {
+                Recurse = true,
+                MaxTotalBytes = 5
+            }).ToArray();
+            Assert.Collection(outcomes,
+                item => {
+                    Assert.Equal(first, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.Ready, item.Status);
+                    Assert.Equal(5L, item.Length);
+                },
+                item => {
+                    Assert.Equal(ignored, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.UnsupportedFormat, item.Status);
+                },
+                item => {
+                    Assert.Equal(second, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.ByteLimit, item.Status);
+                    Assert.Equal(6L, item.Length);
+                });
+
+            ReaderDocumentPathOutcome[] capped = reader.EnumerateDocumentPathOutcomes(root, new ReaderFolderOptions {
+                MaxFiles = 1
+            }).ToArray();
+            Assert.Collection(capped,
+                item => Assert.Equal(first, item.Path),
+                item => {
+                    Assert.Equal(ignored, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.UnsupportedFormat, item.Status);
+                },
+                item => {
+                    Assert.Equal(root, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.FileLimit, item.Status);
+                });
+
+            string third = Path.Combine(nested, "03-third" + extension);
+            File.WriteAllText(third, "third");
+            ReaderDocumentPathOutcome[] traversal = reader.EnumerateDocumentPathOutcomes(nested, new ReaderFolderOptions {
+                MaxTraversalEntries = 1
+            }).ToArray();
+            Assert.Collection(traversal,
+                item => {
+                    Assert.Contains(item.Path, new[] { second, third });
+                    Assert.Equal(ReaderDocumentPathOutcome.Ready, item.Status);
+                },
+                item => {
+                    Assert.Equal(nested, item.Path);
+                    Assert.Equal(ReaderDocumentPathOutcome.TraversalLimit, item.Status);
+                });
         } finally {
             Directory.Delete(root, recursive: true);
         }

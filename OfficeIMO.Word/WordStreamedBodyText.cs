@@ -834,13 +834,12 @@ internal static class WordStreamedBodyText {
 
     private static bool IsXmlEdgeWhitespace(char value) => value is ' ' or '\t' or '\r' or '\n';
 
-    // Matches WordTableProjection: a column line (header row values, or "Column N"), then one line per row with
-    // tab-separated cells; a cell is its non-blank paragraphs joined by spaces. Cells are read as written: the model
-    // ignores grid spans and keeps vertically merged cells as their own, usually empty, cells.
+    // Matches WordTableProjection for ordinary rows. Use the model for rows with logical grid offsets or merged cells.
     private static bool ReadTable(OfficeXmlPullReader reader, Context context, ParagraphState fields, bool recordNotes) {
         if (reader.IsEmptyElement) return true;
         int depth = reader.Depth;
         bool repeatsHeader = false;
+        int gridColumns = 0;
         var rows = new List<List<string>>();
         while (reader.Read()) {
             if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) break;
@@ -849,9 +848,10 @@ internal static class WordStreamedBodyText {
             context.CancellationToken.ThrowIfCancellationRequested();
             switch (reader.LocalName) {
                 case "tblPr":
-                case "tblGrid":
-                    // The model sizes the table from its widest row, not its grid.
                     reader.SkipElement();
+                    break;
+                case "tblGrid":
+                    gridColumns = ReadTableGridColumnCount(reader);
                     break;
                 case "tr":
                     var cells = new List<string>();
@@ -868,6 +868,7 @@ internal static class WordStreamedBodyText {
         }
         int columns = 0;
         foreach (List<string> row in rows) columns = Math.Max(columns, row.Count);
+        if (rows.Count > 0) columns = Math.Max(columns, gridColumns);
         // Every line carries the separators of the widest row, so a table wider than the line limit cannot stream.
         if (columns - 1 > context.MaxChars) return context.Decline("line longer than MaxChars");
         bool hasHeader = repeatsHeader && rows.Count > 0;
@@ -896,6 +897,17 @@ internal static class WordStreamedBodyText {
 
     private static string Cell(List<string> row, int index) => index < row.Count ? row[index] : string.Empty;
 
+    private static int ReadTableGridColumnCount(OfficeXmlPullReader reader) {
+        if (reader.IsEmptyElement) return 0;
+        int depth = reader.Depth;
+        int count = 0;
+        while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth)) {
+            if (reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.Depth == depth + 1
+                && reader.NamespaceId == W && reader.LocalName == "gridCol") count++;
+        }
+        return count;
+    }
+
     private static bool ReadRow(OfficeXmlPullReader reader, Context context, ParagraphState fields, bool recordNotes, List<string> cells, out bool repeatsHeader) {
         repeatsHeader = false;
         if (reader.IsEmptyElement) return true;
@@ -913,7 +925,7 @@ internal static class WordStreamedBodyText {
                         while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == propertiesDepth)) {
                             if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.NamespaceId != W) continue;
                             // Revised row properties are a revision; the model read handles those.
-                            if (reader.LocalName == "trPrChange") return context.Decline("row property w:" + reader.LocalName);
+                            if (reader.LocalName is "trPrChange" or "gridBefore" or "gridAfter") return context.Decline("row property w:" + reader.LocalName);
                             // Like the model, only the first direct tblHeader of the row's own properties counts.
                             if (rowProperties && !headerSeen && reader.LocalName == "tblHeader" && reader.Depth == propertiesDepth + 1) {
                                 repeatsHeader = IsOn(reader);
@@ -937,7 +949,7 @@ internal static class WordStreamedBodyText {
         return context.Decline("unclosed row");
     }
 
-    // A cell's text is its direct paragraphs; nested tables and paragraphs inside content controls are not read.
+    // The streamed projection supports direct paragraphs. Nested tables need the model's cell traversal.
     private static bool ReadCell(OfficeXmlPullReader reader, Context context, ParagraphState fields, bool recordNotes, out string? value) {
         value = null;
         var parts = new List<string>();
@@ -953,9 +965,9 @@ internal static class WordStreamedBodyText {
                 if (reader.NamespaceId != W) return context.Decline(Outside(reader));
                 switch (reader.LocalName) {
                     case "tcPr":
-                        reader.SkipElement();
+                        if (!ReadCellProperties(reader, context)) return false;
                         break;
-                    case "tbl": case "sdt": case "customXml":
+                    case "sdt": case "customXml":
                         if (!SkipBlockWithoutFields(reader, context)) return false;
                         break;
                     case "p":
@@ -973,6 +985,17 @@ internal static class WordStreamedBodyText {
             if (!closed) return context.Decline("unclosed cell");
         }
         value = string.Join(" ", parts);
+        return true;
+    }
+
+    private static bool ReadCellProperties(OfficeXmlPullReader reader, Context context) {
+        if (reader.IsEmptyElement) return true;
+        int depth = reader.Depth;
+        while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth)) {
+            if (reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.Depth == depth + 1
+                && reader.NamespaceId == W && reader.LocalName is "gridSpan" or "hMerge" or "vMerge")
+                return context.Decline("cell property w:" + reader.LocalName);
+        }
         return true;
     }
 

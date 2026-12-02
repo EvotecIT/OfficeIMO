@@ -47,6 +47,51 @@ public sealed class ReaderHierarchicalChunkingTests {
     }
 
     [Fact]
+    public void Chunk_PreservesTableHeadersAndExactSourceRowsInLaterSegments() {
+        var table = new ReaderTable {
+            Title = "Regional sales",
+            Location = new ReaderLocation { Path = "sales.xlsx", Sheet = "Summary", TableIndex = 0 },
+            Columns = new[] { "Region", "Revenue" },
+            Rows = new IReadOnlyList<string>[] {
+                new[] { "North", "900" },
+                new[] { "South", "750" },
+                new[] { "West", "620" }
+            },
+            TotalRowCount = 3
+        };
+        var source = new ReaderChunk {
+            Id = "summary-table",
+            Kind = ReaderInputKind.Excel,
+            Location = table.Location,
+            Markdown = "### Regional sales" + Environment.NewLine + Environment.NewLine +
+                "| Region | Revenue |" + Environment.NewLine + "| --- | --- |" + Environment.NewLine +
+                "| North | 900 |" + Environment.NewLine + "| South | 750 |" + Environment.NewLine + "| West | 620 |",
+            Tables = new[] { table }
+        };
+
+        ReaderChunkHierarchyResult hierarchy = ReaderHierarchicalChunker.Chunk(new[] { source }, new ReaderHierarchicalChunkingOptions {
+            TokenCounter = new ReaderDelegateTokenCounter("characters", value => value.Length),
+            MaxTokens = 76,
+            OverlapTokens = 0,
+            IncludeContextInText = false
+        });
+
+        Assert.Equal(2, hierarchy.Segments.Count);
+        Assert.Equal((0, 1), (hierarchy.Segments[0].TableRowOffset!.Value, hierarchy.Segments[0].TableRowCount!.Value));
+        ReaderChunkSegment continuation = hierarchy.Segments[1];
+        Assert.Equal((1, 2), (continuation.TableRowOffset!.Value, continuation.TableRowCount!.Value));
+        ReaderChunk leaf = hierarchy.Chunks[1];
+        Assert.InRange(leaf.TokenEstimate!.Value, 1, 76);
+        Assert.StartsWith("| Region | Revenue |", leaf.Markdown);
+        Assert.Equal("| South | 750 |" + Environment.NewLine + "| West | 620 |",
+            source.Markdown.Substring(continuation.StartCharacter, continuation.EndCharacter - continuation.StartCharacter));
+        ReaderTable slice = Assert.Single(leaf.Tables!);
+        Assert.Equal(new[] { "Region", "Revenue" }, slice.Columns);
+        Assert.Equal(new[] { "750", "620" }, slice.Rows.Select(row => row[1]).ToArray());
+        Assert.Equal(("sales.xlsx", "Summary", 0), (slice.Location!.Path, slice.Location.Sheet, slice.Location.TableIndex!.Value));
+    }
+
+    [Fact]
     public void Chunk_BuildsDocumentContainerHeadingAndLeafHierarchy() {
         var document = new OfficeDocumentReadResult {
             Source = new OfficeDocumentSource { SourceId = "doc-1", Path = "guide.pdf", Title = "Guide" },

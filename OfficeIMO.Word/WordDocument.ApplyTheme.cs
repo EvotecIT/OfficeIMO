@@ -19,6 +19,7 @@ public partial class WordDocument {
         if (FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document cannot be themed.");
         MainDocumentPart main = _wordprocessingDocument.MainDocumentPart!;
         Styles? sourceStyles = main.StyleDefinitionsPart?.Styles;
+        WordStyleCatalog styleCatalog = WordStyleCatalog.ForLoaded(sourceStyles);
         OpenXmlCompositeElement[] roots = WordFieldInventory.EnumerateFieldRoots(main).Select(story => story.Root)
             .Concat(main.WordprocessingCommentsPart?.Comments is { } comments
                 ? new OpenXmlCompositeElement[] { comments } : Array.Empty<OpenXmlCompositeElement>()).ToArray();
@@ -30,7 +31,7 @@ public partial class WordDocument {
             foreach (Paragraph paragraph in root.Descendants<Paragraph>()) {
                 if (paragraph.Ancestors<Footnote>().Any(note => note.Type?.Value is { } type && type != FootnoteEndnoteValues.Normal) ||
                     paragraph.Ancestors<Endnote>().Any(note => note.Type?.Value is { } type && type != FootnoteEndnoteValues.Normal)) continue;
-                ThemeTextRole role = ResolveThemeRole(paragraph, sourceStyles, root is Footer);
+                ThemeTextRole role = ResolveThemeRole(paragraph, styleCatalog, root is Footer);
                 if (!appearances.TryGetValue(role, out Style? appearance)) {
                     appearance = CreateThemeAppearance(role, theme);
                     appearances.Add(role, appearance);
@@ -58,14 +59,18 @@ public partial class WordDocument {
 
     private enum ThemeTextRole { Body, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Heading7, Heading8, Heading9, Title, Subtitle, Code, Table, TableHeader, Footer }
 
-    private static ThemeTextRole ResolveThemeRole(Paragraph paragraph, Styles? styles, bool footer) {
+    private static ThemeTextRole ResolveThemeRole(Paragraph paragraph, WordStyleCatalog styleCatalog, bool footer) {
         ThemeTextRole context = paragraph.Ancestors<TableCell>().FirstOrDefault() is { } cell
             ? IsThemeHeaderCell(cell) ? ThemeTextRole.TableHeader : ThemeTextRole.Table
             : footer ? ThemeTextRole.Footer : ThemeTextRole.Body;
+        return ResolveAuthoredParagraphRole(paragraph, styleCatalog) ?? context;
+    }
+
+    private static ThemeTextRole? ResolveAuthoredParagraphRole(Paragraph paragraph, WordStyleCatalog styleCatalog) {
         if (paragraph.ParagraphProperties?.OutlineLevel?.Val?.Value is int directOutline)
-            return directOutline >= 0 && directOutline <= 8 ? (ThemeTextRole)(directOutline + 1) : context;
+            return directOutline >= 0 && directOutline <= 8 ? (ThemeTextRole)(directOutline + 1) : null;
         string? styleId = paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value;
-        Style[] chain = WordStyleCatalog.ForLoaded(styles).EnumerateChain(styleId, StyleValues.Paragraph).ToArray();
+        Style[] chain = styleCatalog.EnumerateChain(styleId, StyleValues.Paragraph).ToArray();
         if (chain.Length == 0) {
             if (styleId == "Title") return ThemeTextRole.Title;
             if (styleId == "Subtitle") return ThemeTextRole.Subtitle;
@@ -79,10 +84,10 @@ public partial class WordDocument {
             if (id == "Subtitle") return ThemeTextRole.Subtitle;
             if (id == "OfficeIMOCodeBlock") return ThemeTextRole.Code;
             if (style.StyleParagraphProperties?.OutlineLevel?.Val?.Value is int outline)
-                return outline >= 0 && outline <= 8 ? (ThemeTextRole)(outline + 1) : context;
+                return outline >= 0 && outline <= 8 ? (ThemeTextRole)(outline + 1) : null;
             if (WordThemeDefaults.TryHeadingLevel(id, out int level)) return (ThemeTextRole)level;
         }
-        return context;
+        return null;
     }
 
     private static Style CreateThemeAppearance(ThemeTextRole role, OfficeTheme theme) {

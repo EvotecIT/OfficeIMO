@@ -9,12 +9,14 @@ internal sealed partial class OfficeImoAgentService {
     // Native content and its identity must come from one Reader capture. An
     // earlier hash followed by a fresh read can label changed content with a stale id.
     private async Task<(AgentSourceRegistration Source, OfficeDocumentReadResult Document)> ReadDocumentSourceAsync(
-        string path, AgentSourceRegistration? source, CancellationToken token, string? expectedSourceId = null) {
+        string path, AgentSourceRegistration? source, CancellationToken token, string? expectedSourceId = null,
+        bool useIngestionProfile = true) {
         long maximumInputBytes = source?.IWorkMaximumPackageBytes
             ?? (expectedSourceId == null ? null : _registry.GetRegisteredIWorkMaximumPackageBytes(expectedSourceId))
             ?? ReaderToolArguments.DefaultMaxInputBytes;
         if (source != null)
-            return (source, await ReadDocumentAsync(path, token, maximumInputBytes: maximumInputBytes).ConfigureAwait(false));
+            return (source, await ReadDocumentAsync(path, token, maximumInputBytes: maximumInputBytes,
+                useIngestionProfile: useIngestionProfile).ConfigureAwait(false));
 
         string physicalIdentity = OfficeImoToolPathSafety.GetPhysicalIdentityKey(path);
         bool directoryPackage = Directory.Exists(path);
@@ -22,7 +24,7 @@ internal sealed partial class OfficeImoAgentService {
         OfficeDocumentReadResult document;
         try {
             document = await ReadDocumentAsync(path, token, computeHashes: true,
-                maximumInputBytes: maximumInputBytes).ConfigureAwait(false);
+                maximumInputBytes: maximumInputBytes, useIngestionProfile: useIngestionProfile).ConfigureAwait(false);
         } catch (IOException error) when (expectedSourceId != null && !directoryPackage) {
             throw new AgentUsageException("The registered iWork source could not be recaptured within its admitted policy. Inspect or search it again. " + error.Message);
         }

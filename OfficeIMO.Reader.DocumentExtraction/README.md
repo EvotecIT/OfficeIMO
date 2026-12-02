@@ -88,6 +88,8 @@ Data the shared model has no slot for goes into `AIContent.AdditionalProperties`
 | --- | --- | --- |
 | `officeimo.blockKind`, `officeimo.blockId`, `officeimo.blockAnchor` | Text payloads | OfficeIMO block kind, identifier and source anchor |
 | `officeimo.headingPath` | Any payload | Heading path, such as `Intro > Scope` |
+| `officeimo.sourcePath` | Located payloads and nested sections | Reader source path, including the virtual member path for an archive or attachment |
+| `officeimo.memberMetadata` | Nested sections | Document metadata, links, forms and diagnostics scoped to that member |
 | `officeimo.listLevel`, `officeimo.listMarker`, `officeimo.listIndex` | List items | Nesting depth, displayed marker, ordered index |
 | `officeimo.sheet`, `officeimo.a1Range` | Spreadsheet content | Worksheet name and cell range |
 | `officeimo.slide` | Presentation content | Slide number |
@@ -96,6 +98,9 @@ Data the shared model has no slot for goes into `AIContent.AdditionalProperties`
 | `officeimo.ocrProvider`, `officeimo.ocrConfidence` | Image payloads | OCR provenance |
 | `officeimo.links`, `officeimo.formFields`, `officeimo.diagnostics` | Document metadata | Lists of string-keyed dictionaries |
 | `officeimo.inputKind`, `officeimo.sourceHash` | Document metadata | Detected format and SHA-256 of the source |
+
+Nested documents are mapped into their own sections without repeating their flattened parent chunks. Page, slide, and
+sheet frame identifiers are scoped to each member, so two attachments can each retain their own page 1.
 
 ## Options
 

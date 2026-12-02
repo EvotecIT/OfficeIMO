@@ -18,6 +18,12 @@ public static class OfficeIMOExtractionPropertyNames {
     /// <summary>Stable source anchor of a block, table or asset, when the reader supplied one.</summary>
     public const string BlockAnchor = "officeimo.blockAnchor";
 
+    /// <summary>Reader source path, including the virtual member path for nested documents.</summary>
+    public const string SourcePath = "officeimo.sourcePath";
+
+    /// <summary>Source metadata, links, forms and diagnostics scoped to a nested document section.</summary>
+    public const string MemberMetadata = "officeimo.memberMetadata";
+
     /// <summary>Heading path of the element, for example <c>Intro &gt; Scope</c>.</summary>
     public const string HeadingPath = "officeimo.headingPath";
 

@@ -1,5 +1,6 @@
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Reader;
+using OfficeIMO.Reader.PowerPoint;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 
@@ -141,6 +142,88 @@ public sealed class ReaderPowerPointExtractionTests {
         Assert.Contains(result.Tables, table => table.Rows
             .SelectMany(static row => row)
             .Contains("Grouped cell", StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void RichExtractionCitesSlideCoordinatesForShapesInsideMovedRotatedGroups() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointSlide slide = presentation.AddSlide();
+        PowerPointTextBox target = slide.AddTextBox("Quarterly totals",
+            OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(20), OfficeLength.Points(10));
+        target.Paragraphs[0].Runs[0].SetHyperlink("https://example.test/totals");
+        PowerPointTextBox innerFrame = slide.AddTextBox("Inner frame",
+            OfficeLength.Points(10), OfficeLength.Points(20), OfficeLength.Points(50), OfficeLength.Points(30));
+        PowerPointGroupShape inner = slide.GroupShapes(new PowerPointShape[] { target, innerFrame });
+        inner.Bounds = new PowerPointLayoutBox(OfficeLength.Points(40), OfficeLength.Points(50),
+            OfficeLength.Points(100), OfficeLength.Points(60));
+
+        PowerPointTextBox outerFrame = slide.AddTextBox("Outer frame",
+            OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(120), OfficeLength.Points(80));
+        PowerPointGroupShape outer = slide.GroupShapes(new PowerPointShape[] { inner, outerFrame });
+        outer.Bounds = new PowerPointLayoutBox(OfficeLength.Points(200), OfficeLength.Points(100),
+            OfficeLength.Points(240), OfficeLength.Points(240));
+        outer.HorizontalFlip = true;
+        outer.Rotation = 90D;
+
+        using var stream = new MemoryStream(presentation.ToBytes(), writable: false);
+        OfficeDocumentReadResult result = OfficeIMO.Reader.Tests.ReaderTestReaders.PowerPoint().ReadDocument(stream, "group-bounds.pptx");
+        OfficeDocumentBlock block = Assert.Single(result.Blocks, block => block.Text == "Quarterly totals");
+        OfficeDocumentLink link = Assert.Single(result.Links, link => link.Uri == "https://example.test/totals");
+        Assert.Equal(1, block.Location?.Slide);
+        Assert.Equal(1, link.Location?.Slide);
+        // The inner transform places the target at (60, 70) with size (40, 20). The outer scale and offset
+        // produce (260, 190, 80, 60), then flip and rotate around the slide-space group center (320, 220).
+        foreach (OfficeDocumentRegion? region in new[] { block.Region, link.Region }) {
+            Assert.NotNull(region);
+            Assert.Equal(290D, region.X, 6);
+            Assert.Equal(200D, region.Y, 6);
+            Assert.Equal(60D, region.Width, 6);
+            Assert.Equal(80D, region.Height, 6);
+        }
+    }
+
+    [Theory]
+    [InlineData(ReaderProjection.Full)]
+    [InlineData(ReaderProjection.TextAndMetadata)]
+    [InlineData(ReaderProjection.Text)]
+    public void ExcludingHiddenSlidesPreservesOriginalSlideNumbersAcrossProjections(ReaderProjection projection) {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointSlide first = presentation.AddSlide();
+        first.AddTextBox("First public slide");
+        PowerPointSlide hidden = presentation.AddSlide();
+        hidden.AddTextBox("Hidden board slide");
+        hidden.Notes.Text = "Hidden board notes";
+        hidden.Hidden = true;
+        byte[] png = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=");
+        using var imageStream = new MemoryStream(png, writable: false);
+        hidden.AddImage(imageStream, OfficeIMO.Drawing.OfficeImageFormat.Png);
+        PowerPointSlide last = presentation.AddSlide();
+        last.AddTextBox("Last public slide");
+        var formatOptions = new ReaderPowerPointOptions { IncludeHiddenSlides = false, IncludeNotes = false, IncludeHiddenShapes = false };
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPowerPointHandler(formatOptions).Build();
+
+        using var stream = new MemoryStream(presentation.ToBytes(), writable: false);
+        OfficeDocumentReadResult result = reader.ReadDocument(stream, "visible-slides.pptx", new ReaderOptions { Projection = projection });
+
+        Assert.Equal(new int?[] { 1, 3 }, result.Chunks.Select(chunk => chunk.Location.Slide).Distinct());
+        Assert.Contains("First public slide", result.GetText(), StringComparison.Ordinal);
+        Assert.Contains("Last public slide", result.GetText(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Hidden board", result.GetText(), StringComparison.Ordinal);
+        if (projection == ReaderProjection.Text) {
+            Assert.Contains("officeimo.reader.powerpoint.streamed-text", result.CapabilitiesUsed);
+        } else {
+            Assert.Equal(new int?[] { 1, 3 }, result.Pages.Select(page => page.Number));
+            Assert.Empty(result.Assets);
+        }
+
+        if (projection == ReaderProjection.Full) {
+            OfficeDocumentReadResult inspected = reader.ReadDocument(stream, "visible-slides.pptx", new ReaderOptions {
+                Inspection = new ReaderInspectionOptions { IncludeVisibility = true, IncludePackageContent = false }
+            });
+            Assert.Contains(inspected.Metadata, entry => entry.Category == OfficeDocumentInspectionCategories.Visibility
+                && entry.Location?.Slide == 2 && entry.Value == "hidden");
+        }
     }
 
     [Theory]

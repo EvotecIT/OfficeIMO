@@ -1,6 +1,6 @@
 ---
 title: "OfficeIMO.Reader"
-description: "Unified document extraction from Word, Excel, PowerPoint, Markdown, PDF, and text-like inputs. Deterministic chunks for indexing and AI workflows."
+description: "Local .NET document extraction from Word, Excel, PowerPoint, PDF, email, and other formats. Structured results and deterministic chunks for indexing and AI workflows."
 layout: product
 product_color: "#4f46e5"
 install: "dotnet add package OfficeIMO.Reader.All"
@@ -18,14 +18,14 @@ meta.software.price_currency: "USD"
 
 ## Why OfficeIMO.Reader?
 
-OfficeIMO.Reader provides a single API to extract structured content from common document formats. Feed it Word, Excel, PowerPoint, Markdown, PDF, or text-like inputs and get back normalized chunks with location data, source hashes, and token estimates. Optional adapters extend the same reader model to CSV/TSV, JSON, XML, HTML, EPUB, and ZIP-oriented ingestion. It is purpose-built for RAG pipelines, search indexing, and any workflow where you need reproducible document slices instead of ad-hoc parsers.
+OfficeIMO.Reader extracts documents in process without an Office installation or a service. Read Word, Excel, PowerPoint, PDF, email, Markdown, and other formats through one API. Use structured blocks and tables for inspection or deterministic chunks with available source locations, optional source hashes, and token estimates for search and AI ingestion. Add an OCR provider when you need text from images or scans.
 
 ## Features
 
 - **Extract from Word, Excel, PowerPoint, Markdown & PDF** — one result model across the supported handlers you install
-- **Modern and legacy Office input** — route `.doc`, `.xls`, `.ppt`, `.pot`, and `.pps` through the owning OfficeIMO engines with diagnostics and password support
+- **Modern and legacy Office input** — route formats such as `.doc`, `.xls` and `.ppt` through their OfficeIMO engines. Extraction and password support depend on the format and profile.
 - **Deterministic extraction chunks** — emit stable chunk boundaries with configurable character and row limits
-- **Heading-aware extraction with citations** — preserve document structure and source locations on each chunk
+- **Source locations** — cite available pages, slides, sheet ranges, headings and container members
 - **Token estimates per chunk** — budget prompts and indexing payloads without an extra preprocessing pass
 - **Folder batch processing** — process entire directories with progress callbacks, skip reporting, and cancellation support
 - **Pluggable handler registration** — register custom extractors for proprietary or domain-specific formats
@@ -46,13 +46,13 @@ OfficeIMO.Reader provides a single API to extract structured content from common
 |---------|-------------|
 | `OfficeIMO.Reader.Core` | You need neutral contracts, plain text, or custom handler registration without a format engine. |
 | `OfficeIMO.Reader.Word` / `.Excel` / `.PowerPoint` / `.Markdown` / `.Pdf` / `.Email` | You need only the named format and its owning engine. |
-| `OfficeIMO.Reader.All` | A broad host deliberately wants every in-repository Reader adapter. |
+| `OfficeIMO.Reader.All` | One application needs a preset of local format adapters. |
 | `OfficeIMO.Reader.Csv` | CSV and TSV files should flow through the same chunking and metadata model. |
 | `OfficeIMO.Reader.Json` | JSON payloads need deterministic document slices for indexing or review. |
 | `OfficeIMO.Reader.Xml` | XML documents should keep element-aware source context during extraction. |
 | `OfficeIMO.Reader.Html` | HTML input should be normalized through the Markdown/Reader pipeline. |
 | `OfficeIMO.Reader.Epub` | EPUB books or packaged publications belong in the same ingestion workflow. |
-| `OfficeIMO.Reader.Archives` | Documents inside ZIP, 7z, CAB, TAR or compressed files, including nested archives, are part of a reader job. |
+| `OfficeIMO.Reader.Zip` | Read ZIP members with the document handlers registered in Reader 3.6.2. |
 
 ## Quick start
 
@@ -123,7 +123,7 @@ OfficeIMO.Reader targets the same cross-platform .NET runtimes as the packages i
 | Guide | Description |
 |-------|-------------|
 | [Reader documentation](/docs/reader/) | Learn the core extraction model, chunking workflow, adapter family, and ingestion patterns. |
-| [Reader API reference](/api/reader/) | Browse `DocumentReader`, `ReaderOptions`, chunk models, and handler extension points. |
+| [Reader API reference](/api/reader/) | Browse `OfficeDocumentReader`, `ReaderOptions`, chunk models, and handler extension points. |
 | [AOT and trimming](/docs/advanced/aot-trimming/) | Review runtime and deployment guidance for lean extraction services. |
 | [Reader tutorial](/blog/reading-documents-with-reader/) | Walk through chunk inspection, folder ingestion, and indexing-oriented extraction patterns. |
 | [OfficeIMO.Markdown](/products/markdown/) | Pair extraction with markdown rendering and transformation workflows. |

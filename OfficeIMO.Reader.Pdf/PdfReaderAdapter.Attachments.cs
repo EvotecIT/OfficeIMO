@@ -17,7 +17,7 @@ internal static partial class PdfReaderAdapter {
         for (int index = 0; index < attachments.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfAttachmentInfo attachment = attachments[index];
-            string sourceName = ReaderNestedContent.ResolveSourceName(GetAttachmentFileName(attachment, index), attachment.MimeType);
+            string sourceName = ReaderMediaTypes.ResolveSourceName(GetAttachmentFileName(attachment, index), attachment.MimeType);
             // Without a handler the attachment stays a metadata record, as it is for direct adapter calls.
             if (!ReaderNestedContent.CanRead(sourceName)) continue;
             string containerPath = source.Path + "!/attachments/" + index.ToString("D4", CultureInfo.InvariantCulture) + "/" + sourceName;
@@ -36,10 +36,9 @@ internal static partial class PdfReaderAdapter {
             foreach (ReaderChunk child in nested.Chunks) {
                 cancellationToken.ThrowIfCancellationRequested();
                 // Chunks of an attachment's own attachments already carry their deeper path and source identity.
-                ReaderChunk chunk = child.CopyForContainer();
+                string path = IsWithinContainer(child.Location?.Path, containerPath) ? child.Location!.Path! : containerPath;
+                ReaderChunk chunk = child.CopyForContainer(path);
                 chunk.Id = idPrefix + child.Id;
-                chunk.Location = ReaderHierarchicalChunker.CloneLocation(child.Location);
-                if (!IsWithinContainer(chunk.Location.Path, containerPath)) chunk.Location.Path = containerPath;
                 yield return chunk;
             }
         }

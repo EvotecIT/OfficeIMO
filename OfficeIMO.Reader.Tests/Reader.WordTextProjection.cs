@@ -67,6 +67,135 @@ public sealed class ReaderWordTextProjectionTests {
     }
 
     [Theory]
+    [InlineData(ReaderProjection.Full)]
+    [InlineData(ReaderProjection.TextAndMetadata)]
+    [InlineData(ReaderProjection.Text)]
+    public void MergedAndOffsetWordCellsKeepTheirAuthoredGridColumns(ReaderProjection projection) {
+        byte[] package = CreateTableDocument(
+            "<w:tblGrid><w:gridCol/><w:gridCol/><w:gridCol/></w:tblGrid>"
+            + "<w:tr><w:trPr><w:tblHeader/></w:trPr>"
+            + "<w:tc><w:p><w:r><w:t>Region</w:t></w:r></w:p></w:tc>"
+            + "<w:tc><w:p><w:r><w:t>Category</w:t></w:r></w:p></w:tc>"
+            + "<w:tc><w:p><w:r><w:t>Amount</w:t></w:r></w:p></w:tc></w:tr>"
+            + "<w:tr><w:tc><w:tcPr><w:gridSpan w:val=\"2\"/></w:tcPr><w:p><w:r><w:t>North</w:t></w:r></w:p></w:tc>"
+            + "<w:tc><w:p><w:r><w:t>124</w:t></w:r></w:p></w:tc></w:tr>"
+            + "<w:tr><w:trPr><w:gridBefore w:val=\"1\"/></w:trPr><w:tc><w:p><w:r><w:t>Unallocated</w:t></w:r></w:p></w:tc>"
+            + "<w:tc><w:p><w:r><w:t>52</w:t></w:r></w:p></w:tc></w:tr>"
+            + "<w:tr><w:trPr><w:gridAfter w:val=\"1\"/></w:trPr>"
+            + "<w:tc><w:tcPr><w:vMerge w:val=\"restart\"/></w:tcPr><w:p><w:r><w:t>Shared region</w:t></w:r></w:p></w:tc>"
+            + "<w:tc><w:p><w:r><w:t>First category</w:t></w:r></w:p></w:tc></w:tr>"
+            + "<w:tr><w:trPr><w:gridAfter w:val=\"1\"/></w:trPr>"
+            + "<w:tc><w:tcPr><w:vMerge/></w:tcPr><w:p/></w:tc>"
+            + "<w:tc><w:p><w:r><w:t>Second category</w:t></w:r></w:p></w:tc></w:tr>");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(package, "financial-table.docx",
+            new ReaderOptions { Projection = projection });
+
+        OfficeDocumentDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == "word-table-structure-flattened");
+        Assert.Equal("true", diagnostic.Attributes["horizontalSpans"]);
+        Assert.Equal("true", diagnostic.Attributes["verticalSpans"]);
+        if (projection == ReaderProjection.Text) {
+            Assert.Contains("North\t\t124", result.GetText());
+            Assert.Contains("\tUnallocated\t52", result.GetText());
+            Assert.Contains("\tSecond category", result.GetText());
+            return;
+        }
+
+        ReaderTable table = Assert.Single(result.Tables);
+        Assert.Equal(table.Location!.BlockAnchor, diagnostic.Location!.BlockAnchor);
+        Assert.Equal(new[] { "Region", "Category", "Amount" }, table.Columns);
+        Assert.Collection(table.Rows,
+            row => Assert.Equal(new[] { "North", "", "124" }, row),
+            row => Assert.Equal(new[] { "", "Unallocated", "52" }, row),
+            row => Assert.Equal(new[] { "Shared region", "First category", "" }, row),
+            row => Assert.Equal(new[] { "", "Second category", "" }, row));
+    }
+
+    [Theory]
+    [InlineData(ReaderProjection.Full)]
+    [InlineData(ReaderProjection.TextAndMetadata)]
+    [InlineData(ReaderProjection.Text)]
+    public void NestedWordTablesKeepCellTextInAuthoredOrder(ReaderProjection projection) {
+        byte[] package = CreateTableDocument(
+            "<w:tr><w:tc><w:p><w:r><w:t>Start of cell</w:t></w:r></w:p>"
+            + "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Part 17</w:t></w:r></w:p></w:tc>"
+            + "<w:tc><w:p><w:r><w:t>In stock</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+            + "<w:p><w:r><w:t>End of cell</w:t></w:r></w:p></w:tc></w:tr>");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(package, "order.docx",
+            new ReaderOptions { Projection = projection });
+
+        const string orderedText = "Start of cell Part 17 | In stock End of cell";
+        string text = result.GetText();
+        int match = text.IndexOf(orderedText, StringComparison.Ordinal);
+        Assert.True(match >= 0);
+        Assert.Equal(match, text.LastIndexOf(orderedText, StringComparison.Ordinal));
+        OfficeDocumentDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == "word-table-structure-flattened");
+        Assert.Equal("true", diagnostic.Attributes["nestedTables"]);
+        if (projection != ReaderProjection.Text) {
+            Assert.Equal(orderedText, Assert.Single(Assert.Single(Assert.Single(result.Tables).Rows)));
+        }
+    }
+
+    [Fact]
+    public void NestedHeaderTableReportsFlatteningAtItsCanonicalAnchor() {
+        using var stream = new MemoryStream();
+        using (WordDocument document = WordDocument.Create(stream)) {
+            document.AddParagraph("Body");
+            WordTable header = document.PageSetup.Header.AddTable(1, 1);
+            WordTable nested = header.Rows[0].Cells[0].AddTable(1, 1);
+            nested.Rows[0].Cells[0].Paragraphs[0].Text = "Report appendix";
+            document.Save();
+        }
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(stream.ToArray(), "header-table.docx",
+            new ReaderOptions { Projection = ReaderProjection.TextAndMetadata });
+
+        ReaderTable headerTable = Assert.Single(result.Tables,
+            table => table.Location?.BlockAnchor?.Contains("-header-default-", StringComparison.Ordinal) == true);
+        OfficeDocumentDiagnostic warning = Assert.Single(result.Diagnostics,
+            diagnostic => diagnostic.Code == "word-table-structure-flattened"
+                && diagnostic.Location?.BlockAnchor == headerTable.Location!.BlockAnchor);
+        Assert.Equal("true", warning.Attributes["nestedTables"]);
+        Assert.Equal(headerTable.Location!.TableIndex, warning.Location!.TableIndex);
+        Assert.Contains("Report appendix", Assert.Single(Assert.Single(headerTable.Rows)));
+    }
+
+    [Fact]
+    public void WordHeadingsUseInheritedOutlineLevelsForBlocksAndChunks() {
+        using var stream = new MemoryStream();
+        using (WordDocument document = WordDocument.Create(stream)) {
+            document.AddParagraph("Operations").SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph("Monthly review").SetStyleId("ReportSection");
+            document.AddParagraph("First review item");
+            document.Save();
+        }
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+            W.Styles styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            styles.Append(
+                new W.Style(new W.StyleName { Val = "Section Base" },
+                    new W.StyleParagraphProperties(new W.OutlineLevel { Val = 1 })) { StyleId = "SectionBase", Type = W.StyleValues.Paragraph },
+                new W.Style(new W.StyleName { Val = "Report Section" },
+                    new W.BasedOn { Val = "SectionBase" }) { StyleId = "ReportSection", Type = W.StyleValues.Paragraph });
+        }
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(stream.ToArray(), "headings.docx");
+
+        OfficeDocumentBlock heading = Assert.Single(result.Blocks, block => block.Text == "Monthly review");
+        Assert.Equal("heading", heading.Kind);
+        Assert.Equal(2, heading.Level);
+        Assert.Equal("Operations > Monthly review", heading.Location.HeadingPath);
+        ReaderChunk headingChunk = Assert.Single(result.Chunks, chunk => chunk.Text == "Monthly review");
+        Assert.Equal("## Monthly review", headingChunk.Markdown);
+        Assert.Equal(heading.Location.HeadingPath, headingChunk.Location.HeadingPath);
+        Assert.Equal(heading.Location.HeadingPath, Assert.Single(result.Chunks, chunk => chunk.Text == "First review item").Location.HeadingPath);
+    }
+
+    [Theory]
     [InlineData("<w:p><w:r><w:t>before<!-- note -->after</w:t></w:r></w:p>")]
     [InlineData("<w:p><w:r><w:t xml:space=\"preserve\">before <?pi x?>after</w:t></w:r></w:p>")]
     [InlineData("<w:p><w:r><w:t xml:space=\"preserve\">Outer </w:t></w:r><w:sdt><w:sdtContent><w:r><w:t>kept</w:t></w:r>"

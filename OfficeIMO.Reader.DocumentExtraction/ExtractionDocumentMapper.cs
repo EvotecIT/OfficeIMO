@@ -6,7 +6,7 @@ using Microsoft.Extensions.Documents;
 namespace OfficeIMO.Reader.DocumentExtraction;
 
 /// <summary>Projects one OfficeIMO read result onto the shared extraction document model.</summary>
-internal sealed class ExtractionDocumentMapper {
+internal sealed partial class ExtractionDocumentMapper {
     private const string ColumnHeaderRole = "columnHeader";
 
     private readonly OfficeDocumentReadResult _result;
@@ -14,6 +14,9 @@ internal sealed class ExtractionDocumentMapper {
     private readonly CancellationToken _cancellationToken;
     private readonly ExtractionDocument _document;
     private readonly bool _hasPdfGeometry;
+    private readonly string? _memberPath;
+    private readonly string _framePrefix;
+    private readonly HashSet<string> _nestedPaths;
     private readonly Dictionary<string, ExtractionDocumentSourcePage> _frames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, OfficeDocumentPage> _pagesByKey = new(StringComparer.Ordinal);
     private readonly List<(int Level, ExtractionDocumentSection Section)> _headings = new();
@@ -24,11 +27,20 @@ internal sealed class ExtractionDocumentMapper {
     private readonly Dictionary<OfficeDocumentBlock, OfficeDocumentAsset> _imagesForBlocks = new();
     private ExtractionDocumentSection? _preamble;
 
-    private ExtractionDocumentMapper(OfficeDocumentReadResult result, string identifier, OfficeIMODocumentExtractionOptions options, CancellationToken cancellationToken) {
+    private ExtractionDocumentMapper(
+        OfficeDocumentReadResult result,
+        string identifier,
+        OfficeIMODocumentExtractionOptions options,
+        CancellationToken cancellationToken,
+        string? memberPath = null,
+        string framePrefix = "") {
         _result = result;
         _options = options;
         _cancellationToken = cancellationToken;
         _hasPdfGeometry = result.Kind == ReaderInputKind.Pdf;
+        _memberPath = memberPath;
+        _framePrefix = framePrefix;
+        _nestedPaths = CollectNestedPaths(result, cancellationToken);
         _document = new ExtractionDocument(identifier, null) { RawRepresentation = result };
     }
 
@@ -41,6 +53,7 @@ internal sealed class ExtractionDocumentMapper {
         ArgumentNullException.ThrowIfNull(identifier);
         var mapper = new ExtractionDocumentMapper(result, identifier, options ?? new OfficeIMODocumentExtractionOptions(), cancellationToken);
         ExtractionDocument document = mapper.Build();
+        mapper.AddNestedDocuments(identifier);
         cancellationToken.ThrowIfCancellationRequested();
         return document;
     }
@@ -50,7 +63,10 @@ internal sealed class ExtractionDocumentMapper {
         AddPageFrames();
         IndexOcrText();
 
-        List<OfficeDocumentContentItem> content = _result.EnumerateContent().ToList();
+        // Containers also flatten their members into the parent chunks. Use the rich member projection once.
+        List<OfficeDocumentContentItem> content = _result.EnumerateContent()
+            .Where(item => !IsNestedPath((item.Location ?? item.Block?.Location ?? item.Table?.Location ?? item.Chunk?.Location)?.Path))
+            .ToList();
         IndexTables(content);
         List<OfficeDocumentAsset>?[] imagesAfter = PlaceImages(content, out List<OfficeDocumentAsset> unplacedImages);
         for (int i = 0; i < content.Count; i++) {
@@ -97,7 +113,9 @@ internal sealed class ExtractionDocumentMapper {
         // Pages are added up front, in source order, so blank pages remain visible as frames.
         // Slides and sheets are pages too; keying them by their own location gives each one frame.
         foreach (OfficeDocumentPage page in _result.Pages) {
-            string? key = FrameKey(page.Location, out int? number);
+            if (IsNestedPath(page.Location?.Path)) continue;
+            int? number = null;
+            string? key = page.Location == null ? null : FrameKey(page.Location, out number);
             if (key == null && page.Number is int pageNumber && pageNumber > 0) {
                 key = PageKey(pageNumber);
                 number = pageNumber;
@@ -352,7 +370,7 @@ internal sealed class ExtractionDocumentMapper {
             if (frame != null) lastByFrame[frame] = i;
         }
 
-        List<OfficeDocumentAsset> images = _result.Assets.Where(IsImage).ToList();
+        List<OfficeDocumentAsset> images = _result.Assets.Where(asset => IsImage(asset) && !IsNestedPath(asset.Location?.Path)).ToList();
         List<OfficeDocumentBlock> imageBlocks = content
             .Where(item => item.Block != null && string.Equals(item.Block.Kind, "image", StringComparison.OrdinalIgnoreCase))
             .Select(item => item.Block!)
@@ -494,7 +512,7 @@ internal sealed class ExtractionDocumentMapper {
                 dimensions = new ExtractionDocumentPageDimensions(width, height);
             }
         }
-        var frame = new ExtractionDocumentSourcePage(key, pageNumber, dimensions, unit, origin);
+        var frame = new ExtractionDocumentSourcePage(_framePrefix + key, pageNumber, dimensions, unit, origin);
         _frames[key] = frame;
         _document.SourcePages.Add(frame);
         return frame;
@@ -516,7 +534,9 @@ internal sealed class ExtractionDocumentMapper {
 
     private static string PageKey(int number) => "page-" + number.ToString(CultureInfo.InvariantCulture);
 
-    private static void AddLocationProperties(AIContent payload, ReaderLocation? location) {
+    private void AddLocationProperties(AIContent payload, ReaderLocation? location) {
+        string? path = _memberPath ?? location?.Path;
+        if (!string.IsNullOrEmpty(path)) AddProperty(payload, OfficeIMOExtractionPropertyNames.SourcePath, path);
         if (location == null) return;
         if (!string.IsNullOrEmpty(location.Sheet)) AddProperty(payload, OfficeIMOExtractionPropertyNames.Sheet, location.Sheet);
         if (!string.IsNullOrEmpty(location.A1Range)) AddProperty(payload, OfficeIMOExtractionPropertyNames.CellRange, location.A1Range);

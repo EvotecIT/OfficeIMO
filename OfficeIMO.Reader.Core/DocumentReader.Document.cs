@@ -481,6 +481,9 @@ internal static partial class DocumentReaderEngine {
         return diagnostics.Count == 0 ? Array.Empty<OfficeDocumentDiagnostic>() : diagnostics;
     }
 
+    // Archive warning chunks describe skipped content, including limits with no general Reader diagnostic code.
+    internal const string ArchiveOmissionKind = "archive-omission";
+
     internal static OfficeDocumentDiagnostic BuildWarningDiagnostic(string warning, ReaderLocation location) {
         string message = warning ?? string.Empty;
         string lower = message.ToLowerInvariant();
@@ -505,6 +508,9 @@ internal static partial class DocumentReaderEngine {
         } else if (lower.Contains("read error") || lower.Contains("i/o") || lower.Contains("could not be read")) {
             code = "read-failed";
             category = OfficeDocumentDiagnosticCategory.Input;
+        } else if (location.SourceBlockKind == ArchiveOmissionKind) {
+            code = "archive-content-omitted";
+            category = OfficeDocumentDiagnosticCategory.Content;
         }
 
         return new OfficeDocumentDiagnostic {

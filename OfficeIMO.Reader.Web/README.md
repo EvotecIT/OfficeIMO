@@ -37,7 +37,7 @@ For signed URLs whose query changes without changing the document, set `ReaderWe
 to an application-owned canonical key, for example `uri => uri.GetLeftPart(UriPartial.Path)` when the path
 alone identifies that document. Do not remove content-selecting query parameters from the canonical key.
 
-Format selection stays with Reader. The logical source name comes from an explicit `sourceName`, the response `Content-Disposition` filename, or the final URI path, in that order. Supply `sourceName` when a download URL has no usable extension and content detection cannot identify the intended modular handler.
+Format selection stays with Reader. The logical source name comes from an explicit `sourceName`, the response `Content-Disposition` filename, or the final URI path, in that order. When a derived filename has no extension, a recognized response media type supplies one. An explicit `sourceName` remains authoritative.
 
 `CreateWebReader(httpClient, options)` uses a caller-owned `HttpClient` instead. That client's handler owns DNS resolution, connection establishment, proxies, authentication, certificates, decompression, retries and automatic redirects, so Reader Web can screen only IP literals and localhost names for it, plus each redirect that reaches it and the final URI the response reports. For untrusted URIs, use the reader without a client, or configure the handler to check resolved addresses at connection time and not to follow redirects itself.
 
