@@ -83,6 +83,9 @@ public sealed class PdfMultilingualLayoutTests {
         string upright = Assert.Single(PdfDocument.Load(Path.Combine(root, uprightId + "-native.pdf")).Pages).ExtractText();
         string rotated = Assert.Single(PdfDocument.Load(Path.Combine(root, rotatedId + "-native.pdf")).Pages).ExtractText();
         Assert.Equal(Lines(upright), Lines(rotated));
+        string uprightColumns = PdfDocument.Load(Path.Combine(root, uprightId + "-native.pdf")).ExtractTextWithColumns();
+        string rotatedColumns = PdfDocument.Load(Path.Combine(root, rotatedId + "-native.pdf")).ExtractTextWithColumns();
+        Assert.Equal(Lines(uprightColumns), Lines(rotatedColumns));
     }
 
     [Theory]
@@ -97,10 +100,49 @@ public sealed class PdfMultilingualLayoutTests {
             cos, sin, -sin, cos, x, y, text);
         string content = Line(300D, 400D, "First line")
             + Line(300D + 12D * sin + along * cos, 400D - 12D * cos + along * sin, "Second line");
+        string text = Assert.Single(PdfReadDocument.Open(RawPage("[0 -400 800 1200]", content)).Pages).ExtractText();
+
+        Assert.Equal(new[] { "First line", "Second line" }, Lines(text));
+    }
+
+    [Theory]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(270)]
+    public void ColumnTextOfQuarterTurnTwoColumnPageReadsLikeTheUprightPage(int degrees) {
+        // Rows of both columns share baselines, so ordering by position across the baseline alone interleaves them.
+        string upright = PdfDocument.Load(TwoColumnPage(0)).ExtractTextWithColumns();
+        string rotated = PdfDocument.Load(TwoColumnPage(degrees)).ExtractTextWithColumns();
+
+        Assert.Equal(new[] {
+            "Left line 1", "Left line 2", "Left line 3", "Left line 4",
+            "Right line 1", "Right line 2", "Right line 3", "Right line 4"
+        }, Lines(upright));
+        Assert.Equal(Lines(upright), Lines(rotated));
+    }
+
+    // A two-column page whose content is turned by the given angle about the centre of a square page.
+    private static byte[] TwoColumnPage(int degrees) {
+        double radians = degrees * Math.PI / 180D, cos = Math.Cos(radians), sin = Math.Sin(radians);
+        var content = new StringBuilder();
+        void Line(double x, double y, string text) {
+            double dx = x - 400D, dy = y - 400D;
+            content.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,
+                "BT /F1 10 Tf {0:0.######} {1:0.######} {2:0.######} {3:0.######} {4:0.###} {5:0.###} Tm ({6}) Tj ET\n",
+                cos, sin, -sin, cos, 400D + dx * cos - dy * sin, 400D + dx * sin + dy * cos, text);
+        }
+        for (int row = 1; row <= 4; row++) {
+            Line(100D, 614D - row * 14D, "Left line " + row);
+            Line(450D, 614D - row * 14D, "Right line " + row);
+        }
+        return RawPage("[0 0 800 800]", content.ToString());
+    }
+
+    private static byte[] RawPage(string mediaBox, string content) {
         var objects = new[] {
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 -400 800 1200] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox " + mediaBox + " /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
             "<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
         };
@@ -114,10 +156,7 @@ public sealed class PdfMultilingualLayoutTests {
         pdf.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
         foreach (int offset in offsets) pdf.Append(offset.ToString("0000000000")).Append(" 00000 n \n");
         pdf.Append("trailer\n<< /Size ").Append(objects.Length + 1).Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-
-        string text = Assert.Single(PdfReadDocument.Open(Encoding.ASCII.GetBytes(pdf.ToString())).Pages).ExtractText();
-
-        Assert.Equal(new[] { "First line", "Second line" }, Lines(text));
+        return Encoding.ASCII.GetBytes(pdf.ToString());
     }
 
     private static string[] Lines(string value) =>

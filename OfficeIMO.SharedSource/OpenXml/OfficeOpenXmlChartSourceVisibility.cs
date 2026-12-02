@@ -1,9 +1,6 @@
 using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-#if !OFFICEIMO_OWNED_CHARTS
-using C = DocumentFormat.OpenXml.Drawing.Charts;
-#endif
 
 
 namespace OfficeIMO.OpenXml.Internal {
@@ -16,10 +13,6 @@ namespace OfficeIMO.OpenXml.Internal {
         internal static bool PlotsVisibleCellsOnly(OfficeXmlNode chart) =>
             chart.Child(NsC, "plotVisOnly").BoolVal() != false;
 
-#if !OFFICEIMO_OWNED_CHARTS
-        // SDK callers
-        internal static bool PlotsVisibleCellsOnly(C.Chart? chart) => PlotsVisibleCellsOnly(OfficeXmlNode.FromSdk(chart));
-#endif
 
         /// <summary>Parses a single-area, sheet-qualified A1 reference such as <c>'My Sheet'!$A$2:$A$5</c>.</summary>
         internal static bool TryParseRange(string? formula, out string sheetName,

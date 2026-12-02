@@ -13,7 +13,7 @@ public sealed partial class PdfTableCell {
             if (snapshot.Count >= 100_000) throw new ArgumentException("Cell content exceeded the 100,000-block limit.", nameof(blocks));
             switch (block) {
                 case RichParagraphBlock paragraph:
-                    snapshot.Add(new RichParagraphBlock(paragraph.Runs, paragraph.Align, paragraph.DefaultColor, paragraph.Style));
+                    snapshot.Add(new RichParagraphBlock(paragraph.Runs, paragraph, paragraph.Style));
                     break;
                 case TableBlock table:
                     if (table.CellBlockDepth >= 128) throw new ArgumentException("Nested table content exceeded the 128-level limit.", nameof(blocks));

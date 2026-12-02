@@ -1,7 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
@@ -41,9 +39,17 @@ namespace OfficeIMO.Excel {
             || value == '%';
 
         private AutoFitTextContext CreateAutoFitTextContext(bool includeSharedStrings = true) {
-            var styles = AutoFitStyleCatalog.Read(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_excelDocument)));
-            return new AutoFitTextContext(styles,
-                includeSharedStrings ? _excelDocument.SharedStringTablePart.SharedStringTable?.Elements<SharedStringItem>().ToList() : null);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+            var styles = AutoFitStyleCatalog.Read(ExcelDocument.ReadWorkbookStyles(workbook));
+            if (!includeSharedStrings) return new AutoFitTextContext(styles);
+
+            ExcelPartRef strings = workbook.WorkbookSharedStrings;
+            if (strings.IsNone) {
+                // AutoFit has always initialized the shared-string part on first use.
+                _ = _excelDocument.SharedStringCount;
+                strings = workbook.WorkbookSharedStrings;
+            }
+            return new AutoFitTextContext(styles, strings.Root.Children(OfficeXmlNamespaces.SpreadsheetML, "si").ToList());
         }
 
         private string GetCellAutoFitText(ExcelGridCell cell, AutoFitTextContext? context = null) =>
@@ -204,19 +210,19 @@ namespace OfficeIMO.Excel {
             var displayedRuns = new List<AutoFitTextRun>();
             SpreadsheetNumberFormatDisplay.ComposeTextValue(raw, formatCode, (text, isValue) => {
                 if (isValue) displayedRuns.AddRange(runs);
-                else if (text.Length > 0) displayedRuns.Add(AutoFitTextRun.Create(text, null));
+                else if (text.Length > 0) displayedRuns.Add(new AutoFitTextRun(text, null, null, null, null, null));
             });
             return displayedRuns;
         }
 
         private sealed class AutoFitTextContext {
-            internal AutoFitTextContext(AutoFitStyleCatalog styles, IReadOnlyList<SharedStringItem>? sharedStrings = null) {
+            internal AutoFitTextContext(AutoFitStyleCatalog styles, IReadOnlyList<OfficeXmlNode>? sharedStrings = null) {
                 Styles = styles;
                 SharedStrings = sharedStrings;
             }
 
             internal AutoFitStyleCatalog Styles { get; }
-            internal IReadOnlyList<SharedStringItem>? SharedStrings { get; }
+            internal IReadOnlyList<OfficeXmlNode>? SharedStrings { get; }
             internal Dictionary<uint, uint> NumberFormatIdsByStyle { get; } = new Dictionary<uint, uint>();
             internal Dictionary<uint, string?> NumberFormatCodes { get; } = new Dictionary<uint, string?>();
             /// <summary>Date width samples by number format and value sign (0 positive, 1 negative, 2 zero); null when the format shows no date.</summary>
@@ -225,20 +231,13 @@ namespace OfficeIMO.Excel {
             internal Dictionary<int, IReadOnlyList<AutoFitTextRun>?> SharedStringRichTextRuns { get; } = new Dictionary<int, IReadOnlyList<AutoFitTextRun>?>();
         }
 
-        private static IReadOnlyList<AutoFitTextRun>? GetSharedStringRichTextRuns(SharedStringItem item) {
-            if (item.Text != null) {
-                return null;
-            }
+        private static IReadOnlyList<AutoFitTextRun>? GetSharedStringRichTextRuns(OfficeXmlNode item) =>
+            GetInlineStringRichTextRuns(item, underlineNoneIsExplicit: false) ??
+            (item.Child(OfficeXmlNamespaces.SpreadsheetML, "r").Exists &&
+                item.Child(OfficeXmlNamespaces.SpreadsheetML, "t").IsNone ? Array.Empty<AutoFitTextRun>() : null);
 
-            var runs = item.Elements<Run>().ToList();
-            if (runs.Count == 0) {
-                return null;
-            }
-
-            return CreateAutoFitTextRuns(runs);
-        }
-
-        private static IReadOnlyList<AutoFitTextRun>? GetInlineStringRichTextRuns(OfficeXmlNode inlineString) {
+        private static IReadOnlyList<AutoFitTextRun>? GetInlineStringRichTextRuns(OfficeXmlNode inlineString,
+            bool underlineNoneIsExplicit = true) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             if (inlineString.IsNone || inlineString.Child(spreadsheet, "t").Exists) return null;
             List<AutoFitTextRun>? runs = null;
@@ -252,7 +251,7 @@ namespace OfficeIMO.Excel {
                     properties.Child(spreadsheet, "sz").DoubleAttribute("val"),
                     ReadInlineRunFlag(properties.Child(spreadsheet, "b")),
                     ReadInlineRunFlag(properties.Child(spreadsheet, "i")),
-                    underline.Exists ? underline.Attribute("val") != "none" : null);
+                    underline.Exists ? !underlineNoneIsExplicit || underline.Attribute("val") != "none" : null);
                 (runs ??= new List<AutoFitTextRun>()).Add(value);
             }
             return runs;
@@ -261,50 +260,16 @@ namespace OfficeIMO.Excel {
         private static bool? ReadInlineRunFlag(OfficeXmlNode property) =>
             property.Exists ? property.BooleanAttribute("val") ?? true : null;
 
-        private static IReadOnlyList<AutoFitTextRun> CreateAutoFitTextRuns(IReadOnlyList<Run> runs) {
-            var result = new List<AutoFitTextRun>(runs.Count);
-            foreach (var run in runs) {
-                string text = Utilities.ExcelSanitizer.DecodeXString(run.Text?.Text ?? string.Empty);
-                if (text.Length == 0) {
-                    continue;
-                }
+        private static string GetSharedStringText(OfficeXmlNode item) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode plain = item.Child(spreadsheet, "t");
+            if (plain.Exists) return Utilities.ExcelSanitizer.DecodeXString(plain.InnerText);
 
-                result.Add(AutoFitTextRun.Create(text, run.RunProperties));
+            var text = new StringBuilder();
+            foreach (OfficeXmlNode runText in item.ContentDescendants(spreadsheet, "t")) {
+                text.Append(Utilities.ExcelSanitizer.DecodeXString(runText.InnerText));
             }
-
-            return result;
-        }
-
-        private static string GetSharedStringText(SharedStringItem item) {
-            if (item.Text != null) {
-                return Utilities.ExcelSanitizer.DecodeXString(item.Text.Text ?? string.Empty);
-            }
-
-            var sb = new StringBuilder();
-            foreach (var text in item.Descendants<Text>()) {
-                sb.Append(Utilities.ExcelSanitizer.DecodeXString(text.Text));
-            }
-
-            return sb.ToString();
-        }
-
-        private static string GetInlineStringText(InlineString? inlineString) {
-            if (inlineString == null) {
-                return string.Empty;
-            }
-
-            if (inlineString.Text != null) {
-                return Utilities.ExcelSanitizer.DecodeXString(inlineString.Text.Text ?? string.Empty);
-            }
-
-            var sb = new StringBuilder();
-            foreach (var run in inlineString.Elements<Run>()) {
-                if (run.Text != null) {
-                    sb.Append(Utilities.ExcelSanitizer.DecodeXString(run.Text.Text));
-                }
-            }
-
-            return sb.ToString();
+            return text.ToString();
         }
 
         internal readonly struct AutoFitTextRun {
@@ -333,19 +298,6 @@ namespace OfficeIMO.Excel {
                 Underline?.ToString() ?? string.Empty
             });
 
-            internal static AutoFitTextRun Create(string text, RunProperties? properties) {
-                if (properties == null) {
-                    return new AutoFitTextRun(text, null, null, null, null, null);
-                }
-
-                string? familyName = properties.GetFirstChild<RunFont>()?.Val?.Value;
-                double? size = properties.GetFirstChild<FontSize>()?.Val?.Value;
-                bool? bold = GetOptionalBoolean(properties.GetFirstChild<Bold>());
-                bool? italic = GetOptionalBoolean(properties.GetFirstChild<Italic>());
-                bool? underline = GetOptionalBoolean(properties.GetFirstChild<Underline>());
-                return new AutoFitTextRun(text, familyName, size, bold, italic, underline);
-            }
-
             internal OfficeFontInfo CreateFontInfo(OfficeFontInfo fallback) {
                 var style = fallback.Style;
                 style = ApplyStyle(style, OfficeFontStyle.Bold, Bold);
@@ -366,17 +318,6 @@ namespace OfficeIMO.Excel {
                 return value.Value ? style | flag : style & ~flag;
             }
 
-            private static bool? GetOptionalBoolean(OpenXmlLeafElement? element) {
-                if (element == null) {
-                    return null;
-                }
-
-                if (element is BooleanPropertyType booleanProperty && booleanProperty.Val != null) {
-                    return booleanProperty.Val.Value;
-                }
-
-                return true;
-            }
         }
     }
 }

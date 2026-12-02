@@ -6,6 +6,7 @@ using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
+using OfficeIMO.Workflows;
 using System.Text;
 
 namespace OfficeIMO.Tool.Commands.Convert;
@@ -115,7 +116,8 @@ internal static class RouteConvertCommand {
             },
             Data = arguments.IsDataRoute ? CreateDataOptions(arguments) : null,
             PlainText = new PdfTextImportOptions { EncodingName = arguments.TextEncoding, TabSize = arguments.TabSize },
-            RegisteredSettings = new OfficeIMO.Workflows.OfficeWorkflowRouteSettings {
+            RegisteredSettings = new OfficeWorkflowRouteSettings {
+                PdfEpub = arguments.EpubLayout is { } layout ? new PdfEpubOptions { Layout = layout } : null,
                 DjVu = arguments.IsDjVuInput ? new OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions() : null,
                 Draw = arguments.IsDrawInput ? new OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions {
                     ForPrint = arguments.DiagramForPrint, LossPolicy = OfficeIMO.OpenDocument.OdfConversionLossPolicy.ReportOnly

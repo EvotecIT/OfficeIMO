@@ -13,6 +13,10 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 ///   <code>Convert-OfficeDocument -Path ./report.docx -OutputPath ./report.pdf</code>
 /// </example>
 /// <example>
+///   <summary>Convert a PDF to an EPUB that preserves each page as an image.</summary>
+///   <code>Convert-OfficeDocument -Path ./report.pdf -OutputPath ./report.epub -Options @{ Layout = 'FixedLayout' }</code>
+/// </example>
+/// <example>
 ///   <summary>Convert a file pipeline and retain complete batch counts.</summary>
 ///   <code>Get-ChildItem ./reports -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory ./pdf -SummaryVariable summary
 /// $summary</code>

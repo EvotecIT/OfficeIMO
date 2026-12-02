@@ -91,14 +91,14 @@ Word, Excel and PowerPoint share one shape: `{Format}Document.Create`, `Load` an
 ## Formats
 
 <!-- officeimo-format-map:start -->
-96 formats and 349 conversion routes. Every route runs from .NET; 81 run from the `officeimo` CLI, 81 in Studio, 92 from PSWriteOffice and 14 in the browser tools on officeimo.com.
+96 formats and 350 conversion routes. Every route runs from .NET; 82 run from the `officeimo` CLI, 82 in Studio, 93 from PSWriteOffice and 14 in the browser tools on officeimo.com.
 
 | Family | Formats | Routes from |
 | --- | --- | ---: |
 | Documents | DOCX, DOC, ODT, RTF, Pages, Google Docs, DOCM, DOTM, DOTX, Word, Word XML | 38 |
 | Spreadsheets | XLSX, ODS, CSV, DBF/xBase, Numbers, Google Sheets, Excel, TSV, XLAM, XLS, XLSB, XLSM, XLTM, XLTX, XML Spreadsheet 2003 | 48 |
 | Presentations | PPTX, ODP, Keynote, Google Slides, POT, POTM, POTX, PowerPoint, PPAM, PPS, PPSM, PPSX, PPT, PPTM | 30 |
-| PDF and fixed layout | PDF, XPS/OpenXPS, MHTML, DjVu | 32 |
+| PDF and fixed layout | PDF, XPS/OpenXPS, MHTML, DjVu | 33 |
 | Diagrams | Visio, ODG/FODG, Binary Visio, Binary Visio stencil, Binary Visio template, VSDX, VSSX, VSTX | 18 |
 | Project and Publisher | Project, Publisher | 11 |
 | Images | PNG, SVG, JPEG, TIFF, WebP, HEIC | 1 |

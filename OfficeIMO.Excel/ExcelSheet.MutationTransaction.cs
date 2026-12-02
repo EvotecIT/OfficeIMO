@@ -1,9 +1,8 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Text;
 using System.Xml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Excel {
@@ -26,7 +25,7 @@ namespace OfficeIMO.Excel {
             Batch(_ => {
                 cancellationToken.ThrowIfCancellationRequested();
                 EnsureWorksheetCapturedByMutationPlanIsActive();
-                var dynamicSpillState = CaptureDynamicSpillMutationState(_excelDocument.WorkbookPartRoot);
+                var dynamicSpillState = CaptureDynamicSpillMutationState(ExcelPartRef.Workbook(_excelDocument));
                 FlushPendingPartsBeforeMutationSnapshot();
                 ExcelDocument.SourcePackageRollback? sourceRollback = _excelDocument.TryCaptureSourcePackageRollback(options.MaximumSnapshotCharacters);
                 PackageMutationSnapshot? snapshot = sourceRollback == null
@@ -70,7 +69,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void ResetMutationCaches(IReadOnlyList<ExcelDrawingHandle.ReloadSnapshot>? drawingHandles = null) {
-            RefreshDynamicSpillOwnershipAfterMutation(_excelDocument.WorkbookPartRoot);
+            RefreshDynamicSpillOwnershipAfterMutation(ExcelPartRef.Workbook(_excelDocument));
             _excelDocument.ResetMutationCachesAfterRollback(drawingHandles);
             _sheetDataCache = null;
             _lastAccessedRow = null;
@@ -79,6 +78,7 @@ namespace OfficeIMO.Excel {
             _lastAccessedCellRowIndex = 0;
             _lastAccessedCellColumnIndex = 0;
             _cellValueSharedStringIndexCache = null;
+            _cellValueSharedStringTable = default;
             _cellValueDateStyleIndexes = null;
             _cellValueDurationStyleIndexes = null;
             _cellValueDefaultDateStyleIndex = null;
@@ -108,10 +108,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Measures serialized rollback XML through a bounded sink without materializing the complete XML string.</summary>
         internal static long MeasureMutationSnapshotRoot(
-            OpenXmlPartRootElement root,
+            OfficeXmlNode root,
             long remainingCharacters,
             long maximumCharacters) {
-            ArgumentNullException.ThrowIfNull(root);
             if (remainingCharacters < 1) {
                 throw new InvalidOperationException(
                     $"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
@@ -123,7 +122,7 @@ namespace OfficeIMO.Excel {
                 ConformanceLevel = ConformanceLevel.Fragment,
                 OmitXmlDeclaration = true
             })) {
-                root.WriteTo(writer);
+                ExcelPartRef.WriteMarkup(root, writer);
             }
             return counter.CharactersWritten;
         }
@@ -133,7 +132,7 @@ namespace OfficeIMO.Excel {
         /// clone would duplicate element by element for a rollback that rarely happens.
         /// </summary>
         private static byte[] CaptureMutationSnapshotXml(
-            OpenXmlPartRootElement root,
+            OfficeXmlNode root,
             long remainingCharacters,
             long maximumCharacters,
             out long characters) {
@@ -151,7 +150,7 @@ namespace OfficeIMO.Excel {
                 OmitXmlDeclaration = true,
                 NewLineHandling = NewLineHandling.Entitize
             })) {
-                root.WriteTo(writer);
+                ExcelPartRef.WriteMarkup(root, writer);
             }
             utf8.Flush();
             characters = counter.CharactersWritten;
@@ -206,74 +205,54 @@ namespace OfficeIMO.Excel {
             private readonly List<Action> _restore = new List<Action>();
 
             internal static PackageMutationSnapshot Capture(ExcelDocument document, long maximumCharacters) {
-                WorkbookPart workbookPart = document.WorkbookPartRoot;
+                ExcelPartRef workbookPart = ExcelPartRef.Workbook(document);
                 var snapshot = new PackageMutationSnapshot();
                 long characters = 0;
-                void AddRoot<T>(T? root, Action<T> restore) where T : OpenXmlPartRootElement {
-                    if (root == null) return;
+
+                void AddRoot(ExcelPartRef part, ExcelPartRef parent = default, bool save = false) {
+                    OfficeXmlNode root = part.Root;
+                    if (root.IsNone) return;
+                    string? relationshipId = parent.GetIdOfPart(part);
                     characters = checked(characters + MeasureMutationSnapshotRoot(
-                        root,
-                        maximumCharacters - characters,
-                        maximumCharacters));
-                    T clone = (T)root.CloneNode(true);
-                    snapshot._restore.Add(() => restore(clone));
-                }
-
-                void AddXmlRoot<T>(T? root, Func<string, T> parse, Action<T> restore) where T : OpenXmlPartRootElement {
-                    if (root == null) return;
-                    byte[] xml = CaptureMutationSnapshotXml(root, maximumCharacters - characters, maximumCharacters, out long written);
-                    characters = checked(characters + written);
-                    snapshot._restore.Add(() => restore(parse(Encoding.UTF8.GetString(xml))));
-                }
-
-                TPart RestorePartRelationship<TPart>(
-                    OpenXmlPartContainer parent,
-                    string relationshipId) where TPart : OpenXmlPart, IFixedContentTypePart {
-                    foreach (IdPartPair pair in parent.Parts) {
-                        if (!string.Equals(pair.RelationshipId, relationshipId, StringComparison.Ordinal)) continue;
-                        return pair.OpenXmlPart as TPart
-                            ?? throw new InvalidOperationException(
-                                $"Relationship '{relationshipId}' was restored with an incompatible package-part type.");
-                    }
-                    return parent.AddNewPart<TPart>(relationshipId);
-                }
-
-                void AddPartRoot<TPart, TRoot>(
-                    OpenXmlPartContainer parent,
-                    TPart part,
-                    TRoot? root,
-                    Action<TPart, TRoot> restoreRoot)
-                    where TPart : OpenXmlPart, IFixedContentTypePart
-                    where TRoot : OpenXmlPartRootElement {
-                    if (root == null) return;
-                    string relationshipId = parent.GetIdOfPart(part);
-                    characters = checked(characters + MeasureMutationSnapshotRoot(
-                        root,
-                        maximumCharacters - characters,
-                        maximumCharacters));
-                    TRoot clone = (TRoot)root.CloneNode(true);
-                    snapshot._restore.Add(() => restoreRoot(
-                        RestorePartRelationship<TPart>(parent, relationshipId),
-                        (TRoot)clone.CloneNode(true)));
-                }
-
-                void AddPartPayload<TPart>(
-                    OpenXmlPartContainer parent,
-                    TPart part) where TPart : OpenXmlPart, IFixedContentTypePart {
-                    string relationshipId = parent.GetIdOfPart(part);
-                    byte[] bytes = CapturePayload(part, isPivotXml: part.IsOwnedPivotPart());
-                    bool wasWrittenPivot = part.HasWrittenPivotPayload();
+                        root, maximumCharacters - characters, maximumCharacters));
+                    OfficeXmlNode clone = ExcelPartRef.CloneSnapshotRoot(root);
                     snapshot._restore.Add(() => {
-                        TPart restoredPart = RestorePartRelationship<TPart>(parent, relationshipId);
-                        using var restore = new MemoryStream(bytes, writable: false);
-                        if (restoredPart.IsOwnedPivotPart()) restoredPart.ClearPivotXml();
-                        restoredPart.FeedData(restore);
-                        if (wasWrittenPivot) restoredPart.MarkWrittenPivotPayload();
+                        ExcelPartRef restored = relationshipId == null
+                            ? part : RestorePartRelationship(parent, part.Kind, relationshipId);
+                        restored.AttachSnapshotRoot(clone);
+                        if (save) restored.SaveRoot();
                     });
                 }
 
-                byte[] CapturePayload(OpenXmlPart part, bool isPivotXml = false) {
-                    using Stream source = part.GetStream(FileMode.Open, FileAccess.Read);
+                void AddXmlRoot(ExcelPartRef part) {
+                    OfficeXmlNode root = part.Root;
+                    if (root.IsNone) return;
+                    byte[] xml = CaptureMutationSnapshotXml(root, maximumCharacters - characters, maximumCharacters, out long written);
+                    characters = checked(characters + written);
+                    snapshot._restore.Add(() => part.AttachSharedStringSnapshot(xml));
+                }
+
+                static ExcelPartRef RestorePartRelationship(ExcelPartRef parent, ExcelPartKind kind, string relationshipId) {
+                    ExcelPartRef existing = parent.GetPartById(relationshipId);
+                    if (existing.IsNone) return parent.AddNewPart(kind, relationshipId);
+                    if (existing.Kind == kind) return existing;
+                    throw new InvalidOperationException(
+                        $"Relationship '{relationshipId}' was restored with an incompatible package-part type.");
+                }
+
+                void AddPartPayload(ExcelPartRef parent, ExcelPartRef part) {
+                    string relationshipId = parent.GetIdOfPart(part)!;
+                    bool pivot = part.Kind is ExcelPartKind.Pivot or ExcelPartKind.PivotCacheDefinition or ExcelPartKind.PivotCacheRecords;
+                    byte[] bytes = CapturePayload(part, isPivotXml: pivot);
+                    bool wasWrittenPivot = part.HasWrittenPivotSnapshot;
+                    snapshot._restore.Add(() => {
+                        ExcelPartRef restoredPart = RestorePartRelationship(parent, part.Kind, relationshipId);
+                        restoredPart.RestoreSnapshotPayload(bytes, pivot, wasWrittenPivot);
+                    });
+                }
+
+                byte[] CapturePayload(ExcelPartRef part, bool isPivotXml = false) {
+                    using Stream source = part.OpenRead();
                     long remaining = maximumCharacters - characters;
                     // Reserve bounded storage for the original bytes and apply the character budget to pivot XML.
                     long maximumBytes = isPivotXml
@@ -295,159 +274,98 @@ namespace OfficeIMO.Excel {
                     return bytes;
                 }
 
-                static string GetTargetExtension(OpenXmlPart part) {
-                    string extension = Path.GetExtension(part.Uri.OriginalString).TrimStart('.');
+                static string GetTargetExtension(ExcelPartRef part) {
+                    string extension = Path.GetExtension(part.Name).TrimStart('.');
                     return extension.Length == 0 ? "bin" : extension;
                 }
 
-                void AddExtendedPartGraph(OpenXmlPartContainer parent, ExtendedPart part) {
-                    string relationshipId = parent.GetIdOfPart(part);
-                    string relationshipType = part.RelationshipType;
+                void AddExtendedPartGraph(ExcelPartRef parent, ExcelPartRef part) {
+                    string relationshipId = parent.GetIdOfPart(part)!;
+                    string relationshipType = part.RelationshipType!;
                     string contentType = part.ContentType;
                     string targetExtension = GetTargetExtension(part);
                     byte[] payload = CapturePayload(part);
                     var children = part.Parts.Select(pair => {
-                        if (pair.OpenXmlPart is not ExtendedPart child) {
+                        ExcelPartRef child = pair.Part;
+                        if (child.Kind != ExcelPartKind.Extended) {
                             throw new InvalidDataException(
-                                $"Rich-value relationship part '{part.Uri}' contains unsupported child part '{pair.OpenXmlPart.Uri}'.");
+                                $"Rich-value relationship part '{part.Uri}' contains unsupported child part '{child.Uri}'.");
                         }
                         return (
-                            pair.RelationshipId,
-                            RelationshipType: child.RelationshipType,
+                            pair.Id,
+                            RelationshipType: child.RelationshipType!,
                             ContentType: child.ContentType,
                             TargetExtension: GetTargetExtension(child),
                             Payload: CapturePayload(child));
                     }).ToArray();
                     snapshot._restore.Add(() => {
-                        ExtendedPart? restoredPart = parent.Parts
-                            .Where(pair => string.Equals(pair.RelationshipId, relationshipId, StringComparison.Ordinal))
-                            .Select(pair => pair.OpenXmlPart)
-                            .OfType<ExtendedPart>()
-                            .FirstOrDefault();
-                        restoredPart ??= parent.AddExtendedPart(
-                            relationshipType,
-                            contentType,
-                            targetExtension,
-                            relationshipId);
-                        using (var restore = new MemoryStream(payload, writable: false)) restoredPart.FeedData(restore);
-
-                        var baselineIds = new HashSet<string>(children.Select(child => child.RelationshipId), StringComparer.Ordinal);
-                        foreach (IdPartPair current in restoredPart.Parts
-                            .Where(pair => !baselineIds.Contains(pair.RelationshipId)).ToList()) {
-                            restoredPart.DeletePart(current.RelationshipId);
+                        ExcelPartRef restored = parent.GetPartById(relationshipId);
+                        if (restored.Kind != ExcelPartKind.Extended) {
+                            restored = parent.AddExtendedPart(relationshipType, contentType, targetExtension, relationshipId);
+                        }
+                        restored.Feed(payload);
+                        var baselineIds = new HashSet<string>(children.Select(child => child.Id), StringComparer.Ordinal);
+                        foreach (var current in restored.Parts.Where(pair => !baselineIds.Contains(pair.Id)).ToList()) {
+                            restored.DeletePart(current.Id);
                         }
                         foreach (var child in children) {
-                            ExtendedPart? restoredChild = restoredPart.Parts
-                                .Where(pair => string.Equals(pair.RelationshipId, child.RelationshipId, StringComparison.Ordinal))
-                                .Select(pair => pair.OpenXmlPart)
-                                .OfType<ExtendedPart>()
-                                .FirstOrDefault();
-                            restoredChild ??= restoredPart.AddExtendedPart(
-                                child.RelationshipType,
-                                child.ContentType,
-                                child.TargetExtension,
-                                child.RelationshipId);
-                            using var childRestore = new MemoryStream(child.Payload, writable: false);
-                            restoredChild.FeedData(childRestore);
+                            ExcelPartRef restoredChild = restored.GetPartById(child.Id);
+                            if (restoredChild.Kind != ExcelPartKind.Extended) {
+                                restoredChild = restored.AddExtendedPart(child.RelationshipType, child.ContentType, child.TargetExtension, child.Id);
+                            }
+                            restoredChild.Feed(child.Payload);
                         }
                     });
                 }
 
-                AddRoot(workbookPart.Workbook, value => workbookPart.Workbook = value);
-                AddRoot(workbookPart.ConnectionsPart?.Connections, value => workbookPart.ConnectionsPart!.Connections = value);
-                foreach (ExtendedPart connectionPart in workbookPart.Parts
-                    .Select(pair => pair.OpenXmlPart)
-                    .OfType<ExtendedPart>()
-                    .Where(part => string.Equals(
-                            part.RelationshipType,
-                            WorkbookConnectionRelationshipType,
-                            StringComparison.Ordinal)
-                        || string.Equals(
-                            part.ContentType,
-                            WorkbookConnectionContentType,
-                            StringComparison.OrdinalIgnoreCase))) {
+                AddRoot(workbookPart);
+                AddRoot(workbookPart.FirstPartOfKind(ExcelPartKind.Connections));
+                foreach (ExcelPartRef connectionPart in workbookPart.PartsOfKind(ExcelPartKind.Extended)
+                    .Where(part => string.Equals(part.RelationshipType, WorkbookConnectionRelationshipType, StringComparison.Ordinal)
+                        || string.Equals(part.ContentType, WorkbookConnectionContentType, StringComparison.OrdinalIgnoreCase))) {
                     AddExtendedPartGraph(workbookPart, connectionPart);
                 }
-                snapshot._restore.Add(ExcelDocument.CaptureWorkbookStylesForRollback(
-                    workbookPart, maximumCharacters - characters, maximumCharacters, out long styleCharacters));
+                snapshot._restore.Add(document.CaptureWorkbookStylesForRollback(
+                    maximumCharacters - characters, maximumCharacters, out long styleCharacters));
                 characters = checked(characters + styleCharacters);
-                AddXmlRoot(workbookPart.SharedStringTablePart?.SharedStringTable, static xml => new SharedStringTable(xml), value => workbookPart.SharedStringTablePart!.SharedStringTable = value);
-                CellMetadataPart? cellMetadataPart = workbookPart.CellMetadataPart;
-                if (cellMetadataPart != null) {
-                    AddPartRoot(
-                        workbookPart,
-                        cellMetadataPart,
-                        cellMetadataPart.Metadata,
-                        (restoredPart, value) => {
-                            restoredPart.Metadata = value;
-                            value.Save();
-                        });
+                AddXmlRoot(workbookPart.FirstPartOfKind(ExcelPartKind.SharedStrings));
+                AddRoot(workbookPart.FirstPartOfKind(ExcelPartKind.CellMetadata), workbookPart, save: true);
+                foreach (ExcelPartRef part in workbookPart.PartsOfKind(ExcelPartKind.RichValues)
+                    .Concat(workbookPart.PartsOfKind(ExcelPartKind.RichValueStructures))) {
+                    AddRoot(part, workbookPart, save: true);
                 }
-                foreach (RdRichValuePart part in workbookPart.RdRichValueParts) {
-                    AddPartRoot(
-                        workbookPart,
-                        part,
-                        part.RichValueData,
-                        (restoredPart, value) => {
-                            restoredPart.RichValueData = value;
-                            value.Save();
-                        });
+                foreach (ExcelPartRef relationships in workbookPart.PartsOfKind(ExcelPartKind.Extended)
+                    .Where(part => string.Equals(part.RelationshipType, RichValueRelRelationshipType, StringComparison.Ordinal))) {
+                    AddExtendedPartGraph(workbookPart, relationships);
                 }
-                foreach (RdRichValueStructurePart part in workbookPart.GetPartsOfType<RdRichValueStructurePart>()) {
-                    AddPartRoot(
-                        workbookPart,
-                        part,
-                        part.RichValueStructures,
-                        (restoredPart, value) => {
-                            restoredPart.RichValueStructures = value;
-                            value.Save();
-                        });
-                }
-                foreach (ExtendedPart richValueRelationships in workbookPart.Parts
-                    .Select(pair => pair.OpenXmlPart)
-                    .OfType<ExtendedPart>()
-                    .Where(part => string.Equals(
-                        part.RelationshipType,
-                        RichValueRelRelationshipType,
-                        StringComparison.Ordinal))) {
-                    AddExtendedPartGraph(workbookPart, richValueRelationships);
-                }
-                foreach (SlicerCachePart part in workbookPart.SlicerCacheParts) {
+                foreach (ExcelPartRef part in workbookPart.PartsOfKind(ExcelPartKind.SlicerCache)
+                    .Concat(workbookPart.PartsOfKind(ExcelPartKind.TimelineCache))) {
                     AddPartPayload(workbookPart, part);
                 }
-                foreach (TimeLineCachePart part in workbookPart.TimeLineCacheParts) {
-                    AddPartPayload(workbookPart, part);
-                }
-                CalculationChainPart? calculationChainPart = workbookPart.CalculationChainPart;
-                if (calculationChainPart?.CalculationChain != null) {
+
+                OfficeXmlNode chain = workbookPart.FirstPartOfKind(ExcelPartKind.CalculationChain).Root;
+                if (chain.Exists) {
                     characters = checked(characters + MeasureMutationSnapshotRoot(
-                        calculationChainPart.CalculationChain,
-                        maximumCharacters - characters,
-                        maximumCharacters));
-                    CalculationChain clone = (CalculationChain)calculationChainPart.CalculationChain.CloneNode(true);
+                        chain, maximumCharacters - characters, maximumCharacters));
+                    OfficeXmlNode clone = ExcelPartRef.CloneSnapshotRoot(chain);
                     snapshot._restore.Add(() => {
-                        CalculationChainPart restoredPart = workbookPart.CalculationChainPart
-                            ?? workbookPart.AddNewPart<CalculationChainPart>();
-                        restoredPart.CalculationChain = (CalculationChain)clone.CloneNode(true);
+                        ExcelPartRef restored = workbookPart.FirstPartOfKind(ExcelPartKind.CalculationChain);
+                        if (restored.IsNone) restored = workbookPart.AddNewPart(ExcelPartKind.CalculationChain);
+                        restored.AttachSnapshotRoot(clone);
                     });
                 } else {
-                    snapshot._restore.Add(() => {
-                        CalculationChainPart? createdPart = workbookPart.CalculationChainPart;
-                        if (createdPart != null) workbookPart.DeletePart(createdPart);
-                    });
+                    snapshot._restore.Add(() => workbookPart.DeletePart(workbookPart.FirstPartOfKind(ExcelPartKind.CalculationChain)));
                 }
-                void AddDrawingRoots(DrawingsPart? drawingsPart) {
-                    if (drawingsPart == null) return;
-                    AddRoot(drawingsPart.WorksheetDrawing, value => drawingsPart.WorksheetDrawing = value);
-                    foreach (ChartPart part in drawingsPart.ChartParts) {
-                        AddRoot(part.ChartSpace, value => part.ChartSpace = value);
-                    }
-                    foreach (ExtendedChartPart part in drawingsPart.ExtendedChartParts) {
-                        AddRoot(part.ChartSpace, value => part.ChartSpace = value);
+
+                void AddDrawingRoots(ExcelPartRef drawingsPart) {
+                    AddRoot(drawingsPart);
+                    foreach (ExcelPartRef part in drawingsPart.PartsOfKind(ExcelPartKind.Chart)
+                        .Concat(drawingsPart.PartsOfKind(ExcelPartKind.ExtendedChart))) {
+                        AddRoot(part);
                     }
                 }
 
-                foreach (WorksheetPart worksheetPart in workbookPart.WorksheetParts) {
+                foreach (ExcelPartRef worksheetPart in workbookPart.PartsOfKind(ExcelPartKind.Worksheet)) {
                     ExcelSheet owner = document.GetWorksheetForPart(worksheetPart);
                     ExcelWorksheetGrid grid = owner.GetOrCreateSheetData();
                     long available = maximumCharacters - characters;
@@ -462,16 +380,11 @@ namespace OfficeIMO.Excel {
                     }
                     snapshot._restore.Add(() => {
                         using var source = new MemoryStream(worksheetBytes, writable: false);
-                        owner.AttachWorksheetGrid(LoadGridFromSnapshot(worksheetPart, source));
+                        owner.AttachWorksheetGrid(worksheetPart.LoadGridFromSnapshot(source));
                     });
-                    var hyperlinkRelationships = worksheetPart.HyperlinkRelationships
-                        .Select(relationship => (
-                            relationship.Id,
-                            relationship.Uri,
-                            relationship.IsExternal))
-                        .ToArray();
+                    var hyperlinkRelationships = worksheetPart.Hyperlinks().ToArray();
                     characters = checked(characters + hyperlinkRelationships.Sum(relationship =>
-                        relationship.Id.Length + relationship.Uri.OriginalString.Length));
+                        relationship.Id.Length + relationship.Target.OriginalString.Length));
                     if (characters > maximumCharacters) {
                         throw new InvalidOperationException($"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
                     }
@@ -479,118 +392,61 @@ namespace OfficeIMO.Excel {
                         var baselineIds = new HashSet<string>(
                             hyperlinkRelationships.Select(relationship => relationship.Id),
                             StringComparer.Ordinal);
-                        foreach (HyperlinkRelationship relationship in worksheetPart.HyperlinkRelationships.ToList()) {
-                            if (!baselineIds.Contains(relationship.Id)) {
-                                worksheetPart.DeleteReferenceRelationship(relationship);
-                            }
+                        foreach (var relationship in worksheetPart.Hyperlinks().ToList()) {
+                            if (!baselineIds.Contains(relationship.Id)) worksheetPart.RemoveHyperlink(relationship.Id);
                         }
                         foreach (var baseline in hyperlinkRelationships) {
-                            HyperlinkRelationship? current = worksheetPart.HyperlinkRelationships
-                                .FirstOrDefault(relationship => string.Equals(relationship.Id, baseline.Id, StringComparison.Ordinal));
-                            if (current != null
-                                && current.Uri == baseline.Uri
-                                && current.IsExternal == baseline.IsExternal) continue;
-                            if (current != null) worksheetPart.DeleteReferenceRelationship(current);
-                            worksheetPart.AddHyperlinkRelationship(
-                                baseline.Uri,
-                                baseline.IsExternal,
-                                baseline.Id);
+                            var current = worksheetPart.Hyperlinks().FirstOrDefault(relationship => relationship.Id == baseline.Id);
+                            if (current.Target == baseline.Target && current.IsExternal == baseline.IsExternal) continue;
+                            if (current.Id != null) worksheetPart.RemoveHyperlink(current.Id);
+                            worksheetPart.AddHyperlink(baseline.Target, baseline.IsExternal, baseline.Id);
                         }
                     });
-                    WorksheetCommentsPart? commentsPart = worksheetPart.WorksheetCommentsPart;
-                    if (commentsPart != null) {
-                        if (commentsPart.Comments == null) AddPartPayload(worksheetPart, commentsPart);
-                        else {
-                            AddPartRoot(
-                                worksheetPart,
-                                commentsPart,
-                                commentsPart.Comments,
-                                (part, value) => part.Comments = value);
-                        }
+                    foreach (ExcelPartRef part in worksheetPart.PartsOfKind(ExcelPartKind.WorksheetComments)
+                        .Concat(worksheetPart.PartsOfKind(ExcelPartKind.ThreadedComments))
+                        .Concat(worksheetPart.PartsOfKind(ExcelPartKind.NamedSheetViews))) {
+                        if (part.Root.IsNone) AddPartPayload(worksheetPart, part);
+                        else AddRoot(part, worksheetPart);
                     }
-                    foreach (WorksheetThreadedCommentsPart part in worksheetPart.WorksheetThreadedCommentsParts) {
-                        if (part.ThreadedComments == null) AddPartPayload(worksheetPart, part);
-                        else {
-                            AddPartRoot(
-                                worksheetPart,
-                                part,
-                                part.ThreadedComments,
-                                (restoredPart, value) => restoredPart.ThreadedComments = value);
-                        }
-                    }
-                    foreach (NamedSheetViewsPart part in worksheetPart.NamedSheetViewsParts) {
-                        if (part.NamedSheetViews == null) AddPartPayload(worksheetPart, part);
-                        else {
-                            AddPartRoot(
-                                worksheetPart,
-                                part,
-                                part.NamedSheetViews,
-                                (restoredPart, value) => restoredPart.NamedSheetViews = value);
-                        }
-                    }
-                    foreach (SlicersPart part in worksheetPart.SlicersParts) {
+                    foreach (ExcelPartRef part in worksheetPart.PartsOfKind(ExcelPartKind.Slicers)
+                        .Concat(worksheetPart.PartsOfKind(ExcelPartKind.Timeline))) {
                         AddPartPayload(worksheetPart, part);
                     }
-                    foreach (TimeLinePart part in worksheetPart.TimeLineParts) {
-                        AddPartPayload(worksheetPart, part);
+                    AddDrawingRoots(worksheetPart.Drawings);
+                    foreach (ExcelPartRef part in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
+                        AddRoot(part, worksheetPart);
+                        foreach (ExcelPartRef queryPart in part.PartsOfKind(ExcelPartKind.QueryTable)) AddRoot(queryPart, part);
                     }
-                    AddDrawingRoots(worksheetPart.DrawingsPart);
-                    foreach (TableDefinitionPart part in worksheetPart.TableDefinitionParts) {
-                        AddPartRoot(
-                            worksheetPart,
-                            part,
-                            part.Table,
-                            (restoredPart, value) => restoredPart.Table = value);
-                        foreach (QueryTablePart queryPart in part.QueryTableParts) {
-                            AddPartRoot(
-                                part,
-                                queryPart,
-                                queryPart.QueryTable,
-                                (restoredPart, value) => restoredPart.QueryTable = value);
-                        }
-                    }
-                    foreach (QueryTablePart part in worksheetPart.QueryTableParts) {
-                        AddRoot(part.QueryTable, value => part.QueryTable = value);
-                    }
-                    foreach (PivotTablePart part in worksheetPart.PivotTableParts) {
-                        AddPartPayload(worksheetPart, part);
-                    }
+                    foreach (ExcelPartRef part in worksheetPart.PartsOfKind(ExcelPartKind.QueryTable)) AddRoot(part);
+                    foreach (ExcelPartRef part in worksheetPart.PartsOfKind(ExcelPartKind.Pivot)) AddPartPayload(worksheetPart, part);
                 }
-                foreach (ChartsheetPart chartsheetPart in workbookPart.ChartsheetParts) {
-                    AddDrawingRoots(chartsheetPart.DrawingsPart);
-                }
-                foreach (PivotTableCacheDefinitionPart part in workbookPart.PivotTableCacheDefinitionParts) {
+                foreach (ExcelPartRef part in workbookPart.PartsOfKind(ExcelPartKind.Chartsheet)) AddDrawingRoots(part.Drawings);
+                foreach (ExcelPartRef part in workbookPart.PartsOfKind(ExcelPartKind.PivotCacheDefinition)) {
                     AddPartPayload(workbookPart, part);
-                    PivotTableCacheRecordsPart? records = part.PivotTableCacheRecordsPart;
-                    if (records != null) AddPartPayload(part, records);
+                    foreach (ExcelPartRef records in part.PartsOfKind(ExcelPartKind.PivotCacheRecords)) AddPartPayload(part, records);
                 }
-                foreach (WorksheetPart worksheetPart in workbookPart.WorksheetParts) {
-                    foreach (VmlDrawingPart part in worksheetPart.VmlDrawingParts) {
-                        AddPartPayload(worksheetPart, part);
-                    }
+                foreach (ExcelPartRef worksheet in workbookPart.PartsOfKind(ExcelPartKind.Worksheet)) {
+                    foreach (ExcelPartRef part in worksheet.PartsOfKind(ExcelPartKind.VmlDrawing)) AddPartPayload(worksheet, part);
                 }
-                var relationshipBaselines = new Dictionary<OpenXmlPartContainer, HashSet<string>>();
-                var pending = new Stack<OpenXmlPartContainer>();
+                var relationshipBaselines = new Dictionary<ExcelPartRef, HashSet<string>>();
+                var pending = new Stack<ExcelPartRef>();
                 pending.Push(workbookPart);
                 while (pending.Count > 0) {
-                    OpenXmlPartContainer parent = pending.Pop();
+                    ExcelPartRef parent = pending.Pop();
                     if (relationshipBaselines.ContainsKey(parent)) continue;
-                    IdPartPair[] parts = parent.Parts.ToArray();
-                    relationshipBaselines[parent] = new HashSet<string>(parts.Select(pair => pair.RelationshipId), StringComparer.Ordinal);
-                    foreach (IdPartPair pair in parts) pending.Push(pair.OpenXmlPart);
+                    var parts = parent.Parts.ToArray();
+                    relationshipBaselines[parent] = new HashSet<string>(parts.Select(pair => pair.Id), StringComparer.Ordinal);
+                    foreach (var pair in parts) pending.Push(pair.Part);
                 }
                 snapshot._restore.Add(() => {
-                    foreach (KeyValuePair<OpenXmlPartContainer, HashSet<string>> baseline in relationshipBaselines) {
-                        List<IdPartPair> addedParts;
+                    foreach (var baseline in relationshipBaselines) {
+                        string[] added;
                         try {
-                            addedParts = baseline.Key.Parts
-                                .Where(pair => !baseline.Value.Contains(pair.RelationshipId)).ToList();
+                            added = baseline.Key.Parts.Select(pair => pair.Id).Where(id => !baseline.Value.Contains(id)).ToArray();
                         } catch (InvalidOperationException) {
                             continue;
                         }
-                        foreach (IdPartPair added in addedParts) {
-                            baseline.Key.DeletePart(added.RelationshipId);
-                        }
+                        foreach (string relationship in added) baseline.Key.DeletePart(relationship);
                     }
                 });
                 return snapshot;
@@ -606,19 +462,21 @@ namespace OfficeIMO.Excel {
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private IEnumerable<ExcelSheet> EnumerateDynamicSpillMutationSheets() {
-            foreach (Sheet element in WorkbookRoot.Sheets?.Elements<Sheet>() ?? Enumerable.Empty<Sheet>()) {
-                if (element.Id?.Value is not string relationshipId
-                    || WorkbookPartRoot.GetPartById(relationshipId) is not WorksheetPart part) continue;
-                yield return ReferenceEquals(part, _worksheetPart) ? this
-                    : new ExcelSheet(_excelDocument, _spreadSheetDocument, element, registerSheetWrapper: false);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+            ExcelPartRef currentPart = WorksheetMetadataPart;
+            foreach (OfficeXmlNode element in workbook.Root.Child(WorksheetMarkup, "sheets").Children(WorksheetMarkup, "sheet")) {
+                ExcelPartRef part = workbook.GetPartById(element.Attribute(OfficeXmlNamespaces.Relationships, "id"));
+                if (part.Kind != ExcelPartKind.Worksheet) continue;
+                yield return part == currentPart ? this
+                    : new ExcelSheet(_excelDocument, workbook, element, registerSheetWrapper: false);
             }
         }
 
         // Keep evidence attached to the cells actually written or independently qualified.
         // Structural edits move these nodes; adopting arbitrary current values would hide external edits.
-        private static void RefreshDynamicSpillOwnershipAfterMutation(WorkbookPart workbook) {
-            foreach (WorksheetPart part in workbook.WorksheetParts) {
-                if (!DynamicSpillOwnerships.TryGetValue(part, out DynamicSpillOwnership? ownership)) continue;
+        private static void RefreshDynamicSpillOwnershipAfterMutation(ExcelPartRef workbook) {
+            foreach (ExcelPartRef part in workbook.PartsOfKind(ExcelPartKind.Worksheet)) {
+                if (!DynamicSpillOwnership.ByPart.TryGetValue(part.Identity!, out DynamicSpillOwnership? ownership)) continue;
                 ownership.WriteIndexInitialized = false;
                 var moved = new Dictionary<long, DynamicSpillCacheSnapshot>();
                 if (!TryGetLoadedGrid(part, out ExcelWorksheetGrid grid)) continue;
@@ -641,18 +499,18 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private Dictionary<Uri, DynamicSpillOwnership> CaptureDynamicSpillMutationState(WorkbookPart workbook) {
+        private Dictionary<Uri, DynamicSpillOwnership> CaptureDynamicSpillMutationState(ExcelPartRef workbook) {
             // Qualify untouched package caches before structural edits invalidate their baseline.
             // Reference rewrites can also affect arrays on other worksheets.
             foreach (ExcelSheet sheet in EnumerateDynamicSpillMutationSheets()) {
                 sheet.CaptureOriginalDynamicSpillFingerprintIfSafe();
-                if (DynamicSpillOwnerships.TryGetValue(sheet._worksheetPart, out DynamicSpillOwnership? original)
+                if (DynamicSpillOwnership.ByPart.TryGetValue(sheet.WorksheetMetadataPart.Identity!, out DynamicSpillOwnership? original)
                     && original.OriginalFingerprint != null && !original.OriginalScanAttempted)
                     sheet.TryCaptureOriginalDynamicSpillCaches(sheet.BuildFixedArraySheetIndex());
             }
             var state = new Dictionary<Uri, DynamicSpillOwnership>();
-            foreach (WorksheetPart part in workbook.WorksheetParts) {
-                if (!DynamicSpillOwnerships.TryGetValue(part, out DynamicSpillOwnership? ownership)) continue;
+            foreach (ExcelPartRef part in workbook.PartsOfKind(ExcelPartKind.Worksheet)) {
+                if (!DynamicSpillOwnership.ByPart.TryGetValue(part.Identity!, out DynamicSpillOwnership? ownership)) continue;
                 var copy = new DynamicSpillOwnership {
                     OriginalFingerprintAttempted = ownership.OriginalFingerprintAttempted,
                     OriginalFingerprint = ownership.OriginalFingerprint,
@@ -670,8 +528,8 @@ namespace OfficeIMO.Excel {
 
         private void RestoreDynamicSpillMutationState(Dictionary<Uri, DynamicSpillOwnership> state) {
             foreach (ExcelSheet sheet in EnumerateDynamicSpillMutationSheets()) {
-                WorksheetPart part = sheet._worksheetPart;
-                DynamicSpillOwnerships.Remove(part);
+                ExcelPartRef part = sheet.WorksheetMetadataPart;
+                DynamicSpillOwnership.ByPart.Remove(part.Identity!);
                 if (!state.TryGetValue(part.Uri, out DynamicSpillOwnership? ownership)) continue;
                 ExcelFormulaSheetModel model = sheet.FormulaModel;
                 foreach (var entry in ownership.Cells) {
@@ -680,7 +538,7 @@ namespace OfficeIMO.Excel {
                     var cell = new ExcelFormulaCell(model.Find(row, column));
                     if (cell.Record != null && MatchesDynamicSpillSnapshot(cell, entry.Value)) entry.Value.SourceCell = cell;
                 }
-                DynamicSpillOwnerships.Add(part, ownership);
+                DynamicSpillOwnership.ByPart.Add(part.Identity!, ownership);
             }
         }
     }

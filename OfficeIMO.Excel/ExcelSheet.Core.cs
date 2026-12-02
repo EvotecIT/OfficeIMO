@@ -1,8 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
 using System.Globalization;
 
@@ -11,62 +9,48 @@ namespace OfficeIMO.Excel {
     /// Represents a single worksheet within an <see cref="ExcelDocument"/>.
     /// </summary>
     public partial class ExcelSheet : IDisposable {
-        private Sheet? _sheetValue;
-        private Sheet _sheet {
-            get => _sheetValue ?? BindDeferredSheet()._sheetValue!;
-            set => _sheetValue = value;
-        }
-        internal Sheet SheetElement => _sheet;
+        private OfficeXmlNode _sheetValue;
+        private ExcelPartRef _worksheetPartValue;
+        private ExcelPartRef _workbookPartValue;
+
+        internal OfficeXmlNode SheetEntryMarkup => _sheetValue.Exists ? _sheetValue : BindDeferredSheet()._sheetValue;
 
         /// <summary>
         /// Gets or sets the worksheet name.
         /// </summary>
         public string Name {
             get {
-                if (_sheetValue == null && _deferredEntry != null) return _deferredEntry.Name;
-                return _sheet.Name?.Value ?? string.Empty;
+                if (_sheetValue.IsNone && _deferredEntry != null) return _deferredEntry.Name;
+                return SheetEntryMarkup.Attribute("name") ?? string.Empty;
             }
             set {
                 _excelDocument.RenameWorksheet(this, value, ExcelSheetNameValidationMode.Strict);
             }
         }
-        private UInt32Value? _idValue;
-        private UInt32Value _id {
-            get => _idValue ?? BindDeferredSheet()._idValue!;
-            set => _idValue = value;
-        }
-        private WorksheetPart _worksheetPart {
-            get {
-                _excelDocument.FlushPendingPackageEditsIfAny();
-                return _worksheetPartValue ?? BindDeferredSheet()._worksheetPartValue!;
-            }
-            set => _worksheetPartValue = value;
-        }
-
-        private WorksheetPart? _worksheetPartValue;
         /// <summary>The worksheet part as an identity, without flushing pending package edits.</summary>
-        private WorksheetPart BoundWorksheetPart => _worksheetPartValue ?? BindDeferredSheet()._worksheetPartValue!;
-        internal WorksheetPart WorksheetPart {
-            get {
-                CaptureOriginalDynamicSpillFingerprintIfSafe();
-                if (!_excelDocument.IsMaterializingDeferredDataSetImport) {
-                    MaterializeDeferredDataSetImportIfNeeded();
-                }
-                // Callers of the part may read its note drawing stream.
-                CommitCommentVmlChanges();
-                return _worksheetPart;
-            }
-        }
-        internal WorksheetPart DeferredMetadataWorksheetPart => _worksheetPart;
-        private SpreadsheetDocument _spreadSheetDocument {
+        private ExcelPartRef BoundWorksheetMetadataPart =>
+            _worksheetPartValue.Exists ? _worksheetPartValue : BindDeferredSheet()._worksheetPartValue;
+
+        private ExcelPartRef WorkbookBinding =>
+            _workbookPartValue.Exists ? _workbookPartValue : BindDeferredSheet()._workbookPartValue;
+
+        internal ExcelPartRef WorksheetMetadataPart {
             get {
                 _excelDocument.FlushPendingPackageEditsIfAny();
-                return _spreadSheetDocumentValue ?? BindDeferredSheet()._spreadSheetDocumentValue!;
+                return BoundWorksheetMetadataPart;
             }
-            set => _spreadSheetDocumentValue = value;
         }
 
-        private SpreadsheetDocument? _spreadSheetDocumentValue;
+        internal ExcelPartRef GetWorksheetPartForExternalAccess() {
+            CaptureOriginalDynamicSpillFingerprintIfSafe();
+            if (!_excelDocument.IsMaterializingDeferredDataSetImport) {
+                MaterializeDeferredDataSetImportIfNeeded();
+            }
+            // Callers of the part may read its note drawing stream.
+            CommitCommentVmlChanges();
+            return WorksheetMetadataPart;
+        }
+
         private readonly ExcelDocument _excelDocument;
         private bool _hasWorksheetMutations;
         private ExcelGridRow? _lastAccessedRow;
@@ -113,84 +97,48 @@ namespace OfficeIMO.Excel {
             return sh.GetUsedRangeA1();
         }
 
-        /// <summary>
-        /// Initializes a worksheet from an existing <see cref="Sheet"/> element.
-        /// </summary>
-        /// <param name="excelDocument">Parent document.</param>
-        /// <param name="spreadSheetDocument">Open XML spreadsheet document.</param>
-        /// <param name="sheet">Underlying sheet element.</param>
-        internal ExcelSheet(ExcelDocument excelDocument, SpreadsheetDocument spreadSheetDocument, Sheet sheet)
-            : this(excelDocument, spreadSheetDocument, sheet, registerSheetWrapper: true) {
-        }
-
-        internal ExcelSheet(
-            ExcelDocument excelDocument,
-            SpreadsheetDocument spreadSheetDocument,
-            Sheet sheet,
-            bool registerSheetWrapper) {
+        internal ExcelSheet(ExcelDocument excelDocument, ExcelPartRef workbook, OfficeXmlNode sheet, bool registerSheetWrapper = true) {
             _excelDocument = excelDocument;
-            _sheet = sheet;
-            _spreadSheetDocument = spreadSheetDocument;
-
-            var workbookPart = spreadSheetDocument.WorkbookPart ?? throw new InvalidOperationException("WorkbookPart is null");
-            _worksheetPart = (WorksheetPart)workbookPart.GetPartById(sheet.Id!);
-            _hasWorksheetMutations = excelDocument.IsPackageDirty && _worksheetPart.IsRootElementLoaded;
+            if (workbook.IsNone) throw new InvalidOperationException("Workbook part is missing.");
+            ExcelPartRef part = workbook.GetPartById(sheet.Attribute(OfficeXmlNamespaces.Relationships, "id"));
+            if (part.Kind != ExcelPartKind.Worksheet) throw new InvalidOperationException("Worksheet part is missing.");
+            _sheetValue = sheet;
+            _workbookPartValue = workbook;
+            _worksheetPartValue = part;
+            _hasWorksheetMutations = excelDocument.IsPackageDirty && part.IsRootLoaded;
             _requiresSavePreparation |= _hasWorksheetMutations;
-            _id = sheet.SheetId!;
-            if (registerSheetWrapper) {
-                excelDocument.RegisterSheetWrapper(this);
-            }
+            if (registerSheetWrapper) excelDocument.RegisterSheetWrapper(this);
             Interlocked.Increment(ref _instancesCreated);
         }
 
-        /// <summary>
-        /// Creates a new worksheet and appends it to the workbook.
-        /// </summary>
-        /// <param name="excelDocument">Parent document.</param>
-        /// <param name="workbookpart">Workbook part to add the worksheet to.</param>
-        /// <param name="spreadSheetDocument">Open XML spreadsheet document.</param>
-        /// <param name="name">Worksheet name.</param>
-        internal ExcelSheet(ExcelDocument excelDocument, WorkbookPart workbookpart, SpreadsheetDocument spreadSheetDocument, string name) {
+        internal ExcelSheet(ExcelDocument excelDocument, ExcelPartRef workbook, string name) {
             _excelDocument = excelDocument;
-            _spreadSheetDocument = spreadSheetDocument;
+            _workbookPartValue = workbook;
             _hasWorksheetMutations = true;
+            uint id = excelDocument.GetNextBoundWorksheetId();
+            if (name == "") name = "Sheet1";
 
-            UInt32Value id = excelDocument.id.Max(v => v.Value) + 1;
-            if (name == "") {
-                name = "Sheet1";
-            }
-
-            // Add a WorksheetPart to the WorkbookPart.
-            WorksheetPart worksheetPart = workbookpart.AddNewPart<WorksheetPart>();
-            worksheetPart.Worksheet = new Worksheet(CreateDefaultSheetViews(), new SheetData());
-
-            // Add Sheets to the Workbook.
-            var spWorkbookPart = spreadSheetDocument.WorkbookPart ?? throw new InvalidOperationException("WorkbookPart is null");
-            var workbook = spWorkbookPart.Workbook ??= new Workbook();
-            Sheets sheets;
-            if (workbook.Sheets != null) {
-                sheets = workbook.Sheets;
-            } else {
-                sheets = workbook.AppendChild(new Sheets());
-            }
-
-            // Append a new worksheet and associate it with the workbook.
-            Sheet sheet = new Sheet() {
-                Id = spreadSheetDocument.WorkbookPart.GetIdOfPart(worksheetPart),
-                SheetId = id,
-                Name = name
-            };
-            sheets.Append(sheet);
-
-            this._sheet = sheet;
-            this._id = sheet.SheetId!;
-            this._worksheetPart = worksheetPart;
-            _sheetDataCache = GridAttachment.Grid = new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table()) {
-                Metadata = OfficeXmlNode.FromSdk(worksheetPart.Worksheet)
-            };
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            string namespaceUri = OfficeXmlNamespaces.KnownUri(spreadsheet)!;
+            ExcelPartRef part = workbook.AddNewPart(ExcelPartKind.Worksheet);
+            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), spreadsheet, "worksheet");
+            var worksheet = new OfficeXmlNode(tree, tree.Root);
+            EnsureDefaultSheetView(worksheet);
+            InsertWorksheetElement(worksheet, "sheetData");
+            OfficeXmlNode metadata = part.SetRootMarkup(worksheet.OuterXml());
+            OfficeXmlNode root = workbook.Root;
+            if (root.IsNone) root = ExcelDocument.SeedWorksheetWorkbookPart(workbook, namespaceUri);
+            OfficeXmlNode sheets = root.Child(spreadsheet, "sheets");
+            if (sheets.IsNone) sheets = root.Append(root.CreateElement(spreadsheet, "sheets"));
+            OfficeXmlNode sheet = sheets.Append(sheets.CreateElement(spreadsheet, "sheet"));
+            sheet.SetAttribute(OfficeXmlNamespaces.Relationships, "id", workbook.GetIdOfPart(part));
+            sheet.SetUInt32Attribute("sheetId", id);
+            sheet.SetAttribute("name", name);
+            _sheetValue = sheet;
+            _worksheetPartValue = part;
+            _sheetDataCache = GridAttachment.Grid = new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table()) { Metadata = metadata };
             _requiresSavePreparation = true;
-
-            excelDocument.id.Add(id);
+            excelDocument.RecordBoundWorksheetId(id);
             excelDocument.RegisterSheetWrapper(this);
             Interlocked.Increment(ref _instancesCreated);
         }
@@ -511,10 +459,10 @@ namespace OfficeIMO.Excel {
 
         internal SharedStringCache BuildCellTextSharedStringSnapshot() {
             if (_formulaCalculationContext is { IsDisposed: false } context) {
-                return context.GetSharedStrings(() => SharedStringCache.Build(_spreadSheetDocument), _excelDocument.CaptureFormulaInputMutationVersion());
+                return context.GetSharedStrings(() => SharedStringCache.Build(WorkbookBinding, new ExcelReaderOptions()), _excelDocument.CaptureFormulaInputMutationVersion());
             }
             if (_spreadSheetDocument.FileOpenAccess != FileAccess.Read) {
-                return SharedStringCache.Build(_spreadSheetDocument);
+                return SharedStringCache.Build(WorkbookBinding, new ExcelReaderOptions());
             }
 
             var cache = Volatile.Read(ref _cellTextSharedStringCache);
@@ -522,7 +470,7 @@ namespace OfficeIMO.Excel {
                 return cache;
             }
 
-            cache = SharedStringCache.Build(_spreadSheetDocument);
+            cache = SharedStringCache.Build(WorkbookBinding, new ExcelReaderOptions());
             var existing = Interlocked.CompareExchange(ref _cellTextSharedStringCache, cache, null);
             return existing ?? cache;
         }

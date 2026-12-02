@@ -1,7 +1,4 @@
 using System.Globalization;
-#if !OFFICEIMO_OWNED_CHARTS
-using DocumentFormat.OpenXml.Packaging;
-#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
@@ -288,11 +285,5 @@ namespace OfficeIMO.OpenXml.Internal {
 
             throw new NotSupportedException("Chart type is not supported for scatter data updates.");
         }
-
-#if !OFFICEIMO_OWNED_CHARTS
-        // SDK callers
-        internal static void UpdateScatterData(ChartPart chartPart, OfficeChartData data) =>
-            UpdateScatterData(new OfficeSdkChartPart(chartPart ?? throw new ArgumentNullException(nameof(chartPart))), data);
-#endif
     }
 }

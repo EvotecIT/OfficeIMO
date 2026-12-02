@@ -520,7 +520,14 @@ public sealed partial class PdfCreateOptions {
         return this;
     }
 
-    /// <summary>Emits catalog-level tagged-PDF markers without claiming full tagged-content generation.</summary>
+    /// <summary>Language written for tagged output when <see cref="Language"/> is not set.</summary>
+    internal const string DefaultTaggedLanguage = "en-US";
+
+    /// <summary>
+    /// Emits catalog-level tagged-PDF markers without claiming full tagged-content generation.
+    /// Tagged output also writes the catalog language (en-US unless <see cref="SetLanguage"/> chooses another),
+    /// XMP metadata and ViewerPreferences DisplayDocTitle, unless DisplayDocTitle is set explicitly.
+    /// </summary>
     public PdfCreateOptions EnableTaggedPdfCatalogMarkers() {
         TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
         return this;

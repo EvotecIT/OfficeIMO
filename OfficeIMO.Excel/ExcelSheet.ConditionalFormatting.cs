@@ -1,192 +1,106 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-using OfficeColor = OfficeIMO.OfficeColor;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Adds a cell-value comparison rule; authored through <see cref="ExcelRangeConditionalFormattingBuilder.CellIs"/>.</summary>
-        internal ExcelConditionalFormattingInfo CreateConditionalCellIsRule(string range, ExcelConditionalFormattingOperator @operator, string formula1, string? formula2, OfficeColor? fillColor, bool stopIfTrue, int? priority) {
-            if (string.IsNullOrEmpty(range)) {
-                throw new ArgumentNullException(nameof(range));
-            }
-
-            using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
-            ExcelConditionalFormattingInfo? createdRule = null;
-            WriteLockWorksheetPreparationOnly(() => {
+        internal ExcelConditionalFormattingInfo CreateConditionalCellIsRule(string range, ExcelConditionalFormattingOperator @operator,
+            string formula1, string? formula2, OfficeColor? fillColor, bool stopIfTrue, int? priority) =>
+            AuthorStandardConditionalRule(range, ExcelConditionalFormatType.CellIs, priority, rule => {
                 _excelDocument.EnsureWorkbookThemeAndStyles();
-                Worksheet worksheet = WorksheetRoot;
-
-                ConditionalFormatting conditionalFormatting = new ConditionalFormatting {
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = range }
-                };
-
-                ConditionalFormattingRule rule = new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.CellIs,
-                    Operator = @operator.ToOpenXml(),
-                    Priority = priority ?? GetNextConditionalFormattingPriority(),
-                    StopIfTrue = stopIfTrue
-                };
-
-                rule.Append(new Formula(formula1));
-                if (formula2 != null) {
-                    rule.Append(new Formula(formula2));
-                }
-
-                if (fillColor.HasValue) {
-                    rule.FormatId = GetOrCreateDifferentialFillFormatId(fillColor.Value);
-                }
-
-                conditionalFormatting.Append(rule);
-                InsertConditionalFormatting(conditionalFormatting);
-                createdRule = ReadConditionalFormattingInfo(rule, range,
-                    _excelDocument.WorkbookPartRoot);
-
+                rule.SetAttribute("operator", @operator.ToOpenXmlToken());
+                rule.SetBooleanAttribute("stopIfTrue", stopIfTrue);
+                AppendConditionalMarkup(rule, "formula").SetInnerText(formula1);
+                if (formula2 != null) AppendConditionalMarkup(rule, "formula").SetInnerText(formula2);
+                if (fillColor.HasValue) rule.SetUInt32Attribute("dxfId", GetOrCreateDifferentialFillFormatId(fillColor.Value));
             });
-            return createdRule!;
-        }
 
-        internal ExcelConditionalFormattingInfo CreateConditionalColorScale(string range, OfficeColor startColor, OfficeColor endColor) {
-            return CreateConditionalColorScaleCore(range, ExcelColor.ToSpreadsheetColor(startColor, _excelDocument.ColorTheme), ExcelColor.ToSpreadsheetColor(endColor, _excelDocument.ColorTheme));
-        }
+        internal ExcelConditionalFormattingInfo CreateConditionalColorScale(string range, OfficeColor startColor, OfficeColor endColor) =>
+            CreateConditionalColorScaleCore(range, startColor, endColor);
 
         internal ExcelConditionalFormattingInfo CreateConditionalColorScale(string range, OfficeColor startColor, OfficeColor midColor, OfficeColor endColor) =>
-            CreateConditionalColorScaleCore(range,
-                ExcelColor.ToSpreadsheetColor(startColor, _excelDocument.ColorTheme),
-                ExcelColor.ToSpreadsheetColor(midColor, _excelDocument.ColorTheme),
-                ExcelColor.ToSpreadsheetColor(endColor, _excelDocument.ColorTheme));
+            CreateConditionalColorScaleCore(range, startColor, midColor, endColor);
 
-        /// <summary>Adds the native color-scale rule through the existing worksheet mutation path.</summary>
-        private ExcelConditionalFormattingInfo CreateConditionalColorScaleCore(string range,
-            params DocumentFormat.OpenXml.Spreadsheet.Color[] colors) {
-            if (string.IsNullOrEmpty(range)) {
-                throw new ArgumentNullException(nameof(range));
-            }
-
-            using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
-            ExcelConditionalFormattingInfo? createdRule = null;
-            WriteLockWorksheetPreparationOnly(() => {
-                Worksheet worksheet = WorksheetRoot;
-
-                ConditionalFormatting conditionalFormatting = new ConditionalFormatting {
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = range }
-                };
-
-                ConditionalFormattingRule rule = new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.ColorScale,
-                    Priority = GetNextConditionalFormattingPriority()
-                };
-
-                ColorScale colorScale = new ColorScale();
-                colorScale.Append(new ConditionalFormatValueObject { Type = ConditionalFormatValueObjectValues.Min });
-                if (colors.Length == 3) colorScale.Append(new ConditionalFormatValueObject {
-                    Type = ConditionalFormatValueObjectValues.Percentile, Val = "50"
-                });
-                colorScale.Append(new ConditionalFormatValueObject { Type = ConditionalFormatValueObjectValues.Max });
-                foreach (var color in colors) colorScale.Append(color);
-                rule.Append(colorScale);
-
-                conditionalFormatting.Append(rule);
-                InsertConditionalFormatting(conditionalFormatting);
-                createdRule = ReadConditionalFormattingInfo(rule, range,
-                    _excelDocument.WorkbookPartRoot);
-
+        private ExcelConditionalFormattingInfo CreateConditionalColorScaleCore(string range, params OfficeColor[] colors) =>
+            AuthorStandardConditionalRule(range, ExcelConditionalFormatType.ColorScale, null, rule => {
+                OfficeXmlNode scale = AppendConditionalMarkup(rule, "colorScale");
+                AppendConditionalThreshold(scale, "min");
+                if (colors.Length == 3) AppendConditionalThreshold(scale, "percentile", "50");
+                AppendConditionalThreshold(scale, "max");
+                foreach (OfficeColor color in colors) AppendConditionalColor(scale, color);
             });
-            return createdRule!;
-        }
 
-        internal ExcelConditionalFormattingInfo CreateConditionalDataBar(string range, OfficeColor color) {
-            return CreateConditionalDataBarCore(range, ExcelColor.ToSpreadsheetColor(color, _excelDocument.ColorTheme));
-        }
-
-        /// <summary>Adds the native data-bar rule through the existing worksheet mutation path.</summary>
-        private ExcelConditionalFormattingInfo CreateConditionalDataBarCore(string range,
-            DocumentFormat.OpenXml.Spreadsheet.Color color) {
-            if (string.IsNullOrEmpty(range)) {
-                throw new ArgumentNullException(nameof(range));
-            }
-
-            using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
-            ExcelConditionalFormattingInfo? createdRule = null;
-            WriteLockWorksheetPreparationOnly(() => {
-                Worksheet worksheet = WorksheetRoot;
-
-                ConditionalFormatting conditionalFormatting = new ConditionalFormatting {
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = range }
-                };
-
-                ConditionalFormattingRule rule = new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.DataBar,
-                    Priority = GetNextConditionalFormattingPriority()
-                };
-
-                DataBar dataBar = new DataBar { ShowValue = true };
-                dataBar.Append(new ConditionalFormatValueObject { Type = ConditionalFormatValueObjectValues.Min });
-                dataBar.Append(new ConditionalFormatValueObject { Type = ConditionalFormatValueObjectValues.Max });
-                dataBar.Append(color);
-                rule.Append(dataBar);
-
-                conditionalFormatting.Append(rule);
-                InsertConditionalFormatting(conditionalFormatting);
-                createdRule = ReadConditionalFormattingInfo(rule, range,
-                    _excelDocument.WorkbookPartRoot);
-
+        internal ExcelConditionalFormattingInfo CreateConditionalDataBar(string range, OfficeColor color) =>
+            AuthorStandardConditionalRule(range, ExcelConditionalFormatType.DataBar, null, rule => {
+                OfficeXmlNode dataBar = AppendConditionalMarkup(rule, "dataBar");
+                dataBar.SetBooleanAttribute("showValue", true);
+                AppendConditionalThreshold(dataBar, "min");
+                AppendConditionalThreshold(dataBar, "max");
+                AppendConditionalColor(dataBar, color);
             });
-            return createdRule!;
-        }
 
         /// <summary>
         /// Adds an icon set with optional explicit thresholds. Provide either percent thresholds (0..100) or number
         /// thresholds; the count must match the icon count for the selected icon set (3/4/5).
         /// </summary>
-        internal ExcelConditionalFormattingInfo CreateConditionalIconSet(string range, ExcelIconSet iconSet, bool showValue, bool reverseIconOrder, double[]? percentThresholds, double[]? numberThresholds) {
-            if (string.IsNullOrEmpty(range)) throw new ArgumentNullException(nameof(range));
-
-            using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
-            ExcelConditionalFormattingInfo? createdRule = null;
-            WriteLockWorksheetPreparationOnly(() => {
-                Worksheet worksheet = WorksheetRoot;
-
-                ConditionalFormatting conditionalFormatting = new ConditionalFormatting {
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = range }
-                };
-
-                ConditionalFormattingRule rule = new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.IconSet,
-                    Priority = GetNextConditionalFormattingPriority()
-                };
-
-                var icon = new IconSet { IconSetValue = iconSet.ToOpenXml(), ShowValue = showValue, Reverse = reverseIconOrder };
+        internal ExcelConditionalFormattingInfo CreateConditionalIconSet(string range, ExcelIconSet iconSet, bool showValue,
+            bool reverseIconOrder, double[]? percentThresholds, double[]? numberThresholds) =>
+            AuthorStandardConditionalRule(range, ExcelConditionalFormatType.IconSet, null, rule => {
+                OfficeXmlNode icons = AppendConditionalMarkup(rule, "iconSet");
+                icons.SetAttribute("iconSet", iconSet.ToOpenXmlToken());
+                icons.SetBooleanAttribute("showValue", showValue);
+                icons.SetBooleanAttribute("reverse", reverseIconOrder);
                 int count = ResolveIconSetThresholdCount(iconSet);
-
-                if (numberThresholds != null && numberThresholds.Length == count) {
-                    for (int i = 0; i < count; i++) {
-                        var cfvo = new ConditionalFormatValueObject { Type = ConditionalFormatValueObjectValues.Number };
-                        cfvo.Val = InvariantNumberText.Get(numberThresholds[i]);
-                        icon.Append(cfvo);
-                    }
-                } else if (percentThresholds != null && percentThresholds.Length == count) {
-                    for (int i = 0; i < count; i++) {
-                        var cfvo = new ConditionalFormatValueObject { Type = ConditionalFormatValueObjectValues.Percent };
-                        cfvo.Val = InvariantNumberText.Get(percentThresholds[i]);
-                        icon.Append(cfvo);
-                    }
+                if (numberThresholds?.Length == count) {
+                    foreach (double threshold in numberThresholds) AppendConditionalThreshold(icons, "num", InvariantNumberText.Get(threshold));
+                } else if (percentThresholds?.Length == count) {
+                    foreach (double threshold in percentThresholds) AppendConditionalThreshold(icons, "percent", InvariantNumberText.Get(threshold));
                 } else {
-                    // Defaults: spread evenly across percent bands
-                    int[] perc = count == 3 ? new[] { 0, 33, 67 } : count == 4 ? new[] { 0, 25, 50, 75 } : new[] { 0, 20, 40, 60, 80 };
-                    for (int i = 0; i < perc.Length; i++) {
-                        var cfvo = new ConditionalFormatValueObject { Type = ConditionalFormatValueObjectValues.Percent };
-                        cfvo.Val = perc[i].ToString(System.Globalization.CultureInfo.InvariantCulture);
-                        icon.Append(cfvo);
-                    }
+                    int[] defaults = count == 3 ? new[] { 0, 33, 67 } : count == 4 ? new[] { 0, 25, 50, 75 } : new[] { 0, 20, 40, 60, 80 };
+                    foreach (int threshold in defaults) AppendConditionalThreshold(icons, "percent", InvariantNumberText.Get(threshold));
                 }
-                rule.Append(icon);
-                conditionalFormatting.Append(rule);
-                InsertConditionalFormatting(conditionalFormatting);
-                createdRule = ReadConditionalFormattingInfo(rule, range,
-                    _excelDocument.WorkbookPartRoot);
-
             });
-            return createdRule!;
+
+        private ExcelConditionalFormattingInfo AuthorStandardConditionalRule(string range, ExcelConditionalFormatType type, int? priority,
+            Action<OfficeXmlNode> configure) {
+            if (string.IsNullOrEmpty(range)) throw new ArgumentNullException(nameof(range));
+            using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
+            ExcelConditionalFormattingInfo? snapshot = null;
+            WriteLockWorksheetPreparationOnly(() => {
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
+                OfficeXmlNode container = worksheet.CreateElement(WorksheetMarkup, "conditionalFormatting");
+                container.SetAttribute("sqref", range);
+                OfficeXmlNode rule = AppendConditionalMarkup(container, "cfRule");
+                rule.SetAttribute("type", type.ToOpenXmlToken());
+                rule.SetInt32Attribute("priority", priority ?? GetNextConditionalFormattingPriority());
+                configure(rule);
+                OfficeXmlNode attached = InsertConditionalFormattingMarkup(worksheet, container);
+                snapshot = ReadConditionalRuleMarkup(attached.Child(WorksheetMarkup, "cfRule"), range);
+            });
+            return snapshot!;
+        }
+
+        private static OfficeXmlNode InsertConditionalFormattingMarkup(OfficeXmlNode worksheet, OfficeXmlNode formatting) {
+            OfficeXmlNode before = worksheet.Child(WorksheetMarkup, "tableParts");
+            if (before.IsNone) {
+                OfficeXmlNode after = worksheet.Child(WorksheetMarkup, "autoFilter");
+                if (after.IsNone) after = worksheet.Child(WorksheetMarkup, "sheetData");
+                if (after.Exists) before = after.NextSibling;
+            }
+            return worksheet.InsertBefore(formatting, before);
+        }
+
+        private static OfficeXmlNode AppendConditionalMarkup(OfficeXmlNode parent, string name) =>
+            parent.Append(parent.CreateElement(WorksheetMarkup, name));
+
+        private static void AppendConditionalThreshold(OfficeXmlNode visual, string type, string? value = null) {
+            OfficeXmlNode threshold = AppendConditionalMarkup(visual, "cfvo");
+            threshold.SetAttribute("type", type);
+            if (value != null) threshold.SetAttribute("val", value);
+        }
+
+        private void AppendConditionalColor(OfficeXmlNode visual, OfficeColor color) {
+            ExcelStyleColor value = ExcelStyleColor.From(color, _excelDocument.ColorTheme);
+            AppendConditionalMarkup(visual, "color").SetAttribute(value.Attribute, value.Value);
         }
 
         private static int ResolveIconSetThresholdCount(ExcelIconSet iconSet) {

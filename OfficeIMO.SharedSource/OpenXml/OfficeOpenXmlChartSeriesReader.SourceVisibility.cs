@@ -1,12 +1,5 @@
-#if !OFFICEIMO_OWNED_CHARTS
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-#if !OFFICEIMO_OWNED_CHARTS
-using C = DocumentFormat.OpenXml.Drawing.Charts;
-#endif
 using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWorkbookSecurity;
 
 namespace OfficeIMO.OpenXml.Internal {
@@ -30,14 +23,6 @@ namespace OfficeIMO.OpenXml.Internal {
 
             internal static bool Filters(SourceVisibility? visibility, OfficeXmlNode source) =>
                 visibility != null && !source.IsNone && visibility._visible.ContainsKey(source);
-
-#if !OFFICEIMO_OWNED_CHARTS
-            // SDK callers
-            internal static IReadOnlyList<T> Select<T>(SourceVisibility? visibility, OpenXmlElement? source, IReadOnlyList<T> values) =>
-                Select(visibility, OfficeXmlNode.FromSdk(source), values);
-
-            internal static bool Filters(SourceVisibility? visibility, OpenXmlElement? source) => Filters(visibility, OfficeXmlNode.FromSdk(source));
-#endif
         }
 
         /// <summary>Resolves which cached points a chart plots when it shows visible cells only. A chart that
@@ -149,11 +134,5 @@ namespace OfficeIMO.OpenXml.Internal {
             reason = message;
             return false;
         }
-
-#if !OFFICEIMO_OWNED_CHARTS
-        // SDK callers
-        internal static bool TryReadSourceVisibility(ChartPart part, C.Chart chart, out SourceVisibility? visibility, out string? reason) =>
-            TryReadSourceVisibility(new OfficeSdkChartPart(part), OfficeXmlNode.FromSdk(chart), out visibility, out reason);
-#endif
     }
 }

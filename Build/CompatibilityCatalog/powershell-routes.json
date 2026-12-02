@@ -336,6 +336,12 @@
     "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:101 selects pdf-docx; OfficeIMO/OfficeConverter.Builtins.cs:108 performs the native conversion and writes the target."
   },
   {
+    "route": "pdf-epub",
+    "cmdlet": "Convert-OfficeDocument",
+    "example": "Convert-OfficeDocument -Path ./in.pdf -OutputPath ./book.epub",
+    "evidence": "ConvertOfficeDocumentCommand delegates file conversion to OfficeConverter after registering workflow routes. OfficeWorkflow.Registration.Pairs.cs dispatches pdf-epub to the shared PdfEpubConversion workflow."
+  },
+  {
     "route": "pdf-html",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pdf -OutputPath ./out.html",

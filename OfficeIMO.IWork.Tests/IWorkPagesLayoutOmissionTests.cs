@@ -6,15 +6,17 @@ using W = DocumentFormat.OpenXml.Wordprocessing;
 namespace OfficeIMO.IWork.Tests;
 
 public sealed partial class IWorkBoundaryTests {
-    [Fact]
-    public void Pages_header_in_a_nonleft_field_requires_partial_Docx_acceptance() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Pages_positioned_headers_require_partial_acceptance_with_missing_layout_or_a_literal_spacer(bool literalSpacer) {
         byte[] sectionTable = BytesField(1, ReferenceField(2, 3));
         byte[] records = Message(
-            ArchiveRecord(1, 10000, ReferenceField(4, 2)),
+            ArchiveRecord(1, 10000, Message(ReferenceField(4, 2), literalSpacer ? PageLayoutFields(72) : Array.Empty<byte>())),
             ArchiveRecord(2, 2001, Message(StringField(3, "Body"), BytesField(17, sectionTable))),
             ArchiveRecord(3, 10011, ReferenceField(25, 4)),
             ArchiveRecord(4, 10143, Message(ReferenceField(1, 5), ReferenceField(1, 6), ReferenceField(1, 7))),
-            ArchiveRecord(5, 2001, StringField(3, "\n")),
+            ArchiveRecord(5, 2001, StringField(3, literalSpacer ? " " : "\n")),
             ArchiveRecord(6, 2001, StringField(3, "Center header")),
             ArchiveRecord(7, 2001, StringField(3, "Right header")));
         using MemoryStream package = CreatePackage(("Index/Document.iwa", FrameIwa(records)));
@@ -29,7 +31,8 @@ public sealed partial class IWorkBoundaryTests {
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         using var output = new MemoryStream(); result.Value.Save(output); output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false);
-        Assert.Equal(new[] { "Center header", "Right header" },
+        string[] expected = literalSpacer ? [" ", "Center header", "Right header"] : ["Center header", "Right header"];
+        Assert.Equal(expected,
             saved.MainDocumentPart!.HeaderParts.Single().Header!.Elements<W.Paragraph>()
                 .Select(paragraph => paragraph.InnerText).Where(text => text.Length != 0));
     }

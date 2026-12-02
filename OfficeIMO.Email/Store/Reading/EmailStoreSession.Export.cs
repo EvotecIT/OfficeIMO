@@ -270,6 +270,9 @@ public sealed partial class EmailStoreSession {
         long initialLength = output.Length;
         try {
             EmailStoreItem item = ReadItem(reference, cancellationToken);
+            // mbox has no preservation manifest, so a received time the MIME headers do not carry is lost.
+            AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, writeManifest: false,
+                reference.Id, diagnostics, operation: "export-mbox");
             MboxStatusFlags.WriteToHeaders(item.Document);
             EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);
             EmailWriteResult result = writer.WriteEntries(
@@ -442,7 +445,7 @@ public sealed partial class EmailStoreSession {
 
     private static void AddReceivedDateExportDiagnostic(EmailDocument document, EmailFileFormat format,
         bool writeManifest, string itemId, ICollection<EmailStoreDiagnostic> diagnostics,
-        bool includeEmlxMetadata = false) {
+        bool includeEmlxMetadata = false, string? operation = null) {
         if (writeManifest || !document.ReceivedDate.HasValue) return;
         bool hasEmlxMetadata = format == EmailFileFormat.Emlx && includeEmlxMetadata;
         if (hasEmlxMetadata && document.ReceivedDate.Value.UtcDateTime.Ticks % TimeSpan.TicksPerSecond == 0) return;
@@ -456,7 +459,7 @@ public sealed partial class EmailStoreSession {
             : "The received time has no MIME Received timestamp and the preservation manifest is disabled.";
         diagnostics.Add(new EmailStoreDiagnostic(code, message,
             EmailStoreDiagnosticSeverity.Warning, string.Concat("item/", itemId),
-            format == EmailFileFormat.Emlx ? "export-emlx" : "export-eml", null,
+            operation ?? (format == EmailFileFormat.Emlx ? "export-emlx" : "export-eml"), null,
             null, null, null, hasEmlxMetadata ? EmailDiagnosticDisposition.Observed : EmailDiagnosticDisposition.Skipped,
             EmailDataLossRisk.Possible,
             "Enable the preservation manifest to retain the received time beside the exported artifact."));

@@ -1,4 +1,6 @@
 using OfficeIMO.Excel;
+using System.IO.Compression;
+using System.Xml.Linq;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -22,6 +24,56 @@ namespace OfficeIMO.Tests {
             Assert.Equal("A1:B3", table.Range);
             Assert.Equal(new[] { "Region", "Net" }, table.Columns.Select(column => column.Name));
             Assert.Equal("SUM(Ledger[Net])", sheet.GetFormulaCells().Single().Formula);
+        }
+
+        [Fact]
+        public void Test_TableSchema_RenamesReferencesInBothSavedCompatibilityBranches() {
+            using var package = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                sheet.Cell("A1").SetValue("Amount");
+                sheet.Cell("A2").SetValue(10);
+                sheet.AddTable("A1:A2", true, "Sales", ExcelTableStyle.TableStyleMedium2);
+                document.Save(package);
+            }
+
+            const string partName = "xl/worksheets/sheet1.xml";
+            XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            using (var zip = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = zip.GetEntry(partName)!;
+                XElement worksheet;
+                using (Stream input = entry.Open()) worksheet = XElement.Load(input);
+                XNamespace main = worksheet.Name.Namespace;
+                XElement Rule(string formula) => new XElement(main + "conditionalFormatting", new XAttribute("sqref", "B1"),
+                    new XElement(main + "cfRule", new XAttribute("type", "expression"), new XAttribute("priority", 1),
+                        new XElement(main + "formula", formula)));
+                worksheet.Element(main + "tableParts")!.AddBeforeSelf(new XElement(mc + "AlternateContent",
+                    new XAttribute(XNamespace.Xmlns + "x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"),
+                    new XElement(mc + "Choice", new XAttribute("Requires", "x14"), Rule("SUM(Sales[Amount])>0")),
+                    new XElement(mc + "Fallback", Rule("SUM(Sales[Amount])<0"))));
+                worksheet.Add(new XElement(main + "extLst", new XElement(main + "ext", new XAttribute("uri", "{D08CBAC2-78E7-4894-A650-12513B7D3458}"),
+                    new XElement(main + "formula", "SUM(Sales[Amount])"))));
+                entry.Delete();
+                using Stream output = zip.CreateEntry(partName).Open();
+                worksheet.Save(output, SaveOptions.DisableFormatting);
+            }
+
+            package.Position = 0;
+            using var renamed = new MemoryStream();
+            using (var document = ExcelDocument.Load(package)) {
+                document.Sheets[0].Table("Sales").Rename("Ledger");
+                document.Save(renamed);
+            }
+
+            renamed.Position = 0;
+            using var savedPackage = new ZipArchive(renamed, ZipArchiveMode.Read);
+            using Stream part = savedPackage.GetEntry(partName)!.Open();
+            XElement saved = XElement.Load(part);
+            XNamespace schema = saved.Name.Namespace;
+            XElement branches = Assert.Single(saved.Elements(mc + "AlternateContent"));
+            Assert.Equal("SUM(Ledger[Amount])>0", Assert.Single(branches.Element(mc + "Choice")!.Descendants(schema + "formula")).Value);
+            Assert.Equal("SUM(Ledger[Amount])<0", Assert.Single(branches.Element(mc + "Fallback")!.Descendants(schema + "formula")).Value);
+            Assert.Equal("SUM(Sales[Amount])", Assert.Single(saved.Element(schema + "extLst")!.Descendants(schema + "formula")).Value);
         }
 
         [Fact]

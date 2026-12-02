@@ -8,12 +8,14 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal static SheetViews CreateDefaultSheetViews() => new SheetViews(DefaultSheetViewsXml);
 
-        private XDocument? ReadCommentVmlForRangeMutation() =>
-            TryGetCommentVmlPart() is { } part ? LoadOrCreateVmlDocument(part) : null;
+        private XDocument? ReadCommentVmlForRangeMutation() {
+            ExcelPartRef part = TryGetCommentVmlPart();
+            return part.Exists ? LoadOrCreateVmlDocument(part) : null;
+        }
 
-        private XDocument ReadStructuralVml(ExcelPartRef part) => LoadOrCreateVmlDocument((VmlDrawingPart)part.SdkPart!);
+        private XDocument ReadStructuralVml(ExcelPartRef part) => LoadOrCreateVmlDocument(part);
 
-        private void CommitWorkbookNoteDrawings() => CommitPendingCommentDrawings(WorkbookPartRoot);
+        private void CommitWorkbookNoteDrawings() => CommitPendingCommentDrawings(ExcelPartRef.Workbook(_excelDocument));
 
         /// <summary>A sheet a new workbook added before its SDK opened is a new worksheet to the model, as one it adds is.</summary>
         internal void MarkAsNewWorksheet() {
@@ -28,7 +30,29 @@ namespace OfficeIMO.Excel {
                 .ToDictionary(relationship => relationship.Id!, relationship => relationship.IsExternal ? relationship.Uri : null,
                     StringComparer.OrdinalIgnoreCase);
 
-        internal OfficeXmlNode SheetEntryMarkup => OfficeXmlNode.FromSdk(SheetElement);
+        internal Sheet SheetElement => (Sheet)SheetEntryMarkup.SdkElement!;
+
+        private WorksheetPart _worksheetPart => (WorksheetPart)WorksheetMetadataPart.SdkPart!;
+
+        internal WorksheetPart DeferredMetadataWorksheetPart => _worksheetPart;
+
+        internal WorksheetPart WorksheetPart => (WorksheetPart)GetWorksheetPartForExternalAccess().SdkPart!;
+
+        private SpreadsheetDocument _spreadSheetDocument {
+            get {
+                _excelDocument.FlushPendingPackageEditsIfAny();
+                return (SpreadsheetDocument)((WorkbookPart)WorkbookBinding.SdkPart!).OpenXmlPackage;
+            }
+        }
+
+        internal ExcelSheet(ExcelDocument excelDocument, SpreadsheetDocument package, Sheet sheet)
+            : this(excelDocument, package, sheet, registerSheetWrapper: true) { }
+
+        internal ExcelSheet(ExcelDocument excelDocument, SpreadsheetDocument package, Sheet sheet, bool registerSheetWrapper)
+            : this(excelDocument, ExcelPartRef.FromSdk(package), OfficeXmlNode.FromSdk(sheet), registerSheetWrapper) { }
+
+        internal ExcelSheet(ExcelDocument excelDocument, WorkbookPart workbookpart, SpreadsheetDocument package, string name)
+            : this(excelDocument, ExcelPartRef.FromSdk(workbookpart), name) { }
 
         /// <summary>Creates a worksheet comments part and installs its XML under the requested relationship id.</summary>
         internal void InstallLegacyComments(string id, OfficeXmlNode comments) {
@@ -39,9 +63,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Installs the projected SpreadsheetML table under its source relationship id.</summary>
         internal void InstallProjectedTable(string id, OfficeXmlNode table) {
-            var part = WorksheetPart.AddNewPart<TableDefinitionPart>(id);
-            using var markup = new MemoryStream(table.OuterXml(), writable: false);
-            part.FeedData(markup);
+            ExcelPartRef.WorksheetForMetadata(this).AddNewPart(ExcelPartKind.Table, id).Feed(table.OuterXml());
         }
 
         internal void SaveWorksheetMarkupPreservingLineEndings(OfficeXmlNode worksheet) {
@@ -52,10 +74,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Attaches the SDK's sheet element and part to a sheet the load read without the SDK.</summary>
         internal void BindToSdk(SpreadsheetDocument document, Sheet sheet, WorksheetPart part) {
-            _spreadSheetDocumentValue = document;
-            _sheetValue = sheet;
-            _idValue = sheet.SheetId!;
-            _worksheetPartValue = part;
+            ReplaceWorksheetPackageBinding(ExcelPartRef.FromSdk(document), OfficeXmlNode.FromSdk(sheet), ExcelPartRef.FromSdk(part));
             BindDeferredPageBreakHandles(ExcelPartRef.FromSdk(part));
             if (_worksheetPersistence != null) {
                 // State gathered before binding belongs to the part from now on, as it would have from the start.

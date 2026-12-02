@@ -252,30 +252,35 @@ public sealed class IWorkTextContent {
 /// <summary>Headers and footers associated with one Pages section in source order.</summary>
 public sealed class IWorkPagesSection {
     internal IWorkPagesSection(int index,
-        IReadOnlyList<IWorkTextContent>? firstPageHeaders,
-        IReadOnlyList<IWorkTextContent>? firstPageFooters,
-        IReadOnlyList<IWorkTextContent>? evenPageHeaders,
-        IReadOnlyList<IWorkTextContent>? evenPageFooters,
-        IReadOnlyList<IWorkTextContent>? defaultPageHeaders,
-        IReadOnlyList<IWorkTextContent>? defaultPageFooters,
+        IReadOnlyList<IWorkPagesRunningText>? firstPageHeaders,
+        IReadOnlyList<IWorkPagesRunningText>? firstPageFooters,
+        IReadOnlyList<IWorkPagesRunningText>? evenPageHeaders,
+        IReadOnlyList<IWorkPagesRunningText>? evenPageFooters,
+        IReadOnlyList<IWorkPagesRunningText>? defaultPageHeaders,
+        IReadOnlyList<IWorkPagesRunningText>? defaultPageFooters,
         bool differentFirstPage = false, bool differentOddAndEvenPages = false,
-        bool hideFirstPageHeadersAndFooters = false, bool hasPositionedPageText = false,
+        bool hideFirstPageHeadersAndFooters = false,
         bool inheritsPreviousPageText = false) {
         Index = index;
         DifferentFirstPage = differentFirstPage;
         DifferentOddAndEvenPages = differentOddAndEvenPages;
         HideFirstPageHeadersAndFooters = hideFirstPageHeadersAndFooters;
-        HasPositionedPageText = hasPositionedPageText;
         InheritsPreviousPageText = inheritsPreviousPageText;
         HasFirstPageTemplate = firstPageHeaders != null || firstPageFooters != null;
         HasEvenPageTemplate = evenPageHeaders != null || evenPageFooters != null;
         HasDefaultPageTemplate = defaultPageHeaders != null || defaultPageFooters != null;
-        FirstPageHeaderContents = Freeze(firstPageHeaders);
-        FirstPageFooterContents = Freeze(firstPageFooters);
-        EvenPageHeaderContents = Freeze(evenPageHeaders);
-        EvenPageFooterContents = Freeze(evenPageFooters);
-        DefaultPageHeaderContents = Freeze(defaultPageHeaders);
-        DefaultPageFooterContents = Freeze(defaultPageFooters);
+        FirstPageHeaders = Freeze(firstPageHeaders);
+        FirstPageFooters = Freeze(firstPageFooters);
+        EvenPageHeaders = Freeze(evenPageHeaders);
+        EvenPageFooters = Freeze(evenPageFooters);
+        DefaultPageHeaders = Freeze(defaultPageHeaders);
+        DefaultPageFooters = Freeze(defaultPageFooters);
+        FirstPageHeaderContents = ContentOf(FirstPageHeaders);
+        FirstPageFooterContents = ContentOf(FirstPageFooters);
+        EvenPageHeaderContents = ContentOf(EvenPageHeaders);
+        EvenPageFooterContents = ContentOf(EvenPageFooters);
+        DefaultPageHeaderContents = ContentOf(DefaultPageHeaders);
+        DefaultPageFooterContents = ContentOf(DefaultPageFooters);
         SelectedHeaderContents = SelectContents(FirstPageHeaderContents, EvenPageHeaderContents, DefaultPageHeaderContents);
         SelectedFooterContents = SelectContents(FirstPageFooterContents, EvenPageFooterContents, DefaultPageFooterContents);
         HeaderContents = Array.AsReadOnly(FirstPageHeaderContents
@@ -292,8 +297,13 @@ public sealed class IWorkPagesSection {
     public bool DifferentOddAndEvenPages { get; }
     /// <summary>Gets whether headers and footers are hidden on the section's first page.</summary>
     public bool HideFirstPageHeadersAndFooters { get; }
-    internal bool HasPositionedPageText { get; }
     internal bool InheritsPreviousPageText { get; }
+    internal IReadOnlyList<IWorkPagesRunningText> FirstPageHeaders { get; }
+    internal IReadOnlyList<IWorkPagesRunningText> FirstPageFooters { get; }
+    internal IReadOnlyList<IWorkPagesRunningText> EvenPageHeaders { get; }
+    internal IReadOnlyList<IWorkPagesRunningText> EvenPageFooters { get; }
+    internal IReadOnlyList<IWorkPagesRunningText> DefaultPageHeaders { get; }
+    internal IReadOnlyList<IWorkPagesRunningText> DefaultPageFooters { get; }
     /// <summary>Gets whether the source declares a distinct first-page template.</summary>
     public bool HasFirstPageTemplate { get; }
     /// <summary>Gets whether the source declares a distinct even-page template.</summary>
@@ -327,7 +337,11 @@ public sealed class IWorkPagesSection {
             .Concat(DifferentOddAndEvenPages ? even : Array.Empty<IWorkTextContent>())
             .Concat(defaults).ToArray());
 
-    private static IReadOnlyList<IWorkTextContent> Freeze(
-        IReadOnlyList<IWorkTextContent>? contents) =>
-        Array.AsReadOnly(contents?.ToArray() ?? Array.Empty<IWorkTextContent>());
+    private static IReadOnlyList<IWorkPagesRunningText> Freeze(IReadOnlyList<IWorkPagesRunningText>? stories) =>
+        stories is { Count: > 0 } ? Array.AsReadOnly(stories.ToArray()) : Array.Empty<IWorkPagesRunningText>();
+
+    private static IReadOnlyList<IWorkTextContent> ContentOf(IReadOnlyList<IWorkPagesRunningText> stories) =>
+        Array.AsReadOnly(stories.Select(story => story.Content).ToArray());
 }
+
+internal readonly record struct IWorkPagesRunningText(IWorkTextContent Content, int Position);

@@ -672,6 +672,11 @@ internal static class PdfReadPageExtensions {
         }
 
         var lines = TextLayoutEngine.BuildLines(spans, engineOpts);
+        // Text drawn at a quarter turn finds its columns in its own frame, so it reads like the upright page.
+        PdfPageGeometry geometry = page.GetGeometry();
+        PdfPageBox pageBox = geometry.EffectiveBox ?? geometry.MediaBox ?? new PdfPageBox("MediaBox", 0D, 0D, 612D, 792D);
+        string? rotated = TextLayoutEngine.EmitQuarterTurnText(lines, pageBox, engineOpts, options);
+        if (rotated is not null) return rotated;
         var (w, _) = page.GetPageSize();
         var layout = TextLayoutEngine.DetectColumns(lines, w, engineOpts);
         return TextLayoutEngine.EmitText(lines, layout, options);

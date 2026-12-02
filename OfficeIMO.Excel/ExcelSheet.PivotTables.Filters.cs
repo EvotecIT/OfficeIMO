@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -32,7 +30,7 @@ namespace OfficeIMO.Excel {
             return pageField;
         }
 
-        private static void ApplyPivotFieldOptions(PivotXml.PivotField pivotField, ExcelPivotFieldOptions? options, WorkbookPart workbookPart,
+        private void ApplyPivotFieldOptions(PivotXml.PivotField pivotField, ExcelPivotFieldOptions? options,
             IReadOnlyList<string> values) {
             if (options == null) return;
 
@@ -48,7 +46,7 @@ namespace OfficeIMO.Excel {
             if (options.IncludeNewItemsInFilter.HasValue) pivotField.IncludeNewItemsInFilter = options.IncludeNewItemsInFilter.Value;
             if (!string.IsNullOrWhiteSpace(options.SubtotalCaption)) pivotField.SubtotalCaption = options.SubtotalCaption;
 
-            uint? numberFormatId = ResolveNumberFormatId(workbookPart, options.NumberFormatId, options.NumberFormat);
+            uint? numberFormatId = ResolveNumberFormatId(options.NumberFormatId, options.NumberFormat);
             if (numberFormatId.HasValue) pivotField.NumberFormatId = numberFormatId.Value;
 
             ApplyPivotFieldItemFilters(pivotField, options, values);
@@ -372,11 +370,11 @@ namespace OfficeIMO.Excel {
             throw new ArgumentException($"Item '{item}' was not found in pivot field '{fieldName}'.", paramName);
         }
 
-        private static uint? ResolveNumberFormatId(WorkbookPart workbookPart, uint? numberFormatId, string? numberFormat) {
+        private uint? ResolveNumberFormatId(uint? numberFormatId, string? numberFormat) {
             if (numberFormatId.HasValue) return numberFormatId.Value;
             if (string.IsNullOrWhiteSpace(numberFormat)) return null;
             string code = numberFormat!.Trim();
-            return ExcelDocument.DeclarePivotNumberFormat(workbookPart, code);
+            return _excelDocument.DeclarePivotNumberFormat(code);
         }
     }
 }

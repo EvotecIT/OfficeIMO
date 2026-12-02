@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
@@ -15,7 +16,7 @@ namespace OfficeIMO.Excel {
 
         private bool HasFormulaPivotTables => _worksheetPart.PivotTableParts.Any();
 
-        internal static void ValidateCellMetadataPart(CellMetadataPart part) => ValidateInCellImageMetadataPart(part, "Cell metadata");
+        internal static void ValidateCellMetadataPart(CellMetadataPart part) => ValidateInCellImageMetadataPart(ExcelPartRef.FromSdk(part), "Cell metadata");
 
         internal bool SheetRequestsFullCalculationOnLoad =>
             WorksheetRoot.GetFirstChild<SheetCalculationProperties>()?.FullCalculationOnLoad?.Value == true;

@@ -1,10 +1,7 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Xml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using X14 = DocumentFormat.OpenXml.Office2010.Excel;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -84,13 +81,15 @@ namespace OfficeIMO.Excel {
             int comments = 0;
             int connectionParameters = 0;
             var targetCellCoordinates = new HashSet<long>();
-            var externalValidationImpacts = new HashSet<OpenXmlElement>();
-            var externalConditionalFormattingImpacts = new HashSet<OpenXmlElement>();
-            var externalSparklineImpacts = new HashSet<OpenXmlElement>();
-            var pendingCellsByOwner = new Dictionary<WorksheetPart, Dictionary<long, object?>>();
+            var externalValidationImpacts = new HashSet<OfficeXmlNode>();
+            var externalConditionalFormattingImpacts = new HashSet<OfficeXmlNode>();
+            var externalSparklineImpacts = new HashSet<OfficeXmlNode>();
+            var pendingCellsByOwner = new Dictionary<ExcelPartRef, Dictionary<long, object?>>();
             var pendingDirectCells = new List<(ExcelSheet Owner, int Row, int Column, object? Value)>();
-            var inspectedDrawingRoots = new HashSet<OpenXmlPartRootElement>();
-            var drawingOwners = new List<(DrawingsPart Part, bool RewriteUnqualifiedReferences)>();
+            var inspectedDrawingRoots = new HashSet<ExcelPartRef>();
+            var drawingOwners = new List<(ExcelPartRef Part, bool RewriteUnqualifiedReferences)>();
+            ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+            ExcelPartRef mutatedPart = ExcelPartRef.WorksheetForMetadata(this);
             int mutatedSheetIndex = -1;
             int sheetIndex = 0;
 
@@ -100,7 +99,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 var ownerCells = new Dictionary<long, object?>();
-                pendingCellsByOwner[pendingOwner._worksheetPart] = ownerCells;
+                pendingCellsByOwner[ExcelPartRef.WorksheetForMetadata(pendingOwner)] = ownerCells;
                 foreach ((int Row, int Column, object? Value) pending in
                     pendingOwner._pendingCellValueDirectSaveBuffer.EnumerateWrittenCells()) {
                     budget.Consume();
@@ -110,23 +109,19 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (Sheet sheetElement in WorkbookRoot.Sheets?.Elements<Sheet>() ?? Enumerable.Empty<Sheet>()) {
+            foreach (OfficeXmlNode sheetElement in workbook.Root.Child(WorksheetMarkup, "sheets").Children(WorksheetMarkup, "sheet")) {
                 budget.Consume();
                 if (mutatedSheetIndex < 0
-                    && string.Equals(sheetElement.Name?.Value, Name, StringComparison.OrdinalIgnoreCase)) {
+                    && string.Equals(sheetElement.Attribute("name"), Name, StringComparison.OrdinalIgnoreCase)) {
                     mutatedSheetIndex = sheetIndex;
                 }
                 sheetIndex++;
-                if (sheetElement.Id?.Value is not string relationshipId
-                    || WorkbookPartRoot.GetPartById(relationshipId) is not WorksheetPart worksheetPart) {
-                    continue;
-                }
+                ExcelPartRef worksheetPart = workbook.GetPartById(sheetElement.Attribute(OfficeXmlNamespaces.Relationships, "id"));
+                if (worksheetPart.Kind != ExcelPartKind.Worksheet) continue;
 
-                bool rewriteUnqualified = ReferenceEquals(worksheetPart, _worksheetPart)
-                    || string.Equals(sheetElement.Name?.Value, Name, StringComparison.OrdinalIgnoreCase);
-                ExcelSheet inspectedSheet = ReferenceEquals(worksheetPart, _worksheetPart)
-                    ? this
-                    : new ExcelSheet(_excelDocument, _spreadSheetDocument, sheetElement, registerSheetWrapper: false);
+                bool rewriteUnqualified = worksheetPart == mutatedPart || string.Equals(sheetElement.Attribute("name"), Name, StringComparison.OrdinalIgnoreCase);
+                ExcelSheet inspectedSheet = worksheetPart == mutatedPart
+                    ? this : new ExcelSheet(_excelDocument, workbook, sheetElement, registerSheetWrapper: false);
                 List<object> worksheetElements = LoadWorksheetElementsWithinBudget(inspectedSheet, worksheetPart, budget);
                 IReadOnlyDictionary<ExcelFormulaCell, (int Row, int Column)> effectiveCoordinates =
                     inspectedSheet.BuildEffectiveCellCoordinates(
@@ -186,13 +181,13 @@ namespace OfficeIMO.Excel {
                             if (rewriteUnqualified
                                 && cellFormula.FormulaType == ExcelFormulaKind.DataTable
                                 && (ReferenceListChangesForPlan(
-                                        cellFormula.R1,
+                                        cellFormula.Markup.Attribute("r1"),
                                         kind,
                                         firstRow,
                                         lastRow,
                                         count)
                                     || ReferenceListChangesForPlan(
-                                        cellFormula.R2,
+                                        cellFormula.Markup.Attribute("r2"),
                                         kind,
                                         firstRow,
                                         lastRow,
@@ -210,11 +205,11 @@ namespace OfficeIMO.Excel {
                                 formulas++;
                             }
                         }
-                    } else if (element is OpenXmlLeafTextElement formula
+                    } else if (element is OfficeXmlNode formula
                         && IsStructuralFormulaElement(formula)
                         && (!rewriteUnqualified || !UsesAnchoredTargetFormulaSemantics(formula))
                         && FormulaChangesForPlan(
-                            formula.Text,
+                            formula.InnerText,
                             kind,
                             firstRow,
                             lastRow,
@@ -222,7 +217,7 @@ namespace OfficeIMO.Excel {
                             rewriteUnqualified)) {
                         formulas++;
                         if (!rewriteUnqualified
-                            || formula.Parent is X14.SparklineGroup) {
+                            || formula.Parent.Is(SparklineNamespace, "sparklineGroup")) {
                             ClassifyExternalFormulaPlanImpact(
                                 formula,
                                 externalValidationImpacts,
@@ -230,17 +225,18 @@ namespace OfficeIMO.Excel {
                                 externalSparklineImpacts);
                         }
                     }
-                    if (element is Hyperlink hyperlink) {
+                    if (element is not OfficeXmlNode metadata) continue;
+                    if (metadata.Is(WorksheetMarkup, "hyperlink")) {
                         bool anchorChanges = rewriteUnqualified
                             && ReferenceListChangesForPlan(
-                                hyperlink.Reference?.Value,
+                                metadata.Attribute("ref"),
                                 kind,
                                 firstRow,
                                 lastRow,
                                 count);
-                        bool internalLocationChanges = string.IsNullOrWhiteSpace(hyperlink.Id?.Value)
+                        bool internalLocationChanges = string.IsNullOrWhiteSpace(metadata.Attribute(OfficeXmlNamespaces.Relationships, "id"))
                             && FormulaChangesForPlan(
-                                hyperlink.Location?.Value,
+                                metadata.Attribute("location"),
                                 kind,
                                 firstRow,
                                 lastRow,
@@ -254,10 +250,9 @@ namespace OfficeIMO.Excel {
                         }
                     }
                     if (!rewriteUnqualified
-                        && element is ConditionalFormatValueObject threshold
-                        && threshold.Type?.Value == ConditionalFormatValueObjectValues.Formula
+                        && metadata.Is(WorksheetMarkup, "cfvo") && metadata.Attribute("type") == "formula"
                         && FormulaChangesForPlan(
-                            threshold.Val?.Value,
+                            metadata.Attribute("val"),
                             kind,
                             firstRow,
                             lastRow,
@@ -265,7 +260,7 @@ namespace OfficeIMO.Excel {
                             rewriteUnqualifiedReferences: false)) {
                         formulas++;
                         ClassifyExternalFormulaPlanImpact(
-                            threshold,
+                            metadata,
                             externalValidationImpacts,
                             externalConditionalFormattingImpacts,
                             externalSparklineImpacts);
@@ -273,10 +268,9 @@ namespace OfficeIMO.Excel {
                     if (!rewriteUnqualified) {
                         continue;
                     }
-                    if (element is DataValidation or X14.DataValidation or ConditionalFormatting or X14.ConditionalFormatting) {
-                        OfficeXmlNode metadata = OfficeXmlNode.FromSdk(element);
-                        bool isValidation = element is DataValidation or X14.DataValidation;
-                        bool isExtended = element is X14.DataValidation or X14.ConditionalFormatting;
+                    bool isValidation = IsStructuralWorksheetMetadata(metadata, "dataValidation");
+                    if (isValidation || IsStructuralWorksheetMetadata(metadata, "conditionalFormatting")) {
+                        bool isExtended = metadata.NamespaceUri == Spreadsheet2010Namespace;
                         string? references = ReadActiveMetadataReferences(metadata, isValidation, isExtended);
                         if (references == null) continue;
                         int metadataFormulaImpacts = CountAnchoredMetadataFormulaPlanImpacts(
@@ -286,8 +280,8 @@ namespace OfficeIMO.Excel {
                             if (isValidation) validation++;
                             else conditionalFormatting++;
                         }
-                    } else if (element is MergeCell merge
-                        && merge.Reference?.Value is string mergeReference
+                    } else if (metadata.Is(WorksheetMarkup, "mergeCell")
+                        && metadata.Attribute("ref") is string mergeReference
                         && TryParseReference(mergeReference, out var mergeBounds)
                         && TryRemapShiftedReferenceRows(
                             mergeBounds,
@@ -296,17 +290,17 @@ namespace OfficeIMO.Excel {
                             kind == ExcelRowMutationKind.Delete ? lastRow : (int?)null,
                             out _)) {
                         mergedCells++;
-                    } else if (element is DocumentFormat.OpenXml.Office2010.Excel.Sparkline sparkline
+                    } else if (metadata.Is(SparklineNamespace, "sparkline")
                         && SparklineChangesForPlan(
-                            sparkline,
+                            metadata,
                             kind,
                             firstRow,
                             lastRow,
                             count)) {
                         sparklines++;
-                    } else if (element is ProtectedRange protectedRange
+                    } else if (metadata.Is(WorksheetMarkup, "protectedRange")
                         && ReferenceListChangesForPlan(
-                            protectedRange.SequenceOfReferences?.InnerText,
+                            metadata.Attribute("sqref"),
                             kind,
                             firstRow,
                             lastRow,
@@ -315,7 +309,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                OfficeXmlNode worksheet = OfficeXmlNode.FromSdk(worksheetPart.Worksheet);
+                OfficeXmlNode worksheet = inspectedSheet.WorksheetMetadataRoot;
                 dataConsolidation += DataConsolidationCollections(worksheet).SelectMany(LocalDataConsolidationSources)
                     .Count(source => ReferenceListChangesForPlan(source.Attribute("ref"), kind, firstRow, lastRow, count));
 
@@ -329,11 +323,11 @@ namespace OfficeIMO.Excel {
                         count);
                 }
 
-                if (worksheetPart.DrawingsPart != null) {
-                    drawingOwners.Add((worksheetPart.DrawingsPart, rewriteUnqualified));
+                if (worksheetPart.Drawings.Exists) {
+                    drawingOwners.Add((worksheetPart.Drawings, rewriteUnqualified));
                 }
 
-                foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts) {
+                foreach (ExcelPartRef tablePart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
                     int tableFormulaImpacts = CountTableFormulaPlanImpacts(
                         tablePart,
                         rewriteUnqualified,
@@ -345,7 +339,7 @@ namespace OfficeIMO.Excel {
                     formulas += tableFormulaImpacts;
                     if ((rewriteUnqualified
                             && TableMetadataChangesForPlan(
-                                OfficeXmlNode.FromSdk(tablePart.Table),
+                                tablePart.Root,
                                 kind,
                                 firstRow,
                                 lastRow,
@@ -357,7 +351,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach ((ExcelSheet Owner, int Row, int Column, object? Value) pending in pendingDirectCells) {
-                bool ownerIsTarget = ReferenceEquals(pending.Owner._worksheetPart, _worksheetPart);
+                bool ownerIsTarget = ExcelPartRef.WorksheetForMetadata(pending.Owner) == mutatedPart;
                 long coordinate = ((long)pending.Row << 32) | (uint)pending.Column;
                 if (ownerIsTarget
                     && targetCellCoordinates.Add(coordinate)
@@ -369,7 +363,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach ((DrawingsPart Part, bool RewriteUnqualifiedReferences) drawingOwner in
+            foreach ((ExcelPartRef Part, bool RewriteUnqualifiedReferences) drawingOwner in
                 drawingOwners.OrderByDescending(owner => owner.RewriteUnqualifiedReferences)) {
                 CountDrawingPlanImpacts(
                     drawingOwner.Part,
@@ -384,10 +378,10 @@ namespace OfficeIMO.Excel {
                     ref formulas);
             }
 
-            foreach (ChartsheetPart chartsheetPart in WorkbookPartRoot.ChartsheetParts) {
+            foreach (ExcelPartRef chartsheetPart in ExcelPartRef.ChartsheetParts(_excelDocument)) {
                 budget.Consume();
                 CountDrawingPlanImpacts(
-                    chartsheetPart.DrawingsPart,
+                    chartsheetPart.Drawings,
                     rewriteUnqualifiedReferences: false,
                     kind,
                     firstRow,
@@ -399,9 +393,9 @@ namespace OfficeIMO.Excel {
                     ref formulas);
             }
 
-            foreach (PivotTablePart pivotPart in _worksheetPart.PivotTableParts) {
+            foreach (ExcelPartRef pivotPart in mutatedPart.PartsOfKind(ExcelPartKind.Pivot)) {
                 budget.Consume();
-                PivotXml.PivotTableDefinition? definition = pivotPart.ReadPivotTableDefinitionXml();
+                PivotXml.PivotTableDefinition? definition = pivotPart.ReadPivotXml<PivotXml.PivotTableDefinition>();
                 if (definition == null) {
                     continue;
                 }
@@ -440,7 +434,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            HashSet<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(_worksheetPart, budget);
+            HashSet<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this), budget);
             foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.WorksheetForMetadata(this))) {
                 budget.Consume();
                 OfficeXmlNode root = queryPart.Root;
@@ -480,25 +474,25 @@ namespace OfficeIMO.Excel {
                 count,
                 budget);
 
-            foreach (OpenXmlElement element in WorkbookRoot.Descendants()) {
+            foreach (OfficeXmlNode element in ReadSelectedStructuralMarkup(workbook.Root)) {
                 budget.Consume();
-                if (element is DefinedName definedName
+                if (element.Is(WorksheetMarkup, "definedName")
                     && FormulaChangesForPlan(
-                    definedName.Text,
+                    element.InnerText,
                     kind,
                     firstRow,
                     lastRow,
                     count,
                     rewriteUnqualifiedReferences:
                         mutatedSheetIndex >= 0
-                        && definedName.LocalSheetId?.Value == (uint)mutatedSheetIndex)) {
+                        && element.UInt32Attribute("localSheetId") == (uint)mutatedSheetIndex)) {
                     definedNames++;
                 }
-                if (element is WebPublishItem item
-                    && item.SourceType?.Value == WebSourceValues.Range
-                    && string.Equals(item.SourceObject?.Value, Name, StringComparison.OrdinalIgnoreCase)
+                if (element.Is(WorksheetMarkup, "webPublishItem")
+                    && element.Attribute("sourceType") == "range"
+                    && string.Equals(element.Attribute("sourceObject"), Name, StringComparison.OrdinalIgnoreCase)
                     && ReferenceListChangesForPlan(
-                        item.SourceRef?.Value,
+                        element.Attribute("sourceRef"),
                         kind,
                         firstRow,
                         lastRow,
@@ -689,7 +683,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                bool ownerIsTarget = ReferenceEquals(pendingOwner._worksheetPart, _worksheetPart);
+                bool ownerIsTarget = ExcelPartRef.WorksheetForMetadata(pendingOwner) == ExcelPartRef.WorksheetForMetadata(this);
                 foreach ((int Row, int Column, object? Value) pending in
                     pendingOwner._pendingCellValueDirectSaveBuffer.EnumerateWrittenCells()) {
                     if (ownerIsTarget
@@ -734,11 +728,11 @@ namespace OfficeIMO.Excel {
 
             if (string.IsNullOrWhiteSpace(source?.Id)
                 && source?.Name is string sourceName) {
-                foreach (TableDefinitionPart _ in _worksheetPart.TableDefinitionParts) {
+                foreach (ExcelPartRef _ in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Table)) {
                     budget.Consume();
                 }
-                foreach (DefinedName _ in WorkbookRoot.DefinedNames?.Elements<DefinedName>()
-                    ?? Enumerable.Empty<DefinedName>()) {
+                foreach (OfficeXmlNode _ in ExcelPartRef.Workbook(_excelDocument).Root
+                    .Child(WorksheetMarkup, "definedNames").Children(WorksheetMarkup, "definedName")) {
                     budget.Consume();
                 }
                 if (IsNamedPivotSourceAffected(sourceName, firstRow)) {
@@ -758,151 +752,70 @@ namespace OfficeIMO.Excel {
                         rewriteUnqualifiedReferences: true));
         }
 
-        private void CountDrawingPlanImpacts(
-            DrawingsPart? drawingsPart,
-            bool rewriteUnqualifiedReferences,
-            ExcelRowMutationKind kind,
-            int firstRow,
-            int lastRow,
-            int count,
-            MutationPlanScanBudget budget,
-            ISet<OpenXmlPartRootElement> inspectedRoots,
-            ref int drawings,
-            ref int formulas) {
-            if (drawingsPart == null) {
-                return;
-            }
-
-            if (drawingsPart.WorksheetDrawing != null
-                && inspectedRoots.Add(drawingsPart.WorksheetDrawing)) {
+        private void CountDrawingPlanImpacts(ExcelPartRef drawing, bool rewriteUnqualifiedReferences, ExcelRowMutationKind kind,
+            int firstRow, int lastRow, int count, MutationPlanScanBudget budget, ISet<ExcelPartRef> inspectedRoots,
+            ref int drawings, ref int formulas) {
+            if (drawing.IsNone) return;
+            OfficeXmlNode root = drawing.Root;
+            if (root.Exists && inspectedRoots.Add(drawing)) {
                 budget.Consume();
-                var changedDrawingItems = new HashSet<OpenXmlElement>();
-                foreach (OpenXmlElement element in drawingsPart.WorksheetDrawing.Descendants()) {
-                    budget.Consume();
-                    if (rewriteUnqualifiedReferences
-                        && (element is DocumentFormat.OpenXml.Drawing.Spreadsheet.OneCellAnchor
-                            || element is DocumentFormat.OpenXml.Drawing.Spreadsheet.TwoCellAnchor)
-                        && DrawingAnchorChangesForPlan(
-                            element,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count)) {
-                        changedDrawingItems.Add(element);
+                var changed = new HashSet<OfficeXmlNode>();
+                foreach (OfficeXmlNode element in InspectMutationPlanElements(ReadSelectedStructuralMarkup(root), budget)) {
+                    if (rewriteUnqualifiedReferences && IsStructuralDrawingAnchor(element)
+                        && DrawingAnchorChangesForPlan(element, kind, firstRow, lastRow, count)) {
+                        changed.Add(element);
                     }
-                    if (element is DocumentFormat.OpenXml.Drawing.Spreadsheet.Shape shape
-                        && FormulaChangesForPlan(
-                            shape.TextLink?.Value,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count,
-                            rewriteUnqualifiedReferences)) {
-                        OpenXmlElement changedItem = shape.Ancestors()
-                            .FirstOrDefault(ancestor =>
-                                ancestor is DocumentFormat.OpenXml.Drawing.Spreadsheet.OneCellAnchor
-                                || ancestor is DocumentFormat.OpenXml.Drawing.Spreadsheet.TwoCellAnchor)
-                            ?? shape;
-                        changedDrawingItems.Add(changedItem);
+                    if (element.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "sp")
+                        && FormulaChangesForPlan(element.Attribute("textlink"), kind, firstRow, lastRow, count, rewriteUnqualifiedReferences)) {
+                        OfficeXmlNode anchor = element.Parent;
+                        while (anchor.Exists && !IsStructuralDrawingAnchor(anchor)) anchor = anchor.Parent;
+                        changed.Add(anchor.Exists ? anchor : element);
                         formulas++;
                     }
                 }
-                drawings += changedDrawingItems.Count;
+                drawings += changed.Count;
             }
 
-            foreach (OpenXmlPartRootElement? chartRoot in drawingsPart.ChartParts
-                .Select(part => part.ChartSpace)
-                .Cast<OpenXmlPartRootElement?>()
-                .Concat(drawingsPart.ExtendedChartParts.Select(part => part.ChartSpace))) {
-                if (chartRoot == null || !inspectedRoots.Add(chartRoot)) {
-                    continue;
-                }
-
+            foreach ((_, ExcelPartRef chart) in drawing.Parts) {
+                if (chart.Kind is not (ExcelPartKind.Chart or ExcelPartKind.ExtendedChart) || !inspectedRoots.Add(chart) || chart.Root.IsNone) continue;
                 budget.Consume();
-                var chartElements = new List<OpenXmlElement>();
-                var chartCacheInvalidationParents = new HashSet<OpenXmlElement>();
-                foreach (OpenXmlElement element in chartRoot.Descendants()) {
-                    budget.Consume();
-                    chartElements.Add(element);
-                    if (ChartChildInvalidatesFormulaCache(element)
-                        && element.Parent is OpenXmlElement reference) {
-                        chartCacheInvalidationParents.Add(reference);
+                var cacheOwners = new HashSet<OfficeXmlNode>();
+                foreach (OfficeXmlNode element in InspectMutationPlanElements(ReadSelectedStructuralMarkup(chart.Root), budget)) {
+                    if (ChartChildInvalidatesFormulaCache(element)) cacheOwners.Add(element.Parent);
+                }
+                bool changed = false;
+                foreach (OfficeXmlNode formula in ExcelDocument.ReadSchemaFormulaLeaves(chart.Root)) {
+                    if (FormulaChangesForPlan(formula.InnerText, kind, firstRow, lastRow, count, rewriteUnqualifiedReferences)) {
+                        formulas++;
+                        changed = true;
                     }
+                    if (cacheOwners.Contains(formula.Parent)) changed = true;
                 }
-                bool chartChanges = false;
-                foreach (OpenXmlElement element in chartElements) {
-                    if (element is OpenXmlLeafTextElement formula
-                        && string.Equals(formula.LocalName, "f", StringComparison.Ordinal)) {
-                        if (FormulaChangesForPlan(
-                                formula.Text,
-                                kind,
-                                firstRow,
-                                lastRow,
-                                count,
-                                rewriteUnqualifiedReferences)) {
-                            formulas++;
-                            chartChanges = true;
-                        }
-                        if (formula.Parent is OpenXmlElement reference
-                            && chartCacheInvalidationParents.Contains(reference)) {
-                            chartChanges = true;
-                        }
-                    }
-                }
-                if (chartChanges) {
-                    drawings++;
-                }
+                if (changed) drawings++;
             }
         }
 
-        private bool DrawingAnchorChangesForPlan(
-            OpenXmlElement anchor,
-            ExcelRowMutationKind kind,
-            int firstRow,
-            int lastRow,
-            int count) {
+        private static bool IsStructuralDrawingAnchor(OfficeXmlNode node) =>
+            node.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "oneCellAnchor")
+            || node.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "twoCellAnchor");
+
+        private static bool DrawingAnchorChangesForPlan(OfficeXmlNode anchor, ExcelRowMutationKind kind, int firstRow, int lastRow, int count) {
+            const int drawingNamespace = OfficeXmlNamespaces.SpreadsheetDrawing;
             int rowDelta = kind == ExcelRowMutationKind.Insert ? count : -count;
             int? lastDeletedRow = kind == ExcelRowMutationKind.Delete ? lastRow : null;
-
-            if (anchor is DocumentFormat.OpenXml.Drawing.Spreadsheet.OneCellAnchor oneCellAnchor) {
-                return DrawingMarkerChangesForPlan(
-                    oneCellAnchor.FromMarker,
-                    firstRow,
-                    rowDelta,
-                    lastDeletedRow);
+            string? placement = anchor.Attribute("editAs");
+            if (anchor.Is(drawingNamespace, "oneCellAnchor") || placement == "oneCell") {
+                return DrawingMarkerChangesForPlan(anchor.Child(drawingNamespace, "from"), firstRow, rowDelta, lastDeletedRow);
             }
-
-            if (anchor is not DocumentFormat.OpenXml.Drawing.Spreadsheet.TwoCellAnchor twoCellAnchor) {
-                return false;
-            }
-
-            DocumentFormat.OpenXml.Drawing.Spreadsheet.EditAsValues placement =
-                twoCellAnchor.EditAs?.Value
-                ?? DocumentFormat.OpenXml.Drawing.Spreadsheet.EditAsValues.TwoCell;
-            if (placement == DocumentFormat.OpenXml.Drawing.Spreadsheet.EditAsValues.Absolute) {
-                return false;
-            }
-            if (placement == DocumentFormat.OpenXml.Drawing.Spreadsheet.EditAsValues.OneCell) {
-                return DrawingMarkerChangesForPlan(
-                    twoCellAnchor.FromMarker,
-                    firstRow,
-                    rowDelta,
-                    lastDeletedRow);
-            }
-
-            return TwoCellDrawingAnchorChangesForPlan(
-                twoCellAnchor,
-                firstRow,
-                rowDelta,
-                lastDeletedRow);
+            return placement != "absolute" && TwoCellDrawingAnchorChangesForPlan(anchor, firstRow, rowDelta, lastDeletedRow);
         }
 
         private static bool DrawingMarkerChangesForPlan(
-            DocumentFormat.OpenXml.Drawing.Spreadsheet.MarkerType? marker,
+            OfficeXmlNode marker,
             int firstAffectedRow,
             int rowDelta,
             int? lastDeletedRow) {
-            if (marker?.RowId?.Text is not string rowText
+            if (marker.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "row").InnerText is not string rowText
                 || !int.TryParse(
                     rowText,
                     System.Globalization.NumberStyles.Integer,
@@ -928,19 +841,19 @@ namespace OfficeIMO.Excel {
         }
 
         private bool SparklineChangesForPlan(
-            X14.Sparkline sparkline,
+            OfficeXmlNode sparkline,
             ExcelRowMutationKind kind,
             int firstRow,
             int lastRow,
             int count) =>
             ReferenceListChangesForPlan(
-                sparkline.ReferenceSequence?.Text,
+                sparkline.Child(ExcelFormulaNamespace, "sqref").InnerText,
                 kind,
                 firstRow,
                 lastRow,
                 count)
             || FormulaChangesForPlan(
-                sparkline.Formula?.Text,
+                sparkline.Child(ExcelFormulaNamespace, "f").InnerText,
                 kind,
                 firstRow,
                 lastRow,
@@ -948,13 +861,13 @@ namespace OfficeIMO.Excel {
                 rewriteUnqualifiedReferences: true);
 
         private static bool TwoCellDrawingAnchorChangesForPlan(
-            DocumentFormat.OpenXml.Drawing.Spreadsheet.TwoCellAnchor anchor,
+            OfficeXmlNode anchor,
             int firstAffectedRow,
             int rowDelta,
             int? lastDeletedRow) {
             if (rowDelta == 0
-                || anchor.FromMarker?.RowId?.Text is not string fromRowText
-                || anchor.ToMarker?.RowId?.Text is not string toRowText
+                || anchor.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "from").Child(OfficeXmlNamespaces.SpreadsheetDrawing, "row").InnerText is not string fromRowText
+                || anchor.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "to").Child(OfficeXmlNamespaces.SpreadsheetDrawing, "row").InnerText is not string toRowText
                 || !int.TryParse(
                     fromRowText,
                     System.Globalization.NumberStyles.Integer,
@@ -970,7 +883,7 @@ namespace OfficeIMO.Excel {
 
             int firstSpannedRow = fromZeroBasedRow + 1;
             bool toMarkerInsideRow = long.TryParse(
-                    anchor.ToMarker?.RowOffset?.Text,
+                    anchor.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "to").Child(OfficeXmlNamespaces.SpreadsheetDrawing, "rowOff").InnerText,
                     System.Globalization.NumberStyles.Integer,
                     System.Globalization.CultureInfo.InvariantCulture,
                     out long toRowOffset)
@@ -997,16 +910,14 @@ namespace OfficeIMO.Excel {
                 || remappedToZeroBasedRow != toZeroBasedRow;
         }
 
-        private static bool IsStructuralFormulaElement(OpenXmlLeafTextElement element) =>
-            element is Formula
-            || element is Formula1
-            || element is Formula2
-            || string.Equals(element.LocalName, "f", StringComparison.Ordinal);
+        private static bool IsStructuralFormulaElement(OfficeXmlNode element) =>
+            (element.NamespaceId == WorksheetMarkup && element.LocalName is ("f" or "formula" or "formula1" or "formula2"))
+            || element.Is(ExcelFormulaNamespace, "f");
 
         private static List<object> LoadWorksheetElementsWithinBudget(
-            ExcelSheet sheet, WorksheetPart worksheetPart, MutationPlanScanBudget budget) {
+            ExcelSheet sheet, ExcelPartRef worksheetPart, MutationPlanScanBudget budget) {
             if (!ExcelSheet.TryGetLoadedGrid(worksheetPart, out _)) {
-                using (Stream stream = worksheetPart.GetStream(FileMode.Open, FileAccess.Read))
+                using (Stream stream = worksheetPart.OpenRead())
                 using (XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
                     DtdProcessing = DtdProcessing.Prohibit,
                     XmlResolver = null,
@@ -1023,9 +934,20 @@ namespace OfficeIMO.Excel {
 
         private static List<object> CollectWorksheetElements(ExcelSheet sheet, MutationPlanScanBudget budget) {
             var elements = new List<object>();
-            foreach (OpenXmlElement element in sheet.WorksheetRoot.MetadataDescendants<OpenXmlElement>()) {
+            OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
+            foreach (OfficeXmlNode element in ReadSelectedStructuralMarkup(worksheet, skipSheetData: true)) {
                 budget.Consume();
                 elements.Add(element);
+            }
+            foreach (OfficeXmlNode extensionList in SelectedWorksheetMetadataChildren(worksheet, "extLst")) {
+                foreach (OfficeXmlNode extension in extensionList.Children(WorksheetMarkup, "ext")) {
+                    string? uri = extension.Attribute("uri");
+                    if (!string.Equals(uri, SparklineExtensionUri, StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(uri, Office2010ConditionalFormattingExtensionUri, StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(uri, Validation2010Extension, StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(uri, IgnoredErrors2010Extension, StringComparison.OrdinalIgnoreCase)) continue;
+                    foreach (OfficeXmlNode element in InspectMutationPlanElements(ReadSelectedStructuralMarkup(extension), budget)) elements.Add(element);
+                }
             }
             budget.Consume(); // sheetData
             foreach (ExcelGridRow row in sheet.GetOrCreateSheetData().Rows) {

@@ -1,14 +1,7 @@
 using System.Globalization;
-#if !OFFICEIMO_OWNED_CHARTS
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-#if !OFFICEIMO_OWNED_CHARTS
-using C = DocumentFormat.OpenXml.Drawing.Charts;
-#endif
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartWriter {
@@ -641,31 +634,5 @@ namespace OfficeIMO.OpenXml.Internal {
                 default: return "solid";
             }
         }
-
-#if !OFFICEIMO_OWNED_CHARTS
-        // SDK callers
-
-        internal static void PopulateSharedChart(ChartPart chartPart, string embeddedRelId, OfficeChartData data,
-            OfficeChartType defaultKind, OfficeTheme? theme = null) {
-            ArgumentNullException.ThrowIfNull(chartPart);
-            ValidateSharedChartData(data, defaultKind);
-            // A fresh root with the declarations the chart part has always been written with.
-            var chartSpace = new C.ChartSpace();
-            chartSpace.AddNamespaceDeclaration("c", ChartNamespace);
-            chartSpace.AddNamespaceDeclaration("a", DrawingNamespace);
-            chartSpace.AddNamespaceDeclaration("r", RelationshipNamespace);
-            chartPart.ChartSpace = chartSpace;
-            PopulateSharedChartCore(new OfficeSdkChartPart(chartPart), embeddedRelId, data, defaultKind, theme);
-        }
-
-        internal static void UpdateSharedChartData(ChartPart chartPart, OfficeChartData data,
-            OfficeChartType defaultKind, OfficeTheme? theme = null) {
-            ArgumentNullException.ThrowIfNull(chartPart);
-            UpdateSharedChartData(new OfficeSdkChartPart(chartPart), data, defaultKind, theme);
-        }
-
-        internal static IEnumerable<OpenXmlElement> GetSharedNativeChartLayers(C.PlotArea plotArea) =>
-            GetSharedNativeChartLayers(OfficeXmlNode.FromSdk(plotArea)).Select(layer => (OpenXmlElement)layer.SdkElement!);
-#endif
     }
 }

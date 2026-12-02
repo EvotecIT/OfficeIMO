@@ -1,6 +1,7 @@
 using OfficeIMO.Excel.IWork;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.IWork;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Workflows.IWork;
 
@@ -10,21 +11,59 @@ public static partial class IWorkWorkflow {
         using NumbersToExcelResult editable = source.ToExcelPdfSource(conversion);
         editable.Report.RequireCompleteEditableReconstruction();
         var paddedTables = new Dictionary<string, IWorkTable>(StringComparer.OrdinalIgnoreCase);
+        var gridsBySheet = new Dictionary<int, List<WorksheetCanvasGrid>>();
         foreach (NumbersWorksheetMapping mapping in editable.WorksheetMappings) {
             token.ThrowIfCancellationRequested();
             if (mapping.SourceTableIndex is not int tableIndex) continue;
-            IWorkTable table = editable.Projection.Sheets[mapping.SourceSheetIndex - 1].Tables[tableIndex - 1];
+            IWorkNumbersSheet sheet = editable.Projection.Sheets[mapping.SourceSheetIndex - 1];
+            IWorkTable table = sheet.Tables[tableIndex - 1];
             if (table.CellPaddings.Any()) paddedTables.Add(mapping.DestinationName, table);
+            if (sheet.Tables.Count < 2 || sheet.TextBoxes.Count != 0
+                || table.Geometry is not { RotationDegrees: 0 } geometry
+                || table.HiddenRows.Count != 0 || table.HiddenColumns.Count != 0) continue;
+            if (!gridsBySheet.TryGetValue(mapping.SourceSheetIndex, out List<WorksheetCanvasGrid>? grids)) {
+                grids = new List<WorksheetCanvasGrid>(sheet.Tables.Count);
+                gridsBySheet.Add(mapping.SourceSheetIndex, grids);
+            }
+            grids.Add(new WorksheetCanvasGrid(mapping.DestinationName, geometry.LeftPoints, geometry.TopPoints,
+                table.RowCount, table.ColumnCount, table.GetRowHeight, table.GetColumnWidth));
         }
         if (paddedTables.Count > 0) {
             if (options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas
                 || !options.UseWorksheetColumnWidths || !options.UseWorksheetRowHeights) {
                 throw new NotSupportedException("Numbers PDF needs the worksheet canvas with row heights and column widths to render source cell padding.");
             }
-            options = options.Clone();
-            options.WorksheetCellInsets = GetPadding;
         }
-        return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(options, token), editable.Report, source, output, token);
+        var groups = new List<WorksheetCanvasGroup>();
+        for (int sheetIndex = 0; sheetIndex < editable.Projection.Sheets.Count; sheetIndex++) {
+            token.ThrowIfCancellationRequested();
+            IWorkNumbersSheet sheet = editable.Projection.Sheets[sheetIndex];
+            if (sheet.Tables.Count < 2) continue;
+            groups.Add(new WorksheetCanvasGroup(sheet.Name,
+                gridsBySheet.TryGetValue(sheetIndex + 1, out List<WorksheetCanvasGrid>? grids) && grids.Count == sheet.Tables.Count
+                    ? grids : Array.Empty<WorksheetCanvasGrid>()));
+        }
+        if (paddedTables.Count != 0 || groups.Count != 0) {
+            options = options.Clone();
+            if (paddedTables.Count != 0) options.WorksheetCellInsets = GetPadding;
+            if (groups.Count != 0) options.WorksheetCanvasGroups = groups;
+        }
+        try {
+            return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(options, token), editable.Report, source, output, token);
+        } catch (OfficeConversionException exception) when (groups.Count != 0 && output.CanSeek
+            && exception.InnerException is IncompletePdfContentException
+            && exception.Report.Diagnostics.Any(item => item.Code == "worksheet-positioned-canvas")) {
+            // These bytes are held by the registered workflow's bounded staging stream.
+            token.ThrowIfCancellationRequested();
+            output.SetLength(0);
+            output.Position = 0;
+            options.WorksheetCanvasGroups = null;
+            return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(options, token).WithAdditionalWarnings(new[] {
+                new PdfConversionWarning("OfficeIMO.Workflows.IWork", "IWORK_NUMBERS_PDF_POSITIONED_CONTENT_FALLBACK", "Numbers",
+                    "The positioned grids could not retain all cell content. Worksheet pagination was used for the complete-content retry.",
+                    severity: PdfConversionWarningSeverity.Warning, lossKind: OfficeConversionLossKind.Approximation)
+            }), editable.Report, source, output, token);
+        }
 
         (double Left, double Top, double Right, double Bottom)? GetPadding(string sheet, int row, int column) =>
             paddedTables.TryGetValue(sheet, out IWorkTable? table) && row <= table.RowCount && column <= table.ColumnCount

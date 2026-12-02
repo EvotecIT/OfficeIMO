@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
@@ -30,7 +32,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
                 if (value.Number.HasValue) number = value.Number.Value;
-                else if (value.Text != null && !OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out number)) {
+                else if (value.Text != null && !OfficeRoundTripText.TryParse(value.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out number)) {
                     if (!firstError.IsError) firstError = FormulaArgumentValue.Error("#VALUE!");
                     continue;
                 }
@@ -50,13 +52,10 @@ namespace OfficeIMO.Excel {
             ulong aggregate = function == "GCD" ? 0UL : 1UL;
             bool overflow = false, hasZero = false;
             foreach (ulong operand in operands) {
-                if (function == "GCD") aggregate = GreatestCommonDivisor(aggregate, operand);
+                if (function == "GCD") aggregate = OfficeIntegerMath.GreatestCommonDivisor(aggregate, operand);
                 else if (operand == 0) hasZero = true;
-                else if (!overflow) {
-                    ulong factor = operand / GreatestCommonDivisor(aggregate, operand);
-                    if (factor > maximumExactInteger / aggregate) overflow = true;
-                    else aggregate *= factor;
-                }
+                else if (!overflow)
+                    overflow = !OfficeIntegerMath.TryLeastCommonMultiple(aggregate, operand, maximumExactInteger, out aggregate);
             }
             // A zero anywhere in LCM wins over an intermediate product overflow.
             // Keep scanning validation inputs rather than making argument order matter.
@@ -64,15 +63,6 @@ namespace OfficeIMO.Excel {
             else if (overflow) { result = FormulaArgumentValue.Error("#NUM!"); return true; }
             result = new FormulaArgumentValue(aggregate, InvariantNumberText.Get(aggregate));
             return true;
-        }
-
-        private static ulong GreatestCommonDivisor(ulong left, ulong right) {
-            while (right != 0) {
-                ulong remainder = left % right;
-                left = right;
-                right = remainder;
-            }
-            return left;
         }
     }
 }
