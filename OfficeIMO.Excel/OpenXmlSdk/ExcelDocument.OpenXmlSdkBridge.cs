@@ -489,9 +489,6 @@ namespace OfficeIMO.Excel {
             return document;
         }
 
-        /// <summary>Whether <paramref name="exception"/> is the SDK's report of a package it cannot open.</summary>
-        private static bool IsMaterializedPackageException(Exception exception) => exception is OpenXmlPackageException;
-
         /// <summary>The part size limit the settings apply, 0 for none.</summary>
         private static long ReadMaxCharactersInPart(OfficeOpenXmlLoadSettings? settings) => CreateOpenSettings(settings).MaxCharactersInPart;
 

@@ -10,7 +10,6 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private const int VmlShapeIdBlockSize = 1024;
 
-        private const string ThreadedCommentsNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments";
 
         private static Regex VmlIdMapDataPattern => VmlCopyPatterns.IdMapData;
 

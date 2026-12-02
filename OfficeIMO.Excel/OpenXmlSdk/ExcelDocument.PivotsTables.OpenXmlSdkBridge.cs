@@ -12,8 +12,6 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>The package that holds the part, as an identity, or null.</summary>
         internal object? PackageIdentity => _part?.OpenXmlPackage;
 
-        /// <summary>The package's character limit for one part; 0 means no limit.</summary>
-        internal long MaxCharactersInPart => _part?.OpenXmlPackage.MaxCharactersInPart ?? 0;
 
         /// <summary>Adds the workbook's styles part, related under a new or given id.</summary>
         internal ExcelPartRef AddWorkbookStylesPart(string? id = null) {
