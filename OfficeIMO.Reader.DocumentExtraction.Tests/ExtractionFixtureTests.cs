@@ -5,6 +5,7 @@ using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Reader.All;
+using OfficeIMO.Reader.Email;
 using OfficeIMO.Rtf;
 using OfficeIMO.Word;
 using Xunit;
@@ -222,6 +223,11 @@ public sealed class ExtractionFixtureTests {
 
         ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(message), "report.eml");
 
+        ExtractionDocumentTextElement attachment = Assert.Single(extracted.EnumerateContent()
+            .OfType<ExtractionDocumentTextElement>(), item => item.Role == "email-attachment");
+        Assert.Contains("Attachment: bundle.zip", Text(attachment), StringComparison.Ordinal);
+        Assert.Equal("report.eml!/bundle.zip", attachment.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+
         ExtractionDocumentTableElement[] tables = extracted.EnumerateContent().OfType<ExtractionDocumentTableElement>().ToArray();
         Assert.Equal(2, tables.Length);
         ExtractionDocumentTableElement north = Assert.Single(tables, table => Text(table.Cells[1, 0]!.Content!) == "North");
@@ -276,6 +282,58 @@ public sealed class ExtractionFixtureTests {
         Assert.Single(withInventory, element => Text(element).Contains("Attachment: invoice.bin", StringComparison.Ordinal));
         var inventory = Assert.Single(withInventory, element => Text(element) == "Parent inventory records a separate status.");
         Assert.Equal(attachmentPath, inventory.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
+    }
+
+    [Fact]
+    public async Task EmbeddedEmailImageAppearsOnceAndKeepsParentOnlyImages() {
+        const string image = "R0lGODlhAQABAJAAAAAAAP///ywAAAAAAQABAAACAkwBADs=";
+        string message = string.Join("\r\n", new[] {
+            "MIME-Version: 1.0", "Subject: Cover", "Content-Type: multipart/mixed; boundary=outer",
+            "", "--outer", "Content-Type: text/plain", "", "Cover letter.", "--outer",
+            "Content-Type: image/gif", "Content-Disposition: attachment; filename=cover.gif",
+            "Content-Transfer-Encoding: base64", "", image, "--outer",
+            "Content-Type: message/rfc822", "Content-Disposition: attachment; filename=invoice.eml",
+            "", "MIME-Version: 1.0", "Subject: Invoice", "Content-Type: multipart/mixed; boundary=inner",
+            "", "--inner", "Content-Type: text/plain", "", "Invoice body.", "--inner",
+            "Content-Type: image/gif", "Content-Disposition: attachment; filename=logo.gif",
+            "Content-Transfer-Encoding: base64", "", image, "--inner--", "", "--outer--", ""
+        });
+
+        using var client = new OfficeIMODocumentExtractionClient(builder => builder.AddEmailHandlers());
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(message));
+        ExtractionDocument document = await client.ExtractAsync(source, "cover.eml", "message/rfc822");
+
+        const string logoPath = "cover.eml!/invoice.eml!/logo.gif";
+        ExtractionDocumentImageElement[] images = document.EnumerateContent().OfType<ExtractionDocumentImageElement>().ToArray();
+        Assert.Equal(2, images.Length);
+        Assert.Equal("cover.eml!/cover.gif", SourcePath(FindImage(images, "cover.gif")));
+        Assert.Equal(logoPath, SourcePath(FindImage(images, "logo.gif")));
+
+        OfficeDocumentReadResult native = Assert.IsType<OfficeDocumentReadResult>(document.RawRepresentation);
+        OfficeDocumentAsset flattened = Assert.Single(native.Assets, asset => asset.FileName == "logo.gif");
+        var inventory = new OfficeDocumentAsset {
+            Id = flattened.Id,
+            Kind = flattened.Kind,
+            MediaType = flattened.MediaType,
+            FileName = "inventory.gif",
+            PayloadBytes = flattened.PayloadBytes,
+            PayloadHash = flattened.PayloadHash,
+            SourceObjectId = flattened.SourceObjectId,
+            Location = new ReaderLocation { Path = logoPath, BlockAnchor = "parent-inventory-image" }
+        };
+        native.Assets = native.Assets.Select(asset => ReferenceEquals(asset, flattened) ? inventory : asset).ToArray();
+        ExtractionDocumentImageElement[] withInventory = native.ToExtractionDocument("cover.eml")
+            .EnumerateContent().OfType<ExtractionDocumentImageElement>().ToArray();
+        Assert.Equal(3, withInventory.Length);
+        Assert.Equal("cover.eml!/cover.gif", SourcePath(FindImage(withInventory, "cover.gif")));
+        Assert.Equal(logoPath, SourcePath(FindImage(withInventory, "logo.gif")));
+        Assert.Equal(logoPath, SourcePath(FindImage(withInventory, "inventory.gif")));
+
+        static ExtractionDocumentImageElement FindImage(ExtractionDocumentImageElement[] items, string fileName) =>
+            Assert.Single(items, item => item.Content?.AdditionalProperties?[OfficeIMOExtractionPropertyNames.AssetFileName] as string == fileName);
+
+        static string SourcePath(ExtractionDocumentImageElement item) =>
+            Assert.IsType<string>(item.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.SourcePath]);
     }
 
     [Fact]

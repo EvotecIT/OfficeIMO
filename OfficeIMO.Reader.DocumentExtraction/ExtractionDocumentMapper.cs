@@ -19,6 +19,7 @@ internal sealed partial class ExtractionDocumentMapper {
     private readonly string _framePrefix;
     private readonly HashSet<string> _nestedPaths;
     private readonly HashSet<AttachmentSummary> _nestedAttachmentSummaries = new();
+    private readonly HashSet<NestedImage> _nestedImages = new();
     private readonly Dictionary<string, ExtractionDocumentSourcePage> _frames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, OfficeDocumentPage> _pagesByKey = new(StringComparer.Ordinal);
     private readonly List<(int Level, ExtractionDocumentSection Section)> _headings = new();
@@ -46,7 +47,7 @@ internal sealed partial class ExtractionDocumentMapper {
         _hasPdfGeometry = result.Kind == ReaderInputKind.Pdf;
         _memberPath = memberPath;
         _framePrefix = framePrefix;
-        _nestedPaths = CollectNestedPaths(result, memberPath, cancellationToken, _nestedAttachmentSummaries);
+        _nestedPaths = CollectNestedPaths();
         _document = new ExtractionDocument(identifier, null) { RawRepresentation = result };
     }
 
@@ -72,7 +73,7 @@ internal sealed partial class ExtractionDocumentMapper {
 
         // Containers also flatten their members into the parent chunks. Use the rich member projection once.
         List<OfficeDocumentContentItem> content = _result.EnumerateContent()
-            .Where(item => !IsNestedPath(ItemLocation(item)?.Path) && !IsFlattenedAttachmentSummary(item))
+            .Where(item => !IsFlattenedNestedContent(item))
             .ToList();
         IndexTables(content);
         List<OfficeDocumentAsset>?[] imagesAfter = PlaceImages(content, out List<OfficeDocumentAsset> unplacedImages);
@@ -493,7 +494,9 @@ internal sealed partial class ExtractionDocumentMapper {
             if (frame != null) lastByFrame[frame] = i;
         }
 
-        List<OfficeDocumentAsset> images = _result.Assets.Where(asset => IsImage(asset) && !IsNestedPath(asset.Location?.Path)).ToList();
+        List<OfficeDocumentAsset> images = _result.Assets
+            .Where(asset => IsImage(asset) && !IsNestedPath(asset.Location?.Path) && !IsFlattenedNestedImage(asset))
+            .ToList();
         List<OfficeDocumentBlock> imageBlocks = content
             .Where(item => item.Block != null && string.Equals(item.Block.Kind, "image", StringComparison.OrdinalIgnoreCase))
             .Select(item => item.Block!)

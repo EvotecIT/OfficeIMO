@@ -5,6 +5,8 @@ using Microsoft.Extensions.Documents;
 namespace OfficeIMO.Reader.DocumentExtraction;
 
 internal sealed partial class ExtractionDocumentMapper {
+    private const string AttachmentSummaryKind = "email-attachment";
+
     private void AddNestedDocuments(string identifier) {
         if (_result.NestedDocuments.Count == 0) return;
 
@@ -43,16 +45,15 @@ internal sealed partial class ExtractionDocumentMapper {
         }
     }
 
-    private static HashSet<string> CollectNestedPaths(OfficeDocumentReadResult root, string? memberPath,
-        CancellationToken token, HashSet<AttachmentSummary> attachmentSummaries) {
+    private HashSet<string> CollectNestedPaths() {
         var paths = new HashSet<string>(StringComparer.Ordinal);
-        if (root.NestedDocuments.Count == 0) return paths;
+        if (_result.NestedDocuments.Count == 0) return paths;
 
-        var ancestors = new HashSet<OfficeDocumentReadResult>(ReferenceEqualityComparer.Instance) { root };
+        var ancestors = new HashSet<OfficeDocumentReadResult>(ReferenceEqualityComparer.Instance) { _result };
         var pending = new Stack<NestedScope>();
-        pending.Push(new NestedScope(root, memberPath, null, string.Empty));
+        pending.Push(new NestedScope(_result, _memberPath, null, string.Empty));
         while (pending.TryPeek(out NestedScope? scope)) {
-            token.ThrowIfCancellationRequested();
+            _cancellationToken.ThrowIfCancellationRequested();
             if (scope.NextMember == scope.Document.NestedDocuments.Count) {
                 pending.Pop();
                 ancestors.Remove(scope.Document);
@@ -64,7 +65,8 @@ internal sealed partial class ExtractionDocumentMapper {
             if (!string.IsNullOrEmpty(path)) paths.Add(path);
             if (ancestors.Add(nested.Document)) {
                 if (nested.Document.Kind == ReaderInputKind.Email) {
-                    CollectAttachmentSummaries(nested.Document, path, token, attachmentSummaries);
+                    CollectAttachmentSummaries(nested.Document, path);
+                    CollectNestedImages(nested.Document, path);
                 }
                 pending.Push(new NestedScope(nested.Document, path, null, string.Empty));
             }
@@ -72,29 +74,61 @@ internal sealed partial class ExtractionDocumentMapper {
         return paths;
     }
 
-    private static void CollectAttachmentSummaries(OfficeDocumentReadResult document, string? memberPath,
-        CancellationToken token, HashSet<AttachmentSummary> summaries) {
+    private void CollectAttachmentSummaries(OfficeDocumentReadResult document, string? memberPath) {
         foreach (OfficeDocumentContentItem item in document.EnumerateContent()) {
-            token.ThrowIfCancellationRequested();
+            _cancellationToken.ThrowIfCancellationRequested();
             if (GetAttachmentSummary(item, document.Source.Path, memberPath) is AttachmentSummary summary &&
                 ReaderNestedContent.IsDescendantPath(summary.Path, memberPath)) {
-                summaries.Add(summary);
+                _nestedAttachmentSummaries.Add(summary);
             }
         }
     }
 
-    private bool IsFlattenedAttachmentSummary(OfficeDocumentContentItem item) =>
-        _nestedAttachmentSummaries.Count != 0 &&
-        GetAttachmentSummary(item, _result.Source.Path, _memberPath) is AttachmentSummary summary &&
-        _nestedAttachmentSummaries.Contains(summary);
+    private void CollectNestedImages(OfficeDocumentReadResult document, string? memberPath) {
+        foreach (OfficeDocumentAsset asset in document.Assets) {
+            _cancellationToken.ThrowIfCancellationRequested();
+            if (IsImage(asset) && GetNestedImage(asset, document.Source.Path, memberPath) is NestedImage image &&
+                ReaderNestedContent.IsDescendantPath(image.Path, memberPath)) {
+                _nestedImages.Add(image);
+            }
+        }
+    }
+
+    private bool IsFlattenedNestedContent(OfficeDocumentContentItem item) {
+        // The enclosing email's attachment summary can share the child's path without being part of that child.
+        if (item.Block?.Kind == AttachmentSummaryKind) {
+            return _nestedAttachmentSummaries.Count != 0 &&
+                GetAttachmentSummary(item, _result.Source.Path, _memberPath) is AttachmentSummary summary &&
+                _nestedAttachmentSummaries.Contains(summary);
+        }
+        return IsNestedPath(ItemLocation(item)?.Path);
+    }
+
+    private bool IsFlattenedNestedImage(OfficeDocumentAsset asset) =>
+        _nestedImages.Count != 0 &&
+        GetNestedImage(asset, _result.Source.Path, _memberPath) is NestedImage image &&
+        _nestedImages.Contains(image);
+
+    private static NestedImage? GetNestedImage(OfficeDocumentAsset asset, string? nativeRoot, string? memberPath) {
+        if (string.IsNullOrWhiteSpace(asset.Id)) return null;
+        string? path = RebasePath(asset.Location.Path, nativeRoot, memberPath);
+        if (string.IsNullOrEmpty(path)) return null;
+        string? sourceObject = RebasePath(asset.SourceObjectId, nativeRoot, memberPath);
+        string? anchor = asset.Location.BlockAnchor;
+        // An asset ID is local to one result. Require evidence that the two results share the same occurrence.
+        if (string.IsNullOrWhiteSpace(sourceObject) && string.IsNullOrWhiteSpace(asset.PayloadHash) &&
+            string.IsNullOrWhiteSpace(anchor)) return null;
+        return new NestedImage(path, asset.Id, sourceObject, asset.PayloadHash, anchor);
+    }
 
     private static AttachmentSummary? GetAttachmentSummary(OfficeDocumentContentItem item, string? nativeRoot, string? memberPath) {
-        if (item.Block is not { Kind: "email-attachment", Text: { Length: > 0 } text } ||
+        if (item.Block is not { Kind: AttachmentSummaryKind, Text: { Length: > 0 } text } ||
             ItemLocation(item) is not { Path: { Length: > 0 } path, BlockAnchor: { Length: > 0 } anchor }) return null;
         return new AttachmentSummary(RebasePath(path, nativeRoot, memberPath)!, anchor, text);
     }
 
     private readonly record struct AttachmentSummary(string Path, string Anchor, string Text);
+    private readonly record struct NestedImage(string Path, string Id, string? SourceObject, string? PayloadHash, string? BlockAnchor);
 
     private bool IsNestedPath(string? path) =>
         RebasePath(path, _result.Source.Path, _memberPath) is string effectivePath && _nestedPaths.Contains(effectivePath);
