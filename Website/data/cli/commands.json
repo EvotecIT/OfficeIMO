@@ -167,9 +167,9 @@
       "aliases": [],
       "shortcutFor": null,
       "usage": [
-        "officeimo convert <input> [output] [--output <file>] [--force] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--max-characters-in-part <characters>] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--diagram-layers screen|print] [--require-no-loss] [--text-only]",
+        "officeimo convert <input> [output] [--output <file>] [--force] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--max-characters-in-part <characters>] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--diagram-layers screen|print] [--require-no-loss] [--text-only] [--epub-layout auto|reflowable|fixed-layout]",
         "officeimo convert <data-input> <data-output> [--select <path>] [--columns <path,...>] [--root-name <name>] [--sheet <name>] [--range <A1:B2>] [--require-no-loss] [--force]",
-        "officeimo convert <input.pages|input.numbers|input.key> [output.docx|output.xlsx|output.pptx|output.pdf] [--iwork-mode auto|editable|visual] [--allow-partial] [--allow-incomplete-preview] [--normalize-worksheet-names] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--force]",
+        "officeimo convert <input.pages|input.numbers|input.key> [output.docx|output.xlsx|output.pptx|output.pdf] [--iwork-mode auto|editable|visual] [--allow-partial] [--allow-incomplete-preview] [--normalize-worksheet-names] [--keynote-pdf-layout notes|slides] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--force]",
         "officeimo convert <input> <output.md|output.markdown|output.json> [--assets <directory>] [--max-input-bytes <bytes>] [--force]"
       ],
       "subcommands": [],
@@ -1307,6 +1307,15 @@
             ".pdf"
           ],
           "targetExtension": ".docx"
+        },
+        {
+          "id": "pdf-epub",
+          "source": "PDF",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".pdf"
+          ],
+          "targetExtension": ".epub"
         },
         {
           "id": "pdf-html",
@@ -2707,7 +2716,7 @@
           ],
           "summary": "Extract every supported document under a folder into an output folder.",
           "usage": [
-            "officeimo reader folder <path> --output <directory> [--format markdown|json] [--assets <directory>] [--concurrency <1-64>] [--max-files <count>] [--max-total-bytes <bytes>] [--max-input-bytes <bytes>] [--no-recursive] [--force]"
+            "officeimo reader folder <path> --output <directory> [--format markdown|json] [--assets <directory>] [--concurrency <1-64>] [--max-files <count>] [--max-total-bytes <bytes>] [--max-input-bytes <bytes>] [--no-recursive] [--continue-on-error] [--force]"
           ],
           "options": [
             {
@@ -2740,6 +2749,10 @@
             },
             {
               "name": "--no-recursive",
+              "value": null
+            },
+            {
+              "name": "--continue-on-error",
               "value": null
             },
             {
@@ -3585,6 +3598,117 @@
       "outputFormats": [
         "csv",
         "xlsx"
+      ],
+      "resultFormats": [
+        "json"
+      ]
+    },
+    {
+      "id": "mailbox",
+      "title": "Mailbox",
+      "summary": "Plan, resume and verify offline Outlook PST migration to Thunderbird Local Folders.",
+      "docsUrl": "/docs/cli/extract-and-inspect/#migrate-an-outlook-mailbox",
+      "aliases": [],
+      "shortcutFor": null,
+      "usage": [
+        "officeimo mailbox <command> [options]"
+      ],
+      "subcommands": [
+        {
+          "name": "plan",
+          "names": [
+            "plan"
+          ],
+          "summary": "Review the source folders, checkpoint and output paths.",
+          "usage": [
+            "officeimo mailbox plan <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
+          ],
+          "options": [
+            {
+              "name": "--loss-policy",
+              "value": "<block|warn|allow>"
+            },
+            {
+              "name": "--max-items",
+              "value": "<count>"
+            },
+            {
+              "name": "--resume",
+              "value": null
+            },
+            {
+              "name": "--checkpoint-interval",
+              "value": "<count>"
+            }
+          ]
+        },
+        {
+          "name": "migrate",
+          "names": [
+            "migrate"
+          ],
+          "summary": "Write and verify a Thunderbird mailbox bundle.",
+          "usage": [
+            "officeimo mailbox migrate <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
+          ],
+          "options": [
+            {
+              "name": "--loss-policy",
+              "value": "<block|warn|allow>"
+            },
+            {
+              "name": "--max-items",
+              "value": "<count>"
+            },
+            {
+              "name": "--resume",
+              "value": null
+            },
+            {
+              "name": "--checkpoint-interval",
+              "value": "<count>"
+            }
+          ]
+        },
+        {
+          "name": "verify",
+          "names": [
+            "verify"
+          ],
+          "summary": "Reopen a published bundle and reconcile it with its manifest.",
+          "usage": [
+            "officeimo mailbox verify <destination>"
+          ],
+          "options": []
+        }
+      ],
+      "keyOptions": [
+        {
+          "name": "--loss-policy",
+          "value": "<policy>",
+          "description": "Block known loss by default, or record accepted loss as warnings or information."
+        },
+        {
+          "name": "--max-items",
+          "value": "<count>",
+          "description": "Bound the number of source items inspected. The default is 1,000,000."
+        },
+        {
+          "name": "--resume",
+          "value": null,
+          "description": "Use the saved checkpoint for the same source, destination and options."
+        },
+        {
+          "name": "--checkpoint-interval",
+          "value": "<count>",
+          "description": "Record progress after this many inspected items. The default is 128."
+        }
+      ],
+      "inputFormats": [
+        "pst"
+      ],
+      "outputFormats": [
+        "mbox"
       ],
       "resultFormats": [
         "json"

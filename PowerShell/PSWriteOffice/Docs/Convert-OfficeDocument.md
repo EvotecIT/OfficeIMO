@@ -57,19 +57,25 @@ Convert-OfficeDocument -Path ./report.docx -OutputPath ./report.pdf
 
 ### EXAMPLE 2
 ```powershell
+Convert-OfficeDocument -Path ./report.pdf -OutputPath ./report.epub -Options @{ Layout = 'FixedLayout' }
+```
+
+
+### EXAMPLE 3
+```powershell
 Get-ChildItem ./reports -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory ./pdf -SummaryVariable summary
             $summary
 ```
 
 
-### EXAMPLE 3
+### EXAMPLE 4
 ```powershell
 Convert-OfficeDocument -Path ./reports -Recurse -To Pdf -OutputDirectory ./pdf -SaveJob ./reports.officejob.json
             Convert-OfficeDocument -JobPath ./reports.officejob.json -Plan
 ```
 
 
-### EXAMPLE 4
+### EXAMPLE 5
 ```powershell
 '<h1>Review</h1>', '<p>Approved.</p>' | Convert-OfficeDocument -Text { $_ } -From Html -To Pdf -OutputPath ./review.pdf
 ```

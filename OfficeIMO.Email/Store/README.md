@@ -428,6 +428,56 @@ An optional TSV manifest can use a caller-supplied HMAC key for repeatable audit
 ordinals, statuses, keyed digests, an aggregate digest, and keyed HMAC tokens for differing canonical paths—never
 subjects, addresses, filenames, content, arbitrary named-property names, raw difference paths, or store IDs.
 
+## Migrate an Outlook PST to Thunderbird
+
+Use the verified migration API when the destination is Thunderbird Local Folders. It creates a new bundle with
+one mbox file per ordinary Outlook folder and a sibling `.sbd` directory when the folder has children. Empty
+folders get empty mailbox files. The portable mbox and Maildir tree formats remain available through
+`ConvertMailbox`.
+
+```csharp
+var options = new EmailStoreMailboxMigrationOptions(EmailConversionLossPolicy.Warn);
+EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration("Outlook.pst", "ImportedMail", options);
+if (plan.CanMigrate) {
+    EmailStoreMailboxMigrationReport migration = EmailStoreConverter.MigrateMailbox("Outlook.pst", "ImportedMail", options);
+    Console.WriteLine($"Published: {migration.IsCommitted}, written: {migration.WrittenItems}, skipped: {migration.SkippedItems}");
+}
+```
+
+The original PST is read-only. By default, `Block` keeps known conversion loss, missing source coverage, and
+items beyond the selected budget from being published. The plan reports folder names that must change to fit
+Thunderbird's filename rules and checks whether the selected policy accepts that change. Use `Warn` to publish a
+verified output with explicit loss diagnostics. Ordinary folder entries are the selection. Virtual Outlook search folders, folder-associated
+configuration, and orphan discovery are separate workflows. Native message metadata that has no portable
+representation is reported. With `Warn` or `Allow`, the migration keeps the message and attachments when a
+native address has no resolved SMTP mailbox. It reports the omitted envelope field and records the loss in
+the manifest. An archived message can therefore have incomplete originator information. The export can
+retain Bcc and is intended for private archives.
+
+The plan reports the sibling directory where a durable checkpoint is kept after interruption. If the run stops
+before that checkpoint exists and the destination is still absent, start a fresh migration. To resume from a
+checkpoint or reconcile an existing bundle, reuse the same source, destination, loss policy and item budget.
+
+```csharp
+var resume = new EmailStoreMailboxMigrationOptions(EmailConversionLossPolicy.Warn, resume: true);
+EmailStoreMailboxMigrationReport migration = EmailStoreConverter.MigrateMailbox("Outlook.pst", "ImportedMail", resume);
+EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.VerifyMailboxMigration("ImportedMail");
+```
+
+Resume checks the entire persisted PST fingerprint and the committed output before trimming any uncommitted tail.
+Attachment limits are applied to each message, including embedded messages, so a resumed read uses the same limits.
+Reopening the staged result reconciles the folder hierarchy, every written mbox frame, subject, Message-ID, message
+date, portable envelope addresses, readable plain-text and HTML bodies, native Thunderbird flags, and top-level
+by-value attachment hashes. The manifest records folder and source item identifiers, counts, flags, hashes, and
+coverage and loss codes. It retains source delivery times as UTC timestamps alongside the mailbox files.
+Final publication moves the verified bundle into the new destination as a unit.
+
+Keep the verified bundle intact. With Thunderbird closed, copy the mailbox files and `.sbd` directories from the
+bundle's `Local Folders` directory into a dedicated Local Folders archive folder in the destination profile.
+Thunderbird builds its own `.msf` indexes when opened. The manifest stays with the verified bundle. For shell and
+PowerShell examples, see the [OfficeIMO.Tool commands](../../OfficeIMO.Tool/README.md#verified-outlook-mailbox-migration)
+and [native Outlook qualification](../../Build/Email/README.md).
+
 ## Merge multiple stores into one PST
 
 `MergeToPst` accepts PST, OST, OLM, standalone EMLX, and mailbox-directory sources through one reusable engine:

@@ -178,6 +178,26 @@ officeimo agent search archive.pst --query "renewal date" --take 5
 
 `inspect-email` reports body alternatives, charsets, attachment metadata, protection and signature status, and an HTML safety pass, without body previews. Mailbox search and fetch are covered in [MCP and agents](/docs/cli/mcp-and-agents/#agent-commands).
 
+## Migrate an Outlook mailbox
+
+Use a local PST file and a new destination directory to create a verified Thunderbird mailbox bundle.
+
+```shell
+officeimo mailbox plan ./Archive.pst ./Migrated
+officeimo mailbox migrate ./Archive.pst ./Migrated
+officeimo mailbox verify ./Migrated
+```
+
+`plan` reports the source folder count and checkpoint location without writing files. `migrate` publishes after
+checking the staged output. After an interruption, use `migrate --resume` if the checkpoint directory or the
+published bundle exists. Reuse the same source, destination, `--loss-policy`, and `--max-items`. If both the
+checkpoint and destination are absent, rerun `migrate` without `--resume`. Known fidelity loss blocks publication
+by default. Choose `--loss-policy warn` to accept and report omissions. `verify` reports whether the published
+bundle matches its manifest.
+
+The commands return JSON with `schema` and `result` fields. PowerShell exposes the same operations through
+`Get-OfficeEmailMigrationPlan`, `Convert-OfficeEmailStore`, and `Test-OfficeEmailMigration`.
+
 ## Related
 
 - [Convert documents](/docs/cli/convert/#markdown-and-json-output)
