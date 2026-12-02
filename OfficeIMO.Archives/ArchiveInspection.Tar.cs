@@ -115,13 +115,15 @@ public sealed partial class ArchiveInspection {
         _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
 
         var members = new List<ArchiveReadMember>(plan.Entries.Count);
+        long legacyWorkBefore = _rarLegacy?.Work ?? 0;
         try {
             foreach (ArchiveInspectionEntry entry in plan.Entries) {
                 token.ThrowIfCancellationRequested();
                 members.Add(new ArchiveReadMember(entry, OpenRead(entry.Ordinal, token)));
             }
             token.ThrowIfCancellationRequested();
-            return new ArchiveReadBatch(members, plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
+            long work = _rarLegacy is { } legacy ? legacy.Work - legacyWorkBefore : plan.DecompressionWorkBytes;
+            return new ArchiveReadBatch(members, plan.SelectedBytes, plan.DecodedBytes, work);
         } catch {
             foreach (ArchiveReadMember member in members) member.Content.Dispose();
             throw;

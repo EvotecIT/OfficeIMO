@@ -325,6 +325,8 @@ using var prefixed = ArchiveInspector.Open("backup.sfx", new ArchiveInspectionOp
 
 Use `ExtractVolumes` to publish a verified extraction to a new or empty directory. To give ZIP precedence for a file with an ambiguous leading format signature, use `OpenVolumes` with `ArchiveFormat.Zip`, that single path and a prefix limit.
 
+For legacy RAR, use `ArchiveFormat.RarLegacy` with the first `.rar` and its `.r00`, `.r01` and later paths, or with `.part01.rar`, `.part02.rar` and later paths. See the [legacy RAR support matrix](SUPPORT.md#legacy-rar-reading) for the compressed and solid profiles.
+
 ## Read encrypted ZIP members
 
 Set `ZipPassword` on read, inspection, extraction or traversal options to open members encrypted with traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys). The password is encoded as UTF-8; ASCII passwords match every producer. Unencrypted members in the same archive read as before.
@@ -361,7 +363,7 @@ foreach (var member in verification.Members)
 // OpenRead and ReadMembers also work for ZIP, preserving duplicate source ordinals.
 ```
 
-`Verify` reports `Verified`, `Unsupported`, `Invalid`, `PasswordRequired` or `PasswordRejected` for each selected ordinal, with a diagnostic code and an offset when the decoder reports one. Verification decodes each selected CAB, MSI or 7z folder and each required RAR5 solid prefix once, using a discard sink. A RAR5 failure marks the failed member and dependent selections invalid. Earlier verified members retain their outcome. Cancellation and quota exhaustion throw instead of returning an incomplete report.
+`Verify` reports `Verified`, `Unsupported`, `Invalid`, `PasswordRequired` or `PasswordRejected` for each selected ordinal, with a diagnostic code and an offset when the decoder reports one. Verification decodes each selected CAB, MSI or 7z folder and each required RAR solid prefix once, using a discard sink. A corrupt RAR member fails verification along with selections that depend on it. Earlier verified members retain their outcome. Cancellation and quota exhaustion throw instead of returning an incomplete report.
 
 `ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes)` verifies the entire selection before returning any result. It decodes each shared group once and keeps selected bytes in one private file capped by `maxSelectedBytes`. `MaxTemporaryBytes` (256 MiB by default) caps the peak combined size of that output file and the active 7z folder's BCJ2 intermediate files. The returned batch owns the file and its bounded, read-only member streams. Dispose the batch after use. The streams remain usable after the inspection is disposed. `GetPortablePaths()` validates and maps authored names to portable relative paths by ordinal before filesystem publication.
 

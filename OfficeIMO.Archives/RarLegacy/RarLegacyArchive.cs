@@ -121,6 +121,7 @@ internal sealed partial class RarLegacyArchive {
         bool hasNext = volume.Trailer?.HasNext ?? containsOpenPart;
         if (hasNext && !volumeFlag || containsOpenPart && !hasNext)
             throw Invalid("The legacy RAR end header contradicts its volume or split flags.");
+        volume.EndedWithOpenPart = containsOpenPart;
         return hasNext;
     }
 
@@ -233,6 +234,7 @@ internal sealed partial class RarLegacyArchive {
         internal Volume(Stream source) => Source = source;
         internal Stream Source { get; }
         internal Footer? Trailer { get; set; }
+        internal bool EndedWithOpenPart { get; set; }
     }
 
     internal sealed class Member {
@@ -258,9 +260,10 @@ internal sealed partial class RarLegacyArchive {
         internal int SolidPreviousOrdinal { get; set; } = -1;
         internal bool SolidContinuation { get; set; }
         internal string? StructuralIssue { get; set; }
+        private long IntermediatePackedBytes => PackedLength - _parts[_parts.Count - 1].Length;
         internal long ReadWork => Version29Decoder is { } decoder
-            ? checked(PackedLength - decoder.PrefixBits / 8 + Length)
-            : SolidContinuation ? checked(PackedLength + Length) : PackedLength;
+            ? checked(PackedLength - decoder.PrefixBits / 8 + Length + IntermediatePackedBytes)
+            : SolidContinuation ? checked(PackedLength + Length + IntermediatePackedBytes) : PackedLength;
         internal IReadOnlyList<Part> Parts => _parts;
 
         internal void EnsureReadable() {

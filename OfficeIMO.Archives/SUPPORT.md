@@ -262,6 +262,17 @@ read as data. Recovery of damaged or zero-placeholder headers is unsupported.
   alongside selected bytes. Store payloads in the qualified interleaved layout
   remain independently readable and do not enter the LZ history. See the
   [solid state and independent replay](../Build/Archives/RarLegacy/Solid/README.md).
+- Qualified version-29 compressed volumes accept explicitly ordered old and
+  new naming schemes for both independent members and solid groups. The
+  decoder reads each member's packed bytes across
+  physical boundaries, checks the intermediate part CRCs and the represented
+  volume CRCs, and verifies the complete decoded member CRC before publication.
+  A solid continuation uses the state of its verified predecessors, including
+  members that cross volumes. The profile covers sets of positive-size Unix
+  regular files with ASCII names and ordinary headers, an open member at the
+  end of every nonfinal volume, and exact EOF after each volume footer. See the
+  [compressed-volume wire specification and replay](../Build/Archives/RarLegacy/CompressedSplit/README.md)
+  and the [solid-volume evidence](../Build/Archives/RarLegacy/CompressedSplit/Combined/README.md).
 - Unsupported compressed profiles return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
   The [independent fixture provenance](../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)
   records producer files and separately checked checksum cases.

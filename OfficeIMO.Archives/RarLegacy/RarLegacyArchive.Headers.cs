@@ -74,7 +74,7 @@ internal sealed partial class RarLegacyArchive {
         int fieldsEnd = (flags & ExtendedTime) != 0 ? ReadExtendedTimeEnd(header, end) : end;
         if (fieldsEnd != header.Length)
             throw new NotSupportedException("The legacy RAR file header has unsupported extra fields.");
-        int independentFlags = flags & ~SolidFile;
+        int independentFlags = flags & ~(SolidFile | SplitBefore | SplitAfter);
         bool version29Header = independentFlags == LongBlock ||
             (independentFlags == (LongBlock | ExtendedTime) && U16(header, end) is 0xc000 or 0xf000);
         int depth = 1;
