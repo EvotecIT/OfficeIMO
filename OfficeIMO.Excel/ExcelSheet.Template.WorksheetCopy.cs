@@ -1,4 +1,5 @@
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -11,7 +12,9 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode source = WorksheetMetadataRoot;
             OfficeXmlNode worksheet = source.Clone(preserveMarkup: true);
             RemoveRelationshipBackedTemplateCopyElements(worksheet);
-            OfficeXmlNode attached = ExcelPartRef.WorksheetForMetadata(target).SetRootMarkup(worksheet.OuterXmlPreservingMarkup());
+            using var markup = new MemoryStream();
+            ExcelXmlPartWriter.WritePreservingLineEndings(markup, writer => ExcelPartRef.WriteMarkup(worksheet, writer));
+            OfficeXmlNode attached = ExcelPartRef.WorksheetForMetadata(target).SetRootMarkup(markup.ToArray());
             _excelDocument.CarryDefaultWidthColumns(_excelDocument, source, attached);
             target.AttachWorksheetGrid(GetOrCreateSheetData().Clone());
             RewriteTemplateWorksheetLocalReferences(target.WorksheetMetadataRoot, target.GetOrCreateSheetData(), Name, target.Name);

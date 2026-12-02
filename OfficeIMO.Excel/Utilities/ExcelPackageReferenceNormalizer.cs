@@ -60,12 +60,8 @@ internal static class ExcelPackageReferenceNormalizer {
                 _ => false
             };
         }
-        if (node.Is(OfficeXmlNamespaces.Chart, "f"))
-            return parent.IsNone || IsChartReference(parent) && IsKnownChartFormulaLocation(parent);
-        if (node.Is(Chart2013, "sqref") && parent.NamespaceUri == Chart2013
-            && parent.LocalName is "fullRef" or "levelRef" or "formulaRef") {
-            OfficeXmlNode reference = GetExtensionOwner(parent, OfficeXmlNamespaces.Chart, FilteringExtension);
-            return IsChartReference(reference) && IsKnownChartFormulaLocation(reference);
+        if (node.Is(OfficeXmlNamespaces.Chart, "f") || node.Is(Chart2013, "sqref")) {
+            return IsChartReferenceFormula(node);
         }
 
         if (!node.Is(ExcelExtension, "f")) return false;
@@ -75,6 +71,47 @@ internal static class ExcelPackageReferenceNormalizer {
             return IsWorksheetExtensionGroup(extensions, Excel2013, "webExtensions", WebExtensions);
         }
         return parent.IsNone;
+    }
+
+    /// <summary>Reads references from recognized chart extensions, including nested full references in filtered series.</summary>
+    internal static IEnumerable<OfficeXmlNode> ReadChartExtensionFormulas(
+        OfficeXmlNode extensions, bool allCompatibilityBranches) {
+        const int chart = OfficeXmlNamespaces.Chart;
+        foreach (OfficeXmlNode node in Descendants(extensions, VisitChildren)) {
+            if (node.FirstChild.Exists) continue;
+            if (IsChartReferenceFormula(node)
+                || (node.Is(Chart2013, "f") && node.Parent.Is(Chart2013, "datalabelsRange")
+                    && GetExtensionList(node.Parent, chart, FilteringExtension).Exists)) {
+                yield return node;
+            }
+        }
+
+        bool VisitChildren(OfficeXmlNode node) {
+            if (node.Is(chart, "ext")) {
+                string? uri = node.Attribute("uri");
+                return node.Parent.Is(chart, "extLst")
+                    && (string.Equals(uri, FilteringExtension, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(uri, DataLabelTextExtension, StringComparison.OrdinalIgnoreCase));
+            }
+            if (node.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) {
+                if (node.LocalName == "AlternateContent") return true;
+                return node.LocalName is ("Choice" or "Fallback")
+                    && node.Parent.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")
+                    && (allCompatibilityBranches || node == ExcelSheet.GetWorksheetCompatibilityBranch(node.Parent));
+            }
+            return node.NamespaceId == chart || node.NamespaceUri == Chart2013;
+        }
+    }
+
+    private static bool IsChartReferenceFormula(OfficeXmlNode node) {
+        OfficeXmlNode parent = node.Parent;
+        if (node.Is(OfficeXmlNamespaces.Chart, "f")) {
+            return parent.IsNone || IsChartReference(parent) && IsKnownChartFormulaLocation(parent);
+        }
+        if (!node.Is(Chart2013, "sqref") || parent.NamespaceUri != Chart2013
+            || parent.LocalName is not ("fullRef" or "levelRef" or "formulaRef")) return false;
+        OfficeXmlNode reference = GetExtensionOwner(parent, OfficeXmlNamespaces.Chart, FilteringExtension);
+        return IsChartReference(reference) && IsKnownChartFormulaLocation(reference);
     }
 
     private static bool IsWorksheet2010Formula(OfficeXmlNode parent) {
@@ -186,11 +223,11 @@ internal static class ExcelPackageReferenceNormalizer {
             ? list : default;
     }
 
-    private static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root) {
+    private static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root, Func<OfficeXmlNode, bool>? visitChildren = null) {
         OfficeXmlNode node = root.FirstChild;
         while (node.Exists) {
             yield return node;
-            if (node.FirstChild.Exists) {
+            if (node.FirstChild.Exists && (visitChildren == null || visitChildren(node))) {
                 node = node.FirstChild;
             } else {
                 while (node != root && node.NextSibling.IsNone) node = node.Parent;

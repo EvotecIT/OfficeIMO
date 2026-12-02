@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -693,7 +694,9 @@ namespace OfficeIMO.Excel {
                         child = ExcelSheet.GetWorksheetCompatibilityBranch(node).FirstChild;
                     }
                 } else if (root.NamespaceId == ExcelChartXml.C && node.Is(ExcelChartXml.C, "extLst")) {
-                    foreach (OfficeXmlNode formula in ReadChartDataLabelFormulas(node)) yield return formula;
+                    foreach (OfficeXmlNode formula in ExcelPackageReferenceNormalizer.ReadChartExtensionFormulas(node, allCompatibilityBranches)) {
+                        yield return formula;
+                    }
                 } else if (node.NamespaceUri == rootNamespace && node.LocalName != "extLst") {
                     child = node.FirstChild;
                     if (child.IsNone && (node.NamespaceId == OfficeXmlNamespaces.SpreadsheetML
@@ -709,17 +712,6 @@ namespace OfficeIMO.Excel {
                     next = pending.Pop();
                 }
                 node = next;
-            }
-        }
-
-        private static IEnumerable<OfficeXmlNode> ReadChartDataLabelFormulas(OfficeXmlNode extensions) {
-            const string dataLabelRangeExtension = "{02D57815-91ED-43CB-92C2-25804820EDAC}";
-            foreach (OfficeXmlNode extension in extensions.Children(ExcelChartXml.C, "ext")) {
-                if (!string.Equals(extension.Attribute("uri"), dataLabelRangeExtension, StringComparison.OrdinalIgnoreCase)) continue;
-                OfficeXmlNode labels = extension.Child(ExcelChartXml.C15Uri, "datalabelsRange");
-                for (OfficeXmlNode formula = labels.FirstChild; formula.Exists; formula = formula.NextSibling) {
-                    if (formula.Is(ExcelChartXml.C15Uri, "f") && formula.FirstChild.IsNone) yield return formula;
-                }
             }
         }
 

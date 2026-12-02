@@ -13,6 +13,35 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_ExcelTemplate_ReopensGeneratedSheetWithOriginalPrintLineEndings(bool standardWriter) {
+            const string header = "&CCover\r\nDetails";
+            const string footer = "&LNotes\r\nPage &P";
+            using var document = ExcelDocument.Create();
+            ExcelSheet template = document.AddSheet("Template");
+            template.Cell("A1").SetValue("{{Name}}");
+            template.WorksheetPart.Worksheet.AddChild(
+                new HeaderFooter(new OddHeader(header), new OddFooter(footer)), throwOnError: true);
+
+            IDictionary<string, object?>[] items = {
+                new Dictionary<string, object?> { ["Name"] = "Source" },
+                new Dictionary<string, object?> { ["Name"] = "Generated" }
+            };
+            Assert.Equal(2, document.ApplyTemplateSheets("Template", items, (_, index) => index == 0 ? "Template" : "Generated"));
+
+            byte[] saved = document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
+            using var reopened = ExcelDocument.Load(new MemoryStream(saved));
+            ExcelSheet generated = reopened["Generated"];
+            Assert.Equal("Generated", generated.Cell("A1").GetValue<string>());
+            foreach (ExcelSheet sheet in new[] { generated, reopened["Template"] }) {
+                HeaderFooter printText = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<HeaderFooter>());
+                Assert.Equal(header, printText.OddHeader!.Text);
+                Assert.Equal(footer, printText.OddFooter!.Text);
+            }
+        }
+
         [Fact]
         public void Test_ExcelTemplate_ReplacesTextMarkersAcrossWorkbook() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelTemplate.Markers.xlsx");
