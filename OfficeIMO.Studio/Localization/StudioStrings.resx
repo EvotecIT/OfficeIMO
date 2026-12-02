@@ -2634,7 +2634,7 @@ Recovered defects: {7:N0} · Detected only: {8:N0}</value></data>
   <data name="Invoice.EditingHint" xml:space="preserve"><value>Blank fields retain their current values. Replacements require an existing unique field. Signed XML is protected; related references change only when supplied separately.</value></data>
   <data name="Invoice.StandardsHint" xml:space="preserve"><value>Standards checks require the pinned rule files and a Java/Saxon runtime. Requested checks must pass before output is created.</value></data>
   <data name="Invoice.NoInput" xml:space="preserve"><value>No invoice selected</value></data>
-  <data name="Assembly.Status.Ready" xml:space="preserve"><value>Add documents, images, folders, or ZIPs in the order you want.</value></data>
+  <data name="Assembly.Status.Ready" xml:space="preserve"><value>Add documents, images, folders, or archives in the order you want.</value></data>
   <data name="Assembly.Summary.Empty" xml:space="preserve"><value>No assembly run yet</value></data>
   <data name="Assembly.Sources.Empty" xml:space="preserve"><value>No sources</value></data>
   <data name="Assembly.Status.Cancelled" xml:space="preserve"><value>Assembly cancelled</value></data>

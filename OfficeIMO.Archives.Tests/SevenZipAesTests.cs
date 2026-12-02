@@ -65,6 +65,23 @@ public sealed class SevenZipAesTests {
     }
 
     [Fact]
+    public void StagedSolidReadReportsFirstRequestedMemberWhenPasswordIsRejected() {
+        using var source = new MemoryStream(Fixture("data-lzma.7z"), writable: false);
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { SevenZipPassword = WrongPassword });
+        int plain = inspection.Entries.Single(entry => entry.RawName == "plain.bin").Ordinal;
+        int repeat = inspection.Entries.Single(entry => entry.RawName == "repeat.bin").Ordinal;
+        int[] order = { repeat, plain };
+        ArchiveReadPlan plan = inspection.PlanRead(order);
+        Assert.Equal(1, plan.SevenZipFolderCount);
+
+        var failure = Assert.Throws<ArchivePasswordException>(() => {
+            using var batch = inspection.ReadMembersToTemporaryStorage(order, plan.SelectedBytes);
+        });
+        Assert.True(failure.PasswordSupplied);
+        Assert.Equal("repeat.bin", failure.EntryName);
+    }
+
+    [Fact]
     public void DistinguishesAbsentFromRejectedCredentialsWithoutPublishingCopy() {
         using var source = new MemoryStream(Fixture("hand-empty-password.7z"), writable: false);
         using var missing = ArchiveInspector.Open(source);

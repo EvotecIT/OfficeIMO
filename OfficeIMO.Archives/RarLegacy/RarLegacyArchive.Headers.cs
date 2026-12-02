@@ -82,7 +82,7 @@ internal sealed partial class RarLegacyArchive {
         string name = Encoding.ASCII.GetString(header, nameStart, nameSize);
         long packed = ReadExtent(header, 7, large ? 32 : null);
         long unpacked = ReadExtent(header, 11, large ? 36 : null);
-        _limits.CheckEntry(unpacked);
+        if (!_limits.DeferRarLegacyEntrySizeLimitUntilRead) _limits.CheckEntry(unpacked);
         if (packed > source.Length - source.Position)
             throw Invalid("The legacy RAR packed member extends beyond its volume.");
         byte method = header[25];

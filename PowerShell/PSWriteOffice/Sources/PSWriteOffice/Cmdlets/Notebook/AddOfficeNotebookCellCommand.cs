@@ -15,6 +15,7 @@ public sealed class AddOfficeNotebookCellCommand : PSCmdlet {
     public NotebookDocument Document { get; set; } = null!;
 
     /// <summary>Kind of cell to append. The cmdlet accepts only Markdown, Code, and Raw. Unknown identifies unsupported kinds read from a notebook.</summary>
+    /// <enumValues><value>Markdown</value><value>Code</value><value>Raw</value></enumValues>
     [Parameter(Mandatory = true, Position = 0)]
     public NotebookCellKind Kind { get; set; }
 

@@ -2039,7 +2039,9 @@ artifact. The sample includes rendering diagnostics and uses bounded input and
 image sizes. HTML previews do not load external or sibling resources. Previewing
 is a review aid; inspect the full saved document for whole-document fidelity.
 
-`RunAsync` also exposes PDF inspection, comparison, optimization, repair planning, repair, and sanitization through typed operations. `ExportPdfPagesAsync` exports selected PDF pages as images, `AssemblePdfAsync` combines supported PDFs, images, documents, folders, and ZIP archives, and `PdfPrintPlanner.Create` produces deterministic print-sheet placement plans.
+`RunAsync` also exposes PDF inspection, comparison, optimization, repair planning, repair, and sanitization through typed operations. `ExportPdfPagesAsync` exports selected PDF pages as images, and `PdfPrintPlanner.Create` produces deterministic print-sheet placement plans.
+
+`AssemblePdfAsync` combines supported PDFs, images, documents, folders, and archive bundles. It accepts ZIP, 7z, unencrypted single-volume RAR5, plain TAR, and TAR compressed with gzip, Zstandard, xz, lzip, LZ4, or bzip2. The same intake rules apply to bundles discovered in a source folder.
 
 Compare selected rendered sequences and save the standalone report:
 

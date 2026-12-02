@@ -16,6 +16,8 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// <example><summary>Import a Jupytext script with a matching saved-output companion.</summary><code>
 /// Open-OfficeNotebook -LiteralPath ./lab.py -Format JupytextPercent -CompanionPath ./lab.ipynb -FailOnLoss
 /// </code></example>
+/// <inputType type="System.String">A path string binds to Path and accepts FileSystem wildcards.</inputType>
+/// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
 [Cmdlet(VerbsCommon.Open, "OfficeNotebook", DefaultParameterSetName = "Path")]
 [OutputType(typeof(NotebookDocument))]
 public sealed class OpenOfficeNotebookCommand : AsyncPSCmdlet {

@@ -1,0 +1,165 @@
+using System.Buffers.Binary;
+using OfficeIMO.Pdf;
+
+namespace OfficeIMO.Workflows.Tests;
+
+public sealed partial class OfficeOutputWorkflowTests {
+    [Theory]
+    [InlineData(true, false, 599, null)]
+    [InlineData(true, false, 598, null)]
+    [InlineData(false, false, 599, "RAR_LEGACY_COMPRESSION")]
+    [InlineData(true, true, 599, "RAR_LEGACY_COMPRESSION")]
+    [InlineData(false, false, 598, "MaxEntryBytes")]
+    [InlineData(true, true, 598, "MaxEntryBytes")]
+    public async Task CompressedLegacyRarIsSkippedOnlyWhenDiscoveredAndTheIgnoreOptionIsEnabled(bool ignore, bool explicitlySelected,
+        int maximumEntryBytes, string? expectedError) {
+        using var scope = new TestDirectory();
+        string folder = Directory.CreateDirectory(Path.Combine(scope.Path, "input")).FullName;
+        string report = CreatePdf(folder, "report.pdf", "Folder report");
+        string backup = Path.Combine(folder, "backup.rar");
+        File.Copy(LegacyFixture("compressed"), backup);
+        string output = Path.Combine(scope.Path, "assembled.pdf");
+
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
+            Sources = explicitlySelected ? [report, backup] : [folder],
+            OutputPath = output,
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = ignore, MaximumArchiveEntryBytes = maximumEntryBytes }
+        });
+
+        if (expectedError == null) {
+            Assert.True(result.Succeeded, result.Summary);
+            Assert.Equal("Folder report", Assert.Single(PdfReadDocument.Open(File.ReadAllBytes(output)).Pages).ExtractText().Trim());
+        } else {
+            Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+            Assert.Contains(expectedError, result.Summary, StringComparison.Ordinal);
+            Assert.False(File.Exists(output));
+        }
+    }
+
+    [Theory]
+    [InlineData("stored", true, 599, "1")]
+    [InlineData("stored", false, 599, "1")]
+    [InlineData("mixed", false, 599, "2")]
+    [InlineData("mixed", false, 598, null)]
+    public async Task StoredLegacyRarFollowsTheSelectedEntryLimitEvenBesideUnsupportedMembers(string fixture, bool explicitlySelected,
+        int maximumEntryBytes, string? entryCount) {
+        using var scope = new TestDirectory();
+        string folder = Directory.CreateDirectory(Path.Combine(scope.Path, "input")).FullName;
+        string backup = Path.Combine(folder, "backup.rar");
+        File.Copy(LegacyFixture(fixture), backup);
+        string output = Path.Combine(scope.Path, "assembled.pdf");
+
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
+            Sources = [explicitlySelected ? backup : folder],
+            OutputPath = output,
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true, MaximumArchiveEntryBytes = maximumEntryBytes }
+        });
+
+        if (entryCount == null) {
+            Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+            Assert.Contains("configured uncompressed-size limit", result.Summary, StringComparison.Ordinal);
+            Assert.False(File.Exists(output));
+            return;
+        }
+        Assert.True(result.Succeeded, result.Summary);
+        Assert.Equal("A verified RAR5 document",
+            Assert.Single(PdfReadDocument.Open(File.ReadAllBytes(output)).Pages).ExtractText().Trim());
+        OfficeWorkflowDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == "ArchiveExpanded");
+        Assert.Equal("RarLegacy", diagnostic.Details["format"]);
+        Assert.Equal(entryCount, diagnostic.Details["entryCount"]);
+    }
+
+    [Theory]
+    [InlineData(false, "checksum")]
+    [InlineData(true, "unsafe or oversized relative path")]
+    public async Task IgnoringUnsupportedFilesDoesNotHideLegacyPayloadCorruptionOrUnsafeNames(bool unsafePath, string expected) {
+        using var scope = new TestDirectory();
+        string folder = Directory.CreateDirectory(Path.Combine(scope.Path, "input")).FullName;
+        CreatePdf(folder, "report.pdf", "Folder report");
+        byte[] archive = File.ReadAllBytes(LegacyFixture(unsafePath ? "compressed" : "stored"));
+        int file = 7 + BinaryPrimitives.ReadUInt16LittleEndian(archive.AsSpan(12));
+        int headerSize = BinaryPrimitives.ReadUInt16LittleEndian(archive.AsSpan(file + 5));
+        Assert.Equal(0x74, archive[file + 2]);
+        if (unsafePath) {
+            Span<byte> header = archive.AsSpan(file, headerSize);
+            int name = header.IndexOf("report.pdf"u8);
+            Assert.True(name >= 0);
+            "../bad.pdf"u8.CopyTo(header[name..]);
+            BinaryPrimitives.WriteUInt16LittleEndian(header, (ushort)StoredRar5Fixture.Crc(header[2..]));
+        } else {
+            archive[file + headerSize] ^= 1; // First stored data byte. Keep all header CRCs intact.
+        }
+        File.WriteAllBytes(Path.Combine(folder, "backup.rar"), archive);
+        string output = Path.Combine(scope.Path, "assembled.pdf");
+
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
+            Sources = [folder], OutputPath = output,
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true, MaximumArchiveEntryBytes = unsafePath ? 598 : 599 }
+        });
+
+        Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+        Assert.Contains(expected, result.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.False(File.Exists(output));
+    }
+
+    private static string LegacyFixture(string mode) =>
+        Path.Combine(AppContext.BaseDirectory, "Fixtures", "ArchiveBundles", "legacy-" + mode + ".pdf.rar");
+
+    [Theory]
+    [InlineData("header", "header checksum")]
+    [InlineData("path", "unsafe or oversized relative path")]
+    [InlineData("signature", "not a supported ZIP")]
+    public async Task IgnoringUnsupportedFilesDoesNotHideCorruptOrUnsafeDiscoveredArchives(string problem, string expected) {
+        using var scope = new TestDirectory();
+        string folder = Directory.CreateDirectory(Path.Combine(scope.Path, "input")).FullName;
+        CreatePdf(folder, "report.pdf", "Folder report");
+        string archive = Path.Combine(folder, "backup.rar");
+        byte[] packed = StoredRar5Fixture.Create((problem == "path" ? "../notes.bin" : "notes.bin", [1, 2, 3]));
+        if (problem == "header") packed[8] ^= 1; // Main header CRC after the eight-byte signature.
+        if (problem == "signature") packed[0] ^= 1; // Unknown bytes still fail format admission.
+        File.WriteAllBytes(archive, packed);
+        string output = Path.Combine(scope.Path, "assembled.pdf");
+
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
+            Sources = [folder], OutputPath = output,
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true }
+        });
+
+        Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+        Assert.Contains(expected, result.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.False(File.Exists(output));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("configured uncompressed-size limit")]
+    [InlineData("MaxExpandedBytes")]
+    public async Task Rar5AssemblyDefersEntrySizeForUnselectedStoredFilesAndKeepsAggregateLimit(string? expectedError) {
+        using var scope = new TestDirectory();
+        byte[] report = File.ReadAllBytes(CreatePdf(scope.Path, "report.pdf", "Selected report"));
+        var ignored = new byte[2 * 1024 * 1024];
+        string archive = Path.Combine(scope.Path, "bundle.rar");
+        File.WriteAllBytes(archive, StoredRar5Fixture.Create(("ignored.bin", ignored), ("report.pdf", report)));
+        string output = Path.Combine(scope.Path, "assembled.pdf");
+
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
+            Sources = [archive], OutputPath = output,
+            Options = new PdfAssemblyOptions {
+                IgnoreDiscoveredUnsupportedFiles = true,
+                MaximumArchiveEntryBytes = expectedError == "configured uncompressed-size limit" ? report.Length - 1 : 1024 * 1024,
+                MaximumArchiveBytes = ignored.Length + report.Length - (expectedError == "MaxExpandedBytes" ? 1 : 0)
+            }
+        });
+
+        if (expectedError != null) {
+            Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+            Assert.Contains(expectedError, result.Summary, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(output));
+            return;
+        }
+        Assert.True(result.Succeeded, result.Summary);
+        Assert.Equal("Selected report",
+            Assert.Single(PdfReadDocument.Open(File.ReadAllBytes(output)).Pages).ExtractText().Trim());
+        Assert.Equal("2", Assert.Single(result.Diagnostics, item => item.Code == "ArchiveExpanded").Details["entryCount"]);
+    }
+}
