@@ -1,13 +1,17 @@
+using OfficeIMO.Archives.Compression;
+
 namespace OfficeIMO.Archives.SevenZip;
 
 internal sealed partial class SevenZipArchive {
-    private static SevenZipFolder[] ReadStreams(SevenZipInput input, long payloadEnd, int maximumFolders, int maximumSubStreams, CancellationToken token) {
+    private static SevenZipFolder[] ReadStreams(SevenZipInput input, long payloadEnd, int maximumFolders, int maximumSubStreams,
+        CancellationToken token, bool allowBcj2 = true) {
         byte type = input.Byte();
         if (type == 0) return Array.Empty<SevenZipFolder>();
         if (type != 6) throw SevenZipInput.Invalid("The 7z stream index is missing PackInfo.");
         long relativeOffset = input.Size();
         if (relativeOffset > payloadEnd - SignatureSize) throw SevenZipInput.Invalid("The 7z packed stream offset is outside the payload region.");
-        int packedCount = input.Count(maximumFolders, nameof(ArchiveExtractionOptions.MaxEntryCount));
+        int maximumPacked = (int)Math.Min(int.MaxValue, (long)maximumFolders * Bcj2Decoder.LaneCount);
+        int packedCount = input.Count(maximumPacked, "7z packed stream count");
         input.Expect(9);
         if (packedCount > input.Remaining) throw SevenZipInput.Invalid("The 7z packed size table is truncated.");
         var sizes = new long[packedCount];
@@ -29,18 +33,37 @@ internal sealed partial class SevenZipArchive {
         input.RequireInline("folder");
         if (folderCount > input.Remaining / 3) throw SevenZipInput.Invalid("The 7z folder table is truncated.");
         var folders = new SevenZipFolder[folderCount];
-        long offset = SignatureSize + relativeOffset;
         var coders = new SevenZipFolder.CoderLayout[folderCount];
+        long requiredPacked = 0;
         for (int i = 0; i < folders.Length; i++) {
             token.ThrowIfCancellationRequested();
-            coders[i] = SevenZipFolder.ReadCoder(input);
+            coders[i] = SevenZipFolder.ReadCoder(input, allowBcj2);
+            requiredPacked += coders[i].Bcj2 == null ? 1 : Bcj2Decoder.LaneCount;
         }
-        if (folderCount != packedCount) throw SevenZipInput.Invalid("The 7z packed stream count does not match its simple folders.");
+        if (requiredPacked != packedCount) throw SevenZipInput.Invalid("The 7z packed stream count does not match its folders.");
+
+        var packed = new SevenZipPackedStream[packedCount];
+        long offset = SignatureSize + relativeOffset;
+        for (int i = 0; i < packed.Length; i++) {
+            token.ThrowIfCancellationRequested();
+            if (sizes[i] > payloadEnd - offset)
+                throw SevenZipInput.Invalid("A 7z packed stream overlaps its header or extends beyond it.");
+            packed[i] = new SevenZipPackedStream(offset, sizes[i], packedCrcs?[i]);
+            offset += sizes[i];
+        }
+
         input.Expect(12);
+        int firstPacked = 0;
         for (int i = 0; i < folders.Length; i++) {
             token.ThrowIfCancellationRequested();
-            if (sizes[i] > payloadEnd - offset) throw SevenZipInput.Invalid("A 7z packed stream overlaps its header or extends beyond it.");
             var coder = coders[i];
+            if (coder.Bcj2 is { } bcj2) {
+                folders[i] = new SevenZipFolder(bcj2.Bind(input, packed, firstPacked));
+                firstPacked += Bcj2Decoder.LaneCount;
+                continue;
+            }
+
+            var stream = packed[firstPacked++];
             long size = input.Size();
             long? aesLength = null;
             if (coder.AesOutput is int aesOutput) {
@@ -51,9 +74,8 @@ internal sealed partial class SevenZipArchive {
                 throw SevenZipInput.Invalid("A 7z filter cannot change the size of its input.");
             }
             folders[i] = new SevenZipFolder(coder.Method, coder.Properties, coder.DeltaDistance, coder.BranchFilter,
-                offset, sizes[i], packedCrcs?[i], coder.Aes, aesLength) { Size = size };
+                stream.Offset, stream.Size, stream.Crc, coder.Aes, aesLength) { Size = size };
             folders[i].ValidateLayout();
-            offset += sizes[i];
         }
         type = input.Byte();
         if (type == 10) {

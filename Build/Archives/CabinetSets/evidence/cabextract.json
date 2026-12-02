@@ -1,0 +1,84 @@
+{
+  "aligned": {
+    "exact": false,
+    "exit": 1,
+    "outputs": {}
+  },
+  "bothfolders": {
+    "exact": true,
+    "exit": 0,
+    "outputs": {
+      "a.bin": "10bf028949dca245957909ef853220b3630da568875036f53fc7877cfa48543f",
+      "b.bin": "021eed9a4d2bb0bd60e6d5f7e8e2bd0a43a3e09275dea1bee7821e68f1754017",
+      "c.bin": "6a70cfd8a2bd12dc1b691b631456cbed8d2cf6ef74aa9b0c5f0f3977f709dd99"
+    }
+  },
+  "dense": {
+    "exact": true,
+    "exit": 0,
+    "outputs": {
+      "before.bin": "f33e9145c9d3c2f672697697821408abce7d18c4222f845e810e9d305436431e",
+      "cross.bin": "92803cd17b94d0d32b2311a56d4b3fe25e484997beeec3e0b3cb817f61fc22b3",
+      "later.bin": "256ead03c62f1cbef5ec82fb55316e0fbeae997fa8f632c6e28748de011e0b77",
+      "meta.bin": "901bf6257fc28b54e6223626b55841acf452730e12bca47859f93aaeef1f0c09",
+      "tail.bin": "abbf34e51916ad5b096d716524aa9336cd2b0934f3e0c42ec044c7035a964bdd"
+    }
+  },
+  "linked": {
+    "exact": true,
+    "exit": 0,
+    "outputs": {
+      "a.bin": "14b159909ad4eeef23d9cb9f890e725163c5d1b1421cba437cd1615a397f9119",
+      "b.bin": "22ca8908feff2693ab326ee65fe4136f8056542a3869860b107cabeafc578b5e",
+      "c.bin": "1cd1e036e094dbd632801f2f7ca949e786bfed88b446d688fbceb7a1a3929a15"
+    }
+  },
+  "lzx": {
+    "exact": true,
+    "exit": 0,
+    "outputs": {
+      "spanning.bin": "0efe1769f681ad9e1c48c4570620b4c4353938e120a1d3388713772fdda93754",
+      "start.bin": "dd20e1f9568afaad9056f7ef2263a8ec8098b5a20fe92ede3e3605cac3bcb442",
+      "tail.bin": "171b4e260b08ea5d849c9de86fb8d4283f392fac5b36e90a5f2eb0fd94a8475e"
+    }
+  },
+  "mszip": {
+    "exact": true,
+    "exit": 0,
+    "outputs": {
+      "spanning.bin": "0efe1769f681ad9e1c48c4570620b4c4353938e120a1d3388713772fdda93754",
+      "start.bin": "dd20e1f9568afaad9056f7ef2263a8ec8098b5a20fe92ede3e3605cac3bcb442",
+      "tail.bin": "171b4e260b08ea5d849c9de86fb8d4283f392fac5b36e90a5f2eb0fd94a8475e"
+    }
+  },
+  "reserve": {
+    "exact": true,
+    "exit": 0,
+    "outputs": {
+      "one.bin": "97edfc681f8fbb96cbaf2846f2b23761baa45ae3f6b76d1835c9f37e69b56435"
+    }
+  },
+  "store": {
+    "exact": true,
+    "exit": 0,
+    "outputs": {
+      "spanning.bin": "802b750066efd0837054707b2244955a25fffb40f7128ea9bdc3f1c2bd9461fe",
+      "start.bin": "dd20e1f9568afaad9056f7ef2263a8ec8098b5a20fe92ede3e3605cac3bcb442",
+      "tail.bin": "171b4e260b08ea5d849c9de86fb8d4283f392fac5b36e90a5f2eb0fd94a8475e"
+    }
+  },
+  "tiny": {
+    "exact": true,
+    "exit": 0,
+    "outputs": {
+      "one.bin": "fbac860ef66ae0e1de0978f29856ba6151095c088aa2d50022ee174e62f38e67"
+    }
+  },
+  "zero_residual": {
+    "exact": true,
+    "exit": 0,
+    "outputs": {
+      "one.bin": "4d04a382649467159a92c3cfab196e80c763c2ffc47c36fe1d7d0a3432a5b4eb"
+    }
+  }
+}

@@ -89,10 +89,10 @@ public sealed partial class ArchiveInspection {
     }
 
     private sealed class SelectedFolder {
-        internal SelectedFolder(OfficeCabinetArchiveReader.Inspection cabinet, long expandedBytes) {
+        internal SelectedFolder(OfficeCabinetArchiveReader.ICabinetInspection cabinet, long expandedBytes) {
             Cabinet = cabinet; ExpandedBytes = expandedBytes;
         }
-        internal OfficeCabinetArchiveReader.Inspection Cabinet { get; }
+        internal OfficeCabinetArchiveReader.ICabinetInspection Cabinet { get; }
         internal long ExpandedBytes { get; }
         internal List<int> Ordinals { get; } = new();
         internal List<int> ResultIndexes { get; } = new();

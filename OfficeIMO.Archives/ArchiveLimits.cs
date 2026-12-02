@@ -28,7 +28,8 @@ internal sealed partial class ArchiveLimits {
         Entry = Positive(options.MaxEntryBytes, nameof(options.MaxEntryBytes));
         Expanded = Positive(options.MaxExpandedBytes, nameof(options.MaxExpandedBytes));
         DecompressionWork = new OfficeCabinetWorkBudget(Positive(options.MaxDecompressionWorkBytes, nameof(options.MaxDecompressionWorkBytes)),
-            (work, expanded) => Operation.Decode(expanded, work), bytes => Operation.Select(bytes));
+            (work, expanded) => Operation.Decode(expanded, work), bytes => Operation.Select(bytes),
+            (expanded, work) => Operation.CheckRead(0, expanded, work));
         Metadata = Positive(options.MaxMetadataBytes, nameof(options.MaxMetadataBytes));
         Rows = checked((int)Positive(options.MaxTableRows, nameof(options.MaxTableRows)));
         Strings = checked((int)Positive(options.MaxStringPoolEntries, nameof(options.MaxStringPoolEntries)));
@@ -53,7 +54,7 @@ internal sealed partial class ArchiveLimits {
     internal int Entries { get; }
     internal int Cabinets { get; }
     internal long Entry { get; }
-    internal long TemporaryBytes { get; set; }
+    internal long TemporaryBytes { get; set; } = ArchiveInspectionOptions.DefaultMaxTemporaryBytes;
     internal long Expanded { get; }
     internal OfficeCabinetWorkBudget DecompressionWork { get; }
     internal long Metadata { get; }

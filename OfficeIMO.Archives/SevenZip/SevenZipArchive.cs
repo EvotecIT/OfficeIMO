@@ -76,7 +76,7 @@ internal sealed partial class SevenZipArchive : IDisposable {
         var record = new SevenZipInput(header);
         byte type = record.Byte();
         if (type == 0x17) {
-            SevenZipFolder[] encoded = ReadStreams(record, payloadEnd, maximumFolders: 1, limits.Entries, token);
+            SevenZipFolder[] encoded = ReadStreams(record, payloadEnd, maximumFolders: 1, limits.Entries, token, allowBcj2: false);
             record.Finish();
             if (encoded.Length != 1)
                 throw SevenZipInput.Invalid("The 7z encoded header must have one folder.");

@@ -1,0 +1,1853 @@
+{
+  "aligned": {
+    "archives": {
+      "part1.cab": "3fd2ee98f31893ad586760af977a7ceac7d19d7fbdb4105052dc76b4eff74ed6",
+      "part2.cab": "360b7db55d603a1793755a0f9874d283952898a633e8d74bb26d99b9da9a4add"
+    },
+    "expected": {
+      "one.bin": {
+        "sha256": "4d04a382649467159a92c3cfab196e80c763c2ffc47c36fe1d7d0a3432a5b4eb",
+        "size": 50000
+      }
+    },
+    "volumes": [
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "one.bin",
+            "recordOffset": 61,
+            "size": 50000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 2,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "80ac54b7",
+                "computed": "80ac54b7",
+                "expanded": 32768,
+                "offset": 85,
+                "packed": 32768
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 85,
+            "recordOffset": 53
+          }
+        ],
+        "following": [
+          "part2.cab",
+          "Disk 2"
+        ],
+        "index": 0,
+        "name": "part1.cab",
+        "previous": null,
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 681,
+        "size": 32861,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "one.bin",
+            "recordOffset": 61,
+            "size": 50000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 1,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "cdcffe5e",
+                "computed": "cdcffe5e",
+                "expanded": 17232,
+                "offset": 85,
+                "packed": 17232
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 85,
+            "recordOffset": 53
+          }
+        ],
+        "following": null,
+        "index": 1,
+        "name": "part2.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 681,
+        "size": 17325,
+        "version": "1.3"
+      }
+    ]
+  },
+  "bothfolders": {
+    "archives": {
+      "part1.cab": "ce95c074db08ec10188cbfb86db7039ff591bb22b799ffee62c0ec4f2fb67e82",
+      "part2.cab": "5866f677b30e44bc047c6694f75191f656810f549c27198c9379cf0447cf0068",
+      "part3.cab": "d88d7b3fac896555be97c4c4bc6e497a6de0bd1183f676aec14acf88321ba342"
+    },
+    "expected": {
+      "a.bin": {
+        "sha256": "10bf028949dca245957909ef853220b3630da568875036f53fc7877cfa48543f",
+        "size": 70000
+      },
+      "b.bin": {
+        "sha256": "021eed9a4d2bb0bd60e6d5f7e8e2bd0a43a3e09275dea1bee7821e68f1754017",
+        "size": 66000
+      },
+      "c.bin": {
+        "sha256": "6a70cfd8a2bd12dc1b691b631456cbed8d2cf6ef74aa9b0c5f0f3977f709dd99",
+        "size": 1000
+      }
+    },
+    "volumes": [
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "a.bin",
+            "recordOffset": 61,
+            "size": 70000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 2,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "620678d5",
+                "computed": "620678d5",
+                "expanded": 32768,
+                "offset": 83,
+                "packed": 32768
+              },
+              {
+                "checksum": "549f8e9b",
+                "computed": "549f8e9b",
+                "expanded": 0,
+                "offset": 32859,
+                "packed": 31133
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 83,
+            "recordOffset": 53
+          }
+        ],
+        "following": [
+          "part2.cab",
+          "Disk 2"
+        ],
+        "index": 0,
+        "name": "part1.cab",
+        "previous": null,
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 1371,
+        "size": 64000,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 86,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "a.bin",
+            "recordOffset": 86,
+            "size": 70000,
+            "start": 0,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "b.bin",
+            "recordOffset": 108,
+            "size": 66000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 3,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "88cd53c9",
+                "computed": "88cd53c9",
+                "expanded": 32768,
+                "offset": 130,
+                "packed": 1635
+              },
+              {
+                "checksum": "de66a098",
+                "computed": "de66a098",
+                "expanded": 4464,
+                "offset": 1773,
+                "packed": 4464
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 130,
+            "recordOffset": 70
+          },
+          {
+            "blocks": [
+              {
+                "checksum": "7f030c72",
+                "computed": "7f030c72",
+                "expanded": 32768,
+                "offset": 6245,
+                "packed": 32768
+              },
+              {
+                "checksum": "3ab123ba",
+                "computed": "3ab123ba",
+                "expanded": 0,
+                "offset": 39021,
+                "packed": 24971
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 6245,
+            "recordOffset": 78
+          }
+        ],
+        "following": [
+          "part3.cab",
+          "Disk 3"
+        ],
+        "index": 1,
+        "name": "part2.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 1371,
+        "size": 64000,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 69,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "b.bin",
+            "recordOffset": 69,
+            "size": 66000,
+            "start": 0,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0001",
+            "name": "c.bin",
+            "recordOffset": 91,
+            "size": 1000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 1,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "9d293a9e",
+                "computed": "9d293a9e",
+                "expanded": 32768,
+                "offset": 113,
+                "packed": 7797
+              },
+              {
+                "checksum": "77877403",
+                "computed": "77877403",
+                "expanded": 464,
+                "offset": 7918,
+                "packed": 464
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 113,
+            "recordOffset": 53
+          },
+          {
+            "blocks": [
+              {
+                "checksum": "a7548112",
+                "computed": "a7548112",
+                "expanded": 1000,
+                "offset": 8390,
+                "packed": 1000
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 8390,
+            "recordOffset": 61
+          }
+        ],
+        "following": null,
+        "index": 2,
+        "name": "part3.cab",
+        "previous": [
+          "part2.cab",
+          "Disk 2"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 1371,
+        "size": 9398,
+        "version": "1.3"
+      }
+    ]
+  },
+  "dense": {
+    "archives": {
+      "part1.cab": "206527f769e972c45e492ade40ecd4471c92e60289394c366fe5496eddaa8c27",
+      "part2.cab": "8cfd405e51073d70aec31603f585146df16c8748a079855f27d62d1228243ea1"
+    },
+    "expected": {
+      "before.bin": {
+        "sha256": "f33e9145c9d3c2f672697697821408abce7d18c4222f845e810e9d305436431e",
+        "size": 20000
+      },
+      "cross.bin": {
+        "sha256": "92803cd17b94d0d32b2311a56d4b3fe25e484997beeec3e0b3cb817f61fc22b3",
+        "size": 15000
+      },
+      "later.bin": {
+        "sha256": "256ead03c62f1cbef5ec82fb55316e0fbeae997fa8f632c6e28748de011e0b77",
+        "size": 10000
+      },
+      "meta.bin": {
+        "sha256": "901bf6257fc28b54e6223626b55841acf452730e12bca47859f93aaeef1f0c09",
+        "size": 500
+      },
+      "tail.bin": {
+        "sha256": "abbf34e51916ad5b096d716524aa9336cd2b0934f3e0c42ec044c7035a964bdd",
+        "size": 700
+      }
+    },
+    "volumes": [
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "meta.bin",
+            "recordOffset": 61,
+            "size": 500,
+            "start": 0,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "before.bin",
+            "recordOffset": 86,
+            "size": 20000,
+            "start": 500,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "cross.bin",
+            "recordOffset": 113,
+            "size": 15000,
+            "start": 20500,
+            "time": "0000"
+          }
+        ],
+        "flags": 2,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "2aaa5e4b",
+                "computed": "2aaa5e4b",
+                "expanded": 0,
+                "offset": 139,
+                "packed": 29853
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 139,
+            "recordOffset": 53
+          }
+        ],
+        "following": [
+          "part2.cab",
+          "Disk 2"
+        ],
+        "index": 0,
+        "name": "part1.cab",
+        "previous": null,
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 4361,
+        "size": 30000,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 77,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "meta.bin",
+            "recordOffset": 77,
+            "size": 500,
+            "start": 0,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "before.bin",
+            "recordOffset": 102,
+            "size": 20000,
+            "start": 500,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "cross.bin",
+            "recordOffset": 129,
+            "size": 15000,
+            "start": 20500,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0001",
+            "name": "later.bin",
+            "recordOffset": 155,
+            "size": 10000,
+            "start": 0,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0002",
+            "name": "tail.bin",
+            "recordOffset": 181,
+            "size": 700,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 1,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "dad573f2",
+                "computed": "dad573f2",
+                "expanded": 32768,
+                "offset": 206,
+                "packed": 2915
+              },
+              {
+                "checksum": "37b77153",
+                "computed": "37b77153",
+                "expanded": 2732,
+                "offset": 3129,
+                "packed": 2732
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 206,
+            "recordOffset": 53
+          },
+          {
+            "blocks": [
+              {
+                "checksum": "e957909e",
+                "computed": "e957909e",
+                "expanded": 10000,
+                "offset": 5869,
+                "packed": 10000
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 5869,
+            "recordOffset": 61
+          },
+          {
+            "blocks": [
+              {
+                "checksum": "90c98ec5",
+                "computed": "90c98ec5",
+                "expanded": 700,
+                "offset": 15877,
+                "packed": 700
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 15877,
+            "recordOffset": 69
+          }
+        ],
+        "following": null,
+        "index": 1,
+        "name": "part2.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 4361,
+        "size": 16585,
+        "version": "1.3"
+      }
+    ]
+  },
+  "linked": {
+    "archives": {
+      "part1.cab": "0edef5aa6a5385b94fffecc3770b830b9669e9035a368c2c2f7abc3778029abc",
+      "part2.cab": "c2bc132e1bea8088cb711dcf3b3d245db45a931c6d77b9c36e496fba64cebe36",
+      "part3.cab": "8869ce5880779109f9c7405391458f04ea65760580841b375490a08fc85f942a"
+    },
+    "expected": {
+      "a.bin": {
+        "sha256": "14b159909ad4eeef23d9cb9f890e725163c5d1b1421cba437cd1615a397f9119",
+        "size": 800
+      },
+      "b.bin": {
+        "sha256": "22ca8908feff2693ab326ee65fe4136f8056542a3869860b107cabeafc578b5e",
+        "size": 888
+      },
+      "c.bin": {
+        "sha256": "1cd1e036e094dbd632801f2f7ca949e786bfed88b446d688fbceb7a1a3929a15",
+        "size": 980
+      }
+    },
+    "volumes": [
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0000",
+            "name": "a.bin",
+            "recordOffset": 61,
+            "size": 800,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 2,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "480d2233",
+                "computed": "480d2233",
+                "expanded": 800,
+                "offset": 83,
+                "packed": 800
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 83,
+            "recordOffset": 53
+          }
+        ],
+        "following": [
+          "part2.cab",
+          "Disk 1"
+        ],
+        "index": 0,
+        "name": "part1.cab",
+        "previous": null,
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 1371,
+        "size": 891,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 78,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0000",
+            "name": "b.bin",
+            "recordOffset": 78,
+            "size": 888,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 3,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "7e091641",
+                "computed": "7e091641",
+                "expanded": 888,
+                "offset": 100,
+                "packed": 888
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 100,
+            "recordOffset": 70
+          }
+        ],
+        "following": [
+          "part3.cab",
+          "Disk 1"
+        ],
+        "index": 1,
+        "name": "part2.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 1371,
+        "size": 996,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0000",
+            "name": "c.bin",
+            "recordOffset": 61,
+            "size": 980,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 1,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "3427f9d4",
+                "computed": "3427f9d4",
+                "expanded": 980,
+                "offset": 83,
+                "packed": 980
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 83,
+            "recordOffset": 53
+          }
+        ],
+        "following": null,
+        "index": 2,
+        "name": "part3.cab",
+        "previous": [
+          "part2.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 1371,
+        "size": 1071,
+        "version": "1.3"
+      }
+    ]
+  },
+  "lzx": {
+    "archives": {
+      "part1.cab": "063f22c78bac271e3ef417d9c578793434a3dde4a42349ec107b7f3fabb2a3a8",
+      "part2.cab": "1ebb1b5b33819546ebf09e0bd0bd6d1a0bd1e0540c096d18b8b07a7e81daa3e2",
+      "part3.cab": "e8e1eb1c19c21b3184426f9252aa045d11448831a1cef3b97d7d17e59641f358"
+    },
+    "expected": {
+      "spanning.bin": {
+        "sha256": "0efe1769f681ad9e1c48c4570620b4c4353938e120a1d3388713772fdda93754",
+        "size": 245900
+      },
+      "start.bin": {
+        "sha256": "dd20e1f9568afaad9056f7ef2263a8ec8098b5a20fe92ede3e3605cac3bcb442",
+        "size": 300
+      },
+      "tail.bin": {
+        "sha256": "171b4e260b08ea5d849c9de86fb8d4283f392fac5b36e90a5f2eb0fd94a8475e",
+        "size": 1284
+      }
+    },
+    "volumes": [
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0000",
+            "name": "start.bin",
+            "recordOffset": 61,
+            "size": 300,
+            "start": 0,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "spanning.bin",
+            "recordOffset": 87,
+            "size": 245900,
+            "start": 300,
+            "time": "0000"
+          }
+        ],
+        "flags": 2,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "6b4c8523",
+                "computed": "6b4c8523",
+                "expanded": 32768,
+                "offset": 116,
+                "packed": 24790
+              },
+              {
+                "checksum": "ef8ab85b",
+                "computed": "ef8ab85b",
+                "expanded": 32768,
+                "offset": 24914,
+                "packed": 16198
+              },
+              {
+                "checksum": "f77f3ce1",
+                "computed": "f77f3ce1",
+                "expanded": 32768,
+                "offset": 41120,
+                "packed": 8632
+              },
+              {
+                "checksum": "8b4c6497",
+                "computed": "8b4c6497",
+                "expanded": 0,
+                "offset": 49760,
+                "packed": 12232
+              }
+            ],
+            "codec": "0f03",
+            "dataOffset": 116,
+            "recordOffset": 53
+          }
+        ],
+        "following": [
+          "part2.cab",
+          "Disk 2"
+        ],
+        "index": 0,
+        "name": "part1.cab",
+        "previous": null,
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 2923,
+        "size": 62000,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 78,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "ffff",
+            "name": "spanning.bin",
+            "recordOffset": 78,
+            "size": 245900,
+            "start": 300,
+            "time": "0000"
+          }
+        ],
+        "flags": 3,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "1ed5fe52",
+                "computed": "1ed5fe52",
+                "expanded": 32768,
+                "offset": 107,
+                "packed": 12542
+              },
+              {
+                "checksum": "4d5ba29f",
+                "computed": "4d5ba29f",
+                "expanded": 32768,
+                "offset": 12657,
+                "packed": 16188
+              },
+              {
+                "checksum": "3af4aa64",
+                "computed": "3af4aa64",
+                "expanded": 32768,
+                "offset": 28853,
+                "packed": 8618
+              },
+              {
+                "checksum": "da1a9aac",
+                "computed": "da1a9aac",
+                "expanded": 0,
+                "offset": 37479,
+                "packed": 24513
+              }
+            ],
+            "codec": "0f03",
+            "dataOffset": 107,
+            "recordOffset": 70
+          }
+        ],
+        "following": [
+          "part3.cab",
+          "Disk 3"
+        ],
+        "index": 1,
+        "name": "part2.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 2923,
+        "size": 62000,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 69,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "spanning.bin",
+            "recordOffset": 69,
+            "size": 245900,
+            "start": 300,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0001",
+            "name": "tail.bin",
+            "recordOffset": 98,
+            "size": 1284,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 1,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "8548df02",
+                "computed": "8548df02",
+                "expanded": 32768,
+                "offset": 123,
+                "packed": 139
+              },
+              {
+                "checksum": "320cfcf9",
+                "computed": "320cfcf9",
+                "expanded": 16824,
+                "offset": 270,
+                "packed": 214
+              }
+            ],
+            "codec": "0f03",
+            "dataOffset": 123,
+            "recordOffset": 53
+          },
+          {
+            "blocks": [
+              {
+                "checksum": "9ae8f406",
+                "computed": "9ae8f406",
+                "expanded": 1284,
+                "offset": 492,
+                "packed": 64
+              }
+            ],
+            "codec": "0f03",
+            "dataOffset": 492,
+            "recordOffset": 61
+          }
+        ],
+        "following": null,
+        "index": 2,
+        "name": "part3.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 2923,
+        "size": 564,
+        "version": "1.3"
+      }
+    ]
+  },
+  "mszip": {
+    "archives": {
+      "part1.cab": "ca7a2cc1ba6b36fb0d28066118d853b8396c3552b10b60dda28f0c63965e3f11",
+      "part2.cab": "5fcdca88f66584616fd4996fcba4649ffd159b4f7681f06333dd6dc33f566b99"
+    },
+    "expected": {
+      "spanning.bin": {
+        "sha256": "0efe1769f681ad9e1c48c4570620b4c4353938e120a1d3388713772fdda93754",
+        "size": 245900
+      },
+      "start.bin": {
+        "sha256": "dd20e1f9568afaad9056f7ef2263a8ec8098b5a20fe92ede3e3605cac3bcb442",
+        "size": 300
+      },
+      "tail.bin": {
+        "sha256": "171b4e260b08ea5d849c9de86fb8d4283f392fac5b36e90a5f2eb0fd94a8475e",
+        "size": 1284
+      }
+    },
+    "volumes": [
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0000",
+            "name": "start.bin",
+            "recordOffset": 61,
+            "size": 300,
+            "start": 0,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "spanning.bin",
+            "recordOffset": 87,
+            "size": 245900,
+            "start": 300,
+            "time": "0000"
+          }
+        ],
+        "flags": 2,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "bd77cb93",
+                "computed": "bd77cb93",
+                "expanded": 32768,
+                "offset": 116,
+                "packed": 24732
+              },
+              {
+                "checksum": "608a0be2",
+                "computed": "608a0be2",
+                "expanded": 32768,
+                "offset": 24856,
+                "packed": 16320
+              },
+              {
+                "checksum": "242460d8",
+                "computed": "242460d8",
+                "expanded": 32768,
+                "offset": 41184,
+                "packed": 8806
+              },
+              {
+                "checksum": "b781a3b8",
+                "computed": "b781a3b8",
+                "expanded": 0,
+                "offset": 49998,
+                "packed": 19994
+              }
+            ],
+            "codec": "0001",
+            "dataOffset": 116,
+            "recordOffset": 53
+          }
+        ],
+        "following": [
+          "part2.cab",
+          "Disk 2"
+        ],
+        "index": 0,
+        "name": "part1.cab",
+        "previous": null,
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 2923,
+        "size": 70000,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 69,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "spanning.bin",
+            "recordOffset": 69,
+            "size": 245900,
+            "start": 300,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0001",
+            "name": "tail.bin",
+            "recordOffset": 98,
+            "size": 1284,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 1,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "ed4bdf0e",
+                "computed": "ed4bdf0e",
+                "expanded": 32768,
+                "offset": 123,
+                "packed": 4734
+              },
+              {
+                "checksum": "b9badce2",
+                "computed": "b9badce2",
+                "expanded": 32768,
+                "offset": 4865,
+                "packed": 16323
+              },
+              {
+                "checksum": "a8afc91b",
+                "computed": "a8afc91b",
+                "expanded": 32768,
+                "offset": 21196,
+                "packed": 8801
+              },
+              {
+                "checksum": "12e99026",
+                "computed": "12e99026",
+                "expanded": 32768,
+                "offset": 30005,
+                "packed": 24728
+              },
+              {
+                "checksum": "6d2d715d",
+                "computed": "6d2d715d",
+                "expanded": 16824,
+                "offset": 54741,
+                "packed": 330
+              }
+            ],
+            "codec": "0001",
+            "dataOffset": 123,
+            "recordOffset": 53
+          },
+          {
+            "blocks": [
+              {
+                "checksum": "3f8856e6",
+                "computed": "3f8856e6",
+                "expanded": 1284,
+                "offset": 55079,
+                "packed": 16
+              }
+            ],
+            "codec": "0001",
+            "dataOffset": 55079,
+            "recordOffset": 61
+          }
+        ],
+        "following": null,
+        "index": 1,
+        "name": "part2.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 2923,
+        "size": 55103,
+        "version": "1.3"
+      }
+    ],
+    "zlibProof": {
+      "expandedSha256": "ba49aedc3fa21c91d2ed5bd91d84c3c123eb2287f80ecc93d591bc151c4db8ec",
+      "framesRequiringDictionary": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ]
+      ]
+    }
+  },
+  "reserve": {
+    "archives": {
+      "part1.cab": "d14a0480001d352fde00ab5a2362178e76fcf44032a1b9623b724d4799bfa1e5",
+      "part2.cab": "9dee0b349cc1ca893434d161b7228ed9cf4efedc9ae8ed8954c4267c16390a54"
+    },
+    "expected": {
+      "one.bin": {
+        "sha256": "97edfc681f8fbb96cbaf2846f2b23761baa45ae3f6b76d1835c9f37e69b56435",
+        "size": 80000
+      }
+    },
+    "volumes": [
+      {
+        "fileStart": 71,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "one.bin",
+            "recordOffset": 71,
+            "size": 80000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 6,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "80ac54b7",
+                "computed": "80ac54b7",
+                "expanded": 32768,
+                "offset": 95,
+                "packed": 32768
+              },
+              {
+                "checksum": "f0105c2e",
+                "computed": "f0105c2e",
+                "expanded": 0,
+                "offset": 32874,
+                "packed": 31115
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 95,
+            "recordOffset": 60
+          }
+        ],
+        "following": [
+          "part2.cab",
+          "Disk 2"
+        ],
+        "index": 0,
+        "name": "part1.cab",
+        "previous": null,
+        "reserves": [
+          3,
+          3,
+          3
+        ],
+        "setId": 681,
+        "size": 64000,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 71,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "one.bin",
+            "recordOffset": 71,
+            "size": 80000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 5,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "97f74cb2",
+                "computed": "97f74cb2",
+                "expanded": 32768,
+                "offset": 95,
+                "packed": 1653
+              },
+              {
+                "checksum": "e3ce8656",
+                "computed": "e3ce8656",
+                "expanded": 14464,
+                "offset": 1759,
+                "packed": 14464
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 95,
+            "recordOffset": 60
+          }
+        ],
+        "following": null,
+        "index": 1,
+        "name": "part2.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          3,
+          3,
+          3
+        ],
+        "setId": 681,
+        "size": 16234,
+        "version": "1.3"
+      }
+    ]
+  },
+  "store": {
+    "archives": {
+      "part1.cab": "bdaa9862c2d25ea99192fb5412ffa2a28f431d57c23b1f4530132e40fb16ea1e",
+      "part2.cab": "910a28c14f019d8a6da2670fedc23e807207b797ea693ab4d780baf01212cad5",
+      "part3.cab": "81ead27b72444775e6bb8490ee76e7de10006bde7df2eb3420d6acba43d38f16"
+    },
+    "expected": {
+      "spanning.bin": {
+        "sha256": "802b750066efd0837054707b2244955a25fffb40f7128ea9bdc3f1c2bd9461fe",
+        "size": 172000
+      },
+      "start.bin": {
+        "sha256": "dd20e1f9568afaad9056f7ef2263a8ec8098b5a20fe92ede3e3605cac3bcb442",
+        "size": 300
+      },
+      "tail.bin": {
+        "sha256": "171b4e260b08ea5d849c9de86fb8d4283f392fac5b36e90a5f2eb0fd94a8475e",
+        "size": 1284
+      }
+    },
+    "volumes": [
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0000",
+            "name": "start.bin",
+            "recordOffset": 61,
+            "size": 300,
+            "start": 0,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "spanning.bin",
+            "recordOffset": 87,
+            "size": 172000,
+            "start": 300,
+            "time": "0000"
+          }
+        ],
+        "flags": 2,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "8839c8ad",
+                "computed": "8839c8ad",
+                "expanded": 32768,
+                "offset": 116,
+                "packed": 32768
+              },
+              {
+                "checksum": "79202641",
+                "computed": "79202641",
+                "expanded": 0,
+                "offset": 32892,
+                "packed": 31100
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 116,
+            "recordOffset": 53
+          }
+        ],
+        "following": [
+          "part2.cab",
+          "Disk 2"
+        ],
+        "index": 0,
+        "name": "part1.cab",
+        "previous": null,
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 2923,
+        "size": 64000,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 78,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "ffff",
+            "name": "spanning.bin",
+            "recordOffset": 78,
+            "size": 172000,
+            "start": 300,
+            "time": "0000"
+          }
+        ],
+        "flags": 3,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "05b03dfd",
+                "computed": "05b03dfd",
+                "expanded": 32768,
+                "offset": 107,
+                "packed": 1668
+              },
+              {
+                "checksum": "4e0931eb",
+                "computed": "4e0931eb",
+                "expanded": 32768,
+                "offset": 1783,
+                "packed": 32768
+              },
+              {
+                "checksum": "07af547e",
+                "computed": "07af547e",
+                "expanded": 0,
+                "offset": 34559,
+                "packed": 29433
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 107,
+            "recordOffset": 70
+          }
+        ],
+        "following": [
+          "part3.cab",
+          "Disk 3"
+        ],
+        "index": 1,
+        "name": "part2.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 2923,
+        "size": 64000,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 69,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "spanning.bin",
+            "recordOffset": 69,
+            "size": 172000,
+            "start": 300,
+            "time": "0000"
+          },
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "0001",
+            "name": "tail.bin",
+            "recordOffset": 98,
+            "size": 1284,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 1,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "cb564f5e",
+                "computed": "cb564f5e",
+                "expanded": 32768,
+                "offset": 123,
+                "packed": 3335
+              },
+              {
+                "checksum": "bd6a80e2",
+                "computed": "bd6a80e2",
+                "expanded": 32768,
+                "offset": 3466,
+                "packed": 32768
+              },
+              {
+                "checksum": "a304c947",
+                "computed": "a304c947",
+                "expanded": 8460,
+                "offset": 36242,
+                "packed": 8460
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 123,
+            "recordOffset": 53
+          },
+          {
+            "blocks": [
+              {
+                "checksum": "494d4450",
+                "computed": "494d4450",
+                "expanded": 1284,
+                "offset": 44710,
+                "packed": 1284
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 44710,
+            "recordOffset": 61
+          }
+        ],
+        "following": null,
+        "index": 2,
+        "name": "part3.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 2923,
+        "size": 46002,
+        "version": "1.3"
+      }
+    ]
+  },
+  "tiny": {
+    "archives": {
+      "part1.cab": "7669ec72e123f4db83e57635ba9ec85407d4e83a07d20fe18d9c8c6745d87f4d",
+      "part2.cab": "02265c2fc0ebd33ee3ed6c825f8058605bf413e8a924cbe0657bccf454bb7eed",
+      "part3.cab": "b9db430b10bf7f895aaf5f74563c8d13e8dce18579d406c2707ff72afdb5fdcb"
+    },
+    "expected": {
+      "one.bin": {
+        "sha256": "fbac860ef66ae0e1de0978f29856ba6151095c088aa2d50022ee174e62f38e67",
+        "size": 25000
+      }
+    },
+    "volumes": [
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "one.bin",
+            "recordOffset": 61,
+            "size": 25000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 2,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "5d7b406e",
+                "computed": "5d7b406e",
+                "expanded": 0,
+                "offset": 85,
+                "packed": 10907
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 85,
+            "recordOffset": 53
+          }
+        ],
+        "following": [
+          "part2.cab",
+          "Disk 2"
+        ],
+        "index": 0,
+        "name": "part1.cab",
+        "previous": null,
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 681,
+        "size": 11000,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 78,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "ffff",
+            "name": "one.bin",
+            "recordOffset": 78,
+            "size": 25000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 3,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "35123755",
+                "computed": "35123755",
+                "expanded": 0,
+                "offset": 102,
+                "packed": 10890
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 102,
+            "recordOffset": 70
+          }
+        ],
+        "following": [
+          "part3.cab",
+          "Disk 3"
+        ],
+        "index": 1,
+        "name": "part2.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 681,
+        "size": 11000,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "one.bin",
+            "recordOffset": 61,
+            "size": 25000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 1,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "d674b701",
+                "computed": "d674b701",
+                "expanded": 25000,
+                "offset": 85,
+                "packed": 3203
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 85,
+            "recordOffset": 53
+          }
+        ],
+        "following": null,
+        "index": 2,
+        "name": "part3.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 681,
+        "size": 3296,
+        "version": "1.3"
+      }
+    ]
+  },
+  "zero_residual": {
+    "archives": {
+      "part1.cab": "d33a707478f5ed135bc8c1ad94f6d4c5c6345c7c6e79ff13b8f8a498c3e471f6",
+      "part2.cab": "279faf919a1b89195b903bf43aebe6e1ff6bfe859c5ef82ef9b39422a29c7202"
+    },
+    "expected": {
+      "one.bin": {
+        "sha256": "4d04a382649467159a92c3cfab196e80c763c2ffc47c36fe1d7d0a3432a5b4eb",
+        "size": 50000
+      }
+    },
+    "volumes": [
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffe",
+            "name": "one.bin",
+            "recordOffset": 61,
+            "size": 50000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 2,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "00ac54b7",
+                "computed": "00ac54b7",
+                "expanded": 0,
+                "offset": 85,
+                "packed": 32768
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 85,
+            "recordOffset": 53
+          }
+        ],
+        "following": [
+          "part2.cab",
+          "Disk 2"
+        ],
+        "index": 0,
+        "name": "part1.cab",
+        "previous": null,
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 681,
+        "size": 32861,
+        "version": "1.3"
+      },
+      {
+        "fileStart": 61,
+        "files": [
+          {
+            "attributes": "0020",
+            "date": "5021",
+            "folder": "fffd",
+            "name": "one.bin",
+            "recordOffset": 61,
+            "size": 50000,
+            "start": 0,
+            "time": "0000"
+          }
+        ],
+        "flags": 1,
+        "folders": [
+          {
+            "blocks": [
+              {
+                "checksum": "80000000",
+                "computed": "80000000",
+                "expanded": 32768,
+                "offset": 85,
+                "packed": 0
+              },
+              {
+                "checksum": "cdcffe5e",
+                "computed": "cdcffe5e",
+                "expanded": 17232,
+                "offset": 93,
+                "packed": 17232
+              }
+            ],
+            "codec": "0000",
+            "dataOffset": 85,
+            "recordOffset": 53
+          }
+        ],
+        "following": null,
+        "index": 1,
+        "name": "part2.cab",
+        "previous": [
+          "part1.cab",
+          "Disk 1"
+        ],
+        "reserves": [
+          0,
+          0,
+          0
+        ],
+        "setId": 681,
+        "size": 17333,
+        "version": "1.3"
+      }
+    ]
+  }
+}

@@ -50,8 +50,8 @@ public sealed class LzipReadResult {
     public long Length { get; }
 }
 
-/// <summary>Decompresses xz files in managed code.</summary>
-public static class XzArchive {
+/// <summary>Reads and writes xz files in managed code.</summary>
+public static partial class XzArchive {
     /// <summary>Decompresses every stream from the current position of <paramref name="source"/> into
     /// <paramref name="destination"/>, verifying block checks (CRC-32, CRC-64 or SHA-256), declared sizes, the index and
     /// the stream footer. Blocks can use Delta, x86, ARM and ARM64 filters before LZMA2.</summary>
