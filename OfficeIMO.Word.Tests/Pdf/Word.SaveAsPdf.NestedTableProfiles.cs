@@ -29,10 +29,9 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[1].Paragraphs[0], "SHRINKRIGHT");
         ConfigureNestedLayoutParagraph(cell.AddParagraph(), "SHRINKAFTER");
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string SourceXml() => main.Document.OuterXml + main.StyleDefinitionsPart?.Styles?.OuterXml +
-            main.DocumentSettingsPart?.Settings?.OuterXml + main.FootnotesPart?.Footnotes?.OuterXml +
-            main.EndnotesPart?.Endnotes?.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.StylesOrNull(document)?.OuterXml +
+            WordPartXml.Settings(document)?.OuterXml + WordPartXml.Footnotes(document)?.OuterXml +
+            WordPartXml.Endnotes(document)?.OuterXml;
         string original = SourceXml();
         var configuredStyle = new PdfTableStyle { HeaderRowCount = 0, ShrinkTextToFit = true };
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {

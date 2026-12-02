@@ -292,15 +292,18 @@ public class WordCreationThemeTables {
             using (var template = WordDocument.Create(new WordCreateOptions { Theme = original })) {
                 AddRows(template, "typed");
                 // Native authored style content proves preservation independently of the theme adapter.
-                W.Style heading = template.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Elements<W.Style>()
-                    .First(style => style.StyleId?.Value == "Heading1");
-                heading.StyleRunProperties ??= new W.StyleRunProperties();
-                heading.StyleRunProperties.Color = new W.Color { Val = "AB1278" };
+                WordPartXml.EditStyles(template, styles => {
+                    W.Style heading = styles.Elements<W.Style>().First(style => style.StyleId?.Value == "Heading1");
+                    heading.StyleRunProperties ??= new W.StyleRunProperties();
+                    heading.StyleRunProperties.Color = new W.Color { Val = "AB1278" };
+                });
                 template.Background.Color = OfficeColor.ParseHex("101820");
-                var canvas = template.MainDocumentPartRoot.Document.DocumentBackground!;
-                canvas.ThemeColor = W.ThemeColorValues.Dark1;
-                canvas.ThemeTint = "20";
-                canvas.ThemeShade = "80";
+                WordPartXml.EditDocument(template, root => {
+                    var canvas = root.DocumentBackground!;
+                    canvas.ThemeColor = W.ThemeColorValues.Dark1;
+                    canvas.ThemeTint = "20";
+                    canvas.ThemeShade = "80";
+                });
                 template.Save(path);
             }
             byte[] authored = File.ReadAllBytes(path);
@@ -318,7 +321,7 @@ public class WordCreationThemeTables {
                 Assert.Equal(before.Styles.ToString(), native.Styles.ToString());
                 Assert.Equal(before.Theme.ToString(), native.Theme.ToString());
                 Assert.Equal("101820", copy.Background.Color!.Value.ToRgbHex());
-                Assert.Equal(W.ThemeColorValues.Dark1, copy.MainDocumentPartRoot.Document.DocumentBackground!.ThemeColor!.Value);
+                Assert.Equal(W.ThemeColorValues.Dark1, WordPartXml.Document(copy).DocumentBackground!.ThemeColor!.Value);
             }
             using (var copy = Create(selected)) {
                 byte[] bytes = copy.ToBytes();
@@ -329,7 +332,7 @@ public class WordCreationThemeTables {
                 Assert.Equal(selected.TextStyle.HeadingColor.Resolve(selected).ToRgbHex(),
                     (string?)Heading(after.Styles).Element(WordNs + "rPr")!.Element(WordNs + "color")!.Attribute(WordNs + "val"));
                 Assert.Equal("FFFFFF", copy.Background.Color!.Value.ToRgbHex());
-                var canvas = copy.MainDocumentPartRoot.Document.DocumentBackground!;
+                var canvas = WordPartXml.Document(copy).DocumentBackground!;
                 Assert.Null(canvas.ThemeColor);
                 Assert.Null(canvas.ThemeTint);
                 Assert.Null(canvas.ThemeShade);

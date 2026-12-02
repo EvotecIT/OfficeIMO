@@ -18,9 +18,9 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         CreateBorderFrameControl(source, 2, columns, spacing);
         using WordDocument imported = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string xml = imported._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(xml, imported._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         var page = pdf.GetPage(1);
         var boxes = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle())
             .Where(box => box.HasValue).Select(box => box!.Value).ToArray();
@@ -221,19 +221,19 @@ public partial class Word {
         WordTable table = CreateBorderFrameControl(source, 2, 2, 120);
         var shade = new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "80C0FF" };
         if (inherited) {
-            source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+            WordPartXml.EditStyles(source, styles => styles.Append(
                 new W.Style(new W.BasedOn { Val = "TableGrid" }, new W.StyleTableProperties(shade)) {
                     StyleId = "FrameGapFill", Type = W.StyleValues.Table
-                });
+                }));
             table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "FrameGapFill" };
         } else table._table.TableProperties!.Append(shade);
         if (clear) table._table.TableProperties!.Append(new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "auto" });
         foreach (WordTableRow row in table.Rows)
             foreach (WordTableCell cell in row.Cells) cell.ShadingFillColor = OfficeColor.Parse("FFFFFF");
         using WordDocument imported = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string xml = imported._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(imported).OuterXml;
         byte[] bytes = imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
-        Assert.Equal(xml, imported._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         string raw = PdfOperatorSearchText.From(bytes);
         if (clear) Assert.DoesNotContain("0.502 0.753 1 rg", raw);
         else Assert.Contains("0.502 0.753 1 rg", raw);

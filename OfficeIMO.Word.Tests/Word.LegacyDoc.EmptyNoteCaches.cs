@@ -159,23 +159,23 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         WordFootNote footnote = source.AddParagraph("Footnote anchor").AddFootNote("Note ");
         WordEndNote endnote = source.AddParagraph("Endnote anchor").AddEndNote("Note ");
-        var main = source._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlCompositeElement[] notes = {
-            main.FootnotesPart!.Footnotes!.Elements<W.Footnote>().Single(note => note.Id?.Value == footnote.ReferenceId),
-            main.EndnotesPart!.Endnotes!.Elements<W.Endnote>().Single(note => note.Id?.Value == endnote.ReferenceId)
-        };
         var paragraphs = new List<W.Paragraph> {
             source.AddParagraph("Body fields ")._paragraph,
             source.Sections[0].PageSetup.Header.AddParagraph("Header fields ")._paragraph,
             source.Sections[0].PageSetup.Footer.AddParagraph("Footer fields ")._paragraph
         };
-        paragraphs.AddRange(notes.Select(note => note.Elements<W.Paragraph>().First()));
         string[] instructions = profile == "COUNTS" ? new[] { "PAGE", "NUMPAGES", "SECTIONPAGES" } : new[] { profile };
-        foreach (W.Paragraph paragraph in paragraphs) {
+        foreach (W.Paragraph paragraph in paragraphs) AddFields(paragraph);
+        WordPartXml.EditFootnotes(source, footnotes => AddFields(footnotes.Elements<W.Footnote>()
+            .Single(note => note.Id?.Value == footnote.ReferenceId).Elements<W.Paragraph>().First()));
+        WordPartXml.EditEndnotes(source, endnotes => AddFields(endnotes.Elements<W.Endnote>()
+            .Single(note => note.Id?.Value == endnote.ReferenceId).Elements<W.Paragraph>().First()));
+
+        void AddFields(W.Paragraph paragraph) {
             if (profile == "OMML") {
                 paragraph.Append(new M.OfficeMath(new M.Run(new M.Text(string.Empty))),
                     new M.Paragraph(new M.OfficeMath(new M.Run(new M.Text(string.Empty)))));
-                continue;
+                return;
             }
             foreach (string instruction in instructions) {
                 paragraph.Append(new W.SimpleField { Instruction = " " + instruction + " ", FieldLock = profile != "COUNTS" },

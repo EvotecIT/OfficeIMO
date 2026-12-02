@@ -60,7 +60,6 @@ public partial class Word {
     [InlineData(6350L, 48.1D)]
     public void SaveAsPdf_InlinePictureUnderMultipleSpacingKeepsTheNextLinePitch(long bottomExtent, double pictureLineGap) {
         using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
-        _ = document._wordprocessingDocument;
         paragraph.AddText("Beta ");
         byte[] png = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
             new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Black), OfficeIMO.Drawing.OfficeImageExportFormat.Png);
@@ -99,12 +98,13 @@ public partial class Word {
 
     // Every run, including breaks and the paragraph mark, uses Body Face at 10 pt.
     private static byte[] RenderInlineLineBoxes(WordDocument document, byte[] font) {
-        var body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
-        foreach (var run in body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>())
-            (run.RunProperties ??= new DocumentFormat.OpenXml.Wordprocessing.RunProperties()).Append(InlineLineBoxFont(), InlineLineBoxSize());
-        foreach (var paragraph in body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Paragraph>())
-            (paragraph.ParagraphProperties!.ParagraphMarkRunProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphMarkRunProperties())
-                .Append(InlineLineBoxFont(), InlineLineBoxSize());
+        WordPartXml.EditBody(document, body => {
+            foreach (var run in body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>())
+                (run.RunProperties ??= new DocumentFormat.OpenXml.Wordprocessing.RunProperties()).Append(InlineLineBoxFont(), InlineLineBoxSize());
+            foreach (var paragraph in body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Paragraph>())
+                (paragraph.ParagraphProperties!.ParagraphMarkRunProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphMarkRunProperties())
+                    .Append(InlineLineBoxFont(), InlineLineBoxSize());
+        });
         var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Body Face", font));
         return document.ToPdf(new WordPdfExportOptions {

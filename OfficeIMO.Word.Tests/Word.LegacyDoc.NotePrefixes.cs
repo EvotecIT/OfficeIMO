@@ -69,11 +69,10 @@ public partial class Word {
         WordDocument source = WordDocument.Create();
         WordFootNote footnote = source.AddParagraph("Footnote anchor").AddFootNote("PREFIX");
         WordEndNote endnote = source.AddParagraph("Endnote anchor").AddEndNote("PREFIX");
-        var main = source._wordprocessingDocument.MainDocumentPart!;
-        W.Footnote first = main.FootnotesPart!.Footnotes!.Elements<W.Footnote>().Single(note => note.Id?.Value == footnote.ReferenceId);
-        W.Endnote second = main.EndnotesPart!.Endnotes!.Elements<W.Endnote>().Single(note => note.Id?.Value == endnote.ReferenceId);
-        Set(first, new W.FootnoteReferenceMark(), "FootnotePrefix", "301");
-        Set(second, new W.EndnoteReferenceMark(), "EndnotePrefix", "302");
+        WordPartXml.EditFootnotes(source, footnotes => Set(footnotes.Elements<W.Footnote>().Single(note => note.Id?.Value == footnote.ReferenceId),
+            new W.FootnoteReferenceMark(), "FootnotePrefix", "301"));
+        WordPartXml.EditEndnotes(source, endnotes => Set(endnotes.Elements<W.Endnote>().Single(note => note.Id?.Value == endnote.ReferenceId),
+            new W.EndnoteReferenceMark(), "EndnotePrefix", "302"));
         return source;
 
         void Set(OpenXmlCompositeElement note, OpenXmlElement mark, string name, string id) {
@@ -91,10 +90,9 @@ public partial class Word {
     }
 
     private static void AssertNotePrefixContent(WordDocument source, string prefix, string revisionText) {
-        var main = source._wordprocessingDocument.MainDocumentPart!;
         OpenXmlCompositeElement[] notes = {
-            main.FootnotesPart!.Footnotes!.Elements<W.Footnote>().Single(note => note.Id?.Value > 0),
-            main.EndnotesPart!.Endnotes!.Elements<W.Endnote>().Single(note => note.Id?.Value > 0)
+            WordPartXml.Footnotes(source)!.Elements<W.Footnote>().Single(note => note.Id?.Value > 0),
+            WordPartXml.Endnotes(source)!.Elements<W.Endnote>().Single(note => note.Id?.Value > 0)
         };
         foreach (OpenXmlCompositeElement note in notes) {
             string text = string.Concat(note.Descendants().Select(element => element switch {

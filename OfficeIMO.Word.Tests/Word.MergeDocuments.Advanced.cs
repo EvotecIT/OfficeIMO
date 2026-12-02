@@ -73,11 +73,11 @@ namespace OfficeIMO.Tests {
             const string styleId = "CompatibilityBody";
             using WordDocument destination = WordDocument.Create();
             destination.AddParagraph("Destination").SetStyleId(styleId);
-            destination.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(CreateStyle("AA0000"));
+            WordPartXml.EditStyles(destination, styles => styles.Append(CreateStyle("AA0000")));
             using WordDocument source = WordDocument.Create();
             WordParagraph imported = source.AddParagraph("Imported");
             imported.SetStyleId(styleId);
-            source.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(CreateStyle("0000AA"));
+            WordPartXml.EditStyles(source, styles => styles.Append(CreateStyle("0000AA")));
             imported._paragraph.InsertAfterSelf(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!-- merge annotation -->"));
             source.AddParagraph("Final");
 
@@ -115,10 +115,12 @@ namespace OfficeIMO.Tests {
         public void MergeImportsUsedStylesAndDependenciesWithoutUnusedSourceStyles(WordStyleConflictMode mode) {
             using WordDocument destination = WordDocument.Create();
             destination.AddParagraph("Destination paragraph");
-            destination._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles = new Styles(
-                new Style(new StyleName { Val = "Normal" }) {
+            WordPartXml.EditStyles(destination, styles => {
+                styles.RemoveAllChildren();
+                styles.Append(new Style(new StyleName { Val = "Normal" }) {
                     Type = StyleValues.Paragraph, StyleId = "Normal", Default = true
                 });
+            });
 
             using WordDocument source = WordDocument.Create();
             source.AddParagraph("Source paragraph").SetStyleId("UsedBody");
@@ -157,12 +159,15 @@ namespace OfficeIMO.Tests {
                 new Style(new StyleName { Val = "Unused paragraph" }) {
                     Type = StyleValues.Paragraph, StyleId = "UnusedParagraph"
                 });
-            source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles = sourceStyles;
-            string sourceStylesBefore = sourceStyles.OuterXml;
+            WordPartXml.EditStyles(source, styles => {
+                styles.RemoveAllChildren();
+                styles.Append(sourceStyles.ChildElements.Select(child => child.CloneNode(true)));
+            });
+            string sourceStylesBefore = WordPartXml.Styles(source).OuterXml;
 
             destination.AppendDocument(source, new WordDocumentMergeOptions { StyleConflictMode = mode });
 
-            Assert.Equal(sourceStylesBefore, sourceStyles.OuterXml);
+            Assert.Equal(sourceStylesBefore, WordPartXml.Styles(source).OuterXml);
             using var savedStream = new MemoryStream(destination.ToBytes(), writable: false);
             using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);
             Styles savedStyles = saved.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
@@ -266,11 +271,11 @@ namespace OfficeIMO.Tests {
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("old")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-            source._document.Body!.InsertBefore(paragraph, source._document.Body.Elements<SectionProperties>().Last());
+            WordPartXml.EditBody(source, body => body.InsertBefore(paragraph, body.Elements<SectionProperties>().Last()));
             destination.AppendDocument(source);
-            Paragraph merged = destination._document.Body!.Elements<Paragraph>().Single(x => x.Descendants<FieldCode>().Count() == 3);
+            Paragraph merged = WordPartXml.Body(destination).Elements<Paragraph>().Single(x => x.Descendants<FieldCode>().Count() == 3);
             string[] codes = merged.Descendants<FieldCode>().Select(x => x.Text).ToArray();
-            string renamed = destination._document.Body.Descendants<BookmarkStart>().Last().Name!.Value!;
+            string renamed = WordPartXml.Body(destination).Descendants<BookmarkStart>().Last().Name!.Value!;
             Assert.Contains(renamed, codes[0]);
             Assert.Equal(" DATE ", codes[1]);
             Assert.Equal(" \\h ", codes[2]);
@@ -294,11 +299,11 @@ namespace OfficeIMO.Tests {
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("result")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-            source._document.Body!.InsertBefore(paragraph, source._document.Body.Elements<SectionProperties>().Last());
+            WordPartXml.EditBody(source, body => body.InsertBefore(paragraph, body.Elements<SectionProperties>().Last()));
             destination.AppendDocument(source);
-            Paragraph merged = destination._document.Body!.Elements<Paragraph>().Single(x => x.Descendants<FieldCode>().Count() == 3);
+            Paragraph merged = WordPartXml.Body(destination).Elements<Paragraph>().Single(x => x.Descendants<FieldCode>().Count() == 3);
             string[] codes = merged.Descendants<FieldCode>().Select(x => x.Text).ToArray();
-            string newName = destination._document.Body.Descendants<BookmarkStart>().Last().Name!.Value!;
+            string newName = WordPartXml.Body(destination).Descendants<BookmarkStart>().Last().Name!.Value!;
             Assert.Equal(" IF ", codes[0]);
             Assert.Contains(newName, codes[1]);
             Assert.Equal(" = 1 \"MyBookmark\" \"fallback\" ", codes[2]);
@@ -347,11 +352,11 @@ namespace OfficeIMO.Tests {
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("old result")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-            source._document.Body!.InsertBefore(field, source._document.Body.Elements<SectionProperties>().Last());
+            WordPartXml.EditBody(source, body => body.InsertBefore(field, body.Elements<SectionProperties>().Last()));
             destination.AppendDocument(source);
-            string newName = destination._document.Body!.Descendants<BookmarkStart>().Last().Name!.Value!;
+            string newName = WordPartXml.Body(destination).Descendants<BookmarkStart>().Last().Name!.Value!;
             Assert.NotEqual("MyBookmark", newName);
-            string instruction = string.Concat(destination._document.Body.Descendants<FieldCode>().Select(x => x.Text));
+            string instruction = string.Concat(WordPartXml.Body(destination).Descendants<FieldCode>().Select(x => x.Text));
             Assert.Contains(newName, instruction);
         }
 
@@ -363,8 +368,8 @@ namespace OfficeIMO.Tests {
             source.AddParagraph("Source");
             destination.AppendDocument(source);
             destination.AppendDocument(source);
-            Assert.Empty(destination._wordprocessingDocument.MainDocumentPart!.HeaderParts);
-            Assert.Empty(destination._wordprocessingDocument.MainDocumentPart!.FooterParts);
+            Assert.Empty(WordPartXml.Headers(destination));
+            Assert.Empty(WordPartXml.Footers(destination));
             AssertMergedDocumentIsValid(destination);
         }
 
@@ -374,17 +379,15 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             destination.AddParagraph("Destination");
             source.AddParagraph("Source");
-            MainDocumentPart main = destination._wordprocessingDocument.MainDocumentPart!;
-            HeaderPart header = main.AddNewPart<HeaderPart>();
-            header.Header = new Header(new Paragraph(new Run(new Text("Destination header"))));
-            SectionProperties destinationSection = destination._document.Body!.Elements<SectionProperties>().Last();
-            destinationSection.PrependChild(new HeaderReference { Type = HeaderFooterValues.Default, Id = main.GetIdOfPart(header) });
+            string headerId = WordPartXml.AddHeader(destination, new Header(new Paragraph(new Run(new Text("Destination header")))));
+            WordPartXml.EditSectionProperties(destination.Sections.Last(),
+                section => section.PrependChild(new HeaderReference { Type = HeaderFooterValues.Default, Id = headerId }));
             destination.AppendDocument(source);
-            SectionProperties sourceSection = destination._document.Body!.Descendants<SectionProperties>().Skip(1).First();
-            Assert.True(sourceSection.Elements<HeaderReference>().Any(x => x.Type?.Value == HeaderFooterValues.Default), string.Join("\n", destination._document.Body.Descendants<SectionProperties>().Select(x => x.OuterXml)));
+            SectionProperties sourceSection = WordPartXml.Body(destination).Descendants<SectionProperties>().Skip(1).First();
+            Assert.True(sourceSection.Elements<HeaderReference>().Any(x => x.Type?.Value == HeaderFooterValues.Default), string.Join("\n", WordPartXml.Body(destination).Descendants<SectionProperties>().Select(x => x.OuterXml)));
             HeaderReference sourceHeader = Assert.Single(sourceSection.Elements<HeaderReference>(), x => x.Type?.Value == HeaderFooterValues.Default);
-            var copiedHeader = (HeaderPart)main.GetPartById(sourceHeader.Id!.Value!);
-            Assert.DoesNotContain("Destination header", copiedHeader.Header!.InnerText);
+            Header copiedHeader = WordPartXml.PartById(destination, sourceHeader.Id!.Value!, xml => new Header(xml))!;
+            Assert.DoesNotContain("Destination header", copiedHeader.InnerText);
             AssertMergedDocumentIsValid(destination);
         }
 
@@ -394,10 +397,10 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             destination.AddParagraph("Destination");
             source.AddParagraph("Source");
-            destination._document.Body!.Elements<SectionProperties>().Last().Remove();
+            WordPartXml.EditBody(destination, body => body.Elements<SectionProperties>().Last().Remove());
             source.Sections[0].PageSetup.Orientation = OfficePageOrientation.Landscape;
             destination.AppendDocument(source);
-            Assert.NotNull(destination._document.Body!.Descendants<ParagraphProperties>().FirstOrDefault(x => x.SectionProperties != null));
+            Assert.NotNull(WordPartXml.Body(destination).Descendants<ParagraphProperties>().FirstOrDefault(x => x.SectionProperties != null));
             Assert.Equal(2, destination.Sections.Count);
         }
 
@@ -415,7 +418,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var merged = WordDocument.Load(destinationPath)) {
-                var styles = merged._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>().ToList();
+                var styles = WordPartXml.Styles(merged).Elements<Style>().ToList();
                 Style original = styles.Single(_ => _.StyleId == "Heading1");
                 Style copy = styles.Single(_ => _.StyleId == "Heading1_0");
 
@@ -445,7 +448,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var merged = WordDocument.Load(destinationPath)) {
-                var styles = merged._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>().ToList();
+                var styles = WordPartXml.Styles(merged).Elements<Style>().ToList();
                 Assert.DoesNotContain(styles, _ => _.StyleId?.Value?.EndsWith("_0", StringComparison.Ordinal) == true);
                 Assert.Equal("Heading1", merged.Paragraphs.Single(_ => _.Text == "Source heading").StyleId);
             }
@@ -467,7 +470,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var merged = WordDocument.Load(destinationPath)) {
-                var styles = merged._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>().ToList();
+                var styles = WordPartXml.Styles(merged).Elements<Style>().ToList();
                 string ColorOf(string text) => styles.Single(_ => _.StyleId == merged.Paragraphs.Single(p => p.Text == text).StyleId)
                     .StyleRunProperties!.Color!.Val!.Value!;
 
@@ -504,7 +507,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var merged = WordDocument.Load(destinationPath)) {
-                Body body = merged._document.Body!;
+                Body body = WordPartXml.Body(merged);
                 Assert.IsType<SectionProperties>(body.LastChild);
                 Assert.Single(body.Elements<SectionProperties>());
                 Assert.Equal(2, merged.Sections.Count);
@@ -541,7 +544,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var merged = WordDocument.Load(destinationPath)) {
-                Body body = merged._document.Body!;
+                Body body = WordPartXml.Body(merged);
                 Assert.IsType<SectionProperties>(body.LastChild);
                 Assert.Single(body.Descendants<SectionProperties>());
                 Assert.Single(merged.Sections);
@@ -577,10 +580,9 @@ namespace OfficeIMO.Tests {
             }
 
             using (var merged = WordDocument.Load(destinationPath)) {
-                MainDocumentPart main = merged._wordprocessingDocument.MainDocumentPart!;
-                Body body = main.Document!.Body!;
+                Body body = WordPartXml.Body(merged);
 
-                var comments = main.WordprocessingCommentsPart!.Comments!.Elements<Comment>().ToList();
+                var comments = WordPartXml.Comments(merged)!.Elements<Comment>().ToList();
                 Assert.Equal(3, comments.Count);
                 Assert.Equal(comments.Count, comments.Select(_ => _.Id!.Value).Distinct().Count());
                 foreach (CommentReference reference in body.Descendants<CommentReference>()) {
@@ -592,14 +594,14 @@ namespace OfficeIMO.Tests {
                 WordComment reply = merged.Comments.Single(_ => _.Text == "Source reply");
                 Assert.Equal(sourceComment.ParaId, reply.ParentComment?.ParaId);
 
-                var footnotes = main.FootnotesPart!.Footnotes!.Elements<Footnote>().ToList();
+                var footnotes = WordPartXml.Footnotes(merged)!.Elements<Footnote>().ToList();
                 var footnoteReferences = body.Descendants<FootnoteReference>().ToList();
                 Assert.Equal(2, footnoteReferences.Count);
                 Assert.Equal(2, footnoteReferences.Select(_ => _.Id!.Value).Distinct().Count());
                 Assert.Contains("Source footnote", footnotes.Single(_ => _.Id!.Value == footnoteReferences[1].Id!.Value).InnerText);
 
                 EndnoteReference endnoteReference = Assert.Single(body.Descendants<EndnoteReference>());
-                Assert.Contains("Source endnote", main.EndnotesPart!.Endnotes!.Elements<Endnote>().Single(_ => _.Id!.Value == endnoteReference.Id!.Value).InnerText);
+                Assert.Contains("Source endnote", WordPartXml.Endnotes(merged)!.Elements<Endnote>().Single(_ => _.Id!.Value == endnoteReference.Id!.Value).InnerText);
                 AssertMergedDocumentIsValid(merged);
             }
         }
@@ -626,7 +628,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var merged = WordDocument.Load(destinationPath)) {
-                Body body = merged._document.Body!;
+                Body body = WordPartXml.Body(merged);
                 var drawingIds = body.Descendants<DW.DocProperties>().Select(_ => _.Id!.Value).ToList();
                 Assert.Equal(2, drawingIds.Count);
                 Assert.Equal(drawingIds.Count, drawingIds.Distinct().Count());
@@ -667,7 +669,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var merged = WordDocument.Load(destinationPath)) {
-                Numbering numbering = merged._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+                Numbering numbering = WordPartXml.Numbering(merged)!;
                 var children = numbering.ChildElements.ToList();
                 int lastAbstract = children.FindLastIndex(_ => _ is AbstractNum);
                 int firstInstance = children.FindIndex(_ => _ is NumberingInstance);
@@ -688,16 +690,19 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = WordDocument.Load(path)) {
-                Style heading = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                    .Elements<Style>().Single(_ => _.StyleId == "Heading1");
-                heading.StyleRunProperties ??= new StyleRunProperties();
-                heading.StyleRunProperties.Color = new Color { Val = color };
+                WordPartXml.EditStyles(document, styles => {
+                    Style heading = styles.Elements<Style>().Single(_ => _.StyleId == "Heading1");
+                    heading.StyleRunProperties ??= new StyleRunProperties();
+                    heading.StyleRunProperties.Color = new Color { Val = color };
+                });
                 document.Save();
             }
         }
 
         private static void AssertMergedDocumentIsValid(WordDocument document) {
-            var errors = new OpenXmlValidator(FileFormatVersions.Office2019).Validate(document._wordprocessingDocument).ToList();
+            using var current = new MemoryStream(document.ToBytes(), writable: false);
+            using WordprocessingDocument package = WordprocessingDocument.Open(current, false);
+            var errors = new OpenXmlValidator(FileFormatVersions.Office2019).Validate(package).ToList();
             Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors.Select(_ => _.Id + ": " + _.Description + " @ " + _.Path?.XPath + " in " + _.Part?.Uri)));
         }
     }

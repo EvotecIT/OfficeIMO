@@ -11,17 +11,21 @@ public partial class Word {
     [Fact]
     public void NativeListDefinitions_SharedLevelTabsUseOneResolvedSnapshot() {
         using WordDocument source = CreateNativeListDefinitionControl();
-        Numbering numbering = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+        WordPartXml.EditNumbering(source, numbering => {
+            Level edited = numbering.Elements<AbstractNum>().Single().Elements<Level>().First();
+            edited.PreviousParagraphProperties ??= new PreviousParagraphProperties();
+            edited.PreviousParagraphProperties.Tabs = new Tabs(Enumerable.Range(1, 16)
+                .Select(index => new TabStop { Val = TabStopValues.Left, Position = index * 240 }));
+            NumberingInstance instance = numbering.Elements<NumberingInstance>().Single();
+            for (int index = 1; index <= 128; index++) {
+                numbering.Append(new NumberingInstance(new AbstractNumId { Val = instance.AbstractNumId!.Val!.Value }) {
+                    NumberID = instance.NumberID!.Value + index
+                });
+            }
+        });
+        Numbering numbering = WordPartXml.Numbering(source)!;
         Level level = numbering.Elements<AbstractNum>().Single().Elements<Level>().First();
-        level.PreviousParagraphProperties ??= new PreviousParagraphProperties();
-        level.PreviousParagraphProperties.Tabs = new Tabs(Enumerable.Range(1, 16)
-            .Select(index => new TabStop { Val = TabStopValues.Left, Position = index * 240 }));
-        NumberingInstance first = numbering.Elements<NumberingInstance>().Single();
-        for (int index = 1; index <= 128; index++) {
-            numbering.Append(new NumberingInstance(new AbstractNumId { Val = first.AbstractNumId!.Val!.Value }) {
-                NumberID = first.NumberID!.Value + index
-            });
-        }
+        NumberingInstance first = numbering.Elements<NumberingInstance>().First();
 
         OfficeXmlNode root = source.GetNumberingNode(create: false);
         var definitions = WordDocumentTraversal.BuildListNumberingDefinitions(root,
@@ -38,19 +42,20 @@ public partial class Word {
     [Fact]
     public void NativeListDefinitions_UnusedDefinitionsDoNotMultiplyInstanceSelectionWork() {
         using WordDocument source = CreateNativeListDefinitionControl();
-        Numbering numbering = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-        AbstractNum template = numbering.Elements<AbstractNum>().Single();
-        NumberingInstance first = numbering.Elements<NumberingInstance>().Single();
-        int abstractId = template.AbstractNumberId!.Value;
-        for (int index = 1; index <= 256; index++) {
-            var unused = (AbstractNum)template.CloneNode(true);
-            unused.AbstractNumberId = abstractId + index;
-            unused.Nsid?.Remove();
-            numbering.InsertBefore(unused, first);
-            numbering.Append(new NumberingInstance(new AbstractNumId { Val = abstractId }) {
-                NumberID = first.NumberID!.Value + index
-            });
-        }
+        WordPartXml.EditNumbering(source, numbering => {
+            AbstractNum template = numbering.Elements<AbstractNum>().Single();
+            NumberingInstance first = numbering.Elements<NumberingInstance>().Single();
+            int abstractId = template.AbstractNumberId!.Value;
+            for (int index = 1; index <= 256; index++) {
+                var unused = (AbstractNum)template.CloneNode(true);
+                unused.AbstractNumberId = abstractId + index;
+                unused.Nsid?.Remove();
+                numbering.InsertBefore(unused, first);
+                numbering.Append(new NumberingInstance(new AbstractNumId { Val = abstractId }) {
+                    NumberID = first.NumberID!.Value + index
+                });
+            }
+        });
 
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(WordFileFormat.Doc)));
         var markers = WordDocumentTraversal.BuildListMarkers(restored);
@@ -65,32 +70,33 @@ public partial class Word {
         using WordDocument source = CreateNativeListDefinitionControl();
         WordList list = source.Lists.Single();
         list.AddItem("Third"); list.AddItem("Fourth");
-        Numbering numbering = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-        NumberingInstance first = numbering.Elements<NumberingInstance>().Single();
-        var definition = (AbstractNum)numbering.Elements<AbstractNum>().Single().CloneNode(true);
-        definition.AbstractNumberId = 1;
-        if (differentFormatting) {
-            Level level = definition.Elements<Level>().First();
-            level.StartNumberingValue!.Val = 7; level.LevelText!.Val = "%1)";
-        }
-        numbering.InsertBefore(definition, first);
-        numbering.Append(new NumberingInstance(new AbstractNumId { Val = 1 }) { NumberID = 2 });
+        WordPartXml.EditNumbering(source, numbering => {
+            NumberingInstance first = numbering.Elements<NumberingInstance>().Single();
+            var definition = (AbstractNum)numbering.Elements<AbstractNum>().Single().CloneNode(true);
+            definition.AbstractNumberId = 1;
+            if (differentFormatting) {
+                Level level = definition.Elements<Level>().First();
+                level.StartNumberingValue!.Val = 7; level.LevelText!.Val = "%1)";
+            }
+            numbering.InsertBefore(definition, first);
+            numbering.Append(new NumberingInstance(new AbstractNumId { Val = 1 }) { NumberID = 2 });
+        });
         source.Paragraphs.First(paragraph => paragraph.Text == "Third")._paragraph.ParagraphProperties!
             .NumberingProperties!.NumberingId!.Val = 2;
-        string before = numbering.OuterXml;
+        string before = WordPartXml.Numbering(source)!.OuterXml;
         using WordDocument reopened = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         var markers = WordDocumentTraversal.BuildListMarkers(reopened);
         string[] names = { "First", "Second", "Third", "Fourth" };
         Assert.Equal(new[] { "12.", "13.", "14.", "15." }, names.Select(name => markers[reopened.Paragraphs.First(paragraph => paragraph.Text == name)].Marker));
-        Assert.Equal(before, numbering.OuterXml);
+        Assert.Equal(before, WordPartXml.Numbering(source)!.OuterXml);
         Assert.Empty(reopened.ValidateDocument());
     }
 
     [Fact]
     public void NativeListDefinitions_AbsentOptionalRestartAttributeSupportsNativeRewrite() {
         using WordDocument source = CreateNativeListDefinitionControl();
-        source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Elements<AbstractNum>().Single().RemoveAttribute("restartNumberingAfterBreak", "http://schemas.microsoft.com/office/word/2012/wordml");
+        WordPartXml.EditNumbering(source, numbering => numbering
+            .Elements<AbstractNum>().Single().RemoveAttribute("restartNumberingAfterBreak", "http://schemas.microsoft.com/office/word/2012/wordml"));
         using WordDocument reopened = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         using WordDocument rewritten = WordDocument.Load(new MemoryStream(reopened.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal("12.", WordDocumentTraversal.BuildListMarkers(rewritten)[rewritten.Paragraphs.First(paragraph => paragraph.Text == "First")].Marker);
@@ -100,15 +106,16 @@ public partial class Word {
     [Fact]
     public void NativeListDefinitions_FormattingOnlyOverrideDoesNotCreateARestart() {
         using WordDocument source = CreateNativeListDefinitionControl();
-        Numbering numbering = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-        NumberingInstance instance = numbering.Elements<NumberingInstance>().Single();
-        Level level = (Level)numbering.Elements<AbstractNum>().Single().Elements<Level>().First().CloneNode(true);
-        level.StartNumberingValue!.Val = 5;
-        level.LevelText!.Val = "%1)";
-        instance.Append(new LevelOverride(level) { LevelIndex = 0 });
-        string before = numbering.OuterXml;
+        WordPartXml.EditNumbering(source, numbering => {
+            NumberingInstance instance = numbering.Elements<NumberingInstance>().Single();
+            Level level = (Level)numbering.Elements<AbstractNum>().Single().Elements<Level>().First().CloneNode(true);
+            level.StartNumberingValue!.Val = 5;
+            level.LevelText!.Val = "%1)";
+            instance.Append(new LevelOverride(level) { LevelIndex = 0 });
+        });
+        string before = WordPartXml.Numbering(source)!.OuterXml;
         using WordDocument reopened = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        NumberingInstance actual = reopened._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
+        NumberingInstance actual = WordPartXml.Numbering(reopened)!
             .Elements<NumberingInstance>().Single();
         LevelOverride actualOverride = Assert.Single(actual.Elements<LevelOverride>());
         Assert.Null(actualOverride.StartOverrideNumberingValue);
@@ -116,7 +123,7 @@ public partial class Word {
         var markers = WordDocumentTraversal.BuildListMarkers(reopened);
         Assert.Equal("12)", markers[reopened.Paragraphs.First(paragraph => paragraph.Text == "First")].Marker);
         Assert.Equal("13)", markers[reopened.Paragraphs.First(paragraph => paragraph.Text == "Second")].Marker);
-        Assert.Equal(before, numbering.OuterXml);
+        Assert.Equal(before, WordPartXml.Numbering(source)!.OuterXml);
         Assert.Empty(reopened.ValidateDocument());
     }
 
@@ -125,9 +132,9 @@ public partial class Word {
         using WordDocument source = CreateNativeListDefinitionControl();
         source.Lists.Single().RestartNumberingAfterBreak = true;
         source.AddSection();
-        string before = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!.OuterXml;
+        string before = WordPartXml.Numbering(source)!.OuterXml;
         Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
-        Assert.Equal(before, source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!.OuterXml);
+        Assert.Equal(before, WordPartXml.Numbering(source)!.OuterXml);
     }
 
     [Fact]
@@ -158,19 +165,20 @@ public partial class Word {
     [InlineData("override")]
     public void NativeListDefinitions_SavingMissingListReferenceFailsBeforeProducingNativeBytes(string missing) {
         using WordDocument source = CreateNativeListDefinitionControl();
-        Numbering numbering = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-        if (missing == "instance") {
-            numbering.RemoveAllChildren<NumberingInstance>();
-        } else {
-            foreach (Level level in numbering.Elements<AbstractNum>().Single().Elements<Level>().Skip(1).ToArray()) level.Remove();
-            if (missing == "override") numbering.Elements<NumberingInstance>().Single()
-                .Append(new LevelOverride(new StartOverrideNumberingValue { Val = 1 }) { LevelIndex = 1 });
-            else source.Paragraphs.First(paragraph => paragraph.Text == "First")
-                ._paragraph.ParagraphProperties!.NumberingProperties!.NumberingLevelReference!.Val = 1;
-        }
-        string before = numbering.OuterXml;
+        WordPartXml.EditNumbering(source, numbering => {
+            if (missing == "instance") {
+                numbering.RemoveAllChildren<NumberingInstance>();
+            } else {
+                foreach (Level level in numbering.Elements<AbstractNum>().Single().Elements<Level>().Skip(1).ToArray()) level.Remove();
+                if (missing == "override") numbering.Elements<NumberingInstance>().Single()
+                    .Append(new LevelOverride(new StartOverrideNumberingValue { Val = 1 }) { LevelIndex = 1 });
+            }
+        });
+        if (missing == "level") source.Paragraphs.First(paragraph => paragraph.Text == "First")
+            ._paragraph.ParagraphProperties!.NumberingProperties!.NumberingLevelReference!.Val = 1;
+        string before = WordPartXml.Numbering(source)!.OuterXml;
         Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
-        Assert.Equal(before, numbering.OuterXml);
+        Assert.Equal(before, WordPartXml.Numbering(source)!.OuterXml);
     }
 
     [Theory]
@@ -195,15 +203,16 @@ public partial class Word {
     [InlineData("none", "", "")]
     public void NativeListDefinitions_NativeFormatsRetainTheirMarkers(string formatName, string first, string second) {
         using WordDocument source = CreateNativeListDefinitionControl();
-        Level level = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Elements<AbstractNum>().Single().Elements<Level>().First();
         NumberFormatValues format = formatName == "bullet" ? NumberFormatValues.Bullet
             : formatName == "none" ? NumberFormatValues.None : NumberFormatValues.LowerRoman;
-        level.NumberingFormat = new NumberingFormat { Val = format };
-        if (format == NumberFormatValues.Bullet || format == NumberFormatValues.None)
-            level.LevelText = new LevelText { Val = first };
+        WordPartXml.EditNumbering(source, numbering => {
+            Level level = numbering.Elements<AbstractNum>().Single().Elements<Level>().First();
+            level.NumberingFormat = new NumberingFormat { Val = format };
+            if (format == NumberFormatValues.Bullet || format == NumberFormatValues.None)
+                level.LevelText = new LevelText { Val = first };
+        });
         using WordDocument reopened = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Level actual = reopened._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
+        Level actual = WordPartXml.Numbering(reopened)!
             .Elements<AbstractNum>().First().Elements<Level>().First();
         Assert.Equal(format, actual.NumberingFormat!.Val!.Value);
         var markers = WordDocumentTraversal.BuildListMarkers(reopened);
@@ -217,10 +226,8 @@ public partial class Word {
     [InlineData(true)]
     public void NativeListDefinitions_LevelPropertyLengthExcludesParagraphPagePadding(bool enabled) {
         using WordDocument source = CreateNativeListDefinitionControl();
-        AbstractNum definition = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Elements<AbstractNum>().Single();
-        definition.Elements<Level>().First().PreviousParagraphProperties = new PreviousParagraphProperties(
-            new ContextualSpacing { Val = enabled });
+        WordPartXml.EditNumbering(source, numbering => numbering.Elements<AbstractNum>().Single()
+            .Elements<Level>().First().PreviousParagraphProperties = new PreviousParagraphProperties(new ContextualSpacing { Val = enabled }));
         byte[] bytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out string? error), error);
         byte[] word = compound!.Streams["WordDocument"], table = compound.Streams["1Table"];
@@ -228,7 +235,7 @@ public partial class Word {
         Assert.Equal(3, table[firstLevel + 25]);
         Assert.Equal((byte)(enabled ? 1 : 0), table[firstLevel + 30]);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
-        Level level = reopened._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
+        Level level = WordPartXml.Numbering(reopened)!
             .Elements<AbstractNum>().First().Elements<Level>().First();
         Assert.Equal(enabled, level.PreviousParagraphProperties!.GetFirstChild<ContextualSpacing>()!.Val!.Value);
         Assert.Empty(reopened.ValidateDocument());
@@ -239,25 +246,24 @@ public partial class Word {
     [InlineData(9)]
     public void NativeListDefinitions_ExplicitInstanceStartOverridesAbstractStart(int levelCount) {
         using WordDocument source = CreateNativeListDefinitionControl();
-        NumberingInstance instance = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Elements<NumberingInstance>().Single();
-        for (int level = 0; level < levelCount; level++)
-            instance.Append(new LevelOverride(new StartOverrideNumberingValue { Val = 1 }) { LevelIndex = level });
-        string before = instance.OuterXml;
+        WordPartXml.EditNumbering(source, numbering => {
+            NumberingInstance edited = numbering.Elements<NumberingInstance>().Single();
+            for (int level = 0; level < levelCount; level++)
+                edited.Append(new LevelOverride(new StartOverrideNumberingValue { Val = 1 }) { LevelIndex = level });
+        });
+        string before = WordPartXml.Numbering(source)!.Elements<NumberingInstance>().Single().OuterXml;
         using WordDocument reopened = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         var markers = WordDocumentTraversal.BuildListMarkers(reopened);
         Assert.Equal("1.", markers[reopened.Paragraphs.First(paragraph => paragraph.Text == "First")].Marker);
         Assert.Equal("2.", markers[reopened.Paragraphs.First(paragraph => paragraph.Text == "Second")].Marker);
-        Assert.Equal(before, instance.OuterXml);
+        Assert.Equal(before, WordPartXml.Numbering(source)!.Elements<NumberingInstance>().Single().OuterXml);
         Assert.Empty(reopened.ValidateDocument());
     }
 
     [Fact]
     public void NativeListDefinitions_SparseInstanceIdsKeepTheirParagraphReferences() {
         using WordDocument source = CreateNativeListDefinitionControl();
-        NumberingInstance instance = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Elements<NumberingInstance>().Single();
-        instance.NumberID = 7;
+        WordPartXml.EditNumbering(source, numbering => numbering.Elements<NumberingInstance>().Single().NumberID = 7);
         foreach (WordParagraph paragraph in source.Paragraphs.Where(paragraph => paragraph.Text == "First" || paragraph.Text == "Second"))
             paragraph._paragraph.ParagraphProperties!.NumberingProperties!.NumberingId!.Val = 7;
         using WordDocument reopened = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -270,13 +276,13 @@ public partial class Word {
     [Fact]
     public void NativeListDefinitions_SaveAndImportPreserveAbstractStart() {
         using WordDocument source = CreateNativeListDefinitionControl();
-        string numberingBefore = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!.OuterXml;
+        string numberingBefore = WordPartXml.Numbering(source)!.OuterXml;
         byte[] bytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         var markers = WordDocumentTraversal.BuildListMarkers(reopened);
         Assert.Equal("12.", markers[reopened.Paragraphs.First(paragraph => paragraph.Text == "First")].Marker);
         Assert.Equal("13.", markers[reopened.Paragraphs.First(paragraph => paragraph.Text == "Second")].Marker);
-        Assert.Equal(numberingBefore, source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!.OuterXml);
+        Assert.Equal(numberingBefore, WordPartXml.Numbering(source)!.OuterXml);
         Assert.Empty(reopened.ValidateDocument());
     }
 
@@ -303,8 +309,8 @@ public partial class Word {
         list.Numbering.Levels[0].StartNumberingValue = 12;
         list.AddItem("First"); list.AddItem("Second");
         // Isolate the native codec contract from the separate fresh-DOCX-list precedence fix.
-        document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Elements<NumberingInstance>().Single().RemoveAllChildren<LevelOverride>();
+        WordPartXml.EditNumbering(document, numbering => numbering
+            .Elements<NumberingInstance>().Single().RemoveAllChildren<LevelOverride>());
         return document;
     }
 }

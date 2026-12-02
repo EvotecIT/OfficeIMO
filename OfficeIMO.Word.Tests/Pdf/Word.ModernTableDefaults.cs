@@ -51,12 +51,11 @@ public partial class Word {
         Assert.Equal(WordTableStyle.OfficeIMOModern, table.Style);
         document.CleanupDocument();
         using var saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        W.RunProperties authored = saved._wordprocessingDocument.MainDocumentPart!.Document
+        W.RunProperties authored = WordPartXml.Document(saved)
             .Descendants<W.Run>().SingleOrDefault(run => run.InnerText == "OVERRIDE")?.RunProperties!;
         if (scope is "header" or "footer") {
-            var part = saved._wordprocessingDocument.MainDocumentPart!;
-            authored = (scope == "header" ? part.HeaderParts.SelectMany(item => item.Header.Descendants<W.Run>())
-                : part.FooterParts.SelectMany(item => item.Footer.Descendants<W.Run>()))
+            authored = (scope == "header" ? WordPartXml.Headers(saved).SelectMany(header => header.Descendants<W.Run>())
+                : WordPartXml.Footers(saved).SelectMany(footer => footer.Descendants<W.Run>()))
                 .Single(run => run.InnerText == "OVERRIDE").RunProperties!;
         }
         Assert.False(authored.Bold!.Val!.Value);

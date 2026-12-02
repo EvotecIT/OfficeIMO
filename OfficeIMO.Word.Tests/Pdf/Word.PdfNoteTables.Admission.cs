@@ -50,9 +50,8 @@ public partial class Word {
         }
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlCompositeElement notes = endnote ? main.EndnotesPart!.Endnotes! : main.FootnotesPart!.Footnotes!;
-        string original = notes.OuterXml;
+        string NotesXml() => endnote ? WordPartXml.Endnotes(document)!.OuterXml : WordPartXml.Footnotes(document)!.OuterXml;
+        string original = NotesXml();
         WordPdfExportOptions options = FootnoteDiagnosticOptions();
         if (profile is "footer" or "caption") options.PdfOptions = new PdfCreateOptions {
             DefaultTableStyle = new PdfTableStyle {
@@ -73,7 +72,7 @@ public partial class Word {
             if (profile == "image" && !endnote)
                 Assert.Contains(result.Warnings, warning => warning.Code == "native-footnote-content-omitted");
             Assert.True(result.HasLoss);
-            Assert.Equal(original, notes.OuterXml);
+            Assert.Equal(original, NotesXml());
         }
         Assert.Empty(document.ValidateDocument());
     }
@@ -88,9 +87,8 @@ public partial class Word {
         note.Append(table);
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlCompositeElement notes = endnote ? main.EndnotesPart!.Endnotes! : main.FootnotesPart!.Footnotes!;
-        string original = notes.OuterXml;
+        string NotesXml() => endnote ? WordPartXml.Endnotes(document)!.OuterXml : WordPartXml.Footnotes(document)!.OuterXml;
+        string original = NotesXml();
         WordPdfExportOptions options = FootnoteDiagnosticOptions();
         options.PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers };
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
@@ -105,7 +103,7 @@ public partial class Word {
             PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfInspector.Inspect(bytes).TaggedContent);
             Assert.Contains(tagged.StructureElements, element => element.StructureType == "Table");
             Assert.DoesNotContain(tagged.StructureElements, element => element.StructureType == "TH");
-            Assert.Equal(original, notes.OuterXml);
+            Assert.Equal(original, NotesXml());
         }
     }
 
@@ -114,20 +112,21 @@ public partial class Word {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         AddRichNoteFixture(source, endnote: false);
         SetPageFootnoteAdmissionKeepNext(source, "separator", inherited: false, directOverride: false);
-        var main = source._wordprocessingDocument.MainDocumentPart!;
-        W.Footnote separator = main.FootnotesPart!.Footnotes!.Elements<W.Footnote>()
-            .Single(item => item.Type?.Value == W.FootnoteEndnoteValues.Separator);
-        separator.RemoveAllChildren();
-        separator.Append(CreateNoteTable(new[] { new[] { "SEPARATORTABLE", "SEPARATOROTHER" } }, repeatHeader: false));
+        WordPartXml.EditFootnotes(source, footnotes => {
+            W.Footnote separator = footnotes.Elements<W.Footnote>()
+                .Single(item => item.Type?.Value == W.FootnoteEndnoteValues.Separator);
+            separator.RemoveAllChildren();
+            separator.Append(CreateNoteTable(new[] { new[] { "SEPARATORTABLE", "SEPARATOROTHER" } }, repeatHeader: false));
+        });
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string original = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.OuterXml;
+        string original = WordPartXml.Footnotes(document)!.OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         Assert.Contains("INITIALNOTE", string.Concat(pdf.GetPages().Select(page => page.Text)), StringComparison.Ordinal);
         Assert.Single(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
         Assert.Contains(result.Warnings, warning => warning.Code == "native-note-flow-separator-omitted");
-        Assert.Equal(original, document._wordprocessingDocument.MainDocumentPart.FootnotesPart.Footnotes.OuterXml);
+        Assert.Equal(original, WordPartXml.Footnotes(document)!.OuterXml);
     }
 
     private static W.Table CreateVerticallyMergedNoteTable(bool repeatHeader) {

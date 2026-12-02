@@ -15,8 +15,8 @@ public partial class WordPdfPageFootnoteTests {
     public void SaveAsPdf_RegisteredFootnoteNoticeWithKeepNextAppearsOnceOnlyWhenNotesContinue(string mode) {
         using WordDocument document = LoadFootnoteStorySelectionFixture();
         SetFootnoteStorySelectionMode(document, mode);
-        W.Footnote noticeStory = AddFootnoteNoticeStory(document, registered: true, empty: false);
-        noticeStory.Elements<W.Paragraph>().Single().ParagraphProperties!.KeepNext = new W.KeepNext();
+        AddFootnoteNoticeStory(document, registered: true, empty: false,
+            noticeStory => noticeStory.Elements<W.Paragraph>().Single().ParagraphProperties!.KeepNext = new W.KeepNext());
 
         using var pdf = PdfPigDocument.Open(ConvertFootnoteStorySelection(document));
         AssertFootnoteStorySelectionInventory(pdf);
@@ -42,15 +42,15 @@ public partial class WordPdfPageFootnoteTests {
     public void SaveAsPdf_EmptyOrUnregisteredFootnoteNoticeDoesNotInventNoticeContent(bool registered, bool empty) {
         using WordDocument document = LoadFootnoteStorySelectionFixture();
         SetFootnoteStorySelectionMode(document, "14");
-        W.Footnote notice = AddFootnoteNoticeStory(document, registered, empty);
         const string unusedFamily = "Unused Note Notice Face";
-        if (!registered) {
+        AddFootnoteNoticeStory(document, registered, empty, notice => {
+            if (registered) return;
             W.Paragraph paragraph = notice.Elements<W.Paragraph>().Single();
             paragraph.ParagraphProperties!.KeepNext = new W.KeepNext();
             paragraph.Elements<W.Run>().Single().RunProperties!.RunFonts = new W.RunFonts {
                 Ascii = unusedFamily, HighAnsi = unusedFamily
             };
-        }
+        });
 
         using var pdf = PdfPigDocument.Open(ConvertFootnoteStorySelection(document, registered ? null : unusedFamily));
         Assert.True(pdf.NumberOfPages > 1);
@@ -59,8 +59,7 @@ public partial class WordPdfPageFootnoteTests {
             PageFootnoteCompact(string.Concat(pdf.GetPages().Select(page => page.Text))), StringComparison.Ordinal);
     }
 
-    private static W.Footnote AddFootnoteNoticeStory(WordDocument document, bool registered, bool empty) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
+    private static void AddFootnoteNoticeStory(WordDocument document, bool registered, bool empty, Action<W.Footnote>? configure = null) {
         var paragraph = new W.Paragraph(new W.ParagraphProperties(new W.SpacingBetweenLines {
             Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
         }));
@@ -69,9 +68,9 @@ public partial class WordPdfPageFootnoteTests {
         var notice = new W.Footnote(paragraph) {
             Id = -13, Type = W.FootnoteEndnoteValues.ContinuationNotice
         };
-        main.FootnotesPart!.Footnotes!.PrependChild(notice);
-        if (registered) main.DocumentSettingsPart!.Settings!.GetFirstChild<W.FootnoteDocumentWideProperties>()!
-            .Append(new W.FootnoteSpecialReference { Id = -13 });
-        return notice;
+        configure?.Invoke(notice);
+        WordPartXml.EditFootnotes(document, footnotes => footnotes.PrependChild(notice));
+        if (registered) WordPartXml.EditSettings(document, settings => settings.GetFirstChild<W.FootnoteDocumentWideProperties>()!
+            .Append(new W.FootnoteSpecialReference { Id = -13 }));
     }
 }

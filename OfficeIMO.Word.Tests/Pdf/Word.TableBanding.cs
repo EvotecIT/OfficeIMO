@@ -32,7 +32,7 @@ public partial class Word {
                 })) { Type = vertical ? (band == 1 ? W.TableStyleOverrideValues.Band1Vertical : W.TableStyleOverrideValues.Band2Vertical)
                     : (band == 1 ? W.TableStyleOverrideValues.Band1Horizontal : W.TableStyleOverrideValues.Band2Horizontal) });
         }
-        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.AppendChild(definition);
+        WordPartXml.EditStyles(source, styles => styles.AppendChild(definition));
         table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "GroupedBands" };
         table.ConditionalFormattingFirstRow = !vertical && edge;
         table.ConditionalFormattingFirstColumn = vertical && edge;
