@@ -436,7 +436,10 @@ internal sealed class MorkParser {
             _position++;
         }
         if (_position == start) throw Error("A Mork identifier was expected.");
-        return Encoding.ASCII.GetString(_data, start, _position - start).ToUpperInvariant();
+        // Identifiers are numbers: 1, 01 and 001 name the same atom or object, so strip padding before lookups.
+        int first = start;
+        while (first < _position - 1 && _data[first] == (byte)'0') first++;
+        return Encoding.ASCII.GetString(_data, first, _position - first).ToUpperInvariant();
     }
 
     private string ReadName(params byte[] terminators) {

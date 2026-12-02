@@ -167,6 +167,30 @@ public sealed class ThunderbirdSummaryReaderTests {
     }
 
     [Fact]
+    public void PaddedIdentifiersNameTheSameRowAndAtom() {
+        string text = Header +
+            "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
+            "<(9A=Atom subject)>\n" +
+            "{1:^80 {(k^83:c)} [1(^81=Original)] }\n" +
+            "@$${1{@[01(^0081^009a)]@$$}1}@\n";
+
+        ThunderbirdSummary summary = Read(text);
+
+        Assert.Equal("Atom subject", Assert.Single(summary.Messages).Subject);
+        Assert.Empty(summary.Diagnostics);
+    }
+
+    [Fact]
+    public void HeaderDecodingWarningsRespectDiagnosticBound() {
+        string text = Header +
+            "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
+            "{1:^80 {(k^83:c)} [1(^81==?x-unknown?B?SGVsbG8=?=)] [2(^81==?x-unknown?B?SGVsbG8=?=)] }\n";
+
+        Assert.NotEmpty(Read(text).Diagnostics);
+        Assert.Single(Read(text, new ThunderbirdSummaryReaderOptions(maxDiagnostics: 1)).Diagnostics);
+    }
+
+    [Fact]
     public void RejectsDataWithoutMorkHeader() {
         var exception = Assert.Throws<ThunderbirdSummaryFormatException>(() => Read("From sender@example.com\n"));
 
