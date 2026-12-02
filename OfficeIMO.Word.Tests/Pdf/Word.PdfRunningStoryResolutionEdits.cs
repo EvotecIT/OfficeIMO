@@ -24,8 +24,6 @@ public partial class Word {
             Assert.DoesNotContain("MARK", authored.GetPage(2).Text);
         }
 
-        // An owned-package section edit leaves the converter's running-story nodes stale, so this edit runs on the SDK package.
-        _ = document._wordprocessingDocument;
         WordPartXml.EditSectionProperties(later, properties => {
             foreach (var reference in properties.ChildElements.Where(element =>
                 footer ? element is W.FooterReference : element is W.HeaderReference).ToArray()) reference.Remove();

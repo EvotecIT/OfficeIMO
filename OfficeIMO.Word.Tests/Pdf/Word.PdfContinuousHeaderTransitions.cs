@@ -21,7 +21,7 @@ public partial class Word {
         bool bodyBreak = scenario == "changed-later-body-break";
         using WordDocument source = WordDocument.Load(new MemoryStream(
             CreateContinuousHeaderSource(changedHeader, bodyBreak)));
-        string before = source.MainDocumentPartRoot.Document.OuterXml;
+        string before = WordPartXml.Document(source).OuterXml;
 
         var result = source.ConvertToPdfWithEvidence(EmptyRunningOptions());
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-continuous-section-pagination-approximated");
@@ -37,7 +37,7 @@ public partial class Word {
             Assert.Contains("S2 END", ContinuousHeaderPageText(pdf, 2));
         }
         AssertContinuousHeaderBody(pdf, ContinuousHeaderBodyMarkers);
-        Assert.Equal(before, source.MainDocumentPartRoot.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(source).OuterXml);
     }
 
     [Fact]
