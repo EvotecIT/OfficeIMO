@@ -99,6 +99,7 @@
   <ItemGroup><ProjectReference Include="../OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj" /></ItemGroup>
   <ItemGroup>
     <Compile Include="..\TestSupport\OpenXml\WordTableFixtureMarkup.cs" Link="Shared\WordTableFixtureMarkup.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordPartXml.cs" Link="Shared\WordPartXml.cs" />
     <Compile Include="..\OfficeIMO.Examples\Word\MarketReadiness\MarketReadinessGalleryFolder.cs" Link="Examples\MarketReadinessGalleryFolder.cs" />
   </ItemGroup>
   <ItemGroup>

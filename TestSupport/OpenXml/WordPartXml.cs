@@ -1,0 +1,252 @@
+using System.Text;
+using DocumentFormat.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
+using A = DocumentFormat.OpenXml.Drawing;
+using W = DocumentFormat.OpenXml.Wordprocessing;
+
+namespace OfficeIMO.TestSupport.OpenXml;
+
+/// <summary>
+/// Reads and edits the markup of a Word document's parts in tests without moving the document onto the Open XML SDK.
+/// A read returns the part's root as the SDK types parse it: a detached copy while the document is on OfficeIMO's own
+/// package, the live element once it is on the SDK. Changes to a copy do not reach the document; edits go through the
+/// <c>Edit</c> methods, which write the changed markup back into the part.
+/// </summary>
+internal static class WordPartXml {
+    internal static W.Document Document(WordDocument document) =>
+        Read(Main(document), xml => new W.Document(xml)) ?? throw new InvalidOperationException("The document has no main part.");
+
+    internal static W.Body Body(WordDocument document) =>
+        Document(document).Body ?? throw new InvalidOperationException("The document has no body.");
+
+    internal static W.Styles Styles(WordDocument document) =>
+        StylesOrNull(document) ?? throw new InvalidOperationException("The document has no styles part.");
+
+    internal static W.Styles? StylesOrNull(WordDocument document) =>
+        Read(Related(document, WordPackageView.StylesRelationshipType), xml => new W.Styles(xml));
+
+    internal static W.Numbering? Numbering(WordDocument document) =>
+        Read(Related(document, WordPackageView.NumberingRelationshipType), xml => new W.Numbering(xml));
+
+    internal static W.Settings? Settings(WordDocument document) =>
+        Read(Related(document, WordPackageView.SettingsRelationshipType), xml => new W.Settings(xml));
+
+    internal static W.Fonts? Fonts(WordDocument document) =>
+        Read(Related(document, WordPackageView.FontTableRelationshipType), xml => new W.Fonts(xml));
+
+    internal static W.Footnotes? Footnotes(WordDocument document) =>
+        Read(Related(document, WordPackageView.FootnotesRelationshipType), xml => new W.Footnotes(xml));
+
+    internal static W.Endnotes? Endnotes(WordDocument document) =>
+        Read(Related(document, WordPackageView.EndnotesRelationshipType), xml => new W.Endnotes(xml));
+
+    internal static W.Comments? Comments(WordDocument document) =>
+        Read(Related(document, WordPackageView.CommentsRelationshipType), xml => new W.Comments(xml));
+
+    internal static A.Theme? Theme(WordDocument document) =>
+        Read(Related(document, WordPackageView.ThemeRelationshipType), xml => new A.Theme(xml));
+
+    /// <summary>The headers of the main part, in relationship order.</summary>
+    internal static IReadOnlyList<W.Header> Headers(WordDocument document) =>
+        RelatedAll(document, WordPackageView.HeaderRelationshipType).Select(part => Read(part, xml => new W.Header(xml))!).ToList();
+
+    /// <summary>The footers of the main part, in relationship order.</summary>
+    internal static IReadOnlyList<W.Footer> Footers(WordDocument document) =>
+        RelatedAll(document, WordPackageView.FooterRelationshipType).Select(part => Read(part, xml => new W.Footer(xml))!).ToList();
+
+    internal static void EditDocument(WordDocument document, Action<W.Document> edit) {
+        if (document._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
+        Edit(document, Main(document), xml => new W.Document(xml), edit);
+    }
+
+    /// <summary>The section's <c>w:sectPr</c> as the SDK types parse it.</summary>
+    internal static W.SectionProperties SectionProperties(WordSection section) {
+        OfficeXmlNode node = section.SectionNode;
+        if (node.SdkElement is W.SectionProperties live) return live;
+        if (!node.Exists) throw new InvalidOperationException("The section has no section properties.");
+        return new W.SectionProperties(Encoding.UTF8.GetString(node.OuterXml()));
+    }
+
+    internal static void EditSectionProperties(WordSection section, Action<W.SectionProperties> edit) {
+        OfficeXmlNode node = section.SectionNode;
+        if (node.SdkElement is W.SectionProperties live) {
+            edit(live);
+            return;
+        }
+        EditNode(section._document, section.EditSectionNode(), xml => new W.SectionProperties(xml), edit);
+    }
+
+    internal static void EditBody(WordDocument document, Action<W.Body> edit) =>
+        EditDocument(document, root => edit(root.Body ?? throw new InvalidOperationException("The document has no body.")));
+
+    internal static void EditStyles(WordDocument document, Action<W.Styles> edit) {
+        Edit(document, Related(document, WordPackageView.StylesRelationshipType), xml => new W.Styles(xml), edit);
+        document._ownedModel?.InvalidateOwnedStyles();
+        document.InvalidateBuiltInStyleIndex();
+    }
+
+    internal static void EditNumbering(WordDocument document, Action<W.Numbering> edit) =>
+        Edit(document, Related(document, WordPackageView.NumberingRelationshipType), xml => new W.Numbering(xml), edit);
+
+    internal static void EditSettings(WordDocument document, Action<W.Settings> edit) =>
+        Edit(document, Related(document, WordPackageView.SettingsRelationshipType), xml => new W.Settings(xml), edit);
+
+    internal static void EditFonts(WordDocument document, Action<W.Fonts> edit) =>
+        Edit(document, Related(document, WordPackageView.FontTableRelationshipType), xml => new W.Fonts(xml), edit);
+
+    internal static void EditFootnotes(WordDocument document, Action<W.Footnotes> edit) =>
+        Edit(document, Related(document, WordPackageView.FootnotesRelationshipType), xml => new W.Footnotes(xml), edit);
+
+    internal static void EditEndnotes(WordDocument document, Action<W.Endnotes> edit) =>
+        Edit(document, Related(document, WordPackageView.EndnotesRelationshipType), xml => new W.Endnotes(xml), edit);
+
+    internal static void EditTheme(WordDocument document, Action<A.Theme> edit) =>
+        Edit(document, Related(document, WordPackageView.ThemeRelationshipType), xml => new A.Theme(xml), edit);
+
+    /// <summary>The main document part's view, for relationship lookups and the engine's own part helpers.</summary>
+    internal static WordPartView MainPart(WordDocument document) =>
+        Main(document) ?? throw new InvalidOperationException("The document has no main part.");
+
+    /// <summary>The part a relationship of the main part targets, read as the SDK types parse it.</summary>
+    internal static T? PartById<T>(WordDocument document, string relationshipId, Func<string, T> parse) where T : OpenXmlElement =>
+        Read(MainPart(document).GetPartById(relationshipId), parse);
+
+    /// <summary>
+    /// Adds an XML part related from the main part, named <paramref name="namePrefix"/> plus the first free number, and
+    /// returns the relationship id.
+    /// </summary>
+    internal static string AddPart(WordDocument document, string relationshipType, string contentType, string namePrefix, string markup) {
+        if (document._ownedModel == null) throw new InvalidOperationException("The document is held by the Open XML SDK.");
+        WordPartView main = MainPart(document);
+        OfficeOpcEditablePackage package = main.Package.OwnedPackage;
+        string partName = namePrefix + ".xml";
+        for (int index = 1; package.PartExists(partName); index++) partName = namePrefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
+        byte[] content = Encoding.UTF8.GetBytes(markup);
+        using (OfficeOpcEditablePackage.Edit edit = package.BeginEdit()) {
+            package.CreateBinaryPart(partName, contentType, content);
+            string id = package.AddRelationship(main.PartName, relationshipType, partName,
+                id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            edit.Commit();
+            document._ownedModel.MarkChanged();
+            return id;
+        }
+    }
+
+    /// <summary>Adds a header part holding <paramref name="header"/> and returns its relationship id.</summary>
+    internal static string AddHeader(WordDocument document, W.Header? header = null) => AddPart(document, WordPackageView.HeaderRelationshipType,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml", "/word/header", (header ?? new W.Header()).OuterXml);
+
+    /// <summary>Adds a footer part holding <paramref name="footer"/> and returns its relationship id.</summary>
+    internal static string AddFooter(WordDocument document, W.Footer? footer = null) => AddPart(document, WordPackageView.FooterRelationshipType,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml", "/word/footer", (footer ?? new W.Footer()).OuterXml);
+
+    private static WordPartView? Main(WordDocument document) => WordPackageView.For(document).Main;
+
+    private static WordPartView? Related(WordDocument document, string relationshipType) =>
+        Main(document)?.FirstPart(relationshipType);
+
+    private static IEnumerable<WordPartView> RelatedAll(WordDocument document, string relationshipType) =>
+        Main(document)?.Parts(relationshipType) ?? Enumerable.Empty<WordPartView>();
+
+    private static T? Read<T>(WordPartView? part, Func<string, T> parse) where T : OpenXmlElement {
+        if (part == null) return null;
+        OfficeXmlNode root = part.Root;
+        if (root.SdkElement is T live) return live;
+        return root.Exists ? parse(Encoding.UTF8.GetString(root.OuterXml())) : null;
+    }
+
+    private static void Edit<T>(WordDocument document, WordPartView? part, Func<string, T> parse, Action<T> edit) where T : OpenXmlElement {
+        if (part == null) throw new InvalidOperationException("The document has no such part.");
+        OfficeXmlNode root = part.Root;
+        if (root.SdkElement is T live) {
+            edit(live);
+            return;
+        }
+        if (!root.Exists) throw new InvalidOperationException($"The part {part.PartName} has no markup.");
+        EditNode(document, root, parse, edit);
+    }
+
+    private static void EditNode<T>(WordDocument document, OfficeXmlNode root, Func<string, T> parse, Action<T> edit) where T : OpenXmlElement {
+        T copy = parse(Encoding.UTF8.GetString(root.OuterXml()));
+        edit(copy);
+
+        OfficeXmlTree tree = root.Tree!;
+        byte[] markup = Encoding.UTF8.GetBytes(copy.OuterXml);
+        OfficeXmlTree parsed = OfficeXmlTree.Parse(markup, markup.Length, tree.Namespaces);
+        var edited = new OfficeXmlNode(parsed, parsed.Root);
+        DeclareNamespaces(edited, root);
+        Sync(edited, root);
+        document._ownedModel?.MarkChanged();
+    }
+
+    /// <summary>
+    /// Makes <paramref name="target"/> match <paramref name="source"/>. Leading and trailing children whose names line up
+    /// keep their identity and are matched recursively, so wrappers the document already handed out (paragraphs, the
+    /// section properties) stay attached; only the children in between are replaced.
+    /// </summary>
+    private static void Sync(OfficeXmlNode source, OfficeXmlNode target) {
+        CopyAttributes(source, target);
+        List<OfficeXmlNode> sourceChildren = source.Elements().ToList();
+        List<OfficeXmlNode> targetChildren = target.Elements().ToList();
+        if (sourceChildren.Count == 0 && targetChildren.Count == 0) {
+            if (source.InnerText != target.InnerText) target.SetInnerText(source.InnerText);
+            return;
+        }
+        if (sourceChildren.Count == 0 || targetChildren.Count == 0) {
+            while (target.FirstChild is { Exists: true } child) child.Remove();
+            if (sourceChildren.Count == 0) {
+                if (source.InnerText.Length != 0) target.SetInnerText(source.InnerText);
+                return;
+            }
+        }
+        int prefix = 0;
+        while (prefix < sourceChildren.Count && prefix < targetChildren.Count && SameName(sourceChildren[prefix], targetChildren[prefix])) prefix++;
+        int suffix = 0;
+        while (suffix < sourceChildren.Count - prefix && suffix < targetChildren.Count - prefix
+            && SameName(sourceChildren[sourceChildren.Count - 1 - suffix], targetChildren[targetChildren.Count - 1 - suffix])) suffix++;
+
+        for (int index = prefix; index < targetChildren.Count - suffix; index++) targetChildren[index].Remove();
+        OfficeXmlNode anchor = suffix > 0 ? targetChildren[targetChildren.Count - suffix] : default;
+        for (int index = prefix; index < sourceChildren.Count - suffix; index++) {
+            if (anchor.Exists) target.InsertBefore(sourceChildren[index], anchor); else target.Append(sourceChildren[index]);
+        }
+        for (int index = 0; index < prefix; index++) Sync(sourceChildren[index], targetChildren[index]);
+        for (int index = 0; index < suffix; index++) {
+            Sync(sourceChildren[sourceChildren.Count - 1 - index], targetChildren[targetChildren.Count - 1 - index]);
+        }
+    }
+
+    private static bool SameName(OfficeXmlNode a, OfficeXmlNode b) => a.NamespaceId == b.NamespaceId && a.LocalName == b.LocalName;
+
+    private static void CopyAttributes(OfficeXmlNode source, OfficeXmlNode target) {
+        OfficeXmlTree tree = target.Tree!;
+        foreach (OfficeXmlAttribute attribute in target.Attributes().ToList()) {
+            target.RemoveAttribute(Namespace(tree, attribute.NamespaceUri), attribute.LocalName);
+        }
+        foreach (OfficeXmlAttribute attribute in source.Attributes()) {
+            target.SetAttribute(Namespace(tree, attribute.NamespaceUri), attribute.LocalName, attribute.Value);
+        }
+    }
+
+    private static void DeclareNamespaces(OfficeXmlNode source, OfficeXmlNode target) {
+        var declared = new HashSet<string>(Declarations(target).Select(declaration => declaration.Key), StringComparer.Ordinal);
+        foreach (KeyValuePair<string, string> declaration in Declarations(source)) {
+            if (declared.Add(declaration.Key)) target.DeclareNamespace(declaration.Key, declaration.Value);
+        }
+    }
+
+    private static IEnumerable<KeyValuePair<string, string>> Declarations(OfficeXmlNode element) {
+        OfficeXmlTree tree = element.Tree!;
+        int count = tree.AttributeCountOf(element.Node);
+        for (int index = 0; index < count; index++) {
+            tree.GetAttributeAt(element.Node, index, out int namespaceId, out string prefix, out string uri);
+            if (namespaceId == OfficeXmlNamespaces.Xmlns && prefix != "xmlns") yield return new KeyValuePair<string, string>(prefix, uri);
+        }
+    }
+
+    private static int Namespace(OfficeXmlTree tree, string uri) =>
+        uri.Length == 0 ? OfficeXmlNamespaces.None : tree.Namespaces.GetId(uri, out _);
+}

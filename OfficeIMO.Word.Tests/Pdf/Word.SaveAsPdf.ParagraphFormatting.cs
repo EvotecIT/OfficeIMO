@@ -115,8 +115,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "InheritedKeepWithNext";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Inherited Keep With Next" },
                     new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(new KeepNext()))
@@ -124,7 +123,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph intro = document.AddParagraph("IntroMarker");
                 intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(70D);
