@@ -236,7 +236,6 @@ function Get-QualifiedSourceRevision {
 
 $sourcePrefix = 'PowerShell/PSWriteOffice/'
 $sourceBeforeBuild = Get-QualifiedSourceRevision -BeforeBuild
-Import-Module PSPublishModule -MinimumVersion '3.0.197' -ErrorAction Stop
 $stagingPath = Join-Path $buildRoot ('PSWriteOffice-website-export-' + [guid]::NewGuid().ToString('N'))
 $buildResults = @(& (Join-Path $RepositoryRoot 'Build/Build-Module.ps1') `
     -RunMode Build -SignModule $false -IncludePackages $false -SkipInstall -PassThru -StagingPath $stagingPath)
