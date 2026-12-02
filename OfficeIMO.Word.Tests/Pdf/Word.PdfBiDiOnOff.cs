@@ -19,8 +19,7 @@ public sealed class WordPdfBiDiOnOffTests {
     public void SaveAsPdf_BiDiOnOffControlsDefaultAlignmentAndViewerDirection(string sourceValue, bool rightToLeft) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("TARGET");
-        W.Paragraph paragraph = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().Last();
-        SetSourceBiDi(paragraph, sourceValue);
+        WordPartXml.EditBody(document, body => SetSourceBiDi(body.Elements<W.Paragraph>().Last(), sourceValue));
 
         byte[] bytes = ConvertBiDiDocumentWithoutSourceChanges(document);
         using var pdf = PdfPigDocument.Open(bytes);
@@ -38,11 +37,13 @@ public sealed class WordPdfBiDiOnOffTests {
     public void SaveAsPdf_BiDiMapsExplicitAlignmentAndRetainsConfiguredViewerDirection(string sourceValue, bool explicitLeft) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("EXPLICIT");
-        W.Paragraph paragraph = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().Last();
-        SetSourceBiDi(paragraph, sourceValue);
-        paragraph.ParagraphProperties!.Justification = new W.Justification {
-            Val = explicitLeft ? W.JustificationValues.Left : W.JustificationValues.Right
-        };
+        WordPartXml.EditBody(document, body => {
+            W.Paragraph paragraph = body.Elements<W.Paragraph>().Last();
+            SetSourceBiDi(paragraph, sourceValue);
+            paragraph.ParagraphProperties!.Justification = new W.Justification {
+                Val = explicitLeft ? W.JustificationValues.Left : W.JustificationValues.Right
+            };
+        });
 
         byte[] bytes = ConvertBiDiDocumentWithoutSourceChanges(document, PdfViewerDirection.LeftToRight);
         using var pdf = PdfPigDocument.Open(bytes);
@@ -60,17 +61,20 @@ public sealed class WordPdfBiDiOnOffTests {
         W.Paragraph control = new W.Paragraph(new W.Run(new W.Text("CONTROL")));
         W.Paragraph target = new W.Paragraph(new W.Run(new W.Text("TARGET")));
         SetSourceBiDi(target, "0");
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         if (container == "table") {
             document.AddTable(1, 1);
-            W.TableCell cell = main.Document.Body!.Descendants<W.TableCell>().Single();
-            cell.RemoveAllChildren<W.Paragraph>();
-            cell.Append(control, target);
+            WordPartXml.EditBody(document, body => {
+                W.TableCell cell = body.Descendants<W.TableCell>().Single();
+                cell.RemoveAllChildren<W.Paragraph>();
+                cell.Append(control, target);
+            });
         } else {
             document.AddParagraph("REFERENCE").AddFootNote("FIRSTNOTE");
-            W.Footnote note = main.FootnotesPart!.Footnotes!.Elements<W.Footnote>()
-                .Single(item => item.Type == null && item.Id?.Value > 0);
-            note.Append(control, target);
+            WordPartXml.EditFootnotes(document, footnotes => {
+                W.Footnote note = footnotes.Elements<W.Footnote>()
+                    .Single(item => item.Type == null && item.Id?.Value > 0);
+                note.Append(control, target);
+            });
         }
 
         byte[] bytes = ConvertBiDiDocumentWithoutSourceChanges(document);
@@ -93,12 +97,11 @@ public sealed class WordPdfBiDiOnOffTests {
     }
 
     private static byte[] ConvertBiDiDocumentWithoutSourceChanges(WordDocument document, PdfViewerDirection? viewerDirection = null) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         Assert.Empty(document.ValidateDocument());
-        string bodyBefore = main.Document.OuterXml;
-        string? notesBefore = main.FootnotesPart?.Footnotes?.OuterXml;
-        string? stylesBefore = main.StyleDefinitionsPart?.Styles?.OuterXml;
-        string? settingsBefore = main.DocumentSettingsPart?.Settings?.OuterXml;
+        string bodyBefore = WordPartXml.Document(document).OuterXml;
+        string? notesBefore = WordPartXml.Footnotes(document)?.OuterXml;
+        string? stylesBefore = WordPartXml.StylesOrNull(document)?.OuterXml;
+        string? settingsBefore = WordPartXml.Settings(document)?.OuterXml;
         var options = new WordPdfExportOptions {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(300)),
@@ -111,10 +114,10 @@ public sealed class WordPdfBiDiOnOffTests {
             };
         byte[] bytes = document.ConvertToPdfWithEvidence(options).ToBytes();
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
-        Assert.Equal(bodyBefore, main.Document.OuterXml);
-        Assert.Equal(notesBefore, main.FootnotesPart?.Footnotes?.OuterXml);
-        Assert.Equal(stylesBefore, main.StyleDefinitionsPart?.Styles?.OuterXml);
-        Assert.Equal(settingsBefore, main.DocumentSettingsPart?.Settings?.OuterXml);
+        Assert.Equal(bodyBefore, WordPartXml.Document(document).OuterXml);
+        Assert.Equal(notesBefore, WordPartXml.Footnotes(document)?.OuterXml);
+        Assert.Equal(stylesBefore, WordPartXml.StylesOrNull(document)?.OuterXml);
+        Assert.Equal(settingsBefore, WordPartXml.Settings(document)?.OuterXml);
         Assert.Empty(document.ValidateDocument());
         return bytes;
     }

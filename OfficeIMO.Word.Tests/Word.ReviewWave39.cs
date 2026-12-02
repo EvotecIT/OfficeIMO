@@ -106,11 +106,17 @@ namespace OfficeIMO.Tests {
 #else
             const int paragraphCount = 16;
             using WordDocument document = WordDocument.Create();
-            Body body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
+            Body body = WordPartXml.Body(document);
 #endif
             for (int index = 0; index < paragraphCount; index++) {
                 body.Append(new Paragraph(new Run(new Text("noise"))));
             }
+#if !WORD_PERFORMANCE_EVIDENCE
+            WordPartXml.EditBody(document, live => {
+                live.RemoveAllChildren();
+                live.Append(body.ChildElements.Select(child => child.CloneNode(true)));
+            });
+#endif
             MethodInfo discover = typeof(WordMailMerge).GetMethod(
                 "DiscoverMergeFieldOccurrences", BindingFlags.NonPublic | BindingFlags.Static)
                 ?? throw new InvalidOperationException("Merge-field discovery helper was not found.");

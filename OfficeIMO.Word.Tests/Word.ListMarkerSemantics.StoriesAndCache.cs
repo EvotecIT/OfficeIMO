@@ -66,12 +66,11 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void RemovingLevelInvalidatesStyleLinkedListMembership() {
         using WordDocument document = WordDocument.Create();
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510RemovableLevel" }));
         _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510RemovableLevel" });
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510RemovableLevel" });
         WordParagraph item = document.AddParagraph("Linked item");
         item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RemovableLevel" });
 
@@ -85,12 +84,11 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void ReplacingAbstractDefinitionInvalidatesStyleLinkedListMembership() {
         using WordDocument document = WordDocument.Create();
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510ReplaceDefinition" }));
         _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510ReplaceDefinition" });
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510ReplaceDefinition" });
         WordParagraph item = document.AddParagraph("Linked item");
         item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510ReplaceDefinition" });
 

@@ -40,18 +40,16 @@ public partial class Word {
         cells[1].Append(linkParagraph);
         new WordParagraph(source, linkParagraph).AddHyperLink("CELLLINK", new Uri("https://example.test/note-table"));
         cells[1].Append(new W.Paragraph(new W.Hyperlink(RichNoteRun("CELLANCHORLINK")) { Anchor = "NoteTableAnchor" }));
-        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(
+        WordPartXml.EditStyles(source, styles => styles.Append(new W.Style(
             new W.StyleName { Val = "Note cell typography" },
             new W.TableStyleProperties(new W.RunPropertiesBaseStyle(
                 new W.RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
                 new W.Color { Val = "803040" }, new W.FontSize { Val = "26" })) { Type = W.TableStyleOverrideValues.FirstRow }) {
-                Type = W.StyleValues.Table, StyleId = "NoteCellTypography" });
+                Type = W.StyleValues.Table, StyleId = "NoteCellTypography" }));
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlCompositeElement loadedNotes = endnote ? main.EndnotesPart!.Endnotes! : main.FootnotesPart!.Footnotes!;
-        string original = main.Document.OuterXml + loadedNotes.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml + LoadedNoteTableNotes(document, endnote).OuterXml + WordPartXml.Styles(document).OuterXml;
         WordPdfExportOptions options = FootnoteDiagnosticOptions();
         options.PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
             ManagedTextShapingTestAssets.FamilyName,
@@ -88,7 +86,7 @@ public partial class Word {
                 endnote ? "OfficeIMO.Endnote." : "OfficeIMO.Footnote.", StringComparison.Ordinal));
             Assert.DoesNotContain(result.Warnings, warning => warning.Code is
                 "native-footnote-placement-approximated" or "native-endnote-content-approximated" or "native-nested-table-layout-approximated");
-            Assert.Equal(original, main.Document.OuterXml + loadedNotes.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml);
+            Assert.Equal(original, WordPartXml.Document(document).OuterXml + LoadedNoteTableNotes(document, endnote).OuterXml + WordPartXml.Styles(document).OuterXml);
         }
         Assert.Empty(document.ValidateDocument());
     }
@@ -158,13 +156,11 @@ public partial class Word {
                 new W.Paragraph(RichNoteRun("NOTEEND")));
         } else {
             source.AddParagraph("BODYSTART");
-            source._wordprocessingDocument.MainDocumentPart!.Document.Body!.InsertBefore(table,
-                source._wordprocessingDocument.MainDocumentPart.Document.Body.Elements<W.SectionProperties>().Single());
+            WordPartXml.EditBody(source, body => body.InsertBefore(table, body.Elements<W.SectionProperties>().Single()));
         }
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml + main.FootnotesPart?.Footnotes?.OuterXml + main.EndnotesPart?.Endnotes?.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml + WordPartXml.Footnotes(document)?.OuterXml + WordPartXml.Endnotes(document)?.OuterXml;
         WordPdfExportOptions options = FootnoteDiagnosticOptions();
         options.PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(360D),OfficeIMO.OfficeLength.Points(260D));
         options.Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D));
@@ -188,7 +184,7 @@ public partial class Word {
             Assert.Contains(tagged.StructureElements, element => element.StructureType == "TH");
             foreach (string token in rows.Skip(1).SelectMany(row => row)) Assert.Single(Regex.Matches(text, token));
             Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
-            Assert.Equal(original, main.Document.OuterXml + main.FootnotesPart?.Footnotes?.OuterXml + main.EndnotesPart?.Endnotes?.OuterXml);
+            Assert.Equal(original, WordPartXml.Document(document).OuterXml + WordPartXml.Footnotes(document)?.OuterXml + WordPartXml.Endnotes(document)?.OuterXml);
         }
     }
 
@@ -206,16 +202,18 @@ public partial class Word {
         note.Append(table);
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var notes = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!;
-        string original = notes.OuterXml;
+        string original = WordPartXml.Footnotes(document)!.OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
         Assert.Contains("UNSUPPORTEDTABLETEXT", text, StringComparison.Ordinal);
         Assert.Single(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
         Assert.True(result.HasLoss);
-        Assert.Equal(original, notes.OuterXml);
+        Assert.Equal(original, WordPartXml.Footnotes(document)!.OuterXml);
     }
+
+    private static OpenXmlCompositeElement LoadedNoteTableNotes(WordDocument document, bool endnote) =>
+        endnote ? WordPartXml.Endnotes(document)! : WordPartXml.Footnotes(document)!;
 
     private static W.Table CreateNoteTable(IEnumerable<string[]> rows, bool repeatHeader) {
         var table = new W.Table(new W.TableProperties(new W.TableWidth { Type = W.TableWidthUnitValues.Pct, Width = "5000" },

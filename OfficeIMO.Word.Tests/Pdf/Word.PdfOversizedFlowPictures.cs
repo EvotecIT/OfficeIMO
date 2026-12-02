@@ -158,10 +158,9 @@ public partial class Word {
             Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2013).Validate(package));
         }
         using WordDocument document = WordDocument.Load(path);
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string xml = main.Document.OuterXml + main.DocumentSettingsPart!.Settings!.OuterXml;
+        string xml = WordPartXml.Document(document).OuterXml + WordPartXml.Settings(document)!.OuterXml;
         byte[] result = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
-        Assert.Equal(xml, main.Document.OuterXml + main.DocumentSettingsPart.Settings.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(document).OuterXml + WordPartXml.Settings(document)!.OuterXml);
         Assert.Equal(source, File.ReadAllBytes(path));
         return result;
     }

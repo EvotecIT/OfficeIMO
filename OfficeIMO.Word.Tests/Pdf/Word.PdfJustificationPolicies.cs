@@ -20,21 +20,21 @@ public sealed class WordPdfJustificationPolicyTests {
     [InlineData("true", "footnote", false)]
     public void SaveAsPdf_JustifiedSoftBreakRespectsSourceExpansionSetting(string sourceValue, string container, bool expands) {
         using WordDocument document = WordDocument.Create();
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Compatibility compatibility = main.DocumentSettingsPart!.Settings!.GetFirstChild<W.Compatibility>()!;
         if (sourceValue != "absent") {
             W.DoNotExpandShiftReturn suppression = new();
             if (sourceValue != "implicit")
                 suppression.Val = new OnOffValue(sourceValue == "true");
-            compatibility.PrependChild(suppression);
+            WordPartXml.EditSettings(document, settings => settings.GetFirstChild<W.Compatibility>()!.PrependChild(suppression));
         }
         W.Paragraph paragraph = CreateJustificationPolicyParagraph(W.JustificationValues.Both);
         if (container == "footnote") {
             document.AddParagraph("Reference").AddFootNote("Temporary");
-            W.Footnote note = main.FootnotesPart!.Footnotes!.Elements<W.Footnote>()
-                .Single(item => item.Type == null && item.Id?.Value > 0);
-            note.RemoveAllChildren<W.Paragraph>();
-            note.Append(paragraph);
+            WordPartXml.EditFootnotes(document, footnotes => {
+                W.Footnote note = footnotes.Elements<W.Footnote>()
+                    .Single(item => item.Type == null && item.Id?.Value > 0);
+                note.RemoveAllChildren<W.Paragraph>();
+                note.Append(paragraph);
+            });
         } else {
             WordParagraph target = document.AddParagraph();
             target._paragraph.InsertAfterSelf(paragraph);
@@ -58,8 +58,8 @@ public sealed class WordPdfJustificationPolicyTests {
     public void SaveAsPdf_DistributedParagraphExpandsWithinWordsOnExplicitAndFinalLines(bool suppressShiftReturn) {
         using WordDocument document = WordDocument.Create();
         if (suppressShiftReturn)
-            document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!
-                .GetFirstChild<W.Compatibility>()!.PrependChild(new W.DoNotExpandShiftReturn { Val = true });
+            WordPartXml.EditSettings(document, settings =>
+                settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.DoNotExpandShiftReturn { Val = true }));
         WordParagraph target = document.AddParagraph();
         W.Paragraph paragraph = CreateJustificationPolicyParagraph(W.JustificationValues.Distribute);
         target._paragraph.InsertAfterSelf(paragraph);
@@ -118,20 +118,19 @@ public sealed class WordPdfJustificationPolicyTests {
     }
 
     private static byte[] ConvertJustificationPolicyDocument(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         Assert.Empty(document.ValidateDocument());
-        string body = main.Document.OuterXml;
-        string settings = main.DocumentSettingsPart!.Settings!.OuterXml;
-        string? notes = main.FootnotesPart?.Footnotes?.OuterXml;
+        string body = WordPartXml.Document(document).OuterXml;
+        string settings = WordPartXml.Settings(document)!.OuterXml;
+        string? notes = WordPartXml.Footnotes(document)?.OuterXml;
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(320)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
             FontFamily = "Helvetica"
         }).ToBytes();
-        Assert.Equal(body, main.Document.OuterXml);
-        Assert.Equal(settings, main.DocumentSettingsPart.Settings.OuterXml);
-        Assert.Equal(notes, main.FootnotesPart?.Footnotes?.OuterXml);
+        Assert.Equal(body, WordPartXml.Document(document).OuterXml);
+        Assert.Equal(settings, WordPartXml.Settings(document)!.OuterXml);
+        Assert.Equal(notes, WordPartXml.Footnotes(document)?.OuterXml);
         Assert.Empty(document.ValidateDocument());
         return bytes;
     }

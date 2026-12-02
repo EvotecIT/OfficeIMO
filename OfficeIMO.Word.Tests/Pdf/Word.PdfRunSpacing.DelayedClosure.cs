@@ -13,11 +13,10 @@ public partial class Word {
     public void HeaderFieldSerializerKeepsInheritedCaseAndRunSpacing(bool footer, bool characterStyle, bool smallCaps) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY");
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         W.StyleRunProperties formatting = smallCaps ? new(new W.SmallCaps()) : new(new W.Caps());
-        styles.Append(new W.Style(formatting) {
+        WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(formatting) {
             Type = characterStyle ? W.StyleValues.Character : W.StyleValues.Paragraph, StyleId = "InheritedCase"
-        });
+        }));
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph paragraph = story.AddParagraph();
         paragraph.SetStyleId(characterStyle ? "Normal" : "InheritedCase");

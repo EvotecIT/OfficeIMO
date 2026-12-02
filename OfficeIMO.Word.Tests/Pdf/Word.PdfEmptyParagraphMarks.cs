@@ -36,18 +36,19 @@ public partial class Word {
 
     private static double EmptyMarkGap(bool nativeDoc, bool table, string kind, bool followingTable = false, double spacingAfter = 0D) {
         using WordDocument source = WordDocument.Create();
-        W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        W.Style normal = styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "Normal");
-        normal.StyleRunProperties = new W.StyleRunProperties(
-            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
-            new W.FontSize { Val = "24" }, new W.FontSizeComplexScript { Val = "24" });
-        normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
-            Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
-        });
-        styles.Append(new W.Style {
-            StyleId = "HiddenBlank", Type = W.StyleValues.Paragraph, CustomStyle = true,
-            StyleName = new W.StyleName { Val = "Hidden Blank" }, BasedOn = new W.BasedOn { Val = "Normal" },
-            StyleRunProperties = new W.StyleRunProperties(new W.Vanish())
+        WordPartXml.EditStyles(source, styles => {
+            W.Style normal = styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "Normal");
+            normal.StyleRunProperties = new W.StyleRunProperties(
+                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
+                new W.FontSize { Val = "24" }, new W.FontSizeComplexScript { Val = "24" });
+            normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
+                Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
+            });
+            styles.Append(new W.Style {
+                StyleId = "HiddenBlank", Type = W.StyleValues.Paragraph, CustomStyle = true,
+                StyleName = new W.StyleName { Val = "Hidden Blank" }, BasedOn = new W.BasedOn { Val = "Normal" },
+                StyleRunProperties = new W.StyleRunProperties(new W.Vanish())
+            });
         });
         WordTableCell? cell = table ? source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0] : null;
         if (followingTable) source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].AddParagraph("A", removeExistingParagraphs: true);

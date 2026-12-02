@@ -83,17 +83,17 @@ public partial class Word {
 
     private static WordDocument CreateHeadingPictureDocument(string style, string content, bool atDocumentStart = false) {
         WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         SetObjectMarkNormalStyle(document);
         if (!atDocumentStart) document.AddParagraph("BEFORE");
         if (style == "Title") {
             // Replace the theme's Title with a plain one based on Normal.
-            W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            foreach (W.Style existing in styles.Elements<W.Style>().Where(item => item.StyleId?.Value == "Title").ToList()) existing.Remove();
-            styles.Append(
-                new W.Style(new W.StyleName { Val = "Title" }, new W.BasedOn { Val = "Normal" }) {
-                    StyleId = "Title", Type = W.StyleValues.Paragraph
-                });
+            WordPartXml.EditStyles(document, styles => {
+                foreach (W.Style existing in styles.Elements<W.Style>().Where(item => item.StyleId?.Value == "Title").ToList()) existing.Remove();
+                styles.Append(
+                    new W.Style(new W.StyleName { Val = "Title" }, new W.BasedOn { Val = "Normal" }) {
+                        StyleId = "Title", Type = W.StyleValues.Paragraph
+                    });
+            });
         }
         WordParagraph paragraph = document.AddParagraph().SetStyleId(style);
         W.ParagraphStyleId styleId = (W.ParagraphStyleId)paragraph._paragraph.ParagraphProperties!.ParagraphStyleId!.CloneNode(true);

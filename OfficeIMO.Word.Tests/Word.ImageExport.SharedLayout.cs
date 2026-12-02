@@ -148,11 +148,11 @@ public sealed class WordSharedPageLayoutTests {
 
     private static WordDocument CreateDocument() {
         WordDocument document = WordDocument.Create();
-        document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(new Style(
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(
             new StyleName { Val = "Shared heading" },
             new StyleRunProperties(new FontSize { Val = "41" }, new Bold())) {
                 Type = StyleValues.Paragraph, StyleId = "SharedHeading"
-            });
+            }));
         document.AddParagraph("Shared heading").SetStyleId("SharedHeading");
         document.AddParagraph(string.Join(" ", Enumerable.Repeat("Full paragraph wraps onto the following page.", 160)) + " END_OF_LONG_PARAGRAPH");
         WordTable table = document.AddTable(2, 1);

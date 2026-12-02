@@ -15,20 +15,21 @@ public partial class Word {
                 list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 list.AddItem("Direct item");
                 int numberId = list._numberId;
-                Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Append(new SmallCaps());
-                styles.Append(
-                    new Style(new StyleName { Val = "Streamed base" }, new StyleRunProperties(new Caps())) {
-                        Type = StyleValues.Paragraph, StyleId = "StreamedBase"
-                    },
-                    new Style(new StyleName { Val = "Streamed numbered" }, new BasedOn { Val = "StreamedBase" },
-                        new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = numberId })),
-                        new StyleRunProperties(new SmallCaps { Val = false })) {
-                        Type = StyleValues.Paragraph, StyleId = "StreamedNumbered"
-                    },
-                    new Style(new StyleName { Val = "Streamed character" }, new StyleRunProperties(new Caps { Val = false })) {
-                        Type = StyleValues.Character, StyleId = "StreamedCharacter"
-                    });
+                WordPartXml.EditStyles(source, styles => {
+                    styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Append(new SmallCaps());
+                    styles.Append(
+                        new Style(new StyleName { Val = "Streamed base" }, new StyleRunProperties(new Caps())) {
+                            Type = StyleValues.Paragraph, StyleId = "StreamedBase"
+                        },
+                        new Style(new StyleName { Val = "Streamed numbered" }, new BasedOn { Val = "StreamedBase" },
+                            new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = numberId })),
+                            new StyleRunProperties(new SmallCaps { Val = false })) {
+                            Type = StyleValues.Paragraph, StyleId = "StreamedNumbered"
+                        },
+                        new Style(new StyleName { Val = "Streamed character" }, new StyleRunProperties(new Caps { Val = false })) {
+                            Type = StyleValues.Character, StyleId = "StreamedCharacter"
+                        });
+                });
                 source.AddParagraph("Styled item").SetStyleId("StreamedNumbered");
                 WordParagraph mixed = source.AddParagraph("Inherited caps").SetStyleId("StreamedNumbered");
                 mixed.AddText(" character reset").SetCharacterStyleId("StreamedCharacter");
@@ -67,16 +68,18 @@ public partial class Word {
         byte[] package;
         using (var stream = new MemoryStream()) {
             using (WordDocument source = WordDocument.Create(stream)) {
-                Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                if (styles.LookupNamespace("mc") == null) styles.AddNamespaceDeclaration("mc", "http://schemas.openxmlformats.org/markup-compatibility/2006");
-                if (styles.LookupNamespace("w14") == null) styles.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
-                styles.Append(new AlternateContent(
-                    new AlternateContentChoice(new Style(new StyleName { Val = "Chosen name" }) {
-                        Type = StyleValues.Paragraph, StyleId = "CompatibilityStyle"
-                    }) { Requires = "w14" },
-                    new AlternateContentFallback(new Style(new StyleName { Val = "Fallback name" }) {
-                        Type = StyleValues.Paragraph, StyleId = "CompatibilityStyle"
-                    })));
+                WordPartXml.EditStyles(source, styles => {
+                    _ = styles.ChildElements.Count;
+                    if (styles.LookupNamespace("mc") == null) styles.AddNamespaceDeclaration("mc", "http://schemas.openxmlformats.org/markup-compatibility/2006");
+                    if (styles.LookupNamespace("w14") == null) styles.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
+                    styles.Append(new AlternateContent(
+                        new AlternateContentChoice(new Style(new StyleName { Val = "Chosen name" }) {
+                            Type = StyleValues.Paragraph, StyleId = "CompatibilityStyle"
+                        }) { Requires = "w14" },
+                        new AlternateContentFallback(new Style(new StyleName { Val = "Fallback name" }) {
+                            Type = StyleValues.Paragraph, StyleId = "CompatibilityStyle"
+                        })));
+                });
                 source.AddParagraph("Alternate").SetStyleId("CompatibilityStyle");
                 source.Save();
             }

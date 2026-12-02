@@ -36,7 +36,7 @@ public partial class Word {
         }
         var baselineOptions = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         if (explicitBody) baselineOptions.PdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier };
-        string source = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string source = WordPartXml.Document(document).OuterXml;
         using var baseline = PdfPigDocument.Open(document.ToPdf(baselineOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         using var actual = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var expected = Assert.Single(baseline.GetPage(1).GetWords(), word => word.Text == "BODY").Letters;
@@ -50,7 +50,7 @@ public partial class Word {
         var presentation = actual.GetPage(1).Letters.Where(letter => letter.PointSize == 9).ToArray();
         Assert.Equal(footer ? "NUMBER1/1" : "HEADER", string.Concat(presentation.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).Select(letter => letter.Value)));
         Assert.All(presentation, letter => Assert.Contains("OfficeIMO", letter.FontName, StringComparison.Ordinal));
-        Assert.Equal(source, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(source, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]

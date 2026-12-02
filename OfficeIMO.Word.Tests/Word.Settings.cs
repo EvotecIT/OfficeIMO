@@ -27,7 +27,6 @@ namespace OfficeIMO.Tests {
         public void DefaultTypographySurvivesAddingATableStyle() {
             using WordDocument document = WordDocument.Create();
             document.Settings.FontSize = OfficeLength.Points(26);
-            _ = document._wordprocessingDocument;
             document.AddTable(1, 1);
             using var saved = new MemoryStream(document.ToBytes());
             using WordDocument reopened = WordDocument.Load(saved);

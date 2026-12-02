@@ -47,14 +47,17 @@ public sealed class WordPdfNoteNumberingTests {
         source.Sections[0].AddEndnoteProperties(format, WordEndnotePosition.DocumentEnd,
             WordNoteNumberRestart.Continuous, startNumber: 0);
         if (documentWide) {
-            var section = source.Sections[0]._sectionProperties;
+            var section = WordPartXml.SectionProperties(source.Sections[0]);
             var foot = section.GetFirstChild<W.FootnoteProperties>()!;
             var end = section.GetFirstChild<W.EndnoteProperties>()!;
-            var settings = source._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
-            settings.AddChild(new W.FootnoteDocumentWideProperties(foot.ChildElements.Select(x => x.CloneNode(true))), true);
-            settings.AddChild(new W.EndnoteDocumentWideProperties(end.ChildElements.Select(x => x.CloneNode(true))), true);
-            foot.Remove();
-            end.Remove();
+            WordPartXml.EditSettings(source, settings => {
+                settings.AddChild(new W.FootnoteDocumentWideProperties(foot.ChildElements.Select(x => x.CloneNode(true))), true);
+                settings.AddChild(new W.EndnoteDocumentWideProperties(end.ChildElements.Select(x => x.CloneNode(true))), true);
+            });
+            WordPartXml.EditSectionProperties(source.Sections[0], properties => {
+                properties.RemoveAllChildren<W.FootnoteProperties>();
+                properties.RemoveAllChildren<W.EndnoteProperties>();
+            });
         }
         source.AddParagraph("FIRSTREF").AddFootNote("FIRSTBODY");
         source.AddParagraph("SECONDREF").AddFootNote("SECONDBODY");

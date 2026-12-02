@@ -25,7 +25,7 @@ public partial class Word {
         WordTable table = CreateRunningStoryTable(story, "MARK", 48, WordTextDirection.LeftToRightTopToBottom);
         table.Rows[0].Cells[0].Paragraphs[0].AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(3, pdf.NumberOfPages);
@@ -39,7 +39,7 @@ public partial class Word {
             return CountRunningStoryImagePaints(dictionary.Items["Contents"], objects);
         });
         Assert.Equal(expectedPaints, paints);
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
     }
 
     private static int CountRunningStoryImagePaints(PdfObject contents, Dictionary<int, PdfIndirectObject> objects) {

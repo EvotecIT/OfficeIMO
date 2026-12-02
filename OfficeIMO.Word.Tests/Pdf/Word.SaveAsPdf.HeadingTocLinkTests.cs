@@ -100,11 +100,11 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeBookmarkedRunOnlyHeading.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }),
                     new BookmarkStart { Id = "42", Name = "_TocNativeRunOnlyHeading" },
                     new Run(new Text("Native bookmarked run-only heading")),
-                    new BookmarkEnd { Id = "42" }));
+                    new BookmarkEnd { Id = "42" })));
                 document.AddParagraph("Native body after bookmarked run-only heading");
 
                 document.Save();
@@ -346,8 +346,8 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create(docPath);
             document.AddParagraph("Native heading theme font").SetStyle(WordParagraphStyles.Heading3);
             // The default theme uses one family for headings and body, so headings follow the minor font.
-            document._wordprocessingDocument.MainDocumentPart!.ThemePart!.Theme!.ThemeElements!.FontScheme!
-                .MinorFont!.LatinFont!.Typeface = "Times New Roman";
+            WordPartXml.EditTheme(document, theme => theme.ThemeElements!.FontScheme!
+                .MinorFont!.LatinFont!.Typeface = "Times New Roman");
             using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
                 IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
             }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -361,12 +361,14 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create(docPath);
             document.AddParagraph("Native mapped heading font fallback").SetStyle(WordParagraphStyles.Heading1);
 
-            Style headingStyle = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                .Elements<Style>()
-                .First(style => style.StyleId == "Heading1");
-            StyleRunProperties runProperties = headingStyle.GetFirstChild<StyleRunProperties>() ?? headingStyle.AppendChild(new StyleRunProperties());
-            runProperties.RemoveAllChildren<RunFonts>();
-            runProperties.AppendChild(new RunFonts { Ascii = "sans-serif", HighAnsi = "sans-serif" });
+            WordPartXml.EditStyles(document, styles => {
+                Style headingStyle = styles
+                    .Elements<Style>()
+                    .First(style => style.StyleId == "Heading1");
+                StyleRunProperties runProperties = headingStyle.GetFirstChild<StyleRunProperties>() ?? headingStyle.AppendChild(new StyleRunProperties());
+                runProperties.RemoveAllChildren<RunFonts>();
+                runProperties.AppendChild(new RunFonts { Ascii = "sans-serif", HighAnsi = "sans-serif" });
+            });
 
             Type nativeFontMapType = typeof(WordPdfConverterExtensions).GetNestedType("NativeFontMap", BindingFlags.NonPublic)!;
             object nativeFontMap = Activator.CreateInstance(nativeFontMapType, nonPublic: true)!;
@@ -396,12 +398,14 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create(docPath);
             document.AddParagraph("Native theme heading slot").SetStyle(WordParagraphStyles.Heading1);
 
-            Style headingStyle = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                .Elements<Style>()
-                .First(style => style.StyleId == "Heading1");
-            StyleRunProperties runProperties = headingStyle.GetFirstChild<StyleRunProperties>() ?? headingStyle.AppendChild(new StyleRunProperties());
-            runProperties.RemoveAllChildren<RunFonts>();
-            runProperties.AppendChild(new RunFonts { Ascii = "serif", HighAnsi = "serif" });
+            WordPartXml.EditStyles(document, styles => {
+                Style headingStyle = styles
+                    .Elements<Style>()
+                    .First(style => style.StyleId == "Heading1");
+                StyleRunProperties runProperties = headingStyle.GetFirstChild<StyleRunProperties>() ?? headingStyle.AppendChild(new StyleRunProperties());
+                runProperties.RemoveAllChildren<RunFonts>();
+                runProperties.AppendChild(new RunFonts { Ascii = "serif", HighAnsi = "serif" });
+            });
 
             Type nativeFontMapType = typeof(WordPdfConverterExtensions).GetNestedType("NativeFontMap", BindingFlags.NonPublic)!;
             object nativeFontMap = Activator.CreateInstance(nativeFontMapType, nonPublic: true)!;

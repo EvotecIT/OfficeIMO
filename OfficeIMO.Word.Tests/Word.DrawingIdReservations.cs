@@ -11,9 +11,8 @@ namespace OfficeIMO.Tests {
         public void NewDrawingIdsAreReservedAfterExistingIdsInFootnotes() {
             byte[] fixture;
             using (WordDocument source = WordDocument.Create()) {
-                FootnotesPart footnotes = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!;
-                footnotes.Footnotes!.AppendChild(new Footnote(new Paragraph(new Run(new DocumentFormat.OpenXml.Wordprocessing.Drawing(
-                    new DW.Inline(new DW.DocProperties { Id = 500U, Name = "Existing drawing" }))))) { Id = 5 });
+                WordPartXml.EditFootnotes(source, footnotes => footnotes.AppendChild(new Footnote(new Paragraph(new Run(new DocumentFormat.OpenXml.Wordprocessing.Drawing(
+                    new DW.Inline(new DW.DocProperties { Id = 500U, Name = "Existing drawing" }))))) { Id = 5 }));
                 fixture = source.ToBytes();
             }
 

@@ -29,10 +29,11 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
             target._paragraph.RemoveAllChildren<W.Run>();
             WordParagraphAlignment authoredAlignment = leftControl ? WordParagraphAlignment.Left : alignment;
             if (inherited) {
-                W.Style headingStyle = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                    .Elements<W.Style>().Single(style => style.StyleId?.Value == target.StyleId);
-                headingStyle.StyleParagraphProperties ??= new W.StyleParagraphProperties();
-                headingStyle.StyleParagraphProperties.Justification = new W.Justification { Val = authoredAlignment.ToOpenXml() };
+                WordPartXml.EditStyles(document, styles => {
+                    W.Style headingStyle = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == target.StyleId);
+                    headingStyle.StyleParagraphProperties ??= new W.StyleParagraphProperties();
+                    headingStyle.StyleParagraphProperties.Justification = new W.Justification { Val = authoredAlignment.ToOpenXml() };
+                });
                 target.ParagraphAlignment = null;
                 Assert.Null(target.ParagraphAlignment);
             } else {
@@ -41,14 +42,14 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
             }
             target._paragraph.Append(Run("Fallback heading words"));
             Assert.Empty(document.ValidateDocument());
-            string authoredDocument = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
-            string authoredStyles = document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!.OuterXml;
+            string authoredDocument = WordPartXml.Document(document).OuterXml;
+            string authoredStyles = WordPartXml.Styles(document).OuterXml;
             byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
                 IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
                 Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)), FontFamily = "Helvetica"
             }).ToBytes();
-            Assert.Equal(authoredDocument, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
-            Assert.Equal(authoredStyles, document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart.Styles.OuterXml);
+            Assert.Equal(authoredDocument, WordPartXml.Document(document).OuterXml);
+            Assert.Equal(authoredStyles, WordPartXml.Styles(document).OuterXml);
             RetainEvidence(bytes, "heading-fallback-" + alignment + "-" + inherited + "-" + leftControl);
             using var pdf = PdfPigDocument.Open(bytes);
             List<Letter> letters = Assert.Single(pdf.GetPages()).Letters
@@ -103,10 +104,10 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
         target._paragraph.Append(Run("Alpha beta gamma"));
         if (scenario == "both-break") target._paragraph.Append(new W.Run(new W.Break()), Run("Short final words"));
         Assert.Empty(document.ValidateDocument());
-        string authored = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string authored = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)), FontFamily = "Helvetica" }).ToBytes();
-        Assert.Equal(authored, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(authored, WordPartXml.Document(document).OuterXml);
         RetainEvidence(bytes, "heading-policy-" + scenario + "-" + (heading ? "heading" : "body") + "-" + (left ? "left" : "source"));
         using var pdf = PdfPigDocument.Open(bytes);
         return pdf.GetPages().SelectMany(page => page.Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value))

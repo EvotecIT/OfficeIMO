@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
             Assert.All(pageReferences, _ => Assert.Equal(WordFieldUpdateStatus.Updated, _.Status));
 
             // The appended fields keep the results their source gave them rather than the destination's values.
-            Dictionary<string, string> appended = destination._document.Body!
+            Dictionary<string, string> appended = WordPartXml.Body(destination)
                 .Descendants<SimpleField>()
                 .ToDictionary(_ => _.Instruction!.Value!.Trim(), _ => _.InnerText);
             Assert.Equal("PROTECTED", appended["DOCPROPERTY Classification"]);
@@ -54,14 +54,14 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddTableOfContent();
             document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
-            string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+            string before = WordPartXml.Document(document).OuterXml;
 
             Assert.Throws<InvalidOperationException>(() => document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
                 DateTimeFieldsOnly = true,
                 TablesOfContentsOnly = true
             }));
 
-            Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+            Assert.Equal(before, WordPartXml.Document(document).OuterXml);
         }
     }
 }

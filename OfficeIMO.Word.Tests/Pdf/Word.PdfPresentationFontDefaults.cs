@@ -43,7 +43,7 @@ public partial class Word {
             case "footer-family": configured.PageSetup.Footer.FontFamily = "Courier New"; break;
             case "metadata": options.Title = "Typography control"; break;
         }
-        string source = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string source = WordPartXml.Document(document).OuterXml;
         using var baseline = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -54,7 +54,7 @@ public partial class Word {
         Assert.All(letters, letter => Assert.Equal(18D, letter.PointSize, 3));
         Assert.Equal(expected.Select(letter => (letter.Value, letter.FontName, letter.PointSize, letter.StartBaseLine)),
             letters.Select(letter => (letter.Value, letter.FontName, letter.PointSize, letter.StartBaseLine)));
-        Assert.Equal(source, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(source, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]

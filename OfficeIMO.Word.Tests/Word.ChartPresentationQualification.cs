@@ -372,7 +372,7 @@ public sealed class WordChartPresentationQualificationTests {
         });
 
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        A.FontScheme fonts = document.MainDocumentPartRoot.ThemePart!.Theme!.ThemeElements!.FontScheme!;
+        A.FontScheme fonts = WordPartXml.Theme(document)!.ThemeElements!.FontScheme!;
         string? expected = major ? fonts.MajorFont!.LatinFont!.Typeface!.Value :
             fonts.MinorFont!.LatinFont!.Typeface!.Value;
         Assert.Equal(expected, snapshot.Layout.LegendFontFamily);

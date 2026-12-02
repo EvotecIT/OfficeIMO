@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
@@ -12,25 +11,26 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
-                        ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
-                    if (headingStyle.Parent == null) {
-                        styles.Append(headingStyle);
-                    }
+                    WordPartXml.EditStyles(document, styles => {
+                        Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
+                            ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
+                        if (headingStyle.Parent == null) {
+                            styles.Append(headingStyle);
+                        }
 
-                    headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
-                        new SuppressLineNumbers(),
-                        new SuppressAutoHyphens(),
-                        new ContextualSpacing(),
-                        new MirrorIndents(),
-                        new BiDi(),
-                        new Kinsoku(),
-                        new WordWrap(),
-                        new OverflowPunctuation(),
-                        new TopLinePunctuation(),
-                        new AutoSpaceDE(),
-                        new AutoSpaceDN());
+                        headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
+                            new SuppressLineNumbers(),
+                            new SuppressAutoHyphens(),
+                            new ContextualSpacing(),
+                            new MirrorIndents(),
+                            new BiDi(),
+                            new Kinsoku(),
+                            new WordWrap(),
+                            new OverflowPunctuation(),
+                            new TopLinePunctuation(),
+                            new AutoSpaceDE(),
+                            new AutoSpaceDN());
+                    });
 
                     document.AddParagraph("Styled built-in layout flags").SetStyle(WordParagraphStyles.Heading1);
 
@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled built-in layout flags", paragraph.Text);
                 Assert.Equal(headingStyleId, paragraph.StyleId);
 
-                Styles stylesAfterReload = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles stylesAfterReload = WordPartXml.Styles(reloaded);
                 Style headingStyleAfterReload = Assert.Single(stylesAfterReload.Elements<Style>(), style => style.StyleId == headingStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(headingStyleAfterReload.StyleParagraphProperties);
                 Assert.NotNull(paragraphProperties.GetFirstChild<SuppressLineNumbers>());
@@ -73,11 +73,12 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    EnsureParagraphStyle(styles, capsStyleId).StyleRunProperties = new StyleRunProperties(new Caps());
-                    EnsureParagraphStyle(styles, smallCapsStyleId).StyleRunProperties = new StyleRunProperties(new SmallCaps());
-                    EnsureParagraphStyle(styles, superscriptStyleId).StyleRunProperties = new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Superscript });
-                    EnsureParagraphStyle(styles, subscriptStyleId).StyleRunProperties = new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Subscript });
+                    WordPartXml.EditStyles(document, styles => {
+                        EnsureParagraphStyle(styles, capsStyleId).StyleRunProperties = new StyleRunProperties(new Caps());
+                        EnsureParagraphStyle(styles, smallCapsStyleId).StyleRunProperties = new StyleRunProperties(new SmallCaps());
+                        EnsureParagraphStyle(styles, superscriptStyleId).StyleRunProperties = new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Superscript });
+                        EnsureParagraphStyle(styles, subscriptStyleId).StyleRunProperties = new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Subscript });
+                    });
 
                     document.AddParagraph("Built-in caps paragraph").SetStyle(WordParagraphStyles.Heading1);
                     document.AddParagraph("Built-in small caps paragraph").SetStyle(WordParagraphStyles.Heading2);
@@ -113,7 +114,7 @@ namespace OfficeIMO.Tests {
                     },
                     reloaded.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
 
-                Styles stylesAfterReload = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles stylesAfterReload = WordPartXml.Styles(reloaded);
                 Assert.NotNull(AssertBuiltInStyleRunProperties(stylesAfterReload, capsStyleId).GetFirstChild<Caps>());
                 Assert.NotNull(AssertBuiltInStyleRunProperties(stylesAfterReload, smallCapsStyleId).GetFirstChild<SmallCaps>());
                 VerticalTextAlignment superscriptPosition = Assert.IsType<VerticalTextAlignment>(AssertBuiltInStyleRunProperties(stylesAfterReload, superscriptStyleId).GetFirstChild<VerticalTextAlignment>());
@@ -133,25 +134,26 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    Style baseStyle = EnsureParagraphStyle(styles, baseStyleId);
-                    baseStyle.StyleRunProperties = new StyleRunProperties(
-                        new Bold(),
-                        new BoldComplexScript(),
-                        new Caps(),
-                        new Underline { Val = UnderlineValues.Single },
-                        new VerticalTextAlignment { Val = VerticalPositionValues.Superscript });
+                    WordPartXml.EditStyles(document, styles => {
+                        Style baseStyle = EnsureParagraphStyle(styles, baseStyleId);
+                        baseStyle.StyleRunProperties = new StyleRunProperties(
+                            new Bold(),
+                            new BoldComplexScript(),
+                            new Caps(),
+                            new Underline { Val = UnderlineValues.Single },
+                            new VerticalTextAlignment { Val = VerticalPositionValues.Superscript });
 
-                    Style childStyle = EnsureParagraphStyle(styles, childStyleId);
-                    childStyle.GetFirstChild<BasedOn>()?.Remove();
-                    childStyle.Append(new BasedOn { Val = baseStyleId });
-                    childStyle.StyleRunProperties = new StyleRunProperties(
-                        new Bold { Val = false },
-                        new BoldComplexScript { Val = false },
-                        new Caps { Val = false },
-                        new SmallCaps { Val = false },
-                        new Underline { Val = UnderlineValues.None },
-                        new VerticalTextAlignment { Val = VerticalPositionValues.Baseline });
+                        Style childStyle = EnsureParagraphStyle(styles, childStyleId);
+                        childStyle.GetFirstChild<BasedOn>()?.Remove();
+                        childStyle.Append(new BasedOn { Val = baseStyleId });
+                        childStyle.StyleRunProperties = new StyleRunProperties(
+                            new Bold { Val = false },
+                            new BoldComplexScript { Val = false },
+                            new Caps { Val = false },
+                            new SmallCaps { Val = false },
+                            new Underline { Val = UnderlineValues.None },
+                            new VerticalTextAlignment { Val = VerticalPositionValues.Baseline });
+                    });
 
                     document.AddParagraph("Built-in explicit off child").SetStyle(WordParagraphStyles.Heading2);
 
@@ -182,7 +184,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Built-in explicit off child", paragraph.Text);
                 Assert.Equal(childStyleId, paragraph.StyleId);
 
-                Styles stylesAfterReload = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles stylesAfterReload = WordPartXml.Styles(reloaded);
                 Style baseStyleAfterReload = Assert.Single(stylesAfterReload.Elements<Style>(), style => style.StyleId == baseStyleId);
                 StyleRunProperties baseRunProperties = Assert.IsType<StyleRunProperties>(baseStyleAfterReload.StyleRunProperties);
                 Assert.NotNull(baseRunProperties.GetFirstChild<Bold>());
@@ -212,20 +214,21 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
-                        ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
-                    if (headingStyle.Parent == null) {
-                        styles.Append(headingStyle);
-                    }
+                    WordPartXml.EditStyles(document, styles => {
+                        Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
+                            ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
+                        if (headingStyle.Parent == null) {
+                            styles.Append(headingStyle);
+                        }
 
-                    headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
-                        new Shading { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "FF0000" },
-                        new ParagraphBorders(
-                            new TopBorder { Val = BorderValues.Single, Color = "FF0000", Size = 8, Space = 2 },
-                            new LeftBorder { Val = BorderValues.Double, Color = "0000FF", Size = 12, Space = 1 },
-                            new BottomBorder { Val = BorderValues.Dotted, Color = "00FF00", Size = 4, Space = 0 },
-                            new RightBorder { Val = BorderValues.Dashed, Color = "FFFF00", Size = 6, Space = 3 }));
+                        headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
+                            new Shading { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "FF0000" },
+                            new ParagraphBorders(
+                                new TopBorder { Val = BorderValues.Single, Color = "FF0000", Size = 8, Space = 2 },
+                                new LeftBorder { Val = BorderValues.Double, Color = "0000FF", Size = 12, Space = 1 },
+                                new BottomBorder { Val = BorderValues.Dotted, Color = "00FF00", Size = 4, Space = 0 },
+                                new RightBorder { Val = BorderValues.Dashed, Color = "FFFF00", Size = 6, Space = 3 }));
+                    });
 
                     document.AddParagraph("Styled built-in borders and shading").SetStyle(WordParagraphStyles.Heading1);
 
@@ -239,7 +242,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled built-in borders and shading", paragraph.Text);
                 Assert.Equal(headingStyleId, paragraph.StyleId);
 
-                Styles stylesAfterReload = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles stylesAfterReload = WordPartXml.Styles(reloaded);
                 Style headingStyleAfterReload = Assert.Single(stylesAfterReload.Elements<Style>(), style => style.StyleId == headingStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(headingStyleAfterReload.StyleParagraphProperties);
                 Shading shading = Assert.IsType<Shading>(paragraphProperties.GetFirstChild<Shading>());
@@ -274,18 +277,19 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
-                        ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
-                    if (headingStyle.Parent == null) {
-                        styles.Append(headingStyle);
-                    }
+                    WordPartXml.EditStyles(document, styles => {
+                        Style headingStyle = styles.Elements<Style>().FirstOrDefault(style => style.StyleId == headingStyleId)
+                            ?? new Style { Type = StyleValues.Paragraph, StyleId = headingStyleId };
+                        if (headingStyle.Parent == null) {
+                            styles.Append(headingStyle);
+                        }
 
-                    headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
-                        new Tabs(
-                            new TabStop { Val = TabStopValues.Left, Position = 1440 },
-                            new TabStop { Val = TabStopValues.Decimal, Leader = TabStopLeaderCharValues.Dot, Position = 2880 },
-                            new TabStop { Val = TabStopValues.Right, Leader = TabStopLeaderCharValues.Underscore, Position = 4320 }));
+                        headingStyle.StyleParagraphProperties = new StyleParagraphProperties(
+                            new Tabs(
+                                new TabStop { Val = TabStopValues.Left, Position = 1440 },
+                                new TabStop { Val = TabStopValues.Decimal, Leader = TabStopLeaderCharValues.Dot, Position = 2880 },
+                                new TabStop { Val = TabStopValues.Right, Leader = TabStopLeaderCharValues.Underscore, Position = 4320 }));
+                    });
 
                     document.AddParagraph("Styled built-in tabs").SetStyle(WordParagraphStyles.Heading1);
 
@@ -299,7 +303,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Styled built-in tabs", paragraph.Text);
                 Assert.Equal(headingStyleId, paragraph.StyleId);
 
-                Styles stylesAfterReload = reloaded._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles stylesAfterReload = WordPartXml.Styles(reloaded);
                 Style headingStyleAfterReload = Assert.Single(stylesAfterReload.Elements<Style>(), style => style.StyleId == headingStyleId);
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(headingStyleAfterReload.StyleParagraphProperties);
                 Tabs tabs = Assert.IsType<Tabs>(paragraphProperties.GetFirstChild<Tabs>());

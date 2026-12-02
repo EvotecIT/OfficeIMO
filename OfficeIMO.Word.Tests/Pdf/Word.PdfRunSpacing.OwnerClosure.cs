@@ -29,17 +29,18 @@ public partial class Word {
     public void HeaderFooterSpacingSurvivesAlternateStoryPaths(bool footer, string route, bool characterStyle) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY");
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
-            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" })));
         bool reset = route.Contains("reset", StringComparison.Ordinal);
         int scale = reset ? 100 : 200;
         int tracking = reset ? 0 : 20;
-        styles.Append(new W.Style(new W.StyleRunProperties(new W.Spacing { Val = 20 }, new W.CharacterScale { Val = 200L })) {
-            StyleId = "ExpandedParagraph", Type = W.StyleValues.Paragraph
-        });
-        styles.Append(new W.Style(new W.StyleRunProperties(new W.Spacing { Val = tracking }, new W.CharacterScale { Val = scale })) {
-            StyleId = "VisibleSpacing", Type = W.StyleValues.Character
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
+                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" })));
+            styles.Append(new W.Style(new W.StyleRunProperties(new W.Spacing { Val = 20 }, new W.CharacterScale { Val = 200L })) {
+                StyleId = "ExpandedParagraph", Type = W.StyleValues.Paragraph
+            });
+            styles.Append(new W.Style(new W.StyleRunProperties(new W.Spacing { Val = tracking }, new W.CharacterScale { Val = scale })) {
+                StyleId = "VisibleSpacing", Type = W.StyleValues.Character
+            });
         });
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph outer = story.AddParagraph();

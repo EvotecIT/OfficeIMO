@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests
                 paragraph1.AddBreak(WordBreakType.Column);
             }
 
-            var mainDocument = document._wordprocessingDocument.MainDocumentPart?.Document;
+            var mainDocument = WordPartXml.Document(document);
             Assert.Equal(UnderlineValues.WavyDouble, mainDocument?.Descendants<Underline>().Last().Val?.Value);
             Assert.Equal(BreakValues.Column, mainDocument?.Descendants<Break>().Last().Type?.Value);
         }

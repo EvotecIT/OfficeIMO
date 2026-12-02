@@ -36,12 +36,13 @@ public partial class Word {
     [InlineData(WordFileFormat.Doc)]
     public void LegacyDoc_ExplicitAutomaticParagraphShadingOverridesRgbStyle(WordFileFormat format) {
         using WordDocument source = WordDocument.Create();
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style normal = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Normal");
-        normal.StyleParagraphProperties ??= new StyleParagraphProperties();
-        normal.StyleParagraphProperties.Shading = new Shading {
-            Val = ShadingPatternValues.Clear, Color = "auto", Fill = "FF0000"
-        };
+        WordPartXml.EditStyles(source, styles => {
+            Style normal = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Normal");
+            normal.StyleParagraphProperties ??= new StyleParagraphProperties();
+            normal.StyleParagraphProperties.Shading = new Shading {
+                Val = ShadingPatternValues.Clear, Color = "auto", Fill = "FF0000"
+            };
+        });
         source.AddParagraph("InheritsRed");
         source.AddParagraph("ClearsRed").ShadingFillValue = "auto";
         Assert.Empty(source.ValidateDocument());
@@ -89,22 +90,24 @@ public partial class Word {
     [InlineData(true)]
     public void LegacyDoc_ParagraphStyleRgbShadingSurvivesNativeSaveAndReopen(bool customStyle) {
         using WordDocument source = WordDocument.Create();
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style style;
-        if (customStyle) {
-            style = new Style(new StyleName { Val = "Rgb paragraph shading" }) {
-                StyleId = "RgbParagraphShading", Type = StyleValues.Paragraph, CustomStyle = true
+        string styleId = customStyle ? "RgbParagraphShading" : "Normal";
+        WordPartXml.EditStyles(source, styles => {
+            Style style;
+            if (customStyle) {
+                style = new Style(new StyleName { Val = "Rgb paragraph shading" }) {
+                    StyleId = styleId, Type = StyleValues.Paragraph, CustomStyle = true
+                };
+                styles.Append(style);
+            } else style = styles.Elements<Style>().Single(candidate => candidate.StyleId?.Value == styleId);
+            style.StyleParagraphProperties ??= new StyleParagraphProperties();
+            style.StyleParagraphProperties.Shading = new Shading {
+                Val = ShadingPatternValues.Clear, Color = "auto", Fill = "E5EFF7"
             };
-            styles.Append(style);
-        } else style = styles.Elements<Style>().Single(candidate => candidate.StyleId?.Value == "Normal");
-        style.StyleParagraphProperties ??= new StyleParagraphProperties();
-        style.StyleParagraphProperties.Shading = new Shading {
-            Val = ShadingPatternValues.Clear, Color = "auto", Fill = "E5EFF7"
-        };
-        source.AddParagraph("StyleShaded").SetStyleId(style.StyleId!.Value!);
+        });
+        source.AddParagraph("StyleShaded").SetStyleId(styleId);
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Styles loadedStyles = loaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+        Styles loadedStyles = WordPartXml.Styles(loaded);
         Style actual = loadedStyles.Elements<Style>().Single(candidate => customStyle
             ? candidate.StyleName?.Val?.Value == "Rgb paragraph shading"
             : candidate.StyleId?.Value == "Normal");

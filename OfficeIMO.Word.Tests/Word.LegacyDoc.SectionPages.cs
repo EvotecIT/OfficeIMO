@@ -86,10 +86,9 @@ public partial class Word {
     public void LegacyDoc_SectionPagesImportsWordProducedEditableFields(string fixture, bool footer, int count) {
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "Word", "LegacyFields", fixture + ".doc");
         using WordDocument document = WordDocument.Load(path);
-        MainDocumentPart main = document._wordprocessingDocument!.MainDocumentPart!;
         IEnumerable<SimpleField> fields = footer
-            ? main.FooterParts.SelectMany(part => part.Footer.Descendants<SimpleField>())
-            : main.HeaderParts.SelectMany(part => part.Header.Descendants<SimpleField>());
+            ? WordPartXml.Footers(document).SelectMany(part => part.Descendants<SimpleField>())
+            : WordPartXml.Headers(document).SelectMany(part => part.Descendants<SimpleField>());
         SimpleField[] sectionFields = fields.Where(field => field.Instruction?.Value?.TrimStart().StartsWith("SECTIONPAGES", StringComparison.OrdinalIgnoreCase) == true).ToArray();
         Assert.Equal(count, sectionFields.Length);
         Assert.All(sectionFields, field => Assert.Equal("1", field.InnerText)); // Preserve Word's cached value during import.

@@ -57,7 +57,7 @@ public partial class Word {
             cell.Paragraphs[0].Text = column == 0 ? "A" : "B";
             cell.Paragraphs[0].FontFamily = "Arial"; cell.Paragraphs[0].FontSize = global::OfficeIMO.OfficeLength.Points(12);
         }
-        string xml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(document).OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic(),
             PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(325),OfficeIMO.OfficeLength.Points(400)), Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72))
@@ -67,6 +67,6 @@ public partial class Word {
         var right = Assert.Single(page.Letters, letter => letter.Value == "B");
         Assert.Equal(width / 2D - Math.Max(0D, spacing) / 20D,
             right.StartBaseLine.X - left.StartBaseLine.X, 3);
-        Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
     }
 }

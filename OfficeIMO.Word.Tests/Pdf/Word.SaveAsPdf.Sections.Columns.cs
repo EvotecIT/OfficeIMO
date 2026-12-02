@@ -89,12 +89,14 @@ public partial class Word {
             WordSection section = document.Sections[0];
             section.ColumnCount = 2;
             section.ColumnsSpace = global::OfficeIMO.OfficeLength.Points(36);
-            Columns columns = section._sectionProperties.GetFirstChild<Columns>()!;
-            columns.EqualWidth = false;
-            columns.RemoveAllChildren<Column>();
-            columns.Append(
-                new Column { Width = "1440", Space = "720" },
-                new Column { Width = "4320" });
+            WordPartXml.EditSectionProperties(section, properties => {
+                Columns columns = properties.GetFirstChild<Columns>()!;
+                columns.EqualWidth = false;
+                columns.RemoveAllChildren<Column>();
+                columns.Append(
+                    new Column { Width = "1440", Space = "720" },
+                    new Column { Width = "4320" });
+            });
 
             WordParagraph left = document.AddParagraph("LeftMarker starts in the explicitly narrow first Word section column.");
             left.FontFamily = "Arial"; left.FontSize = global::OfficeIMO.OfficeLength.Points(12);
@@ -244,8 +246,7 @@ public partial class Word {
             section.ColumnsSpace = global::OfficeIMO.OfficeLength.Points(36);
 
             const string styleId = "AutomaticColumnStyledKeepNext";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Automatic Column Styled Keep Next" },
                 new BasedOn { Val = "Normal" },
                 new StyleParagraphProperties(new KeepNext()))
@@ -253,7 +254,7 @@ public partial class Word {
                 Type = StyleValues.Paragraph,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordParagraph prelude = document.AddParagraph("StyledColumnKeepPrelude\n" + string.Join("\n", Enumerable.Range(1, 14).Select(index => "StyledPrelude" + index)));
             WordParagraph heading = document.AddParagraph("StyledColumnKeepHeading").SetStyleId(styleId);

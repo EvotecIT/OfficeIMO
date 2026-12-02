@@ -321,20 +321,21 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordParagraph item = list.AddItem("Overridden bullet");
-        Numbering numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering;
-        NumberingInstance instance = numbering.Elements<NumberingInstance>()
-            .Single(candidate => candidate.NumberID?.Value == list.NumberId);
-        instance.Elements<LevelOverride>().FirstOrDefault(level => level.LevelIndex?.Value == 0)?.Remove();
-        instance.Append(new LevelOverride(new Level(
-            new StartNumberingValue { Val = 7 },
-            new NumberingFormat { Val = NumberFormatValues.Bullet },
-            new LevelText { Val = "◆" },
-            new LevelJustification { Val = LevelJustificationValues.Right },
-            new LevelSuffix { Val = LevelSuffixValues.Space },
-            new PreviousParagraphProperties(new Indentation { Left = "900", Hanging = "300" }),
-            new NumberingSymbolRunProperties(new RunFonts { Ascii = "Arial" }, new Bold(), new Color { Val = "FF0000" })) {
-            LevelIndex = 0
-        }) { LevelIndex = 0 });
+        WordPartXml.EditNumbering(document, numbering => {
+            NumberingInstance instance = numbering.Elements<NumberingInstance>()
+                .Single(candidate => candidate.NumberID?.Value == list.NumberId);
+            instance.Elements<LevelOverride>().FirstOrDefault(level => level.LevelIndex?.Value == 0)?.Remove();
+            instance.Append(new LevelOverride(new Level(
+                new StartNumberingValue { Val = 7 },
+                new NumberingFormat { Val = NumberFormatValues.Bullet },
+                new LevelText { Val = "◆" },
+                new LevelJustification { Val = LevelJustificationValues.Right },
+                new LevelSuffix { Val = LevelSuffixValues.Space },
+                new PreviousParagraphProperties(new Indentation { Left = "900", Hanging = "300" }),
+                new NumberingSymbolRunProperties(new RunFonts { Ascii = "Arial" }, new Bold(), new Color { Val = "FF0000" })) {
+                LevelIndex = 0
+            }) { LevelIndex = 0 });
+        });
 
         WordDocumentTraversal.ListInfo info = WordDocumentTraversal.GetListInfo(item)!.Value;
         Assert.False(info.Ordered);
@@ -358,13 +359,14 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordParagraph item = list.AddItem("Override replacement");
         Level abstractLevel = list.Numbering.Levels[0].OpenXmlLevel();
         abstractLevel.GetFirstChild<PreviousParagraphProperties>()!.GetFirstChild<Indentation>()!.Left = "1800";
-        Numbering numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering;
-        NumberingInstance instance = numbering.Elements<NumberingInstance>()
-            .Single(candidate => candidate.NumberID?.Value == list.NumberId);
-        foreach (LevelOverride oldOverride in instance.Elements<LevelOverride>().ToArray()) oldOverride.Remove();
-        instance.Append(new LevelOverride(new Level(
-            new NumberingFormat { Val = NumberFormatValues.Bullet },
-            new LevelText { Val = "◆" }) { LevelIndex = 0 }) { LevelIndex = 0 });
+        WordPartXml.EditNumbering(document, numbering => {
+            NumberingInstance instance = numbering.Elements<NumberingInstance>()
+                .Single(candidate => candidate.NumberID?.Value == list.NumberId);
+            foreach (LevelOverride oldOverride in instance.Elements<LevelOverride>().ToArray()) oldOverride.Remove();
+            instance.Append(new LevelOverride(new Level(
+                new NumberingFormat { Val = NumberFormatValues.Bullet },
+                new LevelText { Val = "◆" }) { LevelIndex = 0 }) { LevelIndex = 0 });
+        });
 
         WordDocumentTraversal.ListInfo info = WordDocumentTraversal.GetListInfo(item)!.Value;
         Assert.Equal("◆", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
@@ -378,17 +380,16 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList bullets = document.AddCustomBulletList('◆', "Arial", OfficeColor.Parse("000000"));
         bullets.AddItem("Seed");
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
             new NumberingLevelReference { Val = 0 },
             new NumberingId { Val = bullets.NumberId }))) {
             Type = StyleValues.Paragraph,
             StyleId = "Issue2510BaseList"
-        });
-        styles.Append(new Style(new BasedOn { Val = "Issue2510BaseList" }) {
+        }));
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new BasedOn { Val = "Issue2510BaseList" }) {
             Type = StyleValues.Paragraph,
             StyleId = "Issue2510InheritedList"
-        });
+        }));
         WordParagraph inherited = document.AddParagraph("Inherited bullet");
         inherited._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510InheritedList" });
         WordParagraph cancelled = document.AddParagraph("Plain paragraph");
@@ -410,11 +411,10 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.BulletSolidRound));
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
             new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }))) {
             Type = StyleValues.Paragraph, StyleId = "Issue2510SetterStyle"
-        });
+        }));
         WordParagraph item = document.AddParagraph("Changed level");
         item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510SetterStyle" });
 
@@ -430,12 +430,13 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void HtmlPreservesDefaultStyleNumberingOnPlainParagraphs() {
         using WordDocument document = WordDocument.Create();
         WordList bullets = document.AddCustomBulletList('◆', "Arial", OfficeColor.Parse("000000"));
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style defaultStyle = styles.Elements<Style>()
-            .Single(style => style.Type?.Value == StyleValues.Paragraph && style.Default?.Value == true);
-        defaultStyle.StyleParagraphProperties ??= new StyleParagraphProperties();
-        defaultStyle.StyleParagraphProperties.NumberingProperties = new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = bullets.NumberId });
+        WordPartXml.EditStyles(document, styles => {
+            Style defaultStyle = styles.Elements<Style>()
+                .Single(style => style.Type?.Value == StyleValues.Paragraph && style.Default?.Value == true);
+            defaultStyle.StyleParagraphProperties ??= new StyleParagraphProperties();
+            defaultStyle.StyleParagraphProperties.NumberingProperties = new NumberingProperties(
+                new NumberingLevelReference { Val = 0 }, new NumberingId { Val = bullets.NumberId });
+        });
 
         WordParagraph item = document.AddParagraph("Default style bullet");
         item._paragraph.ParagraphProperties?.Remove();
@@ -452,12 +453,11 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void NumberingLevelLinkedStyleNeedsNoStyleNumberingProperties() {
         using WordDocument document = WordDocument.Create();
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510OnlyLevelLinked" }));
         _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510OnlyLevelLinked" });
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510OnlyLevelLinked" });
         WordParagraph linked = document.AddParagraph("Level linked");
         linked._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510OnlyLevelLinked" });
         WordParagraph cancelled = document.AddParagraph("Cancelled");
@@ -490,8 +490,8 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordListNumberingResolver.StyleCatalog afterLevel = WordListNumberingResolver.GetCachedStyleCatalog(document);
         Assert.NotSame(afterNumbering, afterLevel);
 
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-            .Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510NewStyle" });
+        WordPartXml.EditStyles(document, styles => styles
+            .Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510NewStyle" }));
         Assert.NotSame(afterLevel, WordListNumberingResolver.GetCachedStyleCatalog(document));
     }
 #endif
@@ -501,17 +501,17 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510RawLink" });
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510RawLink" }));
         WordParagraph item = document.AddParagraph("Raw linked item");
         item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RawLink" });
         Assert.False(item.IsListItem);
 
-        var package = document._wordprocessingDocument;
-        Level level = package.MainDocumentPart!.NumberingDefinitionsPart!.Numbering
-            .Elements<AbstractNum>().Single(abstractNum => abstractNum.AbstractNumberId?.Value == list.Numbering.AbstractNumberId)
-            .Elements<Level>().Single();
-        level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510RawLink" });
+        WordPartXml.EditNumbering(document, numbering => {
+            Level level = numbering
+                .Elements<AbstractNum>().Single(abstractNum => abstractNum.AbstractNumberId?.Value == list.Numbering.AbstractNumberId)
+                .Elements<Level>().Single();
+            level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510RawLink" });
+        });
         Assert.True(item.IsListItem);
         Assert.Equal("1.", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
     }
@@ -519,17 +519,17 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void StyleLinkedNumberingLevelOverridesStyleNumPrLevel() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.BulletSquareSymbol));
-        list.Numbering.Levels[2].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510LinkedLevel" });
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
+        // The style goes in while the package is still owned; OpenXmlLevel below needs the SDK package.
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
             new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }))) {
             Type = StyleValues.Paragraph, StyleId = "Issue2510LinkedLevel"
-        });
+        }));
+        _ = document._wordprocessingDocument;
+        list.Numbering.Levels[2].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510LinkedLevel" });
         WordParagraph item = document.AddParagraph("Linked square");
         item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510LinkedLevel" });
 
@@ -540,13 +540,14 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Contains("- Linked square", document.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);
         Assert.Contains("<ul", document.ToHtml(), StringComparison.OrdinalIgnoreCase);
 
-        Numbering numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering;
-        NumberingInstance instance = numbering.Elements<NumberingInstance>()
-            .Single(candidate => candidate.NumberID?.Value == list.NumberId);
-        instance.Elements<LevelOverride>().FirstOrDefault(level => level.LevelIndex?.Value == 2)?.Remove();
-        instance.Append(new LevelOverride(new Level(
-            new NumberingFormat { Val = NumberFormatValues.Decimal },
-            new LevelText { Val = "%3." }) { LevelIndex = 2 }) { LevelIndex = 2 });
+        WordPartXml.EditNumbering(document, numbering => {
+            NumberingInstance instance = numbering.Elements<NumberingInstance>()
+                .Single(candidate => candidate.NumberID?.Value == list.NumberId);
+            instance.Elements<LevelOverride>().FirstOrDefault(level => level.LevelIndex?.Value == 2)?.Remove();
+            instance.Append(new LevelOverride(new Level(
+                new NumberingFormat { Val = NumberFormatValues.Decimal },
+                new LevelText { Val = "%3." }) { LevelIndex = 2 }) { LevelIndex = 2 });
+        });
         Assert.Equal(0, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
     }
 

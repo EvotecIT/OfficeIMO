@@ -27,7 +27,7 @@ public partial class Word {
                 new W.SdtContentBlock(alpha._paragraph, blank._paragraph, beta._paragraph)));
         }
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
         using var pdf = OpenJoinedParagraphPdf(document);
         Assert.Contains("ALPHABETA", pdf.GetPage(1).Text);
         Assert.DoesNotContain("SECRET", pdf.GetPage(1).Text);
@@ -35,7 +35,7 @@ public partial class Word {
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(letters.First(letter => letter.Value == "A").StartBaseLine.Y,
             Assert.Single(letters, letter => letter.Value == "B").StartBaseLine.Y, 3);
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]
@@ -122,7 +122,7 @@ public partial class Word {
         HideJoinMark(alpha, true);
         cell.AddParagraph("BETA");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.Contains(result.Report.Warnings, warning => warning.Code == "native-hidden-paragraph-join-unsupported" && warning.Source == "table cell");
         using var pdf = PdfPigDocument.Open(result.Value.ToBytes());
@@ -132,7 +132,7 @@ public partial class Word {
         Assert.Single(page.GetImages());
         Assert.NotEqual(page.Letters.First(letter => letter.Value == "A").StartBaseLine.Y,
             Assert.Single(page.Letters, letter => letter.Value == "B").StartBaseLine.Y);
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
     }
 
     [Fact]
@@ -152,9 +152,8 @@ public partial class Word {
     [InlineData("footer")]
     public void SaveAsPdf_HiddenTableJoinPreservesUnresolvedConfiguredTypographyWithDiagnostic(string story) {
         using WordDocument document = CreateJoinedParagraphDocument();
-        W.Style normal = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-            .Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-        normal.StyleRunProperties = null;
+        WordPartXml.EditStyles(document, styles => styles.Elements<W.Style>()
+            .Single(style => style.StyleId?.Value == "Normal").StyleRunProperties = null);
         WordTable table = story == "body" ? document.AddTable(1, 1, WordTableStyle.TableGrid)
             : (story == "header" ? (WordHeaderFooter)document.PageSetup.Header : document.PageSetup.Footer).AddTable(1, 1, WordTableStyle.TableGrid);
         table._table.TableProperties!.TableStyle = null;
@@ -193,23 +192,24 @@ public partial class Word {
     public void SaveAsPdf_TableNormalChildPropertiesDoNotAlterNamedOrInheritedLayout(int tableMode) {
         using WordDocument document = CreateJoinedParagraphDocument();
         WordTable table = document.AddTable(1, 1, tableMode < 2 ? WordTableStyle.TableNormal : WordTableStyle.TableGrid);
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         if (tableMode == 1) table._table.TableProperties!.TableStyle = null;
         if (tableMode == 3) {
-            styles.Append(new W.Style(new W.StyleName { Val = "Derived Grid" }, new W.BasedOn { Val = "TableGrid" }) {
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleName { Val = "Derived Grid" }, new W.BasedOn { Val = "TableGrid" }) {
                 StyleId = "DerivedGrid", Type = W.StyleValues.Table, CustomStyle = true
-            });
+            }));
             table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "DerivedGrid" };
         }
         table.Rows[0].Cells[0].AddParagraph("MARGIN", removeExistingParagraphs: true);
         using var baseline = OpenJoinedParagraphPdf(document);
         var before = baseline.GetPage(1).Letters.First(letter => letter.Value == "M");
-        W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "TableNormal");
-        normal.StyleRunProperties = new W.StyleRunProperties(new W.Color { Val = "FF0000" });
-        normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines { Before = "180" });
-        W.StyleTableProperties properties = normal.GetFirstChild<W.StyleTableProperties>()!;
-        properties.Shading = new W.Shading { Fill = "FFFF00" };
-        properties.TableCellMarginDefault!.TopMargin = new W.TopMargin { Width = "144", Type = W.TableWidthUnitValues.Dxa };
+        WordPartXml.EditStyles(document, styles => {
+            W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "TableNormal");
+            normal.StyleRunProperties = new W.StyleRunProperties(new W.Color { Val = "FF0000" });
+            normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines { Before = "180" });
+            W.StyleTableProperties properties = normal.GetFirstChild<W.StyleTableProperties>()!;
+            properties.Shading = new W.Shading { Fill = "FFFF00" };
+            properties.TableCellMarginDefault!.TopMargin = new W.TopMargin { Width = "144", Type = W.TableWidthUnitValues.Dxa };
+        });
         using var pdf = OpenJoinedParagraphPdf(document);
         var after = pdf.GetPage(1).Letters.First(letter => letter.Value == "M");
         Assert.Equal(before.StartBaseLine.X, after.StartBaseLine.X, 3);
@@ -253,16 +253,17 @@ public partial class Word {
         using WordDocument source = CreateJoinedParagraphDocument();
         WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid); table._table.TableProperties!.TableStyle = null;
         table.Rows[0].Cells[0].AddParagraph("MARGIN", removeExistingParagraphs: true);
-        W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        foreach (W.Style style in styles.Elements<W.Style>().Where(style => style.Type?.Value == W.StyleValues.Table)) style.Default = false;
-        styles.Append(new W.Style(new W.StyleName { Val = "Custom Default Padding" }, new W.BasedOn { Val = "TableNormal" },
-            new W.StyleTableProperties(new W.TableCellMarginDefault(new W.TopMargin { Width = "60", Type = W.TableWidthUnitValues.Dxa },
-                new W.TableCellLeftMargin { Width = 240, Type = W.TableWidthValues.Dxa }, new W.BottomMargin { Width = "0", Type = W.TableWidthUnitValues.Dxa },
-                new W.TableCellRightMargin { Width = 180, Type = W.TableWidthValues.Dxa }))) {
-                StyleId = "CustomDefaultPadding", Type = W.StyleValues.Table, CustomStyle = true, Default = true });
-        string before = source._wordprocessingDocument.MainDocumentPart.Document.OuterXml;
+        WordPartXml.EditStyles(source, styles => {
+            foreach (W.Style style in styles.Elements<W.Style>().Where(style => style.Type?.Value == W.StyleValues.Table)) style.Default = false;
+            styles.Append(new W.Style(new W.StyleName { Val = "Custom Default Padding" }, new W.BasedOn { Val = "TableNormal" },
+                new W.StyleTableProperties(new W.TableCellMarginDefault(new W.TopMargin { Width = "60", Type = W.TableWidthUnitValues.Dxa },
+                    new W.TableCellLeftMargin { Width = 240, Type = W.TableWidthValues.Dxa }, new W.BottomMargin { Width = "0", Type = W.TableWidthUnitValues.Dxa },
+                    new W.TableCellRightMargin { Width = 180, Type = W.TableWidthValues.Dxa }))) {
+                    StyleId = "CustomDefaultPadding", Type = W.StyleValues.Table, CustomStyle = true, Default = true });
+        });
+        string before = WordPartXml.Document(source).OuterXml;
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
-        Assert.Equal(before, source._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(source).OuterXml);
         if (nativeDoc) {
             WordTableCell cell = document.Tables[0].Rows[0].Cells[0];
             Assert.Equal((short)240, checked((short?)(cell.MarginLeft?.ToTwips()))); Assert.Equal((short)180, checked((short?)(cell.MarginRight?.ToTwips())));

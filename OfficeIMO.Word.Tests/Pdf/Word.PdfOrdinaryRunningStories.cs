@@ -59,8 +59,10 @@ public partial class Word {
 
     private static void AssertTallRunningFooterAllowsOneBodyLine(bool nativeDoc, int lineHeight, bool keepLinesTogether = false) {
         using WordDocument source = CreateJoinedParagraphDocument();
-        W.PageSize size = source.Sections[0]._sectionProperties.GetFirstChild<W.PageSize>()!;
-        size.Width = 5200U; size.Height = 6000U;
+        WordPartXml.EditSectionProperties(source.Sections[0], properties => {
+            W.PageSize size = properties.GetFirstChild<W.PageSize>()!;
+            size.Width = 5200U; size.Height = 6000U;
+        });
         source.Sections[0].PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(72D);
         source.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(72D);
         source.Sections[0].PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(36D);
@@ -146,7 +148,7 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_OrdinaryRunningStoryVariantsUseExplicitCenterAndRightTabs(bool footer) {
         using WordDocument document = CreateJoinedParagraphDocument();
-        document.Sections[0]._sectionProperties.GetFirstChild<W.PageSize>()!.Width = 12240U;
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.GetFirstChild<W.PageSize>()!.Width = 12240U);
         document.Sections[0].PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(72D);
         document.Sections[0].PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(72D);
         WordHeaderFooter[] stories = footer

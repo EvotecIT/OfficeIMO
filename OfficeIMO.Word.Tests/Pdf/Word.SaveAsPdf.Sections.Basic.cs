@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -191,8 +190,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string footerStyleId = "NativeSizedFooter";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new Style(
                     new StyleName { Val = "Native Sized Footer" },
                     new StyleRunProperties(
@@ -201,7 +199,7 @@ public partial class Word {
                     Type = StyleValues.Paragraph,
                     StyleId = footerStyleId,
                     CustomStyle = true
-                });
+                }));
 
             _ = document.PageSetup.Header;
             WordParagraph header = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("BigNativeHeader");
@@ -276,8 +274,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string headerStyleId = "NativeStyledHeader";
             const string footerStyleId = "NativeStyledFooter";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new Style(
                     new StyleName { Val = "Native Styled Header" },
                     new StyleRunProperties(
@@ -295,7 +292,7 @@ public partial class Word {
                     Type = StyleValues.Paragraph,
                     StyleId = footerStyleId,
                     CustomStyle = true
-                });
+                }));
 
             _ = document.PageSetup.Header;
             WordParagraph header = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("QStyledHeader");
@@ -333,8 +330,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string headerStyleId = "NativeCharacterStyledHeader";
             const string footerStyleId = "NativeCharacterStyledFooter";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new Style(
                     new StyleName { Val = "Native Character Styled Header" },
                     new StyleRunProperties(
@@ -352,7 +348,7 @@ public partial class Word {
                     Type = StyleValues.Character,
                     StyleId = footerStyleId,
                     CustomStyle = true
-                });
+                }));
 
             _ = document.PageSetup.Header;
             WordParagraph header = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph();

@@ -19,16 +19,19 @@ public partial class Word {
     [InlineData("vml")]
     public void SaveAsPdf_HiddenRunningTextBoxDoesNotPaintOrReserveContent(string sourceKind) {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
+        // The style goes in while the package is still owned; the text box anchor below needs the SDK package.
+        if (sourceKind == "character") {
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style {
+                Type = W.StyleValues.Character, StyleId = "HiddenAnchor",
+                StyleRunProperties = new W.StyleRunProperties(new W.Vanish())
+            }));
+        }
         _ = document._wordprocessingDocument;
         using WordDocument control = CreateAnchoredRunningTextBoxControl(includeTextBox: false);
         DW.Anchor anchor = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().SdkTextBoxAnchor();
         W.Run host = anchor.Ancestors<W.Run>().Single();
         host.RunProperties ??= new W.RunProperties();
         if (sourceKind == "character") {
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style {
-                Type = W.StyleValues.Character, StyleId = "HiddenAnchor",
-                StyleRunProperties = new W.StyleRunProperties(new W.Vanish())
-            });
             host.RunProperties.RunStyle = new W.RunStyle { Val = "HiddenAnchor" };
         } else host.RunProperties.Vanish = new W.Vanish();
         if (sourceKind == "wrapped") {
@@ -44,7 +47,7 @@ public partial class Word {
             host.Append(new W.Picture(shape));
         }
         string[] before = AnchoredRunningStoryXml(document);
-        string stylesBefore = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml;
+        string stylesBefore = WordPartXml.Styles(document).OuterXml;
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
         using var pdf = PdfPigDocument.Open(result.Value.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -56,7 +59,7 @@ public partial class Word {
                 AnchoredRunningLetters(pdf.GetPage(2), token).Select(letter => letter.StartBaseLine));
         Assert.DoesNotContain(pdf.GetPage(2).Paths, path => path.IsStroked || path.IsFilled);
         Assert.Equal(before, AnchoredRunningStoryXml(document));
-        Assert.Equal(stylesBefore, document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart.Styles.OuterXml);
+        Assert.Equal(stylesBefore, WordPartXml.Styles(document).OuterXml);
     }
 
     [Fact]

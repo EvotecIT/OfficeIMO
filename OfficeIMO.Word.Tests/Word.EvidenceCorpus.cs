@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
                 switch (Path.GetExtension(path).ToLowerInvariant()) {
                     case ".docx":
                         using (WordDocument document = WordDocument.Load(path)) {
-                            Assert.NotNull(document._wordprocessingDocument.MainDocumentPart);
+                            Assert.NotNull(WordPartXml.MainPart(document));
                             Assert.NotNull(document.InspectFeatures());
                         }
                         break;

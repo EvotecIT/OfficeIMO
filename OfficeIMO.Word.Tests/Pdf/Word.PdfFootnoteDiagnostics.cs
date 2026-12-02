@@ -31,7 +31,7 @@ public partial class Word {
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
-        Assert.Equal(2, document._wordprocessingDocument.MainDocumentPart!.Document
+        Assert.Equal(2, WordPartXml.Document(document)
             .Descendants<W.FootnoteReference>().Count());
         var result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
@@ -64,9 +64,8 @@ public partial class Word {
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        Assert.Empty(main.Document.Descendants<W.FootnoteReference>());
-        W.Footnote[] stored = main.FootnotesPart!.Footnotes!.Elements<W.Footnote>().ToArray();
+        Assert.Empty(WordPartXml.Document(document).Descendants<W.FootnoteReference>());
+        W.Footnote[] stored = WordPartXml.Footnotes(document)!.Elements<W.Footnote>().ToArray();
         Assert.Contains(stored, note => note.Type?.Value == W.FootnoteEndnoteValues.Separator);
         Assert.Contains(stored, note => note.Type?.Value == W.FootnoteEndnoteValues.ContinuationSeparator);
         Assert.Equal(storedOrdinaryNote ? 1 : 0, stored.Count(note => note.Id?.Value > 0));
@@ -86,8 +85,9 @@ public partial class Word {
         source.AddParagraph("BODY").AddEndNote("ENDNOTEBODY");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
-        Assert.Empty(document._wordprocessingDocument.MainDocumentPart!.Document.Descendants<W.FootnoteReference>());
-        Assert.Single(document._wordprocessingDocument.MainDocumentPart.Document.Descendants<W.EndnoteReference>());
+        W.Document root = WordPartXml.Document(document);
+        Assert.Empty(root.Descendants<W.FootnoteReference>());
+        Assert.Single(root.Descendants<W.EndnoteReference>());
 
         var result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
@@ -100,9 +100,8 @@ public partial class Word {
 
     private static WordDocument CreateFootnoteDiagnosticDocument() {
         WordDocument document = WordDocument.Create();
-        var styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
-            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" })));
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
+            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" }))));
         return document;
     }
 

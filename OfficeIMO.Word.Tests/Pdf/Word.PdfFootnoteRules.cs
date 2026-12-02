@@ -159,19 +159,17 @@ public partial class WordPdfPageFootnoteTests {
         Assert.Equal(FootnoteRuleFixtureHashes[id].Reference, PageFootnoteSha256(reference));
         using WordDocument document = WordDocument.Load(new MemoryStream(input));
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string[] before = { main.Document.OuterXml, main.FootnotesPart!.Footnotes!.OuterXml,
-            main.StyleDefinitionsPart!.Styles!.OuterXml, main.DocumentSettingsPart!.Settings!.OuterXml,
-            string.Join("\n", main.FooterParts.Select(part => part.Footer!.OuterXml)) };
-        string ordinary = string.Join(" ", main.FootnotesPart.Footnotes.Elements<W.Footnote>()
+        string[] SourceXml() => new[] { WordPartXml.Document(document).OuterXml, WordPartXml.Footnotes(document)!.OuterXml,
+            WordPartXml.Styles(document).OuterXml, WordPartXml.Settings(document)!.OuterXml,
+            string.Join("\n", WordPartXml.Footers(document).Select(footer => footer.OuterXml)) };
+        string[] before = SourceXml();
+        string ordinary = string.Join(" ", WordPartXml.Footnotes(document)!.Elements<W.Footnote>()
             .Where(note => note.Type == null || note.Type.Value == W.FootnoteEndnoteValues.Normal).Select(note => note.InnerText));
         string[] tokens = Regex.Matches(ordinary, @"NOTE [0-9]{3}").Cast<Match>().Select(match => match.Value).ToArray();
         if (typedOrdinaryNoteInventory) AssertNoticeFixtureSourceProfile(document);
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         byte[] actual = result.ToBytes();
-        Assert.Equal(before, new[] { main.Document.OuterXml, main.FootnotesPart.Footnotes.OuterXml,
-            main.StyleDefinitionsPart.Styles.OuterXml, main.DocumentSettingsPart.Settings.OuterXml,
-            string.Join("\n", main.FooterParts.Select(part => part.Footer!.OuterXml)) });
+        Assert.Equal(before, SourceXml());
         Assert.Empty(document.ValidateDocument());
         Assert.Equal(input, File.ReadAllBytes(inputPath));
         Assert.All(result.SourceConversionReports, report => Assert.False(report.HasLoss));

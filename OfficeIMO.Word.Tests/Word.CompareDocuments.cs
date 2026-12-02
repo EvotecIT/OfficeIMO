@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
-            Body body = result._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(result);
             InsertedRun? ins = body.Descendants<InsertedRun>().FirstOrDefault();
             Assert.NotNull(ins);
             Assert.Equal(" World", ins!.InnerText);
@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
-            Body body = result._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(result);
             DeletedRun? del = body.Descendants<DeletedRun>().FirstOrDefault();
             Assert.NotNull(del);
             Assert.Equal(" World", del!.InnerText);
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
-            Body body = result._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(result);
             Run run = body.Descendants<Run>().First();
             Assert.NotNull(run.RunProperties);
             Assert.NotNull(run.RunProperties!.RunPropertiesChange);
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
-            Body body = result._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(result);
             InsertedRun? ins = body.Descendants<InsertedRun>().FirstOrDefault(r => r.InnerText == "Row2");
             Assert.NotNull(ins);
             AssertNoTempArtifact(result);
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
-            Body body = result._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(result);
             DeletedRun? del = body.Descendants<DeletedRun>().FirstOrDefault(r => r.InnerText == "Row2");
             Assert.NotNull(del);
             AssertNoTempArtifact(result);
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
-            Body body = result._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(result);
             InsertedRun? ins = body.Descendants<InsertedRun>().FirstOrDefault(r => r.InnerText == "[Image]");
             DeletedRun? del = body.Descendants<DeletedRun>().FirstOrDefault(r => r.InnerText == "[Image]");
             Assert.NotNull(ins);
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
             using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
             Assert.Equal(2, result.Tables[0].Rows[0].CellsCount);
 
-            Body body = result._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(result);
             InsertedRun? ins = body.Descendants<InsertedRun>().FirstOrDefault(r => r.InnerText == "Right");
             Assert.NotNull(ins);
             AssertNoTempArtifact(result);

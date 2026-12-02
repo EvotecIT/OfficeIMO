@@ -79,7 +79,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         IReadOnlyList<WordRange> ranges = document.Find("ZZMARK").Ranges;
         Assert.Equal(3, ranges.Count);
         ranges[0].Replace("Original first replacement");
-        _ = document._wordprocessingDocument;
         Assert.Equal("ZZMARK", ranges[1].Text);
         ranges[1].Replace("Middle");
         Assert.Equal("ZZMARK", ranges[2].Text);
@@ -123,7 +122,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             new XElement(W + "p", new XAttribute(W14 + "paraId", id),
                 new XElement(W + "r", new XElement(W + "t", "abc"), new XComment("Keep this annotation")))));
         using WordDocument document = WordDocument.Load(fixture);
-        _ = document._wordprocessingDocument;
         WordParagraph held = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "abc");
         held.GetRange(1, 1).Format(run => run.SetBold());
         byte[] bytes = document.ToBytes();

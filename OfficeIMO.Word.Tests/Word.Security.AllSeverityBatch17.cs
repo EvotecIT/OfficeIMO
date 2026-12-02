@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Color = OfficeIMO.OfficeColor;
 using Xunit;
 
@@ -71,9 +72,7 @@ public partial class Word {
 
         targetSection.RemoveSection();
 
-        Numbering? numbering = document._wordprocessingDocument.MainDocumentPart?
-            .NumberingDefinitionsPart?
-            .Numbering;
+        Numbering? numbering = WordPartXml.Numbering(document);
         Assert.DoesNotContain(
             numbering?.Elements<NumberingInstance>() ?? Enumerable.Empty<NumberingInstance>(),
             instance => removedNumberingIds.Contains(instance.NumberID?.Value ?? -1));
@@ -87,9 +86,7 @@ public partial class Word {
         WordList removedList = targetSection.AddParagraph("section-list").AddList(WordListStyle.Bulleted);
         int sharedNumberingId = removedList._numberId;
 
-        MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-        FootnotesPart footnotesPart = mainPart.FootnotesPart ?? mainPart.AddNewPart<FootnotesPart>();
-        footnotesPart.Footnotes = new Footnotes(
+        var footnotes = new Footnotes(
             new Footnote(
                 new Paragraph(
                     new ParagraphProperties(
@@ -97,11 +94,19 @@ public partial class Word {
                     new Run(new Text("footnote-list-item")))) {
                 Id = 1
             });
+        if (WordPartXml.Footnotes(document) == null) {
+            WordPartXml.AddPart(document, WordPackageView.FootnotesRelationshipType,
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml", "/word/footnotes", footnotes.OuterXml);
+        } else {
+            WordPartXml.EditFootnotes(document, existing => {
+                existing.RemoveAllChildren();
+                existing.Append(footnotes.ChildElements.Select(child => child.CloneNode(true)));
+            });
+        }
 
         targetSection.RemoveSection();
 
-        Numbering numbering = Assert.IsType<Numbering>(
-            mainPart.NumberingDefinitionsPart?.Numbering);
+        Numbering numbering = Assert.IsType<Numbering>(WordPartXml.Numbering(document));
         Assert.Contains(
             numbering.Elements<NumberingInstance>(),
             instance => instance.NumberID?.Value == sharedNumberingId);
@@ -113,11 +118,13 @@ public partial class Word {
         document.AddParagraph("first section");
         WordSection section = document.AddSection();
         _ = section.PageSetup.Header;
-        HeaderReference valid = section._sectionProperties.Elements<HeaderReference>().First();
-        section._sectionProperties.Append((HeaderReference)valid.CloneNode(true));
-        section._sectionProperties.Append(new HeaderReference {
-            Type = HeaderFooterValues.Even,
-            Id = "rIdMissingHeader"
+        WordPartXml.EditSectionProperties(section, properties => {
+            HeaderReference valid = properties.Elements<HeaderReference>().First();
+            properties.Append((HeaderReference)valid.CloneNode(true));
+            properties.Append(new HeaderReference {
+                Type = HeaderFooterValues.Even,
+                Id = "rIdMissingHeader"
+            });
         });
 
         Exception? exception = Record.Exception(section.RemoveSection);
@@ -130,20 +137,22 @@ public partial class Word {
     public void SelectiveHeaderFooterRemovalToleratesMissingAndDuplicateRelationships() {
         using WordDocument document = WordDocument.Create();
         _ = document.PageSetup.Header;
-        SectionProperties section = document.Sections[0]._sectionProperties;
-        HeaderReference header = section.Elements<HeaderReference>().First(reference => reference.Type?.Value == HeaderFooterValues.Default);
-        FooterReference footer = section.Elements<FooterReference>().First(reference => reference.Type?.Value == HeaderFooterValues.Default);
-        section.Append((HeaderReference)header.CloneNode(true));
-        section.Append((FooterReference)footer.CloneNode(true));
-        section.Append(new HeaderReference { Type = HeaderFooterValues.Default, Id = "rIdMissingHeader" });
-        section.Append(new FooterReference { Type = HeaderFooterValues.Default, Id = "rIdMissingFooter" });
+        WordPartXml.EditSectionProperties(document.Sections[0], section => {
+            HeaderReference header = section.Elements<HeaderReference>().First(reference => reference.Type?.Value == HeaderFooterValues.Default);
+            FooterReference footer = section.Elements<FooterReference>().First(reference => reference.Type?.Value == HeaderFooterValues.Default);
+            section.Append((HeaderReference)header.CloneNode(true));
+            section.Append((FooterReference)footer.CloneNode(true));
+            section.Append(new HeaderReference { Type = HeaderFooterValues.Default, Id = "rIdMissingHeader" });
+            section.Append(new FooterReference { Type = HeaderFooterValues.Default, Id = "rIdMissingFooter" });
+        });
 
         Exception? exception = Record.Exception(() => {
-            WordHeader.RemoveHeaders(document._wordprocessingDocument, WordHeaderFooterType.Default);
-            WordFooter.RemoveFooters(document._wordprocessingDocument, WordHeaderFooterType.Default);
+            WordHeader.RemoveHeaders(document, WordHeaderFooterType.Default);
+            WordFooter.RemoveFooters(document, WordHeaderFooterType.Default);
         });
 
         Assert.Null(exception);
+        SectionProperties section = WordPartXml.SectionProperties(document.Sections[0]);
         Assert.DoesNotContain(section.Elements<HeaderReference>(), reference => reference.Type?.Value == HeaderFooterValues.Default);
         Assert.DoesNotContain(section.Elements<FooterReference>(), reference => reference.Type?.Value == HeaderFooterValues.Default);
     }
@@ -177,11 +186,15 @@ public partial class Word {
         WordList list = document.AddList(WordListStyle.Bulleted);
 
         list.Color = OfficeColor.Red;
-        var nativeColor = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Descendants<DocumentFormat.OpenXml.Wordprocessing.Color>().First(color => color.Val?.Value == "FF0000");
-        nativeColor.Val = "auto";
+        int colorIndex = -1;
+        WordPartXml.EditNumbering(document, numbering => {
+            var colors = numbering.Descendants<DocumentFormat.OpenXml.Wordprocessing.Color>().ToList();
+            colorIndex = colors.FindIndex(color => color.Val?.Value == "FF0000");
+            colors[colorIndex].Val = "auto";
+        });
         Assert.Null(list.Color);
-        nativeColor.Val = "not-a-color";
+        WordPartXml.EditNumbering(document, numbering => numbering.Descendants<DocumentFormat.OpenXml.Wordprocessing.Color>()
+            .ElementAt(colorIndex).Val = "not-a-color");
         Assert.Null(list.Color);
     }
 

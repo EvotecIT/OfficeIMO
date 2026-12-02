@@ -92,14 +92,16 @@ public partial class Word {
         byte[] original = source.ToArray();
         source.Position = 0;
         using WordDocument document = WordDocument.Load(source);
-        string authoredSettings = document.MainDocumentPartRoot.DocumentSettingsPart!.Settings!.OuterXml;
-        string authoredFonts = document.MainDocumentPartRoot.FontTablePart!.Fonts!.OuterXml;
-        string[] authoredDefinitions = document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Elements<Style>()
-            .Where(style => style.StyleId != "Normal").Select(style => style.OuterXml).ToArray();
+        // The package reads keep each part's own serialization, so markup is compared in canonical form.
+        static string Canonical(string xml) => System.Xml.Linq.XElement.Parse(xml).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+        string authoredSettings = Canonical(WordPartXml.Settings(document)!.OuterXml);
+        string authoredFonts = Canonical(WordPartXml.Fonts(document)!.OuterXml);
+        string[] authoredDefinitions = WordPartXml.Styles(document).Elements<Style>()
+            .Where(style => style.StyleId != "Normal").Select(style => Canonical(style.OuterXml)).ToArray();
         document.ApplyTheme(ThemeForWordProof());
-        string once = document._document.OuterXml;
+        string once = WordPartXml.Document(document).OuterXml;
         document.ApplyTheme(ThemeForWordProof());
-        Assert.Equal(once, document._document.OuterXml);
+        Assert.Equal(once, WordPartXml.Document(document).OuterXml);
         document.ApplyTheme(OfficeTheme.Dark);
         byte[] bytes = document.ToBytes();
         File.WriteAllBytes(Path.Combine(_directoryWithFiles, "ApplyTheme-inherited-before.docx"), original);
@@ -108,10 +110,10 @@ public partial class Word {
         using WordprocessingDocument saved = WordprocessingDocument.Open(output, false);
         AssertThemeInheritancePackageValid(saved);
         MainDocumentPart result = saved.MainDocumentPart!;
-        Assert.Equal(authoredSettings, result.DocumentSettingsPart!.Settings!.OuterXml);
-        Assert.Equal(authoredFonts, result.FontTablePart!.Fonts!.OuterXml);
+        Assert.Equal(authoredSettings, Canonical(result.DocumentSettingsPart!.Settings!.OuterXml));
+        Assert.Equal(authoredFonts, Canonical(result.FontTablePart!.Fonts!.OuterXml));
         Assert.Equal(authoredDefinitions, result.StyleDefinitionsPart!.Styles!.Elements<Style>()
-            .Where(style => style.StyleId != "Normal").Select(style => style.OuterXml));
+            .Where(style => style.StyleId != "Normal").Select(style => Canonical(style.OuterXml)));
         AssertInheritedThemeRun(result.Document, "Default code", "Courier New", true);
         AssertInheritedThemeRun(result.Document, "Character cancellation", "Courier New", true);
         AssertInheritedThemeRun(result.Document, "False style is a no-op", "Courier New", false);

@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
-                Paragraph paragraph = document._document.Body!.Elements<Paragraph>()
+                Paragraph paragraph = WordPartXml.Body(document).Elements<Paragraph>()
                     .Single(p => p.InnerText.Contains("edition"));
                 Assert.Equal("This is 2nd edition.", paragraph.InnerText);
                 var runs = paragraph.Elements<Run>().Where(run => run.InnerText.Length > 0).ToList();
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
-                Assert.Equal("Order 34/12 shipped", document._document.Body!.Elements<Paragraph>().First().InnerText);
+                Assert.Equal("Order 34/12 shipped", WordPartXml.Body(document).Elements<Paragraph>().First().InnerText);
                 Assert.Equal("Cell 78/56", document.Tables[0].Rows[0].Cells[0].Paragraphs[0]._paragraph.InnerText);
                 Assert.Contains("Header 12/90", document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.Paragraphs.Select(p => p._paragraph.InnerText));
                 Assert.Contains("Note 22/11", document.FootNotes.Select(note => string.Concat(note.Paragraphs!.Select(p => p._paragraph.InnerText).Distinct())));
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
-                var paragraphs = document._document.Body!.Elements<Paragraph>().ToList();
+                var paragraphs = WordPartXml.Body(document).Elements<Paragraph>().ToList();
                 Assert.Equal("status: OPEN, owner: KIM", paragraphs[0].InnerText);
                 Assert.Equal("See the guide and news.", paragraphs[1].InnerText);
                 Assert.Equal(new[] { "https://evotec.xyz/guide", "https://evotec.xyz/news" },
@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
-                var paragraphs = document._document.Body!.Elements<Paragraph>().ToList();
+                var paragraphs = WordPartXml.Body(document).Elements<Paragraph>().ToList();
                 Assert.Equal("The contract value is 2,500 EUR today.", paragraphs[0].InnerText);
                 Assert.Equal("2,500 EUR", document.Bookmarks.Single(b => b.Name == "Amount").Text);
                 Assert.Equal("Przemysław", document.Bookmarks.Single(b => b.Name == "Signer").Text);
@@ -137,16 +137,17 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(document.ValidateDocument());
                 WordComment comment = Assert.Single(document.Comments);
                 Assert.Equal("Check this spec", comment.Text);
-                var paragraphs = document._document.Body!.Elements<Paragraph>().ToList();
+                var paragraphs = WordPartXml.Body(document).Elements<Paragraph>().ToList();
                 Assert.Equal("Alpha ", string.Concat(paragraphs[0].Elements().TakeWhile(e => e is not CommentRangeStart).Select(e => e.InnerText)));
                 Assert.Equal("gamma", string.Concat(paragraphs[1].Elements().TakeWhile(e => e is not CommentRangeEnd).Select(e => e.InnerText)));
                 Assert.Single(paragraphs[1].Descendants<CommentReference>());
 
-                var commentsPart = document._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsPart!;
-                Comment stored = commentsPart.Comments!.Elements<Comment>().Single();
+                Comment stored = WordPartXml.Comments(document)!.Elements<Comment>().Single();
                 Assert.Contains(stored.Descendants<Run>(), run => run.InnerText == "this" && run.RunProperties?.Bold != null);
                 Hyperlink link = stored.Descendants<Hyperlink>().Single();
-                Assert.Equal("https://evotec.xyz/spec", commentsPart.HyperlinkRelationships.Single(r => r.Id == link.Id).Uri.ToString());
+                Assert.Equal("https://evotec.xyz/spec", WordPartXml.MainPart(document)
+                    .FirstPart(OfficeIMO.Word.OpenXml.WordPackageView.CommentsRelationshipType)!.HyperlinkTarget(link.Id!.Value!, out bool external));
+                Assert.True(external);
             }
         }
 
@@ -166,13 +167,13 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
-                Paragraph paragraph = document._document.Body!.Elements<Paragraph>().First();
+                Paragraph paragraph = WordPartXml.Body(document).Elements<Paragraph>().First();
                 Assert.Equal("Visit OfficeIMO docs now", paragraph.InnerText);
                 Hyperlink link = paragraph.Elements<Hyperlink>().Single();
                 Assert.Equal("OfficeIMO docs", link.InnerText);
                 Assert.NotNull(link.Elements<Run>().First().RunProperties!.Bold);
                 Assert.Equal(new[] { "https://officeimo.com/", "https://example.com/new" }, document.HyperLinks.Select(h => h.Uri!.ToString()));
-                Paragraph replaced = document._document.Body!.Elements<Paragraph>().ElementAt(1);
+                Paragraph replaced = WordPartXml.Body(document).Elements<Paragraph>().ElementAt(1);
                 Assert.Equal("Old: new site", replaced.InnerText);
                 Assert.Empty(replaced.Descendants<Hyperlink>().Single().Descendants<Hyperlink>());
             }
@@ -197,7 +198,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
                 Assert.Equal(new[] { "a-long-long", "long-b", "Hello planet again" },
-                    document._document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+                    WordPartXml.Body(document).Elements<Paragraph>().Select(p => p.InnerText));
             }
         }
 
@@ -216,7 +217,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Equal(new[] { "a+bX" }, document._document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+                Assert.Equal(new[] { "a+bX" }, WordPartXml.Body(document).Elements<Paragraph>().Select(p => p.InnerText));
             }
         }
 
@@ -239,7 +240,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Equal(new[] { "ne", "two", "thr" },
-                    document._document.Body!.Descendants<Run>().Where(r => r.RunProperties?.Bold != null).Select(r => r.InnerText));
+                    WordPartXml.Body(document).Descendants<Run>().Where(r => r.RunProperties?.Bold != null).Select(r => r.InnerText));
             }
         }
 
@@ -265,7 +266,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Equal(new[] { "a+bONE", "c+dX" }, document._document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+                Assert.Equal(new[] { "a+bONE", "c+dX" }, WordPartXml.Body(document).Elements<Paragraph>().Select(p => p.InnerText));
             }
         }
 
@@ -289,7 +290,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Equal(new[] { "one+three" }, document._document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+                Assert.Equal(new[] { "one+three" }, WordPartXml.Body(document).Elements<Paragraph>().Select(p => p.InnerText));
             }
         }
 
@@ -323,7 +324,7 @@ namespace OfficeIMO.Tests {
         public void Test_Range_UnsafeEditsThrowAndLeaveTextUnchanged() {
             string filePath = CopyFixtureDoc("FieldsAndSections.docx");
             using (WordDocument document = WordDocument.Load(filePath)) {
-                string before = document._document.Body!.InnerText;
+                string before = WordPartXml.Body(document).InnerText;
 
                 // Complex field result, simple field result, and a match list that includes a field result.
                 Assert.Throws<InvalidOperationException>(() => document.Find("FieldsAndSections.docx").Ranges.Single().Replace("x"));
@@ -341,7 +342,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph header = document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Default)!.Paragraphs.First(p => p.Text.Length > 0);
                 Assert.Throws<InvalidOperationException>(() => header.GetRange().AddComment("A", "A", "x"));
 
-                Assert.Equal(before, document._document.Body!.InnerText);
+                Assert.Equal(before, WordPartXml.Body(document).InnerText);
             }
 
             using (WordDocument document = WordDocument.Create()) {

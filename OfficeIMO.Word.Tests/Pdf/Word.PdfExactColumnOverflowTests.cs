@@ -53,12 +53,12 @@ public partial class Word {
         paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph._paragraph.ParagraphProperties!.WidowControl = new W.WidowControl { Val = widowControl };
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
             PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(300)), Margins = new PdfPageMargins(OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(pages, pdf.NumberOfPages);
         var first = Assert.Single(pdf.GetPage(partial ? 2 : 1).Letters, letter => letter.Value == "A");

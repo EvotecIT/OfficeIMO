@@ -53,27 +53,28 @@ public partial class Word {
         if (location is "body" or "header") {
             paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(0) * 635)));
         } else {
-            var styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            Style style;
-            if (location == "Normal") {
-                style = styles.Elements<Style>().SingleOrDefault(item => item.StyleId?.Value == "Normal")!;
-                if (style == null) {
-                    style = new Style(new StyleName { Val = "Normal" }) {
-                        Type = StyleValues.Paragraph, StyleId = "Normal", Default = true
+            WordPartXml.EditStyles(source, styles => {
+                Style style;
+                if (location == "Normal") {
+                    style = styles.Elements<Style>().SingleOrDefault(item => item.StyleId?.Value == "Normal")!;
+                    if (style == null) {
+                        style = new Style(new StyleName { Val = "Normal" }) {
+                            Type = StyleValues.Paragraph, StyleId = "Normal", Default = true
+                        };
+                        styles.Append(style);
+                    }
+                } else {
+                    style = new Style(new StyleName { Val = "Exact zero" }) {
+                        Type = StyleValues.Paragraph, StyleId = "ExactZero"
                     };
                     styles.Append(style);
                 }
-            } else {
-                style = new Style(new StyleName { Val = "Exact zero" }) {
-                    Type = StyleValues.Paragraph, StyleId = "ExactZero"
+                style.StyleParagraphProperties ??= new StyleParagraphProperties();
+                style.StyleParagraphProperties.SpacingBetweenLines = new SpacingBetweenLines {
+                    Line = "0", LineRule = LineSpacingRuleValues.Exact
                 };
-                styles.Append(style);
-                paragraph.SetStyleId("ExactZero");
-            }
-            style.StyleParagraphProperties ??= new StyleParagraphProperties();
-            style.StyleParagraphProperties.SpacingBetweenLines = new SpacingBetweenLines {
-                Line = "0", LineRule = LineSpacingRuleValues.Exact
-            };
+            });
+            if (location != "Normal") paragraph.SetStyleId("ExactZero");
         }
 
         Assert.False(source.AssessLegacyDocWrite().IsSupported);
@@ -142,7 +143,7 @@ public partial class Word {
     public void LegacyDoc_IndependentNormalStylePreservesMultipleLineSpacing() {
         using WordDocument word = WordDocument.Load(GetFixtureDoc(Path.Combine("LegacyDocCorpus", "ComCroppedInlinePicture.doc")));
         void AssertSpacing(WordDocument document) {
-            var style = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>(),
+            var style = Assert.Single(WordPartXml.Styles(document).Elements<Style>(),
                 item => item.StyleId?.Value == "Normal");
             var spacing = style.StyleParagraphProperties!.GetFirstChild<SpacingBetweenLines>()!;
             Assert.Equal(LineSpacingRuleValues.Auto, spacing.LineRule!.Value);

@@ -17,9 +17,11 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("First");
         document.AddSection();
-        var properties = (W.ParagraphProperties)document.Sections[0]._sectionProperties.Parent!;
-        properties.AddChild(new W.PageBreakBefore { Val = pageBreakBefore }, true);
-        properties.AddChild(new W.SpacingBetweenLines { Before = "240" }, true);
+        WordPartXml.EditBody(document, body => {
+            var properties = (W.ParagraphProperties)body.Descendants<W.SectionProperties>().First().Parent!;
+            properties.AddChild(new W.PageBreakBefore { Val = pageBreakBefore }, true);
+            properties.AddChild(new W.SpacingBetweenLines { Before = "240" }, true);
+        });
         document.AddParagraph("Second");
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(format)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

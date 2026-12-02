@@ -176,9 +176,15 @@ public partial class WordDocument {
         if (!_runningStoryBindings.ContainsKey(tree)) _runningStoryBindings.Add(tree, new RunningStoryBinding(partName));
     }
 
-    internal bool OwnsWordTree(WordPackageModel model, OfficeXmlTree tree) =>
-        ReferenceEquals(tree, model.Document) ||
-        _runningStoryBindings != null && _runningStoryBindings.TryGetValue(tree, out RunningStoryBinding? binding) && !binding.Retired;
+    /// <summary>
+    /// Whether <paramref name="tree"/> is a live story of the owned package: the main part, a bound running story, or
+    /// another part the package parsed, such as a header no section references. A retired running story is not.
+    /// </summary>
+    internal bool OwnsWordTree(WordPackageModel model, OfficeXmlTree tree) {
+        if (ReferenceEquals(tree, model.Document)) return true;
+        if (_runningStoryBindings != null && _runningStoryBindings.TryGetValue(tree, out RunningStoryBinding? binding)) return !binding.Retired;
+        return ReferenceEquals(tree.Package, model.Package);
+    }
 
     private HashSet<OfficeXmlTree>? _retainedTrees;
     private Dictionary<OfficeXmlTree, object?[]>? _retainedPartNodeMaps;

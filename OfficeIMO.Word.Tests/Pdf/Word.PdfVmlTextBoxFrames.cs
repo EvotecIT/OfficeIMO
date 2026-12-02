@@ -28,7 +28,7 @@ public partial class Word {
         };
         if (hasInstanceFill) shape.Append(new V.Fill { Opacity = "0.5" });
         var picture = new Picture(definition, shape);
-        document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(picture))));
+        WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(picture)))));
         document.AddParagraph("Body");
 
         Assert.Throws<NotSupportedException>(() => document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
@@ -42,15 +42,16 @@ public partial class Word {
     [InlineData("direct-off", false)]
     public void VmlTextBoxAlignsByItsResolvedParagraphDirection(string source, bool rightToLeft) {
         using WordDocument document = WordDocument.Create();
-        var styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new Style(new StyleName { Val = "RtlFrameText" }, new StyleParagraphProperties(new BiDi())) {
-            Type = StyleValues.Paragraph, StyleId = "RtlFrameText"
+        WordPartXml.EditStyles(document, styles => {
+            styles.Append(new Style(new StyleName { Val = "RtlFrameText" }, new StyleParagraphProperties(new BiDi())) {
+                Type = StyleValues.Paragraph, StyleId = "RtlFrameText"
+            });
+            if (source != "style") {
+                styles.DocDefaults!.ParagraphPropertiesDefault ??= new ParagraphPropertiesDefault();
+                styles.DocDefaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle ??= new ParagraphPropertiesBaseStyle();
+                styles.DocDefaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle.BiDi = new BiDi();
+            }
         });
-        if (source != "style") {
-            styles.DocDefaults!.ParagraphPropertiesDefault ??= new ParagraphPropertiesDefault();
-            styles.DocDefaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle ??= new ParagraphPropertiesBaseStyle();
-            styles.DocDefaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle.BiDi = new BiDi();
-        }
         var properties = new ParagraphProperties(new Justification { Val = JustificationValues.Left });
         if (source == "style") properties.ParagraphStyleId = new ParagraphStyleId { Val = "RtlFrameText" };
         if (source == "direct-off") properties.BiDi = new BiDi { Val = false };
@@ -59,7 +60,7 @@ public partial class Word {
             Id = "DirectionFrame", Type = "#_x0000_t202",
             Style = "position:absolute;left:72pt;top:72pt;width:360pt;height:120pt"
         };
-        document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(new Picture(shape)))));
+        WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(new Picture(shape))))));
         document.AddParagraph("Body");
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
@@ -95,7 +96,7 @@ public partial class Word {
             shape.StrokeColor = "#FF0000";
             shape.StrokeWeight = "2pt";
         }
-        document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(new Picture(shape)))));
+        WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(new Picture(shape))))));
         document.AddParagraph("Body");
         Assert.Empty(document.ValidateDocument());
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -175,7 +176,7 @@ public partial class Word {
         var picture = new Picture();
         if (definition != null) picture.Append(definition);
         picture.Append(shape);
-        document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(picture))));
+        WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(picture)))));
         document.AddParagraph("Body");
         Assert.Empty(document.ValidateDocument());
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

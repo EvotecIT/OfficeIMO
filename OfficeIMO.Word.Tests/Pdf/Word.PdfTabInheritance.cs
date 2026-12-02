@@ -76,13 +76,7 @@ public sealed class WordPdfTabInheritanceTests {
     [InlineData(true)]
     public void SaveAsPdf_DocumentDefaultTabsParticipateInCompositionAndCanBeCleared(bool clearDefaultTab) {
         using WordDocument document = WordDocument.Create();
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        W.DocDefaults defaults = styles.DocDefaults ?? styles.PrependChild(new W.DocDefaults());
-        W.ParagraphPropertiesDefault paragraphDefaults = defaults.ParagraphPropertiesDefault ??
-            defaults.AppendChild(new W.ParagraphPropertiesDefault());
-        W.ParagraphPropertiesBaseStyle properties = paragraphDefaults.ParagraphPropertiesBaseStyle ??
-            paragraphDefaults.AppendChild(new W.ParagraphPropertiesBaseStyle());
-        properties.AddChild(new W.Tabs(Tab(1440), Tab(4320, W.TabStopValues.Right)), true);
+        AddDocumentDefaultTabs(document, Tab(1440), Tab(4320, W.TabStopValues.Right));
         var direct = new W.Tabs();
         if (clearDefaultTab) direct.Append(Tab(1440, W.TabStopValues.Clear));
         direct.Append(Tab(2880));
@@ -218,25 +212,30 @@ public sealed class WordPdfTabInheritanceTests {
     }
 
     private static void MoveParagraphNumberingToStyle(WordDocument document, string styleId) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Paragraph source = main.Document.Body!.Elements<W.Paragraph>()
-            .Single(paragraph => paragraph.InnerText == "LISTBODYLISTNEXT");
-        W.NumberingProperties numbering = source.ParagraphProperties!.NumberingProperties!;
-        W.Style style = main.StyleDefinitionsPart!.Styles!.Elements<W.Style>()
-            .Single(candidate => candidate.StyleId?.Value == styleId);
-        W.StyleParagraphProperties properties = style.GetFirstChild<W.StyleParagraphProperties>()!;
-        numbering.Remove();
-        properties.AddChild(numbering, true);
+        W.NumberingProperties? numbering = null;
+        WordPartXml.EditBody(document, body => {
+            W.Paragraph source = body.Elements<W.Paragraph>()
+                .Single(paragraph => paragraph.InnerText == "LISTBODYLISTNEXT");
+            numbering = source.ParagraphProperties!.NumberingProperties!;
+            numbering.Remove();
+        });
+        WordPartXml.EditStyles(document, styles => {
+            W.Style style = styles.Elements<W.Style>()
+                .Single(candidate => candidate.StyleId?.Value == styleId);
+            W.StyleParagraphProperties properties = style.GetFirstChild<W.StyleParagraphProperties>()!;
+            properties.AddChild(numbering!, true);
+        });
     }
 
     private static void AddDocumentDefaultTabs(WordDocument document, params W.TabStop[] tabs) {
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        W.DocDefaults defaults = styles.DocDefaults ?? styles.PrependChild(new W.DocDefaults());
-        W.ParagraphPropertiesDefault paragraphDefaults = defaults.ParagraphPropertiesDefault ??
-            defaults.AppendChild(new W.ParagraphPropertiesDefault());
-        W.ParagraphPropertiesBaseStyle properties = paragraphDefaults.ParagraphPropertiesBaseStyle ??
-            paragraphDefaults.AppendChild(new W.ParagraphPropertiesBaseStyle());
-        properties.AddChild(new W.Tabs(tabs), true);
+        WordPartXml.EditStyles(document, styles => {
+            W.DocDefaults defaults = styles.DocDefaults ?? styles.PrependChild(new W.DocDefaults());
+            W.ParagraphPropertiesDefault paragraphDefaults = defaults.ParagraphPropertiesDefault ??
+                defaults.AppendChild(new W.ParagraphPropertiesDefault());
+            W.ParagraphPropertiesBaseStyle properties = paragraphDefaults.ParagraphPropertiesBaseStyle ??
+                paragraphDefaults.AppendChild(new W.ParagraphPropertiesBaseStyle());
+            properties.AddChild(new W.Tabs(tabs), true);
+        });
     }
 
     private static W.TabStop Tab(int position, W.TabStopValues? alignment = null,
@@ -252,7 +251,7 @@ public sealed class WordPdfTabInheritanceTests {
         };
         if (basedOn != null) style.Append(new W.BasedOn { Val = basedOn });
         if (tabs.Length > 0) style.Append(new W.StyleParagraphProperties(new W.Tabs(tabs)));
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(document, styles => styles.Append(style));
     }
 
     private static W.Paragraph Paragraph(string? styleId, W.Tabs? tabs, params string[] fields) {
@@ -276,26 +275,27 @@ public sealed class WordPdfTabInheritanceTests {
     }
 
     private static void AddToContainer(WordDocument document, W.Paragraph source, string container) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         if (container == "body") {
             document.AddParagraph("BODY");
-            main.Document.Body!.InsertBefore(source, main.Document.Body.GetFirstChild<W.SectionProperties>());
+            WordPartXml.EditBody(document, body => body.InsertBefore(source, body.GetFirstChild<W.SectionProperties>()));
         } else if (container == "table") {
             WordTable table = document.AddTable(1, 1);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(5200) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(5200) * 635)));
-            W.TableCell cell = main.Document.Body!.Descendants<W.TableCell>().Single();
-            cell.RemoveAllChildren<W.Paragraph>();
-            cell.Append(new W.Paragraph(Run("CELLORIGIN")), source);
+            WordPartXml.EditBody(document, body => {
+                W.TableCell cell = body.Descendants<W.TableCell>().Single();
+                cell.RemoveAllChildren<W.Paragraph>();
+                cell.Append(new W.Paragraph(Run("CELLORIGIN")), source);
+            });
         } else if (container == "footnote") {
             document.AddParagraph("REFERENCE").AddFootNote("NOTEINTRO");
-            main.FootnotesPart!.Footnotes!.Elements<W.Footnote>()
-                .Single(note => note.Type == null && note.Id?.Value > 0).Append(source);
+            WordPartXml.EditFootnotes(document, footnotes => footnotes.Elements<W.Footnote>()
+                .Single(note => note.Type == null && note.Id?.Value > 0).Append(source));
         } else {
             document.AddParagraph("BODY");
             document.PageSetup.Header.AddParagraph("SEED");
-            W.Paragraph seed = main.HeaderParts.SelectMany(part => part.Header.Elements<W.Paragraph>())
+            W.Paragraph seed = document.PageSetup.Header._header!.Elements<W.Paragraph>()
                 .Single(paragraph => paragraph.InnerText == "SEED");
             seed.InsertAfterSelf(source);
             seed.Remove();
@@ -319,14 +319,7 @@ public sealed class WordPdfTabInheritanceTests {
         Assert.InRange(Marker(page, marker).Last().EndBaseLine.X, expected - .1D, expected + .1D);
 
     private static byte[] ConvertDocument(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        var roots = new List<OpenXmlPartRootElement> { main.Document };
-        if (main.FootnotesPart?.Footnotes is { } notes) roots.Add(notes);
-        if (main.NumberingDefinitionsPart?.Numbering is { } numbering) roots.Add(numbering);
-        if (main.StyleDefinitionsPart?.Styles is { } styles) roots.Add(styles);
-        if (main.DocumentSettingsPart?.Settings is { } settings) roots.Add(settings);
-        roots.AddRange(main.HeaderParts.Select(part => Assert.IsType<W.Header>(part.Header)));
-        string[] before = roots.Select(root => root.OuterXml).ToArray();
+        string[] before = TabInheritancePartsXml(document);
         Assert.Empty(document.ValidateDocument());
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
@@ -335,8 +328,18 @@ public sealed class WordPdfTabInheritanceTests {
             FontFamily = "Helvetica"
         }).ToBytes();
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
-        Assert.Equal(before, roots.Select(root => root.OuterXml).ToArray());
+        Assert.Equal(before, TabInheritancePartsXml(document));
         Assert.Empty(document.ValidateDocument());
         return bytes;
+    }
+
+    private static string[] TabInheritancePartsXml(WordDocument document) {
+        var roots = new List<OpenXmlElement> { WordPartXml.Document(document) };
+        if (WordPartXml.Footnotes(document) is { } notes) roots.Add(notes);
+        if (WordPartXml.Numbering(document) is { } numbering) roots.Add(numbering);
+        if (WordPartXml.StylesOrNull(document) is { } styles) roots.Add(styles);
+        if (WordPartXml.Settings(document) is { } settings) roots.Add(settings);
+        roots.AddRange(WordPartXml.Headers(document));
+        return roots.Select(root => root.OuterXml).ToArray();
     }
 }

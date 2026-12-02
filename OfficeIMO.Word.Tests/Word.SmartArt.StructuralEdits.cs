@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -27,7 +28,9 @@ namespace OfficeIMO.Tests {
             WordSmartArt imported = Assert.Single(reloaded.SmartArts);
             Assert.Equal(new[] { "B", "C", "A" },
                 Enumerable.Range(0, imported.NodeCount).Select(imported.GetNodeText));
-            Assert.Empty(new OpenXmlValidator().Validate(reloaded._wordprocessingDocument));
+            using (WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(reloaded.ToBytes()), false)) {
+                Assert.Empty(new OpenXmlValidator().Validate(package));
+            }
         }
 
         [Fact]
@@ -39,7 +42,7 @@ namespace OfficeIMO.Tests {
                 createdSmartArt.AddNode("B");
                 createdSmartArt.AddNode("C");
 
-                DiagramDataPart dataPart = document._wordprocessingDocument.MainDocumentPart!.DiagramDataParts.Single();
+                WordPartView dataPart = DiagramDataPartOf(document);
                 XDocument data = LoadDiagramData(dataPart);
                 XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
                 var nodes = data.Descendants(dgm + "pt")
@@ -71,7 +74,7 @@ namespace OfficeIMO.Tests {
             smartArt.AddNode("B");
             smartArt.AddNode("C");
 
-            DiagramDataPart dataPart = document._wordprocessingDocument.MainDocumentPart!.DiagramDataParts.Single();
+            WordPartView dataPart = DiagramDataPartOf(document);
             XDocument data = LoadDiagramData(dataPart);
             XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
             string docId = (string)data.Descendants(dgm + "pt")
@@ -111,7 +114,7 @@ namespace OfficeIMO.Tests {
                 smartArt.AddNode("B");
                 smartArt.AddNode("C");
 
-                DiagramDataPart dataPart = document._wordprocessingDocument.MainDocumentPart!.DiagramDataParts.Single();
+                WordPartView dataPart = DiagramDataPartOf(document);
                 XDocument data = LoadDiagramData(dataPart);
                 XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
                 docId = (string)data.Descendants(dgm + "pt")
@@ -139,7 +142,7 @@ namespace OfficeIMO.Tests {
             WordSmartArt imported = Assert.Single(reloaded.SmartArts);
             Assert.Equal(new[] { "X", "B", "C" },
                 Enumerable.Range(0, imported.NodeCount).Select(imported.GetNodeText));
-            DiagramDataPart reloadedDataPart = reloaded._wordprocessingDocument.MainDocumentPart!.DiagramDataParts.Single();
+            WordPartView reloadedDataPart = DiagramDataPartOf(reloaded);
             AssertDuplicateConnectionsShareOrder(
                 LoadDiagramData(reloadedDataPart),
                 "http://schemas.openxmlformats.org/drawingml/2006/diagram",
@@ -157,7 +160,7 @@ namespace OfficeIMO.Tests {
                 smartArt.AddNode("B");
                 smartArt.AddNode("C");
 
-                DiagramDataPart dataPart = document._wordprocessingDocument.MainDocumentPart!.DiagramDataParts.Single();
+                WordPartView dataPart = DiagramDataPartOf(document);
                 XDocument data = LoadDiagramData(dataPart);
                 XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
                 var nodes = data.Descendants(dgm + "pt")
@@ -193,19 +196,23 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "A", "C" },
                 Enumerable.Range(0, Assert.Single(reloaded.SmartArts).NodeCount)
                     .Select(Assert.Single(reloaded.SmartArts).GetNodeText));
-            Assert.Empty(new OpenXmlValidator().Validate(reloaded._wordprocessingDocument));
+            using (WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(reloaded.ToBytes()), false)) {
+                Assert.Empty(new OpenXmlValidator().Validate(package));
+            }
         }
 
-        private static XDocument LoadDiagramData(DiagramDataPart part) {
-            using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
+        private static WordPartView DiagramDataPartOf(WordDocument document) =>
+            WordPartXml.MainPart(document).Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Data)).Single();
+
+        private static XDocument LoadDiagramData(WordPartView part) {
+            using Stream stream = part.OpenRead();
             return XDocument.Load(stream);
         }
 
-        private static void SaveDiagramData(DiagramDataPart part, XDocument data) {
+        private static void SaveDiagramData(WordPartView part, XDocument data) {
             using var stream = new MemoryStream();
             data.Save(stream);
-            stream.Position = 0;
-            part.FeedData(stream);
+            part.ReplaceContent(stream.ToArray());
         }
 
         private static void AssertDuplicateConnectionsShareOrder(

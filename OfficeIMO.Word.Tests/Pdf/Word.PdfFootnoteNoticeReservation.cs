@@ -121,8 +121,7 @@ public partial class WordPdfPageFootnoteTests {
     }
 
     private static void AssertNoticeFixtureSourceProfile(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Styles styles = main.StyleDefinitionsPart!.Styles!;
+        W.Styles styles = WordPartXml.Styles(document);
         W.Style normal = Assert.Single(styles.Elements<W.Style>(), style => style.StyleId?.Value == "Normal");
         W.Style note = Assert.Single(styles.Elements<W.Style>(), style => style.StyleId?.Value == "FootnoteText");
         W.Style label = Assert.Single(styles.Elements<W.Style>(), style => style.StyleId?.Value == "FootnoteReference");
@@ -132,7 +131,8 @@ public partial class WordPdfPageFootnoteTests {
         Assert.Equal("Arial", note.StyleRunProperties.RunFonts!.Ascii!.Value);
         Assert.Equal("Arial", note.StyleRunProperties.RunFonts.HighAnsi!.Value);
         Assert.Equal(W.VerticalPositionValues.Superscript, label.StyleRunProperties!.VerticalTextAlignment!.Val!.Value);
-        W.Footnote ordinary = Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(),
+        W.Footnotes footnotes = WordPartXml.Footnotes(document)!;
+        W.Footnote ordinary = Assert.Single(footnotes.Elements<W.Footnote>(),
             item => item.Type == null || item.Type.Value == W.FootnoteEndnoteValues.Normal);
         W.Paragraph paragraph = Assert.Single(ordinary.Elements<W.Paragraph>());
         Assert.Equal("FootnoteText", paragraph.ParagraphProperties!.ParagraphStyleId!.Val!.Value);
@@ -143,13 +143,13 @@ public partial class WordPdfPageFootnoteTests {
         }
         // Body/footer visible runs inherit Normal12. Their only character-style
         // changes belong to superscript labels, so they cannot enter Arial10.
-        foreach (var root in new DocumentFormat.OpenXml.OpenXmlElement[] { main.Document.Body! }
-            .Concat(main.FooterParts.Select(part => (DocumentFormat.OpenXml.OpenXmlElement)part.Footer!))) {
+        foreach (var root in new DocumentFormat.OpenXml.OpenXmlElement[] { WordPartXml.Body(document) }
+            .Concat(WordPartXml.Footers(document))) {
             Assert.DoesNotContain(root.Descendants<W.ParagraphStyleId>(), style => style.Val?.Value != "Normal");
             foreach (W.Run run in root.Descendants<W.Run>().Where(run => run.Elements<W.Text>().Any()))
                 Assert.Null(run.RunProperties);
         }
-        foreach (W.Footnote special in main.FootnotesPart.Footnotes.Elements<W.Footnote>().Where(item => item != ordinary)) {
+        foreach (W.Footnote special in footnotes.Elements<W.Footnote>().Where(item => item != ordinary)) {
             foreach (W.Paragraph specialParagraph in special.Elements<W.Paragraph>()) {
                 foreach (W.Run run in specialParagraph.Elements<W.Run>().Where(run => run.Elements<W.Text>().Any())) {
                     string? size = run.RunProperties?.FontSize?.Val?.Value ??

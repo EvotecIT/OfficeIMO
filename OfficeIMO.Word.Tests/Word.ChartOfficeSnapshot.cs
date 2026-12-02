@@ -156,7 +156,7 @@ public sealed class WordChartOfficeSnapshotTests {
         });
         // Office colours a series without a stored fill by its c:idx: index 5 is accent 6.
         Assert.True(chart.TryGetOfficeSnapshot(out var automatic));
-        DocumentFormat.OpenXml.Drawing.ColorScheme scheme = document.MainDocumentPartRoot.ThemePart!.Theme!.ThemeElements!.ColorScheme!;
+        DocumentFormat.OpenXml.Drawing.ColorScheme scheme = WordPartXml.Theme(document)!.ThemeElements!.ColorScheme!;
         Assert.Equal(OfficeOpenXmlChartAutomaticColors.Resolve(2, 5, 6, OfficeXmlNode.FromSdk(scheme), OfficeXmlNode.None),
             automatic.Data.Series.Single().Color);
     }
@@ -395,10 +395,10 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B" },
             new[] { new OfficeSeries("Values", new[] { 1d, 2d }) }));
-        var mapping = document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!
-            .GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.ColorSchemeMapping>()!;
+        Assert.NotNull(WordPartXml.Settings(document)!.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.ColorSchemeMapping>());
         Assert.True(chart.TryGetOfficeSnapshot(out _));
-        mapping.Accent1 = DocumentFormat.OpenXml.Wordprocessing.ColorSchemeIndexValues.Accent2;
+        WordPartXml.EditSettings(document, settings => settings.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.ColorSchemeMapping>()!
+            .Accent1 = DocumentFormat.OpenXml.Wordprocessing.ColorSchemeIndexValues.Accent2);
         string before = WordChartXml.Read(chart).OuterXml;
         Assert.False(chart.TryGetOfficeSnapshot(out _));
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);

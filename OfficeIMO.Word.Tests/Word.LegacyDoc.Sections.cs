@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Section page borders");
-                    document.Sections[0]._sectionProperties.Append(new PageBorders(
+                    WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.Append(new PageBorders(
                         new TopBorder {
                             Val = BorderValues.Single,
                             Size = 8U,
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
                             Size = 6U,
                             Space = 6U,
                             Color = "FFFF00"
-                        }));
+                        })));
 
                     document.Save(docPath);
                 }
@@ -60,7 +60,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Section page borders", Assert.Single(reloaded.Paragraphs).Text);
 
-                PageBorders pageBorders = Assert.IsType<PageBorders>(reloaded.Sections[0]._sectionProperties.GetFirstChild<PageBorders>());
+                PageBorders pageBorders = Assert.IsType<PageBorders>(WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<PageBorders>());
                 AssertPageBorder(pageBorders.TopBorder, BorderValues.Single, "FF0000", 8U, 12U);
                 AssertPageBorder(pageBorders.LeftBorder, BorderValues.Double, "0000FF", 12U, 10U);
                 AssertPageBorder(pageBorders.BottomBorder, BorderValues.Dotted, "00FF00", 4U, 8U);
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Section page border positioning");
-                    document.Sections[0]._sectionProperties.Append(new PageBorders(
+                    WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.Append(new PageBorders(
                         new TopBorder {
                             Val = BorderValues.Single,
                             Size = 4U,
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
                         Display = PageBorderDisplayValues.NotFirstPage,
                         OffsetFrom = PageBorderOffsetValues.Page,
                         ZOrder = PageBorderZOrderValues.Back
-                    });
+                    }));
 
                     document.Save(docPath);
                 }
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Section page border positioning", Assert.Single(reloaded.Paragraphs).Text);
 
-                PageBorders pageBorders = Assert.IsType<PageBorders>(reloaded.Sections[0]._sectionProperties.GetFirstChild<PageBorders>());
+                PageBorders pageBorders = Assert.IsType<PageBorders>(WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<PageBorders>());
                 Assert.Equal(PageBorderDisplayValues.NotFirstPage, pageBorders.Display!.Value);
                 Assert.Equal(PageBorderOffsetValues.Page, pageBorders.OffsetFrom!.Value);
                 Assert.Equal(PageBorderZOrderValues.Back, pageBorders.ZOrder!.Value);

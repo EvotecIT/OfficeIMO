@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests {
             const string w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
             const string mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
             using WordDocument document = WordDocument.Create();
-            document._wordprocessingDocument.MainDocumentPart!.Document!.AddNamespaceDeclaration("x", "urn:officeimo:paragraph");
+            WordPartXml.EditDocument(document, root => root.AddNamespaceDeclaration("x", "urn:officeimo:paragraph"));
             WordParagraph paragraph = document.AddParagraphFromXml($"""
                 <w:p xmlns:w="{w}" xmlns:mc="{mc}" xmlns:x="urn:officeimo:paragraph">
                   <mc:AlternateContent><mc:Choice Requires="x"><w:r/></mc:Choice><mc:Fallback><w:r/></mc:Fallback></mc:AlternateContent>

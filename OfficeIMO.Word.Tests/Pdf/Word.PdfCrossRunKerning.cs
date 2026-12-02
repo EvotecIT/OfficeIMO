@@ -32,10 +32,10 @@ public sealed class WordPdfCrossRunKerningTests {
 
     private static Letter[] Render(string route, bool split, bool differentColors) {
         using var document = WordDocument.Create();
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults =
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults =
             new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
                 new RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
-                new FontSize { Val = "40" }, new Kern { Val = 2 })));
+                new FontSize { Val = "40" }, new Kern { Val = 2 }))));
         WordParagraph paragraph = route switch {
             "cell" => document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0],
             "header" => document.PageSetup.Header.AddParagraph(),

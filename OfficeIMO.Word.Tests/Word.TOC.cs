@@ -67,8 +67,9 @@ namespace OfficeIMO.Tests {
                 bytes = document.ToBytes();
             }
             using (WordDocument document = WordDocument.Load(new MemoryStream(bytes))) {
-                var body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
-                foreach (var marker in body.Descendants<DocumentFormat.OpenXml.Wordprocessing.FieldChar>()) marker.Dirty = false;
+                WordPartXml.EditBody(document, body => {
+                    foreach (var marker in body.Descendants<DocumentFormat.OpenXml.Wordprocessing.FieldChar>()) marker.Dirty = false;
+                });
                 document.Settings.UpdateFieldsOnOpen = false;
                 bytes = document.ToBytes();
             }

@@ -53,18 +53,18 @@ namespace OfficeIMO.Tests {
             using var saved = new MemoryStream();
             document.Save(saved);
 
-            var bodyGrid = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<TableGrid>().FirstOrDefault();
+            var bodyGrid = WordPartXml.Body(document).Descendants<TableGrid>().FirstOrDefault();
             Assert.NotNull(bodyGrid);
             Assert.Equal(2, bodyGrid!.Elements<GridColumn>().Count());
 
-            var headerGrid = document._wordprocessingDocument.MainDocumentPart.HeaderParts
-                .SelectMany(part => part.Header?.Descendants<TableGrid>() ?? Enumerable.Empty<TableGrid>())
+            var headerGrid = WordPartXml.Headers(document)
+                .SelectMany(part => part.Descendants<TableGrid>())
                 .FirstOrDefault();
             Assert.NotNull(headerGrid);
             Assert.Equal(2, headerGrid!.Elements<GridColumn>().Count());
 
-            var footerGrid = document._wordprocessingDocument.MainDocumentPart.FooterParts
-                .SelectMany(part => part.Footer?.Descendants<TableGrid>() ?? Enumerable.Empty<TableGrid>())
+            var footerGrid = WordPartXml.Footers(document)
+                .SelectMany(part => part.Descendants<TableGrid>())
                 .FirstOrDefault();
             Assert.NotNull(footerGrid);
             Assert.Equal(2, footerGrid!.Elements<GridColumn>().Count());
@@ -97,12 +97,12 @@ namespace OfficeIMO.Tests {
             using var saved = new MemoryStream();
             document.Save(saved);
 
-            var bodyMergedTable = document._wordprocessingDocument.MainDocumentPart!.Document.Body!
+            var bodyMergedTable = WordPartXml.Body(document)
                 .Descendants<Table>()
                 .First(table => !table.Ancestors<TableCell>().Any());
             AssertMergedTable(bodyMergedTable, expectedGridColumns: 3);
 
-            var nestedTableXml = document._wordprocessingDocument.MainDocumentPart!.Document.Body!
+            var nestedTableXml = WordPartXml.Body(document)
                 .Descendants<Table>()
                 .First(table => table.Ancestors<TableCell>().Any());
             AssertMergedTable(nestedTableXml, expectedGridColumns: 3);
@@ -111,8 +111,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal("72", hostCellMargins?.TopMargin?.Width?.Value);
             Assert.Equal("72", hostCellMargins?.BottomMargin?.Width?.Value);
 
-            var headerMergedTable = document._wordprocessingDocument.MainDocumentPart.HeaderParts
-                .SelectMany(part => part.Header?.Descendants<Table>() ?? Enumerable.Empty<Table>())
+            var headerMergedTable = WordPartXml.Headers(document)
+                .SelectMany(part => part.Descendants<Table>())
                 .First();
             AssertMergedTable(headerMergedTable, expectedGridColumns: 3);
         }

@@ -174,14 +174,13 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableStyleCellSpacing.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Generic Rendered Spaced Table" },
                 new StyleTableProperties(new TableCellSpacing {
                     Width = "240",
                     Type = TableWidthUnitValues.Dxa
                 }))
-            { Type = StyleValues.Table, StyleId = "GenericRenderedSpacedTable" });
+            { Type = StyleValues.Table, StyleId = "GenericRenderedSpacedTable" }));
 
             WordTable plain = document.AddTable(1, 2);
             ConfigureCellSpacingTable(plain, "PA", "PB");
@@ -221,15 +220,14 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableStyleConditionalCellMargins.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Generic Rendered Conditional Margin Table" },
                 new TableStyleProperties(
                     new TableStyleConditionalFormattingTableCellProperties(
                         new TableCellMargin(
                             new LeftMargin { Width = "720", Type = TableWidthUnitValues.Dxa })))
                 { Type = TableStyleOverrideValues.FirstColumn })
-            { Type = StyleValues.Table, StyleId = "GenericRenderedConditionalMarginTable" });
+            { Type = StyleValues.Table, StyleId = "GenericRenderedConditionalMarginTable" }));
 
             WordTable plain = document.AddTable(2, 3);
             ConfigureCellSpacingTable(plain, "PlainLeft", "PlainMiddle");

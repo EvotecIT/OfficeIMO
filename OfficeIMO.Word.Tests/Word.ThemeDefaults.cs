@@ -58,7 +58,7 @@ public partial class Word {
         Assert.Equal(heading.StyleRunProperties.Color!.Val!.Value, character.StyleRunProperties.Color!.Val!.Value);
         Assert.Equal(heading.StyleRunProperties.Bold!.Val?.Value, character.StyleRunProperties.Bold!.Val?.Value);
         Assert.Equal(heading.StyleRunProperties.RunFonts!.AsciiTheme!.Value, character.StyleRunProperties.RunFonts!.AsciiTheme!.Value);
-        var fonts = document._wordprocessingDocument.MainDocumentPart!.ThemePart!.Theme.ThemeElements!.FontScheme!;
+        var fonts = WordPartXml.Theme(document)!.ThemeElements!.FontScheme!;
         Assert.Equal(OfficeTheme.Default.Fonts.Heading.Family, fonts.MajorFont!.LatinFont!.Typeface!.Value);
         Assert.Equal(OfficeTheme.Default.Fonts.Body.Family, fonts.MinorFont!.LatinFont!.Typeface!.Value);
         Assert.Empty(document.ValidateDocument());
