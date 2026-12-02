@@ -96,6 +96,10 @@ public static partial class OfficeVisioVisualConversionExtensions {
                 report.Warn(OfficeVisioVisualDiagnosticCode.ArtworkNotProjected, OfficeVisioVisualEntityKind.Group, group.Id, "headerArtwork",
                     $"Group '{group.Id}' header artwork remains in the CFX envelope because native Visio containers do not project that header mark.");
             }
+            if (group.Topology.HeaderBand != null) {
+                report.Warn(OfficeVisioVisualDiagnosticCode.PresentationNotProjected, OfficeVisioVisualEntityKind.Group, group.Id, "headerBand",
+                    $"Group '{group.Id}' uses the ordinary editable Visio caption. The authored header band remains in the CFX envelope.");
+            }
         }
         foreach (VisualArtifactInterchangeEdge edge in envelope.Edges) {
             VisualArtifactInterchangeTopologyEdge topology = edge.Topology!;

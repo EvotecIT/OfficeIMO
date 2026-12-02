@@ -178,6 +178,8 @@ Native topology nodes preserve authored rectangle, ellipse, and diamond contours
 
 Set `UseNativeShapeGroups = true` to preserve prepared topology membership as native, editable groups, including nested groups. Keep `IncludeGroups` enabled and use preserved layout. Group members retain their page positions, while connectors remain on the page and glued to their endpoints. Incomplete or unsupported group membership is reported as `GroupNotProjected`. The default projection uses background zones.
 
+Authored swimlane headers use the ordinary editable Visio group caption. `PresentationNotProjected` identifies the group whose colored band, divider, or caption rotation remains in the interchange envelope.
+
 Flow and sequence remain native editable diagrams with recomputed layout. Their prepared coordinates remain in the interchange envelope, and `LayoutRecomputed` reports that the native page uses a different layout. `Preserve` rejects those families instead of claiming exact placement.
 
 ```csharp
