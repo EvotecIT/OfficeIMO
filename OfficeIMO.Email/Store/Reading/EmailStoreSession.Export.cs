@@ -270,6 +270,7 @@ public sealed partial class EmailStoreSession {
         long initialLength = output.Length;
         try {
             EmailStoreItem item = ReadItem(reference, cancellationToken);
+            AddOstContentAvailabilityDiagnostic(item, "export-mbox", diagnostics);
             // mbox has no preservation manifest, so a received time the MIME headers do not carry is lost.
             AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, writeManifest: false,
                 reference.Id, diagnostics, operation: "export-mbox");
@@ -440,6 +441,28 @@ public sealed partial class EmailStoreSession {
 
     private static string EscapeManifest(string value) =>
         value.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
+
+    private void AddOstContentAvailabilityDiagnostic(EmailStoreItem item, string operation,
+        List<EmailStoreDiagnostic> diagnostics) {
+        if (Format != EmailStoreFormat.Ost) return;
+
+        EmailStoreItemContentAvailability availability = item.ContentAvailability;
+        if (availability.IsHeaderOnly == true) {
+            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OST_HEADER_ONLY",
+                "Outlook marked this item as header-only. The conversion can include only the contents cached in the OST.",
+                EmailStoreDiagnosticSeverity.Warning, item.Id, operation,
+                byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
+                EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Confirmed,
+                "Download the full item in Outlook and retry with an updated copy of the OST."));
+        } else if (availability.IsMarkedForDownload && availability.IndeterminateParts != EmailStoreItemReadParts.None) {
+            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OST_DOWNLOAD_PENDING",
+                "Outlook marked this item for download. Completeness of the cached content could not be established.",
+                EmailStoreDiagnosticSeverity.Information, item.Id, operation,
+                byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
+                EmailDiagnosticDisposition.Observed, EmailDataLossRisk.None,
+                "If completeness matters, finish downloading the item in Outlook and retry with an updated copy of the OST."));
+        }
+    }
 
     private static void AddReceivedDateExportDiagnostic(EmailDocument document, EmailFileFormat format,
         bool writeManifest, string itemId, ICollection<EmailStoreDiagnostic> diagnostics,

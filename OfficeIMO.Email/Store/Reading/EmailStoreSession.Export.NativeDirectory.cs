@@ -85,6 +85,7 @@ public sealed partial class EmailStoreSession {
         DateTimeOffset? receivedAt = null;
         try {
             EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.Default, cancellationToken);
+            AddOstContentAvailabilityDiagnostic(item, "export-maildir", diagnostics);
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, options.WriteManifest,
                 reference.Id, diagnostics);
