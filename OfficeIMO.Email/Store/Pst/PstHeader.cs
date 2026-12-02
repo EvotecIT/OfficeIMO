@@ -22,7 +22,7 @@ internal sealed class PstHeader {
     internal long BbtRootOffset { get; private set; }
     internal byte CryptMethod { get; private set; }
     /// <summary>Declared end of the standard Unicode PST for structural validation.</summary>
-    internal ulong DeclaredUnicodePstLength { get; private set; }
+    internal ulong? DeclaredUnicodePstLength { get; private set; }
     internal bool IsUnicode => Variant != PstVariant.Ansi;
     internal int BidSize => IsUnicode ? 8 : 4;
 

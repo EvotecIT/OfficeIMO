@@ -92,6 +92,41 @@ public sealed class PstStructuralValidationTests {
     }
 
     [Fact]
+    public void ReportsUndersizedUnicodePstEofAndStillChecksThePhysicalFreeMap() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-pst-eof-" + Guid.NewGuid().ToString("N") + ".pst");
+        try {
+            var message = new EmailDocument { Subject = "Cross the first periodic FMap" };
+            byte[] attachment = new byte[32 * 1024 * 1024];
+            message.Attachments.Add(new EmailAttachment { FileName = "payload.bin", Content = attachment, Length = attachment.Length });
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                writer.AddItem(writer.AddFolder("Inbox"), message);
+                writer.Complete();
+            }
+            using (FileStream update = File.OpenWrite(path)) {
+                update.Position = PstAllocationMapLayout.FirstFmapOffset + 496;
+                update.WriteByte(0);
+            }
+            foreach (long declaredLength in new[] { 0L, PstAllocationMapLayout.FirstFmapOffset }) {
+                using (FileStream update = File.OpenWrite(path)) {
+                    byte[] eof = BitConverter.GetBytes(declaredLength);
+                    update.Position = 184;
+                    update.Write(eof, 0, eof.Length);
+                }
+                using EmailStoreSession session = EmailStoreSession.Open(path);
+                EmailStoreValidationReport report = session.Validate(new EmailStoreValidationOptions(
+                    mode: EmailStoreValidationMode.Shallow, verifyStructuralIntegrity: true));
+
+                Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_DECLARED_EOF");
+                Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_PAGE_TYPE" &&
+                    diagnostic.Location == "page/0x1F04800");
+                Assert.False(report.IsValid);
+            }
+        } finally {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ReportsUnsignedChildOffsetsOutsideTheSupportedStreamRange() {
         const int nbtOffset = 1536;
         const int pageDataLength = 496;
