@@ -348,8 +348,8 @@ namespace OfficeIMO.Tests {
                     }
                 });
                 WordParagraph paragraph = document.AddParagraph("Bounded inherited numbering");
-                paragraph._paragraph.ParagraphProperties = new ParagraphProperties(
-                    new ParagraphStyleId { Val = baseStyleId });
+                paragraph.Edit(p => p.ParagraphProperties = new ParagraphProperties(
+                    new ParagraphStyleId { Val = baseStyleId }));
                 styleCount = WordPartXml.Styles(document).Elements<Style>().Count();
                 document.Save();
             }
@@ -394,7 +394,7 @@ namespace OfficeIMO.Tests {
                 }) ?? throw new InvalidOperationException("Numbering-formatting limitation scan returned no completed result.");
             Assert.Equal("Present", completeResult.ToString());
 
-            loaded.Paragraphs[0]._paragraph.ParagraphProperties!.ParagraphStyleId!.Val = "BudgetInheritedStyle0";
+            loaded.Paragraphs[0].Edit(p => p.ParagraphProperties!.ParagraphStyleId!.Val = "BudgetInheritedStyle0");
             object cachedAncestorBudget = CreateComparisonWorkBudget(2);
             object cachedAncestorResult = containsNumberingFormatting.Invoke(
                 null,

@@ -14,11 +14,11 @@ public sealed class WordCharacterSpacingPhysicalLengthTests {
     public void CharacterSpacingWritesSignedTwipsAndCanBeCleared(long emus, int expectedTwips) {
         using var document = WordDocument.Create();
         WordParagraph run = document.AddParagraph("Physical tracking");
-        string initial = run._paragraph.OuterXml;
+        string initial = run.Xml().OuterXml;
         Assert.Null(run.Spacing);
-        Assert.Equal(initial, run._paragraph.OuterXml);
+        Assert.Equal(initial, run.Xml().OuterXml);
         run.SetSpacing(OfficeLength.Emus(emus));
-        Assert.Equal(expectedTwips, run._run!.RunProperties!.Spacing!.Val!.Value);
+        Assert.Equal(expectedTwips, run.RunXml()!.RunProperties!.Spacing!.Val!.Value);
         using var stream = new MemoryStream();
         document.Save(stream);
         stream.Position = 0;
@@ -26,7 +26,7 @@ public sealed class WordCharacterSpacingPhysicalLengthTests {
         WordParagraph actual = loaded.Paragraphs[0];
         Assert.Equal(OfficeLength.Emus((long)expectedTwips * 635), actual.Spacing);
         actual.Spacing = null;
-        Assert.Null(actual._run!.RunProperties!.GetFirstChild<Spacing>());
+        Assert.Null(actual.RunXml()!.RunProperties!.GetFirstChild<Spacing>());
     }
 
     [Fact]
@@ -34,10 +34,10 @@ public sealed class WordCharacterSpacingPhysicalLengthTests {
         using var document = WordDocument.Create();
         WordParagraph run = document.AddParagraph("Keep tracking");
         run.Spacing = OfficeLength.Points(-0.5);
-        string before = run._paragraph.OuterXml;
+        string before = run.Xml().OuterXml;
         Assert.Throws<OverflowException>(() => run.Spacing = OfficeLength.Emus(((long)int.MaxValue + 1) * 635));
-        Assert.Equal(before, run._paragraph.OuterXml);
+        Assert.Equal(before, run.Xml().OuterXml);
         Assert.Throws<OverflowException>(() => run.SetSpacing(OfficeLength.Emus(((long)int.MinValue - 1) * 635)));
-        Assert.Equal(before, run._paragraph.OuterXml);
+        Assert.Equal(before, run.Xml().OuterXml);
     }
 }

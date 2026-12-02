@@ -21,15 +21,17 @@ public partial class Word {
         WordHeaderFooter mixed = footer
             ? even ? document.PageSetup.EvenPageFooter : document.PageSetup.FirstPageFooter
             : even ? document.PageSetup.EvenPageHeader : document.PageSetup.FirstPageHeader;
-        normal.AddParagraph("PLAIN-LIST")._paragraph.ParagraphProperties =
-            (W.ParagraphProperties)template._paragraph.ParagraphProperties!.CloneNode(true);
+        W.ParagraphProperties templateProperties = template.Xml().ParagraphProperties!;
+        normal.AddParagraph("PLAIN-LIST").Edit(p => p.ParagraphProperties = (W.ParagraphProperties)templateProperties.CloneNode(true));
         WordParagraph outer = mixed.AddParagraph("PREFIX");
         WordParagraph box = outer.AddTextBox("BOX", WordImageTextWrapping.Square).Paragraphs.Single();
-        box._paragraph.ParagraphProperties = (W.ParagraphProperties)template._paragraph.ParagraphProperties!.CloneNode(true);
-        box._paragraph.Descendants<W.Break>().ToList().ForEach(item => item.Remove());
-        outer._paragraph.Append(new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " });
+        box.Edit(p => {
+            p.ParagraphProperties = (W.ParagraphProperties)templateProperties.CloneNode(true);
+            p.Descendants<W.Break>().ToList().ForEach(item => item.Remove());
+        });
+        outer.Edit(p => p.Append(new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " }));
         outer.AddText("SUFFIX");
-        template._paragraph.Remove();
+        WordPartXml.EditBody(document, body => body.Elements<W.Paragraph>().Single(p => p.InnerText == "TEMPLATE").Remove());
         document.AddParagraph("BODY"); document.AddParagraph().AddBreak(WordBreakType.Page); document.AddParagraph("BODY");
         Assert.Empty(document.ValidateDocument());
         using var pdf = OpenJoinedParagraphPdf(document);
