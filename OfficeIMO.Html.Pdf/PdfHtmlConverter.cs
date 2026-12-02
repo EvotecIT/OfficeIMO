@@ -823,7 +823,7 @@ public static partial class PdfHtmlConverterExtensions {
             return rendered;
         }
 
-        // The figure markup is measured without its data URI, so the URI gets exactly the output budget that remains.
+        // Measure the figure without its source attribute value so the encoded value gets the remaining budget.
         long figureCharacters = 0L;
         foreach ((PdfCore.PdfImagePlacementImportAssessment assessment, int placementIndex) in safePlacements) {
             PdfCore.PdfImagePlacement placement = image.Placements[placementIndex];
@@ -835,11 +835,11 @@ public static partial class PdfHtmlConverterExtensions {
                     Math.Max(0L, maximum - retainedHtmlCharacters - figureCharacters - markup.Length));
             }
 
-            if (!TryBuildEmbeddedImageSource(image, assessment, options, remainingCharacters, out string? source)) continue;
+            if (!TryBuildEmbeddedImageSource(image, assessment, options, remainingCharacters, out string? encodedSource)) continue;
             string html = RenderPageItemWithinBudget(options, retainedHtmlCharacters + figureCharacters, builder => {
                 options.EmittedImagePlaceholderCount++;
                 ReportHtmlImagePlacementAssessment(image, assessment, options, imageEmbedded: true);
-                AppendEmbeddedImageFigure(builder, image, assessment, placement, source!);
+                AppendEmbeddedImageFigure(builder, image, assessment, placement, encodedSource!);
             });
             rendered.Add((placementIndex, html));
             figureCharacters += html.Length;
@@ -861,11 +861,11 @@ public static partial class PdfHtmlConverterExtensions {
         PdfCore.PdfLogicalImage image,
         PdfCore.PdfImagePlacementImportAssessment assessment,
         PdfCore.PdfImagePlacement placement,
-        string source) {
+        string encodedSource) {
         AppendImageFigureStart(builder, image);
         (int pixelWidth, int pixelHeight) = PdfCore.PdfImagePlacementImportPolicy.GetVisiblePixelSize(image.Width, image.Height, assessment);
         builder.Append("<img src=\"");
-        builder.Append(HtmlAttribute(source));
+        builder.Append(encodedSource);
         builder.Append("\" alt=\"");
         builder.Append(HtmlAttribute(PdfCore.PdfImagePlacementImportPolicy.GetAlternativeText(image, placement)));
         builder.Append("\" width=\"");
@@ -1039,8 +1039,8 @@ public static partial class PdfHtmlConverterExtensions {
         PdfCore.PdfImagePlacementImportAssessment assessment,
         PdfHtmlExportOptions options,
         int remainingItemCharacters,
-        out string? source) {
-        source = null;
+        out string? encodedSource) {
+        encodedSource = null;
         if (options.ImageExportMode != PdfHtmlImageExportMode.EmbeddedDataUri) {
             return false;
         }
@@ -1069,31 +1069,36 @@ public static partial class PdfHtmlConverterExtensions {
             return false;
         }
 
+        int sourceBudget = options.MaximumOutputCharacters is int maximum
+            ? Math.Min(maximum, remainingItemCharacters) : int.MaxValue;
         if (options.RegisterImageAsset != null) {
-            source = options.RegisterImageAsset(payload, mimeType);
-            if (source != null) return true;
-            AddWarning(options, OfficeDiagnosticCodes.ImageDataTooLarge,
-                "An extracted PDF image was omitted because it exceeds the destination image resource budget.",
-                PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
-            return false;
-        }
-
-        if (options.MaximumOutputCharacters.HasValue) {
+            string? source = options.RegisterImageAsset(payload, mimeType);
+            if (source == null) {
+                AddWarning(options, OfficeDiagnosticCodes.ImageDataTooLarge,
+                    "An extracted PDF image was omitted because it exceeds the destination image resource budget.",
+                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                return false;
+            }
+            if (source.Length <= sourceBudget) {
+                string escaped = HtmlAttribute(source);
+                if (escaped.Length <= sourceBudget) {
+                    encodedSource = escaped;
+                    return true;
+                }
+            }
+        } else {
             long base64Characters = ((payload.LongLength + 2L) / 3L) * 4L;
             long dataUriCharacters = "data:;base64,".Length + mimeType.Length + base64Characters;
-            if (dataUriCharacters > Math.Min(options.MaximumOutputCharacters.Value, remainingItemCharacters)) {
-                AddWarning(
-                    options,
-                    OfficeDiagnosticCodes.ImageDataTooLarge,
-                    "An extracted PDF image was represented as a placeholder because its data URI exceeds MaximumOutputCharacters.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
-                    OfficeConversionLossKind.Omission);
-                return false;
+            if (dataUriCharacters <= sourceBudget) {
+                encodedSource = "data:" + mimeType + ";base64," + Convert.ToBase64String(payload);
+                return true;
             }
         }
 
-        source = "data:" + mimeType + ";base64," + Convert.ToBase64String(payload);
-        return true;
+        AddWarning(options, OfficeDiagnosticCodes.ImageDataTooLarge,
+            "An extracted PDF image was omitted because its source does not fit within MaximumOutputCharacters.",
+            PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+        return false;
     }
 
     private static void AppendUnmatchedTextBlocks(

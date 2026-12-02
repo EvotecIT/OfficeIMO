@@ -81,6 +81,29 @@ public sealed class PdfEpubWorkflowTests {
     }
 
     [Fact]
+    public async Task AutoKeepsConsecutiveScansSeparateWhenTextLinksBackToTheFirstSelectedScan() {
+        using var files = new ConversionFiles(PdfEpubFixture.Mixed(ReadScan("phototest.png"), secondScan: true));
+
+        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { RenderDpi = 72 }, PdfPageSelection.From(2, 1, 3, 2));
+
+        Assert.True(result.Succeeded, result.Summary);
+        EpubDocument book = files.ReadBook();
+        Assert.Collection(book.Chapters,
+            chapter => AssertFixedPage(book, chapter, 240, 180),
+            chapter => Assert.False(chapter.IsFixedLayout),
+            chapter => AssertFixedPage(book, chapter, 240, 180),
+            chapter => AssertFixedPage(book, chapter, 240, 180));
+        Assert.Equal(book.Chapters.Select(chapter => chapter.Path), book.PageList.Select(item => item.Target));
+        Assert.Equal(new[] { "Page 2", "Page 1", "Page 3", "Page 2" }, book.PageList.Select(item => item.Label));
+
+        EpubChapter text = book.Chapters[1];
+        EpubNavigationItem firstScan = book.PageList[0];
+        Assert.Contains(ReadHtml(text).Descendants(), element => element.Name.LocalName == "a" &&
+            (string?)element.Attribute("href") is string href &&
+            ResolveReference(text.Path, href) == (firstScan.Target, "#" + firstScan.Fragment));
+    }
+
+    [Fact]
     public async Task AutoPreservesIndependentImageOnlyPdfWhenNoTextCanBeRecovered() {
         using var files = new ConversionFiles(ReadScan("phototest.pdf"));
 

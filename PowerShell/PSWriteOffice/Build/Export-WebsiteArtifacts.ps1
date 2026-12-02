@@ -9,7 +9,8 @@ writes to ArtifactsRoot; the native build still regenerates Docs. BuildOutputRoo
 the retained build staging directory. Command metadata uses a clean child process of the
 same PowerShell host. BuildOutputRoot and custom ArtifactsRoot must be outside the
 source checkout. The default WebsiteArtifacts target refreshes the tracked snapshot;
-commit that output before another export. Requires PSPublishModule 3.0.194 or newer.
+commit that output before another export. Requires PSPublishModule 3.0.197 or newer
+to include PowerShell's WhatIf and Confirm switches in the generated syntax.
 .EXAMPLE
 ./Build/Export-WebsiteArtifacts.ps1 -RepositoryRoot ./release-source -ArtifactsRoot ../website-api -BuildOutputRoot ../website-builds -ArtifactsOnly
 #>
@@ -235,6 +236,7 @@ function Get-QualifiedSourceRevision {
 
 $sourcePrefix = 'PowerShell/PSWriteOffice/'
 $sourceBeforeBuild = Get-QualifiedSourceRevision -BeforeBuild
+Import-Module PSPublishModule -MinimumVersion '3.0.197' -ErrorAction Stop
 $stagingPath = Join-Path $buildRoot ('PSWriteOffice-website-export-' + [guid]::NewGuid().ToString('N'))
 $buildResults = @(& (Join-Path $RepositoryRoot 'Build/Build-Module.ps1') `
     -RunMode Build -SignModule $false -IncludePackages $false -SkipInstall -PassThru -StagingPath $stagingPath)
