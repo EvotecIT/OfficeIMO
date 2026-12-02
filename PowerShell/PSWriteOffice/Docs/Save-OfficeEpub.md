@@ -17,6 +17,8 @@ Save-OfficeEpub [[-Path] <string>] -Document <EpubPublication> [-AllowLoss] [-Re
 ## DESCRIPTION
 Save replaces its destination after validation. PassThru returns the native write report.
 
+Use -WhatIf to preview writing the EPUB or -Confirm to prompt before writing.
+
 ## EXAMPLES
 
 ### EXAMPLE 1

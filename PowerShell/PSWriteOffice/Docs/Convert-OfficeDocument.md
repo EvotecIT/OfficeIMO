@@ -47,6 +47,8 @@ Convert-OfficeDocument [-Document] <Object> [-OutputPath <string>] [-To <string>
 ## DESCRIPTION
 Writes each completed file's conversion evidence as it finishes. Paths resolve through the FileSystem provider before background execution; LiteralPath preserves wildcard characters. Saved jobs use the same contract as Studio and the CLI.
 
+Use -WhatIf to preview destination writes or -Confirm to prompt before a write.
+
 ## EXAMPLES
 
 ### EXAMPLE 1

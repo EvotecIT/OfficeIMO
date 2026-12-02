@@ -74,6 +74,26 @@ public sealed class EpubReaderProfileContracts {
     }
 
     [Fact]
+    public void EInkKeepsInBoundsGrayscaleJpegBytes() {
+        using var book = EpubPublication.Create("Weather");
+        byte[] source = OfficeRasterImageEncoder.Encode(
+            new OfficeRasterImage(64, 32, OfficeColor.FromRgba(96, 96, 96, 255)), OfficeImageExportFormat.Jpeg);
+        var metadata = OfficeImageMetadata.Read(source);
+        metadata.SetExifValue(OfficeExifTag.Orientation, (ushort)6);
+        source = OfficeImageMetadata.Apply(source, metadata);
+        book.AddResource("map", "EPUB/map.jpg", "image/jpeg", source);
+        book.AddChapter("c", "EPUB/chapter.xhtml", "Chapter", "<p><img src='map.jpg' alt='Map'/></p>");
+
+        EpubWriteResult result = book.Write(new EpubSaveOptions {
+            ReaderProfile = EpubReaderProfile.EInkCompact, GrayscaleImages = true
+        });
+        using var output = EpubPublication.Load(new MemoryStream(result.Bytes));
+
+        Assert.Equal(source, output.GetResourceBytes("map"));
+        Assert.DoesNotContain(result.Report.Diagnostics, finding => finding.Code == "EPUB_READER_IMAGE_OPTIMIZED");
+    }
+
+    [Fact]
     public void EInkBoundsDisplayDimensionsOfAnExifRotatedJpeg() {
         using var book = EpubPublication.Create("Weather");
         byte[] source = OfficeRasterImageEncoder.Encode(
@@ -107,6 +127,23 @@ public sealed class EpubReaderProfileContracts {
         using var output = EpubPublication.Load(new MemoryStream(eInk.Bytes));
         Assert.Equal(imported.GetResourceBytes("c"), output.GetResourceBytes("c"));
         Assert.Contains(eInk.Report.Diagnostics, finding => finding.Code == "EPUB_READER_STYLESHEET_SKIPPED");
+    }
+
+    [Theory]
+    [InlineData("en", false)]
+    [InlineData("zh-Hant", true)]
+    public void KindlePreflightDistinguishesDeliveryErrorsFromAdvisoryFindings(string language, bool hasErrors) {
+        using var book = EpubPublication.Create("Weather", language);
+        book.AddResource("thin", "EPUB/thin.png", "image/png", OfficeRasterImageEncoder.Encode(
+            new OfficeRasterImage(1, 4), OfficeImageExportFormat.Png));
+        book.AddChapter("c", "EPUB/chapter.xhtml", "Chapter", "<p><img src='thin.png' alt='Map'/></p>");
+
+        EpubWriteResult result = book.Write(new EpubSaveOptions { ReaderProfile = EpubReaderProfile.SendToKindle });
+        var report = Assert.IsType<EpubPreflightReport>(result.Report.ReaderPreflight);
+
+        Assert.Contains(report.Checks, check => check.IsAdvisory &&
+            check.Diagnostics.Any(finding => finding.Code == "EPUB_KINDLE_IMAGE_ONE_PIXEL"));
+        Assert.Equal(hasErrors, report.HasErrors);
     }
 
     [Fact]

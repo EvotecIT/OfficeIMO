@@ -36,8 +36,8 @@ public sealed class EpubPreflightReport {
     internal EpubPreflightReport(IEnumerable<EpubPreflightCheck> checks) => Checks = Array.AsReadOnly(checks.ToArray());
     /// <summary>Checks in stable order, including explicit external-review gaps.</summary>
     public IReadOnlyList<EpubPreflightCheck> Checks { get; }
-    /// <summary>Whether an executed native check failed; false does not establish publication readiness.</summary>
-    public bool HasErrors => Checks.Any(check => check.Status == EpubPreflightStatus.Failed);
+    /// <summary>Whether an executed, non-advisory native check failed; false does not establish publication readiness.</summary>
+    public bool HasErrors => Checks.Any(check => check.Status == EpubPreflightStatus.Failed && !check.IsAdvisory);
     /// <summary>Whether any review scope remains unperformed.</summary>
     public bool HasUncheckedItems => Checks.Any(check => check.Status == EpubPreflightStatus.NotChecked);
 }

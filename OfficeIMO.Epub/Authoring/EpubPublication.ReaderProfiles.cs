@@ -131,19 +131,25 @@ public sealed partial class EpubPublication {
         double scale = Math.Min(1, Math.Min((double)maxWidth / image.Width, (double)maxHeight / image.Height));
         int width = Math.Max(1, (int)Math.Floor(image.Width * scale));
         int height = Math.Max(1, (int)Math.Floor(image.Height * scale));
-        if (width != image.Width || height != image.Height)
+        bool resized = width != image.Width || height != image.Height;
+        if (resized)
             image = OfficeRasterResampler.Resize(image, width, height, OfficeRasterResamplingMode.Area,
                 OfficeRasterResamplingColorSpace.EncodedSrgb, token);
+        bool convertedToGrayscale = false;
         if (grayscale) {
             for (int y = 0; y < image.Height; y++) {
                 token.ThrowIfCancellationRequested();
                 for (int x = 0; x < image.Width; x++) {
                     OfficeColor color = image.GetPixel(x, y);
+                    if (color.R == color.G && color.G == color.B) continue;
+                    convertedToGrayscale = true;
                     byte luminance = (byte)((2126 * color.R + 7152 * color.G + 722 * color.B + 5000) / 10000);
                     image.SetPixel(x, y, OfficeColor.FromRgba(luminance, luminance, luminance, color.A));
                 }
             }
         }
+        if (!resized && !convertedToGrayscale) return null;
+
         OfficeImageExportFormat format = info.Format switch {
             OfficeImageFormat.Jpeg => OfficeImageExportFormat.Jpeg,
             OfficeImageFormat.Webp => OfficeImageExportFormat.Webp,

@@ -9,6 +9,7 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 
 /// <summary>Converts files through OfficeIMO's native routes and portable batch engine.</summary>
 /// <para>Writes each completed file's conversion evidence as it finishes. Paths resolve through the FileSystem provider before background execution; LiteralPath preserves wildcard characters. Saved jobs use the same contract as Studio and the CLI.</para>
+/// <para>Use -WhatIf to preview destination writes or -Confirm to prompt before a write.</para>
 /// <example>
 ///   <summary>Convert one document to PDF.</summary>
 ///   <code>Convert-OfficeDocument -Path ./report.docx -OutputPath ./report.pdf</code>

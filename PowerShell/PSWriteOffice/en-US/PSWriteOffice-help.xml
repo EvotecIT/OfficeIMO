@@ -66127,6 +66127,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
     </command:details>
     <maml:description>
       <maml:para>Writes each completed file's conversion evidence as it finishes. Paths resolve through the FileSystem provider before background execution; LiteralPath preserves wildcard characters. Saved jobs use the same contract as Studio and the CLI.</maml:para>
+      <maml:para>Use -WhatIf to preview destination writes or -Confirm to prompt before a write.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -69130,7 +69131,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       </command:example>
       <command:example>
         <maml:title>Convert a file pipeline and retain complete batch counts.</maml:title>
-        <dev:code>Get-ChildItem ./reports -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory ./pdf -SummaryVariable summary
+        <dev:code>Get-ChildItem ./reports -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory ./pdf -SummaryVariable summary&#xD;
             $summary</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -69138,7 +69139,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       </command:example>
       <command:example>
         <maml:title>Save and preview a portable conversion job.</maml:title>
-        <dev:code>Convert-OfficeDocument -Path ./reports -Recurse -To Pdf -OutputDirectory ./pdf -SaveJob ./reports.officejob.json
+        <dev:code>Convert-OfficeDocument -Path ./reports -Recurse -To Pdf -OutputDirectory ./pdf -SaveJob ./reports.officejob.json&#xD;
             Convert-OfficeDocument -JobPath ./reports.officejob.json -Plan</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -183272,6 +183273,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Save replaces its destination after validation. PassThru returns the native write report.</maml:para>
+      <maml:para>Use -WhatIf to preview writing the EPUB or -Confirm to prompt before writing.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">

@@ -7,6 +7,7 @@ namespace PSWriteOffice.Cmdlets.Epub;
 
 /// <summary>Saves a native EPUB publication, rejecting loss unless explicitly allowed.</summary>
 /// <para>Save replaces its destination after validation. PassThru returns the native write report.</para>
+/// <para>Use -WhatIf to preview writing the EPUB or -Confirm to prompt before writing.</para>
 /// <example><summary>Save a live publication to its associated path and inspect the report.</summary>
 /// <code>$report = $book | Save-OfficeEpub -PassThru</code></example>
 [Cmdlet(VerbsData.Save, "OfficeEpub", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]

@@ -1907,6 +1907,20 @@
       ]
     },
     {
+      "id": "epub-epub",
+      "source": "EPUB",
+      "target": "EPUB",
+      "package": "OfficeIMO.Epub",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
       "id": "epub-jpeg",
       "source": "EPUB",
       "target": "JPEG",
