@@ -320,11 +320,13 @@ def map_controls(replay):
         ('1.0', 'nondigit-map-character', dict(map_bytes=body_map(regions).replace(b'1025\n', b'102x\n', 1))),
         ('1.0', 'leading-zero-number', dict(map_bytes=body_map(regions).replace(b'1025\n', b'01025\n', 1))),
         ('1.0', 'carriage-return', dict(map_bytes=body_map(regions).replace(b'1025\n', b'1025\r\n', 1))),
-        ('1.0', 'unknown-major-version', dict(extra_pax=[('GNU.sparse.major', 2)])),
-        ('1.0', 'unknown-minor-version', dict(extra_pax=[('GNU.sparse.minor', 1)])),
     ]
     for version, label, options in variants:
         replay.hand(f'hand-{version}-{label}.tar', version, logical, regions, raw, **options)
+    for label, major, minor in (('major', 2, 0), ('minor', 1, 1)):
+        properties = [('GNU.sparse.major', major), ('GNU.sparse.minor', minor),
+                      ('GNU.sparse.name', 'docs/probe.bin'), ('GNU.sparse.realsize', logical)]
+        replay.hand(f'hand-1.0-unknown-{label}-version.tar', '1.0', logical, regions, raw, properties=properties)
     replay.hand('hand-1.0-empty-map.tar', '1.0', 0, [], b'')
     replay.hand('hand-1.0-fully-sparse-empty-map.tar', '1.0', logical, [], b'')
     replay.hand('hand-0.0-fully-sparse-empty-map.tar', '0.0', logical, [], b'')

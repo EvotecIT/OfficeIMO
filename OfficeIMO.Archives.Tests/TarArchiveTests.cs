@@ -209,10 +209,14 @@ public sealed class TarArchiveTests {
         Assert.Equal(0, inspection.ResourceUsage.SelectedBytes);
     }
 
-    [Fact]
-    public void SparsePaxLegacyMapHonorsLocalVersionDeletions() {
-        byte[] global = Encoding.ASCII.GetBytes("22 GNU.sparse.major=1\n22 GNU.sparse.minor=0\n25 GNU.sparse.realsize=8\n");
-        byte[] local = Encoding.ASCII.GetBytes("21 GNU.sparse.major=\n21 GNU.sparse.minor=\n24 GNU.sparse.realsize=\n"
+    [Theory]
+    [InlineData("22 GNU.sparse.major=1\n22 GNU.sparse.minor=0\n25 GNU.sparse.realsize=8\n",
+        "21 GNU.sparse.major=\n21 GNU.sparse.minor=\n24 GNU.sparse.realsize=\n")]
+    [InlineData("22 GNU.sparse.map=3,2\n28 GNU.sparse.name=fake.bin\n",
+        "19 GNU.sparse.map=\n20 GNU.sparse.name=\n")]
+    public void SparsePaxLegacyMapHonorsDeletedLocalOverrides(string inherited, string deletions) {
+        byte[] global = Encoding.ASCII.GetBytes(inherited);
+        byte[] local = Encoding.ASCII.GetBytes(deletions
             + "21 GNU.sparse.size=8\n26 GNU.sparse.numblocks=1\n23 GNU.sparse.offset=3\n25 GNU.sparse.numbytes=2\n");
         byte[] body = { 0x41, 0x42 };
         byte[] tar = Build((TarHeader("global", 'g', global.Length), global),

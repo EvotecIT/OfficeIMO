@@ -213,7 +213,8 @@ public static partial class ArchiveInspector {
             snapshot.Position = 0;
             ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.SevenZipPrefix, limits.ZipPrefix);
             if (ArchiveInspection.UsesStreamInventory(format)) {
-                var inspection = new ArchiveInspection(snapshot, limits, directoryRecords, token, format);
+                int volumeCount = source is SevenZipVolumeStream volumes ? volumes.VolumeCount : 1;
+                var inspection = new ArchiveInspection(snapshot, limits, directoryRecords, token, format, volumeCount: volumeCount);
                 snapshot = null;
                 return inspection;
             }

@@ -72,7 +72,7 @@ internal static class OfficeImoToolCommands {
                 ["verify"] = "Verify selected members or the full inventory.",
                 ["extract"] = "Extract verified files into an absent or empty directory."
             },
-            InputFormats = static () => ["zip", "7z", "rar", "tar", "gz", "zst", "xz", "lz", "lz4", "bz2", "cab", "msi", "ar", "cpio"],
+            InputFormats = static () => ["zip", "7z", "rar", "tar", "gz", "zst", "xz", "lz", "lzma", "lz4", "bz2", "z", "cab", "msi", "ar", "cpio"],
             ResultFormats = ["json"]
         },
         new() {

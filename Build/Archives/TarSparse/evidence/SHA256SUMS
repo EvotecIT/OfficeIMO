@@ -80,8 +80,8 @@ e0d168be1267b9db91ae30d58ea6488600019f87a9b0e683923eff8b61f7a50b  fixtures/hand-
 fe10f2a1d69e383a596560f2058509400870cee5a73de5db797ca850d3c1b905  fixtures/hand-1.0-sum-overshoots-stored-body.tar
 668885c3ccbd6308cfb912f553ebb2aaf26c3c66cd703aeee6a067ec2701b512  fixtures/hand-1.0-sum-undershoots-stored-body.tar
 d9df79fd340e031af458f6a7b3ed95dfd7f1a169cbf69c8a624fa3b2f8e29d11  fixtures/hand-1.0-trailing-hole-no-eof-sentinel.tar
-af859422da10eb2f109b6e2d86777b13f92e48fafddf6591683826407fc36ca0  fixtures/hand-1.0-unknown-major-version.tar
-2011151dc0e7e7264d9d0152166033ece616e2c66869e0ce0b967dc05e3f0a36  fixtures/hand-1.0-unknown-minor-version.tar
+56f5d6a75816849abc3db1410d8ba8b6693240e91176f34f79bd7c84bbef1432  fixtures/hand-1.0-unknown-major-version.tar
+7b70a0d888b5a686b59cbe2db932e4c1fa7ac3e1c641f0de01e39cc9348f2e6a  fixtures/hand-1.0-unknown-minor-version.tar
 5089b4d9dd4e4f96bba38c5e9a12fe97bf2ab349ff8bb204fa725db32783a276  fixtures/hand-1.0-unterminated-unbounded-decimal.tar
 15ba16d966665e5fcd59a2cdf4329b252e8c32715890976fef8081683d9d855c  fixtures/hand-1.0-utf8-sparse-name.tar
 dce972a7eafe85e06dfaa5f4f8defe6c11d89ed195d82baa54dd72c289a156db  fixtures/hand-1.0-zero-length-inside-hole.tar

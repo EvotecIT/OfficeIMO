@@ -1,6 +1,9 @@
 namespace OfficeIMO.Core.Internal;
 
 internal static partial class OfficeArchiveSafety {
+    // Deflate64, LZMA and XZ require the descriptor to end at the next physical record.
+    private static bool RequiresExactZipDescriptor(ushort method) => method is 9 or 14 or 95;
+
     private static bool ValidateZipDescriptorLocalSizes(byte[] header, byte[] extra, uint checksum, long compressed, long expanded) {
         uint localChecksum = ReadZipUInt32(header, 14), localPacked = ReadZipUInt32(header, 18), localExpanded = ReadZipUInt32(header, 22);
         if (localChecksum != 0 && localChecksum != checksum
@@ -29,13 +32,6 @@ internal static partial class OfficeArchiveSafety {
             return !zip64 && Matches(start, wide: true) ? start + 20 : 0;
         }
         bool signature = ReadZipUInt32(bytes, 0) == 0x08074b50U;
-        if (volumeDescriptor) {
-            bool unsigned = Matches(0, zip64);
-            bool signed = signature && Matches(4, zip64);
-            if (unsigned == signed)
-                throw new InvalidDataException("ZIP data descriptor is ambiguous or disagrees with its central record.");
-            return (zip64 ? 20 : 12) + (signed ? 4 : 0);
-        }
         if (strictLayout) {
             long extent = bound - offset;
             // Measured method-14 ZIP64 offset-only records use both widths. Their exact extent identifies which one.
@@ -44,6 +40,13 @@ internal static partial class OfficeArchiveSafety {
             if (extent == width && Matches(0, wide)) return width;
             if (extent == width + 4 && signature && Matches(4, wide)) return width + 4;
             throw new InvalidDataException("ZIP data descriptor does not match the declared size fields and member boundary.");
+        }
+        if (volumeDescriptor) {
+            bool unsigned = Matches(0, zip64);
+            bool signed = signature && Matches(4, zip64);
+            if (unsigned == signed)
+                throw new InvalidDataException("ZIP data descriptor is ambiguous or disagrees with its central record.");
+            return (zip64 ? 20 : 12) + (signed ? 4 : 0);
         }
         if (exactWidth) {
             int candidate = 0;

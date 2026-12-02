@@ -11,10 +11,12 @@ public sealed partial class ArchiveInspection {
         _directoryRecords = directoryRecords;
         _rarLegacySnapshots = snapshots;
         InputLength = snapshots.Length;
+        VolumeCount = snapshots.Volumes.Count;
         Format = ArchiveFormat.RarLegacy;
         StorageStreams = Array.Empty<ArchiveStorageStream>();
         try {
-            _rarLegacy = RarLegacyArchive.Open(snapshots.Volumes, limits, token, validatePaths: false);
+            _rarLegacy = RarLegacyArchive.Open(snapshots.Volumes, limits, token, expectedNewNaming: snapshots.NewNaming,
+                validatePaths: false);
             Entries = ReadRarLegacyInventory(_rarLegacy, token);
             token.ThrowIfCancellationRequested();
         } catch {

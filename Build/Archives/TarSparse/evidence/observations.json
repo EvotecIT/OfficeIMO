@@ -5893,10 +5893,22 @@
   "hand-1.0-unknown-major-version.tar": {
     "bytes": 5120,
     "description_kwargs": {
-      "extra_pax": [
+      "properties": [
         [
           "GNU.sparse.major",
           2
+        ],
+        [
+          "GNU.sparse.minor",
+          0
+        ],
+        [
+          "GNU.sparse.name",
+          "docs/probe.bin"
+        ],
+        [
+          "GNU.sparse.realsize",
+          8193
         ]
       ]
     },
@@ -5960,16 +5972,28 @@
         }
       }
     },
-    "sha256": "af859422da10eb2f109b6e2d86777b13f92e48fafddf6591683826407fc36ca0",
+    "sha256": "56f5d6a75816849abc3db1410d8ba8b6693240e91176f34f79bd7c84bbef1432",
     "version": "1.0"
   },
   "hand-1.0-unknown-minor-version.tar": {
     "bytes": 5120,
     "description_kwargs": {
-      "extra_pax": [
+      "properties": [
+        [
+          "GNU.sparse.major",
+          1
+        ],
         [
           "GNU.sparse.minor",
           1
+        ],
+        [
+          "GNU.sparse.name",
+          "docs/probe.bin"
+        ],
+        [
+          "GNU.sparse.realsize",
+          8193
         ]
       ]
     },
@@ -6033,7 +6057,7 @@
         }
       }
     },
-    "sha256": "2011151dc0e7e7264d9d0152166033ece616e2c66869e0ce0b967dc05e3f0a36",
+    "sha256": "7b70a0d888b5a686b59cbe2db932e4c1fa7ac3e1c641f0de01e39cc9348f2e6a",
     "version": "1.0"
   },
   "hand-1.0-unterminated-unbounded-decimal.tar": {

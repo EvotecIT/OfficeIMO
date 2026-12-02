@@ -50,7 +50,13 @@ def run(argv, *, cwd=None, data=None, check=False):
 
 def packed(codes, width, *, align=False, fill=0):
     """Assemble explicitly authored test codes; no compression or decompression."""
-    word = sum(int(value) << (width * index) for index, value in enumerate(codes))
+    word = 0
+    limit = 1 << width
+    for index, value in enumerate(codes):
+        code = int(value)
+        if not 0 <= code < limit:
+            raise ValueError(f"{code} does not fit in {width} bits")
+        word |= code << (width * index)
     valid_bits = len(codes) * width
     length = ((len(codes) + 7) // 8) * width if align else (valid_bits + 7) // 8
     if fill:

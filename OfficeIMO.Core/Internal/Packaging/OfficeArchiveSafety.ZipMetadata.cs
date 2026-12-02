@@ -127,13 +127,11 @@ internal static partial class OfficeArchiveSafety {
         var header = new byte[30];
         ReadZipLocalHeader(source, offset, bound, header);
         long payload = ValidateZipLocalHeader(source, record, header, bound, requireZeroLocalCrc);
-        bool lzmaDescriptor = !encrypted && allowLzma && record.CompressionMethod == 14;
-        bool strictDescriptorSizes = lzmaDescriptor || (!encrypted && ((allowDeflate64 && record.CompressionMethod == 9)
-            || (allowXz && record.CompressionMethod == 95)));
+        bool strictDescriptorSizes = !encrypted && RequiresExactZipDescriptor(record.CompressionMethod);
         localExtra = ValidateLocalIntegrity(source, header, offset, payload, bound, record.Crc32,
             record.CompressedSize, record.UncompressedSize, record.UsesZip64Sizes, out localEnd, encrypted,
             nextRecordOffset.HasValue, strictDescriptorSizes,
-            allowWideDescriptorForZip64Offset: lzmaDescriptor && record.UsesZip64Offset);
+            allowWideDescriptorForZip64Offset: !encrypted && record.CompressionMethod == 14 && record.UsesZip64Offset);
         return payload;
     }
 

@@ -15,7 +15,11 @@ if not __debug__:
     raise SystemExit("Fixture replay requires Python assertions. Run with python3 -E -B.")
 
 ROOT = Path(__file__).resolve().parent
-SEVEN = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "officeimo-archives-4-readiness/rar-tools/7zz"
+SEVEN = ROOT.parent / "officeimo-archives-4-readiness/rar-tools/7zz"
+if len(sys.argv) > 1:
+    SEVEN = Path(sys.argv[1])
+    if not SEVEN.is_absolute() and SEVEN.name != sys.argv[1]:
+        SEVEN = SEVEN.resolve()
 EXT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "tools/lzma1ext"
 FIXTURES = ROOT / "fixtures"
 NATIVE = ROOT / "native"

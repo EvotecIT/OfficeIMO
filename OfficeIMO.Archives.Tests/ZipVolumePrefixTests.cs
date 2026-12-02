@@ -144,6 +144,32 @@ public sealed class ZipVolumePrefixTests {
         Assert.False(Directory.Exists(output.Destination));
     }
 
+    [Fact]
+    public void IgnoresAnOverLimitEndCandidateWithoutACentralHeader() {
+        const uint endSignature = 0x06054b50U;
+        const int endLength = 22;
+        const int fakeDirectoryLength = 92;
+        const int fakeEnd = endLength + fakeDirectoryLength;
+        var archive = new byte[fakeEnd + endLength];
+        BinaryPrimitives.WriteUInt32LittleEndian(archive.AsSpan(), endSignature);
+        BinaryPrimitives.WriteUInt16LittleEndian(archive.AsSpan(20), fakeDirectoryLength + endLength);
+        BinaryPrimitives.WriteUInt32LittleEndian(archive.AsSpan(fakeEnd), endSignature);
+        BinaryPrimitives.WriteUInt16LittleEndian(archive.AsSpan(fakeEnd + 8), 2);
+        BinaryPrimitives.WriteUInt16LittleEndian(archive.AsSpan(fakeEnd + 10), 2);
+        BinaryPrimitives.WriteUInt32LittleEndian(archive.AsSpan(fakeEnd + 12), fakeDirectoryLength);
+        BinaryPrimitives.WriteUInt32LittleEndian(archive.AsSpan(fakeEnd + 16), endLength);
+
+        var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes, MaxEntryCount = 1 };
+        using var source = new MemoryStream(archive, writable: false);
+        using var inspection = ArchiveInspector.Open(source, options);
+        Assert.Equal(ArchiveFormat.Zip, inspection.Format);
+        Assert.Empty(inspection.Entries);
+
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(
+            () => ArchiveInspector.OpenZipVolumes(FiveTrueParts("native-classic", "classic"), options));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryCount), error.LimitName);
+    }
+
     [Theory]
     [InlineData("decoy-prefix.zip")]
     [InlineData("decoy-prefix-adjusted.zip")]
@@ -244,6 +270,42 @@ public sealed class ZipVolumePrefixTests {
         string path = Fixture("prefix", file);
         var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = 4096 };
         Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(path, options));
+    }
+
+    [Fact]
+    public void RejectsOffsetsThatCountOnlyPartOfThePrefix() {
+        byte[] sourceBytes = File.ReadAllBytes(Fixture("prefix", "decoy-prefix.zip"));
+        int end = sourceBytes.Length - 22;
+        int central = end - (int)BinaryPrimitives.ReadUInt32LittleEndian(sourceBytes.AsSpan(end + 12));
+        uint declared = BinaryPrimitives.ReadUInt32LittleEndian(sourceBytes.AsSpan(end + 16));
+        const uint partOfPrefix = 4;
+        BinaryPrimitives.WriteUInt32LittleEndian(sourceBytes.AsSpan(end + 16), declared + partOfPrefix);
+        BinaryPrimitives.WriteUInt32LittleEndian(sourceBytes.AsSpan(central + 42), partOfPrefix);
+
+        using var source = new MemoryStream(sourceBytes, writable: false);
+        var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes };
+        Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(source, options));
+    }
+
+    [Theory]
+    [InlineData("IndependentZipDeflate64", "descriptor-classic-signed.zip")]
+    [InlineData("IndependentLzmaContainers", "Descriptors/lzma-eos-offset64-wide-signed.zip")]
+    [InlineData("IndependentZipXz", "native-stream-utf8.zip")]
+    public void StrictCodecDescriptorsMustReachTheNextPhysicalRecord(string folder, string file) {
+        byte[] original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", folder, file));
+        using var originalStream = new MemoryStream(original, writable: false);
+        using var control = ArchiveInspector.OpenZipVolumes(new[] { originalStream });
+        AssertVerified(Assert.Single(control.Verify().Members));
+
+        int end = original.Length - 22;
+        int central = (int)BinaryPrimitives.ReadUInt32LittleEndian(original.AsSpan(end + 16));
+        var withGap = new byte[original.Length + 1];
+        original.AsSpan(0, central).CopyTo(withGap);
+        original.AsSpan(central).CopyTo(withGap.AsSpan(central + 1));
+        BinaryPrimitives.WriteUInt32LittleEndian(withGap.AsSpan(end + 1 + 16), (uint)(central + 1));
+
+        using var source = new MemoryStream(withGap, writable: false);
+        Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenZipVolumes(new[] { source }));
     }
 
     private static string[] FiveTrueParts(string profile, string name) =>

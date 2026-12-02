@@ -43,7 +43,15 @@ officeimo archive verify documents.7z --ordinal 0
 officeimo archive extract documents.zip --output ./unpacked --entry reports/summary.pdf
 ```
 
-For a supported split RAR5 archive, supply the first volume as the input path and each later volume in order with `--volume`.
+For an ordered set, give the first volume as the input path and add each later volume with `--volume`. Use `--volume-format zip`, `7z`, `cab`, `rar-legacy` or `rar5` to select the volume format. If the format is omitted, multiple paths use RAR5 and a single path is detected from its contents.
+
+```shell
+officeimo archive verify backup.z01 --volume backup.z02 --volume backup.zip --volume-format zip --ordinal 0
+officeimo archive extract bundle.7z.001 --volume bundle.7z.002 --volume-format 7z --output ./unpacked
+officeimo archive list wrapped.zip --max-zip-prefix-bytes 262144
+```
+
+`--max-zip-prefix-bytes` opts into reading a single classic ZIP after up to that many prepended bytes. The archive engine treats the prefix as opaque data.
 
 ## See which formats are supported
 

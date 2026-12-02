@@ -108,7 +108,7 @@ public static partial class ArchiveExtractor {
     private static ArchiveExtractionResult Publish((string Destination, string Parent) output, ArchiveLimits limits, ArchiveFormat format,
         CancellationToken cancellationToken, Func<string, List<ExtractedArchiveFile>, long> extract) {
         (string destination, string parent) = output;
-        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)) throw NotAllowed(format);
+        RequireAllowedFormat(limits, format);
         Directory.CreateDirectory(parent);
         string staging = Path.Combine(parent, ".officeimo-archive-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
@@ -129,6 +129,10 @@ public static partial class ArchiveExtractor {
             if (staging.Length != 0 && Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
         }
     }
+    private static void RequireAllowedFormat(ArchiveLimits limits, ArchiveFormat format) {
+        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)) throw NotAllowed(format);
+    }
+
     private static NotSupportedException NotAllowed(ArchiveFormat format) =>
         new("The detected archive format is not allowed by this extraction operation: " + format);
 

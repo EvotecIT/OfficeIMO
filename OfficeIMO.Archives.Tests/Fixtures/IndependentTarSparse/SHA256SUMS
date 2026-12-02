@@ -17,7 +17,8 @@ edaee344531ad01ff33be0b30b08b4d6fc61562d8f607483b4616874345b3ced  hand-1.0-nonze
 f900b423a8e0254cdbfd174fba869bfd05b2764328cf16a5fce7ae723953fc31  hand-1.0-path-conflict.tar
 668885c3ccbd6308cfb912f553ebb2aaf26c3c66cd703aeee6a067ec2701b512  hand-1.0-sum-undershoots-stored-body.tar
 d9df79fd340e031af458f6a7b3ed95dfd7f1a169cbf69c8a624fa3b2f8e29d11  hand-1.0-trailing-hole-no-eof-sentinel.tar
-2011151dc0e7e7264d9d0152166033ece616e2c66869e0ce0b967dc05e3f0a36  hand-1.0-unknown-minor-version.tar
+56f5d6a75816849abc3db1410d8ba8b6693240e91176f34f79bd7c84bbef1432  hand-1.0-unknown-major-version.tar
+7b70a0d888b5a686b59cbe2db932e4c1fa7ac3e1c641f0de01e39cc9348f2e6a  hand-1.0-unknown-minor-version.tar
 15ba16d966665e5fcd59a2cdf4329b252e8c32715890976fef8081683d9d855c  hand-1.0-utf8-sparse-name.tar
 739e64e59141e7d1195442e2f401409f62b94d666e148eb91c3089786f49c43e  hand-1.2-unknown-single-version.tar
 056ee2098e3a562df815a616c631d18512514eebbc48a5dd03ba62f98a42675f  hand-dense-global-sparse-deletion.tar

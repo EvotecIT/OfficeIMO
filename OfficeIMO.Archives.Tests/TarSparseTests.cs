@@ -102,9 +102,12 @@ public sealed class TarSparseTests {
         Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source, new() { MaxMetadataBytes = 1100 }));
     }
 
-    [Fact]
-    public void UnknownSparseVersionIsUnsupported() {
-        using var source = File.OpenRead(Fixture("hand-1.2-unknown-single-version.tar"));
+    [Theory]
+    [InlineData("hand-1.0-unknown-major-version.tar")]
+    [InlineData("hand-1.0-unknown-minor-version.tar")]
+    [InlineData("hand-1.2-unknown-single-version.tar")]
+    public void UnknownSparseVersionIsUnsupported(string fixture) {
+        using var source = File.OpenRead(Fixture(fixture));
         Assert.Throws<NotSupportedException>(() => ArchiveReader.ListTar(source));
     }
 
@@ -118,7 +121,6 @@ public sealed class TarSparseTests {
     [InlineData("hand-1.0-overlap.tar")]
     [InlineData("hand-1.0-sum-undershoots-stored-body.tar")]
     [InlineData("hand-1.0-overflow-64-bit-value.tar")]
-    [InlineData("hand-1.0-unknown-minor-version.tar")]
     public void InvalidSparseMapsAreRejectedBeforeContentIsOffered(string fixture) {
         using var source = File.OpenRead(Fixture(fixture));
         Assert.Throws<InvalidDataException>(() => ArchiveReader.ListTar(source));

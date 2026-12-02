@@ -20,7 +20,7 @@ The UTF-8 name control was compared using the extracted disk files from both too
 
 In synthetic observations, `map` describes the reference regions used to reconstruct the expected member bytes. `exact` reports whether a tool produced those bytes. The duplicate-map control records both encoded PAX maps under `description_kwargs.properties`.
 
-The test-only gzip fixture wraps the normalized `native-1.0-seek.tar` bytes with `/usr/bin/gzip -n -9`. The `hand-1.2-unknown-single-version.tar` control changes the single `GNU.sparse.minor` value from `0` to `2` in `hand-1.0-leading-zero-number.tar`. Both tools listed the member and tail. GNU tar exited successfully, and Windows bsdtar reported an unrecognized sparse format and exited with an error. The distinct repeated-version control remains a malformed PAX header.
+The test-only gzip fixture wraps the normalized `native-1.0-seek.tar` bytes with `/usr/bin/gzip -n -9`. The version controls use one major and one minor record to declare 2.0, 1.1 or 1.2. The supplemental 1.2 control starts from `hand-1.0-leading-zero-number.tar`. Both tools list the member and tail. GNU tar exits successfully, and Windows bsdtar reports an unrecognized sparse format and exits with an error.
 
 The supplemental replay reconstructs the single-version control from the
 portable corpus, checks its retained SHA-256, and verifies both native

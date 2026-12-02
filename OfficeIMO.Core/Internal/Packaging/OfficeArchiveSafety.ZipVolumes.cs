@@ -72,8 +72,11 @@ internal static partial class OfficeArchiveSafety {
                         // Relative offsets already establish a lower bound before any member metadata is read.
                         if (end.Bias > maximumPrefixBytes)
                             throw new InvalidDataException("The ZIP prefix exceeds the enabled bounds.");
-                        if (end.TotalEntries > (ulong)entryLimit)
+                        if (end.TotalEntries > (ulong)entryLimit) {
+                            // A fixed-size probe rules out malformed candidates without walking their directory.
+                            ReadZipVolumeCentralHeader(source, end, end.DirectoryStart, buffer);
                             return ZipCentralDirectoryScanResult.Exceeded((long)Math.Min(end.TotalEntries, (ulong)long.MaxValue));
+                        }
                         var entries = ReadZipVolumeEntries(source, end, maximumPrefixBytes, splitMarker, buffer, token,
                             ref remainingMetadata, maximumMetadataBytes);
                         if (accepted != null)
@@ -197,18 +200,7 @@ internal static partial class OfficeArchiveSafety {
         ulong entriesOnFinalDisk = 0;
         for (ulong index = 0; index < end.TotalEntries; index++) {
             token.ThrowIfCancellationRequested();
-            long recordBound = Math.Min(end.DirectoryEnd, end.Layout.EndOfDisk(cursor));
-            if (cursor > recordBound - 46)
-                throw new InvalidDataException("A ZIP central header is truncated or crosses a ZIP disk seam.");
-            ReadExactlyAt(source, cursor, header, 46);
-            if (ReadZipUInt32(header, 0) != CentralDirectoryFileHeaderSignature)
-                throw new InvalidDataException("The ZIP central directory does not contain the declared file headers.");
-
-            int nameLength = ReadZipUInt16(header, 28);
-            int extraLength = ReadZipUInt16(header, 30);
-            int recordLength = 46 + nameLength + extraLength + ReadZipUInt16(header, 32);
-            if (recordLength > recordBound - cursor)
-                throw new InvalidDataException("A ZIP central header exceeds the directory or crosses a ZIP disk seam.");
+            var (nameLength, extraLength, recordLength) = ReadZipVolumeCentralHeader(source, end, cursor, header);
             var rawName = new byte[nameLength];
             var extra = new byte[extraLength];
             ReadExactlyAt(source, cursor + 46, rawName, rawName.Length);
@@ -236,6 +228,23 @@ internal static partial class OfficeArchiveSafety {
         return records;
     }
 
+    private static (int NameLength, int ExtraLength, int RecordLength) ReadZipVolumeCentralHeader(Stream source,
+        ZipVolumeEnd end, long cursor, byte[] header) {
+        long recordBound = Math.Min(end.DirectoryEnd, end.Layout.EndOfDisk(cursor));
+        if (cursor > recordBound - 46)
+            throw new InvalidDataException("A ZIP central header is truncated or crosses a ZIP disk seam.");
+        ReadExactlyAt(source, cursor, header, 46);
+        if (ReadZipUInt32(header, 0) != CentralDirectoryFileHeaderSignature)
+            throw new InvalidDataException("The ZIP central directory does not contain the declared file headers.");
+
+        int nameLength = ReadZipUInt16(header, 28);
+        int extraLength = ReadZipUInt16(header, 30);
+        int recordLength = 46 + nameLength + extraLength + ReadZipUInt16(header, 32);
+        if (recordLength > recordBound - cursor)
+            throw new InvalidDataException("A ZIP central header exceeds the directory or crosses a ZIP disk seam.");
+        return (nameLength, extraLength, recordLength);
+    }
+
     private static void ValidateZipVolumeMembers(Stream source, List<ZipCentralDirectoryRecord> records, ZipVolumeEnd end,
         int maximumPrefixBytes, bool splitMarker, CancellationToken token, ref long remainingMetadata, long maximumMetadataBytes) {
         var order = new int[records.Count];
@@ -247,6 +256,8 @@ internal static partial class OfficeArchiveSafety {
         bool prefixed = prefixLength != 0;
         if (prefixed && (prefixLength > maximumPrefixBytes || !end.Layout.AllowsPrefix || end.Zip64))
             throw new InvalidDataException("The ZIP prefix exceeds the enabled bounds or uses an unsupported profile.");
+        if (end.Bias != 0 && end.Bias != prefixLength)
+            throw new InvalidDataException("ZIP offsets must include the complete prefix or be relative to the embedded archive.");
 
         var header = new byte[30];
         for (int index = 0; index < order.Length; index++) {
@@ -266,7 +277,9 @@ internal static partial class OfficeArchiveSafety {
             long payload = ValidateZipLocalHeader(source, record, header, bound, requireZeroLocalCrc: false);
             bool encrypted = (record.Flags & ZipEncryptionFlags) != 0;
             byte[] extra = ValidateLocalIntegrity(source, header, offset, payload, bound, record.Crc32, record.CompressedSize,
-                record.UncompressedSize, record.UsesZip64Sizes, out long localEnd, encrypted, volumeProfile: true);
+                record.UncompressedSize, record.UsesZip64Sizes, out long localEnd, encrypted,
+                strictDescriptorSizes: !encrypted && RequiresExactZipDescriptor(record.CompressionMethod), volumeProfile: true,
+                allowWideDescriptorForZip64Offset: !encrypted && record.CompressionMethod == 14 && record.UsesZip64Offset);
             if (prefixed && (record.UsesZip64 || TryFindZip64Extra(extra, 0, extra.Length, out int localZip64, out _) && localZip64 >= 0))
                 throw new InvalidDataException("A prefixed ZIP cannot use ZIP64 member metadata.");
             long descriptorStart = payload + record.CompressedSize;

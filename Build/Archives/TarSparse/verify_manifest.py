@@ -14,12 +14,19 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def verify(folder, entries):
+def verify_inventory(folder, entries):
     if {path.name for path in folder.iterdir()} != set(entries):
         raise SystemExit(f'File inventory differs: {folder}')
+    for name in entries:
+        if not re.fullmatch(r'[0-9A-Za-z._-]+', name) or name in ('.', '..'):
+            raise SystemExit(f'Invalid fixture path: {name}')
+
+
+def verify(folder, entries):
+    verify_inventory(folder, entries)
     for name, digest in entries.items():
-        if not re.fullmatch(r'[0-9A-Za-z._-]+', name) or name in ('.', '..') or sha(folder / name) != digest:
-            raise SystemExit(f'Digest or path differs: {name}')
+        if sha(folder / name) != digest:
+            raise SystemExit(f'Digest differs: {name}')
     return len(entries)
 
 
@@ -44,13 +51,18 @@ def verify_native_inventory(recorded, current):
 
 
 def verify_native_mapping(folder, native, fixtures):
-    for name in native:
+    verify_inventory(folder, native)
+    for name, digest in native.items():
+        raw = (folder / name).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise SystemExit(f'Native capture digest differs: {name}')
         try:
-            normalized = normalize_producer((folder / name).read_bytes())
+            normalized = normalize_producer(raw)
         except ValueError as error:
             raise SystemExit(f'Invalid native capture {name}: {error}') from error
         if hashlib.sha256(normalized).hexdigest() != fixtures.get(name):
             raise SystemExit(f'Native capture does not match the portable case: {name}')
+    return len(native)
 
 
 def main():
@@ -71,8 +83,7 @@ def main():
     recorded = read_native_manifest(Path(__file__).with_name('evidence') / raw_manifest)
     verify_native_inventory(recorded, native)
     portable_count = verify(root / "fixtures", fixtures)
-    native_count = verify(root / "native-raw", native)
-    verify_native_mapping(root / "native-raw", native, fixtures)
+    native_count = verify_native_mapping(root / "native-raw", native, fixtures)
     print(f'{portable_count} portable fixture hashes and {native_count} mapped native capture hashes verified')
     print(f'Manifest SHA-256 {sha(manifest)}')
 

@@ -48,8 +48,8 @@ public sealed class ArchiveExtractionOptions {
     /// its complete CFDATA record size, and its expanded size plus any MSZIP dictionary replay.
     /// This bounds processing work rather than measuring exact CPU time.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
-    /// <summary>Maximum metadata bytes. Defaults to 64 MiB. Applies to MSI metadata streams and separately
-    /// to 7z or RAR5 headers and their retained portable-path indexes.</summary>
+    /// <summary>Maximum metadata bytes. Defaults to 64 MiB. Applies to MSI metadata streams, 7z and RAR5 indexes,
+    /// and the directory and local records examined across candidates when scanning explicit ZIP volumes or opt-in ZIP prefixes.</summary>
     public long MaxMetadataBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum rows per MSI metadata table.</summary>
     public int MaxTableRows { get; set; } = 200000;
@@ -63,4 +63,11 @@ public sealed class ArchiveExtractionOptions {
     /// MSI aliases invoke it once with their deterministic logical target.
     /// All member names remain subject to safety, collision and payload-consistency checks.</summary>
     public Func<string, bool>? IncludeFile { get; set; }
+
+    /// <summary>Copies these options with a replacement file selector. Any shared operation budget remains shared.</summary>
+    public ArchiveExtractionOptions WithFileSelection(Func<string, bool>? includeFile) {
+        var options = (ArchiveExtractionOptions)MemberwiseClone();
+        options.IncludeFile = includeFile;
+        return options;
+    }
 }

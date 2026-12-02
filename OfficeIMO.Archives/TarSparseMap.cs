@@ -89,7 +89,9 @@ internal sealed class TarSparseMap {
             if (attributes.HasActiveField("realsize")) throw BadMap();
             logicalSize = TarArchiveContent.ParseDecimal(attributes.Require("size"), "GNU sparse logical size");
             int count = CheckCount(TarArchiveContent.ParseDecimal(attributes.Require("numblocks"), "GNU sparse region count"));
-            if (fields.TryGetValue("map", out string? map)) {
+            // A named 0.1 member may explicitly encode zero regions as an empty map.
+            if (fields.TryGetValue("map", out string? map)
+                && (map.Length != 0 || count == 0 && attributes.HasActiveField("name"))) {
                 name = attributes.Require("name");
                 if (attributes.Pairs.Count != 0 || count > (map.Length + 1L) / 4) throw BadMap();
                 int position = 0;
@@ -101,7 +103,7 @@ internal sealed class TarSparseMap {
                 }
                 if (position != map.Length) throw BadMap();
             } else {
-                if (fields.ContainsKey("name") || attributes.Pairs.Count != 2 * count) throw BadMap();
+                if (attributes.HasActiveField("name") || attributes.Pairs.Count != 2 * count) throw BadMap();
                 for (int i = 0; i < attributes.Pairs.Count; i += 2) {
                     token.ThrowIfCancellationRequested();
                     var offset = attributes.Pairs[i];

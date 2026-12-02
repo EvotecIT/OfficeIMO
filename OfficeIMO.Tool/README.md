@@ -356,10 +356,13 @@ officeimo extract report.docx --format markdown --output report.md
 # Return a compact JSON inspection result
 officeimo inspect deck.pptx
 
-# List a split archive in volume order and verify one member
-officeimo archive list backup.part1.rar --volume backup.part2.rar
-officeimo archive verify backup.part1.rar --volume backup.part2.rar --ordinal 0
+# List a split ZIP in volume order and verify one member
+officeimo archive list backup.z01 --volume backup.z02 --volume backup.zip --volume-format zip
+officeimo archive verify backup.part1.rar --volume backup.part2.rar --volume-format rar5 --ordinal 0
 officeimo archive extract bundle.7z --output unpacked --entry notes/readme.txt
+
+# Read a prefixed ZIP with an explicit size limit
+officeimo archive list wrapped.zip --max-zip-prefix-bytes 262144
 
 # Inspect and convert tabular data without loading an editable workbook
 officeimo tabular sheets workbook.xlsx

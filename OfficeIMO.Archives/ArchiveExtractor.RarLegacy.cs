@@ -24,8 +24,7 @@ public static partial class ArchiveExtractor {
         token.ThrowIfCancellationRequested();
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         var output = ResolveDestination(destinationDirectory);
-        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(ArchiveFormat.RarLegacy))
-            throw NotAllowed(ArchiveFormat.RarLegacy);
+        RequireAllowedFormat(limits, ArchiveFormat.RarLegacy);
         using var snapshots = snapshot(limits);
         var archive = RarLegacyArchive.Open(snapshots.Volumes, limits, token, expectedNewNaming: snapshots.NewNaming);
         return Publish(output, limits, ArchiveFormat.RarLegacy, token,

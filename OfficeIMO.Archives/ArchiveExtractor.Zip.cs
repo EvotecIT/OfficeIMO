@@ -3,23 +3,24 @@ namespace OfficeIMO.Archives;
 public static partial class ArchiveExtractor {
     /// <summary>Extracts ZIP parts in the given stream order. Each part is consumed from its current position and left open.</summary>
     public static ArchiveExtractionResult ExtractZipVolumes(IReadOnlyList<Stream> orderedVolumes, string destinationDirectory,
-        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
-        var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
-        var output = ResolveDestination(destinationDirectory);
-        var (source, starts) = ZipVolumeSnapshots.Create(orderedVolumes, limits, cancellationToken);
-        using (source)
-            return Extract(source, output, limits, null, cancellationToken, inputAdmitted: true,
-                formatHint: ArchiveFormat.Zip, zipVolumeStarts: starts);
-    }
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
+        ExtractZipVolumes(destinationDirectory, options, cancellationToken,
+            limits => ZipVolumeSnapshots.Create(orderedVolumes, limits, cancellationToken));
 
     /// <summary>Extracts ZIP volumes from the given paths in order into a fresh destination.</summary>
     public static ArchiveExtractionResult ExtractZipVolumes(IReadOnlyList<string> orderedPaths, string destinationDirectory,
-        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
+        ExtractZipVolumes(destinationDirectory, options, cancellationToken,
+            limits => ZipVolumeSnapshots.Create(orderedPaths, limits, cancellationToken));
+
+    private static ArchiveExtractionResult ExtractZipVolumes(string destinationDirectory, ArchiveExtractionOptions? options,
+        CancellationToken cancellationToken, Func<ArchiveLimits, (Stream Source, IReadOnlyList<long> Starts)> snapshot) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
+        cancellationToken.ThrowIfCancellationRequested();
+        RequireAllowedFormat(limits, ArchiveFormat.Zip);
         var output = ResolveDestination(destinationDirectory);
-        var (source, starts) = ZipVolumeSnapshots.Create(orderedPaths, limits, cancellationToken);
+        var (source, starts) = snapshot(limits);
         using (source)
             return Extract(source, output, limits, null, cancellationToken, inputAdmitted: true,
                 formatHint: ArchiveFormat.Zip, zipVolumeStarts: starts);
