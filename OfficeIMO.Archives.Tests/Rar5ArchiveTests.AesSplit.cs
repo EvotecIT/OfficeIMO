@@ -28,20 +28,41 @@ public sealed partial class Rar5ArchiveTests {
             });
     }
 
-    [Fact]
-    public void ExtractsOnlyTheSelectedEncryptedSolidContinuationFromAnOrderedSet() {
-        string[] paths = EncryptedVolumePaths("data-crc-solid-split", 6);
+    [Theory]
+    [InlineData("data-crc-solid-split")]
+    [InlineData("data-blake-solid-split")]
+    [InlineData("headers-crc-solid-split")]
+    [InlineData("headers-blake-solid-split")]
+    public void ExtractsOnlyTheSelectedEncryptedSolidContinuations(string archive) {
+        string[] paths = EncryptedVolumePaths(archive, 6);
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions {
             Rar5Password = SolidAesPassword,
-            IncludeFile = path => path == "b.bin"
+            IncludeFile = path => path is "b.bin" or "c.bin"
         };
 
         ArchiveExtractionResult extraction = ArchiveExtractor.ExtractRar5Volumes(paths, output.Destination, options);
 
-        Assert.Equal("b.bin", Assert.Single(extraction.Files).RelativePath);
-        using var result = File.OpenRead(Assert.Single(Directory.GetFiles(output.Destination)));
-        Assert.Equal(SolidAesContinuationHash, Sha256(result));
+        Assert.Equal(new[] { "b.bin", "c.bin" }, extraction.Files.Select(file => file.RelativePath));
+        Assert.False(File.Exists(Path.Combine(output.Destination, "a.bin")));
+        using var splitContinuation = File.OpenRead(Path.Combine(output.Destination, "b.bin"));
+        using var unsplitContinuation = File.OpenRead(Path.Combine(output.Destination, "c.bin"));
+        Assert.Equal(SolidAesContinuationHash, Sha256(splitContinuation));
+        Assert.Equal(SolidAesResetHash, Sha256(unsplitContinuation));
+    }
+
+    [Fact]
+    public void RejectsATrailerAfterTheEncryptedSolidSetEndHeader() {
+        string[] paths = EncryptedVolumePaths("headers-blake-solid-split", 6);
+        using var fixture = new ArchiveFixtures();
+        byte[] withTrailer = File.ReadAllBytes(paths[5]).Append((byte)0xab).ToArray();
+        paths[5] = fixture.Package(withTrailer);
+        var options = new ArchiveInspectionOptions { Rar5Password = SolidAesPassword };
+
+        var error = Assert.Throws<Rar5EncryptionNotSupportedException>(() => ArchiveInspector.OpenRar5Volumes(paths, options));
+
+        Assert.Contains("volume 6", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("trailing bytes", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

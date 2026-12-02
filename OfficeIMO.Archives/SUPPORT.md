@@ -258,9 +258,9 @@ read as data. Recovery of damaged or zero-placeholder headers is unsupported.
   non-solid archives can store files or use version-0 method 3. Standalone
   solid archives and explicitly ordered split archives use the qualified
   version-0 method-3 profile. Public and encrypted headers are supported for
-  the standalone and non-solid split cases. Combined solid and split
-  encryption is qualified for public headers and CRC-32. Each encrypted
-  member requires a password verifier and exactly one supported CRC-32 or
+  the standalone and split cases, including solid volume sets with
+  CRC-32 or BLAKE2sp and no service records. Each encrypted member requires
+  a password verifier and exactly one supported CRC-32 or
   BLAKE2sp field. The reader accounts for key derivation in the cumulative work
   limit and caps the KDF exponent at 16.
 - Public headers expose member metadata without a password. Encrypted headers
@@ -275,8 +275,8 @@ read as data. Recovery of damaged or zero-placeholder headers is unsupported.
   terminal record. A selected solid continuation also reads and verifies the
   required predecessors.
 - Encrypted SFX and service records, encrypted stored splits, trailing bytes
-  in encrypted solid or split profiles, and combined solid-split encryption
-  with encrypted headers or BLAKE2sp remain unqualified. See the [standalone
+  in encrypted solid or split profiles and other encrypted codec combinations
+  remain unqualified. See the [standalone
   AES brief](../Build/Archives/Rar5Encryption/RAR5-AES-WIRE.md), [solid
   brief](../Build/Archives/Rar5Encryption/RAR5-AES-SOLID-WIRE.md) and [split
   brief](../Build/Archives/Rar5Encryption/RAR5-AES-SPLIT-WIRE.md).

@@ -76,8 +76,8 @@ internal sealed partial class Rar5Archive {
                             ulong mainFlags = ValidateMain(block, volume, suppliedSet, token);
                             isVolume = (mainFlags & 1) != 0;
                             isSolid = (mainFlags & 4) != 0;
-                            if (headerKeys != null && isVolume && (!suppliedSet || isSolid))
-                                throw UnsupportedEnvelope(volume, headerOffset, "Encrypted RAR5 headers require an explicitly ordered non-solid volume set.");
+                            if (headerKeys != null && isVolume && !suppliedSet)
+                                throw UnsupportedEnvelope(volume, headerOffset, "Encrypted RAR5 headers require an explicitly ordered volume set.");
                             if (suppliedSet) TrackVolumeMainFlags(mainFlags, volume, headerOffset);
                             mainSeen = true;
                             break;

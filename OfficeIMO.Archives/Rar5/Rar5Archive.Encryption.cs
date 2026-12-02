@@ -56,9 +56,6 @@ internal sealed partial class Rar5Archive {
         if (extras.UnknownHash || fields.Crc.HasValue == (extras.Hash != null))
             throw new Rar5EncryptionNotSupportedException(offset, fields.Name,
                 "An encrypted member requires exactly one supported CRC-32 or BLAKE2sp integrity field.");
-        if (isVolume && isSolid && !fields.Crc.HasValue)
-            throw new Rar5EncryptionNotSupportedException(offset, fields.Name,
-                "Encrypted solid volume sets require public headers and CRC-32 integrity.");
         if (fields.Method != 0 && block.PackedLength == 0)
             throw new InvalidDataException("The compressed RAR5 member has no ciphertext.");
     }
