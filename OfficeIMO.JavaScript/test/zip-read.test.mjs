@@ -108,16 +108,25 @@ test("ZIP selects the framed directory before trusting terminal-looking comment 
   }
 
   const prefix = Buffer.from("A stored part contains a terminal-looking marker. ");
-  const incompleteDirectory = Buffer.alloc(maximum + 1);
-  incompleteDirectory.writeUInt32LE(0x02014b50, 0);
+  const falseLengths = [maximum + 1, maximum, maximum, maximum];
   const memberOffset = 30 + Buffer.byteLength("part");
-  const directoryOffset = memberOffset + prefix.length + 22;
-  const markerOffset = directoryOffset + incompleteDirectory.length;
-  const withMarkers = fixture([{ name: "part", content: Buffer.alloc(markerOffset + 22 - memberOffset) }]);
   const emptyMarkerOffset = memberOffset + prefix.length;
+  const payloadLength = prefix.length + 22 + falseLengths.reduce((total, length) => total + length + 22, 0);
+  const withMarkers = fixture([{ name: "part", content: Buffer.alloc(payloadLength) }]);
   const emptyMarker = endRecord(emptyMarkerOffset, 0, 0, withMarkers.length - emptyMarkerOffset - 22);
-  const marker = endRecord(directoryOffset, incompleteDirectory.length, 1, withMarkers.length - markerOffset - 22);
-  const payload = Buffer.concat([prefix, emptyMarker, incompleteDirectory, marker]);
+  const fragments = [prefix, emptyMarker];
+  let directoryOffset = emptyMarkerOffset + 22;
+  for (const [index, length] of falseLengths.entries()) {
+    const last = index === falseLengths.length - 1;
+    const lookalike = last ? Buffer.from(plain.subarray(start, start + maximum)) : Buffer.alloc(length);
+    lookalike.writeUInt32LE(0x02014b50, 0);
+    // The last candidate has complete framing but cannot point to a local header before the directory.
+    if (last) lookalike.writeUInt32LE(directoryOffset, 42);
+    const markerOffset = directoryOffset + length;
+    fragments.push(lookalike, endRecord(directoryOffset, length, 1, withMarkers.length - markerOffset - 22));
+    directoryOffset = markerOffset + 22;
+  }
+  const payload = Buffer.concat(fragments);
   const stored = new Blob([fixture([{ name: "part", content: payload }])]);
   for (const options of [{}, { limits: { maxDirectoryBytes: maximum } }]) {
     const archive = await openZip(stored, options);
@@ -126,6 +135,18 @@ test("ZIP selects the framed directory before trusting terminal-looking comment 
 
   const empty = await openZip(fixture([], endRecord(0, 22)));
   assert.equal(empty.entrySize("part"), undefined);
+
+  const twoEntries = [...entries, { name: "another", content: "same archive" }];
+  const twoPlain = fixture(twoEntries);
+  const directoryStart = twoPlain.readUInt32LE(twoPlain.length - 6);
+  const firstRecord = twoPlain.subarray(directoryStart, directoryStart + maximum);
+  const subsetComment = Buffer.concat([firstRecord, endRecord(twoPlain.length, firstRecord.length)]);
+  const includesFalseSubset = fixture(twoEntries, subsetComment);
+  const complete = await openZip(includesFalseSubset);
+  assert.equal(complete.entrySize("another"), 12);
+  await assert.rejects(openZip(includesFalseSubset, { limits: { maxEntries: 1 } }), {
+    code: "RESOURCE_LIMIT", message: /maxEntries/
+  });
 
   const split = fixture(entries, endRecord(0, plain.length));
   split.writeUInt16LE(1, plain.length - 18);

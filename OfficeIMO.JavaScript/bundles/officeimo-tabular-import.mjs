@@ -654,30 +654,48 @@ function checkDirectoryRecord(record, limits) {
     if (!record.fits)
         throw invalid("central directory bounds");
 }
-async function directoryFramingError(data, count, signal) {
-    let offset = 0;
-    for (let index = 0; index < count; index++) {
-        if (offset + 46 > data.byteLength || u32(data, offset) !== directoryHeader)
-            return "central directory entry header";
+/** Reuse the fixed-header chain across candidates in the bounded directory window. */
+async function directoryFrame(data, offset, cache, signal) {
+    const starts = [];
+    let frame = cache.get(offset);
+    while (frame === undefined) {
+        if (offset + 46 > data.byteLength || u32(data, offset) !== directoryHeader) {
+            frame = { count: 0, end: offset, latestLocalEnd: 0 };
+            break;
+        }
+        starts.push(offset);
         offset += 46 + u16(data, offset + 28) + u16(data, offset + 30) + u16(data, offset + 32);
-        if (offset > data.byteLength)
-            return "entry bounds";
-        if ((index & 255) === 255) {
+        frame = cache.get(offset);
+        if ((starts.length & 255) === 0) {
             if (taskYieldDue())
                 await pause();
             checkAbort(signal);
         }
     }
-    return offset === data.byteLength ? undefined : "central directory length does not match the entry count";
+    for (let index = starts.length - 1; index >= 0; index--) {
+        const header = starts[index];
+        const local = u32(data, header + 42), compressed = u32(data, header + 20);
+        // ZIP64 markers remain available to the format checks after a candidate is selected.
+        const localEnd = local === zipLimit || compressed === zipLimit ? 0 : local + 30 + compressed;
+        frame = { count: frame.count + 1, end: frame.end, latestLocalEnd: Math.max(localEnd, frame.latestLocalEnd) };
+        cache.set(header, frame);
+        if ((index & 255) === 0) {
+            if (taskYieldDue())
+                await pause();
+            checkAbort(signal);
+        }
+    }
+    return frame;
 }
 async function findDirectory(source, limits, signal) {
     // The end record is 22 bytes followed by a comment of at most 65,535 bytes.
     const tailOffset = Math.max(0, source.length - 65557);
     const tailBytes = await source.read(tailOffset, source.length - tailOffset, signal), tail = view(tailBytes);
-    const maxProbeBytes = Math.min(limits.maxDirectoryBytes, source.length) * 2;
+    const earliest = Math.max(0, tailOffset - limits.maxDirectoryBytes);
+    let windowOffset = tailOffset, windowBytes = tailBytes, windowData = tail;
+    const frames = new Map();
     let fallback;
-    let limitedRecord;
-    let framingError, rejectedBytes = 0;
+    let framingError;
     // The actual end record comes before every marker in its comment.
     for (let candidate = 0; candidate <= tail.byteLength - 22; candidate++) {
         if ((candidate & 255) === 255) {
@@ -704,33 +722,36 @@ async function findDirectory(source, limits, signal) {
                 framingError = "central directory length does not match the entry count";
             continue;
         }
-        const inTail = start >= tailOffset;
-        const signature = inTail ? u32(tail, start - tailOffset) : u32(view(await source.read(start, 4, signal)), 0);
-        if (signature !== directoryHeader) {
-            if (record === fallback)
-                framingError = "central directory entry header";
-            continue;
+        if (start < windowOffset) {
+            if (start < earliest) {
+                if (u32(view(await source.read(start, 4, signal)), 0) !== directoryHeader)
+                    continue;
+                checkDirectoryRecord(record, limits);
+            }
+            // One extension covers every in-budget directory ending in the observed tail.
+            windowBytes = await source.read(earliest, source.length - earliest, signal);
+            windowData = view(windowBytes);
+            windowOffset = earliest;
+            frames.clear();
         }
-        // Keep the first plausible oversized record for diagnostics while looking for verified framing.
-        if (length > limits.maxDirectoryBytes || count > limits.maxEntries) {
-            limitedRecord ??= record;
-            continue;
-        }
-        checkLimit("ZIP central directory candidate bytes", rejectedBytes + length, maxProbeBytes);
-        const bytes = inTail ? tailBytes.subarray(start - tailOffset, candidate) : await source.read(start, length, signal);
-        const error = await directoryFramingError(view(bytes), count, signal);
-        if (error === undefined) {
+        const offset = start - windowOffset, end = tailOffset + candidate - windowOffset;
+        const frame = await directoryFrame(windowData, offset, frames, signal);
+        if (frame.end === end && frame.count === count && frame.latestLocalEnd <= start) {
             checkDirectoryRecord(record, limits);
-            return { record, bytes };
+            return { record, bytes: windowBytes.subarray(offset, end) };
         }
-        rejectedBytes += length;
-        if (record === fallback)
-            framingError = error;
+        if (record === fallback) {
+            if (frame.count === 0)
+                framingError = "central directory entry header";
+            else if (frame.latestLocalEnd > start)
+                framingError = "entry bounds";
+            else
+                framingError = "central directory framing";
+        }
     }
     if (!fallback)
         throw invalid("missing end of central directory");
-    const diagnosticRecord = fallback.zip64 || fallback.split ? fallback : limitedRecord ?? fallback;
-    checkDirectoryRecord(diagnosticRecord, limits);
+    checkDirectoryRecord(fallback, limits);
     if (fallback.length === 0)
         return { record: fallback, bytes: tailBytes.subarray(0, 0) };
     throw invalid(framingError ?? "central directory bounds");
@@ -1025,7 +1046,7 @@ const parseChunkBytes = 65536;
 function xmlAttribute(token, localName, namespaceUri = "") {
     return token.attributes.find(attribute => attribute.name.localName === localName && attribute.name.namespaceUri === namespaceUri)?.value;
 }
-/** Read the XML 1.0 subset used by OOXML packages. DTDs and external entities are forbidden. */
+/** Read the XML 1.0 subset used by OOXML packages in UTF-8 or BOM-marked UTF-16. DTDs and external entities are forbidden. */
 function readXml(source, options = {}) {
     const { limits = {}, signal } = options;
     const bounded = { ...defaultLimits };
@@ -1050,15 +1071,38 @@ function isBytes(value) {
     return value instanceof Uint8Array || ArrayBuffer.isView(value) && Object.prototype.toString.call(value) === "[object Uint8Array]";
 }
 class XmlDecoder {
-    decoder = new TextDecoder("utf-8", { fatal: true });
+    prefix = new Uint8Array(2);
+    prefixBytes = 0;
+    decoder;
     skipLf = false;
+    get encoding() {
+        return this.decoder?.encoding.startsWith("utf-16") ? "utf-16" : "utf-8";
+    }
+    decodeBytes(bytes) {
+        if (this.decoder)
+            return this.decoder.decode(bytes, { stream: bytes !== undefined });
+        // UTF-16 requires a byte order mark. The UTF-8 decoder consumes its optional mark itself.
+        const take = bytes ? Math.min(bytes.length, this.prefix.length - this.prefixBytes) : 0;
+        if (bytes) {
+            this.prefix.set(bytes.subarray(0, take), this.prefixBytes);
+            this.prefixBytes += take;
+            if (this.prefixBytes < this.prefix.length)
+                return "";
+        }
+        const [first, second] = this.prefix;
+        const label = first === 0xff && second === 0xfe ? "utf-16le" :
+            first === 0xfe && second === 0xff ? "utf-16be" : "utf-8";
+        this.decoder = new TextDecoder(label, { fatal: true });
+        const prefix = this.decoder.decode(this.prefix.subarray(0, this.prefixBytes), { stream: true });
+        return prefix + this.decoder.decode(bytes?.subarray(take), { stream: bytes !== undefined });
+    }
     decode(bytes) {
         let text;
         try {
-            text = this.decoder.decode(bytes, { stream: bytes !== undefined });
+            text = this.decodeBytes(bytes);
         }
         catch (error) {
-            invalid("XML input is not valid UTF-8.", error);
+            invalid("XML input is not valid " + this.encoding.toUpperCase() + ".", error);
         }
         if (!text.length)
             return text;
@@ -1078,8 +1122,9 @@ async function* readDocument(source, limits, signal) {
     let bytes = 0;
     let done = false;
     function* parse(text) {
+        const encoding = decoder.encoding;
         for (const lexeme of lexer.push(text))
-            yield* parser.accept(lexeme);
+            yield* parser.accept(lexeme, encoding);
     }
     try {
         while (true) {
@@ -1116,7 +1161,7 @@ async function* readDocument(source, limits, signal) {
         }
         const tail = lexer.finish();
         if (tail)
-            for (const token of parser.accept(tail)) {
+            for (const token of parser.accept(tail, decoder.encoding)) {
                 yield token;
                 checkAbort(signal);
             }
@@ -1372,7 +1417,7 @@ class XmlReaderState {
         }
         return this.token({ kind: "end", name: frame.name });
     }
-    *accept(lexeme) {
+    *accept(lexeme, encoding) {
         const first = this.first;
         this.first = false;
         const { kind, value } = lexeme;
@@ -1406,8 +1451,11 @@ class XmlReaderState {
                     invalid("Invalid XML processing instruction.");
                 if (target.toLowerCase() === "xml") {
                     const declaration = xmlDeclaration.exec(value);
-                    if (!first || !declaration || declaration[3] && declaration[3].toLowerCase() !== "utf-8")
-                        invalid("XML declaration must come first and specify XML 1.0 with UTF-8.");
+                    if (!first || !declaration)
+                        invalid("XML declaration must come first and specify XML 1.0.");
+                    const declaredEncoding = declaration[3]?.toLowerCase();
+                    if (declaredEncoding !== undefined && declaredEncoding !== encoding)
+                        invalid("XML encoding declaration does not match the detected " + encoding.toUpperCase() + " encoding.");
                 }
                 break;
             }
@@ -1728,20 +1776,82 @@ async function sharedStrings(zip, part, limits, signal) {
     return strings;
 }
 const builtInDates = new Set([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 34, 35, 36, 50, 51, 52, 53, 54, 57, 58]);
-/** Ignore quoted literals, escapes, locale/condition markers and time-only formats. */
+function calendarSection(section) {
+    if (/[yd]/.test(section))
+        return true;
+    if (/[0#?@]/.test(section.replace(/s+\.0+/g, "ss")))
+        return false;
+    const tokens = section.match(/\[[hms]\]|m+|h+|s+/g) ?? [];
+    // One or two m's next to hours or seconds denote minutes in Excel.
+    return tokens.some((token, index) => token[0] === "m" &&
+        (token.length >= 3 || (!tokens[index - 1]?.includes("h") && !tokens[index + 1]?.includes("s"))));
+}
+const comparisons = {
+    "<": (value, threshold) => value < threshold,
+    "<=": (value, threshold) => value <= threshold,
+    ">": (value, threshold) => value > threshold,
+    ">=": (value, threshold) => value >= threshold,
+    "=": (value, threshold) => value === threshold,
+    "<>": (value, threshold) => value !== threshold,
+};
+function formatCondition(bracket) {
+    const match = /^(<=|>=|<>|<|>|=)\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)$/.exec(bracket);
+    if (!match)
+        return undefined;
+    const compare = comparisons[match[1]], threshold = Number(match[2]);
+    return Number.isFinite(threshold) ? value => compare(value, threshold) : undefined;
+}
 function calendarFormat(format) {
-    const codes = format.toLowerCase().replace(/"(?:[^"]|"")*"|\\.|[_*].|\[([^\]]*)\]|am\/pm|a\/p/g, (_, bracket) => bracket && /^(?:h+|m+|s+)$/.test(bracket) ? `[${bracket[0]}]` : "");
-    const numberSections = codes.split(";").slice(0, 3).filter(section => section.trim().length > 0);
-    return numberSections.length > 0 && numberSections.every(section => {
-        if (/[yd]/.test(section))
-            return true;
-        if (/[0#?@]/.test(section.replace(/s+\.0+/g, "ss")))
-            return false;
-        const tokens = section.match(/\[[hms]\]|m+|h+|s+/g) ?? [];
-        // One or two m's next to hours or seconds denote minutes in Excel.
-        return tokens.some((token, index) => token[0] === "m" &&
-            (token.length >= 3 || (!tokens[index - 1]?.includes("h") && !tokens[index + 1]?.includes("s"))));
+    const conditions = [];
+    let sectionIndex = 0, invalidCondition = false;
+    // Remove literals before splitting so an escaped or quoted semicolon cannot start a section.
+    const codes = format.toLowerCase().replace(/"(?:[^"]|"")*"|\\[\s\S]|[_*][\s\S]|\[([^\]]*)\]|am\/pm|a\/p|;/g, (token, bracket) => {
+        if (token === ";") {
+            sectionIndex++;
+            return token;
+        }
+        if (bracket === undefined)
+            return "";
+        const directive = bracket.trim();
+        if (/^[<>=]/.test(directive)) {
+            const condition = formatCondition(directive);
+            if (!condition || sectionIndex > 1 || conditions[sectionIndex])
+                invalidCondition = true;
+            else
+                conditions[sectionIndex] = condition;
+        }
+        return /^(?:h+|m+|s+)$/.test(directive) ? `[${directive[0]}]` : "";
     });
+    if (invalidCondition || sectionIndex > 3)
+        return false;
+    const sections = codes.split(";");
+    if (sections.length === 4 || sections.at(-1)?.includes("@")) {
+        sections.pop();
+        conditions.length = sections.length;
+    }
+    const dates = sections.map(calendarSection);
+    if (!dates.includes(true))
+        return false;
+    const [first = false, second = false, third = false] = dates;
+    const [firstCondition, secondCondition] = conditions;
+    if (firstCondition || secondCondition) {
+        // The first matching condition wins. A final unqualified section covers the remaining values.
+        if (dates.length === 2 && firstCondition && !secondCondition)
+            return value => firstCondition(value) ? first : second;
+        return value => {
+            if (firstCondition ? firstCondition(value) : dates.length === 2 ? value >= 0 : value > 0)
+                return first;
+            if (secondCondition ? secondCondition(value) : value < 0)
+                return second;
+            return third;
+        };
+    }
+    if (dates.length === 1)
+        return first;
+    const zero = dates.length === 2 ? first : third;
+    if (first === second && first === zero)
+        return first;
+    return value => value < 0 ? second : value > 0 ? first : zero;
 }
 async function cellStyles(zip, part, limits, signal) {
     const formats = new Map(), styles = [];
@@ -1772,7 +1882,7 @@ async function cellStyles(zip, part, limits, signal) {
             const id = unsigned(xmlAttribute(token, "numFmtId")), code = xmlAttribute(token, "formatCode");
             if (id === undefined || code === undefined || formats.has(id))
                 throw new SyntaxError("Malformed XLSX number format.");
-            formats.set(id, decodeSpreadsheetText(code));
+            formats.set(id, calendarFormat(decodeSpreadsheetText(code)));
         }
         if (group === "cellXfs" && localName === "xf") {
             bounded(styles.length + 1, limits.maxStyles, "maxStyles");
@@ -1784,10 +1894,7 @@ async function cellStyles(zip, part, limits, signal) {
     }
     if (!root)
         throw new SyntaxError("Empty XLSX style sheet.");
-    return styles.map(id => {
-        const format = formats.get(id);
-        return format === undefined ? builtInDates.has(id) : calendarFormat(format);
-    });
+    return styles.map(id => formats.get(id) ?? builtInDates.has(id));
 }
 async function readCellFormats(zip, parts, limits, signal) {
     const strings = parts.stringsPart === undefined ? [] : await sharedStrings(zip, parts.stringsPart, limits, signal);
@@ -1853,8 +1960,11 @@ function decodeReadCell(input, formats, chargeText) {
         if (!raw)
             return formula ? issue(column, "MISSING_FORMULA_CACHE", "Formula has no saved result.") : { column, value: null };
         const number = Number(raw);
-        if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw) && Number.isFinite(number))
-            return formats.dateStyles[style ?? 0] ? serialDate(column, number, formats.date1904) : { column, value: number };
+        if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw) && Number.isFinite(number)) {
+            const dateStyle = formats.dateStyles[style ?? 0];
+            const calendar = typeof dateStyle === "function" ? dateStyle(number) : dateStyle;
+            return calendar ? serialDate(column, number, formats.date1904) : { column, value: number };
+        }
     }
     return issue(column, "INVALID_CELL_VALUE", "Invalid or unsupported spreadsheet cell value.");
 }

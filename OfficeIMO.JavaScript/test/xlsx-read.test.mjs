@@ -15,7 +15,7 @@ const relationships = (...items) => `<Relationships xmlns="${packageRelationship
 
 /** Use independently authored XML parts. The ZIP writer supplies only the archive envelope. */
 async function xlsxPackage(sheet, { date1904 = false, sheetRelation = relation("records", "worksheet", "../sheets/RESULTS.XML"),
-  contentType = workbookType, defaultContentType, stylesTarget = "/parts/ArchiveStyles.xml", sheetName = "Records &amp; totals" } = {}) {
+  contentType = workbookType, defaultContentType, stylesTarget = "/parts/ArchiveStyles.xml", styles, sheetName = "Records &amp; totals" } = {}) {
   const zip = new ZipWriter(undefined, { compression: "store" });
   const parts = {
     "[Content_Types].xml": `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -37,7 +37,7 @@ async function xlsxPackage(sheet, { date1904 = false, sheetRelation = relation("
       <r><t xml:space="preserve">A &amp; </t></r><r><t>B</t></r><rPh sb="0" eb="1"><t>phonetic text</t></rPh>
       </si><si><t>literal _x005F_x0041_ and _x0042_</t></si>
       <si><r><t>Ref_x0</t></r><r><t>041_</t></r></si></sst>`,
-    "parts/ArchiveStyles.xml": `<styleSheet xmlns="${spreadsheet}"><numFmts count="7">
+    "parts/ArchiveStyles.xml": styles ?? `<styleSheet xmlns="${spreadsheet}"><numFmts count="7">
       <numFmt numFmtId="164" formatCode="&quot;day&quot; 0"/>
       <numFmt numFmtId="165" formatCode="yyyy-mm-dd &quot;local&quot; hh:mm"/>
       <numFmt numFmtId="166" formatCode="mmm"/><numFmt numFmtId="167" formatCode="mmmm"/>
@@ -48,7 +48,9 @@ async function xlsxPackage(sheet, { date1904 = false, sheetRelation = relation("
       <xf numFmtId="168"/><xf numFmtId="169"/><xf numFmtId="170"/></cellXfs></styleSheet>`,
     "data/sheets/Results.xml": sheet
   };
-  for (const [name, content] of Object.entries(parts)) await zip.add(name, new TextEncoder().encode(content));
+  for (const [name, content] of Object.entries(parts)) {
+    await zip.add(name, typeof content === "string" ? new TextEncoder().encode(content) : content);
+  }
   return zip.toBlob();
 }
 
@@ -81,6 +83,15 @@ test("openXlsx lists worksheets and reads values from existing Excel and Apple N
   assert.deepEqual(matrix(await Array.fromAsync(inventory.rows("2"))), [
     ["Totals", null], ["Metric", "Result"], ["Items", 8], ["Value", 26]
   ]);
+});
+
+test("openXlsx opens a UTF-16 worksheet in a UTF-8 workbook package", async () => {
+  const xml = worksheet('<sheetData><row r="2"><c r="B2" t="inlineStr"><is><t>Łódź &amp; 東京 🧪</t></is></c>' +
+    '<c r="C2"><v>42.5</v></c></row></sheetData>', '\uFEFF<?xml version="1.0" encoding="UTF-16" standalone="yes"?>');
+  const workbook = await openXlsx(await xlsxPackage(Buffer.from(xml, "utf16le")));
+  assert.deepEqual(await Array.fromAsync(workbook.rows("9")), [{ rowNumber: 2, cells: [
+    { column: 2, value: "Łódź & 東京 🧪" }, { column: 3, value: 42.5 }
+  ] }]);
 });
 
 test("openXlsx resolves renamed parts and reads rich text, typed cells and saved formula values", async () => {
@@ -126,6 +137,30 @@ test("openXlsx decodes calendar styles in both date systems and identifies the f
     assert.deepEqual(row.cells.map(cell => cell.value), [...expected.map(value => new Date(value)), 2.25, 0.0625, monthAndTime]);
     assert.deepEqual(row.cells.map(cell => cell.issue?.code), [undefined, issue, undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
   }
+});
+
+test("openXlsx classifies a serial using the applicable section of its number format", async () => {
+  const date = new Date("2023-03-15T00:00:00Z"), zero = new Date("1899-12-31T00:00:00Z");
+  const cases = [
+    ["yyyy-mm-dd;[Red]-0", [[45000, date], [-7, -7], [0, zero]]],
+    ["yyyy-mm-dd;;", [[45000, date], [-7, -7], [0, 0]]],
+    [String.raw`yyyy-mm-dd";"\;;[Red]-0;@"."`, [[45000, date], [-7, -7], [0, zero]]],
+    ["[>=45000]yyyy-mm-dd;[>1]0;yyyy-mm-dd", [[45000, date], [100, 100], [0, zero]]],
+    ["[>45000]0;[>=45000]yyyy-mm-dd", [[45000, date], [45001, 45001], [100, 100]]],
+    ["[>=45000]yyyy-mm-dd;0", [[45000, date], [100, 100], [-7, -7]]],
+    ["[>=45000]yyyy-mm-dd", [[45000, date], [100, 100], [0, 0]]]
+  ];
+  const declared = cases.map(([code], index) =>
+    `<numFmt numFmtId="${164 + index}" formatCode="${code.replaceAll("<", "&lt;").replaceAll('"', "&quot;")}"/>`);
+  const styleIds = cases.map((_, index) => `<xf numFmtId="${164 + index}"/>`);
+  const styles = `<styleSheet xmlns="${spreadsheet}"><numFmts>${declared.join("")}</numFmts>` +
+    `<cellXfs><xf numFmtId="0"/>${styleIds.join("")}</cellXfs></styleSheet>`;
+  const sheetRows = cases.map(([, values], index) =>
+    `<row>${values.map(([value]) => `<c s="${index + 1}"><v>${value}</v></c>`).join("")}</row>`);
+  const book = await openXlsx(await xlsxPackage(worksheet(`<sheetData>${sheetRows.join("")}</sheetData>`), { styles }));
+  const rows = await Array.fromAsync(book.rows("9"));
+  for (const [index, [code, values]] of cases.entries())
+    assert.deepEqual(rows[index].cells.map(cell => [cell.value, cell.issue]), values.map(([, expected]) => [expected, undefined]), code);
 });
 
 test("worksheet text limits include decoded text in cells that import as issues", async () => {

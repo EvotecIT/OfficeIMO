@@ -45,6 +45,12 @@ interface DirectoryRecord {
   readonly split: boolean;
 }
 
+interface DirectoryFrame {
+  readonly count: number;
+  readonly end: number;
+  readonly latestLocalEnd: number;
+}
+
 interface DirectoryEntry {
   readonly name: string;
   readonly directory: boolean;
@@ -145,15 +151,31 @@ function checkDirectoryRecord(record: DirectoryRecord, limits: Readonly<Required
   if (!record.fits) throw invalid("central directory bounds");
 }
 
-async function directoryFramingError(data: DataView, count: number, signal?: AbortSignal): Promise<string | undefined> {
-  let offset = 0;
-  for (let index = 0; index < count; index++) {
-    if (offset + 46 > data.byteLength || u32(data, offset) !== directoryHeader) return "central directory entry header";
+/** Reuse the fixed-header chain across candidates in the bounded directory window. */
+async function directoryFrame(data: DataView, offset: number, cache: Map<number, DirectoryFrame>,
+  signal?: AbortSignal): Promise<DirectoryFrame> {
+  const starts: number[] = [];
+  let frame = cache.get(offset);
+  while (frame === undefined) {
+    if (offset + 46 > data.byteLength || u32(data, offset) !== directoryHeader) {
+      frame = { count: 0, end: offset, latestLocalEnd: 0 };
+      break;
+    }
+    starts.push(offset);
     offset += 46 + u16(data, offset + 28) + u16(data, offset + 30) + u16(data, offset + 32);
-    if (offset > data.byteLength) return "entry bounds";
-    if ((index & 255) === 255) { if (taskYieldDue()) await pause(); checkAbort(signal); }
+    frame = cache.get(offset);
+    if ((starts.length & 255) === 0) { if (taskYieldDue()) await pause(); checkAbort(signal); }
   }
-  return offset === data.byteLength ? undefined : "central directory length does not match the entry count";
+  for (let index = starts.length - 1; index >= 0; index--) {
+    const header = starts[index]!;
+    const local = u32(data, header + 42), compressed = u32(data, header + 20);
+    // ZIP64 markers remain available to the format checks after a candidate is selected.
+    const localEnd = local === zipLimit || compressed === zipLimit ? 0 : local + 30 + compressed;
+    frame = { count: frame.count + 1, end: frame.end, latestLocalEnd: Math.max(localEnd, frame.latestLocalEnd) };
+    cache.set(header, frame);
+    if ((index & 255) === 0) { if (taskYieldDue()) await pause(); checkAbort(signal); }
+  }
+  return frame;
 }
 
 async function findDirectory(source: ZipSource, limits: Readonly<Required<ZipReadLimits>>, signal?: AbortSignal):
@@ -161,10 +183,11 @@ async function findDirectory(source: ZipSource, limits: Readonly<Required<ZipRea
   // The end record is 22 bytes followed by a comment of at most 65,535 bytes.
   const tailOffset = Math.max(0, source.length - 65557);
   const tailBytes = await source.read(tailOffset, source.length - tailOffset, signal), tail = view(tailBytes);
-  const maxProbeBytes = Math.min(limits.maxDirectoryBytes, source.length) * 2;
+  const earliest = Math.max(0, tailOffset - limits.maxDirectoryBytes);
+  let windowOffset = tailOffset, windowBytes = tailBytes, windowData = tail;
+  const frames = new Map<number, DirectoryFrame>();
   let fallback: DirectoryRecord | undefined;
-  let limitedRecord: DirectoryRecord | undefined;
-  let framingError: string | undefined, rejectedBytes = 0;
+  let framingError: string | undefined;
   // The actual end record comes before every marker in its comment.
   for (let candidate = 0; candidate <= tail.byteLength - 22; candidate++) {
     if ((candidate & 255) === 255) { if (taskYieldDue()) await pause(); checkAbort(signal); }
@@ -183,30 +206,31 @@ async function findDirectory(source: ZipSource, limits: Readonly<Required<ZipRea
       if (record === fallback) framingError = "central directory length does not match the entry count";
       continue;
     }
-    const inTail = start >= tailOffset;
-    const signature = inTail ? u32(tail, start - tailOffset) : u32(view(await source.read(start, 4, signal)), 0);
-    if (signature !== directoryHeader) {
-      if (record === fallback) framingError = "central directory entry header";
-      continue;
+    if (start < windowOffset) {
+      if (start < earliest) {
+        if (u32(view(await source.read(start, 4, signal)), 0) !== directoryHeader) continue;
+        checkDirectoryRecord(record, limits);
+      }
+      // One extension covers every in-budget directory ending in the observed tail.
+      windowBytes = await source.read(earliest, source.length - earliest, signal);
+      windowData = view(windowBytes);
+      windowOffset = earliest;
+      frames.clear();
     }
-    // Keep the first plausible oversized record for diagnostics while looking for verified framing.
-    if (length > limits.maxDirectoryBytes || count > limits.maxEntries) {
-      limitedRecord ??= record;
-      continue;
-    }
-    checkLimit("ZIP central directory candidate bytes", rejectedBytes + length, maxProbeBytes);
-    const bytes = inTail ? tailBytes.subarray(start - tailOffset, candidate) : await source.read(start, length, signal);
-    const error = await directoryFramingError(view(bytes), count, signal);
-    if (error === undefined) {
+    const offset = start - windowOffset, end = tailOffset + candidate - windowOffset;
+    const frame = await directoryFrame(windowData, offset, frames, signal);
+    if (frame.end === end && frame.count === count && frame.latestLocalEnd <= start) {
       checkDirectoryRecord(record, limits);
-      return { record, bytes };
+      return { record, bytes: windowBytes.subarray(offset, end) };
     }
-    rejectedBytes += length;
-    if (record === fallback) framingError = error;
+    if (record === fallback) {
+      if (frame.count === 0) framingError = "central directory entry header";
+      else if (frame.latestLocalEnd > start) framingError = "entry bounds";
+      else framingError = "central directory framing";
+    }
   }
   if (!fallback) throw invalid("missing end of central directory");
-  const diagnosticRecord = fallback.zip64 || fallback.split ? fallback : limitedRecord ?? fallback;
-  checkDirectoryRecord(diagnosticRecord, limits);
+  checkDirectoryRecord(fallback, limits);
   if (fallback.length === 0) return { record: fallback, bytes: tailBytes.subarray(0, 0) };
   throw invalid(framingError ?? "central directory bounds");
 }

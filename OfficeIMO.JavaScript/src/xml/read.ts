@@ -37,7 +37,7 @@ export function xmlAttribute(token: XmlStartToken, localName: string, namespaceU
   return token.attributes.find(attribute => attribute.name.localName === localName && attribute.name.namespaceUri === namespaceUri)?.value;
 }
 
-/** Read the XML 1.0 subset used by OOXML packages. DTDs and external entities are forbidden. */
+/** Read the XML 1.0 subset used by OOXML packages in UTF-8 or BOM-marked UTF-16. DTDs and external entities are forbidden. */
 export function readXml(source: ByteSource, options: XmlReadOptions = {}): AsyncIterable<XmlReadToken> {
   const { limits = {}, signal } = options;
   const bounded = { ...defaultLimits };
@@ -62,14 +62,40 @@ function isBytes(value: unknown): value is Uint8Array {
   return value instanceof Uint8Array || ArrayBuffer.isView(value) && Object.prototype.toString.call(value) === "[object Uint8Array]";
 }
 
+type XmlEncoding = "utf-8" | "utf-16";
+
 class XmlDecoder {
-  private readonly decoder = new TextDecoder("utf-8", { fatal: true });
+  private readonly prefix = new Uint8Array(2);
+  private prefixBytes = 0;
+  private decoder?: TextDecoder;
   private skipLf = false;
+
+  get encoding(): XmlEncoding {
+    return this.decoder?.encoding.startsWith("utf-16") ? "utf-16" : "utf-8";
+  }
+
+  private decodeBytes(bytes?: Uint8Array): string {
+    if (this.decoder) return this.decoder.decode(bytes, { stream: bytes !== undefined });
+
+    // UTF-16 requires a byte order mark. The UTF-8 decoder consumes its optional mark itself.
+    const take = bytes ? Math.min(bytes.length, this.prefix.length - this.prefixBytes) : 0;
+    if (bytes) {
+      this.prefix.set(bytes.subarray(0, take), this.prefixBytes);
+      this.prefixBytes += take;
+      if (this.prefixBytes < this.prefix.length) return "";
+    }
+    const [first, second] = this.prefix;
+    const label = first === 0xff && second === 0xfe ? "utf-16le" :
+      first === 0xfe && second === 0xff ? "utf-16be" : "utf-8";
+    this.decoder = new TextDecoder(label, { fatal: true });
+    const prefix = this.decoder.decode(this.prefix.subarray(0, this.prefixBytes), { stream: true });
+    return prefix + this.decoder.decode(bytes?.subarray(take), { stream: bytes !== undefined });
+  }
 
   decode(bytes?: Uint8Array): string {
     let text: string;
-    try { text = this.decoder.decode(bytes, { stream: bytes !== undefined }); }
-    catch (error) { invalid("XML input is not valid UTF-8.", error); }
+    try { text = this.decodeBytes(bytes); }
+    catch (error) { invalid("XML input is not valid " + this.encoding.toUpperCase() + ".", error); }
     if (!text.length) return text;
     if (this.skipLf && text[0] === "\n") text = text.slice(1);
     this.skipLf = text.endsWith("\r");
@@ -87,7 +113,8 @@ async function* readDocument(source: ByteSource, limits: Required<XmlReadLimits>
   let bytes = 0;
   let done = false;
   function* parse(text: string): Iterable<XmlReadToken> {
-    for (const lexeme of lexer.push(text)) yield* parser.accept(lexeme);
+    const encoding = decoder.encoding;
+    for (const lexeme of lexer.push(text)) yield* parser.accept(lexeme, encoding);
   }
   try {
     while (true) {
@@ -113,7 +140,7 @@ async function* readDocument(source: ByteSource, limits: Required<XmlReadLimits>
     checkAbort(signal);
     for (const token of parse(decoder.decode())) { yield token; checkAbort(signal); }
     const tail = lexer.finish();
-    if (tail) for (const token of parser.accept(tail)) { yield token; checkAbort(signal); }
+    if (tail) for (const token of parser.accept(tail, decoder.encoding)) { yield token; checkAbort(signal); }
     parser.finish();
   } finally {
     if (!done) void chunks.return(undefined).catch(() => {});
@@ -350,7 +377,7 @@ class XmlReaderState {
     return this.token({ kind: "end", name: frame.name });
   }
 
-  *accept(lexeme: Lexeme): Iterable<XmlReadToken> {
+  *accept(lexeme: Lexeme, encoding: XmlEncoding): Iterable<XmlReadToken> {
     const first = this.first;
     this.first = false;
     const { kind, value } = lexeme;
@@ -376,8 +403,10 @@ class XmlReaderState {
         if (target.length < value.length && !space.test(value[target.length]!)) invalid("Invalid XML processing instruction.");
         if (target.toLowerCase() === "xml") {
           const declaration = xmlDeclaration.exec(value);
-          if (!first || !declaration || declaration[3] && declaration[3].toLowerCase() !== "utf-8")
-            invalid("XML declaration must come first and specify XML 1.0 with UTF-8.");
+          if (!first || !declaration) invalid("XML declaration must come first and specify XML 1.0.");
+          const declaredEncoding = declaration[3]?.toLowerCase();
+          if (declaredEncoding !== undefined && declaredEncoding !== encoding)
+            invalid("XML encoding declaration does not match the detected " + encoding.toUpperCase() + " encoding.");
         }
         break;
       }

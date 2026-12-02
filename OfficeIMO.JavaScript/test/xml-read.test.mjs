@@ -32,6 +32,19 @@ test("XML preserves namespaces, attribute values and text when every byte arrive
   assert.equal(xmlAttribute(tokens[1], "code"), "x  \t&");
 });
 
+test("XML decodes either UTF-16 BOM and split code units within the original byte limit", async () => {
+  const source = '\uFEFF<?xml version="1.0" encoding="Utf-16"?><root>Łódź 🧪\r\nnext</root>';
+  const littleEndian = Buffer.from(source, "utf16le");
+  for (const bytes of [littleEndian, Buffer.from(littleEndian).swap16()]) {
+    const chunks = Array.from(bytes, byte => Uint8Array.of(byte));
+    const tokens = await collect(chunks, { limits: { maxInputBytes: bytes.length } });
+    assert.deepEqual(tokens.filter(token => token.kind === "text").map(token => token.value), ["Łódź 🧪\nnext"]);
+    await assert.rejects(collect(chunks, { limits: { maxInputBytes: bytes.length - 1 } }), {
+      code: "RESOURCE_LIMIT", message: /maxInputBytes/
+    });
+  }
+});
+
 test("XML rejects invalid document structure, names, character data and declarations", async () => {
   for (const [source, message] of [
     ['<!DOCTYPE x SYSTEM "external.dtd"><x/>', /declarations/],
@@ -43,7 +56,7 @@ test("XML rejects invalid document structure, names, character data and declarat
     ["<x>]]></x>", /CDATA terminator/],
     ["<x><!--invalid---></x>", /dash sequence/],
     ['\n<?xml version="1.0"?><x/>', /must come first/],
-    ['<?xml version="1.0" encoding="UTF-16"?><x/>', /must come first/],
+    ['<?xml version="1.0" encoding="UTF-16"?><x/>', /declaration does not match/],
     ["<p:x/>", /undeclared/],
     ['<x xmlns:p=""/>' , /namespace declaration/],
     ['<x xmlns:p="urn:same" xmlns:q="urn:same" p:a="1" q:a="2"/>', /Duplicate expanded/],
@@ -60,6 +73,13 @@ test("XML rejects invalid document structure, names, character data and declarat
   }
   await assert.rejects(collect([encode("<x>"), Uint8Array.of(0xe2, 0x82)]), {
     code: "INVALID_XML", message: /valid UTF-8/
+  });
+  for (const encoding of ["UTF-8", "UTF-16LE"]) {
+    const source = Buffer.from(`\uFEFF<?xml version="1.0" encoding="${encoding}"?><x/>`, "utf16le");
+    await assert.rejects(collect(source), { code: "INVALID_XML", message: /declaration does not match/ });
+  }
+  await assert.rejects(collect([Buffer.from("\uFEFF<x>", "utf16le"), Uint8Array.of(0x20)]), {
+    code: "INVALID_XML", message: /valid UTF-16/
   });
 });
 

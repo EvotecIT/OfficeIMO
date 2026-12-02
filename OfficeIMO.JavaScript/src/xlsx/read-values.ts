@@ -13,9 +13,11 @@ export interface XlsxTextLimits {
   readonly maxSharedStrings: number;
 }
 
+type CalendarStyle = boolean | ((value: number) => boolean);
+
 export interface XlsxCellFormats {
   readonly sharedStrings: readonly string[];
-  readonly dateStyles: readonly boolean[];
+  readonly dateStyles: readonly CalendarStyle[];
   readonly date1904: boolean;
 }
 
@@ -76,23 +78,76 @@ async function sharedStrings(zip: ZipArchive, part: string, limits: XlsxTextLimi
 
 const builtInDates = new Set([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 34, 35, 36, 50, 51, 52, 53, 54, 57, 58]);
 
-/** Ignore quoted literals, escapes, locale/condition markers and time-only formats. */
-function calendarFormat(format: string): boolean {
-  const codes = format.toLowerCase().replace(/"(?:[^"]|"")*"|\\.|[_*].|\[([^\]]*)\]|am\/pm|a\/p/g,
-    (_, bracket: string | undefined) => bracket && /^(?:h+|m+|s+)$/.test(bracket) ? `[${bracket[0]}]` : "");
-  const numberSections = codes.split(";").slice(0, 3).filter(section => section.trim().length > 0);
-  return numberSections.length > 0 && numberSections.every(section => {
-    if (/[yd]/.test(section)) return true;
-    if (/[0#?@]/.test(section.replace(/s+\.0+/g, "ss"))) return false;
-    const tokens = section.match(/\[[hms]\]|m+|h+|s+/g) ?? [];
-    // One or two m's next to hours or seconds denote minutes in Excel.
-    return tokens.some((token, index) => token[0] === "m" &&
-      (token.length >= 3 || (!tokens[index - 1]?.includes("h") && !tokens[index + 1]?.includes("s"))));
-  });
+function calendarSection(section: string): boolean {
+  if (/[yd]/.test(section)) return true;
+  if (/[0#?@]/.test(section.replace(/s+\.0+/g, "ss"))) return false;
+  const tokens = section.match(/\[[hms]\]|m+|h+|s+/g) ?? [];
+  // One or two m's next to hours or seconds denote minutes in Excel.
+  return tokens.some((token, index) => token[0] === "m" &&
+    (token.length >= 3 || (!tokens[index - 1]?.includes("h") && !tokens[index + 1]?.includes("s"))));
 }
 
-async function cellStyles(zip: ZipArchive, part: string, limits: XlsxTextLimits, signal?: AbortSignal): Promise<boolean[]> {
-  const formats = new Map<number, string>(), styles: number[] = [];
+type FormatCondition = (value: number) => boolean;
+const comparisons = {
+  "<": (value: number, threshold: number) => value < threshold,
+  "<=": (value: number, threshold: number) => value <= threshold,
+  ">": (value: number, threshold: number) => value > threshold,
+  ">=": (value: number, threshold: number) => value >= threshold,
+  "=": (value: number, threshold: number) => value === threshold,
+  "<>": (value: number, threshold: number) => value !== threshold,
+} as const;
+
+function formatCondition(bracket: string): FormatCondition | undefined {
+  const match = /^(<=|>=|<>|<|>|=)\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)$/.exec(bracket);
+  if (!match) return undefined;
+  const compare = comparisons[match[1] as keyof typeof comparisons], threshold = Number(match[2]);
+  return Number.isFinite(threshold) ? value => compare(value, threshold) : undefined;
+}
+
+function calendarFormat(format: string): CalendarStyle {
+  const conditions: (FormatCondition | undefined)[] = [];
+  let sectionIndex = 0, invalidCondition = false;
+  // Remove literals before splitting so an escaped or quoted semicolon cannot start a section.
+  const codes = format.toLowerCase().replace(/"(?:[^"]|"")*"|\\[\s\S]|[_*][\s\S]|\[([^\]]*)\]|am\/pm|a\/p|;/g,
+    (token, bracket: string | undefined) => {
+    if (token === ";") { sectionIndex++; return token; }
+    if (bracket === undefined) return "";
+    const directive = bracket.trim();
+    if (/^[<>=]/.test(directive)) {
+      const condition = formatCondition(directive);
+      if (!condition || sectionIndex > 1 || conditions[sectionIndex]) invalidCondition = true;
+      else conditions[sectionIndex] = condition;
+    }
+    return /^(?:h+|m+|s+)$/.test(directive) ? `[${directive[0]}]` : "";
+  });
+  if (invalidCondition || sectionIndex > 3) return false;
+  const sections = codes.split(";");
+  if (sections.length === 4 || sections.at(-1)?.includes("@")) {
+    sections.pop();
+    conditions.length = sections.length;
+  }
+  const dates = sections.map(calendarSection);
+  if (!dates.includes(true)) return false;
+  const [first = false, second = false, third = false] = dates;
+  const [firstCondition, secondCondition] = conditions;
+  if (firstCondition || secondCondition) {
+    // The first matching condition wins. A final unqualified section covers the remaining values.
+    if (dates.length === 2 && firstCondition && !secondCondition)
+      return value => firstCondition(value) ? first : second;
+    return value => {
+      if (firstCondition ? firstCondition(value) : dates.length === 2 ? value >= 0 : value > 0) return first;
+      if (secondCondition ? secondCondition(value) : value < 0) return second;
+      return third;
+    };
+  }
+  if (dates.length === 1) return first;
+  const zero = dates.length === 2 ? first : third;
+  if (first === second && first === zero) return first;
+  return value => value < 0 ? second : value > 0 ? first : zero;
+}
+
+async function cellStyles(zip: ZipArchive, part: string, limits: XlsxTextLimits, signal?: AbortSignal): Promise<CalendarStyle[]> {
+  const formats = new Map<number, CalendarStyle>(), styles: number[] = [];
   let depth = 0, root = "", group = "";
   for await (const token of xlsxTokens(zip, part, signal)) {
     if (token.kind === "end") { if (depth-- === 2) group = ""; continue; }
@@ -110,7 +165,7 @@ async function cellStyles(zip: ZipArchive, part: string, limits: XlsxTextLimits,
       bounded(formats.size + 1, limits.maxStyles, "maxStyles");
       const id = unsigned(xmlAttribute(token, "numFmtId")), code = xmlAttribute(token, "formatCode");
       if (id === undefined || code === undefined || formats.has(id)) throw new SyntaxError("Malformed XLSX number format.");
-      formats.set(id, decodeSpreadsheetText(code));
+      formats.set(id, calendarFormat(decodeSpreadsheetText(code)));
     }
     if (group === "cellXfs" && localName === "xf") {
       bounded(styles.length + 1, limits.maxStyles, "maxStyles");
@@ -120,10 +175,7 @@ async function cellStyles(zip: ZipArchive, part: string, limits: XlsxTextLimits,
     }
   }
   if (!root) throw new SyntaxError("Empty XLSX style sheet.");
-  return styles.map(id => {
-    const format = formats.get(id);
-    return format === undefined ? builtInDates.has(id) : calendarFormat(format);
-  });
+  return styles.map(id => formats.get(id) ?? builtInDates.has(id));
 }
 
 export async function readCellFormats(zip: ZipArchive, parts: {
@@ -198,8 +250,11 @@ export function decodeReadCell(input: XlsxCellInput, formats: XlsxCellFormats,
   if (type === "n") {
     if (!raw) return formula ? issue(column, "MISSING_FORMULA_CACHE", "Formula has no saved result.") : { column, value: null };
     const number = Number(raw);
-    if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw) && Number.isFinite(number))
-      return formats.dateStyles[style ?? 0] ? serialDate(column, number, formats.date1904) : { column, value: number };
+    if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw) && Number.isFinite(number)) {
+      const dateStyle = formats.dateStyles[style ?? 0];
+      const calendar = typeof dateStyle === "function" ? dateStyle(number) : dateStyle;
+      return calendar ? serialDate(column, number, formats.date1904) : { column, value: number };
+    }
   }
   return issue(column, "INVALID_CELL_VALUE", "Invalid or unsupported spreadsheet cell value.");
 }
