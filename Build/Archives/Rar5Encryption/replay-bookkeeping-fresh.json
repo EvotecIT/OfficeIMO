@@ -1,0 +1,18 @@
+{
+  "clearControlsWithDifferentBytes": [
+    "clear-compressed",
+    "clear-store"
+  ],
+  "normalizedEvidenceMatches": true,
+  "regeneratedEncryptedArchives": [
+    "data-blake-store",
+    "data-crc-compressed",
+    "data-crc-store",
+    "data-utf8-password",
+    "headers-blake-compressed",
+    "headers-blake-store",
+    "headers-crc-store",
+    "headers-utf8-password"
+  ],
+  "verifiedFrozenSha256": 26
+}

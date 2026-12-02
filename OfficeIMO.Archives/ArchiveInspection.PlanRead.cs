@@ -35,6 +35,8 @@ namespace OfficeIMO.Archives {
                     var entry = Entries[ordinal];
                     ThrowIfRar5StructureInvalid(entry);
                     if (entry.Diagnostic?.Code == SevenZipAes.PasswordRequired) throw SevenZipAes.MissingPassword(entry.RawName);
+                    if (entry.Diagnostic?.Code == Rar5EncryptionRecord.PasswordRequired)
+                        throw Rar5EncryptionRecord.MissingPassword(entry.RawName);
                     if (entry.Diagnostic is { Code: ZipArchiveContent.PasswordRequired } password)
                         throw new ArchivePasswordException(entry.RawName, false, password.Message);
                     if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);

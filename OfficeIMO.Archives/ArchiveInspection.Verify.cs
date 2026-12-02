@@ -1,4 +1,5 @@
 using OfficeIMO.Archives.Compression;
+using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
@@ -27,7 +28,7 @@ namespace OfficeIMO.Archives {
                     if (entry.Diagnostic is { } issue && issue.Code != SevenZipAes.PasswordRequired) {
                         var status = issue.Code switch {
                             Rar5StructuralDiagnostic => ArchiveVerificationStatus.Invalid,
-                            ZipArchiveContent.PasswordRequired => ArchiveVerificationStatus.PasswordRequired,
+                            ZipArchiveContent.PasswordRequired or Rar5EncryptionRecord.PasswordRequired => ArchiveVerificationStatus.PasswordRequired,
                             _ => ArchiveVerificationStatus.Unsupported
                         };
                         outcomes.Add(ordinal, new ArchiveMemberVerification(entry, status, issue.Code, issue.Message));
@@ -67,9 +68,11 @@ namespace OfficeIMO.Archives {
                         var status = sevenZip
                             ? (error.PasswordSupplied ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported)
                             : (error.PasswordSupplied ? ArchiveVerificationStatus.PasswordRejected : ArchiveVerificationStatus.PasswordRequired);
-                        string code = sevenZip
-                            ? (error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired)
-                            : (error.PasswordSupplied ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired);
+                        string code = Format switch {
+                            ArchiveFormat.SevenZip => error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired,
+                            ArchiveFormat.Rar5 => error.PasswordSupplied ? Rar5EncryptionRecord.PasswordRejected : Rar5EncryptionRecord.PasswordRequired,
+                            _ => error.PasswordSupplied ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired
+                        };
                         foreach (var entry in group) {
                             string message = sevenZip && !error.PasswordSupplied ? entry.Diagnostic?.Message ?? error.Message : error.Message;
                             outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, code, message));

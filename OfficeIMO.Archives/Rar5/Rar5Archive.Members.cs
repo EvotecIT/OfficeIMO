@@ -55,9 +55,9 @@ internal sealed partial class Rar5Archive {
             }
         }
 
-        internal Rar5ArchiveEntry Describe() =>
+        internal Rar5ArchiveEntry Describe(bool passwordSupplied) =>
             new(Ordinal, Fields.Name, Path, Kind, Fields.Size, PackedLength, Fields.Method, Fields.Dictionary,
-                Extras.Times, Extras.Owner, Extras.Redirection, UnsupportedReason == null);
+                Extras.Times, Extras.Owner, Extras.Redirection, UnsupportedReason == null && (Extras.Encryption == null || passwordSupplied));
     }
 
     private readonly struct Part {

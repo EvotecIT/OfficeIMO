@@ -159,7 +159,7 @@ public static partial class ArchiveInspector {
     internal static ArchiveLimits CreateLimits(ArchiveInspectionOptions requested) {
         var limits = new ArchiveLimits(new ArchiveExtractionOptions {
             OperationBudget = requested.OperationBudget, ZipLegacyCodePage = requested.ZipLegacyCodePage, ZipPassword = requested.ZipPassword,
-            SevenZipPassword = requested.SevenZipPassword,
+            SevenZipPassword = requested.SevenZipPassword, Rar5Password = requested.Rar5Password,
             MaxSevenZipPrefixBytes = requested.MaxSevenZipPrefixBytes,
             MaxInputBytes = requested.MaxInputBytes, MaxEntryCount = requested.MaxEntryCount, MaxWindowBytes = requested.MaxWindowBytes,
             MaxCabinetCount = requested.MaxCabinetCount, MaxEntryBytes = requested.MaxEntryBytes,

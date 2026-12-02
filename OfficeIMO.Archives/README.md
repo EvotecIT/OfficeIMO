@@ -392,8 +392,14 @@ This includes solid groups and compressed members split across volumes. Pass all
 paths in order to `ArchiveInspector.OpenRar5Volumes` to inventory, plan, verify
 or copy across the set. Pass paths to `ArchiveExtractor.ExtractRar5Volumes` to
 publish a directory, or streams to `ArchiveReader.ReadRar5Volumes` to read into
-memory. See
-[RAR5 reading](SUPPORT.md#rar5-reading) for integrity checks, metadata and limits.
+memory.
+
+Set `Rar5Password` on read, inspection or extraction options to open a
+supported standalone RAR5 AES-256 archive. With public headers, inventory can
+list encrypted members before a password is supplied. With encrypted headers,
+the opening operation requires a password.
+
+See [RAR5 reading](SUPPORT.md#rar5-reading) for supported profiles, integrity checks and limits.
 
 ## Read installer metadata
 

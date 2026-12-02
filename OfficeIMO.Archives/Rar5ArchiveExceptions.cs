@@ -17,12 +17,12 @@ public sealed class Rar5CompressionNotSupportedException : NotSupportedException
     public long DictionarySize { get; }
 }
 
-/// <summary>A RAR5 archive has encrypted headers or encrypted member data.</summary>
+/// <summary>A RAR5 encryption record or containing archive falls outside the supported reader profile.</summary>
 public sealed class Rar5EncryptionNotSupportedException : NotSupportedException {
-    internal Rar5EncryptionNotSupportedException(long byteOffset, string? entryName)
-        : base(entryName is null
-            ? FormattableString.Invariant($"Encrypted RAR5 headers are not supported (byte offset {byteOffset}).")
-            : FormattableString.Invariant($"Encrypted RAR5 data for '{entryName}' is not supported (byte offset {byteOffset}).")) {
+    internal Rar5EncryptionNotSupportedException(long byteOffset, string? entryName, string reason)
+        : base((entryName is null
+            ? FormattableString.Invariant($"Unsupported RAR5 header encryption at byte offset {byteOffset}.")
+            : FormattableString.Invariant($"Unsupported RAR5 encryption for '{entryName}' at byte offset {byteOffset}.")) + " " + reason) {
         ByteOffset = byteOffset;
         EntryName = entryName;
     }

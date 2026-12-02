@@ -35,61 +35,84 @@ internal sealed partial class Rar5Archive {
 
     private bool WalkVolume(Stream source, int volume, bool suppliedSet, CancellationToken token) {
         if (!Rar5Signature.TryFind(source, token)) throw new NotSupportedException("A RAR 5 signature was not found within the first 1 MiB.");
+        bool standalone = !suppliedSet && source.Position == 8;
         var prefix = new byte[7];
         bool mainSeen = false;
         bool isVolume = false;
+        bool isSolid = false;
         bool firstFile = true;
-        while (source.Position < source.Length) {
-            token.ThrowIfCancellationRequested();
-            long headerOffset = source.Position;
-            try {
-                Rar5Block block = Rar5Block.Read(source, prefix, _limits, _budget, ref _metadataBytes, token);
-                long dataOffset = source.Position;
-                if (block.Type == 4) throw new Rar5EncryptionNotSupportedException(headerOffset, null);
-                if (!mainSeen && block.Type != 1) throw new InvalidDataException("The RAR5 archive is missing its main header.");
-                if ((block.Flags & 24) != 0 && (!isVolume || block.Type != 2))
-                    throw new InvalidDataException("The RAR5 split flags are unexpected on this header.");
-                switch (block.Type) {
-                    case 1:
-                        if (mainSeen) throw new InvalidDataException("The RAR5 volume has more than one main header.");
-                        isVolume = ValidateMain(block, volume, suppliedSet, token);
-                        mainSeen = true;
-                        break;
-                    case 2:
-                        if ((block.Flags & 8) != 0 && !firstFile)
-                            throw new InvalidDataException("A continued RAR5 member must be the first file of its volume.");
-                        ReadFile(source, block, volume, headerOffset, dataOffset, token);
-                        firstFile = false;
-                        break;
-                    case 3:
-                        ReadService(source, block, volume, headerOffset, token);
-                        break;
-                    case 5:
-                        bool more = (block.Fields.Number() & 1) != 0;
-                        if (firstFile && _split is { Fields.Method: not 0 })
-                            throw new InvalidDataException("The next volume is missing its compressed RAR5 continuation.");
-                        if ((!isVolume && more) || (!more && _split != null))
-                            throw new InvalidDataException("The RAR5 end header has inconsistent volume flags.");
-                        ValidateControlBlock(block, token);
-                        return more;
-                    default:
-                        if ((block.Flags & 4) == 0) throw new NotSupportedException($"RAR5 header type {block.Type} is unsupported at byte offset {headerOffset}.");
-                        break;
+        Rar5EncryptionRecord.Keys? headerKeys = null;
+        try {
+            while (source.Position < source.Length) {
+                token.ThrowIfCancellationRequested();
+                long headerOffset = source.Position;
+                try {
+                    Rar5Block block = Rar5Block.Read(source, prefix, _limits, _budget, ref _metadataBytes, token, headerKeys?.AesKey);
+                    long dataOffset = source.Position;
+                    if (block.Type == 4) {
+                        if (!standalone || mainSeen || headerKeys != null || block.Flags != 0)
+                            throw new Rar5EncryptionNotSupportedException(headerOffset, null, "Archive header encryption requires the first primary record in a standalone RAR5 archive.");
+                        var record = Rar5EncryptionRecord.Read(block.Fields, archiveHeader: true, encryptedHeaders: true, headerOffset, null);
+                        if (_limits.Rar5Password == null) throw Rar5EncryptionRecord.MissingPassword(null, headerOffset);
+                        _budget.Charge(0, record.Work);
+                        headerKeys = record.Derive(_limits.Rar5Password, null, headerOffset, token);
+                        continue;
+                    }
+                    if (!mainSeen && block.Type != 1) throw new InvalidDataException("The RAR5 archive is missing its main header.");
+                    if ((block.Flags & 24) != 0 && (!isVolume || block.Type != 2))
+                        throw new InvalidDataException("The RAR5 split flags are unexpected on this header.");
+                    switch (block.Type) {
+                        case 1:
+                            if (mainSeen) throw new InvalidDataException("The RAR5 volume has more than one main header.");
+                            isVolume = ValidateMain(block, volume, suppliedSet, token, out isSolid);
+                            if (headerKeys != null && (isVolume || isSolid))
+                                throw new Rar5EncryptionNotSupportedException(headerOffset, null, "Encrypted RAR5 volumes and solid archives are outside the supported profile.");
+                            mainSeen = true;
+                            break;
+                        case 2:
+                            if ((block.Flags & 8) != 0 && !firstFile)
+                                throw new InvalidDataException("A continued RAR5 member must be the first file of its volume.");
+                            ReadFile(source, block, volume, headerOffset, dataOffset, token,
+                                allowEncryption: standalone && !isVolume && !isSolid, encryptedHeaders: headerKeys != null);
+                            firstFile = false;
+                            break;
+                        case 3:
+                            if (headerKeys != null)
+                                throw new Rar5EncryptionNotSupportedException(headerOffset, null, "Encrypted RAR5 service headers are outside the supported profile.");
+                            ReadService(source, block, volume, headerOffset, token);
+                            break;
+                        case 5:
+                            bool more = (block.Fields.Number() & 1) != 0;
+                            if (firstFile && _split is { Fields.Method: not 0 })
+                                throw new InvalidDataException("The next volume is missing its compressed RAR5 continuation.");
+                            if ((!isVolume && more) || (!more && _split != null))
+                                throw new InvalidDataException("The RAR5 end header has inconsistent volume flags.");
+                            ValidateControlBlock(block, token);
+                            return more;
+                        default:
+                            if (headerKeys != null)
+                                throw new Rar5EncryptionNotSupportedException(headerOffset, null, "This encrypted RAR5 header type is outside the supported profile.");
+                            if ((block.Flags & 4) == 0) throw new NotSupportedException($"RAR5 header type {block.Type} is unsupported at byte offset {headerOffset}.");
+                            break;
+                    }
+                    source.Position = dataOffset + block.PackedLength;
+                } catch (InvalidDataException error) {
+                    throw Location(volume, headerOffset, error.Message, error);
+                } catch (OfficeInspectionResourceLimitException error) {
+                    throw new OfficeInspectionResourceLimitException("archives", error.LimitName, error.Maximum,
+                        error, FormattableString.Invariant($"RAR 5 volume {volume + 1}, byte offset {headerOffset}."));
                 }
-                source.Position = dataOffset + block.PackedLength;
-            } catch (InvalidDataException error) {
-                throw Location(volume, headerOffset, error.Message, error);
-            } catch (OfficeInspectionResourceLimitException error) {
-                throw new OfficeInspectionResourceLimitException("archives", error.LimitName, error.Maximum,
-                    error, FormattableString.Invariant($"RAR 5 volume {volume + 1}, byte offset {headerOffset}."));
             }
+            throw Location(volume, source.Position, "The RAR5 archive is missing its end header.");
+        } finally {
+            headerKeys?.Dispose();
         }
-        throw Location(volume, source.Position, "The RAR5 archive is missing its end header.");
     }
 
-    private static bool ValidateMain(Rar5Block block, int volume, bool suppliedSet, CancellationToken token) {
+    private static bool ValidateMain(Rar5Block block, int volume, bool suppliedSet, CancellationToken token, out bool isSolid) {
         ulong flags = block.Fields.Number();
         bool isVolume = (flags & 1) != 0;
+        isSolid = (flags & 4) != 0;
         bool hasIndex = (flags & 2) != 0;
         ulong storedIndex = hasIndex ? block.Fields.Number() : 0;
         if ((isVolume && storedIndex != (ulong)volume) || (!isVolume && (suppliedSet || hasIndex)))
@@ -109,9 +132,10 @@ internal sealed partial class Rar5Archive {
     }
 
     private void ReadFile(Stream source, Rar5Block block, int volume, long headerOffset, long dataOffset,
-        CancellationToken token) {
+        CancellationToken token, bool allowEncryption, bool encryptedHeaders) {
         var fields = new FileFields(block.Fields, _limits.PathLength);
-        var extras = new FileExtras(block.Extras, fields, headerOffset, _limits.PathLength, token);
+        var extras = new FileExtras(block.Extras, fields, headerOffset, _limits.PathLength, token, allowEncryption, encryptedHeaders);
+        ValidateEncryptedFile(block, fields, extras, headerOffset, encryptedHeaders);
         if ((fields.Flags & 8) != 0) throw new NotSupportedException("RAR5 members with unknown unpacked sizes are unsupported.");
         bool fromPrevious = (block.Flags & 8) != 0;
         bool toNext = (block.Flags & 16) != 0;
@@ -166,7 +190,10 @@ internal sealed partial class Rar5Archive {
     }
 
     internal Rar5ArchiveInfo Describe(int volumeCount) =>
-        new(Array.AsReadOnly(_members.Select(member => member.Describe()).ToArray()), volumeCount, _comment, _commentCompression);
+        new(Array.AsReadOnly(_members.Select(member => member.Describe(_limits.Rar5Password != null)).ToArray()),
+            volumeCount, _comment, _commentCompression);
+
+    internal bool MemberNeedsPassword(int ordinal) => _limits.Rar5Password == null && _members[ordinal].Extras.Encryption != null;
 
     private static InvalidDataException Location(int volume, long offset, string message, Exception? error = null) =>
         new(FormattableString.Invariant($"RAR 5 volume {volume + 1}, byte offset {offset}: {message}"), error);

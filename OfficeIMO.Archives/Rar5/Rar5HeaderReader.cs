@@ -51,6 +51,8 @@ internal sealed class Rar5HeaderReader {
         return result;
     }
 
+    internal byte Byte() => _bytes[Take(1)];
+
     internal uint UInt32() => UInt32At(_bytes, Take(4));
 
     internal Rar5HeaderReader Slice(long size) {

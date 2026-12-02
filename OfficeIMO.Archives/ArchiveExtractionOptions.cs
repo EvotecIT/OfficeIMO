@@ -12,6 +12,8 @@ public sealed class ArchiveExtractionOptions {
     public string? ZipPassword { get; set; }
     /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
     public string? SevenZipPassword { get; set; }
+    /// <summary>Password for qualified standalone RAR5 AES-256 archives. Null means no password was supplied.</summary>
+    public string? Rar5Password { get; set; }
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
     public int MaxSevenZipPrefixBytes { get; set; }
 
