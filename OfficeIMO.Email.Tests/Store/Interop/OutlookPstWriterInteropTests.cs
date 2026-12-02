@@ -1,4 +1,6 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
+using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -9,39 +11,147 @@ using System.Runtime.Versioning;
 namespace OfficeIMO.Email.Store.Tests;
 
 public sealed class OutlookPstWriterInteropTests {
-    [OutlookInteropFact]
+    [ScanPstInteropFact(allowOutlookOptIn: true)]
     public void Generated_unicode_pst_passes_scanpst_without_repair_or_byte_changes() {
+        ScanWithoutRepair("basic", path => WriteInteropStore(path, empty: false));
+    }
+
+    [ScanPstInteropFact]
+    public void Generated_pst_with_direct_and_embedded_ole_objects_passes_scanpst() {
+        ScanWithoutRepair("ole-attachments", path => {
+            byte[] payload = OfficeCompoundFileWriter.Write(new[] {
+                new OfficeCompoundStream("CONTENTS",
+                    Encoding.ASCII.GetBytes("OfficeIMO synthetic OLE content"))
+            });
+            var embedded = new EmailDocument { Subject = "Embedded OLE message", MessageClass = "IPM.Note" };
+            embedded.Attachments.Add(CreateOleAttachment(payload));
+            var outer = new EmailDocument { Subject = "Direct OLE message", MessageClass = "IPM.Note" };
+            outer.Body.Text = "OfficeIMO synthetic OLE parent";
+            outer.Attachments.Add(CreateOleAttachment(payload));
+            outer.Attachments.Add(new EmailAttachment { FileName = "embedded.msg", EmbeddedDocument = embedded });
+            using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
+            writer.AddItem(writer.AddFolder("OfficeIMO OLE objects"), outer);
+            writer.Complete();
+        });
+    }
+
+    [ScanPstInteropFact]
+    public void Generated_pst_with_a_large_contents_table_passes_scanpst() {
+        ScanWithoutRepair("large-table", path => WriteContentsStore(path, 1_500));
+    }
+
+    [ScanPstInteropFact]
+    public void Generated_pst_at_an_exact_contents_matrix_boundary_passes_scanpst() {
+        ScanWithoutRepair("exact-row-matrix", path => WriteContentsStore(path, 124));
+    }
+
+    [ScanPstInteropFact]
+    public void Generated_pst_with_a_file_crossing_the_free_map_passes_scanpst() {
+        ScanWithoutRepair("free-map", path => {
+            byte[] attachment = Enumerable.Repeat((byte)0x5A, 33 * 1024 * 1024).ToArray();
+            var document = new EmailDocument { Subject = "Free Map attachment", MessageClass = "IPM.Note" };
+            document.Attachments.Add(new EmailAttachment {
+                FileName = "crossing.bin", Content = attachment, Length = attachment.Length
+            });
+            using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
+            writer.AddItem(writer.AddFolder("OfficeIMO Allocation Map"), document);
+            writer.Complete();
+        });
+    }
+
+    [ScanPstInteropFact]
+    public void Generated_pst_with_sixty_thousand_contents_rows_passes_scanpst() {
+        ScanWithoutRepair("60k-contents", path => WriteContentsStore(path, 60_000),
+            scanTimeoutMilliseconds: 180_000);
+    }
+
+    private static void WriteContentsStore(string path, int rowCount) {
+        using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
+        string folder = writer.AddFolder("OfficeIMO Large Table");
+        for (int index = 0; index < rowCount; index++) {
+            var document = new EmailDocument {
+                Subject = $"Large table item {index:D4}",
+                MessageClass = "IPM.Note",
+                From = new EmailAddress("sender@example.test", "Independent sender")
+            };
+            document.Body.Text = $"Synthetic table body {index:D4}";
+            if (index == rowCount - 1) {
+                byte[] content = Encoding.UTF8.GetBytes("Last large-table attachment");
+                document.Attachments.Add(new EmailAttachment {
+                    FileName = "last-item.txt", Content = content, Length = content.Length
+                });
+            }
+            writer.AddItem(folder, document);
+        }
+        writer.Complete();
+    }
+
+    private static EmailAttachment CreateOleAttachment(byte[] payload) => new EmailAttachment {
+        FileName = "object.ole", MapiAttachMethod = 6, Content = payload, Length = payload.Length
+    };
+
+    private static void ScanWithoutRepair(string scenario, Action<string> writeStore,
+        int scanTimeoutMilliseconds = 60_000) {
         string? scanPst = FindScanPst();
         Assert.False(string.IsNullOrWhiteSpace(scanPst),
             "Microsoft Inbox Repair Tool (SCANPST.EXE) is not installed.");
-        string path = Path.Combine(Path.GetTempPath(),
-            string.Concat("officeimo-scanpst-interop-", Guid.NewGuid().ToString("N"), ".pst"));
-        string logPath = Path.ChangeExtension(path, ".log");
+        string? retainedRoot = Environment.GetEnvironmentVariable("OFFICEIMO_EMAIL_STORE_SCANPST_OUTPUT");
+        string outputRoot = string.IsNullOrWhiteSpace(retainedRoot) ? Path.GetTempPath() : retainedRoot!;
+        string directory = Path.Combine(outputRoot, string.Concat(
+            "officeimo-scanpst-", scenario, "-", Guid.NewGuid().ToString("N")));
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, "generated.pst");
+        string scanPath = Path.Combine(directory, "scan-copy.pst");
+        string logPath = Path.ChangeExtension(scanPath, ".log");
         try {
-            WriteInteropStore(path, empty: false);
-            byte[] before = ComputeHash(path);
-            var start = new System.Diagnostics.ProcessStartInfo {
+            writeStore(path);
+            File.Copy(path, scanPath);
+            byte[] before = ComputeHash(scanPath);
+            var start = new ProcessStartInfo {
                 FileName = scanPst!,
-                Arguments = string.Concat("-file \"", path,
+                Arguments = string.Concat("-file \"", scanPath,
                     "\" -force -silent -no repair -log replace"),
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
-            using (System.Diagnostics.Process? process =
-                System.Diagnostics.Process.Start(start)) {
+            using (Process? process = Process.Start(start)) {
                 Assert.NotNull(process);
-                Assert.True(process!.WaitForExit(60_000),
-                    "SCANPST did not finish within one minute.");
+                if (!process!.WaitForExit(scanTimeoutMilliseconds)) {
+                    try { process.Kill(); }
+                    catch (InvalidOperationException) { }
+                    Assert.Fail($"SCANPST did not finish within {scanTimeoutMilliseconds / 1000} seconds.");
+                }
             }
 
-            Assert.Equal(before, ComputeHash(path));
-            Assert.True(File.Exists(logPath), "SCANPST did not produce its validation log.");
-            string log = File.ReadAllText(logPath, Encoding.Unicode);
-            Assert.DoesNotContain("!!", log, StringComparison.Ordinal);
-            Assert.DoesNotContain("Start Repairing", log, StringComparison.OrdinalIgnoreCase);
+            byte[] after = ComputeHash(scanPath);
+            string version = FileVersionInfo.GetVersionInfo(scanPst!).FileVersion ?? "unknown";
+            string? log = File.Exists(logPath) ? File.ReadAllText(logPath, Encoding.Unicode) : null;
+            string reportedVersion = log?.Split('\n').Select(line => line.Trim())
+                .FirstOrDefault(line => line.StartsWith("Version ", StringComparison.Ordinal)) ?? "Version unreported";
+            if (!string.IsNullOrWhiteSpace(retainedRoot)) {
+                File.WriteAllLines(Path.Combine(directory, "scan-evidence.txt"), new[] {
+                    $"{scanPst} (file {version}; log {reportedVersion})",
+                    $"SHA-256 before: {BitConverter.ToString(before).Replace("-", string.Empty)}",
+                    $"SHA-256 after:  {BitConverter.ToString(after).Replace("-", string.Empty)}"
+                });
+            }
+            Assert.Equal(before, after);
+
+            Assert.NotNull(log);
+            Assert.Contains("Finished Scanning", log, StringComparison.Ordinal);
+            string[] findings = log.Split('\n').Where(line => line.Contains("!!") ||
+                line.IndexOf("Fatal Error", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                line.IndexOf("Start Repairing", StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
+            Assert.True(findings.Length == 0,
+                $"SCANPST {version} reported {findings.Length} findings. {logPath}\n" +
+                string.Join("\n", findings.Take(12)));
         } finally {
-            TryDelete(logPath);
-            TryDelete(path);
+            if (string.IsNullOrWhiteSpace(retainedRoot)) {
+                TryDelete(logPath);
+                TryDelete(scanPath);
+                TryDelete(path);
+                Directory.Delete(directory);
+            }
         }
     }
 
@@ -187,7 +297,7 @@ public sealed class OutlookPstWriterInteropTests {
         }
     }
 
-    private static string? FindScanPst() {
+    internal static string? FindScanPst() {
         string[] roots = {
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)

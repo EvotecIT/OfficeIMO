@@ -4,6 +4,8 @@ public sealed class PstAllocationMapRegistrationTests {
     private const long FirstAmapOffset = 0x4400;
     private const long FirstPmapOffset = 0x4600;
     private const long AmapInterval = 0x3E000;
+    private const long FirstFmapOffset = 0x1F04800;
+    private const long FmapInterval = 0x7820000;
 
     [Fact]
     public void RepeatedOrLowerHorizonsDoNotRewriteRegisteredPages() {
@@ -42,6 +44,8 @@ public sealed class PstAllocationMapRegistrationTests {
     [Theory]
     [InlineData(FirstAmapOffset + AmapInterval)]
     [InlineData(FirstPmapOffset + AmapInterval * 8)]
+    [InlineData(FirstFmapOffset)]
+    [InlineData(FirstFmapOffset + FmapInterval)]
     public void MapPageIsRegisteredOnlyWhenTheHorizonPassesItsOffset(long pageOffset) {
         WithWriterFile(file => {
             PstAllocationMapTestSupport.RegisterThrough(file, pageOffset);
@@ -100,6 +104,61 @@ public sealed class PstAllocationMapRegistrationTests {
             Assert.Contains(session.FolderCatalog.All, item => item.Name == "Original");
             Assert.Contains(session.FolderCatalog.All, item => item.Name == "After resume");
             Assert.False(File.Exists(checkpoint));
+        } finally { DeleteDirectory(directory); }
+    }
+
+    [Fact]
+    public void Resumed_writer_preserves_an_attachment_crossing_the_free_map_page() {
+        string directory = TemporaryDirectory();
+        string path = Path.Combine(directory, "fmap.pst");
+        string checkpoint = Path.Combine(directory, "writer.checkpoint");
+        byte[] payload = Enumerable.Repeat((byte)0x5A, 33 * 1024 * 1024).ToArray();
+        const string subject = "Free Map attachment";
+        string folder;
+        try {
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
+                new EmailStorePstWriterOptions(checkpointPath: checkpoint))) {
+                folder = writer.AddFolder("Free Map");
+                var message = new EmailDocument { Subject = subject, MessageClass = "IPM.Note" };
+                message.Attachments.Add(new EmailAttachment {
+                    FileName = "crossing.bin", Content = payload, Length = payload.Length
+                });
+                writer.AddItem(folder, message);
+                writer.Checkpoint();
+            }
+
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Resume(checkpoint)) {
+                writer.AddItem(folder, new EmailDocument { Subject = "After checkpoint" });
+                writer.Complete();
+            }
+
+            using (var file = File.OpenRead(path))
+            using (var reader = new BinaryReader(file)) {
+                file.Position = FirstFmapOffset - 1024 + 2;
+                Assert.Equal(0xFF, reader.ReadByte()); // The AMap reserves all eight FMap slots.
+                file.Position = FirstFmapOffset;
+                byte[] map = reader.ReadBytes(512);
+                Assert.Equal(512, map.Length);
+                Assert.All(map.Take(496), value => Assert.Equal(0xFF, value));
+                Assert.Equal(0x82, map[496]);
+                Assert.Equal(0x82, map[497]);
+                Assert.Equal(0, PstBinary.UInt16(map, 498));
+                Assert.Equal(PstCrc32.Compute(map, 0, 496), PstBinary.UInt32(map, 500));
+                Assert.Equal((ulong)FirstFmapOffset, PstBinary.UInt64(map, 504));
+            }
+
+            using EmailStoreSession session = EmailStoreSession.Open(path,
+                new EmailStoreReaderOptions(retainAttachmentContent: false));
+            EmailStoreItemReference[] items = session.EnumerateItems().ToArray();
+            Assert.Equal(2, items.Length);
+            EmailStoreItemReference original = Assert.Single(items,
+                item => session.ReadSummary(item).Subject == subject);
+            EmailStoreItem read = session.ReadItem(original);
+            EmailAttachment attachment = Assert.Single(read.Document.Attachments);
+            using Stream content = attachment.OpenContentStream();
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            Assert.Equal(payload.LongLength, attachment.Length);
+            Assert.Equal(sha.ComputeHash(payload), sha.ComputeHash(content));
         } finally { DeleteDirectory(directory); }
     }
 

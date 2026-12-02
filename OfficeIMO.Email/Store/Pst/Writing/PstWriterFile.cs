@@ -11,15 +11,19 @@ internal sealed class PstWriterFile : IDisposable {
     private const long FirstDataOffset = 0x4800;
     private const long AmapInterval = 0x3E000;
     private const long PmapInterval = AmapInterval * 8;
+    private const long FirstFmapOffset = FirstDataOffset + AmapInterval * 128;
+    private const long FmapInterval = AmapInterval * 496;
 
     private readonly FileStream _stream;
     private readonly PstWriterBlockJournal _blocks;
     private readonly PstWriterAllocationMap _allocationMap;
     private readonly string _indexPrefix;
+    private readonly uint[] _maximumSubnodeNidIndexes = new uint[32];
     private long _nextOffset = FirstDataOffset;
     // Derived cursors are reconstructed once from the allocation horizon on resume.
     private long _nextAmapOffset = FirstAmapOffset;
     private long _nextPmapOffset = FirstPmapOffset;
+    private long _nextFmapOffset = FirstFmapOffset;
     private ulong _nextBlockBid = 0x100;
     private ulong _nextPageBid = 0x100;
     private bool _finalized;
@@ -52,10 +56,15 @@ internal sealed class PstWriterFile : IDisposable {
                 RegisterAllocation(block.Offset,
                     PstBinary.Align(block.Length + BlockTrailerLength, 64));
             }
-            if (rebuildReferenceCounts) {
-                RebuildInternalBlockReferences();
-                _blocks.CompleteLegacyReferenceCountMigration();
+            bool rebuildNidIndexes = state.MaximumSubnodeNidIndexes == null;
+            if (!rebuildNidIndexes) {
+                Array.Copy(state.MaximumSubnodeNidIndexes!, _maximumSubnodeNidIndexes,
+                    _maximumSubnodeNidIndexes.Length);
             }
+            if (rebuildReferenceCounts || rebuildNidIndexes) {
+                RebuildInternalBlockState(rebuildReferenceCounts, rebuildNidIndexes);
+            }
+            if (rebuildReferenceCounts) _blocks.CompleteLegacyReferenceCountMigration();
         } else {
             _stream.SetLength(FirstDataOffset);
             RegisterMapPagesThrough(FirstDataOffset);
@@ -75,7 +84,26 @@ internal sealed class PstWriterFile : IDisposable {
         _blocks.Flush(durable: true);
         _stream.Flush(flushToDisk: true);
         return new PstWriterFileCheckpoint(_stream.Length, _nextOffset,
-            _nextBlockBid, _nextPageBid, _blocks.Count);
+            _nextBlockBid, _nextPageBid, _blocks.Count, (uint[])_maximumSubnodeNidIndexes.Clone());
+    }
+
+    internal static void ValidateCheckpointFreeMapReservation(string path, PstWriterFileCheckpoint state) {
+        if (state.MaximumSubnodeNidIndexes != null || state.NextOffset <= FirstFmapOffset) return;
+
+        foreach (PstWriterBlock block in PstWriterBlockJournal.ReadCheckpoint(
+            string.Concat(path, ".blocks"), state.BlockCount)) {
+            int length = PstBinary.Align(block.Length + BlockTrailerLength, 64);
+            if (FindMapPageOverlap(block.Offset, checked(block.Offset + length),
+                FirstFmapOffset, FmapInterval).HasValue) {
+                throw new NotSupportedException(
+                    "This PST checkpoint uses space reserved for the Free Map. Resume it with its original writer or restart the write from the source.");
+            }
+        }
+    }
+
+    internal void RecordSubnodeNid(uint nid) {
+        int type = (int)(nid & 0x1F);
+        _maximumSubnodeNidIndexes[type] = Math.Max(_maximumSubnodeNidIndexes[type], nid >> 5);
     }
 
     internal void PreserveOnDispose() => _blocks.PreserveOnDispose();
@@ -294,24 +322,20 @@ internal sealed class PstWriterFile : IDisposable {
         return payload;
     }
 
-    private void RebuildInternalBlockReferences() {
+    private void RebuildInternalBlockState(bool rebuildReferenceCounts, bool rebuildNidIndexes) {
         foreach (PstWriterBlock block in _blocks.ReadAll()) {
             if ((block.Bid & 0x02UL) == 0 || block.Length == 0) continue;
-            var payload = new byte[block.Length];
-            _stream.Position = block.Offset;
-            int total = 0;
-            while (total < payload.Length) {
-                int read = _stream.Read(payload, total, payload.Length - total);
-                if (read == 0) {
-                    throw new EndOfStreamException(
-                        "The checkpointed PST internal block is truncated.");
-                }
-                total += read;
+            byte[] payload = ReadBlockPayload(block);
+            switch (payload[0]) {
+                case 0x01:
+                    if (rebuildReferenceCounts) RebuildDataTreeReferences(payload);
+                    break;
+                case 0x02:
+                    RebuildSubnodeState(payload, rebuildReferenceCounts, rebuildNidIndexes);
+                    break;
+                default:
+                    throw new InvalidDataException("The checkpointed PST contains an unknown internal block type.");
             }
-            if (payload[0] == 0x01) RebuildDataTreeReferences(payload);
-            else if (payload[0] == 0x02) RebuildSubnodeReferences(payload);
-            else throw new InvalidDataException(
-                "The checkpointed PST contains an unknown internal block type.");
         }
     }
 
@@ -328,7 +352,7 @@ internal sealed class PstWriterFile : IDisposable {
         }
     }
 
-    private void RebuildSubnodeReferences(byte[] payload) {
+    private void RebuildSubnodeState(byte[] payload, bool rebuildReferenceCounts, bool rebuildNidIndexes) {
         if (payload.Length < 8) {
             throw new InvalidDataException("The checkpointed PST subnode block is truncated.");
         }
@@ -339,6 +363,8 @@ internal sealed class PstWriterFile : IDisposable {
         }
         for (int index = 0; index < count; index++) {
             int offset = 8 + index * entrySize;
+            if (entrySize == 24 && rebuildNidIndexes) RecordSubnodeNid(PstBinary.UInt32(payload, offset));
+            if (!rebuildReferenceCounts) continue;
             if (entrySize == 24) {
                 AddBlockReference(PstBinary.UInt64(payload, offset + 8));
                 AddBlockReference(PstBinary.UInt64(payload, offset + 16));
@@ -561,19 +587,15 @@ internal sealed class PstWriterFile : IDisposable {
 
     private static long? FindReservedPageOverlap(long offset, int length) {
         long end = checked(offset + length);
-        long firstMapIndex = Math.Max(0, (offset - FirstAmapOffset) / AmapInterval);
-        for (long index = firstMapIndex; ; index++) {
-            long amap = FirstAmapOffset + index * AmapInterval;
-            if (amap >= end) break;
-            if (offset < amap + PageSize && end > amap) return amap;
-        }
-        long firstPmapIndex = Math.Max(0, (offset - FirstPmapOffset) / PmapInterval);
-        for (long index = firstPmapIndex; ; index++) {
-            long pmap = FirstPmapOffset + index * PmapInterval;
-            if (pmap >= end) break;
-            if (offset < pmap + PageSize && end > pmap) return pmap;
-        }
-        return null;
+        return FindMapPageOverlap(offset, end, FirstAmapOffset, AmapInterval) ??
+            FindMapPageOverlap(offset, end, FirstPmapOffset, PmapInterval) ??
+            FindMapPageOverlap(offset, end, FirstFmapOffset, FmapInterval);
+    }
+
+    private static long? FindMapPageOverlap(long offset, long end, long firstPage, long interval) {
+        long page = firstPage + Math.Max(0, (offset - firstPage) / interval) * interval;
+        if (offset >= page + PageSize) page += interval;
+        return page < end ? page : null;
     }
 
     private void RegisterMapPagesThrough(long end) {
@@ -584,6 +606,10 @@ internal sealed class PstWriterFile : IDisposable {
         while (_nextPmapOffset < end) {
             RegisterAllocation(_nextPmapOffset, PageSize);
             _nextPmapOffset = checked(_nextPmapOffset + PmapInterval);
+        }
+        while (_nextFmapOffset < end) {
+            RegisterAllocation(_nextFmapOffset, PageSize);
+            _nextFmapOffset = checked(_nextFmapOffset + FmapInterval);
         }
     }
 
@@ -603,13 +629,19 @@ internal sealed class PstWriterFile : IDisposable {
             WritePageTrailer(page, 0x84, amap, checked((ulong)amap), 0);
             WriteAt(amap, page);
         }
-        for (long pmap = FirstPmapOffset; pmap < finalLength; pmap += PmapInterval) {
-            var page = new byte[PageSize];
-            for (int index = 0; index < PageDataLength; index++) page[index] = 0xFF;
-            WritePageTrailer(page, 0x83, pmap, checked((ulong)pmap), 0);
-            WriteAt(pmap, page);
-        }
+        WriteDeprecatedMapPages(FirstPmapOffset, PmapInterval, finalLength, 0x83);
+        WriteDeprecatedMapPages(FirstFmapOffset, FmapInterval, finalLength, 0x82);
         return freeBytes;
+    }
+
+    private void WriteDeprecatedMapPages(long offset, long interval, long finalLength, byte pageType) {
+        if (offset >= finalLength) return;
+        var page = new byte[PageSize];
+        for (int index = 0; index < PageDataLength; index++) page[index] = 0xFF;
+        for (; offset < finalLength; offset += interval) {
+            WritePageTrailer(page, pageType, offset, checked((ulong)offset), 0);
+            WriteAt(offset, page);
+        }
     }
 
     private void WriteDensityListPage() {
@@ -661,12 +693,13 @@ internal sealed class PstWriterFile : IDisposable {
         WriteAt(0, header);
     }
 
-    private static void WriteNidCounters(byte[] header, IReadOnlyList<uint> maximumNidIndexes) {
+    private void WriteNidCounters(byte[] header, IReadOnlyList<uint> maximumNidIndexes) {
         if (maximumNidIndexes.Count != 32) {
             throw new InvalidDataException("The PST NID counter table must contain 32 entries.");
         }
         for (int index = 0; index < maximumNidIndexes.Count; index++) {
-            PstBinary.WriteUInt32(header, 44 + index * 4, maximumNidIndexes[index]);
+            PstBinary.WriteUInt32(header, 44 + index * 4,
+                Math.Max(maximumNidIndexes[index], _maximumSubnodeNidIndexes[index]));
         }
     }
 

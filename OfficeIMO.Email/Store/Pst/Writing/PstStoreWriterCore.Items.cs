@@ -163,7 +163,7 @@ internal sealed partial class PstStoreWriterCore {
         } else if (method == 6) {
             if (TryWriteAttachmentPayload(attachment, out ulong contentBid,
                 out contentLength, cancellationToken)) {
-                const uint contentNid = 0x3F;
+                const uint contentNid = 0x29; // OLE object subnodes use NID type 0x09.
                 subnodes.Add(new PstWriterSubnode(contentNid, contentBid));
                 objectReferences[MapiKnownProperties.PidTag.AttachData.GetStandardPropertyId()] =
                     new PstWriterObjectReference(contentNid, contentLength);
