@@ -4,7 +4,7 @@ const _core = key => { const value = __officeimoModules[key]; if (!value) throw 
 const _c0 = _core("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00");
 const _c1 = _core("4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244");
 const _c2 = _core("406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580");
-const _c3 = _core("ce96dee250df557dd154d1e2effb144efdccdb36b3ad1d2b5ee1d094fd68327c");
+const _c3 = _core("004f76444abfac6ef638080e0ab82553142f105e8c09d85e068e1a3bf6bf59e7");
 const _c4 = _core("b1e8274b6e75baaa155a2c57d990ac181cc4753456508698ee37a27fc1669b8b");
 const _c5 = _core("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2");
 const _c6 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
@@ -180,6 +180,80 @@ function reorderedSources(before, after) {
     });
     return sources.every(source => source >= 0) && new Set(sources).size === sources.length && sources.some((source, index) => source !== index) ? sources : undefined;
 }
+/** Match copied rows independently of output order before interpreting values under duplicate headings. */
+function duplicateRows(body, groups, distinct, signal) {
+    const originalCount = body.length;
+    const duplicates = groups.flat(), tokens = new Map();
+    const retained = new WeakMap(), originals = [];
+    const stableFields = new Map(), rowContents = new Map();
+    const orderedContents = new Map();
+    const token = (value) => {
+        const existing = tokens.get(value);
+        if (existing !== undefined)
+            return existing;
+        const next = tokens.size;
+        tokens.set(value, next);
+        return next;
+    };
+    const signatures = (row, positions) => {
+        const anchor = distinct.map(source => token(row[positions?.[source] ?? source])).join(",");
+        const values = [], ordered = [], unordered = [];
+        for (const group of groups) {
+            const members = group.map(column => { const value = row[column]; values.push(value); return token(value); });
+            ordered.push(members.join(","));
+            unordered.push(members.sort((a, b) => a - b).join(","));
+        }
+        return { anchor, values, ordered: anchor + "|" + ordered.join("|"), unordered: anchor + "|" + unordered.join("|") };
+    };
+    const remember = (index, key, entry) => {
+        index.set(key, index.has(key) ? null : entry);
+    };
+    for (const [index, row] of body.entries()) {
+        checkAbort(signal);
+        if (!Array.isArray(row))
+            continue;
+        const source = signatures(row), entry = { index, values: source.values };
+        retained.set(row, entry);
+        originals[index] = entry;
+        if (distinct.length)
+            remember(stableFields, source.anchor, entry);
+        remember(rowContents, source.unordered, entry);
+        remember(orderedContents, source.ordered, entry);
+    }
+    return (after, order, headingsChanged, isPermutation, ambiguous) => {
+        const positions = order && new Array(order.length);
+        if (positions)
+            order.forEach((source, output) => { positions[source] = output; });
+        const copied = after.map(row => {
+            checkAbort(signal);
+            if (!Array.isArray(row) || retained.has(row))
+                return undefined;
+            const current = signatures(row, positions);
+            const source = stableFields.get(current.anchor) ?? rowContents.get(current.unordered);
+            if (source)
+                return { source, identical: false };
+            if (headingsChanged)
+                return ambiguous();
+            // With the column structure unchanged, identical content requires no positional inference.
+            return { source: orderedContents.get(current.ordered), identical: orderedContents.has(current.ordered) };
+        });
+        const samePositions = !headingsChanged && after.length === originalCount && after.every((row, index) => {
+            if (!Array.isArray(row))
+                return true;
+            const original = retained.get(row) ?? copied[index]?.source;
+            return !original || original.index === index;
+        });
+        for (const [index, row] of after.entries()) {
+            checkAbort(signal);
+            if (!Array.isArray(row))
+                continue;
+            const match = copied[index], original = retained.get(row) ?? match?.source ?? (samePositions ? originals[index] : undefined);
+            if (original && !match?.identical && duplicates.some((column, position) => !Object.is(row[column], original.values[position])) &&
+                isPermutation(original.values, duplicates.map(column => row[column])))
+                ambiguous();
+        }
+    };
+}
 /** Equal headings cannot identify a permutation. Detect observable moves while allowing ordinary positional edits. */
 function customizeWithSourceColumns(input, header, customize, metadata, signal) {
     const positions = new Map();
@@ -227,33 +301,17 @@ function customizeWithSourceColumns(input, header, customize, metadata, signal) 
         return false;
     };
     const previousMetadata = metadata.map(values);
-    const bodyBefore = [...array(member(input, "body"))];
-    const rows = new WeakMap();
-    for (const row of bodyBefore) {
-        checkAbort(signal);
-        if (Array.isArray(row))
-            rows.set(row, duplicates.map(column => row[column]));
-    }
+    const distinct = [...positions.values()].flatMap(group => group.length === 1 ? group : []);
+    const verifyBody = duplicateRows(array(member(input, "body")), groups, distinct, signal);
     customize(input);
     const afterHeader = array(member(input, "header"));
+    const headingsChanged = header.length !== afterHeader.length || header.some((label, index) => !Object.is(label, afterHeader[index]));
     if (duplicates.some(index => !Object.is(header[index], afterHeader[index])) && isReordered(header, afterHeader))
         ambiguous();
-    const bodyAfter = array(member(input, "body"));
-    // Use ordinal evidence for copied rows only when the size is unchanged and no retained row has moved.
-    const samePositions = bodyAfter.length === bodyBefore.length && bodyAfter.every((row, index) => !Array.isArray(row) || !rows.has(row) || row === bodyBefore[index]);
-    for (const [index, row] of bodyAfter.entries()) {
-        checkAbort(signal);
-        if (!Array.isArray(row))
-            continue;
-        const previous = bodyBefore[index];
-        const original = rows.get(row) ?? (samePositions && Array.isArray(previous) ? rows.get(previous) : undefined);
-        if (!original)
-            continue;
-        if (duplicates.some((column, index) => !Object.is(row[column], original[index])) &&
-            reordered(original, duplicates.map(column => row[column])))
-            ambiguous();
-    }
+    verifyBody(array(member(input, "body")), reorderedSources(header, afterHeader), headingsChanged, reordered, ambiguous);
     for (const [index, name] of metadata.entries()) {
+        if (name === "footerStructure" && member(input, "footer") == null)
+            continue;
         const after = values(name);
         if (previousMetadata[index].some((row, level) => reordered(row, after[level])))
             ambiguous();
@@ -335,8 +393,11 @@ function captureDataTablesExport(host, table, options = {}, omitted) {
                 const metadata = [];
                 if (!omitted?.header && headingMode !== "leaf")
                     metadata.push("headerStructure");
-                if (!omitted?.footer && options.includeFooter !== false)
-                    metadata.push("footer", "footerStructure");
+                if (!omitted?.footer && options.includeFooter !== false) {
+                    metadata.push("footer");
+                    if (headingMode === "structured")
+                        metadata.push("footerStructure");
+                }
                 customizeWithSourceColumns(input, before.header, customize, metadata, signal);
             } } : {}) });
     const leaf = array(member(data, "header"));

@@ -271,7 +271,7 @@ export class Workbook {
     return this.registration(() => {
       this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
       const metadata = captureSheet(options, this.settings.invalidCharacterPolicy);
-      const prepared = Worksheet.validate(this, metadata, kind === "resolved-report");
+      const prepared = Worksheet.validate(this, metadata);
       let tableOptions = metadata.table;
       if (tableOptions && tableOptions.name === undefined) {
         let suffix = this.tableCount + 1;

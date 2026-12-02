@@ -3452,6 +3452,7 @@ const { dataRowRanges, dataRowCount } = _m39;
 const { captureColumnOutlines, columnOutlineMap, validateOutlinePositions } = _m29;
 
 const maximumHyperlinks = 65530;
+const builtInColumnTypes = new Set(["string", "number", "boolean", "date"]);
 function checkHyperlinkCount(count) {
     if (count > maximumHyperlinks)
         throw new RangeError("Excel supports at most 65,530 hyperlinks per worksheet; split the sheet.");
@@ -3554,7 +3555,7 @@ class Worksheet {
         return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, "chart-data");
     }
     /** @internal Validate before allocating native compressor resources or registering the sheet name. */
-    static validate(book, options, resolved) {
+    static validate(book, options) {
         const columns = copyColumns(options.columns ?? [], true);
         const validations = prepareDataValidations(options.dataValidation, columns, book.availableDataValidations, book.availableValidationTextCharacters, book.settings.signal);
         book.checkConditionalFormats(options.conditionalFormats?.length ?? 0);
@@ -3610,7 +3611,7 @@ class Worksheet {
         for (const c of columns) {
             if (c.width !== undefined && (!Number.isFinite(c.width) || c.width < 0 || c.width > 255))
                 throw new RangeError("Column width must be from 0 through 255 characters.");
-            if (c.type !== undefined && !["string", "number", "boolean", "date"].includes(c.type) && (resolved || !book.writerFor(c.type)))
+            if (c.type !== undefined && !builtInColumnTypes.has(c.type) && !book.writerFor(c.type))
                 throw new TypeError("Invalid column type: " + c.type);
             if (c.alignment !== undefined && !["left", "center", "right", "fill", "justify", "distributed"].includes(c.alignment))
                 throw new TypeError("Invalid horizontal alignment.");
@@ -3637,7 +3638,8 @@ class Worksheet {
         const suppliedStyle = formula?.style ?? (value instanceof Cell ? value.style : undefined);
         const covered = (this.completedRegions ?? this.layout.regions).covered(i + 1, row);
         const input = value instanceof Cell ? value.value : value, emptyCovered = covered && (input == null || input === "");
-        const writer = !header && !footer && this.kind === "report" && col.column.type ? this.book.writerFor(col.column.type) : undefined;
+        const columnType = col.column.type;
+        const writer = !header && !footer && this.kind === "report" && columnType ? this.book.writerFor(columnType) : undefined;
         if (writer && !emptyCovered) {
             if (formula)
                 throw new TypeError("An explicit FormulaCell cannot also pass through a custom cell value writer; return it from the writer instead.");
@@ -3664,8 +3666,10 @@ class Worksheet {
             value = undefined; // An empty string in a covered typed column is an empty cell, not a type mismatch.
         }
         const type = isDate(value) ? "date" : typeof value;
-        if (!header && !footer && value != null && col.column.type && !writer && col.column.type !== type)
-            throw new TypeError("Cell " + col.letter + row + " does not match column type " + col.column.type + ".");
+        // On resolved sheets, a registered custom type is metadata for an already projected scalar.
+        if (!header && !footer && value != null && columnType && !writer && columnType !== type &&
+            (this.kind !== "resolved-report" || builtInColumnTypes.has(columnType)))
+            throw new TypeError("Cell " + col.letter + row + " does not match column type " + columnType + ".");
         let style = explicitStyle === undefined ? header ? col.headerStyle : total?.operation === "count" ? 0 : type === "date" ? col.dateStyle : col.style : this.book.styles.validateStyle(explicitStyle);
         if (header && type === "date" && explicitStyle === undefined && this.options.headerStyle === undefined)
             style = this.book.styles.dateHeader(style, col.dateStyle);
@@ -4960,7 +4964,7 @@ class Workbook {
         return this.registration(() => {
             this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
             const metadata = captureSheet(options, this.settings.invalidCharacterPolicy);
-            const prepared = Worksheet.validate(this, metadata, kind === "resolved-report");
+            const prepared = Worksheet.validate(this, metadata);
             let tableOptions = metadata.table;
             if (tableOptions && tableOptions.name === undefined) {
                 let suffix = this.tableCount + 1;
@@ -11878,6 +11882,6 @@ const _m0 = (() => {
 const _exports = Object.freeze({ core: _m1, zip: _m14, xml: _m17, opc: _m18, xlsx: _m21, csv: _m50, pdf: _m54, Workbook: _m21.Workbook, Worksheet: _m21.Worksheet, Cell: _m21.Cell, FormulaCell: _m21.FormulaCell, StyleRegistry: _m21.StyleRegistry, NumberFormats: _m21.NumberFormats, writeXlsx: _m21.writeXlsx, writeXlsxTo: _m21.writeXlsxTo, writeCsv: _m50.writeCsv, writeCsvTo: _m50.writeCsvTo, createGroupedReport: _m8.createGroupedReport, writeGroupedXlsx: _m48.writeGroupedXlsx, writeGroupedXlsxTo: _m48.writeGroupedXlsxTo, addGroupedXlsx: _m48.addGroupedXlsx, writeGroupedPdf: _m83.writeGroupedPdf, writeGroupedPdfTo: _m83.writeGroupedPdfTo, pdfGroupedTable: _m83.pdfGroupedTable, writePdf: _m54.writePdf, writePdfTo: _m54.writePdfTo, writePdfDocument: _m54.writePdfDocument, writePdfDocumentTo: _m54.writePdfDocumentTo, pdfTable: _m54.pdfTable, PdfFont: _m54.PdfFont, preflightPdfText: _m54.preflightPdfText, OfficeIMOError: _m1.OfficeIMOError, NotSupportedError: _m1.NotSupportedError, detectFeatures: _m1.detectFeatures, saveBlob: _m1.saveBlob, ExportCell: _m1.ExportCell });
 return _exports;
 })();
-const __officeimoModules = Object.freeze({ "81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00": _m1, "4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244": _m23, "406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580": _m50, "ce96dee250df557dd154d1e2effb144efdccdb36b3ad1d2b5ee1d094fd68327c": _m21, "b1e8274b6e75baaa155a2c57d990ac181cc4753456508698ee37a27fc1669b8b": _m54, "d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2": _m47, "732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5": _m5, "d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da": _m30, "87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3": _m4, "42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671": _m9, "50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669": _m10, "0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc": _m11, "f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208": _m53, "6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02": _m56, "fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96": _m43, "d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596": _m63, "ca85b133c86da02f04b49219bb7b3dfd77e7a290ef34034ba82f49f4508f7bc8": _m83, "e88a83ca79cd099fc2de29689554c913c7d04b17018098f81c43044064fcdfb8": _m27, "046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0": _m8, "c9fde2c438e186da56f740105fcd41c265fdfdd855a4f1b811d556a02387479b": _m12, "227236fd7adc9472e188831b8f16fdc69338c4d779f2b69a8abbd8dbfa95b585": _m17, "5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b": _m3, "59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070": _m67, "d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea": _m2, "e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f": _m60, "32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec": _m85, "6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8": _m86, "bac9e86e33dd48467fefc1427e1ea95e482cda23f874726b571fdd2f89e782bd": _m24 });
+const __officeimoModules = Object.freeze({ "81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00": _m1, "4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244": _m23, "406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580": _m50, "004f76444abfac6ef638080e0ab82553142f105e8c09d85e068e1a3bf6bf59e7": _m21, "b1e8274b6e75baaa155a2c57d990ac181cc4753456508698ee37a27fc1669b8b": _m54, "d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2": _m47, "732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5": _m5, "d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da": _m30, "87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3": _m4, "42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671": _m9, "50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669": _m10, "0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc": _m11, "f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208": _m53, "6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02": _m56, "fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96": _m43, "d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596": _m63, "ca85b133c86da02f04b49219bb7b3dfd77e7a290ef34034ba82f49f4508f7bc8": _m83, "e88a83ca79cd099fc2de29689554c913c7d04b17018098f81c43044064fcdfb8": _m27, "046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0": _m8, "c9fde2c438e186da56f740105fcd41c265fdfdd855a4f1b811d556a02387479b": _m12, "227236fd7adc9472e188831b8f16fdc69338c4d779f2b69a8abbd8dbfa95b585": _m17, "5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b": _m3, "59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070": _m67, "d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea": _m2, "e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f": _m60, "32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec": _m85, "6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8": _m86, "bac9e86e33dd48467fefc1427e1ea95e482cda23f874726b571fdd2f89e782bd": _m24 });
 const { core, zip, xml, opc, xlsx, csv, pdf, Workbook, Worksheet, Cell, FormulaCell, StyleRegistry, NumberFormats, writeXlsx, writeXlsxTo, writeCsv, writeCsvTo, createGroupedReport, writeGroupedXlsx, writeGroupedXlsxTo, addGroupedXlsx, writeGroupedPdf, writeGroupedPdfTo, pdfGroupedTable, writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont, preflightPdfText, OfficeIMOError, NotSupportedError, detectFeatures, saveBlob, ExportCell } = _m0;
 export { core, zip, xml, opc, xlsx, csv, pdf, Workbook, Worksheet, Cell, FormulaCell, StyleRegistry, NumberFormats, writeXlsx, writeXlsxTo, writeCsv, writeCsvTo, createGroupedReport, writeGroupedXlsx, writeGroupedXlsxTo, addGroupedXlsx, writeGroupedPdf, writeGroupedPdfTo, pdfGroupedTable, writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont, preflightPdfText, OfficeIMOError, NotSupportedError, detectFeatures, saveBlob, ExportCell, __officeimoModules };

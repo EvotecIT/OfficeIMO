@@ -3872,6 +3872,7 @@ const { dataRowRanges, dataRowCount } = _m46;
 const { captureColumnOutlines, columnOutlineMap, validateOutlinePositions } = _m37;
 
 const maximumHyperlinks = 65530;
+const builtInColumnTypes = new Set(["string", "number", "boolean", "date"]);
 function checkHyperlinkCount(count) {
     if (count > maximumHyperlinks)
         throw new RangeError("Excel supports at most 65,530 hyperlinks per worksheet; split the sheet.");
@@ -3974,7 +3975,7 @@ class Worksheet {
         return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, "chart-data");
     }
     /** @internal Validate before allocating native compressor resources or registering the sheet name. */
-    static validate(book, options, resolved) {
+    static validate(book, options) {
         const columns = copyColumns(options.columns ?? [], true);
         const validations = prepareDataValidations(options.dataValidation, columns, book.availableDataValidations, book.availableValidationTextCharacters, book.settings.signal);
         book.checkConditionalFormats(options.conditionalFormats?.length ?? 0);
@@ -4030,7 +4031,7 @@ class Worksheet {
         for (const c of columns) {
             if (c.width !== undefined && (!Number.isFinite(c.width) || c.width < 0 || c.width > 255))
                 throw new RangeError("Column width must be from 0 through 255 characters.");
-            if (c.type !== undefined && !["string", "number", "boolean", "date"].includes(c.type) && (resolved || !book.writerFor(c.type)))
+            if (c.type !== undefined && !builtInColumnTypes.has(c.type) && !book.writerFor(c.type))
                 throw new TypeError("Invalid column type: " + c.type);
             if (c.alignment !== undefined && !["left", "center", "right", "fill", "justify", "distributed"].includes(c.alignment))
                 throw new TypeError("Invalid horizontal alignment.");
@@ -4057,7 +4058,8 @@ class Worksheet {
         const suppliedStyle = formula?.style ?? (value instanceof Cell ? value.style : undefined);
         const covered = (this.completedRegions ?? this.layout.regions).covered(i + 1, row);
         const input = value instanceof Cell ? value.value : value, emptyCovered = covered && (input == null || input === "");
-        const writer = !header && !footer && this.kind === "report" && col.column.type ? this.book.writerFor(col.column.type) : undefined;
+        const columnType = col.column.type;
+        const writer = !header && !footer && this.kind === "report" && columnType ? this.book.writerFor(columnType) : undefined;
         if (writer && !emptyCovered) {
             if (formula)
                 throw new TypeError("An explicit FormulaCell cannot also pass through a custom cell value writer; return it from the writer instead.");
@@ -4084,8 +4086,10 @@ class Worksheet {
             value = undefined; // An empty string in a covered typed column is an empty cell, not a type mismatch.
         }
         const type = isDate(value) ? "date" : typeof value;
-        if (!header && !footer && value != null && col.column.type && !writer && col.column.type !== type)
-            throw new TypeError("Cell " + col.letter + row + " does not match column type " + col.column.type + ".");
+        // On resolved sheets, a registered custom type is metadata for an already projected scalar.
+        if (!header && !footer && value != null && columnType && !writer && columnType !== type &&
+            (this.kind !== "resolved-report" || builtInColumnTypes.has(columnType)))
+            throw new TypeError("Cell " + col.letter + row + " does not match column type " + columnType + ".");
         let style = explicitStyle === undefined ? header ? col.headerStyle : total?.operation === "count" ? 0 : type === "date" ? col.dateStyle : col.style : this.book.styles.validateStyle(explicitStyle);
         if (header && type === "date" && explicitStyle === undefined && this.options.headerStyle === undefined)
             style = this.book.styles.dateHeader(style, col.dateStyle);
@@ -5358,7 +5362,7 @@ class Workbook {
         return this.registration(() => {
             this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
             const metadata = captureSheet(options, this.settings.invalidCharacterPolicy);
-            const prepared = Worksheet.validate(this, metadata, kind === "resolved-report");
+            const prepared = Worksheet.validate(this, metadata);
             let tableOptions = metadata.table;
             if (tableOptions && tableOptions.name === undefined) {
                 let suffix = this.tableCount + 1;

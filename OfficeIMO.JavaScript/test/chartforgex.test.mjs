@@ -248,6 +248,31 @@ test("SVG percentages use the active viewBox for geometry, clips and labels", ()
   assert.deepEqual([nested.elements[0].x, nested.elements[0].y], [112.5, 56.25]);
 });
 
+test("SVG viewports resolve em dimensions against their own font size", () => {
+  const drawing = chartForgeXDrawing(`<svg width="240" font-size="18" style="font-size:125%; width:10em; height:5em">
+    <rect width="100%" height="100%"/>
+    <svg x="1em" y="1em" width="4em" height="2em" font-size="150%"><rect width="100%" height="100%"/></svg>
+  </svg>`, { unsupported: "reject" });
+  assert.deepEqual([drawing.width, drawing.height], [150, 75]);
+  assert.deepEqual(drawing.elements[0].commands[2], { op: "line", x: 150, y: 75 });
+  assert.deepEqual(drawing.elements[1].clip, { x: 22.5, y: 22.5, width: 90, height: 45 });
+});
+
+test("SVG diagnoses text on a path only when the path has painted text", () => {
+  const drawing = (textPath, options) => chartForgeXDrawing(`<svg width="120" height="40">
+    <defs><path id="axis" d="M 10 20 L 110 20"/></defs><text>${textPath}</text>
+  </svg>`, options);
+  const visible = '<textPath href="#axis" visibility="hidden"><tspan visibility="visible">Visible</tspan></textPath>';
+  const reported = [];
+  drawing(visible, { onDiagnostic: ({ code }) => reported.push(code) });
+  assert.deepEqual(reported, ["TEXT_PATH_IGNORED"]);
+  assert.throws(() => drawing(visible, { unsupported: "reject" }), /TEXT_PATH_IGNORED/);
+  const hidden = '<textPath href="#axis"><tspan visibility="hidden">Hidden</tspan>' +
+    '<tspan display="none"><tspan visibility="visible">Not displayed</tspan></tspan>' +
+    '<tspan fill="rgba(0,0,0,0)" stroke="none">Transparent</tspan></textPath>';
+  assert.deepEqual(drawing(hidden, { unsupported: "reject" }).elements, []);
+});
+
 test("SVG text keeps visible segments and diagnoses advances and reflections it cannot paint", () => {
   const diagnostics = [];
   const drawing = chartForgeXDrawing(`<svg width="100" height="100">

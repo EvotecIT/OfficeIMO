@@ -147,7 +147,7 @@ CSS classes and computed DOM styles are not copied automatically. CSV retains va
 | Footers | Structured exports preserve up to 16 physical rows; XLSX native table/filter constraints and CSV flattening apply. `includeFooter: false` omits footers | Same |
 | Server-side processing | Rejected unless `serverSide: "loaded"` acknowledges loaded rows only | Same |
 
-Keep columns with duplicate headings in their original positions when using `customizeData`. To reorder them, change the table order before capture or give the columns distinct headings. Source column settings follow distinguishable columns through a reorder.
+Keep columns with duplicate headings in their original positions when using `customizeData`. To reorder them, change the table order before capture or give the columns distinct headings. Source column settings follow distinguishable columns through a reorder. If a callback changes the headings and returns copied rows, keep enough original values for the adapter to match those rows to their sources.
 
 Qualified pairs are DataTables 2.3.7/Buttons 3.2.6 and DataTables 3.1.3/Buttons 4.1.2, including Select and ColReorder. TypeScript 7.0.2 consumer checks use bundler resolution. The newer pair has duplicate upstream declaration index signatures and requires `skipLibCheck`; OfficeIMO's declarations remain strictly checked. This declaration limit is separate from browser interoperability.
 

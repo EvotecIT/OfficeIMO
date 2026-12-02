@@ -3658,6 +3658,7 @@ const { dataRowRanges, dataRowCount } = _m43;
 const { captureColumnOutlines, columnOutlineMap, validateOutlinePositions } = _m34;
 
 const maximumHyperlinks = 65530;
+const builtInColumnTypes = new Set(["string", "number", "boolean", "date"]);
 function checkHyperlinkCount(count) {
     if (count > maximumHyperlinks)
         throw new RangeError("Excel supports at most 65,530 hyperlinks per worksheet; split the sheet.");
@@ -3760,7 +3761,7 @@ class Worksheet {
         return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, "chart-data");
     }
     /** @internal Validate before allocating native compressor resources or registering the sheet name. */
-    static validate(book, options, resolved) {
+    static validate(book, options) {
         const columns = copyColumns(options.columns ?? [], true);
         const validations = prepareDataValidations(options.dataValidation, columns, book.availableDataValidations, book.availableValidationTextCharacters, book.settings.signal);
         book.checkConditionalFormats(options.conditionalFormats?.length ?? 0);
@@ -3816,7 +3817,7 @@ class Worksheet {
         for (const c of columns) {
             if (c.width !== undefined && (!Number.isFinite(c.width) || c.width < 0 || c.width > 255))
                 throw new RangeError("Column width must be from 0 through 255 characters.");
-            if (c.type !== undefined && !["string", "number", "boolean", "date"].includes(c.type) && (resolved || !book.writerFor(c.type)))
+            if (c.type !== undefined && !builtInColumnTypes.has(c.type) && !book.writerFor(c.type))
                 throw new TypeError("Invalid column type: " + c.type);
             if (c.alignment !== undefined && !["left", "center", "right", "fill", "justify", "distributed"].includes(c.alignment))
                 throw new TypeError("Invalid horizontal alignment.");
@@ -3843,7 +3844,8 @@ class Worksheet {
         const suppliedStyle = formula?.style ?? (value instanceof Cell ? value.style : undefined);
         const covered = (this.completedRegions ?? this.layout.regions).covered(i + 1, row);
         const input = value instanceof Cell ? value.value : value, emptyCovered = covered && (input == null || input === "");
-        const writer = !header && !footer && this.kind === "report" && col.column.type ? this.book.writerFor(col.column.type) : undefined;
+        const columnType = col.column.type;
+        const writer = !header && !footer && this.kind === "report" && columnType ? this.book.writerFor(columnType) : undefined;
         if (writer && !emptyCovered) {
             if (formula)
                 throw new TypeError("An explicit FormulaCell cannot also pass through a custom cell value writer; return it from the writer instead.");
@@ -3870,8 +3872,10 @@ class Worksheet {
             value = undefined; // An empty string in a covered typed column is an empty cell, not a type mismatch.
         }
         const type = isDate(value) ? "date" : typeof value;
-        if (!header && !footer && value != null && col.column.type && !writer && col.column.type !== type)
-            throw new TypeError("Cell " + col.letter + row + " does not match column type " + col.column.type + ".");
+        // On resolved sheets, a registered custom type is metadata for an already projected scalar.
+        if (!header && !footer && value != null && columnType && !writer && columnType !== type &&
+            (this.kind !== "resolved-report" || builtInColumnTypes.has(columnType)))
+            throw new TypeError("Cell " + col.letter + row + " does not match column type " + columnType + ".");
         let style = explicitStyle === undefined ? header ? col.headerStyle : total?.operation === "count" ? 0 : type === "date" ? col.dateStyle : col.style : this.book.styles.validateStyle(explicitStyle);
         if (header && type === "date" && explicitStyle === undefined && this.options.headerStyle === undefined)
             style = this.book.styles.dateHeader(style, col.dateStyle);
@@ -5166,7 +5170,7 @@ class Workbook {
         return this.registration(() => {
             this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
             const metadata = captureSheet(options, this.settings.invalidCharacterPolicy);
-            const prepared = Worksheet.validate(this, metadata, kind === "resolved-report");
+            const prepared = Worksheet.validate(this, metadata);
             let tableOptions = metadata.table;
             if (tableOptions && tableOptions.name === undefined) {
                 let suffix = this.tableCount + 1;
@@ -12036,6 +12040,80 @@ function reorderedSources(before, after) {
     });
     return sources.every(source => source >= 0) && new Set(sources).size === sources.length && sources.some((source, index) => source !== index) ? sources : undefined;
 }
+/** Match copied rows independently of output order before interpreting values under duplicate headings. */
+function duplicateRows(body, groups, distinct, signal) {
+    const originalCount = body.length;
+    const duplicates = groups.flat(), tokens = new Map();
+    const retained = new WeakMap(), originals = [];
+    const stableFields = new Map(), rowContents = new Map();
+    const orderedContents = new Map();
+    const token = (value) => {
+        const existing = tokens.get(value);
+        if (existing !== undefined)
+            return existing;
+        const next = tokens.size;
+        tokens.set(value, next);
+        return next;
+    };
+    const signatures = (row, positions) => {
+        const anchor = distinct.map(source => token(row[positions?.[source] ?? source])).join(",");
+        const values = [], ordered = [], unordered = [];
+        for (const group of groups) {
+            const members = group.map(column => { const value = row[column]; values.push(value); return token(value); });
+            ordered.push(members.join(","));
+            unordered.push(members.sort((a, b) => a - b).join(","));
+        }
+        return { anchor, values, ordered: anchor + "|" + ordered.join("|"), unordered: anchor + "|" + unordered.join("|") };
+    };
+    const remember = (index, key, entry) => {
+        index.set(key, index.has(key) ? null : entry);
+    };
+    for (const [index, row] of body.entries()) {
+        checkAbort(signal);
+        if (!Array.isArray(row))
+            continue;
+        const source = signatures(row), entry = { index, values: source.values };
+        retained.set(row, entry);
+        originals[index] = entry;
+        if (distinct.length)
+            remember(stableFields, source.anchor, entry);
+        remember(rowContents, source.unordered, entry);
+        remember(orderedContents, source.ordered, entry);
+    }
+    return (after, order, headingsChanged, isPermutation, ambiguous) => {
+        const positions = order && new Array(order.length);
+        if (positions)
+            order.forEach((source, output) => { positions[source] = output; });
+        const copied = after.map(row => {
+            checkAbort(signal);
+            if (!Array.isArray(row) || retained.has(row))
+                return undefined;
+            const current = signatures(row, positions);
+            const source = stableFields.get(current.anchor) ?? rowContents.get(current.unordered);
+            if (source)
+                return { source, identical: false };
+            if (headingsChanged)
+                return ambiguous();
+            // With the column structure unchanged, identical content requires no positional inference.
+            return { source: orderedContents.get(current.ordered), identical: orderedContents.has(current.ordered) };
+        });
+        const samePositions = !headingsChanged && after.length === originalCount && after.every((row, index) => {
+            if (!Array.isArray(row))
+                return true;
+            const original = retained.get(row) ?? copied[index]?.source;
+            return !original || original.index === index;
+        });
+        for (const [index, row] of after.entries()) {
+            checkAbort(signal);
+            if (!Array.isArray(row))
+                continue;
+            const match = copied[index], original = retained.get(row) ?? match?.source ?? (samePositions ? originals[index] : undefined);
+            if (original && !match?.identical && duplicates.some((column, position) => !Object.is(row[column], original.values[position])) &&
+                isPermutation(original.values, duplicates.map(column => row[column])))
+                ambiguous();
+        }
+    };
+}
 /** Equal headings cannot identify a permutation. Detect observable moves while allowing ordinary positional edits. */
 function customizeWithSourceColumns(input, header, customize, metadata, signal) {
     const positions = new Map();
@@ -12083,33 +12161,17 @@ function customizeWithSourceColumns(input, header, customize, metadata, signal) 
         return false;
     };
     const previousMetadata = metadata.map(values);
-    const bodyBefore = [...array(member(input, "body"))];
-    const rows = new WeakMap();
-    for (const row of bodyBefore) {
-        checkAbort(signal);
-        if (Array.isArray(row))
-            rows.set(row, duplicates.map(column => row[column]));
-    }
+    const distinct = [...positions.values()].flatMap(group => group.length === 1 ? group : []);
+    const verifyBody = duplicateRows(array(member(input, "body")), groups, distinct, signal);
     customize(input);
     const afterHeader = array(member(input, "header"));
+    const headingsChanged = header.length !== afterHeader.length || header.some((label, index) => !Object.is(label, afterHeader[index]));
     if (duplicates.some(index => !Object.is(header[index], afterHeader[index])) && isReordered(header, afterHeader))
         ambiguous();
-    const bodyAfter = array(member(input, "body"));
-    // Use ordinal evidence for copied rows only when the size is unchanged and no retained row has moved.
-    const samePositions = bodyAfter.length === bodyBefore.length && bodyAfter.every((row, index) => !Array.isArray(row) || !rows.has(row) || row === bodyBefore[index]);
-    for (const [index, row] of bodyAfter.entries()) {
-        checkAbort(signal);
-        if (!Array.isArray(row))
-            continue;
-        const previous = bodyBefore[index];
-        const original = rows.get(row) ?? (samePositions && Array.isArray(previous) ? rows.get(previous) : undefined);
-        if (!original)
-            continue;
-        if (duplicates.some((column, index) => !Object.is(row[column], original[index])) &&
-            reordered(original, duplicates.map(column => row[column])))
-            ambiguous();
-    }
+    verifyBody(array(member(input, "body")), reorderedSources(header, afterHeader), headingsChanged, reordered, ambiguous);
     for (const [index, name] of metadata.entries()) {
+        if (name === "footerStructure" && member(input, "footer") == null)
+            continue;
         const after = values(name);
         if (previousMetadata[index].some((row, level) => reordered(row, after[level])))
             ambiguous();
@@ -12191,8 +12253,11 @@ function captureDataTablesExport(host, table, options = {}, omitted) {
                 const metadata = [];
                 if (!omitted?.header && headingMode !== "leaf")
                     metadata.push("headerStructure");
-                if (!omitted?.footer && options.includeFooter !== false)
-                    metadata.push("footer", "footerStructure");
+                if (!omitted?.footer && options.includeFooter !== false) {
+                    metadata.push("footer");
+                    if (headingMode === "structured")
+                        metadata.push("footerStructure");
+                }
                 customizeWithSourceColumns(input, before.header, customize, metadata, signal);
             } } : {}) });
     const leaf = array(member(data, "header"));

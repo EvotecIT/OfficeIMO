@@ -7,7 +7,7 @@ const _c2 = _core("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3
 const _c3 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208");
 const _c4 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c5 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
-const _c6 = _core("ce96dee250df557dd154d1e2effb144efdccdb36b3ad1d2b5ee1d094fd68327c");
+const _c6 = _core("004f76444abfac6ef638080e0ab82553142f105e8c09d85e068e1a3bf6bf59e7");
 const _c7 = _core("b1e8274b6e75baaa155a2c57d990ac181cc4753456508698ee37a27fc1669b8b");
 const _c8 = _core("d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea");
 const _c9 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
@@ -970,7 +970,9 @@ function svgToPdfDrawing(svg, options, version, signal) {
         const matrix = [sx, 0, 0, sy, tx - box[0] * sx, ty - box[1] * sy];
         return { width, height, userWidth: box[2], userHeight: box[3], originZero: box[0] === 0 && box[1] === 0, matrix };
     };
-    const rootStyle = declarations(root), outer = viewport(root, rootStyle, 16, 0, 0);
+    const rootStyle = declarations(root), defaultFontSize = 16;
+    const rootFontSize = fontSizeOf(rootStyle.get("font-size") ?? attribute(root, "font-size"), defaultFontSize);
+    const outer = viewport(root, rootStyle, rootFontSize, 0, 0);
     if (!(outer.width > 0 && outer.height > 0))
         throw new TypeError("Chart SVG needs a positive width and height or viewBox.");
     // Points at 96 CSS px per inch, reduced further only when the drawing would exceed the PDF drawing bounds.
@@ -1024,7 +1026,7 @@ function svgToPdfDrawing(svg, options, version, signal) {
         diagnose("TRANSFORM_ORIGIN_IGNORED", node.local);
         return undefined;
     }
-    function cascade(node, parent) {
+    function cascadePresentation(node, parent) {
         const declared = node === root ? rootStyle : declarations(node), values = new Map();
         let style = parent.style, changed = false;
         const read = (name) => declared.get(name) ?? attribute(node, name);
@@ -1051,25 +1053,36 @@ function svgToPdfDrawing(svg, options, version, signal) {
         }
         if (values.get("display") === "none")
             return undefined;
-        const size = read("font-size");
-        const fontSize = size === "initial" ? 16 : size !== undefined ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
-        const transform = localTransform(node, declared, parent, fontSize);
+        const fontSize = fontSizeOf(read("font-size"), parent.fontSize);
+        const opacityValue = values.get("opacity");
+        const localOpacity = version === 2 && opacityValue?.trim() === "inherit" ? parent.localOpacity : alpha(opacityValue) ?? 1;
+        const xmlSpace = attribute(node, "xml:space");
+        const context = { ...parent, style, fontSize, localOpacity, opacity: parent.opacity * localOpacity,
+            ...(xmlSpace === undefined ? {} : { xmlSpace }) };
+        return { context, own: values, declared };
+    }
+    function cascade(node, parent) {
+        const presentation = cascadePresentation(node, parent);
+        if (!presentation)
+            return undefined;
+        const { context, own: values, declared } = presentation;
+        const transform = localTransform(node, declared, parent, context.fontSize);
         const overflow = values.get("overflow")?.trim();
         const clipOverflowByDefault = node.local === "image" || ((node.local === "svg" || node.local === "symbol") && node !== root);
         const overflowVisible = overflow === "inherit" ? parent.overflowVisible :
             overflow === undefined || overflow === "revert" ? !clipOverflowByDefault : /^(?:visible(?:\s+visible)?|initial|unset)$/.test(overflow);
-        const opacityValue = values.get("opacity");
-        const localOpacity = version === 2 && opacityValue?.trim() === "inherit" ? parent.localOpacity : alpha(opacityValue) ?? 1;
+        const { localOpacity } = context;
         const groupOpacity = version === 2 && containers.has(node.local) && localOpacity > 0 && localOpacity < 1;
         if (!groupOpacity && localOpacity < 1 && localOpacity > 0 && node.local !== "image")
             diagnose("OPACITY_FLATTENED", node.local);
-        const xmlSpace = attribute(node, "xml:space");
-        const context = { ...parent, matrix: multiply(parent.matrix, transform ?? identity),
-            imageTransformValid: parent.imageTransformValid && transform !== undefined, style, fontSize, localOpacity, opacity: parent.opacity * localOpacity,
-            overflowVisible, ...(xmlSpace === undefined ? {} : { xmlSpace }) };
-        return { context, own: values, declared, groupOpacity };
+        return { ...presentation, context: { ...context, matrix: multiply(parent.matrix, transform ?? identity),
+                imageTransformValid: parent.imageTransformValid && transform !== undefined, overflowVisible }, groupOpacity };
     }
     function fontSizeOf(value, parent) {
+        if (value === undefined)
+            return parent;
+        if (value === "initial")
+            return defaultFontSize;
         const keywords = { "xx-small": 9, "x-small": 10, small: 13, medium: 16, large: 18, "x-large": 24, "xx-large": 32 };
         const size = keywords[value.trim()] ?? length(value, parent, parent);
         return size !== undefined && size > 0 ? size : parent;
@@ -1301,6 +1314,23 @@ function svgToPdfDrawing(svg, options, version, signal) {
         };
         const visible = (at) => at.style.get("visibility") !== "hidden" && at.style.get("visibility") !== "collapse" &&
             at.opacity > 0 && (hasPaint(at, "fill") || hasPaint(at, "stroke") && strokeWidth(at) > 0);
+        const hasPaintedText = (element, parent) => {
+            charge();
+            const presentation = cascadePresentation(element, parent);
+            if (!presentation || presentation.context.opacity <= 0)
+                return false;
+            const { context: at } = presentation;
+            for (const child of element.children) {
+                if (typeof child === "string") {
+                    charge(1 + Math.ceil(child.length / 16));
+                    if (/\S/.test(child) && visible(at))
+                        return true;
+                }
+                else if ((child.local === "tspan" || child.local === "a") && hasPaintedText(child, at))
+                    return true;
+            }
+            return false;
+        };
         const finishRun = () => {
             const anchor = current?.context.style.get("text-anchor");
             if (hiddenAdvance && current?.text && (anchor === "middle" || anchor === "end"))
@@ -1383,11 +1413,8 @@ function svgToPdfDrawing(svg, options, version, signal) {
                     continue;
                 }
                 if (child.local !== "tspan" && child.local !== "a") {
-                    if (child.local === "textPath") {
-                        const nested = cascade(child, at);
-                        if (nested && visible(nested.context))
-                            diagnose("TEXT_PATH_IGNORED", "textPath");
-                    }
+                    if (child.local === "textPath" && hasPaintedText(child, at))
+                        diagnose("TEXT_PATH_IGNORED", "textPath");
                     continue;
                 }
                 const nested = cascade(child, at);
@@ -1716,7 +1743,7 @@ function svgToPdfDrawing(svg, options, version, signal) {
     }
     render(root, { matrix: [unit * outer.matrix[0], 0, 0, unit * outer.matrix[3], unit * outer.matrix[4], unit * outer.matrix[5]],
         userWidth: outer.userWidth, userHeight: outer.userHeight, viewportOriginZero: outer.originZero, clipDepth: 0,
-        overflowVisible: true, imageTransformValid: true, style: initial, fontSize: 16, opacity: 1, localOpacity: 1 }, elements, 0);
+        overflowVisible: true, imageTransformValid: true, style: initial, fontSize: defaultFontSize, opacity: 1, localOpacity: 1 }, elements, 0);
     // Image elements can only be added when rendering version 2.
     return { version, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }

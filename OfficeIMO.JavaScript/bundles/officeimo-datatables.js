@@ -3661,7 +3661,7 @@ _modules.set("13fa96d976e4dec7343dd3a392829567f1fcb574324a98f5a5d3a61c9a0dc27d",
 return _exports;
 })();
 
-const _m35 = _modules.get("17d3bf54b0fb0e2e6775502ef42f5c4c2dbed7729b5ca984811bb34f18d5420a") ?? (() => {
+const _m35 = _modules.get("e4ea0dfeed741d921fcbd8921355e145e8a8621de470789864002b0739164133") ?? (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m4;
 
 const { ChunkedTextSink, BlobByteSink } = _m3;
@@ -3705,6 +3705,7 @@ const { dataRowRanges, dataRowCount } = _m43;
 const { captureColumnOutlines, columnOutlineMap, validateOutlinePositions } = _m34;
 
 const maximumHyperlinks = 65530;
+const builtInColumnTypes = new Set(["string", "number", "boolean", "date"]);
 function checkHyperlinkCount(count) {
     if (count > maximumHyperlinks)
         throw new RangeError("Excel supports at most 65,530 hyperlinks per worksheet; split the sheet.");
@@ -3807,7 +3808,7 @@ class Worksheet {
         return new Worksheet(book, chart.dataSheetName, { columns: [{ header: "Category" }, ...chart.data.series.map(series => ({ header: series.name, type: "number" }))] }, undefined, "chart-data");
     }
     /** @internal Validate before allocating native compressor resources or registering the sheet name. */
-    static validate(book, options, resolved) {
+    static validate(book, options) {
         const columns = copyColumns(options.columns ?? [], true);
         const validations = prepareDataValidations(options.dataValidation, columns, book.availableDataValidations, book.availableValidationTextCharacters, book.settings.signal);
         book.checkConditionalFormats(options.conditionalFormats?.length ?? 0);
@@ -3863,7 +3864,7 @@ class Worksheet {
         for (const c of columns) {
             if (c.width !== undefined && (!Number.isFinite(c.width) || c.width < 0 || c.width > 255))
                 throw new RangeError("Column width must be from 0 through 255 characters.");
-            if (c.type !== undefined && !["string", "number", "boolean", "date"].includes(c.type) && (resolved || !book.writerFor(c.type)))
+            if (c.type !== undefined && !builtInColumnTypes.has(c.type) && !book.writerFor(c.type))
                 throw new TypeError("Invalid column type: " + c.type);
             if (c.alignment !== undefined && !["left", "center", "right", "fill", "justify", "distributed"].includes(c.alignment))
                 throw new TypeError("Invalid horizontal alignment.");
@@ -3890,7 +3891,8 @@ class Worksheet {
         const suppliedStyle = formula?.style ?? (value instanceof Cell ? value.style : undefined);
         const covered = (this.completedRegions ?? this.layout.regions).covered(i + 1, row);
         const input = value instanceof Cell ? value.value : value, emptyCovered = covered && (input == null || input === "");
-        const writer = !header && !footer && this.kind === "report" && col.column.type ? this.book.writerFor(col.column.type) : undefined;
+        const columnType = col.column.type;
+        const writer = !header && !footer && this.kind === "report" && columnType ? this.book.writerFor(columnType) : undefined;
         if (writer && !emptyCovered) {
             if (formula)
                 throw new TypeError("An explicit FormulaCell cannot also pass through a custom cell value writer; return it from the writer instead.");
@@ -3917,8 +3919,10 @@ class Worksheet {
             value = undefined; // An empty string in a covered typed column is an empty cell, not a type mismatch.
         }
         const type = isDate(value) ? "date" : typeof value;
-        if (!header && !footer && value != null && col.column.type && !writer && col.column.type !== type)
-            throw new TypeError("Cell " + col.letter + row + " does not match column type " + col.column.type + ".");
+        // On resolved sheets, a registered custom type is metadata for an already projected scalar.
+        if (!header && !footer && value != null && columnType && !writer && columnType !== type &&
+            (this.kind !== "resolved-report" || builtInColumnTypes.has(columnType)))
+            throw new TypeError("Cell " + col.letter + row + " does not match column type " + columnType + ".");
         let style = explicitStyle === undefined ? header ? col.headerStyle : total?.operation === "count" ? 0 : type === "date" ? col.dateStyle : col.style : this.book.styles.validateStyle(explicitStyle);
         if (header && type === "date" && explicitStyle === undefined && this.options.headerStyle === undefined)
             style = this.book.styles.dateHeader(style, col.dateStyle);
@@ -4447,7 +4451,7 @@ class Worksheet {
     async discard(error) { this.failed = true; this.error = error; this.pending = []; this.pendingCharacters = 0; this.prepared = undefined; this.buffer = undefined; this.nativeCharts.length = 0; this.chartSources.length = 0; this.output.discard(); await this.entry?.discard(error); }
 }
 const _exports = Object.freeze({ Worksheet: Worksheet });
-_modules.set("17d3bf54b0fb0e2e6775502ef42f5c4c2dbed7729b5ca984811bb34f18d5420a", _exports);
+_modules.set("e4ea0dfeed741d921fcbd8921355e145e8a8621de470789864002b0739164133", _exports);
 return _exports;
 })();
 
@@ -4892,7 +4896,7 @@ _modules.set("1a1aa13274f085f67c5ec241a1405aeffd79e72b0c8d6d2c5866d24b7ce40d94",
 return _exports;
 })();
 
-const _m21 = _modules.get("3fa058f2a24cf841927457edc24a8ae48a64d7169fd9955d5010e9624b0b1788") ?? (() => {
+const _m21 = _modules.get("0bf731189559c160fdb8ac33e16d83d6afe7e761188e196c2307a736f729df3b") ?? (() => {
 const { beginTask, checkAbort, pause, taskYieldDue } = _m4;
 
 const { OfficeIMOError } = _m2;
@@ -5219,7 +5223,7 @@ class Workbook {
         return this.registration(() => {
             this.checkSheetLimit(this.sheets.length + this.chartSourceSheets + 1 + (this.overflow ? 1 : 0));
             const metadata = captureSheet(options, this.settings.invalidCharacterPolicy);
-            const prepared = Worksheet.validate(this, metadata, kind === "resolved-report");
+            const prepared = Worksheet.validate(this, metadata);
             let tableOptions = metadata.table;
             if (tableOptions && tableOptions.name === undefined) {
                 let suffix = this.tableCount + 1;
@@ -5390,7 +5394,7 @@ class Workbook {
     }
 }
 const _exports = Object.freeze({ Workbook: Workbook });
-_modules.set("3fa058f2a24cf841927457edc24a8ae48a64d7169fd9955d5010e9624b0b1788", _exports);
+_modules.set("0bf731189559c160fdb8ac33e16d83d6afe7e761188e196c2307a736f729df3b", _exports);
 return _exports;
 })();
 
@@ -5447,7 +5451,7 @@ _modules.set("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2",
 return _exports;
 })();
 
-const _m50 = _modules.get("910b29b83dcd4560ab74ef27edf3d2c4579a777b89c034d4e9ceca55bd1ca1e3") ?? (() => {
+const _m50 = _modules.get("c2ffb430ca7a96ae45846b48e518c05e2cf94cbab71c55d80a0c6c623c244b74") ?? (() => {
 const { withDestination } = _m3;
 
 const { copyColumns } = _m11;
@@ -5502,7 +5506,7 @@ async function writeXlsxTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo });
-_modules.set("910b29b83dcd4560ab74ef27edf3d2c4579a777b89c034d4e9ceca55bd1ca1e3", _exports);
+_modules.set("c2ffb430ca7a96ae45846b48e518c05e2cf94cbab71c55d80a0c6c623c244b74", _exports);
 return _exports;
 })();
 
@@ -5599,7 +5603,7 @@ _modules.set("62098257593d030d260d1ed81147529e1b428e88812e5217f06d58fdc7ce17a4",
 return _exports;
 })();
 
-const _m52 = _modules.get("d8e916f1f15d08bd42f38ac733c35eea4c96a1f12b646e7a15f5badeffff4388") ?? (() => {
+const _m52 = _modules.get("81fe82021e7b9ca882d0965f20b163cafa5941ae305bba356167a7239a6d5ab0") ?? (() => {
 const { groupedReportOperation } = _m8;
 
 const { checkAbort, withAbort } = _m4;
@@ -5772,14 +5776,14 @@ async function writeGroupedXlsxTo(report, destination, options) {
     return withDestination(destination, async (sink) => (await write(report, prepared, sink)).result);
 }
 const _exports = Object.freeze({ addGroupedXlsx: addGroupedXlsx, writeGroupedXlsx: writeGroupedXlsx, writeGroupedXlsxTo: writeGroupedXlsxTo });
-_modules.set("d8e916f1f15d08bd42f38ac733c35eea4c96a1f12b646e7a15f5badeffff4388", _exports);
+_modules.set("81fe82021e7b9ca882d0965f20b163cafa5941ae305bba356167a7239a6d5ab0", _exports);
 return _exports;
 })();
 
-const _m20 = _modules.get("ce96dee250df557dd154d1e2effb144efdccdb36b3ad1d2b5ee1d094fd68327c") ?? (() => {
+const _m20 = _modules.get("004f76444abfac6ef638080e0ab82553142f105e8c09d85e068e1a3bf6bf59e7") ?? (() => {
 
 const _exports = Object.freeze({ Workbook: _m21.Workbook, writeXlsx: _m50.writeXlsx, writeXlsxTo: _m50.writeXlsxTo, writeGroupedXlsx: _m52.writeGroupedXlsx, writeGroupedXlsxTo: _m52.writeGroupedXlsxTo, addGroupedXlsx: _m52.addGroupedXlsx, createGroupedReport: _m8.createGroupedReport, Worksheet: _m35.Worksheet, Cell: _m32.Cell, FormulaCell: _m33.FormulaCell, StyleRegistry: _m29.StyleRegistry, NumberFormats: _m29.NumberFormats, saveBlob: _m1.saveBlob, ExportCell: _m5.ExportCell });
-_modules.set("ce96dee250df557dd154d1e2effb144efdccdb36b3ad1d2b5ee1d094fd68327c", _exports);
+_modules.set("004f76444abfac6ef638080e0ab82553142f105e8c09d85e068e1a3bf6bf59e7", _exports);
 return _exports;
 })();
 
@@ -12079,7 +12083,7 @@ _modules.set("0e5ede7759618ed3ec827d34fbd62b205f3a5241650504807c24e5323a2496a5",
 return _exports;
 })();
 
-const _m96 = _modules.get("1c0ba7651488da70f329ad31f8afc8e456fcca02c72025edd78f8e0b653bb52f") ?? (() => {
+const _m96 = _modules.get("f82d490973f002fe3fbc3daa7b5dfd3502ef25fb5c1ba8029ba4f922dc7aa1e0") ?? (() => {
 const { checkAbort, pause, rowsFromBatches, taskYieldDue } = _m4;
 
 const { ExportBudget } = _m9;
@@ -12137,6 +12141,80 @@ function reorderedSources(before, after) {
     });
     return sources.every(source => source >= 0) && new Set(sources).size === sources.length && sources.some((source, index) => source !== index) ? sources : undefined;
 }
+/** Match copied rows independently of output order before interpreting values under duplicate headings. */
+function duplicateRows(body, groups, distinct, signal) {
+    const originalCount = body.length;
+    const duplicates = groups.flat(), tokens = new Map();
+    const retained = new WeakMap(), originals = [];
+    const stableFields = new Map(), rowContents = new Map();
+    const orderedContents = new Map();
+    const token = (value) => {
+        const existing = tokens.get(value);
+        if (existing !== undefined)
+            return existing;
+        const next = tokens.size;
+        tokens.set(value, next);
+        return next;
+    };
+    const signatures = (row, positions) => {
+        const anchor = distinct.map(source => token(row[positions?.[source] ?? source])).join(",");
+        const values = [], ordered = [], unordered = [];
+        for (const group of groups) {
+            const members = group.map(column => { const value = row[column]; values.push(value); return token(value); });
+            ordered.push(members.join(","));
+            unordered.push(members.sort((a, b) => a - b).join(","));
+        }
+        return { anchor, values, ordered: anchor + "|" + ordered.join("|"), unordered: anchor + "|" + unordered.join("|") };
+    };
+    const remember = (index, key, entry) => {
+        index.set(key, index.has(key) ? null : entry);
+    };
+    for (const [index, row] of body.entries()) {
+        checkAbort(signal);
+        if (!Array.isArray(row))
+            continue;
+        const source = signatures(row), entry = { index, values: source.values };
+        retained.set(row, entry);
+        originals[index] = entry;
+        if (distinct.length)
+            remember(stableFields, source.anchor, entry);
+        remember(rowContents, source.unordered, entry);
+        remember(orderedContents, source.ordered, entry);
+    }
+    return (after, order, headingsChanged, isPermutation, ambiguous) => {
+        const positions = order && new Array(order.length);
+        if (positions)
+            order.forEach((source, output) => { positions[source] = output; });
+        const copied = after.map(row => {
+            checkAbort(signal);
+            if (!Array.isArray(row) || retained.has(row))
+                return undefined;
+            const current = signatures(row, positions);
+            const source = stableFields.get(current.anchor) ?? rowContents.get(current.unordered);
+            if (source)
+                return { source, identical: false };
+            if (headingsChanged)
+                return ambiguous();
+            // With the column structure unchanged, identical content requires no positional inference.
+            return { source: orderedContents.get(current.ordered), identical: orderedContents.has(current.ordered) };
+        });
+        const samePositions = !headingsChanged && after.length === originalCount && after.every((row, index) => {
+            if (!Array.isArray(row))
+                return true;
+            const original = retained.get(row) ?? copied[index]?.source;
+            return !original || original.index === index;
+        });
+        for (const [index, row] of after.entries()) {
+            checkAbort(signal);
+            if (!Array.isArray(row))
+                continue;
+            const match = copied[index], original = retained.get(row) ?? match?.source ?? (samePositions ? originals[index] : undefined);
+            if (original && !match?.identical && duplicates.some((column, position) => !Object.is(row[column], original.values[position])) &&
+                isPermutation(original.values, duplicates.map(column => row[column])))
+                ambiguous();
+        }
+    };
+}
 /** Equal headings cannot identify a permutation. Detect observable moves while allowing ordinary positional edits. */
 function customizeWithSourceColumns(input, header, customize, metadata, signal) {
     const positions = new Map();
@@ -12184,33 +12262,17 @@ function customizeWithSourceColumns(input, header, customize, metadata, signal) 
         return false;
     };
     const previousMetadata = metadata.map(values);
-    const bodyBefore = [...array(member(input, "body"))];
-    const rows = new WeakMap();
-    for (const row of bodyBefore) {
-        checkAbort(signal);
-        if (Array.isArray(row))
-            rows.set(row, duplicates.map(column => row[column]));
-    }
+    const distinct = [...positions.values()].flatMap(group => group.length === 1 ? group : []);
+    const verifyBody = duplicateRows(array(member(input, "body")), groups, distinct, signal);
     customize(input);
     const afterHeader = array(member(input, "header"));
+    const headingsChanged = header.length !== afterHeader.length || header.some((label, index) => !Object.is(label, afterHeader[index]));
     if (duplicates.some(index => !Object.is(header[index], afterHeader[index])) && isReordered(header, afterHeader))
         ambiguous();
-    const bodyAfter = array(member(input, "body"));
-    // Use ordinal evidence for copied rows only when the size is unchanged and no retained row has moved.
-    const samePositions = bodyAfter.length === bodyBefore.length && bodyAfter.every((row, index) => !Array.isArray(row) || !rows.has(row) || row === bodyBefore[index]);
-    for (const [index, row] of bodyAfter.entries()) {
-        checkAbort(signal);
-        if (!Array.isArray(row))
-            continue;
-        const previous = bodyBefore[index];
-        const original = rows.get(row) ?? (samePositions && Array.isArray(previous) ? rows.get(previous) : undefined);
-        if (!original)
-            continue;
-        if (duplicates.some((column, index) => !Object.is(row[column], original[index])) &&
-            reordered(original, duplicates.map(column => row[column])))
-            ambiguous();
-    }
+    verifyBody(array(member(input, "body")), reorderedSources(header, afterHeader), headingsChanged, reordered, ambiguous);
     for (const [index, name] of metadata.entries()) {
+        if (name === "footerStructure" && member(input, "footer") == null)
+            continue;
         const after = values(name);
         if (previousMetadata[index].some((row, level) => reordered(row, after[level])))
             ambiguous();
@@ -12292,8 +12354,11 @@ function captureDataTablesExport(host, table, options = {}, omitted) {
                 const metadata = [];
                 if (!omitted?.header && headingMode !== "leaf")
                     metadata.push("headerStructure");
-                if (!omitted?.footer && options.includeFooter !== false)
-                    metadata.push("footer", "footerStructure");
+                if (!omitted?.footer && options.includeFooter !== false) {
+                    metadata.push("footer");
+                    if (headingMode === "structured")
+                        metadata.push("footerStructure");
+                }
                 customizeWithSourceColumns(input, before.header, customize, metadata, signal);
             } } : {}) });
     const leaf = array(member(data, "header"));
@@ -12444,7 +12509,7 @@ function captureDataTablesExport(host, table, options = {}, omitted) {
         ...(footerHeading?.structure ? { footerStructure: footerHeading.structure } : {}), rowCount: count, rows });
 }
 const _exports = Object.freeze({ createDataTablesExport: createDataTablesExport, captureDataTablesExport: captureDataTablesExport });
-_modules.set("1c0ba7651488da70f329ad31f8afc8e456fcca02c72025edd78f8e0b653bb52f", _exports);
+_modules.set("f82d490973f002fe3fbc3daa7b5dfd3502ef25fb5c1ba8029ba4f922dc7aa1e0", _exports);
 return _exports;
 })();
 
@@ -12493,7 +12558,7 @@ _modules.set("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9",
 return _exports;
 })();
 
-const _m0 = _modules.get("c75e410c74c6b9a5eb805d99c00a3f1ecd446f4d1c4e4b461c3eb35902f1c8ee") ?? (() => {
+const _m0 = _modules.get("0f0d97b5c1e029758476fbc424e57e059af7e7e32e424084eecc2186ec7a3250") ?? (() => {
 const { BlobByteSink, checkAbort, saveBlob } = _m1;
 
 const { notifyProgress } = _m14;
@@ -12676,7 +12741,7 @@ function registerDataTablesButtons(host, options = {}) {
     }
 }
 const _exports = Object.freeze({ createDataTablesExport: _m96.createDataTablesExport, ExportCell: _m5.ExportCell, PdfFont: _m63.PdfFont, writeDataTableTo: writeDataTableTo, exportDataTable: exportDataTable, registerDataTablesButtons: registerDataTablesButtons });
-_modules.set("c75e410c74c6b9a5eb805d99c00a3f1ecd446f4d1c4e4b461c3eb35902f1c8ee", _exports);
+_modules.set("0f0d97b5c1e029758476fbc424e57e059af7e7e32e424084eecc2186ec7a3250", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

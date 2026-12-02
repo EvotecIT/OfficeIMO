@@ -80,6 +80,25 @@ test("composed four-level analysis shares raw aggregates, finite coordinates and
   }
 });
 
+test("composed analysis writes resolved custom-type values while ordinary sheets use the registered writer", async () => {
+  const status = { key: "status", header: "Status", type: "statusLabel" };
+  const amount = { key: "amount", header: "Amount", type: "number" };
+  const book = new Workbook({ cellValueWriters: { statusLabel: value => "Converted " + value } });
+  const report = createGroupedReport([["Ready", 7]], {
+    columns: [status, amount], groupBy: "status", totals: { amount: "sum" }
+  });
+  const result = await addGroupedXlsx(book, report, { ...labels, sheet: { name: "Analysis" } });
+  await book.addWorksheet("Ordinary", { columns: [status] }).addRows([["Ready"]]);
+
+  const zip = await readZip(await book.toBlob());
+  const analysis = zip.get("xl/worksheets/sheet1.xml").content;
+  const detail = result.detailRanges[0].firstRow, subtotal = result.groups[0].summaryRow;
+  assert.match(cell(analysis, "B", detail), />Ready<\/t>/);
+  assert.match(cell(analysis, "C", detail), /<v>7<\/v>/);
+  assert.match(cell(analysis, "C", subtotal), new RegExp('<f>SUBTOTAL\\(9,C' + detail + ':C' + detail + '\\)</f><v>7</v>'));
+  assert.match(cell(zip.get("xl/worksheets/sheet2.xml").content, "A", 2), />Converted Ready<\/t>/);
+});
+
 test("completed grouped data ranges exclude generated rows and reject discontiguous details", async () => {
   const book = new Workbook();
   const single = await addGroupedXlsx(book, source(rows.slice(0, 2)), { ...labels, sheet: { name: "Team's analysis", title: { text: "Context" } } });

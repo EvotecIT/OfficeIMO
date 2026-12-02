@@ -42,8 +42,8 @@ export interface DataTablesExportOptions {
   readonly escapeExcelFormula?: boolean;
   readonly trim?: boolean;
   readonly format?: DataTablesFormat;
-  /** Compatibility mode only. Positional edits may change values. Keep duplicate-heading columns in their original slots
-   * and reorder the table before capture when a permutation also changes their values. Observable ambiguous reorderings reject. */
+  /** Compatibility mode only. Keep duplicate-heading columns in their original slots. Changing headings while copying rows
+   * requires a verifiable link to the original rows. Reorder the table before capture when customization would obscure column identity. */
   readonly customizeData?: (data: unknown) => void;
 }
 export interface DataTablesOptions extends StreamOptions {

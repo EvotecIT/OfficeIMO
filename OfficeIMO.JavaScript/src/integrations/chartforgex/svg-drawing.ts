@@ -106,7 +106,9 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, ver
     return { width, height, userWidth: box[2]!, userHeight: box[3]!, originZero: box[0] === 0 && box[1] === 0, matrix };
   };
 
-  const rootStyle = declarations(root), outer = viewport(root, rootStyle, 16, 0, 0);
+  const rootStyle = declarations(root), defaultFontSize = 16;
+  const rootFontSize = fontSizeOf(rootStyle.get("font-size") ?? attribute(root, "font-size"), defaultFontSize);
+  const outer = viewport(root, rootStyle, rootFontSize, 0, 0);
   if (!(outer.width > 0 && outer.height > 0)) throw new TypeError("Chart SVG needs a positive width and height or viewBox.");
   // Points at 96 CSS px per inch, reduced further only when the drawing would exceed the PDF drawing bounds.
   const unit = Math.min(.75, 14400 / outer.width, 14400 / outer.height);
@@ -152,7 +154,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, ver
     diagnose("TRANSFORM_ORIGIN_IGNORED", node.local);
     return undefined;
   }
-  function cascade(node: SvgNode, parent: Context) {
+  function cascadePresentation(node: SvgNode, parent: Context) {
     const declared = node === root ? rootStyle : declarations(node), values = new Map<string, string>();
     let style = parent.style, changed = false;
     const read = (name: string): string | undefined => declared.get(name) ?? attribute(node, name);
@@ -167,24 +169,32 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, ver
     }
     for (const name of own) { const value = read(name); if (value !== undefined) values.set(name, value); }
     if (values.get("display") === "none") return undefined;
-    const size = read("font-size");
-    const fontSize = size === "initial" ? 16 : size !== undefined ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
-    const transform = localTransform(node, declared, parent, fontSize);
+    const fontSize = fontSizeOf(read("font-size"), parent.fontSize);
+    const opacityValue = values.get("opacity");
+    const localOpacity = version === 2 && opacityValue?.trim() === "inherit" ? parent.localOpacity : alpha(opacityValue) ?? 1;
+    const xmlSpace = attribute(node, "xml:space");
+    const context: Context = { ...parent, style, fontSize, localOpacity, opacity: parent.opacity * localOpacity,
+      ...(xmlSpace === undefined ? {} : { xmlSpace }) };
+    return { context, own: values, declared };
+  }
+  function cascade(node: SvgNode, parent: Context) {
+    const presentation = cascadePresentation(node, parent);
+    if (!presentation) return undefined;
+    const { context, own: values, declared } = presentation;
+    const transform = localTransform(node, declared, parent, context.fontSize);
     const overflow = values.get("overflow")?.trim();
     const clipOverflowByDefault = node.local === "image" || ((node.local === "svg" || node.local === "symbol") && node !== root);
     const overflowVisible = overflow === "inherit" ? parent.overflowVisible :
       overflow === undefined || overflow === "revert" ? !clipOverflowByDefault : /^(?:visible(?:\s+visible)?|initial|unset)$/.test(overflow);
-    const opacityValue = values.get("opacity");
-    const localOpacity = version === 2 && opacityValue?.trim() === "inherit" ? parent.localOpacity : alpha(opacityValue) ?? 1;
+    const { localOpacity } = context;
     const groupOpacity = version === 2 && containers.has(node.local) && localOpacity > 0 && localOpacity < 1;
     if (!groupOpacity && localOpacity < 1 && localOpacity > 0 && node.local !== "image") diagnose("OPACITY_FLATTENED", node.local);
-    const xmlSpace = attribute(node, "xml:space");
-    const context: Context = { ...parent, matrix: multiply(parent.matrix, transform ?? identity),
-      imageTransformValid: parent.imageTransformValid && transform !== undefined, style, fontSize, localOpacity, opacity: parent.opacity * localOpacity,
-      overflowVisible, ...(xmlSpace === undefined ? {} : { xmlSpace }) };
-    return { context, own: values, declared, groupOpacity };
+    return { ...presentation, context: { ...context, matrix: multiply(parent.matrix, transform ?? identity),
+      imageTransformValid: parent.imageTransformValid && transform !== undefined, overflowVisible }, groupOpacity };
   }
-  function fontSizeOf(value: string, parent: number): number {
+  function fontSizeOf(value: string | undefined, parent: number): number {
+    if (value === undefined) return parent;
+    if (value === "initial") return defaultFontSize;
     const keywords: Readonly<Record<string, number>> = { "xx-small": 9, "x-small": 10, small: 13, medium: 16, large: 18, "x-large": 24, "xx-large": 32 };
     const size = keywords[value.trim()] ?? length(value, parent, parent);
     return size !== undefined && size > 0 ? size : parent;
@@ -366,6 +376,19 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, ver
     };
     const visible = (at: Context): boolean => at.style.get("visibility") !== "hidden" && at.style.get("visibility") !== "collapse" &&
       at.opacity > 0 && (hasPaint(at, "fill") || hasPaint(at, "stroke") && strokeWidth(at) > 0);
+    const hasPaintedText = (element: SvgNode, parent: Context): boolean => {
+      charge();
+      const presentation = cascadePresentation(element, parent);
+      if (!presentation || presentation.context.opacity <= 0) return false;
+      const { context: at } = presentation;
+      for (const child of element.children) {
+        if (typeof child === "string") {
+          charge(1 + Math.ceil(child.length / 16));
+          if (/\S/.test(child) && visible(at)) return true;
+        } else if ((child.local === "tspan" || child.local === "a") && hasPaintedText(child, at)) return true;
+      }
+      return false;
+    };
     const finishRun = (): void => {
       const anchor = current?.context.style.get("text-anchor");
       if (hiddenAdvance && current?.text && (anchor === "middle" || anchor === "end")) diagnose("TEXT_POSITIONS_SIMPLIFIED", "text");
@@ -430,10 +453,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, ver
           continue;
         }
         if (child.local !== "tspan" && child.local !== "a") {
-          if (child.local === "textPath") {
-            const nested = cascade(child, at);
-            if (nested && visible(nested.context)) diagnose("TEXT_PATH_IGNORED", "textPath");
-          }
+          if (child.local === "textPath" && hasPaintedText(child, at)) diagnose("TEXT_PATH_IGNORED", "textPath");
           continue;
         }
         const nested = cascade(child, at);
@@ -674,7 +694,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, ver
   }
   render(root, { matrix: [unit * outer.matrix[0], 0, 0, unit * outer.matrix[3], unit * outer.matrix[4], unit * outer.matrix[5]],
     userWidth: outer.userWidth, userHeight: outer.userHeight, viewportOriginZero: outer.originZero, clipDepth: 0,
-    overflowVisible: true, imageTransformValid: true, style: initial, fontSize: 16, opacity: 1, localOpacity: 1 }, elements, 0);
+    overflowVisible: true, imageTransformValid: true, style: initial, fontSize: defaultFontSize, opacity: 1, localOpacity: 1 }, elements, 0);
   // Image elements can only be added when rendering version 2.
   return { version, width: drawingWidth, height: drawingHeight, elements, standardFonts: true } as PdfDrawing<1> | PdfDrawing<2>;
 }

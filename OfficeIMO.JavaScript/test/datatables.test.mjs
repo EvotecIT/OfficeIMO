@@ -535,6 +535,45 @@ test("DataTables column options follow columns that customizeData reorders", asy
   assert.deepEqual(newFooter.footer, ["Totals", 100]);
 });
 
+test("copied DataTables rows retain source column correspondence through independent row and heading permutations", async () => {
+  const { host, table } = fixture({ grouped: false, header: ["D", "D", "A", "B"],
+    data: [[1, 2, "a1", "b1"], [3, 4, "a2", "b2"]], selected: [0, 1] });
+  const options = { mode: "compatibility", headings: "leaf", includeFooter: false,
+    columnOptions: { 0: { format: "0.00" }, 3: { key: "code-b" } } };
+  const customizeData = order => data => {
+    data.header = order.map(index => data.header[index]);
+    data.body = data.body.map(row => order.map(index => row[index])).reverse();
+  };
+  assert.throws(() => createDataTablesExport(host, table, { ...options, exportOptions: { customizeData: customizeData([1, 0, 3, 2]) } }),
+    /cannot verify the order of duplicate headings/);
+  const safe = createDataTablesExport(host, table, { ...options, exportOptions: { customizeData: customizeData([0, 1, 3, 2]) } });
+  assert.deepEqual(safe.columns.map(column => [column.key, column.format]),
+    [["dt:0", "0.00"], ["dt:1", undefined], ["code-b", undefined], ["dt:2", undefined]]);
+  assert.deepEqual(await collect(safe.rows), [[3, 4, "b2", "a2"], [1, 2, "b1", "a1"]]);
+  const unanchored = fixture({ grouped: false, header: ["D", "D"], data: [[1, 2], [3, 4]], selected: [0, 1] });
+  const sorted = createDataTablesExport(unanchored.host, unanchored.table,
+    { ...options, exportOptions: { customizeData: customizeData([0, 1]) } });
+  assert.deepEqual(await collect(sorted.rows), [[3, 4], [1, 2]]);
+  assert.throws(() => createDataTablesExport(unanchored.host, unanchored.table,
+    { ...options, exportOptions: { customizeData: customizeData([1, 0]) } }), /cannot verify the order of duplicate headings/);
+  const ambiguous = fixture({ grouped: false, header: ["D", "D", "A", "B"],
+    data: [[1, 2, "a", "b"], [2, 1, "a", "b"]], selected: [0, 1] });
+  assert.throws(() => createDataTablesExport(ambiguous.host, ambiguous.table,
+    { ...options, exportOptions: { customizeData: customizeData([0, 1, 3, 2]) } }), /cannot verify the order of duplicate headings/);
+});
+
+test("leaf DataTables footers ignore unused structural reorderings while preserving validation and flat values", async () => {
+  const { host, table } = fixture({ grouped: false, header: ["Rate", "Rate"], selected: [] });
+  const options = { mode: "compatibility", headings: "leaf", exportOptions: { customizeData: data => data.footerStructure[0].reverse() } };
+  assert.equal(await (await exportDataTable(host, table, "csv", options)).text(), "Rate,Rate\r\nTotals,20\r\n");
+  assert.throws(() => createDataTablesExport(host, table, { ...options, headings: "structured" }), /cannot verify the order of duplicate headings/);
+  assert.throws(() => createDataTablesExport(host, table, { ...options, exportOptions: { customizeData: data => data.footer.reverse() } }),
+    /cannot verify the order of duplicate headings/);
+  assert.throws(() => createDataTablesExport(host, table, { ...options, exportOptions: { customizeData: data => {
+    data.footerStructure[0][0].rowspan = 2;
+  } } }), /requires horizontal header spans/);
+});
+
 test("structured XLSX and CSV replacements omit unused source matrices before validating spans", async () => {
   for (const format of ["xlsx", "csv"]) {
     const { host, table } = fixture(), original = table.buttons.exportData;
