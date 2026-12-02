@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
             if (bytes == null || bytes.Length == 0) throw new ArgumentException("Image bytes are required.", nameof(bytes));
             string contentType = options.ContentType;
             OfficeImageInfo? normalized = NormalizeHeicImageForEmbedding(ref bytes, ref contentType);
-            _ = ToImagePartType(contentType);
+            _ = ToImagePartContentType(contentType);
             // Other explicit native payloads remain lossless, including vector bytes and diagnostic fixtures.
             return new ImageSource(bytes, contentType,
                 normalized ?? (options.ScalePercent.HasValue ? RequireImageContent(bytes, null, nameof(bytes)) : null));

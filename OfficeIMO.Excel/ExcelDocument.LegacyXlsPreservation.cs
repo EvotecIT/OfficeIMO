@@ -31,9 +31,9 @@ public partial class ExcelDocument {
     }
 
     internal string GetLegacyXlsCorePropertiesSnapshot() {
-        var properties = _spreadSheetDocument.PackageProperties;
+        var properties = ReadMaterializedCorePropertiesSnapshot();
         // The package XML formatter uses whole seconds; native OLE timestamps retain individual ticks.
-        return string.Join("\0", CreateCorePropertiesXml(_spreadSheetDocument),
+        return string.Join("\0", properties.Xml,
             properties.Created?.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
             properties.Modified?.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
             properties.LastPrinted?.ToString("O", System.Globalization.CultureInfo.InvariantCulture));

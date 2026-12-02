@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<ExcelTableInfo> GetTables(ExcelPartRef selectedWorksheet) {
             return ExecuteReadAfterMaterializing(() => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                ExcelPartRef workbookPart = ExcelPartRef.FromSdk(_spreadSheetDocument);
+                ExcelPartRef workbookPart = ExcelPartRef.WorkbookIfPresent(this);
                 if (workbookPart.IsNone) return new List<ExcelTableInfo>();
                 if (TryReadTableCatalog(workbookPart, selectedWorksheet) is { } cached) return cached;
 

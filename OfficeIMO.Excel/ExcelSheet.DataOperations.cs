@@ -52,7 +52,6 @@ namespace OfficeIMO.Excel {
             int count = 0;
             WriteLock(() => {
                 MaterializeDeferredDataSetImportIfNeeded();
-                var ws = WorksheetRoot;
                 var sd = GetOrCreateSheetData();
                 if (sd == null) return;
 

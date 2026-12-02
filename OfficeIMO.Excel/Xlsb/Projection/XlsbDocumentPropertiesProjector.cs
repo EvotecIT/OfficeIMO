@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Projection;
@@ -17,10 +17,9 @@ internal static partial class XlsbDocumentPropertiesProjector {
     internal static void Apply(ExcelDocument document, XlsbWorkbook workbook) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(workbook);
-        SpreadsheetDocument package = document._spreadSheetDocument;
         if (workbook.CorePropertiesXml != null) {
             if (TryLoadRoot(workbook.CorePropertiesXml, CoreNamespace, "coreProperties", out XElement? core)) {
-                ApplyCore(package, core!);
+                ApplyCore(document, core!);
             } else {
                 Skip(workbook, "core");
             }
@@ -28,16 +27,16 @@ internal static partial class XlsbDocumentPropertiesProjector {
 
         if (workbook.ExtendedPropertiesXml != null) {
             bool installed = TryLoadRoot(workbook.ExtendedPropertiesXml, ExtendedNamespace, "Properties", out _)
-                && TryInstall(package, package.ExtendedFilePropertiesPart ?? package.AddExtendedFilePropertiesPart(),
-                    workbook.ExtendedPropertiesXml, part => GC.KeepAlive(((ExtendedFilePropertiesPart)part).Properties));
+                && TryInstall(document, document.GetOrAddMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties),
+                    workbook.ExtendedPropertiesXml, part => { _ = part.Root; });
             if (!installed) Skip(workbook, "extended");
         }
 
         if (workbook.CustomPropertiesXml != null) {
             bool installed = TryLoadRoot(workbook.CustomPropertiesXml, CustomNamespace, "Properties", out _)
-                && TryInstall(package, package.CustomFilePropertiesPart ?? package.AddCustomFilePropertiesPart(),
+                && TryInstall(document, document.GetOrAddMaterializedPropertiesPart(ExcelPartKind.CustomProperties),
                     workbook.CustomPropertiesXml, part => {
-                        GC.KeepAlive(((CustomFilePropertiesPart)part).Properties);
+                        _ = part.Root;
                         document.LoadCustomDocumentProperties();
                     });
             if (!installed) {
@@ -47,16 +46,16 @@ internal static partial class XlsbDocumentPropertiesProjector {
         }
     }
 
-    // Installs the part and loads it through the typed API once, so a part that the SDK
-    // cannot read is removed here instead of failing a later property read or save.
-    private static bool TryInstall(SpreadsheetDocument package, OpenXmlPart part, byte[] bytes, Action<OpenXmlPart> verify) {
+    // Installs the part and loads its root once, so a part the package cannot read is removed
+    // here instead of failing a later property read or save.
+    private static bool TryInstall(ExcelDocument document, ExcelPartRef part, byte[] bytes, Action<ExcelPartRef> verify) {
         try {
-            using (var input = new MemoryStream(bytes, writable: false)) part.FeedData(input);
+            using (var input = new MemoryStream(bytes, writable: false)) part.Feed(input);
             verify(part);
             return true;
         } catch (Exception exception) when (exception is InvalidDataException or XmlException
-            or OpenXmlPackageException or InvalidOperationException or FormatException) {
-            package.DeletePart(part);
+            or InvalidOperationException or FormatException || ExcelDocument.IsMaterializedPackageException(exception)) {
+            document.DeleteMaterializedPropertiesPart(part);
             return false;
         }
     }
@@ -65,37 +64,25 @@ internal static partial class XlsbDocumentPropertiesProjector {
         XlsbWorkbookReader.AddDocumentPropertiesSkipped(workbook, null,
             $"The {kind} document-property part is not well-formed property XML and was not imported.");
 
-    private static void ApplyCore(SpreadsheetDocument package, XElement root) {
-        var properties = package.PackageProperties;
+    private static void ApplyCore(ExcelDocument document, XElement root) {
         foreach (XElement element in root.Elements()) {
             string value = element.Value;
+            string name = element.Name.LocalName;
             switch (element.Name.NamespaceName) {
                 case DublinCoreNamespace:
-                    switch (element.Name.LocalName) {
-                        case "title": properties.Title = value; break;
-                        case "subject": properties.Subject = value; break;
-                        case "creator": properties.Creator = value; break;
-                        case "description": properties.Description = value; break;
-                        case "identifier": properties.Identifier = value; break;
-                        case "language": properties.Language = value; break;
+                    if (name is "title" or "subject" or "creator" or "description" or "identifier" or "language") {
+                        document.SetMaterializedCoreProperty(name, value);
                     }
                     break;
                 case CoreNamespace:
-                    switch (element.Name.LocalName) {
-                        case "keywords": properties.Keywords = value; break;
-                        case "lastModifiedBy": properties.LastModifiedBy = value; break;
-                        case "revision": properties.Revision = value; break;
-                        case "category": properties.Category = value; break;
-                        case "version": properties.Version = value; break;
-                        case "contentStatus": properties.ContentStatus = value; break;
-                        case "lastPrinted": properties.LastPrinted = ParseDate(value) ?? properties.LastPrinted; break;
+                    if (name is "keywords" or "lastModifiedBy" or "revision" or "category" or "version" or "contentStatus") {
+                        document.SetMaterializedCoreProperty(name, value);
+                    } else if (name == "lastPrinted") {
+                        document.SetMaterializedCoreDate(name, ParseDate(value));
                     }
                     break;
                 case DublinCoreTermsNamespace:
-                    switch (element.Name.LocalName) {
-                        case "created": properties.Created = ParseDate(value) ?? properties.Created; break;
-                        case "modified": properties.Modified = ParseDate(value) ?? properties.Modified; break;
-                    }
+                    if (name is "created" or "modified") document.SetMaterializedCoreDate(name, ParseDate(value));
                     break;
             }
         }
