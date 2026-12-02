@@ -634,41 +634,113 @@ function validateExtras(data, start, end, allowEmptyLocalReservation = false) {
             throw new NotSupportedError("Alternate Unicode ZIP entry names");
     }
 }
-async function readDirectory(source, limits, signal) {
+function directoryRecord(tail, offset, absoluteOffset) {
+    const count = u16(tail, offset + 10), length = u32(tail, offset + 12), start = u32(tail, offset + 16);
+    const aligned = start + length === absoluteOffset;
+    return {
+        count, length, start, fits: aligned && length >= count * 46,
+        zip64: count === 65535 || length === zipLimit || start === zipLimit ||
+            (!aligned && offset >= 20 && u32(tail, offset - 20) === zip64Locator),
+        split: u16(tail, offset + 4) !== 0 || u16(tail, offset + 6) !== 0 || u16(tail, offset + 8) !== count,
+    };
+}
+function checkDirectoryRecord(record, limits) {
+    if (record.zip64)
+        zip64();
+    if (record.split)
+        throw new NotSupportedError("Split ZIP archives");
+    checkLimit("maxEntries", record.count, limits.maxEntries);
+    checkLimit("maxDirectoryBytes", record.length, limits.maxDirectoryBytes);
+    if (!record.fits)
+        throw invalid("central directory bounds");
+}
+async function directoryFramingError(data, count, signal) {
+    let offset = 0;
+    for (let index = 0; index < count; index++) {
+        if (offset + 46 > data.byteLength || u32(data, offset) !== directoryHeader)
+            return "central directory entry header";
+        offset += 46 + u16(data, offset + 28) + u16(data, offset + 30) + u16(data, offset + 32);
+        if (offset > data.byteLength)
+            return "entry bounds";
+        if ((index & 255) === 255) {
+            if (taskYieldDue())
+                await pause();
+            checkAbort(signal);
+        }
+    }
+    return offset === data.byteLength ? undefined : "central directory length does not match the entry count";
+}
+async function findDirectory(source, limits, signal) {
     // The end record is 22 bytes followed by a comment of at most 65,535 bytes.
     const tailOffset = Math.max(0, source.length - 65557);
-    const tail = view(await source.read(tailOffset, source.length - tailOffset, signal));
-    const directoryFits = (record) => {
-        const length = u32(tail, record + 12), start = u32(tail, record + 16);
-        return start + length === tailOffset + record && length >= u16(tail, record + 10) * 46;
-    };
-    let end = -1;
-    for (let candidate = tail.byteLength - 22; candidate >= 0; candidate--) {
+    const tailBytes = await source.read(tailOffset, source.length - tailOffset, signal), tail = view(tailBytes);
+    const maxProbeBytes = Math.min(limits.maxDirectoryBytes, source.length) * 2;
+    let fallback;
+    let limitedRecord;
+    let framingError, rejectedBytes = 0;
+    // The actual end record comes before every marker in its comment.
+    for (let candidate = 0; candidate <= tail.byteLength - 22; candidate++) {
+        if ((candidate & 255) === 255) {
+            if (taskYieldDue())
+                await pause();
+            checkAbort(signal);
+        }
         if (u32(tail, candidate) !== directoryEnd || candidate + 22 + u16(tail, candidate + 20) !== tail.byteLength)
             continue;
-        // A real comment can contain the signature. Keep scanning if its directory cannot fit before it.
-        end = candidate;
-        if (directoryFits(candidate))
-            break;
+        const record = directoryRecord(tail, candidate, tailOffset + candidate);
+        fallback ??= record;
+        if (!record.fits)
+            continue;
+        const { count, length, start } = record;
+        if (length === 0) {
+            // Bytes before an empty directory can contain a false marker. Defer that case to the fallback.
+            if (start !== 0)
+                continue;
+            checkDirectoryRecord(record, limits);
+            return { record, bytes: tailBytes.subarray(0, 0) };
+        }
+        if (count === 0) {
+            if (record === fallback)
+                framingError = "central directory length does not match the entry count";
+            continue;
+        }
+        const inTail = start >= tailOffset;
+        const signature = inTail ? u32(tail, start - tailOffset) : u32(view(await source.read(start, 4, signal)), 0);
+        if (signature !== directoryHeader) {
+            if (record === fallback)
+                framingError = "central directory entry header";
+            continue;
+        }
+        // Keep the first plausible oversized record for diagnostics while looking for verified framing.
+        if (length > limits.maxDirectoryBytes || count > limits.maxEntries) {
+            limitedRecord ??= record;
+            continue;
+        }
+        checkLimit("ZIP central directory candidate bytes", rejectedBytes + length, maxProbeBytes);
+        const bytes = inTail ? tailBytes.subarray(start - tailOffset, candidate) : await source.read(start, length, signal);
+        const error = await directoryFramingError(view(bytes), count, signal);
+        if (error === undefined) {
+            checkDirectoryRecord(record, limits);
+            return { record, bytes };
+        }
+        rejectedBytes += length;
+        if (record === fallback)
+            framingError = error;
     }
-    if (end < 0)
+    if (!fallback)
         throw invalid("missing end of central directory");
-    const count = u16(tail, end + 10), length = u32(tail, end + 12), start = u32(tail, end + 16);
-    if (count === 65535 || length === zipLimit || start === zipLimit ||
-        (start + length !== tailOffset + end && end >= 20 && u32(tail, end - 20) === zip64Locator))
-        zip64();
-    if (u16(tail, end + 4) || u16(tail, end + 6) || u16(tail, end + 8) !== count)
-        throw new NotSupportedError("Split ZIP archives");
-    checkLimit("maxEntries", count, limits.maxEntries);
-    checkLimit("maxDirectoryBytes", length, limits.maxDirectoryBytes);
-    if (!directoryFits(end))
-        throw invalid("central directory bounds");
-    const bytes = await source.read(start, length, signal), data = view(bytes);
+    const diagnosticRecord = fallback.zip64 || fallback.split ? fallback : limitedRecord ?? fallback;
+    checkDirectoryRecord(diagnosticRecord, limits);
+    if (fallback.length === 0)
+        return { record: fallback, bytes: tailBytes.subarray(0, 0) };
+    throw invalid(framingError ?? "central directory bounds");
+}
+async function readDirectory(source, limits, signal) {
+    const { record: { count, start }, bytes } = await findDirectory(source, limits, signal);
+    const data = view(bytes);
     const entries = new Map(), ordered = [];
     let offset = 0;
     for (let index = 0; index < count; index++) {
-        if (offset + 46 > length || u32(data, offset) !== directoryHeader)
-            throw invalid("central directory entry header");
         const flags = u16(data, offset + 8), method = u16(data, offset + 10), crc = u32(data, offset + 16);
         const compressed = u32(data, offset + 20), size = u32(data, offset + 24), local = u32(data, offset + 42);
         if (compressed === zipLimit || size === zipLimit || local === zipLimit || u16(data, offset + 34) === 65535)
@@ -683,7 +755,7 @@ async function readDirectory(source, limits, signal) {
             throw new NotSupportedError("ZIP entry flags " + flags);
         const nameStart = offset + 46, nameEnd = nameStart + u16(data, offset + 28), extraEnd = nameEnd + u16(data, offset + 30);
         const next = extraEnd + u16(data, offset + 32);
-        if (next > length || local + 30 > start || compressed > start - local - 30)
+        if (local + 30 > start || compressed > start - local - 30)
             throw invalid("entry bounds");
         validateExtras(data, nameEnd, extraEnd);
         const name = entryName(bytes.subarray(nameStart, nameEnd), flags);
@@ -702,8 +774,6 @@ async function readDirectory(source, limits, signal) {
             checkAbort(signal);
         }
     }
-    if (offset !== length)
-        throw invalid("central directory length does not match the entry count");
     ordered.sort((first, second) => first.offset - second.offset);
     for (let index = 0; index + 1 < ordered.length; index++) {
         const current = ordered[index], next = ordered[index + 1];

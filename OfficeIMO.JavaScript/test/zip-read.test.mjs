@@ -90,14 +90,49 @@ test("ZIP entry reads reject inconsistent headers, decoded size and CRC before c
   }
 });
 
-test("a terminal-shaped signature in a ZIP comment cannot replace the real directory record", async () => {
-  const marker = Buffer.alloc(22);
-  marker.writeUInt32LE(0x06054b50, 0);
-  marker.writeUInt16LE(1, 8); marker.writeUInt16LE(1, 10);
-  marker.writeUInt32LE(1, 12);
-  const comment = Buffer.concat([Buffer.from("Comment containing ZIP record bytes "), marker]);
-  const archive = await openZip(fixture([{ name: "part", content: "from the actual member" }], comment));
-  assert.equal(new TextDecoder().decode(await archive.read("part")), "from the actual member");
+test("ZIP selects the framed directory before trusting terminal-looking comment or member bytes", async () => {
+  const endRecord = (start, length, count = 1, comment = 0) => {
+    const bytes = Buffer.alloc(22);
+    bytes.writeUInt32LE(0x06054b50, 0);
+    bytes.writeUInt16LE(count, 8); bytes.writeUInt16LE(count, 10);
+    bytes.writeUInt32LE(length, 12); bytes.writeUInt32LE(start, 16); bytes.writeUInt16LE(comment, 20);
+    return bytes;
+  };
+  const entries = [{ name: "part", content: "from the actual member" }];
+  const plain = fixture(entries), start = plain.readUInt32LE(plain.length - 6), maximum = plain.length - 22 - start;
+  for (const comment of [endRecord(0, 1), endRecord(0, plain.length), endRecord(start, plain.length - start)]) {
+    for (const options of [{}, { limits: { maxDirectoryBytes: maximum } }]) {
+      const archive = await openZip(fixture(entries, comment), options);
+      assert.equal(new TextDecoder().decode(await archive.read("part")), "from the actual member");
+    }
+  }
+
+  const prefix = Buffer.from("A stored part contains a terminal-looking marker. ");
+  const incompleteDirectory = Buffer.alloc(maximum + 1);
+  incompleteDirectory.writeUInt32LE(0x02014b50, 0);
+  const memberOffset = 30 + Buffer.byteLength("part");
+  const directoryOffset = memberOffset + prefix.length + 22;
+  const markerOffset = directoryOffset + incompleteDirectory.length;
+  const withMarkers = fixture([{ name: "part", content: Buffer.alloc(markerOffset + 22 - memberOffset) }]);
+  const emptyMarkerOffset = memberOffset + prefix.length;
+  const emptyMarker = endRecord(emptyMarkerOffset, 0, 0, withMarkers.length - emptyMarkerOffset - 22);
+  const marker = endRecord(directoryOffset, incompleteDirectory.length, 1, withMarkers.length - markerOffset - 22);
+  const payload = Buffer.concat([prefix, emptyMarker, incompleteDirectory, marker]);
+  const stored = new Blob([fixture([{ name: "part", content: payload }])]);
+  for (const options of [{}, { limits: { maxDirectoryBytes: maximum } }]) {
+    const archive = await openZip(stored, options);
+    assert.deepEqual(Buffer.from(await archive.read("part")), payload);
+  }
+
+  const empty = await openZip(fixture([], endRecord(0, 22)));
+  assert.equal(empty.entrySize("part"), undefined);
+
+  const split = fixture(entries, endRecord(0, plain.length));
+  split.writeUInt16LE(1, plain.length - 18);
+  await assert.rejects(openZip(split), /Split ZIP archives/);
+  const zip64 = fixture(entries, endRecord(0, plain.length));
+  zip64.writeUInt16LE(65535, plain.length - 12);
+  await assert.rejects(openZip(zip64), { code: "ZIP64_REQUIRED" });
 });
 
 test("ZIP directory rejects colliding paths, unsupported flags, split archives and ZIP64 descriptors", async () => {
