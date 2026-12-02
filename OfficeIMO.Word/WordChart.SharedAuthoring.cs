@@ -38,8 +38,6 @@ public partial class WordChart {
         ConfigureSharedData(chartKind, data, OfficeOpenXmlChartWriter.BuildWorkbook(data, chartKind));
 
     internal WordChart ConfigureSharedData(OfficeChartType chartKind, OfficeChartData data, byte[] workbook) {
-        // The embedded workbook is still written through the SDK package.
-        BindSdkDrawing();
         IOfficeChartPart part = SharedChartPart ?? throw new InvalidOperationException("The chart has no native drawing part.");
         OfficeXmlNode source = part.ChartSpace;
         if (source.IsNone) throw new InvalidOperationException("The chart has no native chart space.");

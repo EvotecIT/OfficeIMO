@@ -113,10 +113,11 @@ public sealed class WordChartEnumerationTests {
         "CustomXml", "ContentControl", "AlternateContent", "BlockContentControl"
     };
 
-    // Wrappers the paragraph model turns into a paragraph of their own. Paragraph-level mc:AlternateContent and block
-    // content controls are reachable only through the chart collections.
+    // Wrappers the paragraph model turns into a paragraph of their own. Block content controls are reachable only
+    // through the chart collections.
     private static readonly string[] ParagraphModelWrappers = {
-        "Run", "RunAlternateContent", "Hyperlink", "SimpleField", "ComplexField", "Inserted", "MovedTo", "CustomXml", "ContentControl"
+        "Run", "RunAlternateContent", "Hyperlink", "SimpleField", "ComplexField", "Inserted", "MovedTo", "CustomXml", "ContentControl",
+        "AlternateContent"
     };
 
     private static void AddWrappedCharts(OpenXmlElement root, Func<string, WordParagraph> addParagraph, string prefix) {

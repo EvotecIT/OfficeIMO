@@ -1191,6 +1191,7 @@ internal static partial class WordConverterNodes {
 
     /// <summary>The <c>w:styles</c> root, adding the styles part or an empty root when missing; None without a main part.</summary>
     internal static OfficeXmlNode GetOrAddStylesNode(this WordDocument document) {
+        if (OwnedModelOf(document) != null && document.StylesNode() is { Exists: true } owned) return owned;
         MainDocumentPart? main = Main(document);
         if (main == null) return default;
         StyleDefinitionsPart part = main.StyleDefinitionsPart ?? main.AddNewPart<StyleDefinitionsPart>();

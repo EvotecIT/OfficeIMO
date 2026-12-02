@@ -337,7 +337,7 @@ internal sealed partial class WordPackageView {
 
     // ---- Elements behind engine objects --------------------------------------------------------------------
 
-    internal static OfficeXmlNode ElementOf(WordParagraph paragraph) => OfficeXmlNode.FromSdk(paragraph._paragraph);
+    internal static OfficeXmlNode ElementOf(WordParagraph paragraph) => paragraph.ParagraphNode;
 
     internal static OfficeXmlNode ElementOf(WordTable table) => table.TableNode;
 

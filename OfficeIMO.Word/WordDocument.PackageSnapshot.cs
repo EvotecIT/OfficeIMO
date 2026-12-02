@@ -35,6 +35,24 @@ public partial class WordDocument {
     internal bool HasMainDocumentBody() => _wordprocessingDocument.MainDocumentPart?.Document?.Body != null;
 
     /// <summary>
+    /// The package as it stands, written out without the save pipeline: no field updates, metadata stamping or
+    /// save-time checks, and the document itself is left as it is.
+    /// </summary>
+    internal byte[] CurrentPackageBytes() {
+        if (_ownedModel is { } model) return OwnedPackageBytes(model);
+        using var stream = new MemoryStream();
+        using (WordPackageSnapshot.Clone(_wordprocessingDocument, stream)) { }
+        return stream.ToArray();
+    }
+
+    private static byte[] OwnedPackageBytes(WordPackageModel model) {
+        if (!model.IsChanged) return model.SourceBytes;
+        using var buffer = new MemoryStream(model.SourceBytes.Length + 4096);
+        model.Save(buffer);
+        return buffer.ToArray();
+    }
+
+    /// <summary>
     /// A writable copy of the document as it stands, carrying the in-memory table and table-of-contents state a save
     /// reads, so saving the copy leaves this document untouched. A document on OfficeIMO's own Open XML layer is copied
     /// from its package without opening the SDK.
@@ -43,14 +61,7 @@ public partial class WordDocument {
 
     internal WordDocument CreateWritableSnapshot(bool preserveGeneratedToc) {
         if (_ownedModel is { } model) {
-            byte[] bytes;
-            if (model.IsChanged) {
-                using var buffer = new MemoryStream(model.SourceBytes.Length + 4096);
-                model.Save(buffer);
-                bytes = buffer.ToArray();
-            } else {
-                bytes = model.SourceBytes;
-            }
+            byte[] bytes = OwnedPackageBytes(model);
             // The copy may keep reading the stream it was loaded from, so it stays open with the copy.
             var ownedSnapshot = new MemoryStream(bytes, writable: false);
             // The copy keeps the source's XML limits, so a part edited past them fails here as the SDK copy would.
