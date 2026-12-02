@@ -31,7 +31,8 @@ public sealed class ArchiveInspectionOptions {
     /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>
     public int MaxZipPrefixBytes { get; set; }
 
-    /// <summary>Maximum decoder history or block capacity. Defaults to 64 MiB.
+    /// <summary>Maximum decoder history, block capacity or dictionary workspace. Defaults to 64 MiB.
+    /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
     /// RAR5 supports declared dictionaries up to 64 MiB. For BCJ2 inputs, LZMA dictionaries are raised to at least
     /// 4 KiB. LZMA and LZMA2 then cap history at the decoded input size. Listing and planning read metadata only.</summary>

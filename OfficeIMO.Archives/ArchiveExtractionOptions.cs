@@ -21,7 +21,8 @@ public sealed class ArchiveExtractionOptions {
     /// A compression wrapper is refused before decoding when neither its single-file nor its TAR format is allowed.
     /// Otherwise the decoded format is checked before publication. A .lzma path or source name selects LZMA-alone.</summary>
     public IReadOnlyCollection<ArchiveFormat>? AllowedFormats { get; set; }
-    /// <summary>Maximum decoder history or block capacity. Defaults to 64 MiB, which
+    /// <summary>Maximum history window, dictionary workspace or block capacity. Unix compress bounds its dictionary
+    /// and phrase workspace at eight bytes per code slot. Defaults to 64 MiB, which
     /// covers zstd levels up to 19, <c>xz -9</c> and <c>lzip -9</c>. zstd levels 20 to 22 with <c>--ultra</c>, and
     /// <c>--long</c> or an explicit <c>windowLog</c>, can declare 128 MiB or more and need a higher limit. RAR5 supports
     /// declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary and the unpacked

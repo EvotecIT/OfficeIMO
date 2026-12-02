@@ -28,6 +28,7 @@
     <None Update="Fixtures/IndependentXzLzip/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentLz4/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentBZip2/**" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/IndependentUnixCompress/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentZipEncryption/**" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
     <PackageReference Include="xunit" Version="2.9.3" />

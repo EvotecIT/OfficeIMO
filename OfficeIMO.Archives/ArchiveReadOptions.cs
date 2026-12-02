@@ -52,6 +52,7 @@ public sealed class ArchiveReadOptions {
     /// window only as output is produced. LZ4 requires an allowance of at least its fixed 64 KiB window.
     /// bzip2 checks the level's declared block capacity of 100,000 to 900,000 bytes.
     /// For BCJ2 inputs, LZMA dictionaries are raised to at least 4 KiB. LZMA and LZMA2 then cap history at the decoded input size.
+    /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
     /// RAR5 supports declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary
     /// and the unpacked size of the required prefix.</summary>
     public long MaxWindowBytes { get; set; } = DefaultMaxWindowBytes;

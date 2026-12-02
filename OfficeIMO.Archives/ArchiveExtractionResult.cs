@@ -45,7 +45,11 @@ public enum ArchiveFormat {
     /// <summary>A legacy RAR container identified by the RAR 4 marker.</summary>
     RarLegacy,
     /// <summary>A single LZMA-alone member (.lzma).</summary>
-    LzmaAlone
+    LzmaAlone,
+    /// <summary>A TAR archive wrapped by Unix compress (.tar.Z).</summary>
+    TarUnixCompress,
+    /// <summary>A single file compressed with Unix compress (.Z).</summary>
+    UnixCompress
 }
 
 /// <summary>A verified file published by an extraction operation.</summary>

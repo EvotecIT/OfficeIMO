@@ -655,7 +655,6 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify prefixed ZIP64, additional split ZIP64 tail layouts and other descriptor forms that cross a ZIP disk seam.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
 - [ ] Add LZMA and encoded headers to the 7z writer. Qualify optional AES-256 separately from deterministic unencrypted output.
-- [ ] Read Unix compress streams.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 - [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 

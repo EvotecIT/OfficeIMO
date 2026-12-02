@@ -80,14 +80,17 @@ public static partial class ArchiveExtractor {
                 case ArchiveFormat.TarXz:
                 case ArchiveFormat.TarLzip:
                 case ArchiveFormat.TarLz4:
-                case ArchiveFormat.TarBZip2: ExtractTar(content!, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.TarBZip2:
+                case ArchiveFormat.TarUnixCompress: ExtractTar(content!, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.GZip:
                 case ArchiveFormat.Zstandard:
                 case ArchiveFormat.Xz:
                 case ArchiveFormat.Lzip:
                 case ArchiveFormat.Lz4:
                 case ArchiveFormat.BZip2:
-                case ArchiveFormat.LzmaAlone: ExtractCompressedFile(codec, content!, sourceName, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.LzmaAlone:
+                case ArchiveFormat.UnixCompress: ExtractCompressedFile(codec, content!, sourceName, staging, limits, files, ref total, cancellationToken); break;
+
                 default: throw new NotSupportedException("Unsupported archive format.");
             }
             return total;
