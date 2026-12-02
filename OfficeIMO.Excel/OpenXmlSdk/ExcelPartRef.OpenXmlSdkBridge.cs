@@ -132,6 +132,26 @@ namespace OfficeIMO.Excel.OpenXml {
         internal string? RelationshipType => _part?.RelationshipType;
         internal bool IsReadOnly => _part?.OpenXmlPackage.FileOpenAccess == FileAccess.Read;
         internal bool ProcessesMarkupCompatibility => _part?.OpenXmlPackage.MarkupCompatibilityProcessSettings.ProcessMode != MarkupCompatibilityProcessMode.NoProcess;
+        /// <summary>
+        /// The Office version whose markup-compatibility branches the package reads, or null when it keeps alternate
+        /// content as written.
+        /// </summary>
+        internal OfficeOpenXmlFileFormatVersion? CompatibilityTarget {
+            get {
+                if (_part == null) return null;
+                MarkupCompatibilityProcessSettings settings = _part.OpenXmlPackage.MarkupCompatibilityProcessSettings;
+                if (settings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess) return null;
+                return settings.TargetFileFormatVersions switch {
+                    FileFormatVersions.Office2010 => OfficeOpenXmlFileFormatVersion.Office2010,
+                    FileFormatVersions.Office2013 => OfficeOpenXmlFileFormatVersion.Office2013,
+                    FileFormatVersions.Office2016 => OfficeOpenXmlFileFormatVersion.Office2016,
+                    FileFormatVersions.Office2019 => OfficeOpenXmlFileFormatVersion.Office2019,
+                    FileFormatVersions.Office2021 => OfficeOpenXmlFileFormatVersion.Office2021,
+                    FileFormatVersions.Microsoft365 => OfficeOpenXmlFileFormatVersion.Microsoft365,
+                    _ => OfficeOpenXmlFileFormatVersion.Office2007
+                };
+            }
+        }
         internal bool HasExternalRelationships => _part?.ExternalRelationships.Any() == true;
         internal bool IsRootLoaded => _part?.IsRootElementLoaded == true;
         internal ExcelPartKind Kind => _part switch {

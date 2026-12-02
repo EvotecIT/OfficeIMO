@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
             state.Part = part;
             state.BorrowedRootPendingSave &= samePart;
             state.BorrowedBytes = exposed ? bytes : null;
-            state.Styles = bytes.Length == 0 ? null : ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(workbook.OpenXmlPackage));
+            state.Styles = bytes.Length == 0 ? null : ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(ExcelPartRef.FromSdk(workbook)));
             state.Loaded = true;
             state.Pending = state.BorrowedRootPendingSave;
         }
@@ -124,7 +124,7 @@ namespace OfficeIMO.Excel {
                     LoadWorkbookStyles(workbook, state);
                     bool seedDefaults = state.Styles == null && createDefaults;
                     byte[] bytes = state.Styles?.Write() ?? (seedDefaults ? Encoding.UTF8.GetBytes(CreatedStylesXml(null)) : Array.Empty<byte>());
-                    ExcelStylesheet styles = ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(workbook.OpenXmlPackage));
+                    ExcelStylesheet styles = ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(ExcelPartRef.FromSdk(workbook)));
                     T result = edit(styles);
                     if (styles.Changed || seedDefaults) {
                         state.Styles = styles;
@@ -216,7 +216,7 @@ namespace OfficeIMO.Excel {
                     if (current != null) workbook.DeletePart(current);
                     if (bytes != null) {
                         WorkbookStylesState state = StylesState(workbook);
-                        state.Styles = ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(workbook.OpenXmlPackage));
+                        state.Styles = ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(ExcelPartRef.FromSdk(workbook)));
                         state.Loaded = true;
                         state.Pending = true;
                     }
@@ -384,19 +384,8 @@ namespace OfficeIMO.Excel {
             return bytes;
         }
 
-        private static OfficeOpenXmlFileFormatVersion StylesheetCompatibilityVersion(OpenXmlPackage package) {
-            MarkupCompatibilityProcessSettings settings = package.MarkupCompatibilityProcessSettings;
-            if (settings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess) return OfficeOpenXmlFileFormatVersion.Office2007;
-            return settings.TargetFileFormatVersions switch {
-                FileFormatVersions.Office2010 => OfficeOpenXmlFileFormatVersion.Office2010,
-                FileFormatVersions.Office2013 => OfficeOpenXmlFileFormatVersion.Office2013,
-                FileFormatVersions.Office2016 => OfficeOpenXmlFileFormatVersion.Office2016,
-                FileFormatVersions.Office2019 => OfficeOpenXmlFileFormatVersion.Office2019,
-                FileFormatVersions.Office2021 => OfficeOpenXmlFileFormatVersion.Office2021,
-                FileFormatVersions.Microsoft365 => OfficeOpenXmlFileFormatVersion.Microsoft365,
-                _ => OfficeOpenXmlFileFormatVersion.Office2007
-            };
-        }
+        private static OfficeOpenXmlFileFormatVersion StylesheetCompatibilityVersion(ExcelPartRef workbook) =>
+            workbook.CompatibilityTarget ?? OfficeOpenXmlFileFormatVersion.Office2007;
 
         /// <summary>
         /// Writes the stylesheet when style edits deferred its save. Call it before a save, clone, snapshot or copy
