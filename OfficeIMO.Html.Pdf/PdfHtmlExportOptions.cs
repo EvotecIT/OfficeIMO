@@ -157,12 +157,15 @@ public sealed class PdfHtmlExportOptions {
 
     internal PdfCore.PdfConversionReport Report { get; } = new PdfCore.PdfConversionReport();
     internal PdfCore.PdfDocument? VisualSource { get; set; }
+    // In-process consumers can collect screened image bytes separately from the semantic markup.
+    internal Func<byte[], string, string>? RegisterImageAsset { get; set; }
     internal int EmittedImagePlaceholderCount { get; set; }
 
     internal PdfHtmlExportOptions CloneForConversion() => new() {
         FailOnLoss = FailOnLoss,
         CancellationToken = CancellationToken,
         VisualSource = VisualSource,
+        RegisterImageAsset = RegisterImageAsset,
         Profile = Profile,
         ReadOptions = ReadOptions?.Clone(),
         DocumentOutput = DocumentOutput.Clone(),

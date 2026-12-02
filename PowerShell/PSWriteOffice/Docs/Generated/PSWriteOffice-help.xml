@@ -66206,7 +66206,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -66343,6 +66343,30 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
           <dev:type>
             <maml:name>OfficeOcrOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrLanguage</maml:name>
+          <maml:description>
+            <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrPage</maml:name>
+          <maml:description>
+            <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageRange</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -66802,7 +66826,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -66951,6 +66975,30 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
           <dev:type>
             <maml:name>OfficeOcrOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrLanguage</maml:name>
+          <maml:description>
+            <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrPage</maml:name>
+          <maml:description>
+            <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageRange</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67265,7 +67313,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -67366,6 +67414,30 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
           <dev:type>
             <maml:name>OfficeOcrOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrLanguage</maml:name>
+          <maml:description>
+            <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrPage</maml:name>
+          <maml:description>
+            <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageRange</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67584,7 +67656,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -67697,6 +67769,30 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
           <dev:type>
             <maml:name>OfficeOcrOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrLanguage</maml:name>
+          <maml:description>
+            <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrPage</maml:name>
+          <maml:description>
+            <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageRange</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -68198,7 +68294,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -68299,6 +68395,30 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
           <dev:type>
             <maml:name>OfficeOcrOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrLanguage</maml:name>
+          <maml:description>
+            <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrPage</maml:name>
+          <maml:description>
+            <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageRange</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -68553,7 +68673,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Dpi</maml:name>
         <maml:description>
-          <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+          <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
@@ -68714,6 +68834,30 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
         <dev:type>
           <maml:name>OfficeOcrOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OcrLanguage</maml:name>
+        <maml:description>
+          <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OcrPage</maml:name>
+        <maml:description>
+          <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficePageRange</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -69054,6 +69198,13 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       <command:example>
         <maml:title>Convert one document to PDF.</maml:title>
         <dev:code>Convert-OfficeDocument -Path ./report.docx -OutputPath ./report.pdf</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Convert a PDF to an EPUB that preserves each page as an image.</maml:title>
+        <dev:code>Convert-OfficeDocument -Path ./report.pdf -OutputPath ./report.epub -Options @{ Layout = 'FixedLayout' }</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

@@ -223,7 +223,7 @@ public static partial class PdfHtmlConverterExtensions {
         builder.Append(Points(Math.Max(1D, box.Height)));
         builder.Append(";\">");
         if (assessment.CanImport && !pageRotationUnsupported &&
-            TryBuildEmbeddedImageDataUri(image, assessment, options, builder.MaxCapacity - builder.Length, out string? source)) {
+            TryBuildEmbeddedImageSource(image, assessment, options, builder.MaxCapacity - builder.Length, out string? source)) {
             ReportHtmlImagePlacementAssessment(image, assessment, options, imageEmbedded: true);
             builder.Append("<img src=\"");
             builder.Append(HtmlAttribute(source!));

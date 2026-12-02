@@ -23,6 +23,8 @@ public sealed partial class ConvertOfficeDocumentCommand {
             .ToArray();
         if (!UsesOcr && Route != null && routes.Count == 0) throw new PSArgumentException("The selected route does not match the source and target extensions.");
         var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
+        if (target != ".epub" && (OcrLanguage != null || OcrPage != null))
+            throw new PSArgumentException("OcrLanguage and OcrPage apply to PDF-to-EPUB conversion.");
         if (UsesOcr) CaptureOcrSettings(target);
         var result = UsesOcr ? OfficeConversionOptionBinding.CaptureOcr(engine, Options, target)
             : OfficeConversionOptionBinding.Capture(engine, Options, routes);
@@ -40,6 +42,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumInputBytes))) result.MaximumInputBytes = MaximumInputBytes;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumOutputBytes))) result.MaximumOutputBytes = MaximumOutputBytes;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumXmlCharactersInPart))) result.MaximumXmlCharactersInPart = MaximumXmlCharactersInPart;
+        if (target == ".epub" && HasOcrRequest) ApplyPdfEpubOcr(result, routes);
         ApplyPageAndDpi(result, routes);
         return result;
     }

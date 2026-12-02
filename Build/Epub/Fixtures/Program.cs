@@ -62,6 +62,7 @@ WriteFixture("fixed-layout-ltr", FixedLayoutFixture.Create(false));
 WriteFixture("fixed-layout-rtl", FixedLayoutFixture.Create(true));
 var manuscripts = await ManuscriptImportFixtures.CreateAsync();
 foreach (var fixture in manuscripts.Imports) WriteFixture(fixture.Key, fixture.Value);
+foreach (var fixture in await PdfEpubEvidence.CreateAsync()) manuscripts.Catalog.Add(fixture.Key, fixture.Value);
 foreach (var fixture in manuscripts.Catalog) {
     using var source = new MemoryStream(fixture.Value, writable: false);
     WriteFixtureBytes(fixture.Key, fixture.Value, EpubPublication.Load(source), hasReviewedAccessibilityMetadata: false);

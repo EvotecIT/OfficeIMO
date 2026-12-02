@@ -835,7 +835,7 @@ public static partial class PdfHtmlConverterExtensions {
                     Math.Max(0L, maximum - retainedHtmlCharacters - figureCharacters - markup.Length));
             }
 
-            if (!TryBuildEmbeddedImageDataUri(image, assessment, options, remainingCharacters, out string? source)) continue;
+            if (!TryBuildEmbeddedImageSource(image, assessment, options, remainingCharacters, out string? source)) continue;
             string html = RenderPageItemWithinBudget(options, retainedHtmlCharacters + figureCharacters, builder => {
                 options.EmittedImagePlaceholderCount++;
                 ReportHtmlImagePlacementAssessment(image, assessment, options, imageEmbedded: true);
@@ -1034,7 +1034,7 @@ public static partial class PdfHtmlConverterExtensions {
         }
     }
 
-    private static bool TryBuildEmbeddedImageDataUri(
+    private static bool TryBuildEmbeddedImageSource(
         PdfCore.PdfLogicalImage image,
         PdfCore.PdfImagePlacementImportAssessment assessment,
         PdfHtmlExportOptions options,
@@ -1067,6 +1067,11 @@ public static partial class PdfHtmlConverterExtensions {
                 PdfCore.PdfConversionWarningSeverity.Warning,
                 OfficeConversionLossKind.Omission);
             return false;
+        }
+
+        if (options.RegisterImageAsset != null) {
+            source = options.RegisterImageAsset(payload, mimeType);
+            return true;
         }
 
         if (options.MaximumOutputCharacters.HasValue) {

@@ -12,18 +12,28 @@ internal static partial class PdfEpubConversion {
             PdfLoadOptions.WithPageSelection(load, PdfPageSelection.From(uniquePages));
         PdfDocumentReadResult logical = document.Read(uniqueLoad, token);
         int[] needsOcr = logical.Pages.Where(page => !HasBodyText(page)).Select(page => page.PageNumber).ToArray();
-        if (needsOcr.Length > 0 && options.OcrEngine is { } engine) {
+        var eligible = options.OcrPages?.Ranges;
+        int[] requested = eligible == null ? needsOcr : needsOcr.Where(page =>
+            eligible.Any(range => page >= range.FirstPage && page <= range.LastPage)).ToArray();
+        if (requested.Length > 0 && options.OcrEngine is { } engine) {
             var settings = new PdfOcrMergeOptions {
                 ReadOptions = uniqueLoad,
                 Language = options.OcrLanguage,
                 SourceName = sourceName,
                 ReconstructLayout = true,
                 MaxPages = options.MaximumPages,
-                Regions = needsOcr.Select(page => new PdfOcrPageRegion(page, 0, 0, 1, 1)).ToArray()
+                Regions = requested.Select(page => new PdfOcrPageRegion(page, 0, 0, 1, 1)).ToArray()
             };
             PdfOcrMergeResult recognized = await document.ReadWithOcrAsync(engine, settings, token).ConfigureAwait(false);
             logical = recognized.Document;
             foreach (PdfOcrPageMergeResult page in recognized.Pages) {
+                string confidence = page.Words.Count == 0 || page.Diagnostics.Any(message =>
+                    message.StartsWith("ocr-confidence-unavailable:", StringComparison.Ordinal)) ? "unavailable" :
+                    page.Words.Average(word => word.Confidence).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
+                diagnostics.Add(PageFinding("PDF_EPUB_PAGE_OCR_CONFIDENCE", OfficeDiagnosticSeverity.Information,
+                    $"Mean confidence of {page.Words.Count} accepted OCR words: {confidence}.", page.PageNumber));
+                foreach (string message in page.Diagnostics)
+                    diagnostics.Add(PageFinding("PDF_EPUB_OCR_PROVIDER", OfficeDiagnosticSeverity.Warning, message, page.PageNumber));
                 if (page.Words.Count > 0 && logical.GetPages(page.PageNumber).Any(HasBodyText)) {
                     diagnostics.Add(PageFinding("PDF_EPUB_PAGE_OCR", OfficeDiagnosticSeverity.Warning,
                         $"Reconstructed body text using {page.Words.Count} accepted OCR words. Review recognition before publication.",
@@ -35,18 +45,18 @@ internal static partial class PdfEpubConversion {
         foreach (int page in missing) {
             diagnostics.Add(PageFinding("PDF_EPUB_PAGE_OCR_REQUIRED", OfficeDiagnosticSeverity.Warning,
                 options.OcrEngine == null ? "No recoverable body text was found. This page may require OCR."
+                    : !requested.Contains(page) ? "This page was outside the requested OCR selection."
                     : "OCR did not produce recoverable body text for this page.",
                 page));
         }
         // Recognition is performed once per physical page. Preserve requested occurrence order for reflow.
-        if (missing.Length == 0 && selected.Length != uniquePages.Length)
+        if (selected.Length != uniquePages.Length)
             logical = logical.WithPages(selected.Select(page => logical.GetPages(page)[0]).ToArray());
         return (logical, missing);
     }
 
     private static bool HasBodyText(PdfLogicalPage page) => page.TextBlocks.Any(block =>
-        block.Kind is not (PdfLogicalElementKind.Header or PdfLogicalElementKind.Footer) &&
-        ContainsReadableText(block.Text));
+        block.Kind != PdfLogicalElementKind.Footnote && !IsRunningText(page, block) && ContainsReadableText(block.Text));
 
     private static bool ContainsReadableText(string text) {
         for (int index = 0; index < text.Length; index++) {
