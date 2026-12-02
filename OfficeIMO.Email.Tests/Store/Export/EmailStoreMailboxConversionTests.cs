@@ -1,3 +1,4 @@
+using System.Text;
 using OfficeIMO.Email;
 using Xunit;
 
@@ -129,6 +130,60 @@ public sealed class EmailStoreMailboxConversionTests {
             Assert.Contains(report.NativeDiagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_MAILBOX_CONVERSION_DESTINATION_EXISTS");
             Assert.Equal(new[] { "keep.txt" }, Directory.GetFileSystemEntries(destination).Select(Path.GetFileName));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(EmailStoreMailboxFormat.Mbox)]
+    [InlineData(EmailStoreMailboxFormat.Maildir)]
+    public void ConversionValidatesTheSourceOnlyAtTheEndsOfTheScan(EmailStoreMailboxFormat format) {
+        string root = CreateRoot();
+        try {
+            var text = new StringBuilder();
+            for (int index = 0; index < 20; index++) {
+                text.Append("From a@example.com Mon Jan  5 09:30:00 2026\nSubject: Message ")
+                    .Append(index).Append("\n\n").Append('x', 400).Append("\n\n");
+            }
+            byte[] archive = Encoding.ASCII.GetBytes(text.ToString());
+            using var stream = new CountingReadStream(archive);
+            using EmailStoreSession session = EmailStoreSession.Open(stream, "source.mbox");
+            stream.BytesRead = 0;
+
+            EmailStoreMailboxConversionReport report = session.ConvertMailbox(Path.Combine(root, "out"), format);
+
+            AssertCommitted(report);
+            Assert.Equal(20, report.SucceededCount);
+            Assert.True(stream.BytesRead < archive.Length * 8L,
+                $"Conversion read {stream.BytesRead} bytes from a {archive.Length}-byte archive.");
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(EmailConversionLossPolicy.Block, false)]
+    [InlineData(EmailConversionLossPolicy.Warn, true)]
+    public void MboxConversionReportsReceivedTimeItCannotCarry(EmailConversionLossPolicy policy, bool committed) {
+        string root = CreateRoot();
+        try {
+            string pst = Path.Combine(root, "source.pst");
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
+                EmailDocument message = Message("Delivered", FirstDate, read: true, flagged: false);
+                message.ReceivedDate = FirstDate.AddMinutes(5);
+                writer.AddItem(writer.AddFolder("Inbox"), message);
+                writer.Complete();
+            }
+            string destination = Path.Combine(root, "out");
+
+            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(pst, destination,
+                EmailStoreMailboxFormat.Mbox, options: new EmailStoreMailboxConversionOptions(policy));
+
+            Assert.True(report.HasLoss);
+            Assert.Equal(committed, report.Committed);
+            Assert.Contains(report.Folders.SelectMany(folder => folder.Diagnostics), diagnostic =>
+                diagnostic.Code == "EMAIL_STORE_EXPORT_RECEIVED_TIME_OMITTED");
         } finally {
             Directory.Delete(root, recursive: true);
         }
@@ -432,5 +487,22 @@ public sealed class EmailStoreMailboxConversionTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-mailbox-convert-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         return root;
+    }
+
+    private sealed class CountingReadStream : MemoryStream {
+        internal CountingReadStream(byte[] bytes) : base(bytes, writable: false) { }
+        internal long BytesRead { get; set; }
+
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = base.Read(buffer, offset, count);
+            BytesRead += read;
+            return read;
+        }
+
+        public override int ReadByte() {
+            int value = base.ReadByte();
+            if (value >= 0) BytesRead++;
+            return value;
+        }
     }
 }
