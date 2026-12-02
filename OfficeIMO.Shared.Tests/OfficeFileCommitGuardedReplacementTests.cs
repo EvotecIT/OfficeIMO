@@ -15,6 +15,7 @@ namespace OfficeIMO.Shared.Tests {
                 string staged = OfficeFileCommit.StageAllBytes(destination, System.Text.Encoding.UTF8.GetBytes("converted bytes"));
 
                 bool published = OfficeFileCommit.TryCommitTemporaryFileWithDisplacedValidation(staged, destination, displaced => {
+                    Assert.False(File.Exists(destination));
                     Assert.Equal(identity, OfficePathIdentity.GetPhysicalIdentityKey(displaced));
                     return false;
                 }, _ => throw new InvalidOperationException("A rejected destination cannot be finalized."));

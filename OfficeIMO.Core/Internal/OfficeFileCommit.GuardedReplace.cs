@@ -4,7 +4,7 @@ using OfficeIMO.Internal;
 namespace OfficeIMO.Core.Internal {
     internal static partial class OfficeFileCommit {
         /// <summary>Replaces a destination only if the displaced directory entry passes validation.</summary>
-        /// <remarks>Uses native exchange when available. Otherwise, separate the displaced entry before an exclusive install.</remarks>
+        /// <remarks>Separates the displaced entry before publishing, so a rejected replacement is never visible.</remarks>
         internal static bool TryCommitTemporaryFileWithDisplacedValidation(string temporaryPath, string targetPath,
             Func<string, bool> canReplace, Action<string> validateDestination) {
             string destination = GetFullTargetPath(targetPath);
@@ -12,67 +12,13 @@ namespace OfficeIMO.Core.Internal {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
                 return CommitWithQuarantinedDestination(temporaryPath, destination, canReplace, validateDestination);
             }
-            bool darwin = OfficePathIdentity.IsDarwinFileSystem;
-            if (!darwin && !RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) {
-                throw new PlatformNotSupportedException("Guarded file replacement is unsupported on this platform.");
-            }
-
-            string exchange = CreateTemporaryPath(destination);
-            string installedIdentity = OfficePathIdentity.GetPhysicalIdentityKey(temporaryPath);
-            string installedContents = ComputeFileIdentity(temporaryPath);
-            File.Move(temporaryPath, exchange);
-            bool preserveExchange = false;
+            // Prove exclusive installation on this mount while the old output is still in place.
+            string candidate = CreateTemporaryPath(destination);
+            PublishGuardedFileIfAbsent(temporaryPath, candidate, keepPermissions: true);
             try {
-                OfficeTemporaryFile.CopyUnixFileMode(destination, exchange);
-                bool? exchanged = TryRenameUnix(exchange, destination, darwin, exchange: true);
-                if (!exchanged.HasValue) {
-                    // Prove exclusive installation on this mount before moving the old output.
-                    string candidate = CreateTemporaryPath(destination);
-                    PublishGuardedFileIfAbsent(exchange, candidate, keepPermissions: true);
-                    try {
-                        return CommitWithQuarantinedDestination(candidate, destination, canReplace, validateDestination);
-                    } finally {
-                        DeleteIfExists(candidate);
-                    }
-                }
-                if (!exchanged.Value) throw new IOException("The destination disappeared during guarded replacement.");
-                preserveExchange = true;
-                try {
-                    if (OfficePathIdentity.GetMetadata(exchange).IsRegularFile
-                        && canReplace(exchange) && HasInstalledIdentity(destination)) {
-                        validateDestination(destination);
-                        preserveExchange = false;
-                        return true;
-                    }
-                } catch (Exception validationError) {
-                    try { RestoreDisplacedEntry(); }
-                    catch (Exception rollbackError) {
-                        throw new IOException($"Guarded replacement could not be rolled back. The displaced file is recoverable at '{exchange}'.",
-                            new AggregateException(validationError, rollbackError));
-                    }
-                    throw;
-                }
-                RestoreDisplacedEntry();
-                return false;
+                return CommitWithQuarantinedDestination(candidate, destination, canReplace, validateDestination);
             } finally {
-                if (!preserveExchange) DeleteIfExists(exchange);
-            }
-
-            bool HasInstalledIdentity(string path) => File.Exists(path)
-                && string.Equals(OfficePathIdentity.GetPhysicalIdentityKey(path), installedIdentity, StringComparison.Ordinal);
-
-            bool IsUnchangedInstalledFile(string path) => HasInstalledIdentity(path)
-                && string.Equals(ComputeFileIdentity(path), installedContents, StringComparison.Ordinal);
-
-            void RestoreDisplacedEntry() {
-                if (!File.Exists(destination)) {
-                    PublishGuardedFileIfAbsent(exchange, destination, keepPermissions: true);
-                } else if (!IsUnchangedInstalledFile(destination)
-                    || TryRenameUnix(exchange, destination, darwin, exchange: true) != true
-                    || !IsUnchangedInstalledFile(exchange)) {
-                    throw new IOException($"The destination changed during rollback. The displaced file remains recoverable at '{exchange}'.");
-                }
-                preserveExchange = false;
+                DeleteIfExists(candidate);
             }
         }
 
