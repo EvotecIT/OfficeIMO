@@ -69059,6 +69059,13 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         </dev:remarks>
       </command:example>
       <command:example>
+        <maml:title>Convert a PDF to an EPUB that preserves each page as an image.</maml:title>
+        <dev:code>Convert-OfficeDocument -Path ./report.pdf -OutputPath ./report.epub -Options @{ Layout = 'FixedLayout' }</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
         <maml:title>Convert a file pipeline and retain complete batch counts.</maml:title>
         <dev:code>Get-ChildItem ./reports -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory ./pdf -SummaryVariable summary
             $summary</dev:code>
@@ -69131,7 +69138,9 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxItems</maml:name>
           <maml:description>
-            <maml:para>Maximum number of source items to inspect.</maml:para>
+            <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
+If additional items remain, migration reports loss. Block prevents publication.
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -69167,7 +69176,9 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Resume</maml:name>
           <maml:description>
-            <maml:para>Use the checkpoint bound to the same source, destination and options.</maml:para>
+            <maml:para>During planning, checks for a checkpoint or an existing destination directory.
+Conversion verifies the retained data and checks that the source, destination, loss policy
+and item limit match the original migration.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -69245,7 +69256,9 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxItems</maml:name>
           <maml:description>
-            <maml:para>Maximum number of source items to inspect.</maml:para>
+            <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
+If additional items remain, migration reports loss. Block prevents publication.
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -69269,7 +69282,9 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Resume</maml:name>
           <maml:description>
-            <maml:para>Use the checkpoint bound to the same source, destination and options.</maml:para>
+            <maml:para>During planning, checks for a checkpoint or an existing destination directory.
+Conversion verifies the retained data and checks that the source, destination, loss policy
+and item limit match the original migration.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -69347,7 +69362,9 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxItems</maml:name>
         <maml:description>
-          <maml:para>Maximum number of source items to inspect.</maml:para>
+          <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
+If additional items remain, migration reports loss. Block prevents publication.
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -69383,7 +69400,9 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Resume</maml:name>
         <maml:description>
-          <maml:para>Use the checkpoint bound to the same source, destination and options.</maml:para>
+          <maml:para>During planning, checks for a checkpoint or an existing destination directory.
+Conversion verifies the retained data and checks that the source, destination, loss policy
+and item limit match the original migration.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -69415,14 +69434,14 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
     <command:examples>
       <command:example>
         <maml:title>Migrate a local Outlook archive and return the report.</maml:title>
-        <dev:code>$report = Convert-OfficeEmailStore -Path .Archive.pst -OutputDirectory .Migrated</dev:code>
+        <dev:code>$report = Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrated</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Resume with the same source, destination and options after stopping an earlier run.</maml:title>
-        <dev:code>Convert-OfficeEmailStore -Path .Archive.pst -OutputDirectory .Migrated -Resume</dev:code>
+        <maml:title>Resume an interrupted migration with its original source, destination, loss policy and item limit.</maml:title>
+        <dev:code>Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrated -Resume</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -95457,7 +95476,9 @@ Verified with only Structure checks.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxItems</maml:name>
           <maml:description>
-            <maml:para>Maximum number of source items to inspect.</maml:para>
+            <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
+If additional items remain, migration reports loss. Block prevents publication.
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -95493,7 +95514,9 @@ Verified with only Structure checks.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Resume</maml:name>
           <maml:description>
-            <maml:para>Use the checkpoint bound to the same source, destination and options.</maml:para>
+            <maml:para>During planning, checks for a checkpoint or an existing destination directory.
+Conversion verifies the retained data and checks that the source, destination, loss policy
+and item limit match the original migration.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -95549,7 +95572,9 @@ Verified with only Structure checks.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxItems</maml:name>
           <maml:description>
-            <maml:para>Maximum number of source items to inspect.</maml:para>
+            <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
+If additional items remain, migration reports loss. Block prevents publication.
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -95573,7 +95598,9 @@ Verified with only Structure checks.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Resume</maml:name>
           <maml:description>
-            <maml:para>Use the checkpoint bound to the same source, destination and options.</maml:para>
+            <maml:para>During planning, checks for a checkpoint or an existing destination directory.
+Conversion verifies the retained data and checks that the source, destination, loss policy
+and item limit match the original migration.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -95629,7 +95656,9 @@ Verified with only Structure checks.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxItems</maml:name>
         <maml:description>
-          <maml:para>Maximum number of source items to inspect.</maml:para>
+          <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
+If additional items remain, migration reports loss. Block prevents publication.
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -95665,7 +95694,9 @@ Verified with only Structure checks.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Resume</maml:name>
         <maml:description>
-          <maml:para>Use the checkpoint bound to the same source, destination and options.</maml:para>
+          <maml:para>During planning, checks for a checkpoint or an existing destination directory.
+Conversion verifies the retained data and checks that the source, destination, loss policy
+and item limit match the original migration.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -95697,7 +95728,7 @@ Verified with only Structure checks.</maml:para>
     <command:examples>
       <command:example>
         <maml:title>Inspect the source folder count, destination and checkpoint paths.</maml:title>
-        <dev:code>Get-OfficeEmailMigrationPlan -LiteralPath '.Archive[2026].pst' -OutputDirectory .Migrated</dev:code>
+        <dev:code>Get-OfficeEmailMigrationPlan -LiteralPath './Archive[2026].pst' -OutputDirectory ./Migrated</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -219971,7 +220002,7 @@ and requires a document title; heuristic findings stay warnings.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Unsupported checks are reported as not applicable. NativeReports retains native security, capability and PDF proof evidence. Options accepts typed check settings or hashtables; later values replace the matching settings group.</maml:para>
+      <maml:para>Unsupported checks are reported as not applicable. For Word, use Security to check a package or Accessibility to inspect document content. NativeReports retains native security, capability and PDF proof evidence. Options accepts typed check settings or hashtables; later values replace the matching settings group.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -220391,7 +220422,7 @@ and requires a document title; heuristic findings stay warnings.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Quiet</maml:name>
           <maml:description>
-            <maml:para>Return a Boolean indicating whether verification succeeded.</maml:para>
+            <maml:para>Returns one Boolean per resolved bundle. Check each result when a wildcard selects several bundles.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -220418,7 +220449,7 @@ and requires a document title; heuristic findings stay warnings.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Quiet</maml:name>
           <maml:description>
-            <maml:para>Return a Boolean indicating whether verification succeeded.</maml:para>
+            <maml:para>Returns one Boolean per resolved bundle. Check each result when a wildcard selects several bundles.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -220457,7 +220488,7 @@ and requires a document title; heuristic findings stay warnings.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Quiet</maml:name>
         <maml:description>
-          <maml:para>Return a Boolean indicating whether verification succeeded.</maml:para>
+          <maml:para>Returns one Boolean per resolved bundle. Check each result when a wildcard selects several bundles.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -220494,7 +220525,7 @@ and requires a document title; heuristic findings stay warnings.</maml:para>
     <command:examples>
       <command:example>
         <maml:title>Check the published bundle and return its reconciliation counts.</maml:title>
-        <dev:code>Test-OfficeEmailMigration -LiteralPath .Migrated</dev:code>
+        <dev:code>Test-OfficeEmailMigration -LiteralPath ./Migrated</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

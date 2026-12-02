@@ -26,7 +26,7 @@ Reopens a published mailbox bundle and verifies its contents against the migrati
 
 ### EXAMPLE 1
 ```powershell
-Test-OfficeEmailMigration -LiteralPath .Migrated
+Test-OfficeEmailMigration -LiteralPath ./Migrated
 ```
 
 
@@ -65,7 +65,7 @@ Accept wildcard characters: True
 ```
 
 ### -Quiet
-Return a Boolean indicating whether verification succeeded.
+Returns one Boolean per resolved bundle. Check each result when a wildcard selects several bundles.
 
 ```yaml
 Type: SwitchParameter

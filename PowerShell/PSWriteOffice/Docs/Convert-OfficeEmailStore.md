@@ -26,13 +26,13 @@ Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable chec
 
 ### EXAMPLE 1
 ```powershell
-$report = Convert-OfficeEmailStore -Path .Archive.pst -OutputDirectory .Migrated
+$report = Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrated
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Convert-OfficeEmailStore -Path .Archive.pst -OutputDirectory .Migrated -Resume
+Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrated -Resume
 ```
 
 
@@ -87,7 +87,9 @@ Accept wildcard characters: False
 ```
 
 ### -MaxItems
-Maximum number of source items to inspect.
+Maximum number of source items to inspect during migration. The default is 1,000,000.
+If additional items remain, migration reports loss. Block prevents publication.
+Warn and Allow can publish a verified bundle of messages written within the limit.
 
 ```yaml
 Type: Int32
@@ -135,7 +137,9 @@ Accept wildcard characters: True
 ```
 
 ### -Resume
-Use the checkpoint bound to the same source, destination and options.
+During planning, checks for a checkpoint or an existing destination directory.
+Conversion verifies the retained data and checks that the source, destination, loss policy
+and item limit match the original migration.
 
 ```yaml
 Type: SwitchParameter
