@@ -1,6 +1,6 @@
 ---
 title: "OfficeIMO.Reader"
-description: "Local .NET document extraction from Word, Excel, PowerPoint, PDF, email, and other formats. Structured results and deterministic chunks for indexing and AI workflows."
+description: "Local .NET extraction for Word, Excel, PowerPoint, PDF, email, and more. Get structured results and deterministic chunks for indexing and AI workflows."
 layout: product
 product_color: "#4f46e5"
 install: "dotnet add package OfficeIMO.Reader.All"
