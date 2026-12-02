@@ -46,10 +46,13 @@ public static partial class ComicWriter {
         input.Position = 0;
         if (ComicReader.IsCbr(sourceName) && leading == ArchiveFormat.Zip)
             return ExportBufferedCbz(input, sourceName, staged, maximumInputBytes, maximumOutputBytes, failOnLoss, token);
-        ArchiveFormat format = ComicReader.IsSevenZip(sourceName) || leading == ArchiveFormat.SevenZip
-            ? ArchiveFormat.SevenZip : ArchiveFormat.Rar5;
+        ArchiveFormat format = ComicReader.IsSevenZip(sourceName) ? ArchiveFormat.SevenZip : leading switch {
+            ArchiveFormat.SevenZip => ArchiveFormat.SevenZip,
+            ArchiveFormat.RarLegacy => ArchiveFormat.RarLegacy,
+            _ => ArchiveFormat.Rar5
+        };
         using ArchiveInspection inspection = ArchiveInspector.OpenArchiveSnapshot(input, format, options, token, sourceName);
-        return WriteSelectedArchive(inspection, sourceName, format == ArchiveFormat.Rar5 ? "CBR" : "CB7", staged,
+        return WriteSelectedArchive(inspection, sourceName, format == ArchiveFormat.SevenZip ? "CB7" : "CBR", staged,
             options.MaxTemporaryBytes, failOnLoss, token);
     }
 
