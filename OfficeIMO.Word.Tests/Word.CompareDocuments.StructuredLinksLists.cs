@@ -142,13 +142,13 @@ namespace OfficeIMO.Tests {
 
         private static void CreateRawNumberedParagraphDocument(string path, int numberingId, string text) {
             using WordDocument document = WordDocument.Create(path);
-            document._document.Body!.RemoveAllChildren<Paragraph>();
-            document._document.Body!.Append(new Paragraph(
+            WordPartXml.EditBody(document, body => body.RemoveAllChildren<Paragraph>());
+            WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                 new ParagraphProperties(
                     new NumberingProperties(
                         new NumberingLevelReference { Val = 0 },
                         new NumberingId { Val = numberingId })),
-                new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve })));
+                new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve }))));
             document.Save();
         }
     }

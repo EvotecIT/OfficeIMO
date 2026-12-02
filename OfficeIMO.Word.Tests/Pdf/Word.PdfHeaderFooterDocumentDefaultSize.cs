@@ -16,14 +16,15 @@ public partial class Word {
     [InlineData(true, true, 18)]
     public void SaveAsPdf_HeaderFooterUsesEffectiveDocumentDefaultSize(bool footer, bool nativeDoc, int size) {
         using WordDocument source = CreateJoinedParagraphDocument();
-        W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         string halfPoints = (size * 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
-            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
-            new W.FontSize { Val = halfPoints }, new W.FontSizeComplexScript { Val = halfPoints })));
-        W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-        normal.StyleRunProperties!.RemoveAllChildren<W.FontSize>();
-        normal.StyleRunProperties.RemoveAllChildren<W.FontSizeComplexScript>();
+        WordPartXml.EditStyles(source, styles => {
+            styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
+                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
+                new W.FontSize { Val = halfPoints }, new W.FontSizeComplexScript { Val = halfPoints })));
+            W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
+            normal.StyleRunProperties!.RemoveAllChildren<W.FontSize>();
+            normal.StyleRunProperties.RemoveAllChildren<W.FontSizeComplexScript>();
+        });
         source.AddParagraph("BODY"); _ = source.PageSetup.Header;
         (footer ? (WordHeaderFooter)source.PageSetup.GetFooter(WordHeaderFooterType.Default) : source.PageSetup.GetHeader(WordHeaderFooterType.Default)).AddParagraph("ALPHA");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));

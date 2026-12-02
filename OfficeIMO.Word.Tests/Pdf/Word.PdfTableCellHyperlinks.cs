@@ -23,8 +23,7 @@ public partial class Word {
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         for (int serialization = 0; serialization < 2; serialization++) {
             byte[] bytes = result.ToBytes();
@@ -48,7 +47,7 @@ public partial class Word {
             double plainY = plain[0].StartBaseLine.Y;
             Assert.DoesNotContain(navigation.LinkAnnotations, link => link.PageNumber == page.Number &&
                 link.X1 <= plainX && plainX <= link.X2 && link.Y1 <= plainY && plainY <= link.Y2);
-            Assert.Equal(original, main.Document.OuterXml);
+            Assert.Equal(original, WordPartXml.Document(document).OuterXml);
         }
     }
 

@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
@@ -12,24 +12,21 @@ public partial class Word {
     public void NativeDocStyleDiscoveryRejectsDuplicateRunningStoryReferencesBeforeScanningParts(bool footer) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
-        MainDocumentPart main = document._wordprocessingDocument.MainDocumentPart!;
         Paragraph styled = new(new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }), new Run(new Text("Story")));
-        OpenXmlPart part;
-        if (footer) { FooterPart story = main.AddNewPart<FooterPart>(); story.Footer = new Footer(styled); part = story; }
-        else { HeaderPart story = main.AddNewPart<HeaderPart>(); story.Header = new Header(styled); part = story; }
-        Style style = main.StyleDefinitionsPart!.Styles!.Elements<Style>().Single(item => item.StyleId == "Heading1");
-        style.StyleRunProperties ??= new StyleRunProperties();
-        style.StyleRunProperties.AddChild(new Position { Val = "2" }, true);
-        SectionProperties section = main.Document.Body!.Elements<SectionProperties>().Single();
-        if (footer) {
-            var reference = new FooterReference { Id = main.GetIdOfPart(part), Type = HeaderFooterValues.Default };
-            section.Append(reference);
-            for (int index = 0; index < 128; index++) section.Append((FooterReference)reference.CloneNode(true));
-        } else {
-            var reference = new HeaderReference { Id = main.GetIdOfPart(part), Type = HeaderFooterValues.Default };
-            section.Append(reference);
-            for (int index = 0; index < 128; index++) section.Append((HeaderReference)reference.CloneNode(true));
-        }
+        string partId = footer ? WordPartXml.AddFooter(document, new Footer(styled)) : WordPartXml.AddHeader(document, new Header(styled));
+        AddHeading1Position(document);
+        WordPartXml.EditBody(document, body => {
+            SectionProperties section = body.Elements<SectionProperties>().Single();
+            if (footer) {
+                var reference = new FooterReference { Id = partId, Type = HeaderFooterValues.Default };
+                section.Append(reference);
+                for (int index = 0; index < 128; index++) section.Append((FooterReference)reference.CloneNode(true));
+            } else {
+                var reference = new HeaderReference { Id = partId, Type = HeaderFooterValues.Default };
+                section.Append(reference);
+                for (int index = 0; index < 128; index++) section.Append((HeaderReference)reference.CloneNode(true));
+            }
+        });
 
         NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToBytes(WordFileFormat.Doc));
         Assert.Contains("multiple", error.Message, StringComparison.Ordinal);
@@ -41,15 +38,12 @@ public partial class Word {
     public void NativeDocStyleDiscoveryIgnoresUnwrittenNoteSeparators(bool endnote) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
-        MainDocumentPart main = document._wordprocessingDocument.MainDocumentPart!;
         Paragraph empty = new(new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }));
-        if (endnote) (main.EndnotesPart ?? main.AddNewPart<EndnotesPart>()).Endnotes = new Endnotes(
-            new Endnote(empty) { Id = 0, Type = FootnoteEndnoteValues.Separator });
-        else (main.FootnotesPart ?? main.AddNewPart<FootnotesPart>()).Footnotes = new Footnotes(
-            new Footnote(empty) { Id = 0, Type = FootnoteEndnoteValues.Separator });
-        Style style = main.StyleDefinitionsPart!.Styles!.Elements<Style>().Single(item => item.StyleId == "Heading1");
-        style.StyleRunProperties ??= new StyleRunProperties();
-        style.StyleRunProperties.AddChild(new Position { Val = "2" }, true);
+        if (endnote) ReplaceNotesPart(document, new Endnotes(
+            new Endnote(empty) { Id = 0, Type = FootnoteEndnoteValues.Separator }));
+        else ReplaceNotesPart(document, new Footnotes(
+            new Footnote(empty) { Id = 0, Type = FootnoteEndnoteValues.Separator }));
+        AddHeading1Position(document);
         Assert.Empty(document.ValidateDocument());
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal("Body", loaded.Paragraphs.Single().Text);
@@ -63,19 +57,16 @@ public partial class Word {
     public void NativeDocStyleDiscoveryIgnoresEmptyUnreferencedHeaderFooterParts(bool footer, bool referenced) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
-        MainDocumentPart main = document._wordprocessingDocument.MainDocumentPart!;
         Paragraph empty = new(new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }));
-        OpenXmlPart part;
-        if (footer) { FooterPart story = main.AddNewPart<FooterPart>(); story.Footer = new Footer(empty); part=story; }
-        else { HeaderPart story = main.AddNewPart<HeaderPart>(); story.Header = new Header(empty); part=story; }
+        string partId = footer ? WordPartXml.AddFooter(document, new Footer(empty)) : WordPartXml.AddHeader(document, new Header(empty));
         if (referenced) {
-            SectionProperties section = main.Document.Body!.Elements<SectionProperties>().Single();
-            if (footer) section.AddChild(new FooterReference { Id = main.GetIdOfPart(part), Type = HeaderFooterValues.Default }, true);
-            else section.AddChild(new HeaderReference { Id = main.GetIdOfPart(part), Type = HeaderFooterValues.Default }, true);
+            WordPartXml.EditBody(document, body => {
+                SectionProperties section = body.Elements<SectionProperties>().Single();
+                if (footer) section.AddChild(new FooterReference { Id = partId, Type = HeaderFooterValues.Default }, true);
+                else section.AddChild(new HeaderReference { Id = partId, Type = HeaderFooterValues.Default }, true);
+            });
         }
-        Style style = main.StyleDefinitionsPart!.Styles!.Elements<Style>().Single(item => item.StyleId == "Heading1");
-        style.StyleRunProperties ??= new StyleRunProperties();
-        style.StyleRunProperties.AddChild(new Position { Val = "2" }, true);
+        AddHeading1Position(document);
         Assert.Empty(document.ValidateDocument());
         if (referenced) {
             NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
@@ -84,5 +75,28 @@ public partial class Word {
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal("Body", loaded.Paragraphs.Single().Text);
+    }
+
+    private static void AddHeading1Position(WordDocument document) => WordPartXml.EditStyles(document, styles => {
+        Style style = styles.Elements<Style>().Single(item => item.StyleId == "Heading1");
+        style.StyleRunProperties ??= new StyleRunProperties();
+        style.StyleRunProperties.AddChild(new Position { Val = "2" }, true);
+    });
+
+    private static void ReplaceNotesPart(WordDocument document, DocumentFormat.OpenXml.OpenXmlCompositeElement notes) {
+        bool endnote = notes is Endnotes;
+        DocumentFormat.OpenXml.OpenXmlElement? existing = endnote ? WordPartXml.Endnotes(document) : WordPartXml.Footnotes(document);
+        if (existing == null) {
+            string kind = endnote ? "endnotes" : "footnotes";
+            WordPartXml.AddPart(document, endnote ? WordPackageView.EndnotesRelationshipType : WordPackageView.FootnotesRelationshipType,
+                "application/vnd.openxmlformats-officedocument.wordprocessingml." + kind + "+xml", "/word/" + kind, notes.OuterXml);
+            return;
+        }
+        void Replace(DocumentFormat.OpenXml.OpenXmlCompositeElement root) {
+            root.ClearAllAttributes();
+            root.RemoveAllChildren();
+            foreach (DocumentFormat.OpenXml.OpenXmlElement child in notes.ChildElements) root.Append(child.CloneNode(true));
+        }
+        if (endnote) WordPartXml.EditEndnotes(document, Replace); else WordPartXml.EditFootnotes(document, Replace);
     }
 }

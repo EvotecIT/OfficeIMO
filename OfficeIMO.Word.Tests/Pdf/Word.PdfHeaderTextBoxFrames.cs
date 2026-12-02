@@ -190,6 +190,10 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_HeaderTextBoxWithPageBreakBeforeKeepsFlowedLayout(bool inherited) {
         using WordDocument document = WordDocument.Create();
+        if (inherited) {
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(
+                new W.StyleParagraphProperties(new W.PageBreakBefore())) { Type = W.StyleValues.Paragraph, StyleId = "BreakBefore" }));
+        }
         _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "First", WordImageTextWrapping.InFrontOfText);
@@ -198,8 +202,6 @@ public partial class Word {
         second.Descendants<W.Break>().ToList().ForEach(lineBreak => lineBreak.Remove());
         second.ParagraphProperties ??= new W.ParagraphProperties();
         if (inherited) {
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(
-                new W.StyleParagraphProperties(new W.PageBreakBefore())) { Type = W.StyleValues.Paragraph, StyleId = "BreakBefore" });
             second.ParagraphProperties.ParagraphStyleId = new W.ParagraphStyleId { Val = "BreakBefore" };
         } else second.ParagraphProperties.PageBreakBefore = new W.PageBreakBefore();
         box.SdkTextBoxContent().Append(second);

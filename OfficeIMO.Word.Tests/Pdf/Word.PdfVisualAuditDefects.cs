@@ -171,7 +171,7 @@ public partial class Word {
         section.SetTextItems(new[] { "Collect source", "Generate document", "Validate output" });
 
         Assert.Equal(new[] { "Collect source", "Generate document", "Validate output" }, section.TextItems);
-        var items = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<SdtRun>()
+        var items = WordPartXml.Body(document).Descendants<SdtRun>()
             .Where(sdt => sdt.SdtProperties?.Elements<DocumentFormat.OpenXml.Office2013.Word.SdtRepeatedSectionItem>().Any() == true)
             .ToList();
         Assert.Equal(3, items.Count);
@@ -205,13 +205,13 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddList(WordListStyle.Bulleted);
         list.AddItem("Item");
-        var level = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Descendants<Level>().First();
-        level.LevelJustification!.Val!.InnerText = token;
-        foreach (var justification in document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-                     .Descendants<LevelJustification>())
-            justification.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("w", "val",
-                "http://schemas.openxmlformats.org/wordprocessingml/2006/main", token));
+        WordPartXml.EditNumbering(document, numbering => {
+            var level = numbering.Descendants<Level>().First();
+            level.LevelJustification!.Val!.InnerText = token;
+            foreach (var justification in numbering.Descendants<LevelJustification>())
+                justification.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("w", "val",
+                    "http://schemas.openxmlformats.org/wordprocessingml/2006/main", token));
+        });
 
         Assert.Equal(expected, list.Numbering.Levels[0].LevelJustification);
         using PdfPigDocument pdf = OpenAuditPdf(document);

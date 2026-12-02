@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, document.Sections.Count);
             Assert.Equal(WordSectionBreakType.NextPage, previousSection.BreakType);
             Assert.Equal(breakType, newSection.BreakType);
-            SectionType sectionType = Assert.IsType<SectionType>(newSection._sectionProperties.GetFirstChild<SectionType>());
+            SectionType sectionType = Assert.IsType<SectionType>(WordPartXml.SectionProperties(newSection).GetFirstChild<SectionType>());
             Assert.Equal(expected, sectionType.Val?.InnerText);
         }
 

@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
                 issue.Name == "Value" &&
                 issue.Message.Contains("cannot combine", StringComparison.Ordinal));
             Assert.Equal(WordMailMergeFieldStatus.UnsupportedFormatting, Assert.Single(execution.Fields).Status);
-            Assert.Single(document._document.MainDocumentPart!.Document.Body!.Descendants<SimpleField>());
+            Assert.Single(WordPartXml.Body(document).Descendants<SimpleField>());
         }
 
         [Fact]
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
                 issue.Name == "EventTime" &&
                 issue.Message.Contains("empty picture", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(WordMailMergeFieldStatus.UnsupportedFormatting, Assert.Single(execution.Fields).Status);
-            Assert.Single(document._document.MainDocumentPart!.Document.Body!.Descendants<SimpleField>());
+            Assert.Single(WordPartXml.Body(document).Descendants<SimpleField>());
         }
 
         [Fact]
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
                 issue.Name == "Value" &&
                 issue.Message.Contains("dangling fill", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(WordMailMergeFieldStatus.UnsupportedFormatting, Assert.Single(execution.Fields).Status);
-            Assert.Single(document._document.MainDocumentPart!.Document.Body!.Descendants<SimpleField>());
+            Assert.Single(WordPartXml.Body(document).Descendants<SimpleField>());
         }
 
         [Fact]
@@ -406,7 +406,7 @@ namespace OfficeIMO.Tests {
                     ["notecustomer"] = "Contoso"
                 });
 
-                Footnote footnote = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Elements<Footnote>().Single(item => item.Id?.Value == 2);
+                Footnote footnote = WordPartXml.Footnotes(document)!.Elements<Footnote>().Single(item => item.Id?.Value == 2);
                 Assert.Contains("Contoso", footnote.InnerText, StringComparison.Ordinal);
                 Assert.DoesNotContain("MERGEFIELD", footnote.InnerXml, StringComparison.Ordinal);
             }
@@ -429,8 +429,8 @@ namespace OfficeIMO.Tests {
                     ["customername"] = "Alice"
                 });
 
-                string xml = document._document.MainDocumentPart!.Document.InnerXml;
-                Assert.Contains("Alice", document._document.Body!.InnerText, StringComparison.Ordinal);
+                string xml = WordPartXml.Document(document).InnerXml;
+                Assert.Contains("Alice", WordPartXml.Body(document).InnerText, StringComparison.Ordinal);
                 Assert.DoesNotContain("MERGEFIELD", xml, StringComparison.Ordinal);
             }
         }
@@ -444,7 +444,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Next active: ")._paragraph.Append(new SimpleField(new Run(new Text("stale-next"))) {
                     Instruction = " NEXTIF \"Status\" = \"Active\" "
                 });
-                document._document.Body!.Append(CreatePreflightComplexFieldParagraph(" SKIPIF \"Region\" <> \"EU\" ", "stale-skip"));
+                WordPartXml.EditBody(document, body => body.Append(CreatePreflightComplexFieldParagraph(" SKIPIF \"Region\" <> \"EU\" ", "stale-skip")));
                 document.Save();
             }
 
