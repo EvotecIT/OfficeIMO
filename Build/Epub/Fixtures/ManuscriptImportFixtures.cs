@@ -1,6 +1,7 @@
 using OfficeIMO;
 using OfficeIMO.Epub;
 using OfficeIMO.Word;
+using OfficeIMO.OpenDocument;
 using OfficeIMO.Workflows;
 using System.Text;
 
@@ -42,14 +43,32 @@ internal static class ManuscriptImportFixtures {
         await AddAsync("word", ".docx", OfficeDocumentFormat.Word, word.ToBytes());
         await AddAsync("markdown", ".md", OfficeDocumentFormat.Markdown, Encoding.UTF8.GetBytes(markdown));
         await AddAsync("html", ".html", OfficeDocumentFormat.Html, Encoding.UTF8.GetBytes(html));
+        byte[] text = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(
+            "Chapter I: Arrival\r\n\r\nCafé at the river.\r\n\r\nChapter II: Return\r\n\r\nThe end.")).ToArray();
+        await AddAsync("txt", ".txt", OfficeDocumentFormat.Text, text, "Plain-text manuscript");
+        byte[] rtf = Encoding.ASCII.GetBytes(
+            @"{\rtf1\ansi{\info{\title RTF manuscript}{\author OfficeIMO}}A {\b formatted} manuscript.\par}");
+        await AddAsync("rtf", ".rtf", OfficeDocumentFormat.Rtf, rtf, expectedChapters: 1);
+
+        using var odt = OdtDocument.Create();
+        odt.Properties.Title = "OpenDocument manuscript";
+        odt.AddHeading("Opening");
+        odt.AddParagraph("The opening from OpenDocument.");
+        odt.AddHeading("Closing");
+        odt.AddParagraph("The end from OpenDocument.");
+        using var odtBytes = new MemoryStream();
+        await odt.SaveAsync(odtBytes);
+        await AddAsync("odt", ".odt", OfficeDocumentFormat.OpenDocument, odtBytes.ToArray(),
+            expectedLoss: "section-layout-flattened");
         return (publications, catalog);
 
-        async Task AddAsync(string format, string extension, OfficeDocumentFormat sourceFormat, byte[] bytes) {
-            var options = new EpubManuscriptOptions { Identifier = "urn:officeimo:fixture:manuscript:" + format };
+        async Task AddAsync(string format, string extension, OfficeDocumentFormat sourceFormat, byte[] bytes, string? title = null, int expectedChapters = 2,
+            string? expectedLoss = null) {
+            var options = new EpubManuscriptOptions { Title = title, Identifier = "urn:officeimo:fixture:manuscript:" + format };
             EpubManuscriptResult result = await BookManuscriptImporter.ImportBytesAsync(bytes, extension, options);
-            result.Report.ThrowIfLoss();
+            VerifyReport(result.Report, expectedLoss);
             EpubPublication publication = result.Publication;
-            if (publication.Spine.Count != 2) throw new InvalidDataException("Expected two chapters in the " + format + " manuscript.");
+            if (publication.Spine.Count != expectedChapters) throw new InvalidDataException("Unexpected chapter count in the " + format + " manuscript.");
             publication.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
                 AccessModes = ["textual"],
                 SufficientAccessModes = [new[] { "textual" }],
@@ -62,10 +81,22 @@ internal static class ManuscriptImportFixtures {
             using var output = new MemoryStream();
             OfficeConversionReport report = await OfficeConverter.ConvertAsync(input, sourceFormat, output, OfficeDocumentFormat.Epub,
                 new OfficeConversionOptions {
+                    SourceName = "manuscript" + extension,
                     RegisteredSettings = new OfficeWorkflowRouteSettings { EpubManuscript = options }
                 });
-            report.ThrowIfLoss();
+            VerifyReport(report, expectedLoss);
             catalog.Add("catalog-manuscript-" + format, output.ToArray());
         }
+    }
+
+    private static void VerifyReport(OfficeConversionReport report, string? expectedLoss) {
+        if (expectedLoss == null) {
+            report.ThrowIfLoss();
+            return;
+        }
+        var losses = report.Diagnostics.Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None).ToArray();
+        if (losses.Length == 0 || losses.Any(diagnostic =>
+            diagnostic.Code != expectedLoss || diagnostic.LossKind == OfficeConversionLossKind.Failure))
+            throw new InvalidDataException("Unexpected manuscript conversion findings: " + string.Join(", ", losses.Select(item => item.Code)));
     }
 }

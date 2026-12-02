@@ -1,7 +1,6 @@
 namespace OfficeIMO.Epub;
 
 internal static partial class EpubReader {
-    private const string IdpfFontObfuscationAlgorithm = "http://www.idpf.org/2008/embedding";
     private const string AdobeFontObfuscationAlgorithm = "http://ns.adobe.com/pdf/enc#RC";
 
     private static EpubSignatureInfo ReadSignatures(
@@ -118,7 +117,7 @@ internal static partial class EpubReader {
     }
 
     private static EpubEncryptionKind ClassifyEncryption(string? algorithm) {
-        if (string.Equals(algorithm, IdpfFontObfuscationAlgorithm, StringComparison.Ordinal)) {
+        if (string.Equals(algorithm, EpubFontObfuscation.IdpfAlgorithm, StringComparison.Ordinal)) {
             return EpubEncryptionKind.IdpfFontObfuscation;
         }
         if (string.Equals(algorithm, AdobeFontObfuscationAlgorithm, StringComparison.Ordinal)) {
@@ -130,10 +129,9 @@ internal static partial class EpubReader {
     }
 
     private static string ResolveContainerRootPath(string value) {
-        string reference = RemoveFragmentAndQuery(value);
-        if (reference.Length == 0 || reference.StartsWith("//", StringComparison.Ordinal)) return string.Empty;
-        if (Uri.TryCreate(reference, UriKind.Absolute, out _)) return string.Empty;
-        return CollapsePathSegments(NormalizePath(reference).TrimStart('/'));
+        EpubReference reference = EpubReference.Resolve("package.opf", value);
+        return reference.Kind == EpubReferenceKind.Container && reference.Query == null && reference.Fragment == null
+            ? reference.ContainerPath ?? string.Empty : string.Empty;
     }
 
     private static EpubRenditionLayout? ReadPackageRenditionLayout(

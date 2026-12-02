@@ -6,7 +6,21 @@ internal static class EpubFontObfuscation {
     private const int IdpfPrefixLength = 1040;
     private const int AdobePrefixLength = 1024;
 
-    internal static bool TryDeobfuscate(byte[] data, EpubEncryptionKind kind, string? identifier,
+    internal const string IdpfAlgorithm = "http://www.idpf.org/2008/embedding";
+
+    internal static bool IsFontMediaType(string? mediaType) =>
+        string.Equals(mediaType, "font/collection", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mediaType, "font/otf", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mediaType, "font/sfnt", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mediaType, "font/ttf", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mediaType, "font/woff", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mediaType, "font/woff2", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mediaType, "application/font-sfnt", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mediaType, "application/font-woff", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mediaType, "application/vnd.ms-opentype", StringComparison.OrdinalIgnoreCase);
+
+    // Both algorithms use the same XOR operation for writing and reading.
+    internal static bool TryTransform(byte[] data, EpubEncryptionKind kind, string? identifier,
         out byte[] result, out string? error) {
         ArgumentNullException.ThrowIfNull(data);
         result = Array.Empty<byte>();

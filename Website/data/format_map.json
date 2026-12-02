@@ -1907,6 +1907,40 @@
       ]
     },
     {
+      "id": "epub-docx",
+      "source": "EPUB",
+      "target": "DOCX",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Editable",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.epub -OutputPath ./out.docx"
+    },
+    {
+      "id": "epub-html",
+      "source": "EPUB",
+      "target": "HTML",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.epub -OutputPath ./out.html"
+    },
+    {
       "id": "epub-jpeg",
       "source": "EPUB",
       "target": "JPEG",
@@ -3350,6 +3384,23 @@
       "example": "Convert-OfficeDocument -Path ./in.odt -OutputPath ./out.docx"
     },
     {
+      "id": "odt-epub",
+      "source": "ODT",
+      "target": "EPUB",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.odt -OutputPath ./out.epub"
+    },
+    {
       "id": "odt-jpeg",
       "source": "ODT",
       "target": "JPEG",
@@ -4140,6 +4191,23 @@
       "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.docx"
     },
     {
+      "id": "rtf-epub",
+      "source": "RTF",
+      "target": "EPUB",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.epub"
+    },
+    {
       "id": "rtf-html",
       "source": "RTF",
       "target": "HTML",
@@ -4401,6 +4469,23 @@
       "surfaces": [
         "dotnet"
       ]
+    },
+    {
+      "id": "txt-epub",
+      "source": "Plain text",
+      "target": "EPUB",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.txt -OutputPath ./out.epub"
     },
     {
       "id": "txt-pdf",

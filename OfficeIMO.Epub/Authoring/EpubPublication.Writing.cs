@@ -30,7 +30,8 @@ public sealed partial class EpubPublication {
         if (maxOutput < 1 || maxExpanded < 1 || maxEntries < 1) throw new ArgumentOutOfRangeException(nameof(options), "Output bounds must be positive.");
         cancellationToken.ThrowIfCancellationRequested();
         var entries = new Dictionary<string, byte[]>(_entries, StringComparer.Ordinal);
-        bool changed = _changed || modifiedAt.HasValue;
+        string[] newObfuscatedFonts = options.ObfuscateFonts ? FindClearFonts() : Array.Empty<string>();
+        bool changed = _changed || modifiedAt.HasValue || newObfuscatedFonts.Length != 0;
         bool rewriteArchive = changed || !compress;
         var diagnostics = new List<OfficeDiagnostic>();
         if (rewriteArchive && _originalHasZipSignature) {
@@ -43,7 +44,7 @@ public sealed partial class EpubPublication {
             diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("EPUB_WRITE_SIGNATURE_REMOVED", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "Invalidated META-INF/signatures.xml was removed by explicit policy.", "META-INF/signatures.xml", "OfficeIMO.Epub", OfficeConversionLossKind.Omission));
         }
         if (changed && _encryption.Any(item => item.RequiresDecryption)) throw new NotSupportedException("Editing packages with unsupported resource encryption is unavailable.");
-        if (_encryption.Count != 0 && Identifier != _originalIdentifier) throw new NotSupportedException("Encrypted/obfuscated package identity must remain unchanged.");
+        ApplyFontObfuscation(entries, newObfuscatedFonts, cancellationToken);
         if (changed && PackageVersion == "2.0" && Identifier != _originalIdentifier) {
             string path = NavigationPath();
             XDocument ncx = ParseXml(entries[path], _maximumEntryBytes);
