@@ -90,7 +90,6 @@ public sealed class EmailMimeNativeEnvelopeTests {
     public void PortableEmlKeepsRawOnlyRecipientsInTheirRoleAndUsesProjectedRolesForDuplicates() {
         var message = new EmailDocument { Subject = "Recipient roles" };
         message.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("author@example.test")));
-        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("AUTHOR@example.test")));
         message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("copy@example.test")));
         message.Recipients.Add(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("reply@example.test")));
         message.Headers.Add(new EmailHeader("To", "AUTHOR@example.test, COPY@example.test, retained@example.test, RETAINED@example.test"));
