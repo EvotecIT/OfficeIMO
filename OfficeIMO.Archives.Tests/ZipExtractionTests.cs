@@ -52,37 +52,74 @@ public sealed partial class ZipExtractionTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ClassicArchivesAcceptExactly65535EntriesUnlessAnEarlierLocatorMakesThemAmbiguous(bool earlierLocator) {
-        // A small hand-authored directory exercises the actual classic count, without a ZIP64 locator.
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    [InlineData(false, 65536)]
+    public void ClassicArchivesAcceptExactly65535EntriesWithoutAnAdmissibleZip64Directory(
+        bool earlierLocator, int terminalZip64Count) {
+        const int zip64TailLength = 56 + 20;
+        bool terminalLocatorInComment = terminalZip64Count != 0;
+        int prefixLength = terminalLocatorInComment ? zip64TailLength : 0;
         using var fixture = new ArchiveFixtures();
         using var bytes = new MemoryStream();
         using (var writer = new BinaryWriter(bytes, Encoding.ASCII, leaveOpen: true)) {
+            writer.Write(new byte[prefixLength]);
             var offsets = new uint[ushort.MaxValue];
             for (int index = 0; index < ushort.MaxValue; index++) {
                 byte[] name = Encoding.ASCII.GetBytes("f" + index);
-                offsets[index] = (uint)bytes.Length;
+                offsets[index] = (uint)(bytes.Length - prefixLength);
+                bool earlyExtra = earlierLocator && index == 0;
+                bool potentialCentralHeader = terminalZip64Count > ushort.MaxValue && index == offsets.Length - 1;
                 writer.Write(0x04034b50U); writer.Write((ushort)20); writer.Write(new byte[20]);
-                writer.Write((ushort)name.Length); writer.Write((ushort)(earlierLocator && index == 0 ? 24 : 0)); writer.Write(name);
-                if (earlierLocator && index == 0) {
+                writer.Write((ushort)name.Length);
+                writer.Write((ushort)(earlyExtra ? 24 : potentialCentralHeader ? 4 + zip64TailLength : 0));
+                writer.Write(name);
+                if (earlyExtra) {
                     writer.Write((ushort)0xabcd); writer.Write((ushort)20);
                     writer.Write(0x07064b50U); writer.Write(0U); writer.Write(0UL); writer.Write(1U);
                 }
+                if (potentialCentralHeader) {
+                    // A header-shaped value inside an opaque local extra is only a provisional directory hit.
+                    writer.Write((ushort)0xabcd); writer.Write((ushort)zip64TailLength);
+                    writer.Write(0x02014b50U); writer.Write(new byte[28]); writer.Write((ushort)30);
+                    writer.Write(new byte[42]);
+                }
             }
-            uint directory = (uint)bytes.Length;
+            uint directory = (uint)(bytes.Length - prefixLength);
             for (int index = 0; index < ushort.MaxValue; index++) {
                 byte[] name = Encoding.ASCII.GetBytes("f" + index);
                 writer.Write(0x02014b50U); writer.Write((ushort)20); writer.Write((ushort)20);
                 writer.Write(new byte[20]);
-                writer.Write((ushort)name.Length); writer.Write(new byte[12]); writer.Write(offsets[index]); writer.Write(name);
+                bool tailComment = terminalLocatorInComment && index == offsets.Length - 1;
+                writer.Write((ushort)name.Length); writer.Write((ushort)0);
+                writer.Write((ushort)(tailComment ? zip64TailLength : 0));
+                writer.Write(new byte[8]); writer.Write(offsets[index]); writer.Write(name);
+                if (tailComment) {
+                    // These locator-shaped bytes belong to the classic entry's opaque comment.
+                    long zip64End = bytes.Length;
+                    uint declaredSize = (uint)(zip64End + zip64TailLength - prefixLength - directory);
+                    writer.Write(0x06064b50U); writer.Write(44UL); writer.Write((ushort)45); writer.Write((ushort)45);
+                    writer.Write(0U); writer.Write(0U);
+                    writer.Write((ulong)terminalZip64Count); writer.Write((ulong)terminalZip64Count);
+                    writer.Write((ulong)declaredSize); writer.Write((ulong)directory);
+                    writer.Write(0x07064b50U); writer.Write(0U); writer.Write((ulong)zip64End); writer.Write(1U);
+                }
             }
-            uint size = (uint)bytes.Length - directory;
+            uint size = (uint)(bytes.Length - prefixLength - directory);
             writer.Write(0x06054b50U); writer.Write(0U);
             writer.Write(ushort.MaxValue); writer.Write(ushort.MaxValue);
             writer.Write(size); writer.Write(directory); writer.Write((ushort)0);
         }
         string package = fixture.Package(bytes.ToArray());
+        if (terminalLocatorInComment) {
+            using ArchiveInspection inspection = ArchiveInspector.Open(package, new ArchiveInspectionOptions {
+                MaxZipPrefixBytes = prefixLength, MaxEntryCount = ushort.MaxValue, MaxMetadataBytes = 16 * 1024 * 1024
+            });
+            Assert.Equal(ushort.MaxValue, inspection.Entries.Count);
+            Assert.Equal("f65534", inspection.Entries[inspection.Entries.Count - 1].RawName);
+            return;
+        }
         var options = new ArchiveExtractionOptions { IncludeFile = _ => false };
         if (earlierLocator) {
             var error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(package, fixture.Destination, options));

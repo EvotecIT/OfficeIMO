@@ -30,7 +30,7 @@ Both produce 327,680 bytes, CRC-32 35369a3d, and SHA-256 `4d4e56fe734681b891946a
 | All offsets relative to the embedded ZIP, including the locator | Python extracted exact bytes and Info-ZIP returned exact bytes with warning exit 1. 7-Zip rejected and Windows bsdtar emitted no exact member output. The all-masked variant has the same exact data outcomes. |
 | Absolute central and member offsets, relative locator | The absolute model fails. 7-Zip rejected, Python did not decode, and Windows bsdtar emitted no exact member output. Info-ZIP recovered exact bytes with exit zero. |
 
-Relative ZIP64 prefixes, mixed coordinate modes, V2, archive decryption or central encryption, extensible ZIP64 end records in a prefix, actual offsets or sizes over 4 GiB, empty prefixed ZIP64, SFX execution or discovery, and additional archive-record families remain outside this qualified profile.
+The [relative ZIP64 supplement](RELATIVE-ZIP64-WIRE.md) describes the uniformly relative compatibility profile. Mixed coordinate modes, V2, archive decryption or central encryption, extensible ZIP64 end records in a prefix, actual offsets or sizes over 4 GiB, empty prefixed ZIP64, SFX execution or discovery, and additional archive-record families remain outside the qualified profiles.
 
 ## Saturated classic counts
 
@@ -43,8 +43,11 @@ ZIP has SHA-256 `aa80df910de56def0e68182f46db22665dd097bd70d77f293e0311ac825aaa9
 7-Zip tested all 48 members and Python zipfile returned all 48 original
 payloads. A classic-shaped probe can land on the second
 central header at a 76-byte shift. Resolve the matching ZIP64 count before
-applying the inventory limit. A classic archive with an unsupplemented
-65,535 count continues to use classic admission.
+applying the inventory limit. A classic archive with a genuine 65,535
+count continues to use classic admission if a locator-shaped field in
+an opaque comment does not yield a complete ZIP64 directory. The
+over-limit control also contains a plausible first central header, so
+it exercises the bounded directory span check before classic fallback.
 
 ## Replay
 

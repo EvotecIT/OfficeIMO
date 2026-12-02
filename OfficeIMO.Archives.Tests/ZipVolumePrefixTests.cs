@@ -88,6 +88,35 @@ public sealed class ZipVolumePrefixTests {
             ArchiveInspector.Open(input, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
     }
 
+    [Theory]
+    [InlineData("bsd-two-relative.zip")]
+    [InlineData("bsd-two-relative-masked.zip")]
+    [InlineData("relative-plus-invalid-nested-locator.zip")]
+    public void ReadsUniformlyRelativeZip64AtItsExactPrefixLimit(string fixture) {
+        string path = Fixture("zip64-relative", fixture);
+        using var inspection = ArchiveInspector.Open(path, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes });
+        Assert.Equal(new[] { "audit-member.txt", "second.txt" }, inspection.Entries.Select(member => member.RawName));
+        Assert.All(inspection.Verify().Members, AssertVerified);
+        using var first = inspection.OpenRead(0);
+        using var second = inspection.OpenRead(1);
+        AssertPayload(first, 472, "a931fe45a0ce4b9393bb6b45ad4a9f539c55e39e599cbf98ae028f75181cc8bf");
+        AssertPayload(second, 329, "ee73f73dd71a16b36cbf2dcbaf473caa8689cbe236f34cb39e133cb09f0fd44a");
+
+        Assert.Throws<InvalidDataException>(() =>
+            ArchiveInspector.Open(path, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
+    }
+
+    [Theory]
+    [InlineData("locator-only-absolute.zip")]
+    [InlineData("classic-directory-mirror-mismatch.zip")]
+    [InlineData("first-member-offset-only-absolute.zip")]
+    [InlineData("offsets-count-part-of-prefix.zip")]
+    [InlineData("two-terminal-relative-and-absolute.zip")]
+    public void RejectsMixedZip64CoordinatesAndConflictingTerminalDirectories(string fixture) {
+        Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(Fixture("zip64-relative", fixture),
+            new ArchiveInspectionOptions { MaxZipPrefixBytes = 1024 }));
+    }
+
     [Fact]
     public void ResolvesZip64EntryCountBeforeApplyingTheInventoryLimit() {
         using var stored = File.OpenRead(Fixture("zip64-prefix", "count-mirrors.zip.gz"));

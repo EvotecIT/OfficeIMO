@@ -146,8 +146,9 @@ valid-looking empty EOCD inside the true archive's comment. Exhausted bounds
 cannot establish uniqueness. The corpus covers both offset forms, a maximum
 comment, malformed and ambiguous EOCD decoys, and mixed offsets. The
 [ZIP64 prefix supplement](ZIP64-PASSIVE-PREFIX.md) qualifies prefix-inclusive
-coordinates with fixed ZIP64 end records. Relative ZIP64 prefixes,
-true-split SFX, signed or encrypted central directories, extra records
+coordinates with fixed ZIP64 end records. The [relative supplement](RELATIVE-ZIP64-WIRE.md)
+covers the uniformly prefix-relative form. True-split SFX,
+signed or encrypted central directories, extra records
 between regions, vendor trailing records, and automatic discovery await
 separate qualification.
 
