@@ -57,7 +57,7 @@ public sealed class ArchiveReadOptions {
     /// <summary>Optional selector receiving each normalized relative file path once.
     /// All members still undergo metadata, path and collision validation.</summary>
     public Func<string, bool>? IncludeFile { get; set; }
-    /// <summary>Password for qualified standalone RAR5 AES-256 archives. Null means no password was supplied.</summary>
+    /// <summary>Password for qualified RAR5 AES-256 archives and ordered volume sets. Null means no password was supplied.</summary>
     public string? Rar5Password { get; set; }
 
     internal ArchiveLimits Limits() => new(new ArchiveExtractionOptions {

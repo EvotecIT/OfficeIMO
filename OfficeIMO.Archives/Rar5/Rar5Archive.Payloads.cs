@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Archives.Rar5;
 
 internal sealed partial class Rar5Archive {
-    private void FinishMember(Member member) {
+    private void FinishMember(Member member, bool isSolid) {
         if (member.Kind == ArchiveEntryKind.Directory && (member.Fields.Size != 0 || member.PackedLength != 0))
             throw new InvalidDataException("A RAR5 directory cannot contain file data.");
         if (member.Extras.Redirection is { Kind: Rar5RedirectionKind.FileCopy } copy) {
@@ -15,13 +15,15 @@ internal sealed partial class Rar5Archive {
             member.CopySource = target;
         } else if (member.Kind == ArchiveEntryKind.File && member.Extras.Redirection == null) {
             bool encrypted = member.Extras.Encryption != null;
+            if (encrypted && member.PackedLength % Rar5CbcReadStream.BlockSize != 0)
+                throw new InvalidDataException("The RAR5 encrypted member data is not block-aligned.");
             if (member.Fields.Method == 0) {
                 long physicalSize = encrypted ? Rar5CbcReadStream.AlignedLength(member.Fields.Size) : member.Fields.Size;
                 if (physicalSize != member.PackedLength)
                     throw new InvalidDataException("The RAR5 member has inconsistent stored sizes.");
             }
             _fileSources.Add(member.Path, member);
-            if (encrypted) {
+            if (encrypted && !isSolid) {
                 _solidPrevious = null;
                 _solidBarrier = "The RAR5 solid continuation crosses an encrypted member.";
             } else TrackSolidContext(member);
@@ -124,9 +126,9 @@ internal sealed partial class Rar5Archive {
     private void CopyPayload(Member member, Stream privateSink, CancellationToken token, Rar5Decoder.SolidState? state) {
         Part finalPart = member.Parts[member.Parts.Count - 1];
         Rar5EncryptionRecord? record = member.Extras.Encryption;
-        using var keys = record?.Derive(_limits.Rar5Password, member.Fields.Name, finalPart.Offset, token);
-        using var cipher = keys == null || finalPart.Length == 0 ? null : OpenCipher(finalPart, keys.AesKey, record!.Iv, token);
-        var whole = new PayloadVerification(finalPart.Integrity, record?.KeyedChecksum == true ? keys!.ChecksumKey : null);
+        using var keys = record?.Derive(_limits.Rar5Password, member.Fields.Name, member.Parts[0].Offset, token);
+        using var cipher = keys == null || member.PackedLength == 0 ? null : OpenCipher(member, keys.AesKey, record!.Iv, token);
+        var whole = new PayloadVerification(finalPart.Integrity, finalPart.KeyedChecksum ? keys!.ChecksumKey : null);
         if (member.Fields.Method != 0)
             CopyCompressedPayload(member, whole, privateSink, token, state, cipher);
         else if (cipher != null)
@@ -136,10 +138,8 @@ internal sealed partial class Rar5Archive {
         whole.Check(member.Path, finalPart.Offset, token, member.Parts.Count > 1 ? finalPart.Volume : null);
     }
 
-    private static Rar5CbcReadStream OpenCipher(Part part, byte[] key, byte[] iv, CancellationToken token) {
-        part.Source.Position = part.Offset;
-        return new Rar5CbcReadStream(part.Source, part.Length, key, iv, token);
-    }
+    private static Rar5CbcReadStream OpenCipher(Member member, byte[] key, byte[] iv, CancellationToken token) =>
+        new(new PackedMemberReader(member, token).Read, member.PackedLength, key, iv, token);
 
     private static void CopyEncryptedStoredPayload(Rar5CbcReadStream source, long length, PayloadVerification whole,
         Stream privateSink, CancellationToken token) {
@@ -211,9 +211,11 @@ internal sealed partial class Rar5Archive {
             if (expected.Hash != null) _tree = new Blake2s.TreeHasher();
         }
 
-        internal void Append(byte[] buffer, int count) {
-            if (_expected.Crc.HasValue) _crc = OfficePngCrc32.Append(_crc, buffer, 0, count);
-            _tree?.Append(buffer, 0, count);
+        internal void Append(byte[] buffer, int count) => Append(buffer, 0, count);
+
+        internal void Append(byte[] buffer, int offset, int count) {
+            if (_expected.Crc.HasValue) _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
+            _tree?.Append(buffer, offset, count);
         }
 
         internal void Check(string name, long offset, CancellationToken token, int? volume = null) {

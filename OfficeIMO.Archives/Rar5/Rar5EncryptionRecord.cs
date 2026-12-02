@@ -27,11 +27,14 @@ internal sealed class Rar5EncryptionRecord {
     internal bool KeyedChecksum { get; }
     internal int Work => _rounds + 32;
 
-    internal static Rar5EncryptionRecord Read(Rar5HeaderReader reader, bool archiveHeader, bool encryptedHeaders,
+    internal bool HasSameKeyMaterial(Rar5EncryptionRecord other) =>
+        _rounds == other._rounds && _salt.SequenceEqual(other._salt) && _verifier.SequenceEqual(other._verifier) && Iv.SequenceEqual(other.Iv);
+
+    internal static Rar5EncryptionRecord Read(Rar5HeaderReader reader, bool archiveHeader, bool keyedChecksum,
         long offset, string? member) {
         ulong version = reader.Number();
         ulong flags = reader.Number();
-        ulong allowed = archiveHeader || encryptedHeaders ? 1UL : 3UL;
+        ulong allowed = keyedChecksum ? 3UL : 1UL;
         if (version != 0 || flags != allowed)
             throw new Rar5EncryptionNotSupportedException(offset, member, "The encryption version or flags are outside the supported profile.");
         int exponent = reader.Byte();

@@ -61,18 +61,20 @@ internal sealed partial class Rar5Archive {
     }
 
     private readonly struct Part {
-        internal Part(Stream source, int volume, long offset, long length, Integrity integrity) {
+        internal Part(Stream source, int volume, long offset, long length, Integrity integrity, bool keyedChecksum) {
             Source = source;
             Volume = volume;
             Offset = offset;
             Length = length;
             Integrity = integrity;
+            KeyedChecksum = keyedChecksum;
         }
         internal Stream Source { get; }
         internal int Volume { get; }
         internal long Offset { get; }
         internal long Length { get; }
         internal Integrity Integrity { get; }
+        internal bool KeyedChecksum { get; }
     }
 
     private readonly struct Integrity {

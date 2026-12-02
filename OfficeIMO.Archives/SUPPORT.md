@@ -10,7 +10,7 @@
 | `ArchiveInspection.ReadMembersToTemporaryStorage` | Supported regular members | Verified, read-only member streams in request order, backed by one bounded temporary file. The batch owns the file and streams. CAB/MSI, 7z and RAR5 preserve grouped decoding. |
 | `ArchiveInspector.ReadMsiMetadata` | Ordinary Windows Installer database | Authored properties, optional selected summary fields and optional inert CustomAction rows. The metadata read leaves embedded and external payloads unopened. |
 | `ArchiveReader.ListSevenZip` / `ReadSevenZip` | 7z | Validated file table and portable paths. Selected reads verify each complete containing folder and return caller-owned arrays. |
-| RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. Read qualified standalone AES-256 archives with `Rar5Password`. | Compressed members require a known unpacked size and dictionaries of at most 64 MiB. The [encrypted profile](#rar5-reading) supports known-size stored and version-0 method-3 files with one integrity field. RAR5 access is read-only. |
+| RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. Read qualified standalone, solid and split AES-256 archives with `Rar5Password`. | Compressed members require a known unpacked size and dictionaries of at most 64 MiB. The [encrypted profile](#rar5-reading) supports known-size stored files in standalone non-solid archives and version-0 method-3 files in the qualified solid and split layouts. RAR5 access is read-only. |
 | Legacy RAR | RAR 4 marker at byte zero, ASCII stored members with unpack version 20, directories, passive compressed inventory, explicitly ordered volume sets. | Compressed payloads, legacy name encodings, encryption, comment and service records, links, SFX and writing are unsupported. |
 | `ArchiveReader.InspectRar5` / `ReadRar5` | RAR5 | Stored and supported compressed entries, verified CRC-32 or BLAKE2sp, stored comments and primary file headers in archive order. |
 | `InspectRar5Volumes` / `ReadRar5Volumes` / `ExtractRar5Volumes` | RAR5 volume sets | Join stored and supported compressed members across explicitly supplied volumes. Extraction uses the same staging and path policy. |
@@ -254,19 +254,32 @@ read as data. Recovery of damaged or zero-placeholder headers is unsupported.
 - Inspection verifies stored UTF-8 comments. Compressed comments and
   compression profiles outside the supported member contract raise
   `Rar5CompressionNotSupportedException` when accessed.
-- `Rar5Password` enables AES-256 for known-size stored and version-0 method-3
-  regular files in standalone, non-solid archives with public or encrypted
-  headers. Each encrypted member requires a password verifier and exactly one
-  supported CRC-32 or BLAKE2sp field. The reader accounts for header and member
-  key derivation in the cumulative work limit and caps the KDF exponent at 16.
+- `Rar5Password` enables AES-256 for known-size regular files. Standalone
+  non-solid archives can store files or use version-0 method 3. Standalone
+  solid archives and explicitly ordered split archives use the qualified
+  version-0 method-3 profile. Public and encrypted headers are supported for
+  the standalone and non-solid split cases. Combined solid and split
+  encryption is qualified for public headers and CRC-32. Each encrypted
+  member requires a password verifier and exactly one supported CRC-32 or
+  BLAKE2sp field. The reader accounts for key derivation in the cumulative work
+  limit and caps the KDF exponent at 16.
 - Public headers expose member metadata without a password. Encrypted headers
   require a password before opening the inventory. Verification distinguishes a
   missing password, a rejected password, and corruption detected after the
   password check. Verified output still requires exact decoded size,
   ciphertext alignment, and the declared integrity check.
-- Encrypted split, solid, SFX and service records are outside the profile, as
-  are unsupported encryption flags, compression and integrity combinations.
-  See the [AES wire brief and native replay](../Build/Archives/Rar5Encryption/RAR5-AES-WIRE.md).
+- A split encrypted member uses one AES stream across all of its ordered
+  physical parts. Later parts can begin within a cipher block. Intermediate
+  checks verify the owning part's ciphertext. The terminal check verifies the
+  complete decoded member. The member's integrity mode is taken from its
+  terminal record. A selected solid continuation also reads and verifies the
+  required predecessors.
+- Encrypted SFX and service records, encrypted stored splits, trailing bytes
+  in encrypted solid or split profiles, and combined solid-split encryption
+  with encrypted headers or BLAKE2sp remain unqualified. See the [standalone
+  AES brief](../Build/Archives/Rar5Encryption/RAR5-AES-WIRE.md), [solid
+  brief](../Build/Archives/Rar5Encryption/RAR5-AES-SOLID-WIRE.md) and [split
+  brief](../Build/Archives/Rar5Encryption/RAR5-AES-SPLIT-WIRE.md).
 
 See the [compressed wire specification](../Docs/officeimo.rar5-wire-specification.md)
 for block framing, history, filters and completion rules, and the

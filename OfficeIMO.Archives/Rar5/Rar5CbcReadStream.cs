@@ -2,10 +2,10 @@ using System.Security.Cryptography;
 
 namespace OfficeIMO.Archives.Rar5;
 
-/// <summary>Decrypts one aligned physical span without taking ownership of the source or reading ahead of the requested blocks.</summary>
+/// <summary>Decrypts one aligned logical ciphertext stream without taking source ownership or reading past the requested blocks.</summary>
 internal sealed class Rar5CbcReadStream : Stream {
     internal const int BlockSize = 16;
-    private readonly Stream _source;
+    private readonly Func<byte[], int, int, int> _readCiphertext;
     private readonly CancellationToken _token;
     private readonly ICryptoTransform _transform;
     private readonly byte[] _tail = new byte[BlockSize];
@@ -13,10 +13,13 @@ internal sealed class Rar5CbcReadStream : Stream {
     private long _remaining;
     private int _tailStart = BlockSize;
 
-    internal Rar5CbcReadStream(Stream source, long length, byte[] key, byte[] iv, CancellationToken token) {
+    internal Rar5CbcReadStream(Stream source, long length, byte[] key, byte[] iv, CancellationToken token)
+        : this(source.Read, length, key, iv, token) { }
+
+    internal Rar5CbcReadStream(Func<byte[], int, int, int> readCiphertext, long length, byte[] key, byte[] iv, CancellationToken token) {
         if (length < 0 || length % BlockSize != 0)
             throw new InvalidDataException("The RAR5 ciphertext is not block-aligned.");
-        _source = source;
+        _readCiphertext = readCiphertext;
         _remaining = length;
         _token = token;
         using var aes = Aes.Create();
@@ -58,7 +61,13 @@ internal sealed class Rar5CbcReadStream : Stream {
 
     private void DecryptBlock(byte[] buffer, int offset, int count) {
         if (_cipher.Length < count) _cipher = new byte[count];
-        Rar5HeaderReader.Fill(_source, _cipher, count, _token);
+        int filled = 0;
+        while (filled < count) {
+            _token.ThrowIfCancellationRequested();
+            int read = _readCiphertext(_cipher, filled, count - filled);
+            if (read == 0) throw new InvalidDataException("The RAR5 ciphertext is truncated.");
+            filled += read;
+        }
         if (_transform.TransformBlock(_cipher, 0, count, buffer, offset) != count)
             throw new InvalidDataException("The RAR5 encrypted block did not produce its full output.");
         _remaining -= count;
