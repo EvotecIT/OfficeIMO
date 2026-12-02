@@ -1,55 +1,92 @@
 param(
-    [string] $AssemblyDirectory = (Join-Path $PSScriptRoot '..\OfficeIMO.Word.Tests\bin\Debug\net8.0'),
-    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.Word\WordOpenXmlValueTypes.Generated.cs')
+    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.Word\WordOpenXmlValueTypes.Generated.cs'),
+    [string] $SdkOutputPath = (Join-Path (Split-Path -Parent ([IO.Path]::GetFullPath($OutputPath))) 'OpenXmlSdk/WordValueTypes.OpenXmlSdkBridge.Generated.cs')
 )
 
-$typeNames = [ordered]@{
-    'DocumentFormat.OpenXml.Bibliography.DataSourceValues' = 'WordBibliographySourceType'
-    'DocumentFormat.OpenXml.Drawing.BlackWhiteModeValues' = 'WordImageBlackWhiteMode'
-    'DocumentFormat.OpenXml.Drawing.BlipCompressionValues' = 'WordImageCompressionQuality'
-    'DocumentFormat.OpenXml.Drawing.Charts.BarDirectionValues' = 'WordChartBarDirection'
-    'DocumentFormat.OpenXml.Drawing.Charts.BarGroupingValues' = 'WordChartBarGrouping'
-    'DocumentFormat.OpenXml.Office2010.Word.Drawing.SizeRelativeHorizontallyValues' = 'WordTextBoxHorizontalSizeReference'
-    'DocumentFormat.OpenXml.Wordprocessing.BorderValues' = 'WordBorderStyle'
-    'DocumentFormat.OpenXml.Wordprocessing.CharacterSpacingValues' = 'WordCharacterSpacing'
-    'DocumentFormat.OpenXml.Wordprocessing.EndnotePositionValues' = 'WordEndnotePosition'
-    'DocumentFormat.OpenXml.Wordprocessing.FootnotePositionValues' = 'WordFootnotePosition'
-    'DocumentFormat.OpenXml.Wordprocessing.HighlightColorValues' = 'WordHighlightColor'
-    'DocumentFormat.OpenXml.Wordprocessing.HorizontalAlignmentValues' = 'WordTableHorizontalAlignment'
-    'DocumentFormat.OpenXml.Wordprocessing.HorizontalAnchorValues' = 'WordTableHorizontalAnchor'
-    'DocumentFormat.OpenXml.Wordprocessing.LevelJustificationValues' = 'WordListLevelAlignment'
-    'DocumentFormat.OpenXml.Wordprocessing.LevelSuffixValues' = 'WordListLevelSuffix'
-    'DocumentFormat.OpenXml.Wordprocessing.LineSpacingRuleValues' = 'WordLineSpacingRule'
-    'DocumentFormat.OpenXml.Wordprocessing.MergedCellValues' = 'WordCellMerge'
-    'DocumentFormat.OpenXml.Wordprocessing.NumberFormatValues' = 'WordNumberFormat'
-    'DocumentFormat.OpenXml.Wordprocessing.PresetZoomValues' = 'WordZoomPreset'
-    'DocumentFormat.OpenXml.Wordprocessing.RestartNumberValues' = 'WordNoteNumberRestart'
-    'DocumentFormat.OpenXml.Wordprocessing.ShadingPatternValues' = 'WordShadingPattern'
-    'DocumentFormat.OpenXml.Wordprocessing.TabStopLeaderCharValues' = 'WordTabLeader'
-    'DocumentFormat.OpenXml.Wordprocessing.TabStopValues' = 'WordTabAlignment'
-    'DocumentFormat.OpenXml.Wordprocessing.TableOverlapValues' = 'WordTableOverlap'
-    'DocumentFormat.OpenXml.Wordprocessing.TableRowAlignmentValues' = 'WordTableAlignment'
-    'DocumentFormat.OpenXml.Wordprocessing.TableWidthUnitValues' = 'WordTableWidthUnit'
-    'DocumentFormat.OpenXml.Wordprocessing.ThemeColorValues' = 'WordThemeColor'
-    'DocumentFormat.OpenXml.Wordprocessing.VerticalAlignmentValues' = 'WordTableVerticalPositionAlignment'
-    'DocumentFormat.OpenXml.Wordprocessing.VerticalAnchorValues' = 'WordTableVerticalAnchor'
-    'DocumentFormat.OpenXml.Wordprocessing.VerticalPositionValues' = 'WordVerticalTextPosition'
-    'DocumentFormat.OpenXml.Wordprocessing.VerticalTextAlignmentValues' = 'WordVerticalCharacterAlignment'
-}
+$types = @(
+    'WordBibliographySourceType'
+    'WordImageBlackWhiteMode'
+    'WordImageCompressionQuality'
+    'WordChartBarDirection'
+    'WordChartBarGrouping'
+    'WordTextBoxHorizontalSizeReference'
+    'WordBorderStyle'
+    'WordCharacterSpacing'
+    'WordEndnotePosition'
+    'WordFootnotePosition'
+    'WordHighlightColor'
+    'WordTableHorizontalAlignment'
+    'WordTableHorizontalAnchor'
+    'WordListLevelAlignment'
+    'WordListLevelSuffix'
+    'WordLineSpacingRule'
+    'WordCellMerge'
+    'WordNumberFormat'
+    'WordZoomPreset'
+    'WordNoteNumberRestart'
+    'WordShadingPattern'
+    'WordTabLeader'
+    'WordTabAlignment'
+    'WordTableOverlap'
+    'WordTableAlignment'
+    'WordTableWidthUnit'
+    'WordThemeColor'
+    'WordTableVerticalPositionAlignment'
+    'WordTableVerticalAnchor'
+    'WordVerticalTextPosition'
+    'WordVerticalCharacterAlignment'
+)
 
-$sharedTypeNames = [ordered]@{
-    'DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues' = 'OfficeChartLegendPosition'
-    'DocumentFormat.OpenXml.Drawing.ShapeTypeValues' = 'OfficePresetShapeType'
-    'DocumentFormat.OpenXml.Wordprocessing.PageOrientationValues' = 'OfficePageOrientation'
+$sharedTypes = @(
+    'OfficeChartLegendPosition'
+    'OfficePresetShapeType'
+    'OfficePageOrientation'
+)
+
+# Engine bridges still convert these to and from SDK values; drop entries as the bridge code goes.
+$sdkTypeNames = [ordered]@{
+    'WordImageBlackWhiteMode' = 'DocumentFormat.OpenXml.Drawing.BlackWhiteModeValues'
+    'WordImageCompressionQuality' = 'DocumentFormat.OpenXml.Drawing.BlipCompressionValues'
+    'WordChartBarDirection' = 'DocumentFormat.OpenXml.Drawing.Charts.BarDirectionValues'
+    'WordChartBarGrouping' = 'DocumentFormat.OpenXml.Drawing.Charts.BarGroupingValues'
+    'WordTextBoxHorizontalSizeReference' = 'DocumentFormat.OpenXml.Office2010.Word.Drawing.SizeRelativeHorizontallyValues'
+    'WordBorderStyle' = 'DocumentFormat.OpenXml.Wordprocessing.BorderValues'
+    'WordEndnotePosition' = 'DocumentFormat.OpenXml.Wordprocessing.EndnotePositionValues'
+    'WordFootnotePosition' = 'DocumentFormat.OpenXml.Wordprocessing.FootnotePositionValues'
+    'WordHighlightColor' = 'DocumentFormat.OpenXml.Wordprocessing.HighlightColorValues'
+    'WordTableHorizontalAlignment' = 'DocumentFormat.OpenXml.Wordprocessing.HorizontalAlignmentValues'
+    'WordTableHorizontalAnchor' = 'DocumentFormat.OpenXml.Wordprocessing.HorizontalAnchorValues'
+    'WordListLevelAlignment' = 'DocumentFormat.OpenXml.Wordprocessing.LevelJustificationValues'
+    'WordListLevelSuffix' = 'DocumentFormat.OpenXml.Wordprocessing.LevelSuffixValues'
+    'WordLineSpacingRule' = 'DocumentFormat.OpenXml.Wordprocessing.LineSpacingRuleValues'
+    'WordCellMerge' = 'DocumentFormat.OpenXml.Wordprocessing.MergedCellValues'
+    'WordNumberFormat' = 'DocumentFormat.OpenXml.Wordprocessing.NumberFormatValues'
+    'WordNoteNumberRestart' = 'DocumentFormat.OpenXml.Wordprocessing.RestartNumberValues'
+    'WordShadingPattern' = 'DocumentFormat.OpenXml.Wordprocessing.ShadingPatternValues'
+    'WordTabLeader' = 'DocumentFormat.OpenXml.Wordprocessing.TabStopLeaderCharValues'
+    'WordTabAlignment' = 'DocumentFormat.OpenXml.Wordprocessing.TabStopValues'
+    'WordTableOverlap' = 'DocumentFormat.OpenXml.Wordprocessing.TableOverlapValues'
+    'WordTableAlignment' = 'DocumentFormat.OpenXml.Wordprocessing.TableRowAlignmentValues'
+    'WordTableWidthUnit' = 'DocumentFormat.OpenXml.Wordprocessing.TableWidthUnitValues'
+    'WordThemeColor' = 'DocumentFormat.OpenXml.Wordprocessing.ThemeColorValues'
+    'WordTableVerticalPositionAlignment' = 'DocumentFormat.OpenXml.Wordprocessing.VerticalAlignmentValues'
+    'WordTableVerticalAnchor' = 'DocumentFormat.OpenXml.Wordprocessing.VerticalAnchorValues'
+    'WordVerticalTextPosition' = 'DocumentFormat.OpenXml.Wordprocessing.VerticalPositionValues'
+    'WordVerticalCharacterAlignment' = 'DocumentFormat.OpenXml.Wordprocessing.VerticalTextAlignmentValues'
+    'OfficeChartLegendPosition' = 'DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues'
+    'OfficePresetShapeType' = 'DocumentFormat.OpenXml.Drawing.ShapeTypeValues'
+    'OfficePageOrientation' = 'DocumentFormat.OpenXml.Wordprocessing.PageOrientationValues'
 }
 
 & (Join-Path $PSScriptRoot 'Generate-OpenXmlValueTypes.ps1') `
-    -TypeNames $typeNames `
-    -SharedTypeNames $sharedTypeNames `
+    -Types $types `
+    -SharedTypes $sharedTypes `
     -Namespace 'OfficeIMO.Word' `
     -ExtensionClassName 'WordOpenXmlValueTypeExtensions' `
-    -AssemblyDirectory $AssemblyDirectory `
     -OutputPath $OutputPath `
+    -SdkTypeNames $sdkTypeNames `
     -GeneratorName 'Build/Generate-WordOpenXmlValueTypes.ps1' `
     -TokenOnlyTypes @("WordBibliographySourceType", "WordCharacterSpacing", "WordZoomPreset") `
-    -EmitTokenParsers
+    -EmitTokenParsers `
+    -SdkOutputPath $SdkOutputPath `
+    -MarkupKind 'wordprocessing'

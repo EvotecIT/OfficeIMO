@@ -14,7 +14,7 @@ public partial class WordChart {
         get {
             OfficeXmlNode space = ChartSpaceNode;
             OfficeXmlNode chart = space.IsNone ? default : space.Child(NsC, "chart");
-            return chart.IsNone ? _chart : chart;
+            return chart.IsNone ? ChartNode : chart;
         }
     }
 

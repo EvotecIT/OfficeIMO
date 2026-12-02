@@ -1,20 +1,23 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
-using Ovml = DocumentFormat.OpenXml.Vml.Office;
-using V = DocumentFormat.OpenXml.Vml;
+using System.Globalization;
+using System.Security;
+using System.Text;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
     /// Represents an embedded object, such as a spreadsheet or PDF file, within a <see cref="WordDocument"/>.
     /// </summary>
     public class WordEmbeddedObject {
+        private const string PreviewImageContentType = "image/png";
         private readonly WordDocument _document;
-        private readonly Run _run;
+        private readonly OfficeXmlNode _run;
         private readonly WordParagraph? _authoringParagraph;
 
         /// <summary>Gets the paragraph containing the embedded object.</summary>
-        public WordParagraph Paragraph => _authoringParagraph ?? new WordParagraph(_document,
-            _run.Ancestors<Paragraph>().First(), _run);
+        public WordParagraph Paragraph => _authoringParagraph ?? _document.RunView(_run.Ancestor(WordXml.W, "p"), _run);
 
         /// <summary>
         /// Initializes a new instance of the <see cref="WordEmbeddedObject"/> class and
@@ -28,25 +31,11 @@ namespace OfficeIMO.Word {
         /// <param name="width">Physical icon width; defaults to 64.8 points.</param>
         /// <param name="height">Physical icon height; defaults to 64.8 points.</param>
         public WordEmbeddedObject(WordParagraph wordParagraph, WordDocument wordDocument, string fileName, string fileImage, string description, global::OfficeIMO.OfficeLength? width = null, global::OfficeIMO.OfficeLength? height = null) {
-
-
             _document = wordDocument;
             _authoringParagraph = wordParagraph;
-
             width ??= global::OfficeIMO.OfficeLength.Points(64.8);
             height ??= global::OfficeIMO.OfficeLength.Points(64.8);
-
-            var embeddedObject = ConvertFileToEmbeddedObject(wordDocument, fileName, fileImage, width.Value.ToPoints(), height.Value.ToPoints());
-
-            Run run = new Run();
-            run.Append(embeddedObject);
-            wordParagraph._paragraph.AppendChild(run);
-
-            _run = run;
-
-            //var p = GenerateParagraph(idImagePart, idEmbeddedObjectPart);
-
-            //wordDocument._document.MainDocumentPart.Document.Body.AppendChild(p);
+            _run = InsertObject(wordParagraph, fileName, fileImage, width.Value.ToPoints(), height.Value.ToPoints());
         }
 
         /// <summary>
@@ -66,40 +55,17 @@ namespace OfficeIMO.Word {
                 throw new ArgumentException("An icon path must be provided for embedded objects on this platform.", nameof(options));
             }
 
-            var embeddedObject = ConvertFileToEmbeddedObject(wordDocument, fileName, iconPath!, options.Width.ToPoints(), options.Height.ToPoints());
-
-            Run run = new Run();
-            run.Append(embeddedObject);
-            wordParagraph._paragraph.AppendChild(run);
-
-            _run = run;
+            _run = InsertObject(wordParagraph, fileName, iconPath!, options.Width.ToPoints(), options.Height.ToPoints());
         }
 
-        /// <summary>
-        /// Initializes a new instance that wraps an existing <see cref="Run"/> containing an embedded object.
-        /// </summary>
-        /// <param name="wordDocument">Parent document.</param>
-        /// <param name="run">Run holding the embedded object.</param>
-        internal WordEmbeddedObject(WordDocument wordDocument, Run run) {
+        /// <summary>Wraps an existing <c>w:r</c> that holds an embedded object.</summary>
+        internal WordEmbeddedObject(WordDocument wordDocument, OfficeXmlNode run) {
             _document = wordDocument;
             _run = run;
         }
 
-        //public Paragraph GenerateParagraph(string imageId, string embedId) {
-        //    Paragraph paragraph1 = new Paragraph() { RsidParagraphAddition = "008F6FFA", RsidRunAdditionDefault = "008F6FFA", ParagraphId = "324F144F", TextId = "77777777" };
-
-        //    Run run1 = new Run();
-
-
-
-        //    run1.Append(embeddedObject1);
-
-        //    paragraph1.Append(run1);
-        //    return paragraph1;
-        //}
-
-        private (string contentType, string programId) GetObjectInfo(string fileName) {
-            string extension = System.IO.Path.GetExtension(fileName).ToLower();
+        private static (string contentType, string programId) GetObjectInfo(string fileName) {
+            string extension = System.IO.Path.GetExtension(fileName).ToLowerInvariant();
             return extension switch {
                 ".xlsx" => ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Excel.Sheet.12"),
                 ".xls" => ("application/vnd.ms-excel", "Excel.Sheet.8"),
@@ -115,187 +81,94 @@ namespace OfficeIMO.Word {
             };
         }
 
-        private EmbeddedObject ConvertFileToEmbeddedObject(WordDocument wordDocument, string fileName, string fileImage, double width, double height) {
-            var main = wordDocument._document.MainDocumentPart ?? throw new InvalidOperationException("The document does not contain a main document part.");
-            ImagePart imagePart = main.AddImagePart(ImagePartType.Png);
+        /// <summary>Stores the preview image and the file in the story part that holds the paragraph and appends the object run.</summary>
+        private OfficeXmlNode InsertObject(WordParagraph paragraph, string fileName, string fileImage, double width, double height) {
+            OfficeXmlNode paragraphNode = paragraph.ParagraphNode;
+            WordPartView owner = WordPackageView.PartContaining(_document, paragraphNode)
+                ?? throw new InvalidOperationException("The paragraph is not part of a document story.");
+
+            string imageId;
             using (FileStream stream = new FileStream(fileImage, FileMode.Open, FileAccess.Read, FileShare.Read)) {
-                imagePart.FeedData(stream);
+                imageId = owner.AddImagePart(PreviewImageContentType, stream);
             }
-            MainDocumentPart mainPart = main;
+            (string contentType, string programId) = GetObjectInfo(fileName);
+            string packageId = owner.AddEmbeddedPackagePart(contentType, File.ReadAllBytes(fileName));
 
-            var (contentType, programId) = GetObjectInfo(fileName);
-            //ProgId = "Package",
-            //var contentType = "application/vnd.openxmlformats-officedocument.oleObject";
-            //var programId = "Package";
-
-
-            EmbeddedPackagePart embeddedObjectPart = mainPart.AddEmbeddedPackagePart(contentType);
-
-            using (FileStream fileStream = new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.Read)) {
-                embeddedObjectPart.FeedData(fileStream);
+            OfficeXmlNode last = paragraphNode.LastChild;
+            OfficeXmlNode before = last.LocalName == "extLst" ? last : OfficeXmlNode.None;
+            OfficeXmlNode run;
+            if (paragraphNode.Tree is { } tree) {
+                run = paragraphNode.InsertBefore(CreateObjectRun(paragraphNode, tree, imageId, packageId, programId, width, height), before);
+            } else {
+                byte[] markup = Encoding.UTF8.GetBytes(CreateObjectRunMarkup(imageId, packageId, programId, width, height));
+                OfficeXmlTree fragment = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+                run = paragraphNode.InsertFragment(fragment, before, before.Exists ? before.PreviousSibling : last);
             }
-
-            var idImagePart = mainPart.GetIdOfPart(imagePart);
-            var idEmbeddedObjectPart = mainPart.GetIdOfPart(embeddedObjectPart);
-
-            var embeddedObject = CreateEmbeddedObject(idImagePart, idEmbeddedObjectPart, programId, width, height);
-            //var embeddedObject = GenerateEmbeddedObject(idImagePart, idEmbeddedObjectPart, programId, 49.2, 49.2);
-            return embeddedObject;
+            paragraph.MarkInlineEdit(run);
+            return run;
         }
 
+        private static OfficeXmlNode CreateObjectRun(OfficeXmlNode paragraph, OfficeXmlTree tree, string imageId, string packageId,
+            string programId, double width, double height) {
+            const int W = OfficeXmlNamespaces.WordprocessingML;
+            const int V = OfficeXmlNamespaces.Vml;
+            const int O = OfficeXmlNamespaces.VmlOffice;
+            OfficeXmlNode run = paragraph.CreateElement(W, "r");
+            OfficeXmlNode objectNode = Add(run, W, "object", (W, "dxaOrig", "15962"), (W, "dyaOrig", "21179"));
+            tree.SetAttribute(objectNode.Node, "http://schemas.microsoft.com/office/word/2010/wordml", "anchorId", "3C42CF0C", "w14");
 
-        private EmbeddedObject CreateEmbeddedObject(string imageId, string packageEmbedId, string programId, double width, double height) {
-            EmbeddedObject embeddedObject1 = new EmbeddedObject() {
-                DxaOriginal = "15962",
-                DyaOriginal = "21179",
-                AnchorId = "3C42CF0C"
-            };
+            OfficeXmlNode shapeType = Add(objectNode, V, "shapetype", (0, "id", "_x0000_t75"), (0, "coordsize", "21600,21600"),
+                (0, "filled", "false"), (0, "stroked", "false"), (O, "spt", "75"), (O, "preferrelative", "true"),
+                (0, "path", "m@4@5l@4@11@9@11@9@5xe"));
+            Add(shapeType, V, "stroke", (0, "joinstyle", "miter"));
+            OfficeXmlNode formulas = Add(shapeType, V, "formulas");
+            foreach (string equation in ShapeTypeFormulas) Add(formulas, V, "f", (0, "eqn", equation));
+            Add(shapeType, V, "path", (0, "gradientshapeok", "true"), (O, "connecttype", "rect"), (O, "extrusionok", "false"));
+            Add(shapeType, O, "lock", (V, "ext", "edit"), (0, "aspectratio", "true"));
 
-            V.Shapetype shapetype1 = new V.Shapetype() {
-                Id = "_x0000_t75",
-                CoordinateSize = "21600,21600",
-                Filled = false,
-                Stroked = false,
-                OptionalNumber = 75,
-                PreferRelative = true,
-                EdgePath = "m@4@5l@4@11@9@11@9@5xe"
-            };
-            V.Stroke stroke1 = new V.Stroke() { JoinStyle = V.StrokeJoinStyleValues.Miter };
+            OfficeXmlNode shape = Add(objectNode, V, "shape", (0, "id", "_x0000_i1029"), (0, "style", ObjectStyle(width, height)),
+                (O, "ole", "false"), (0, "type", "#_x0000_t75"));
+            Add(shape, V, "imagedata", (O, "title", ""), (OfficeXmlNamespaces.Relationships, "id", imageId));
+            Add(objectNode, O, "OLEObject", (0, "Type", "Embed"), (0, "ProgID", programId), (0, "ShapeID", "_x0000_i1029"),
+                (0, "DrawAspect", "Content"), (0, "ObjectID", "_" + Guid.NewGuid().ToString("N")),
+                (OfficeXmlNamespaces.Relationships, "id", packageId));
+            return run;
 
-            V.Formulas formulas1 = new V.Formulas();
-            V.Formula formula1 = new V.Formula() { Equation = "if lineDrawn pixelLineWidth 0" };
-            V.Formula formula2 = new V.Formula() { Equation = "sum @0 1 0" };
-            V.Formula formula3 = new V.Formula() { Equation = "sum 0 0 @1" };
-            V.Formula formula4 = new V.Formula() { Equation = "prod @2 1 2" };
-            V.Formula formula5 = new V.Formula() { Equation = "prod @3 21600 pixelWidth" };
-            V.Formula formula6 = new V.Formula() { Equation = "prod @3 21600 pixelHeight" };
-            V.Formula formula7 = new V.Formula() { Equation = "sum @0 0 1" };
-            V.Formula formula8 = new V.Formula() { Equation = "prod @6 1 2" };
-            V.Formula formula9 = new V.Formula() { Equation = "prod @7 21600 pixelWidth" };
-            V.Formula formula10 = new V.Formula() { Equation = "sum @8 21600 0" };
-            V.Formula formula11 = new V.Formula() { Equation = "prod @7 21600 pixelHeight" };
-            V.Formula formula12 = new V.Formula() { Equation = "sum @10 21600 0" };
-
-            formulas1.Append(formula1);
-            formulas1.Append(formula2);
-            formulas1.Append(formula3);
-            formulas1.Append(formula4);
-            formulas1.Append(formula5);
-            formulas1.Append(formula6);
-            formulas1.Append(formula7);
-            formulas1.Append(formula8);
-            formulas1.Append(formula9);
-            formulas1.Append(formula10);
-            formulas1.Append(formula11);
-            formulas1.Append(formula12);
-
-            V.Path path1 = new V.Path() {
-                AllowGradientShape = true,
-                ConnectionPointType = Ovml.ConnectValues.Rectangle,
-                AllowExtrusion = false
-            };
-            Ovml.Lock lock1 = new Ovml.Lock() {
-                Extension = V.ExtensionHandlingBehaviorValues.Edit,
-                AspectRatio = true
-            };
-
-            shapetype1.Append(stroke1);
-            shapetype1.Append(formulas1);
-            shapetype1.Append(path1);
-            shapetype1.Append(lock1);
-
-            var style = "width:" + OfficeIMO.Core.Internal.OfficeRoundTripText.Format(width, System.Globalization.CultureInfo.InvariantCulture) + "pt;height:" + OfficeIMO.Core.Internal.OfficeRoundTripText.Format(height, System.Globalization.CultureInfo.InvariantCulture) + "pt";
-
-            V.Shape shape1 = new V.Shape() {
-                Id = "_x0000_i1029",
-                Style = style,
-                //Style = "width:798pt;height:1059pt",
-                Ole = false,
-                Type = "#_x0000_t75"
-            };
-
-            V.ImageData imageData1 = new V.ImageData() {
-                Title = "",
-                RelationshipId = imageId
-            };
-
-            shape1.Append(imageData1);
-
-            Ovml.OleObject oleObject1 = new Ovml.OleObject() {
-                Type = Ovml.OleValues.Embed,
-                ProgId = programId,
-                ShapeId = "_x0000_i1029",
-                DrawAspect = Ovml.OleDrawAspectValues.Content,
-                ObjectId = "_" + Guid.NewGuid().ToString("N"),
-                Id = packageEmbedId
-            };
-
-
-            embeddedObject1.Append(shapetype1);
-            embeddedObject1.Append(shape1);
-            embeddedObject1.Append(oleObject1);
-            return embeddedObject1;
+            static OfficeXmlNode Add(OfficeXmlNode parent, int namespaceId, string name, params (int Namespace, string Name, string Value)[] attributes) {
+                OfficeXmlNode child = parent.Append(parent.CreateElement(namespaceId, name));
+                foreach ((int ns, string attribute, string value) in attributes) child.SetAttribute(ns, attribute, value);
+                return child;
+            }
         }
 
-        /// <summary>
-        /// Creates a new embedded object element using the provided identifiers.
-        /// </summary>
-        /// <param name="imageId">Relationship ID of the preview image.</param>
-        /// <param name="packageEmbedId">Relationship ID of the embedded package.</param>
-        /// <param name="programId">Program identifier describing the embedded content.</param>
-        /// <param name="width">Width of the object icon in points.</param>
-        /// <param name="height">Height of the object icon in points.</param>
-        /// <returns>The constructed <see cref="EmbeddedObject"/> instance.</returns>
-        internal EmbeddedObject GenerateEmbeddedObject(string imageId, string packageEmbedId, string programId, double width, double height) {
-            EmbeddedObject embeddedObject1 = new EmbeddedObject() { DxaOriginal = "1297", DyaOriginal = "816", AnchorId = "595268A8" };
+        private static string ObjectStyle(double width, double height) =>
+            "width:" + OfficeRoundTripText.Format(width, CultureInfo.InvariantCulture) + "pt;height:" +
+            OfficeRoundTripText.Format(height, CultureInfo.InvariantCulture) + "pt";
 
-            V.Shapetype shapetype1 = new V.Shapetype() { Id = "_x0000_t75", CoordinateSize = "21600,21600", Filled = false, Stroked = false, OptionalNumber = 75, PreferRelative = true, EdgePath = "m@4@5l@4@11@9@11@9@5xe" };
-            V.Stroke stroke1 = new V.Stroke() { JoinStyle = V.StrokeJoinStyleValues.Miter };
-
-            V.Formulas formulas1 = new V.Formulas();
-            V.Formula formula1 = new V.Formula() { Equation = "if lineDrawn pixelLineWidth 0" };
-            V.Formula formula2 = new V.Formula() { Equation = "sum @0 1 0" };
-            V.Formula formula3 = new V.Formula() { Equation = "sum 0 0 @1" };
-            V.Formula formula4 = new V.Formula() { Equation = "prod @2 1 2" };
-            V.Formula formula5 = new V.Formula() { Equation = "prod @3 21600 pixelWidth" };
-            V.Formula formula6 = new V.Formula() { Equation = "prod @3 21600 pixelHeight" };
-            V.Formula formula7 = new V.Formula() { Equation = "sum @0 0 1" };
-            V.Formula formula8 = new V.Formula() { Equation = "prod @6 1 2" };
-            V.Formula formula9 = new V.Formula() { Equation = "prod @7 21600 pixelWidth" };
-            V.Formula formula10 = new V.Formula() { Equation = "sum @8 21600 0" };
-            V.Formula formula11 = new V.Formula() { Equation = "prod @7 21600 pixelHeight" };
-            V.Formula formula12 = new V.Formula() { Equation = "sum @10 21600 0" };
-
-            formulas1.Append(formula1);
-            formulas1.Append(formula2);
-            formulas1.Append(formula3);
-            formulas1.Append(formula4);
-            formulas1.Append(formula5);
-            formulas1.Append(formula6);
-            formulas1.Append(formula7);
-            formulas1.Append(formula8);
-            formulas1.Append(formula9);
-            formulas1.Append(formula10);
-            formulas1.Append(formula11);
-            formulas1.Append(formula12);
-            V.Path path1 = new V.Path() { AllowGradientShape = true, ConnectionPointType = Ovml.ConnectValues.Rectangle, AllowExtrusion = false };
-            Ovml.Lock lock1 = new Ovml.Lock() { Extension = V.ExtensionHandlingBehaviorValues.Edit, AspectRatio = true };
-
-            shapetype1.Append(stroke1);
-            shapetype1.Append(formulas1);
-            shapetype1.Append(path1);
-            shapetype1.Append(lock1);
-
-            V.Shape shape1 = new V.Shape() { Id = "_x0000_i1025", Style = "width:64.8pt;height:64.8pt", Ole = false, Type = "#_x0000_t75" };
-            V.ImageData imageData1 = new V.ImageData() { Title = "", RelationshipId = imageId };
-
-            shape1.Append(imageData1);
-            Ovml.OleObject oleObject1 = new Ovml.OleObject() { Type = Ovml.OleValues.Embed, ProgId = "Package", ShapeId = "_x0000_i1025", DrawAspect = Ovml.OleDrawAspectValues.Content, ObjectId = "_1736440255", Id = packageEmbedId };
-
-            embeddedObject1.Append(shapetype1);
-            embeddedObject1.Append(shape1);
-            embeddedObject1.Append(oleObject1);
-            return embeddedObject1;
+        private static string CreateObjectRunMarkup(string imageId, string packageId, string programId, double width, double height) {
+            string style = ObjectStyle(width, height);
+            var xml = new StringBuilder(2048);
+            xml.Append("<w:r xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:v=\"urn:schemas-microsoft-com:vml\"")
+                .Append(" xmlns:o=\"urn:schemas-microsoft-com:office:office\"")
+                .Append(" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">")
+                .Append("<w:object w:dxaOrig=\"15962\" w:dyaOrig=\"21179\" w14:anchorId=\"3C42CF0C\">")
+                .Append("<v:shapetype id=\"_x0000_t75\" coordsize=\"21600,21600\" filled=\"false\" stroked=\"false\" o:spt=\"75\"")
+                .Append(" o:preferrelative=\"true\" path=\"m@4@5l@4@11@9@11@9@5xe\"><v:stroke joinstyle=\"miter\" /><v:formulas>");
+            foreach (string equation in ShapeTypeFormulas) xml.Append("<v:f eqn=\"").Append(equation).Append("\" />");
+            xml.Append("</v:formulas><v:path gradientshapeok=\"true\" o:connecttype=\"rect\" o:extrusionok=\"false\" />")
+                .Append("<o:lock v:ext=\"edit\" aspectratio=\"true\" /></v:shapetype>")
+                .Append("<v:shape id=\"_x0000_i1029\" style=\"").Append(style).Append("\" o:ole=\"false\" type=\"#_x0000_t75\">")
+                .Append("<v:imagedata o:title=\"\" r:id=\"").Append(SecurityElement.Escape(imageId)).Append("\" /></v:shape>")
+                .Append("<o:OLEObject Type=\"Embed\" ProgID=\"").Append(SecurityElement.Escape(programId))
+                .Append("\" ShapeID=\"_x0000_i1029\" DrawAspect=\"Content\" ObjectID=\"_").Append(Guid.NewGuid().ToString("N"))
+                .Append("\" r:id=\"").Append(SecurityElement.Escape(packageId)).Append("\" /></w:object></w:r>");
+            return xml.ToString();
         }
+
+        private static readonly string[] ShapeTypeFormulas = {
+            "if lineDrawn pixelLineWidth 0", "sum @0 1 0", "sum 0 0 @1", "prod @2 1 2", "prod @3 21600 pixelWidth",
+            "prod @3 21600 pixelHeight", "sum @0 0 1", "prod @6 1 2", "prod @7 21600 pixelWidth", "sum @8 21600 0",
+            "prod @7 21600 pixelHeight", "sum @10 21600 0"
+        };
     }
 }

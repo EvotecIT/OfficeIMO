@@ -1,10 +1,7 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using System.Diagnostics;
-using System.Globalization;
-using System.IO.Compression;
 using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -18,8 +15,8 @@ namespace OfficeIMO.Excel {
                     WriteTextEntry(archive, "_rels/.rels", CreatePackageRelationshipsXml(model.HasCustomProperties));
                     WriteCorePropertiesEntry(archive);
                     WriteAppPropertiesEntry(archive);
-                    if (model.CustomProperties != null) {
-                        WriteOpenXmlElementEntry(archive, "docProps/custom.xml", model.CustomProperties);
+                    if (model.CustomProperties.Exists) {
+                        WritePartMarkupEntry(archive, "docProps/custom.xml", model.CustomProperties);
                     }
 
                     ct.ThrowIfCancellationRequested();
@@ -29,8 +26,8 @@ namespace OfficeIMO.Excel {
                         WriteRawPartEntry(archive, "xl/styles.xml", model.Stylesheet);
                     }
 
-                    if (model.HasSharedStrings && model.SharedStrings != null) {
-                        WriteSharedStringsEntry(archive, model.SharedStrings);
+                    if (model.HasSharedStrings) {
+                        WritePartMarkupEntry(archive, "xl/sharedStrings.xml", model.SharedStrings, preserveLineEndings: true);
                     }
 
                     foreach (var worksheet in model.Worksheets) {
@@ -46,7 +43,7 @@ namespace OfficeIMO.Excel {
                         WriteTextEntry(
                             archive,
                             "xl/tables/table" + InvariantNumberText.Get(i + 1) + ".xml",
-                            "<?xml version=\"1.0\" encoding=\"utf-8\"?>" + model.Tables[i].OuterXml);
+                            "<?xml version=\"1.0\" encoding=\"utf-8\"?>" + ExcelPartRef.ReadMarkupText(model.Tables[i]));
                     }
                 }
             }
@@ -72,16 +69,16 @@ namespace OfficeIMO.Excel {
                 string workbookContentType,
                 IReadOnlyList<FastWorksheetPackageModel> worksheets,
                 byte[]? stylesheet,
-                SharedStringTable? sharedStrings,
-                IReadOnlyList<Table> tables,
-                FileVersion? fileVersion,
-                FileSharing? fileSharing,
-                WorkbookProperties? workbookProperties,
-                WorkbookProtection? workbookProtection,
-                BookViews? bookViews,
-                DefinedNames? definedNames,
-                CalculationProperties? calculationProperties,
-                DocumentFormat.OpenXml.CustomProperties.Properties? customProperties) {
+                OfficeXmlNode sharedStrings,
+                IReadOnlyList<OfficeXmlNode> tables,
+                OfficeXmlNode fileVersion,
+                OfficeXmlNode fileSharing,
+                OfficeXmlNode workbookProperties,
+                OfficeXmlNode workbookProtection,
+                OfficeXmlNode bookViews,
+                OfficeXmlNode definedNames,
+                OfficeXmlNode calculationProperties,
+                OfficeXmlNode customProperties) {
                 WorkbookContentType = workbookContentType;
                 Worksheets = worksheets;
                 Stylesheet = stylesheet;
@@ -97,6 +94,8 @@ namespace OfficeIMO.Excel {
                 CustomProperties = customProperties;
             }
 
+            private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+
             internal IReadOnlyList<FastWorksheetPackageModel> Worksheets { get; }
 
             internal string WorkbookContentType { get; }
@@ -105,103 +104,100 @@ namespace OfficeIMO.Excel {
 
             internal bool HasStyles => Stylesheet != null;
 
-            internal SharedStringTable? SharedStrings { get; }
+            internal OfficeXmlNode SharedStrings { get; }
 
-            internal bool HasSharedStrings => SharedStrings != null && SharedStrings.Elements<SharedStringItem>().Any();
+            internal bool HasSharedStrings => SharedStrings.Child(Spreadsheet, "si").Exists;
 
-            internal IReadOnlyList<Table> Tables { get; }
+            internal IReadOnlyList<OfficeXmlNode> Tables { get; }
 
-            internal FileVersion? FileVersion { get; }
+            internal OfficeXmlNode FileVersion { get; }
 
-            internal FileSharing? FileSharing { get; }
+            internal OfficeXmlNode FileSharing { get; }
 
-            internal WorkbookProperties? WorkbookProperties { get; }
+            internal OfficeXmlNode WorkbookProperties { get; }
 
-            internal WorkbookProtection? WorkbookProtection { get; }
+            internal OfficeXmlNode WorkbookProtection { get; }
 
-            internal BookViews? BookViews { get; }
+            internal OfficeXmlNode BookViews { get; }
 
-            internal DefinedNames? DefinedNames { get; }
+            internal OfficeXmlNode DefinedNames { get; }
 
-            internal CalculationProperties? CalculationProperties { get; }
+            internal OfficeXmlNode CalculationProperties { get; }
 
-            internal DocumentFormat.OpenXml.CustomProperties.Properties? CustomProperties { get; }
+            internal OfficeXmlNode CustomProperties { get; }
 
-            internal bool HasCustomProperties => CustomProperties != null && CustomProperties.Elements<DocumentFormat.OpenXml.CustomProperties.CustomDocumentProperty>().Any();
+            internal bool HasCustomProperties => CustomProperties.Child(OfficeXmlNamespaces.CustomProperties, "property").Exists;
 
-            internal static bool TryCreate(ExcelDocument owner, SpreadsheetDocument document, out FastWorkbookPackageModel model, out string? skipReason) {
+            internal static bool TryCreate(ExcelDocument document, out FastWorkbookPackageModel model, out string? skipReason) {
                 model = null!;
                 skipReason = null;
 
-                var workbookPart = document.WorkbookPart;
-                if (workbookPart?.Workbook?.Sheets == null) {
+                ExcelPartRef workbookPart = ExcelPartRef.Workbook(document);
+                OfficeXmlNode workbook = workbookPart.Root;
+                OfficeXmlNode sheetList = workbook.Child(Spreadsheet, "sheets");
+                if (sheetList.IsNone) {
                     skipReason = "Workbook is missing sheets.";
                     return false;
                 }
 
-                if (!CanWriteSimplePackage(document, workbookPart, out skipReason)) {
-                    return false;
-                }
+                if (!CanWriteMaterializedSimplePackage(document, workbookPart, out skipReason)) return false;
 
-                var sheets = workbookPart.Workbook.Sheets.OfType<Sheet>().ToList();
-                if (sheets.Count == 0 || sheets.Any(sheet => sheet.Id == null)) {
+                var sheets = sheetList.Children(Spreadsheet, "sheet").ToList();
+                if (sheets.Count == 0 || sheets.Any(sheet => sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") == null)) {
                     skipReason = "Workbook has no sheets or has sheets without relationships.";
                     return false;
                 }
 
-                if (workbookPart.CalculationChainPart != null) {
+                if (workbookPart.FirstPartOfKind(ExcelPartKind.CalculationChain).Exists) {
                     skipReason = "Workbook contains a calculation chain part.";
                     return false;
                 }
 
-                var unsupportedWorkbookChild = workbookPart.Workbook.ChildElements
-                    .FirstOrDefault(child => child is not DocumentFormat.OpenXml.Spreadsheet.FileVersion
-                        && child is not DocumentFormat.OpenXml.Spreadsheet.FileSharing
-                        && child is not DocumentFormat.OpenXml.Spreadsheet.WorkbookProperties
-                        && child is not DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection
-                        && child is not DocumentFormat.OpenXml.Spreadsheet.BookViews
-                        && child is not DocumentFormat.OpenXml.Spreadsheet.Sheets
-                        && child is not DocumentFormat.OpenXml.Spreadsheet.DefinedNames
-                        && child is not DocumentFormat.OpenXml.Spreadsheet.CalculationProperties);
-                if (unsupportedWorkbookChild != null) {
-                    skipReason = "Workbook contains unsupported workbook-level element '" + unsupportedWorkbookChild.LocalName + "'.";
+                if (GetMaterializedMiscChildName(workbook) is string misc) {
+                    skipReason = "Workbook contains unsupported workbook-level element '" + misc + "'.";
                     return false;
                 }
 
-                foreach (var child in workbookPart.Workbook.ChildElements) {
-                    if (child.Descendants<DocumentFormat.OpenXml.OpenXmlUnknownElement>().Any()) {
-                        skipReason = "Workbook contains unknown Open XML elements.";
+                foreach (OfficeXmlNode child in workbook.Children()) {
+                    if (child.NamespaceId != Spreadsheet || IsMaterializedUnknownElement(child)
+                        || child.LocalName is not ("fileVersion" or "fileSharing" or "workbookPr"
+                            or "workbookProtection" or "bookViews" or "sheets" or "definedNames" or "calcPr")) {
+                        skipReason = "Workbook contains unsupported workbook-level element '" + child.LocalName + "'.";
                         return false;
                     }
                 }
 
-                var definedNames = workbookPart.Workbook.GetFirstChild<DefinedNames>();
-                if (workbookPart.GetPartsOfType<ThemePart>().Any()) {
+                if (HasMaterializedUnknownDescendants(workbook)) {
+                    skipReason = "Workbook contains unknown Open XML elements.";
+                    return false;
+                }
+
+                if (workbookPart.FirstPartOfKind(ExcelPartKind.Theme).Exists) {
                     skipReason = "Workbook contains a theme part.";
                     return false;
                 }
 
                 var worksheets = new List<FastWorksheetPackageModel>(sheets.Count);
-                var tables = new List<Table>();
-                var expectedWorkbookParts = new HashSet<OpenXmlPart>();
-                if (workbookPart.WorkbookStylesPart != null) {
-                    expectedWorkbookParts.Add(workbookPart.WorkbookStylesPart);
-                }
-                if (workbookPart.SharedStringTablePart != null) {
-                    expectedWorkbookParts.Add(workbookPart.SharedStringTablePart);
-                }
+                var tables = new List<OfficeXmlNode>();
+                var expectedWorkbookParts = new HashSet<ExcelPartRef>();
+                ExcelPartRef stylesPart = workbookPart.FirstPartOfKind(ExcelPartKind.WorkbookStyles);
+                ExcelPartRef stringsPart = workbookPart.FirstPartOfKind(ExcelPartKind.SharedStrings);
+                if (stylesPart.Exists) expectedWorkbookParts.Add(stylesPart);
+                if (stringsPart.Exists) expectedWorkbookParts.Add(stringsPart);
                 int tableIndex = 1;
                 for (int sheetIndex = 0; sheetIndex < sheets.Count; sheetIndex++) {
                     var sheet = sheets[sheetIndex];
-                    if (workbookPart.GetPartById(sheet.Id!) is not WorksheetPart worksheetPart) {
+                    string relationshipId = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id")!;
+                    ExcelPartRef worksheetPart = workbookPart.GetRequiredPartById(relationshipId);
+                    if (worksheetPart.Kind != ExcelPartKind.Worksheet) {
                         skipReason = "Workbook sheet relationship does not target a worksheet part.";
                         return false;
                     }
 
-                    var worksheetOwner = new ExcelSheet(owner, document, sheet);
+                    ExcelSheet worksheetOwner = document.GetMaterializedSaveWorksheet(sheet);
                     ExcelWorksheetGrid grid = worksheetOwner.GetOrCreateSheetData();
-                    var worksheet = worksheetOwner.WorksheetRoot;
-                    if (worksheet == null) {
+                    OfficeXmlNode worksheet = grid.Metadata;
+                    if (worksheet.IsNone) {
                         skipReason = "Worksheet part is missing worksheet XML.";
                         return false;
                     }
@@ -213,30 +209,30 @@ namespace OfficeIMO.Excel {
                     expectedWorkbookParts.Add(worksheetPart);
 
                     var tablePartPaths = new Dictionary<string, string>(StringComparer.Ordinal);
-                    foreach (var tableDefinition in worksheetPart.TableDefinitionParts) {
-                        var table = tableDefinition.Table;
-                        if (table == null) {
+                    foreach (ExcelPartRef tableDefinition in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
+                        OfficeXmlNode table = tableDefinition.Root;
+                        if (table.IsNone) {
                             skipReason = "Worksheet table definition is missing table XML.";
                             return false;
                         }
 
                         tables.Add(table);
-                        string relId = worksheetPart.GetIdOfPart(tableDefinition);
+                        string relId = worksheetPart.GetIdOfPart(tableDefinition)!;
                         tablePartPaths[relId] = "../tables/table" + InvariantNumberText.Get(tableIndex) + ".xml";
                         tableIndex++;
                     }
 
-                    var hyperlinkRelationships = worksheetPart.HyperlinkRelationships
+                    var hyperlinkRelationships = worksheetPart.Hyperlinks()
                         .Select(relationship => new FastHyperlinkRelationshipModel(
                             relationship.Id,
-                            relationship.Uri.ToString(),
+                            relationship.Target.ToString(),
                             relationship.IsExternal))
                         .ToList();
 
                     worksheets.Add(new FastWorksheetPackageModel(
-                        sheet.Name?.Value ?? "Sheet" + InvariantNumberText.Get(sheetIndex + 1),
-                        sheet.SheetId?.Value ?? (uint)(sheetIndex + 1),
-                        GetSheetStateText(sheet),
+                        sheet.Attribute("name") ?? "Sheet" + InvariantNumberText.Get(sheetIndex + 1),
+                        sheet.Attribute("sheetId") is string sheetId ? XmlConvert.ToUInt32(sheetId) : (uint)(sheetIndex + 1),
+                        ReadMaterializedSheetStateText(sheet),
                         "rId" + InvariantNumberText.Get(sheetIndex + 1),
                         "xl/worksheets/sheet" + InvariantNumberText.Get(sheetIndex + 1) + ".xml",
                         "xl/worksheets/_rels/sheet" + InvariantNumberText.Get(sheetIndex + 1) + ".xml.rels",
@@ -246,28 +242,26 @@ namespace OfficeIMO.Excel {
                         hyperlinkRelationships));
                 }
 
-                if (!HasOnlyExpectedChildParts(workbookPart, expectedWorkbookParts, "Workbook", out skipReason)
+                if (!HasOnlyExpectedChildParts(workbookPart.Parts.Select(static pair => pair.Part), expectedWorkbookParts, "Workbook", out skipReason)
                     || HasUnsupportedReferenceRelationships(workbookPart, allowHyperlinks: false, "Workbook", out skipReason)) {
                     return false;
                 }
 
-                foreach (OpenXmlPart leafPart in expectedWorkbookParts.Where(static part => part is WorkbookStylesPart || part is SharedStringTablePart)) {
-                    if (!HasOnlyExpectedChildParts(leafPart, Array.Empty<OpenXmlPart>(), "Workbook part '" + leafPart.Uri + "'", out skipReason)
+                foreach (ExcelPartRef leafPart in expectedWorkbookParts.Where(static part => part.Kind is ExcelPartKind.WorkbookStyles or ExcelPartKind.SharedStrings)) {
+                    if (!HasOnlyExpectedChildParts(leafPart.Parts.Select(static pair => pair.Part), Array.Empty<ExcelPartRef>(), "Workbook part '" + leafPart.Uri + "'", out skipReason)
                         || HasUnsupportedReferenceRelationships(leafPart, allowHyperlinks: false, "Workbook part '" + leafPart.Uri + "'", out skipReason)) {
                         return false;
                     }
                 }
 
-                var sharedStrings = workbookPart.SharedStringTablePart?.SharedStringTable;
-                if (sharedStrings != null
-                    && sharedStrings.Descendants<DocumentFormat.OpenXml.OpenXmlUnknownElement>().Any()) {
+                OfficeXmlNode sharedStrings = stringsPart.Root;
+                if (HasMaterializedUnknownDescendants(sharedStrings)) {
                     skipReason = "Workbook shared strings contain unknown Open XML elements.";
                     return false;
                 }
 
-                var customProperties = document.CustomFilePropertiesPart?.Properties;
-                if (customProperties != null
-                    && customProperties.Descendants<DocumentFormat.OpenXml.OpenXmlUnknownElement>().Any()) {
+                OfficeXmlNode customProperties = document.GetMaterializedPropertiesPart(ExcelPartKind.CustomProperties).Root;
+                if (HasMaterializedUnknownDescendants(customProperties)) {
                     skipReason = "Workbook custom properties contain unknown Open XML elements.";
                     return false;
                 }
@@ -275,38 +269,18 @@ namespace OfficeIMO.Excel {
                 model = new FastWorkbookPackageModel(
                     workbookPart.ContentType,
                     worksheets,
-                    ReadStylesheetForFastSave(workbookPart),
-                    sharedStrings!,
+                    ReadStylesForFastSave(workbookPart),
+                    sharedStrings,
                     tables,
-                    workbookPart.Workbook.GetFirstChild<FileVersion>(),
-                    workbookPart.Workbook.GetFirstChild<FileSharing>(),
-                    workbookPart.Workbook.GetFirstChild<WorkbookProperties>(),
-                    workbookPart.Workbook.GetFirstChild<WorkbookProtection>(),
-                    workbookPart.Workbook.GetFirstChild<BookViews>(),
-                    definedNames,
-                    workbookPart.Workbook.GetFirstChild<CalculationProperties>(),
+                    workbook.Child(Spreadsheet, "fileVersion"),
+                    workbook.Child(Spreadsheet, "fileSharing"),
+                    workbook.Child(Spreadsheet, "workbookPr"),
+                    workbook.Child(Spreadsheet, "workbookProtection"),
+                    workbook.Child(Spreadsheet, "bookViews"),
+                    workbook.Child(Spreadsheet, "definedNames"),
+                    workbook.Child(Spreadsheet, "calcPr"),
                     customProperties);
                 return true;
-            }
-
-            private static string? GetSheetStateText(Sheet sheet) {
-                if (sheet.State == null) {
-                    return null;
-                }
-
-                if (sheet.State.Value == SheetStateValues.Hidden) {
-                    return "hidden";
-                }
-
-                if (sheet.State.Value == SheetStateValues.VeryHidden) {
-                    return "veryHidden";
-                }
-
-                if (sheet.State.Value == SheetStateValues.Visible) {
-                    return "visible";
-                }
-
-                return sheet.State.InnerText;
             }
         }
 
@@ -318,7 +292,7 @@ namespace OfficeIMO.Excel {
                 string workbookRelationshipId,
                 string worksheetPath,
                 string relationshipsPath,
-                Worksheet worksheet,
+                OfficeXmlNode worksheet,
                 ExcelWorksheetGrid grid,
                 IReadOnlyDictionary<string, string> tablePartPaths,
                 IReadOnlyList<FastHyperlinkRelationshipModel> hyperlinkRelationships) {
@@ -346,7 +320,7 @@ namespace OfficeIMO.Excel {
 
             internal string RelationshipsPath { get; }
 
-            internal Worksheet Worksheet { get; }
+            internal OfficeXmlNode Worksheet { get; }
 
             internal ExcelWorksheetGrid Grid { get; }
 
@@ -357,7 +331,7 @@ namespace OfficeIMO.Excel {
             internal bool HasRelationships => TablePartPaths.Count > 0 || HyperlinkRelationships.Count > 0;
 
             internal bool RequiresRelationshipNamespace
-                => HasRelationships || Worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Drawing>()?.Id != null;
+                => HasRelationships || Worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "drawing").HasAttribute(OfficeXmlNamespaces.Relationships, "id");
         }
 
         private sealed class FastHyperlinkRelationshipModel {

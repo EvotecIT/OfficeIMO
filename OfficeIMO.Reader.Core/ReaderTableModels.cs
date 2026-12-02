@@ -97,6 +97,12 @@ public sealed class ReaderTableDiagnostics {
 /// Minimal table model for ingestion (columns + rows).
 /// </summary>
 public sealed class ReaderTable {
+    internal ReaderTable CopyWithLocation(ReaderLocation location) {
+        var copy = (ReaderTable)MemberwiseClone();
+        copy.Location = location;
+        return copy;
+    }
+
     /// <summary>
     /// Optional title/label.
     /// </summary>

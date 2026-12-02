@@ -1,5 +1,6 @@
-using System.Text.Json;
 using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
 using OfficeIMO.Archives;
 using Xunit;
 
@@ -7,6 +8,60 @@ namespace OfficeIMO.Tool.Tests;
 
 public sealed class ArchiveCommandTests : IDisposable {
     private readonly string _directory = Directory.CreateTempSubdirectory("officeimo-archive-").FullName;
+
+    [Fact]
+    public async Task ExplicitVolumeFormatRoutesSplitZipListVerifyAndExtract() {
+        string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Archive", "NativeSplitZip");
+        string first = Path.Combine(fixtures, "classic.z01");
+        string[] volumes = [
+            "--volume-format", "zip",
+            "--volume", Path.Combine(fixtures, "classic.z02"),
+            "--volume", Path.Combine(fixtures, "classic.z03"),
+            "--volume", Path.Combine(fixtures, "classic.z04"),
+            "--volume", Path.Combine(fixtures, "classic.zip")
+        ];
+
+        using JsonDocument listing = await Run(["archive", "list", first, .. volumes]);
+        Assert.Equal("Zip", listing.RootElement.GetProperty("format").GetString());
+        Assert.Equal(5, listing.RootElement.GetProperty("volumeCount").GetInt32());
+        Assert.Equal(new[] { "large.bin", "late.bin" }, listing.RootElement.GetProperty("members").EnumerateArray()
+            .Select(member => member.GetProperty("name").GetString()));
+
+        using JsonDocument verified = await Run(["archive", "verify", first, .. volumes, "--ordinal", "1"]);
+        JsonElement member = Assert.Single(verified.RootElement.GetProperty("members").EnumerateArray());
+        Assert.Equal("late.bin", member.GetProperty("name").GetString());
+        Assert.Equal("Verified", member.GetProperty("status").GetString());
+        Assert.Contains(nameof(ArchiveIntegrityChecks.Checksum), member.GetProperty("integrityChecks").GetString());
+
+        string output = Path.Combine(_directory, "split-output");
+        using JsonDocument extraction = await Run(["archive", "extract", first, .. volumes, "--output", output, "--entry", "late.bin"]);
+        Assert.Equal("late.bin", Assert.Single(extraction.RootElement.GetProperty("files").EnumerateArray()).GetString());
+        Assert.Equal(6642, extraction.RootElement.GetProperty("totalBytes").GetInt64());
+        byte[] content = File.ReadAllBytes(Path.Combine(output, "late.bin"));
+        Assert.Equal("25534ec8163182716fd13aa5d729ec9caa21f6a9aff3e79b7adbde89f6d52a51",
+            Convert.ToHexStringLower(SHA256.HashData(content)));
+        Assert.False(File.Exists(Path.Combine(output, "large.bin")));
+    }
+
+    [Fact]
+    public async Task ZipPrefixOptInReachesInspectionAndExtraction() {
+        string archive = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Archive", "decoy-prefix.zip");
+        using var rejectedOutput = new MemoryStream();
+        using var error = new StringWriter();
+        int rejected = await OfficeImoToolApp.RunAsync(
+            ["archive", "list", archive, "--max-zip-prefix-bytes", "192"], Stream.Null, rejectedOutput, error);
+        Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, rejected);
+        Assert.Equal(0, rejectedOutput.Length);
+
+        using JsonDocument listing = await Run("archive", "list", archive, "--max-zip-prefix-bytes", "193");
+        Assert.Equal("late.bin", Assert.Single(listing.RootElement.GetProperty("members").EnumerateArray()).GetProperty("name").GetString());
+
+        string output = Path.Combine(_directory, "prefix-output");
+        using JsonDocument extracted = await Run(
+            "archive", "extract", archive, "--volume-format", "zip", "--max-zip-prefix-bytes", "193", "--output", output);
+        Assert.Equal("late.bin", Assert.Single(extracted.RootElement.GetProperty("files").EnumerateArray()).GetString());
+        Assert.Equal(6642, new FileInfo(Path.Combine(output, "late.bin")).Length);
+    }
 
     [Fact]
     public async Task ArchiveCommandListsVerifiesAndExtractsTheSameMember() {

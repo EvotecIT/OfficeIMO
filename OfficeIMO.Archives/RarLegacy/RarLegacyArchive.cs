@@ -2,7 +2,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives.RarLegacy;
 
-/// <summary>Indexes legacy RAR headers across ordered volumes and verifies stored payloads into private destinations.</summary>
+/// <summary>Indexes legacy RAR headers across ordered volumes and verifies qualified payloads into private destinations.</summary>
 internal sealed partial class RarLegacyArchive {
     internal const int MaxVolumeCount = 1024;
     internal const byte Stored = 0x30;
@@ -38,6 +38,8 @@ internal sealed partial class RarLegacyArchive {
     internal long Work => _budget.Work;
     internal long PendingFooterWork => _footerCheck == FooterCheck.Pending ? _footerWork : 0;
 
+    internal long MemberWork(int ordinal) => _members[ordinal].ReadWork;
+
     private void Index(CancellationToken token, bool? expectedNewNaming) {
         Member? pending = null;
         int firstFlags = 0;
@@ -52,7 +54,7 @@ internal sealed partial class RarLegacyArchive {
             if (volumeFlag && expectedNewNaming is bool expected && expected != newNaming)
                 throw Invalid("The legacy RAR volume names disagree with its declared naming scheme.");
             if (!volumeFlag && (first || newNaming || _volumes.Length != 1) ||
-                index != 0 && (first || !volumeFlag || (flags & (NewNaming | 8)) != (firstFlags & (NewNaming | 8))) ||
+                index != 0 && (first || !volumeFlag || (flags & (NewNaming | SolidArchive)) != (firstFlags & (NewNaming | SolidArchive))) ||
                 index == 0 && newNaming && !first)
                 throw Invalid("The legacy RAR main headers do not describe an ordered volume set.");
             bool needsSuccessor = IndexVolume(volume, index, volumeFlag, ref pending, token);
@@ -67,6 +69,7 @@ internal sealed partial class RarLegacyArchive {
                 throw Invalid(needsSuccessor ? "A required legacy RAR successor volume is missing." :
                     "An unexpected volume follows the end of the legacy RAR set.");
         }
+        ProbeVersion29Members(firstFlags, token);
         _paths = null;
         token.ThrowIfCancellationRequested();
     }
@@ -118,6 +121,7 @@ internal sealed partial class RarLegacyArchive {
         bool hasNext = volume.Trailer?.HasNext ?? containsOpenPart;
         if (hasNext && !volumeFlag || containsOpenPart && !hasNext)
             throw Invalid("The legacy RAR end header contradicts its volume or split flags.");
+        volume.EndedWithOpenPart = containsOpenPart;
         return hasNext;
     }
 
@@ -153,6 +157,7 @@ internal sealed partial class RarLegacyArchive {
     }
 
     internal byte[] ReadMember(int ordinal, CancellationToken token) {
+        if (HasSolidGroups) return ReadSelectedPayloads(PlanSelection(new[] { ordinal }, token), token)[ordinal];
         Member member = _members[ordinal];
         ArchiveLimits.Check(member.Length, int.MaxValue, nameof(ArchiveReadOptions.MaxEntryBytes));
         PrepareRead(member, token);
@@ -163,6 +168,10 @@ internal sealed partial class RarLegacyArchive {
     }
 
     internal void CopyMember(int ordinal, Stream privateOutput, CancellationToken token) {
+        if (HasSolidGroups) {
+            CopySelectedPayloads(PlanSelection(new[] { ordinal }, token), (_, copy) => copy(privateOutput), token);
+            return;
+        }
         Member member = _members[ordinal];
         PrepareRead(member, token);
         Transfer(member, privateOutput, token);
@@ -170,19 +179,22 @@ internal sealed partial class RarLegacyArchive {
 
     private void PrepareRead(Member member, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (!member.CanRead)
-            throw new NotSupportedException("The legacy RAR member does not contain a supported stored file.");
+        member.EnsureReadable();
         _limits.CheckEntry(member.Length);
         RejectInvalidFooter();
         ArchiveLimits.Check(member.Length, _limits.Expanded - _budget.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
         long work = PendingFooterWork;
-        ArchiveLimits.Add(ref work, member.PackedLength, _limits.DecompressionWork.MaximumBytes - _budget.Work,
+        ArchiveLimits.Add(ref work, member.ReadWork, _limits.DecompressionWork.MaximumBytes - _budget.Work,
             nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
         _budget.Charge(member.Length, work, selected: member.Length);
         CheckFooters(token);
     }
 
     private void Transfer(Member member, Stream output, CancellationToken token) {
+        if (member.Version29Decoder is { } decoder) {
+            CopyVersion29Member(member, decoder, output, token);
+            return;
+        }
         uint fileCrc = OfficePngCrc32.Begin();
         var buffer = new byte[(int)Math.Min(65536, Math.Max(1, member.Length))];
         foreach (Part part in member.Parts) {
@@ -222,6 +234,7 @@ internal sealed partial class RarLegacyArchive {
         internal Volume(Stream source) => Source = source;
         internal Stream Source { get; }
         internal Footer? Trailer { get; set; }
+        internal bool EndedWithOpenPart { get; set; }
     }
 
     internal sealed class Member {
@@ -240,8 +253,23 @@ internal sealed partial class RarLegacyArchive {
         internal byte Method => Identity.Method;
         internal int? UnixMode => Identity.Host == 3 ? (int)(Identity.Attributes & 0x0fff) : null;
         internal bool IsDirectory => Identity.IsDirectory;
-        internal bool CanRead => !IsDirectory && Method == Stored && Identity.Version == VerifiedStoredVersion;
+        internal bool CanRead => StructuralIssue == null && (Version29Decoder != null || SolidContinuation ||
+            !IsDirectory && Method == Stored && Identity.Version == VerifiedStoredVersion);
+        internal Rar29Decoder? Version29Decoder { get; set; }
+        internal int SolidGroupOrdinal { get; set; } = -1;
+        internal int SolidPreviousOrdinal { get; set; } = -1;
+        internal bool SolidContinuation { get; set; }
+        internal string? StructuralIssue { get; set; }
+        private long IntermediatePackedBytes => PackedLength - _parts[_parts.Count - 1].Length;
+        internal long ReadWork => Version29Decoder is { } decoder
+            ? checked(PackedLength - decoder.PrefixBits / 8 + Length + IntermediatePackedBytes)
+            : SolidContinuation ? checked(PackedLength + Length + IntermediatePackedBytes) : PackedLength;
         internal IReadOnlyList<Part> Parts => _parts;
+
+        internal void EnsureReadable() {
+            if (StructuralIssue is { } issue) throw Invalid(issue);
+            if (!CanRead) throw new NotSupportedException($"The legacy RAR method or unpack version is unsupported for member '{Name}'.");
+        }
 
         internal void AddPart(Part part) {
             if (part.Length > long.MaxValue - PackedLength) throw Invalid("The legacy RAR packed size overflows.");

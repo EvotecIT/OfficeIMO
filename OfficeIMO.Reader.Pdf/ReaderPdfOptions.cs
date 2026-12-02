@@ -28,6 +28,16 @@ public sealed class ReaderPdfOptions {
     };
 
     /// <summary>
+    /// Creates a PDF profile for ingestion that reports incomplete pages and flags substantial raster content for OCR review.
+    /// </summary>
+    public static ReaderPdfOptions CreateIngestionProfile() {
+        ReaderPdfOptions options = CreateOfficeIMOProfile();
+        options.AllowPartialPageResults = true;
+        options.IncludeMixedPageOcrCandidates = true;
+        return options;
+    }
+
+    /// <summary>
     /// Canonical semantic read settings. Null uses <see cref="PdfLoadOptions"/>.
     /// When the adapter receives an already reconstructed PDF result, only its page selection is applied.
     /// </summary>
@@ -53,6 +63,12 @@ public sealed class ReaderPdfOptions {
     public bool ChunkByPage { get; set; } = true;
 
     /// <summary>
+    /// Keeps readable content when a selected page has a supported page-local decoding failure.
+    /// The result includes an outcome for each selected occurrence. Default: false.
+    /// </summary>
+    public bool AllowPartialPageResults { get; set; }
+
+    /// <summary>
     /// Includes substantial image content on pages that also contain native text in OCR candidate discovery.
     /// Default: false. A candidate is a review signal, not proof that an image contains text.
     /// </summary>
@@ -60,7 +76,7 @@ public sealed class ReaderPdfOptions {
 
     /// <summary>
     /// Minimum combined visible image area as a fraction of page area for mixed-page OCR candidates.
-    /// Defaults to 0.25. Zero considers every mixed image page; values must be finite and between zero and one.
+    /// Defaults to 0.25. Zero considers any visible raster content; values must be finite and between zero and one.
     /// </summary>
     public double MinimumMixedPageImageAreaRatio { get; set; } = 0.25D;
 
@@ -87,6 +103,7 @@ public sealed class ReaderPdfOptions {
             IncludeParagraphContinuationMetadata = IncludeParagraphContinuationMetadata,
             ParagraphContinuationOptions = CloneParagraphContinuationOptions(ParagraphContinuationOptions),
             ChunkByPage = ChunkByPage,
+            AllowPartialPageResults = AllowPartialPageResults,
             IncludeMixedPageOcrCandidates = IncludeMixedPageOcrCandidates,
             MinimumMixedPageImageAreaRatio = MinimumMixedPageImageAreaRatio,
             IncludeAttachmentContent = IncludeAttachmentContent

@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
 using Xunit;
@@ -56,9 +55,8 @@ namespace OfficeIMO.Tests {
                 snapshot.WorkbookPart!.WorksheetParts.Single().FeedData(worksheet);
             }
             saved.Position = 0;
-            using var package = SpreadsheetDocument.Open(saved, false);
-            string[] expected = new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365)
-                .Validate(package).Select(error => error.Description ?? string.Empty).ToArray();
+            string[] expected = ExcelPackageStructureValidator.Validate(saved, 20, default, OfficeOpenXmlFileFormatVersion.Microsoft365)
+                .Select(issue => issue.Message).ToArray();
             Assert.Equal(defect == "none", expected.Length == 0);
             Assert.Equal(expected, result.Diagnostics.Select(item => item.Message).ToArray());
 

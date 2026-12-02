@@ -5,14 +5,11 @@ using Xunit.Abstractions;
 
 namespace OfficeIMO.Tests {
     /// <summary>
-    /// Tracks how much of OfficeIMO.Excel still uses the Open XML SDK and <c>System.IO.Packaging</c>, the package API the
-    /// SDK brings in. Every use of either belongs in the bridge folder (<c>OfficeIMO.Excel/OpenXmlSdk</c>); these count the
-    /// source files outside it whose code uses their types. The counts may only go down: lower the baseline in the change
-    /// that removes files from a list. The engine's own Open XML layer names neither.
+    /// Keeps every use of the Open XML SDK and <c>System.IO.Packaging</c> (the package API the SDK brings in) inside the
+    /// bridge folder <c>OfficeIMO.Excel/OpenXmlSdk</c>. The rest of the engine works through Excel's own part and markup
+    /// handles.
     /// </summary>
     public class ExcelOpenXmlSdkBoundary {
-        private const int Baseline = 94;
-        private const int PackagingBaseline = 10;
         private readonly ITestOutputHelper _output;
 
         public ExcelOpenXmlSdkBoundary(ITestOutputHelper output) => _output = output;
@@ -31,29 +28,20 @@ namespace OfficeIMO.Tests {
         };
 
         [Fact]
-        public void FilesOutsideTheBridgeThatUseTheSdkOnlyGoDown() {
-            IReadOnlyList<string> files = FindFiles(OpenXmlSdkReferenceCounter.Dependency.OpenXmlSdk);
-
-            _output.WriteLine($"OfficeIMO.Excel files outside OpenXmlSdk/ that use the Open XML SDK: {files.Count} (baseline {Baseline})");
-            foreach (string file in files) _output.WriteLine(file);
-
-            Assert.True(files.Count <= Baseline,
-                $"{files.Count} files outside OfficeIMO.Excel/OpenXmlSdk use the Open XML SDK, more than the baseline of {Baseline}. Keep new SDK use in the bridge.");
-            Assert.True(files.Count == Baseline,
-                $"Only {files.Count} files outside OfficeIMO.Excel/OpenXmlSdk use the Open XML SDK now. Lower the baseline in {nameof(ExcelOpenXmlSdkBoundary)} to {files.Count}.");
-        }
+        public void OnlyTheBridgeUsesTheSdk() => AssertOnlyTheBridgeUses(OpenXmlSdkReferenceCounter.Dependency.OpenXmlSdk, "the Open XML SDK");
 
         [Fact]
-        public void FilesOutsideTheBridgeThatUseSystemIOPackagingOnlyGoDown() {
-            IReadOnlyList<string> files = FindFiles(OpenXmlSdkReferenceCounter.Dependency.SystemIOPackaging);
+        public void OnlyTheBridgeUsesSystemIOPackaging() =>
+            AssertOnlyTheBridgeUses(OpenXmlSdkReferenceCounter.Dependency.SystemIOPackaging, "System.IO.Packaging");
 
-            _output.WriteLine($"OfficeIMO.Excel files outside OpenXmlSdk/ that use System.IO.Packaging: {files.Count} (baseline {PackagingBaseline})");
+        private void AssertOnlyTheBridgeUses(OpenXmlSdkReferenceCounter.Dependency dependency, string name) {
+            // The bridge's own methods must show up, so a build without readable symbols cannot pass by finding nothing.
+            Assert.NotEmpty(OpenXmlSdkReferenceCounter.FindDocumentsUsing(typeof(OfficeIMO.Excel.ExcelDocument).Assembly.Location, dependency));
+
+            IReadOnlyList<string> files = FindFiles(dependency);
             foreach (string file in files) _output.WriteLine(file);
-
-            Assert.True(files.Count <= PackagingBaseline,
-                $"{files.Count} files outside OfficeIMO.Excel/OpenXmlSdk use System.IO.Packaging, more than the baseline of {PackagingBaseline}. Use OfficeIMO's own package layer, or keep it in the bridge.");
-            Assert.True(files.Count == PackagingBaseline,
-                $"Only {files.Count} files outside OfficeIMO.Excel/OpenXmlSdk use System.IO.Packaging now. Lower {nameof(PackagingBaseline)} in {nameof(ExcelOpenXmlSdkBoundary)} to {files.Count}.");
+            Assert.True(files.Count == 0,
+                $"{files.Count} files outside OfficeIMO.Excel/OpenXmlSdk use {name}: {string.Join(", ", files)}. Keep that use in the bridge.");
         }
 
         // The owned files still call engine members whose signatures name SDK types (the replay into the model), so the

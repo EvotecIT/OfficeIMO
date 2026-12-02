@@ -38,7 +38,7 @@ public sealed class WordChartLiteralSliceTests {
         for (int index = 0; index < 256; index++)
             Append(chart, family, index.ToString(), index + 1);
 
-        PieChartSeries series = chart.ChartPart!.ChartSpace.Descendants<PieChartSeries>().Single();
+        PieChartSeries series = WordChartXml.Read(chart).Descendants<PieChartSeries>().Single();
         StringLiteral categories = series.GetFirstChild<CategoryAxisData>()!.GetFirstChild<StringLiteral>()!;
         NumberLiteral values = series.GetFirstChild<Values>()!.GetFirstChild<NumberLiteral>()!;
         Assert.Equal(256U, categories.GetFirstChild<PointCount>()!.Val!.Value);
@@ -56,10 +56,12 @@ public sealed class WordChartLiteralSliceTests {
         using WordDocument document = WordDocument.Create();
         WordChart chart = document.AddChart();
         Append(chart, family, "A", 8);
-        PieChartSeries series = chart.ChartPart!.ChartSpace.Descendants<PieChartSeries>().Single();
-        series.RemoveAllChildren<CategoryAxisData>();
-        series.RemoveAllChildren<Values>();
-        series.Append(new PieSerExtensionList());
+        WordChartXml.Edit(document, chart, space => {
+            PieChartSeries edited = space.Descendants<PieChartSeries>().Single();
+            edited.RemoveAllChildren<CategoryAxisData>();
+            edited.RemoveAllChildren<Values>();
+            edited.Append(new PieSerExtensionList());
+        });
         Assert.Empty(document.ValidateDocument());
         using var stream = new MemoryStream();
         document.Save(stream);
@@ -67,7 +69,7 @@ public sealed class WordChartLiteralSliceTests {
         using WordDocument reopened = WordDocument.Load(stream);
         chart = reopened.Charts.Single();
         Append(chart, family, "B", 2);
-        series = chart.ChartPart!.ChartSpace.Descendants<PieChartSeries>().Single();
+        PieChartSeries series = WordChartXml.Read(chart).Descendants<PieChartSeries>().Single();
         Assert.Equal("extLst", series.LastChild!.LocalName);
         Assert.Equal("B", series.GetFirstChild<CategoryAxisData>()!.InnerText);
         Assert.Equal("2", series.GetFirstChild<Values>()!.Descendants<NumericValue>().Single().Text);
@@ -82,12 +84,14 @@ public sealed class WordChartLiteralSliceTests {
         using WordDocument document = WordDocument.Create();
         WordChart chart = document.AddChart();
         Append(chart, family, "A", 8);
-        PlotArea plot = chart.ChartPart!.ChartSpace.GetFirstChild<Chart>()!.PlotArea!;
-        OpenXmlCompositeElement extra = family == 0 ? new DoughnutChart(new HoleSize { Val = (byte)50 }) : new PieChart();
-        plot.Append(extra);
-        string before = chart.ChartPart.ChartSpace.OuterXml;
+        WordChartXml.Edit(document, chart, space => {
+            PlotArea plot = space.GetFirstChild<Chart>()!.PlotArea!;
+            OpenXmlCompositeElement extra = family == 0 ? new DoughnutChart(new HoleSize { Val = (byte)50 }) : new PieChart();
+            plot.Append(extra);
+        });
+        string before = WordChartXml.Read(chart).OuterXml;
         Assert.Throws<NotSupportedException>(() => Append(chart, family, "B", 2));
-        Assert.Equal(before, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
     }
 
     [Theory]
@@ -103,46 +107,48 @@ public sealed class WordChartLiteralSliceTests {
         Append(chart, family, "1", 8);
         Append(chart, family, "2", 2);
         Append(chart, family, "3", 1);
-        Chart native = chart.ChartPart!.ChartSpace.GetFirstChild<Chart>()!;
-        var layer = (OpenXmlCompositeElement)native.PlotArea!.ChildElements.First(element =>
-            element is PieChart || element is Pie3DChart || element is DoughnutChart);
-        layer.RemoveAllChildren<DataLabels>();
-        PieChartSeries series = layer.GetFirstChild<PieChartSeries>()!;
-        StringLiteral labels = series.GetFirstChild<CategoryAxisData>()!.GetFirstChild<StringLiteral>()!;
-        labels.Elements<StringPoint>().Single(point => point.Index!.Value == 1).Remove();
-        if (numeric) {
-            var numbers = new NumberLiteral(new FormatCode { Text = "General" }, new PointCount { Val = 3 });
-            foreach (StringPoint point in labels.Elements<StringPoint>())
-                numbers.Append(new NumericPoint { Index = point.Index!.Value, NumericValue = new NumericValue { Text = point.NumericValue!.Text } });
-            series.GetFirstChild<CategoryAxisData>()!.ReplaceChild(numbers, labels);
-        }
-        NumberLiteral values = series.GetFirstChild<Values>()!.GetFirstChild<NumberLiteral>()!;
-        values.Elements<NumericPoint>().Single(point => point.Index!.Value == 1).Remove();
         // Declared trailing gaps are also logical positions and must survive the append.
-        OpenXmlCompositeElement categories = numeric ? series.GetFirstChild<CategoryAxisData>()!.GetFirstChild<NumberLiteral>()! : labels;
         uint next = numeric ? 3U : 5U;
-        if (numeric) {
-            categories.RemoveAllChildren<PointCount>();
-            values.RemoveAllChildren<PointCount>();
-        } else {
-            categories.GetFirstChild<PointCount>()!.Val = next;
-            values.GetFirstChild<PointCount>()!.Val = next;
-        }
-        categories.Append(numeric ? (OpenXmlElement)new ExtensionList() : new StrDataExtensionList());
-        values.Append(new ExtensionList());
+        WordChartXml.Edit(document, chart, space => {
+            Chart editedChart = space.GetFirstChild<Chart>()!;
+            var editedLayer = (OpenXmlCompositeElement)editedChart.PlotArea!.ChildElements.First(element =>
+                element is PieChart || element is Pie3DChart || element is DoughnutChart);
+            editedLayer.RemoveAllChildren<DataLabels>();
+            PieChartSeries editedSeries = editedLayer.GetFirstChild<PieChartSeries>()!;
+            StringLiteral labels = editedSeries.GetFirstChild<CategoryAxisData>()!.GetFirstChild<StringLiteral>()!;
+            labels.Elements<StringPoint>().Single(point => point.Index!.Value == 1).Remove();
+            if (numeric) {
+                var numbers = new NumberLiteral(new FormatCode { Text = "General" }, new PointCount { Val = 3 });
+                foreach (StringPoint point in labels.Elements<StringPoint>())
+                    numbers.Append(new NumericPoint { Index = point.Index!.Value, NumericValue = new NumericValue { Text = point.NumericValue!.Text } });
+                editedSeries.GetFirstChild<CategoryAxisData>()!.ReplaceChild(numbers, labels);
+            }
+            NumberLiteral editedValues = editedSeries.GetFirstChild<Values>()!.GetFirstChild<NumberLiteral>()!;
+            editedValues.Elements<NumericPoint>().Single(point => point.Index!.Value == 1).Remove();
+            OpenXmlCompositeElement editedCategories = numeric ? editedSeries.GetFirstChild<CategoryAxisData>()!.GetFirstChild<NumberLiteral>()! : labels;
+            if (numeric) {
+                editedCategories.RemoveAllChildren<PointCount>();
+                editedValues.RemoveAllChildren<PointCount>();
+            } else {
+                editedCategories.GetFirstChild<PointCount>()!.Val = next;
+                editedValues.GetFirstChild<PointCount>()!.Val = next;
+            }
+            editedCategories.Append(numeric ? (OpenXmlElement)new ExtensionList() : new StrDataExtensionList());
+            editedValues.Append(new ExtensionList());
+        });
         using var stream = new MemoryStream();
         document.Save(stream);
         stream.Position = 0;
         using WordDocument imported = WordDocument.Load(stream);
         chart = imported.Charts.Single();
-        native = chart.ChartPart!.ChartSpace.GetFirstChild<Chart>()!;
-        layer = (OpenXmlCompositeElement)native.PlotArea!.ChildElements.First(element =>
-            element is PieChart || element is Pie3DChart || element is DoughnutChart);
-        series = layer.GetFirstChild<PieChartSeries>()!;
-        categories = numeric ? series.GetFirstChild<CategoryAxisData>()!.GetFirstChild<NumberLiteral>()! :
-            series.GetFirstChild<CategoryAxisData>()!.GetFirstChild<StringLiteral>()!;
-        values = series.GetFirstChild<Values>()!.GetFirstChild<NumberLiteral>()!;
         Append(chart, family, "6", 4);
+        Chart native = WordChartXml.Read(chart).GetFirstChild<Chart>()!;
+        var layer = (OpenXmlCompositeElement)native.PlotArea!.ChildElements.First(element =>
+            element is PieChart || element is Pie3DChart || element is DoughnutChart);
+        PieChartSeries series = layer.GetFirstChild<PieChartSeries>()!;
+        OpenXmlCompositeElement categories = numeric ? series.GetFirstChild<CategoryAxisData>()!.GetFirstChild<NumberLiteral>()! :
+            series.GetFirstChild<CategoryAxisData>()!.GetFirstChild<StringLiteral>()!;
+        NumberLiteral values = series.GetFirstChild<Values>()!.GetFirstChild<NumberLiteral>()!;
         Assert.Equal(next + 1, categories.GetFirstChild<PointCount>()!.Val!.Value);
         Assert.Equal(next + 1, values.GetFirstChild<PointCount>()!.Val!.Value);
         uint[] categoryIndexes = numeric
@@ -165,7 +171,7 @@ public sealed class WordChartLiteralSliceTests {
         using WordDocument document = WordDocument.Create();
         WordChart chart = document.AddChart();
         Append(chart, family, "A", 8);
-        DataLabels labels = chart.ChartPart!.ChartSpace.Descendants<DataLabels>().Single();
+        DataLabels labels = WordChartXml.Read(chart).Descendants<DataLabels>().Single();
         Assert.True(labels.GetFirstChild<ShowValue>()!.Val!.Value);
         Assert.True(labels.GetFirstChild<ShowPercent>()!.Val!.Value);
         Assert.Empty(document.ValidateDocument());
@@ -180,9 +186,9 @@ public sealed class WordChartLiteralSliceTests {
         WordChart chart = document.AddChart();
         Append(chart, family, "A", 8);
         Append(chart, family, "B", 2);
-        PieChartSeries series = chart.ChartPart!.ChartSpace.Descendants<PieChartSeries>().Single();
-        series.GetFirstChild<Values>()!.GetFirstChild<NumberLiteral>()!
-            .Elements<NumericPoint>().Single(point => point.Index!.Value == 1).Remove();
+        WordChartXml.Edit(document, chart, space => space.Descendants<PieChartSeries>().Single()
+            .GetFirstChild<Values>()!.GetFirstChild<NumberLiteral>()!
+            .Elements<NumericPoint>().Single(point => point.Index!.Value == 1).Remove());
 
         using var stream = new MemoryStream();
         document.Save(stream);
@@ -191,7 +197,7 @@ public sealed class WordChartLiteralSliceTests {
         chart = reopened.Charts.Single();
         Append(chart, family, "C", 3);
 
-        series = chart.ChartPart!.ChartSpace.Descendants<PieChartSeries>().Single();
+        PieChartSeries series = WordChartXml.Read(chart).Descendants<PieChartSeries>().Single();
         Assert.Equal(new uint[] { 0, 1, 2 }, series.GetFirstChild<CategoryAxisData>()!
             .Descendants<StringPoint>().Select(point => point.Index!.Value));
         Assert.Equal(new uint[] { 0, 2 }, series.GetFirstChild<Values>()!
@@ -208,11 +214,11 @@ public sealed class WordChartLiteralSliceTests {
         WordChart chart = document.AddChart();
         Append(chart, family, "A", 8);
         Append(chart, family, "B", 2);
-        PieChartSeries series = chart.ChartPart!.ChartSpace.Descendants<PieChartSeries>().Single();
-        series.GetFirstChild<Values>()!.Descendants<NumericPoint>().Last().Index = 3U;
-        string before = chart.ChartPart.ChartSpace.OuterXml;
+        WordChartXml.Edit(document, chart, space =>
+            space.Descendants<PieChartSeries>().Single().GetFirstChild<Values>()!.Descendants<NumericPoint>().Last().Index = 3U);
+        string before = WordChartXml.Read(chart).OuterXml;
         Assert.Throws<InvalidOperationException>(() => Append(chart, family, "C", 1));
-        Assert.Equal(before, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
     }
 
     private static void Append(WordChart chart, int family, string category, int value) {

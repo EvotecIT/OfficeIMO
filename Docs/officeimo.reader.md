@@ -19,6 +19,7 @@ Install the adapters an application actually uses. Every adapter brings Core and
 | Compiled HTML Help topics, contents and resources | [OfficeIMO.Reader.Chm](../OfficeIMO.Reader.Chm/README.md) |
 | Email, Outlook stores, and OAB | `OfficeIMO.Reader.Email` |
 | PDF | `OfficeIMO.Reader.Pdf` |
+| ZIP, 7z, CAB, TAR and supported compressed archive members | `OfficeIMO.Reader.Archives` |
 | Every local managed adapter | `OfficeIMO.Reader.All` |
 
 Other `OfficeIMO.Reader.*` packages follow the same rule. The former `OfficeIMO.Reader` convenience package is
@@ -336,6 +337,12 @@ password for one keeps the general code. A custom handler maps its own exception
 `ReaderHandlerRegistration.ClassifyReadError`. Caller errors such as invalid arguments or options
 still throw, and resource and admission limits still end the whole operation.
 
+For CLI exports, `officeimo reader folder --continue-on-error` publishes readable files
+individually and reports per-file outcomes as JSON on stdout. An unsafe output or asset
+root or a collision between planned destinations stops the batch before per-file export
+with exit code 6 and an error on stderr only.
+See the [folder export command](../OfficeIMO.Tool/README.md#export-folders-with-a-report).
+
 ## Detect encryption without opening
 
 
@@ -499,21 +506,18 @@ same shape either way. Nested reads inherit the text profile.
 ## Nested results and qualified capabilities
 
 
-ZIP, email and PDF attachment reads keep each delegated source's rich result in `NestedDocuments`, alongside the existing
+Archive, email and PDF attachment reads keep each delegated source's rich result in `NestedDocuments`, alongside the existing
 flattened chunks. Each item supplies its virtual `Path` and complete `Document`, including available links,
 forms, metadata, diagnostics and assets. Identifiers inside a child result remain local to that child.
 Asset payload bytes stay in memory when requested and remain excluded from JSON transport.
 
-Document transport schema version 14 adds Publisher input identity (`ReaderInputKind.Publisher`, 30).
-Version 13 adds DBF input identity (`ReaderInputKind.Dbf`, 29).
-Version 12 adds DjVu identity (`ReaderInputKind.DjVu`, 28); version 11 adds CHM identity
-(`ReaderInputKind.Chm`, 27). Version 10 adds XPS/OpenXPS identity and explicit native
-`ReaderLocation.LogicalOrder` across physical containers; version 9 includes recursive
-`nestedDocuments`. Versions 5 through 13 remain readable. Load the matching artifact
-with `OfficeDocumentReadResultSchema.GetJsonSchema(version)`. Versions below 9 cannot
-carry nested documents, below 10 cannot carry XPS input kinds, below 11 cannot carry
-CHM input kinds, below 12 cannot carry DjVu input kinds, below 13 cannot carry DBF input kinds,
-and below 14 cannot carry Publisher input kinds.
+The Reader source writes transport schema version 18 and reads versions 5 through 18. Check
+`OfficeDocumentReadResultSchema.CurrentVersion` on the loaded library and call
+`OfficeDocumentReadResultSchema.GetJsonSchema(result.SchemaVersion)` for the matching artifact.
+Version 9 introduced recursive `nestedDocuments`. Version 10 introduced XPS/OpenXPS and explicit
+`ReaderLocation.LogicalOrder`. Later versions added CHM (11), DjVu (12), DBF (13), Publisher (14),
+TOML (15), comic book archives (16), FictionBook (17) and Mobipocket (18). An older schema can only
+represent the input identities it defines.
 
 Capability manifest version 7 includes incremental route flags, per-extension `FormatQualifications`, and lean-projection support.
 A qualification records a format ID, extraction maturity, profile, preservation, limitations and evidence

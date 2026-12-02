@@ -12,7 +12,11 @@ public sealed partial class PdfDocument {
     /// stage failures remain terminal and are never converted to partial success.
     /// </summary>
     public PdfInspectionReadResult ReadForInspection(PdfLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) =>
+        ReadWithPageOutcomes(options, collectImagePlacements: false, recoverPageText: false, cancellationToken);
+
+    internal PdfInspectionReadResult ReadWithPageOutcomes(PdfLoadOptions? options, bool collectImagePlacements,
+        bool recoverPageText, CancellationToken cancellationToken) {
         PdfLoadOptions effective = PdfLoadOptions.Resolve(options).Clone();
         var snapshot = GetReadSnapshot(PdfDocumentReadEngine.GetSourceReadOptions(this, options), cancellationToken);
         snapshot.Document.DemandContentExtraction("logical object");
@@ -20,6 +24,7 @@ public sealed partial class PdfDocument {
         bool recoverDecodableText = options is null
             ? snapshot.Options.RecoverDecodableTextForInspection
             : effective.RecoverDecodableTextForInspection;
-        return PdfDocumentReadEngine.ReadForInspection(snapshot.Document, sourceInfo, effective, recoverDecodableText, cancellationToken);
+        return PdfDocumentReadEngine.ReadForInspection(snapshot.Document, sourceInfo, effective,
+            recoverPageText || recoverDecodableText, collectImagePlacements, cancellationToken);
     }
 }

@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.Utilities;
@@ -176,7 +176,7 @@ namespace OfficeIMO.Excel {
             var cells = new List<ExcelVisualCell>();
             Dictionary<string, ExcelHyperlinkInfo> hyperlinkMap = rows.Count > 0 && columns.Count > 0
                 ? ExcelWorksheetHyperlinkResolver.BuildMap(
-                    sheet.WorksheetPart,
+                    ExcelPartRef.Worksheet(sheet).SdkPart!,
                     rows.Min(row => row.Index),
                     columns.Min(column => column.Index),
                     rows.Max(row => row.Index),
@@ -217,7 +217,7 @@ namespace OfficeIMO.Excel {
                         : FormatCellDisplayText(rawText, valueKind, style, sheet.Document.DateSystem);
                     IReadOnlyList<ExcelVisualTextRun> richTextRuns = covered
                         ? Array.Empty<ExcelVisualTextRun>()
-                        : BuildRichTextRuns(sheet.GetRichText(row.Index, column.Index), sheet.Document.WorkbookPartRoot);
+                        : BuildRichTextRuns(sheet.GetRichText(row.Index, column.Index), ExcelPartRef.Workbook(sheet.Document));
                     cells.Add(new ExcelVisualCell(
                         row.Index,
                         column.Index,
@@ -308,7 +308,7 @@ namespace OfficeIMO.Excel {
             return resolved;
         }
 
-        private static IReadOnlyList<ExcelVisualTextRun> BuildRichTextRuns(IReadOnlyList<ExcelRichTextRun> runs, WorkbookPart? workbook) {
+        private static IReadOnlyList<ExcelVisualTextRun> BuildRichTextRuns(IReadOnlyList<ExcelRichTextRun> runs, ExcelPartRef workbook) {
             if (runs.Count == 0) {
                 return Array.Empty<ExcelVisualTextRun>();
             }
@@ -339,8 +339,13 @@ namespace OfficeIMO.Excel {
             return visualRuns.Count == 0 ? Array.Empty<ExcelVisualTextRun>() : visualRuns.AsReadOnly();
         }
 
-        private static string? NormalizeRunColor(OfficeColor? color, WorkbookPart? workbook) =>
-            color.HasValue ? ExcelThemeColorResolver.Resolve(ExcelColor.ToSpreadsheetColor(color.Value), workbook) : null;
+        private static string? NormalizeRunColor(OfficeColor? color, ExcelPartRef workbook) {
+            if (!color.HasValue) return null;
+            ExcelStyleColor value = ExcelStyleColor.From(color.Value, theme: null);
+            if (value.Attribute == "rgb") return ExcelThemeColorResolver.NormalizeArgb(value.Value);
+            uint index = uint.Parse(value.Value, CultureInfo.InvariantCulture);
+            return ExcelThemeColorResolver.ResolveTheme(index, tint: null, ExcelThemeColorResolver.FindColorScheme(workbook.Theme.Root));
+        }
 
         private static void AddIntersectingMergeOriginCells(ExcelWorksheetGeometryIndex geometry,
             ExcelSheet sheet,
@@ -437,7 +442,7 @@ namespace OfficeIMO.Excel {
                     style,
                     coveredByMerge: false,
                     hyperlink,
-                    BuildRichTextRuns(sheet.GetRichText(merge.StartRow, merge.StartColumn), sheet.Document.WorkbookPartRoot),
+                    BuildRichTextRuns(sheet.GetRichText(merge.StartRow, merge.StartColumn), ExcelPartRef.Workbook(sheet.Document)),
                     valueKind));
             }
         }
@@ -890,7 +895,7 @@ namespace OfficeIMO.Excel {
             List<OfficeImageExportDiagnostic> diagnostics) {
             var indicators = new Dictionary<string, ExcelVisualCommentIndicator>(StringComparer.OrdinalIgnoreCase);
             var bodies = new List<ExcelVisualCommentBody>();
-            Dictionary<string, ExcelCommentInspectionInfo> comments = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(sheet.WorksheetPart);
+            Dictionary<string, ExcelCommentInspectionInfo> comments = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(ExcelPartRef.Worksheet(sheet).SdkPart!);
             foreach (KeyValuePair<string, ExcelCommentInspectionInfo> pair in comments.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)) {
                 string reference = pair.Key;
                 if (!TryResolveVisibleExportCell(reference, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, out string sourceCell)) {
@@ -906,7 +911,7 @@ namespace OfficeIMO.Excel {
                         snapshotHeight,
                         pair.Value.Author,
                         pair.Value.Text,
-                        BuildRichTextRuns(pair.Value.RichTextRuns, sheet.Document.WorkbookPartRoot),
+                        BuildRichTextRuns(pair.Value.RichTextRuns, ExcelPartRef.Workbook(sheet.Document)),
                         bodyObstacles,
                         out ExcelVisualCommentBody body)) {
                         bodies.Add(body);
@@ -924,30 +929,27 @@ namespace OfficeIMO.Excel {
                     source));
             }
 
-            WorkbookPart? workbookPart = sheet.WorksheetPart.OpenXmlPackage is SpreadsheetDocument spreadsheetDocument
-                ? spreadsheetDocument.WorkbookPart
-                : null;
-            IReadOnlyDictionary<string, string> people = workbookPart == null
-                ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                : ExcelWorksheetCommentResolver.BuildThreadedCommentPersonMap(workbookPart);
-            Dictionary<string, List<ExcelThreadedCommentInfo>> threadedComments = ExcelWorksheetCommentResolver.BuildThreadedCommentMap(sheet.WorksheetPart, people);
-            foreach (KeyValuePair<string, List<ExcelThreadedCommentInfo>> pair in threadedComments.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)) {
-                if (!TryResolveVisibleExportCell(pair.Key, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, out string sourceCell)) {
+            var threadedComments = sheet.GetThreadedComments()
+                .GroupBy(comment => comment.CellReference, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase);
+            foreach (var group in threadedComments) {
+                if (!TryResolveVisibleExportCell(group.Key, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, out string sourceCell)) {
                     continue;
                 }
 
+                var replies = group.ToList();
                 string source = sheet.Name + "!" + sourceCell;
-                string unsupportedMessage = pair.Value.Count == 1
+                string unsupportedMessage = replies.Count == 1
                     ? "Excel threaded comment body is not rendered by the dependency-free image exporter yet; only the cell indicator is rendered."
-                    : pair.Value.Count.ToString(CultureInfo.InvariantCulture) + " Excel threaded comment bodies are not rendered by the dependency-free image exporter yet; only the cell indicator is rendered.";
+                    : replies.Count.ToString(CultureInfo.InvariantCulture) + " Excel threaded comment bodies are not rendered by the dependency-free image exporter yet; only the cell indicator is rendered.";
                 if (TryCreateCommentIndicator(sheet.Name, sourceCell, threaded: true, columnsByIndex, rowsByIndex, out ExcelVisualCommentIndicator indicator)) {
                     indicators[sourceCell] = indicator;
                     if (options.ShowCommentBodies && TryCreateCommentBody(
                         indicator,
                         snapshotWidth,
                         snapshotHeight,
-                        ResolveThreadedCommentTitle(pair.Value),
-                        FormatThreadedCommentBody(pair.Value),
+                        ResolveThreadedCommentTitle(replies),
+                        FormatThreadedCommentBody(replies),
                         Array.Empty<ExcelVisualTextRun>(),
                         bodyObstacles,
                         out ExcelVisualCommentBody body)) {

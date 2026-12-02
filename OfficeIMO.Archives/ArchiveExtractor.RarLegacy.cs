@@ -24,8 +24,7 @@ public static partial class ArchiveExtractor {
         token.ThrowIfCancellationRequested();
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         var output = ResolveDestination(destinationDirectory);
-        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(ArchiveFormat.RarLegacy))
-            throw NotAllowed(ArchiveFormat.RarLegacy);
+        RequireAllowedFormat(limits, ArchiveFormat.RarLegacy);
         using var snapshots = snapshot(limits);
         var archive = RarLegacyArchive.Open(snapshots.Volumes, limits, token, expectedNewNaming: snapshots.NewNaming);
         return Publish(output, limits, ArchiveFormat.RarLegacy, token,
@@ -35,15 +34,19 @@ public static partial class ArchiveExtractor {
     private static long StageRarLegacy(RarLegacyArchive archive, string staging, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, CancellationToken token) {
         var selected = ArchiveReader.SelectRarLegacy(archive, limits, token);
+        if (archive.HasSolidGroups) {
+            var selection = archive.PlanSelection(selected, token);
+            archive.CopySelectedPayloads(selection, WriteMember, token);
+        } else {
+            foreach (int ordinal in selected)
+                WriteMember(ordinal, output => archive.CopyMember(ordinal, output, token));
+        }
+
         long total = 0;
         foreach (int ordinal in selected) {
             var member = archive.Members[ordinal];
-            using (FileStream output = OpenStagedArchiveFile(staging, member.RelativePath))
-                archive.CopyMember(ordinal, output, token);
-            if (limits.RestoreUnixExecutePermissions && member.UnixMode is int mode)
-                ApplyFileMetadata(staging, member.RelativePath, null, mode, limits);
             files.Add(new ExtractedArchiveFile(member.RelativePath, member.Length));
-            total += member.Length;
+            total = checked(total + member.Length);
         }
         archive.EnsureFooterChecks(token);
         if (limits.Include == null) {
@@ -57,5 +60,13 @@ public static partial class ArchiveExtractor {
             }
         }
         return total;
+
+        void WriteMember(int ordinal, Action<Stream> copy) {
+            var member = archive.Members[ordinal];
+            using (FileStream output = OpenStagedArchiveFile(staging, member.RelativePath))
+                copy(output);
+            if (limits.RestoreUnixExecutePermissions && member.UnixMode is int mode)
+                ApplyFileMetadata(staging, member.RelativePath, null, mode, limits);
+        }
     }
 }

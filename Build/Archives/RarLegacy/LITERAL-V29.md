@@ -1,0 +1,20 @@
+# Legacy RAR version 29 literal-only profile
+
+This profile covers one unencrypted regular member using version 29 and method `0x33`. The archive starts at byte zero, occupies one volume, and carries a CRC-checked 13-byte main header with flags zero. The ASCII member's flags are `0x8000`, which declares a 64 KiB dictionary. Its declared decoded length is positive. A CRC-checked end record with flags `0x4000` ends at physical EOF. General LZ matches, filters, PPM, old-table reuse, more than one block, solid members, volumes and other legacy compressed versions remain outside this profile.
+
+Read packed bits most significant bit first. The first two bits are `00` for a fresh general-mode table. Read twenty four-bit precode lengths. After a value of 15, a four-bit zero preserves length 15 and any other value represents that value plus two consecutive zero lengths. Build the canonical alphabet in increasing length and symbol order. Use it to decode exactly 404 code lengths. Symbols 0 through 15 emit a length directly. Symbols 16 and 17 repeat the previous length, and 18 and 19 emit zero lengths. For 16 and 18, the count is three plus a three-bit operand. For 17 and 19 it is eleven plus a seven-bit operand. An overflowing run or a repeat without a previous value is corrupt.
+
+The literal profile requires code lengths 257 through 403 to be zero. Build a canonical alphabet from the remaining 257 slots, including the terminal code in slot 256. The two alphabets require complete trees. A nonempty but incomplete prefix-free alphabet remains unsupported because the native readers differ. An empty or oversubscribed alphabet and a missing terminator in the literal alphabet are corrupt. Decode one literal byte per symbol through the declared length. Require symbol 256, control bits `01`, and zero padding through the next byte boundary at exact packed EOF. An available alternate terminal control remains unsupported. Verify the file CRC before publishing decoded bytes.
+
+The envelope came from [RARLAB's legacy technical note](https://sources.debian.org/src/rar/2%3A4.0.b3-1/technote.txt/#L305). [Schiller's decoder-only description](https://codedread.github.io/bitjs/docs/unrar.html#unpack29) supplied the initial two flags and precode. [Salomon's Dictionary Methods, §3.20](https://link.springer.com/chapter/10.1007/978-1-84628-603-2_4) reports Roshal's two-byte minimum match length. Independent native readback and equivalent encodings established the remaining rules. The frozen implementation brief has SHA-256 `5f632af8f3932b5ee272837a2ca6687619ad8fad46888cc151cf5c18490c789e`.
+
+RAR 6.24 produced the five retained `alphabet-*.rar` files from different deterministic walks through ordered byte pairs, using `a -cfg- -idq -ep1 -ma4 -m3 -mc- -md64k -s- -ts- native.rar PAYLOAD.BIN`. Each adjacent pair occurs once, ruling out matches. RAR 7.23, 7-Zip 26.06 and libarchive 3.7.2 extracted exact bytes from each. The equivalent-length encoding replaces a long repeat with direct length symbols while preserving the plaintext. The full-byte sample exercises all four repeat commands and all 256 literal symbols. A separately authored two-literal archive establishes the terminal bits and exact pad boundary. An incomplete-table control was accepted by RAR and 7-Zip, while libarchive rejected it. The match-heavy and forced PPM controls share the positive outer method and version. [Fixture checksums](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/SHA256SUMS)
+
+Run the retained native fixture replay with the pinned tools listed in [the envelope evidence](README.md). It checks every archive hash and exact positive plaintext. Generate fresh negative controls and compare them to the retained files with the repository's fixture checksums.
+
+```bash
+fixtures=OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy
+python3 -B Build/Archives/RarLegacy/verify-fixtures.py "$fixtures" --rar "$rar723" --seven-zip "$seven_zip"
+python3 -B Build/Archives/RarLegacy/make-literal-controls.py \
+  "$fixtures/literal-v29/independent-two-literal.rar" "$new_output_directory"
+```

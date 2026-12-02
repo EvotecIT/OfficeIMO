@@ -40,6 +40,7 @@ internal static class IWorkSourceUnitInventory {
         6000 or 6007 => IWorkSourceUnitKind.Table,
         2001 => IWorkSourceUnitKind.Text,
         3005 => IWorkSourceUnitKind.Image,
+        IWorkNumbersChartReader.DrawableArchive when documentKind == IWorkDocumentKind.Numbers => IWorkSourceUnitKind.Chart,
         _ => null
     };
 }

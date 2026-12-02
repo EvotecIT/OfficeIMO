@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -15,30 +16,54 @@ namespace OfficeIMO.Excel {
     /// the SDK package owns the document's saving. Everything the engine does without the SDK lives outside this folder.
     /// </summary>
     public partial class ExcelDocument {
-        /// <summary>Captures the current package with pending grid changes without applying save-time policy.</summary>
-        private IReadOnlyList<ExcelPackageStructureIssue> ValidateCurrentStructure(int maximumErrors) =>
-            Locking.ExecuteWrite(EnsureLock(), () => {
-                if (IsSdkDeferred && !RequiresDeferredMaterialization
-                    && WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(includePendingCustomProperties: true)) is { } bytes) {
-                    using var stream = new MemoryStream(bytes, writable: false);
-                    return ExcelPackageStructureValidator.Validate(stream, maximumErrors);
-                }
+        /// <summary>Validates a detached package with current grid edits and pending part streams.</summary>
+        private IReadOnlyList<ExcelPackageStructureIssue> ValidateCurrentStructure(int maximumErrors,
+            OfficeOpenXmlFileFormatVersion? version = null, bool normalizeWorksheetOrder = false, bool reportIncompleteCoverage = false) {
+            using Stream? snapshot = Locking.ExecuteWrite(EnsureLock(), () => CaptureValidationPackage(normalizeWorksheetOrder));
+            return snapshot == null
+                ? Array.Empty<ExcelPackageStructureIssue>()
+                : ExcelPackageStructureValidator.Validate(snapshot, maximumErrors, version: version, reportIncompleteCoverage: reportIncompleteCoverage);
+        }
 
-                MaterializeDeferredDataSetImport();
-                CommitPendingPartStreams();
-                var worksheets = CollectLoadedWorksheetGrids();
-                using FileStream snapshot = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-", ".tmp", FileOptions.SequentialScan, out _);
+        private Stream? CaptureValidationPackage(bool normalizeWorksheetOrder) {
+            if (normalizeWorksheetOrder) {
+                if (!HasMaterializedWorkbook()) return null;
+                // ValidateOpenXml has historically normalized the worksheet order before checking it.
+                try {
+                    foreach (ExcelSheet sheet in Sheets) sheet.EnsureWorksheetElementOrder();
+                } catch { }
+            }
+
+            if (IsSdkDeferred && !RequiresDeferredMaterialization
+                && WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(includePendingCustomProperties: true)) is { } bytes)
+                return new MemoryStream(bytes, writable: false);
+
+            MaterializeDeferredDataSetImport();
+            CommitPendingPartStreams();
+            var worksheets = CollectLoadedWorksheetGrids();
+            FileStream snapshot = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-", ".tmp",
+                FileOptions.SequentialScan, out _);
+            try {
                 using (_spreadSheetDocument.Clone(snapshot)) { }
-                if (worksheets.Count == 0) {
-                    snapshot.Position = 0;
-                    return ExcelPackageStructureValidator.Validate(snapshot, maximumErrors);
-                }
+                snapshot.Position = 0;
+                if (worksheets.Count == 0) return snapshot;
 
-                using FileStream assembled = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-Grid-", ".tmp", FileOptions.SequentialScan, out _);
-                RewritePackageWithOwnedParts(snapshot, assembled, CollectLoadedCarriageReturnParts(WorkbookPartRoot), worksheets);
-                assembled.Position = 0;
-                return ExcelPackageStructureValidator.Validate(assembled, maximumErrors);
-            });
+                FileStream assembled = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-Grid-", ".tmp",
+                    FileOptions.SequentialScan, out _);
+                try {
+                    RewritePackageWithOwnedParts(snapshot, assembled, CollectLoadedCarriageReturnParts(WorkbookPartRoot), worksheets);
+                    assembled.Position = 0;
+                    snapshot.Dispose();
+                    return assembled;
+                } catch {
+                    assembled.Dispose();
+                    throw;
+                }
+            } catch {
+                snapshot.Dispose();
+                throw;
+            }
+        }
 
         private void ExposeMaterializedWorkbookForInspection() => _ = OpenXmlDocument;
 
@@ -90,11 +115,11 @@ namespace OfficeIMO.Excel {
         }
 
         private void EnsureMacroEnabledDocumentType() {
-            SpreadsheetDocumentType type = _spreadSheetDocument.DocumentType;
-            SpreadsheetDocumentType target = type == SpreadsheetDocumentType.Template
-                || type == SpreadsheetDocumentType.MacroEnabledTemplate
-                ? SpreadsheetDocumentType.MacroEnabledTemplate
-                : SpreadsheetDocumentType.MacroEnabledWorkbook;
+            ExcelDocumentType type = ReadOpenDocumentType();
+            ExcelDocumentType target = type == ExcelDocumentType.Template
+                || type == ExcelDocumentType.MacroEnabledTemplate
+                ? ExcelDocumentType.MacroEnabledTemplate
+                : ExcelDocumentType.MacroEnabledWorkbook;
             if (type != target) {
                 ChangeSpreadsheetDocumentType(target);
             }
@@ -112,6 +137,57 @@ namespace OfficeIMO.Excel {
             WorkbookPart workbook = WorkbookPartRoot;
             return OfficeVbaProjectPartEditor.Apply(workbook, workbook.VbaProjectPart, bytes, options, out _);
         }
+
+        private SpreadsheetDocument? _packageOnCopyOnWriteStream;
+
+        /// <summary>
+        /// Underlying Open XML spreadsheet document instance.
+        /// </summary>
+        internal SpreadsheetDocument _spreadSheetDocument {
+            get {
+                if (_deferredWorkbook != null || _deferredSdkOpening) OpenDeferredSdk(null);
+                FlushPendingPackageEditsIfAny();
+                return _spreadSheetDocumentValue;
+            }
+            set => _spreadSheetDocumentValue = value;
+        }
+
+        private SpreadsheetDocument _spreadSheetDocumentValue = null!;
+
+        /// <summary>Gets the underlying package for the workbook metadata and relationships still managed by the SDK.</summary>
+        internal SpreadsheetDocument OpenXmlDocument {
+            get {
+                _openXmlDocumentExposed = true;
+                if (_materializedDirectDataSetFastSaveModel != null) {
+                    // Rows kept for the direct writer would replace edits made through the package, so the worksheet
+                    // holds them from here on and the save writes it.
+                    MaterializeDirectDataSetFastSaveModelIfNeeded();
+                    _materializedDirectDataSetFastSaveModel = null;
+                    _materializedDirectDataSetFastSaveModelHasMaterializedWorksheet = false;
+                }
+
+                SpreadsheetDocument document = _spreadSheetDocument;
+                CommitPendingPartStreams();
+                MarkPackageExposed(document);
+                ExcelPivotParts.MarkPackageExposed(document);
+                return document;
+            }
+        }
+        private bool _openXmlDocumentExposed;
+        internal bool IsOpenXmlDocumentExposed => _openXmlDocumentExposed;
+        private WorkbookPart _workBookPart {
+            get {
+                if (_deferredWorkbook != null || _deferredSdkOpening) OpenDeferredSdk(null);
+                FlushPendingPackageEditsIfAny();
+                return _workBookPartValue;
+            }
+            set => _workBookPartValue = value;
+        }
+
+        private WorkbookPart _workBookPartValue = null!;
+
+        /// <summary>The workbook part of the open package, or none when no package is open.</summary>
+        private ExcelPartRef OpenWorkbookPartOrNone => ExcelPartRef.FromSdk(_spreadSheetDocument?.WorkbookPart);
 
         private IDisposable GetMaterializedPackageLifetime() => _spreadSheetDocument;
 
@@ -132,44 +208,113 @@ namespace OfficeIMO.Excel {
         private void ReopenMaterializedPackage(Stream source) {
             _spreadSheetDocument = SpreadsheetDocument.Open(source, true, new OpenSettings { AutoSave = false });
             _workBookPart = WorkbookPartRoot;
-            _sharedStringTablePart = null;
+            _sharedStringPart = default;
         }
+
+        private static string? GetMaterializedMiscChildName(OfficeXmlNode root) =>
+            root.SdkElement is OpenXmlElement element
+                ? element.ChildElements.FirstOrDefault(static child => child is OpenXmlMiscNode)?.LocalName : null;
 
         private static bool IsMaterializedUnknownElement(OfficeXmlNode node) => node.SdkElement is OpenXmlUnknownElement;
 
         private static bool HasMaterializedUnknownDescendants(OfficeXmlNode root) =>
             root.SdkElement is OpenXmlElement element && element.Descendants<OpenXmlUnknownElement>().Any();
 
-        private bool TryCreateMaterializedFastWorkbookModel(out FastWorkbookPackageModel model, out string? skipReason) =>
-            FastWorkbookPackageModel.TryCreate(this, _spreadSheetDocument, out model, out skipReason);
+        private static ExcelStylesheet? ReadStylesForExtendedSave(ExcelPartRef part) =>
+            part.SdkPart is WorkbookStylesPart styles
+                && styles.GetParentParts().OfType<WorkbookPart>().FirstOrDefault() is { } workbook
+                ? ReadAttachedStyles(workbook) : null;
 
-        private bool TryCreateMaterializedExtendedWorkbookModel(DirectDataSetWorkbookModel? directDataSetModel,
-            out ExtendedWorkbookPackageModel model, out string? skipReason) => ExtendedWorkbookPackageModel.TryCreate(
-                _spreadSheetDocument, directDataSetModel, out model, out skipReason);
+        private string CreateMaterializedCorePropertiesXml() => CreateCorePropertiesXml(_spreadSheetDocument);
 
-        private static IEnumerable<ExcelPartRef> EnumerateMaterializedSaveParts(ExtendedWorkbookPackageModel model) =>
-            model.Parts.Select(part => ExcelPartRef.FromSdk(part.Part));
+        internal static string CreateCorePropertiesXml(SpreadsheetDocument document) {
+            var properties = document.PackageProperties;
+            var builder = new System.Text.StringBuilder(512);
+            builder.Append("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+            builder.Append("<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" ");
+            builder.Append("xmlns:dc=\"http://purl.org/dc/elements/1.1/\" ");
+            builder.Append("xmlns:dcterms=\"http://purl.org/dc/terms/\" ");
+            builder.Append("xmlns:dcmitype=\"http://purl.org/dc/dcmitype/\" ");
+            builder.Append("xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">");
 
-        private static bool TryGetMaterializedDirectWorksheet(ExtendedWorkbookPackageModel model, ExcelPartRef part,
-            out DirectDataSetSheetModel sheet) => model.DirectWorksheetModels.TryGetValue((OpenXmlPart)part.SdkPart!, out sheet!);
+            AppendCoreProperty(builder, "dc:title", properties.Title);
+            AppendCoreProperty(builder, "dc:subject", properties.Subject);
+            AppendCoreProperty(builder, "dc:creator", properties.Creator);
+            AppendCoreProperty(builder, "cp:keywords", properties.Keywords);
+            AppendCoreProperty(builder, "dc:description", properties.Description);
+            AppendCoreProperty(builder, "cp:lastModifiedBy", properties.LastModifiedBy);
+            AppendCoreProperty(builder, "cp:revision", properties.Revision);
+            AppendCoreProperty(builder, "cp:category", properties.Category);
+            AppendCoreProperty(builder, "cp:version", properties.Version);
+            AppendCoreProperty(builder, "cp:contentStatus", properties.ContentStatus);
+            AppendCoreProperty(builder, "dc:identifier", properties.Identifier);
+            AppendCoreProperty(builder, "dc:language", properties.Language);
+            AppendCoreDateProperty(builder, "cp:lastPrinted", properties.LastPrinted, includeW3CType: false);
+            AppendCoreDateProperty(builder, "dcterms:created", properties.Created, includeW3CType: true);
+            AppendCoreDateProperty(builder, "dcterms:modified", properties.Modified, includeW3CType: true);
 
-        private static bool CanWriteSimplePackage(SpreadsheetDocument document, WorkbookPart workbookPart, out string? skipReason) =>
-            CanWriteSimplePackage(document.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart)), ExcelPartRef.FromSdk(workbookPart),
-                new[] { ExcelPartRef.FromSdk(document.CoreFilePropertiesPart), ExcelPartRef.FromSdk(document.ExtendedFilePropertiesPart),
-                    ExcelPartRef.FromSdk(document.CustomFilePropertiesPart) }, document.HyperlinkRelationships.Any(),
-                document.ExternalRelationships.Any(), document.DataPartReferenceRelationships.Any(), out skipReason);
+            builder.Append("</cp:coreProperties>");
+            return builder.ToString();
+        }
 
-        private static bool CanWriteSimpleWorksheet(WorksheetPart part, Worksheet worksheet, ExcelWorksheetGrid grid, out string? skipReason,
-            bool allowDrawings = false, bool allowPivotTables = false) => CanWriteSimpleWorksheet(ExcelPartRef.FromSdk(part),
-                OfficeXmlNode.FromSdk(worksheet), grid, out skipReason, allowDrawings, allowPivotTables);
+        private static void AppendCoreProperty(System.Text.StringBuilder builder, string elementName, string? value) {
+            if (string.IsNullOrEmpty(value)) {
+                return;
+            }
 
-        private static bool HasOnlyExpectedChildParts(OpenXmlPartContainer container, IEnumerable<OpenXmlPart> expected,
-            string scope, out string? skipReason) => HasOnlyExpectedChildParts(
-                container.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart)), expected.Select(ExcelPartRef.FromSdk), scope, out skipReason);
+            builder.Append('<');
+            builder.Append(elementName);
+            builder.Append('>');
+            AppendXmlEscaped(builder, value!);
+            builder.Append("</");
+            builder.Append(elementName);
+            builder.Append('>');
+        }
 
-        private static bool HasUnsupportedReferenceRelationships(OpenXmlPartContainer container, bool allowHyperlinks,
-            string scope, out string? skipReason) => HasUnsupportedReferenceRelationships(container.HyperlinkRelationships.Any(),
-                container.ExternalRelationships.Any(), container.DataPartReferenceRelationships.Any(), allowHyperlinks, scope, out skipReason);
+        private static void AppendCoreDateProperty(System.Text.StringBuilder builder, string elementName, DateTime? value, bool includeW3CType) {
+            if (!value.HasValue) {
+                return;
+            }
+
+            builder.Append('<');
+            builder.Append(elementName);
+            if (includeW3CType) {
+                builder.Append(" xsi:type=\"dcterms:W3CDTF\"");
+            }
+
+            builder.Append('>');
+            AppendXmlEscaped(builder, value.Value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
+            builder.Append("</");
+            builder.Append(elementName);
+            builder.Append('>');
+        }
+
+        private bool HasPackageRootHyperlinks() => _spreadSheetDocument.HyperlinkRelationships.Any();
+
+        private static bool CanWriteMaterializedSimplePackage(ExcelDocument document, ExcelPartRef workbook, out string? skipReason) {
+            SpreadsheetDocument package = document._spreadSheetDocument;
+            return CanWriteSimplePackage(document.ReadPackageRootPartRelationships().Select(static pair => pair.Part), workbook,
+                new[] { ExcelPartRef.FromSdk(package.CoreFilePropertiesPart), ExcelPartRef.FromSdk(package.ExtendedFilePropertiesPart),
+                    ExcelPartRef.FromSdk(package.CustomFilePropertiesPart) }, package.HyperlinkRelationships.Any(),
+                package.ExternalRelationships.Any(), package.DataPartReferenceRelationships.Any(), out skipReason);
+        }
+
+        private ExcelSheet GetMaterializedSaveWorksheet(OfficeXmlNode sheet) =>
+            new(this, _spreadSheetDocument, (Sheet)sheet.SdkElement!);
+
+        private static string? ReadMaterializedSheetStateText(OfficeXmlNode sheet) {
+            var state = ((Sheet)sheet.SdkElement!).State;
+            if (state == null) return null;
+            // Reading the enum also checks the lexical form before the simple writer touches the destination.
+            SheetStateValues value = state.Value;
+            if (value == SheetStateValues.Hidden) return "hidden";
+            if (value == SheetStateValues.VeryHidden) return "veryHidden";
+            if (value == SheetStateValues.Visible) return "visible";
+            return state.InnerText;
+        }
+
+        private static byte[]? ReadStylesForFastSave(ExcelPartRef workbook) =>
+            workbook.SdkPart is WorkbookPart attached ? ReadAttachedStyles(attached)?.Write() : null;
 
         internal static bool HasMaterializedCarriageReturnText(OfficeXmlNode root) =>
             root.SdkElement is OpenXmlElement element && ExcelWorksheetMetadataScan.HasCarriageReturnText(element);
@@ -215,7 +360,7 @@ namespace OfficeIMO.Excel {
         private void BindWorksheetAfterPackageReload(ExcelSheet wrapper, OfficeXmlNode sheet, ExcelPartRef part, bool packageWasSaved) =>
             wrapper.RebindAfterPackageReload(sheet, part, packageWasSaved);
 
-        internal uint GetNextBoundWorksheetId() => id.Max(value => value.Value) + 1U;
+        internal uint GetNextBoundWorksheetId() => id.Max() + 1U;
 
         internal void RecordBoundWorksheetId(uint sheetId) => id.Add(sheetId);
 
@@ -250,8 +395,118 @@ namespace OfficeIMO.Excel {
             ExcelPivotInteractionCacheKind kind) =>
             CombinedPivotInteractionMetadataContains(ExcelPartRef.FromSdk(part), kind);
 
+        private static ExcelDocument CreateDocument(
+            SpreadsheetDocument spreadSheetDocument,
+            string? filePath,
+            Stream? packageStream = null,
+            Stream? sourceStream = null,
+            bool copyPackageToSourceOnDispose = false,
+            bool leaveSourceStreamOpen = true,
+            bool copyPackageToFilePathOnDispose = false,
+            Stream? ownedOpenStream = null,
+            bool packageContentTypesKnownNormalized = false,
+            byte[]? unchangedPackageBytes = null,
+            DocumentPersistenceMode persistenceMode = DocumentPersistenceMode.Explicit) {
+            bool keepPackageStream = copyPackageToSourceOnDispose || copyPackageToFilePathOnDispose;
+            var document = new ExcelDocument {
+                FilePath = filePath,
+                _spreadSheetDocument = spreadSheetDocument,
+                _workBookPart = GetWorkbookPartOrThrow(spreadSheetDocument),
+                _packageStream = keepPackageStream ? packageStream : null,
+                _sourceStream = sourceStream,
+                _ownedOpenStream = ownedOpenStream,
+                _copyPackageToSourceOnDispose = copyPackageToSourceOnDispose && sourceStream != null,
+                _copyPackageToFilePathOnDispose = copyPackageToFilePathOnDispose && packageStream != null && !string.IsNullOrEmpty(filePath),
+                _leaveSourceStreamOpen = leaveSourceStreamOpen,
+                _packageContentTypesKnownNormalized = packageContentTypesKnownNormalized,
+                _simplePackageContentKnown = false,
+                _requiresSavePreflight = false,
+                _packageDirty = false,
+                _packagePropertiesDirty = false,
+                _unchangedPackageBytes = packageContentTypesKnownNormalized ? unchangedPackageBytes : null,
+                _persistenceMode = persistenceMode,
+            };
+
+            document.Properties = new ExcelBuiltinDocumentProperties(document);
+            document.ApplicationProperties = new ExcelApplicationProperties(document);
+            document.CustomProperties.SetChangeHandler(document.MarkCustomDocumentPropertiesChanged);
+            document.LoadCustomDocumentProperties();
+            ExcelChartAxisIdGenerator.ReadChartRelationships(document._spreadSheetDocument);
+            return document;
+        }
+
+
+        private static WorkbookPart GetWorkbookPartOrThrow(SpreadsheetDocument document) {
+            ArgumentNullException.ThrowIfNull(document);
+
+            var workbookPart = document.WorkbookPart;
+            if (workbookPart != null) {
+                return workbookPart;
+            }
+
+            workbookPart = document.GetPartsOfType<WorkbookPart>().FirstOrDefault();
+            if (workbookPart != null) {
+                return workbookPart;
+            }
+
+            throw new InvalidOperationException("WorkbookPart is null");
+        }
+
+        /// <summary>Opens the SDK package over a loaded, normalized package stream and creates the document around it.</summary>
+        private static ExcelDocument OpenMaterializedDocument(
+            Stream normalizedStream,
+            bool readOnly,
+            OfficeOpenXmlLoadSettings? loadSettings,
+            string? filePath,
+            bool retainPackageStream,
+            Stream? associatedStream,
+            bool copyBackToSource,
+            bool leaveSourceStreamOpen,
+            bool copyBackToFilePath,
+            byte[] unchangedPackageBytes,
+            DocumentPersistenceMode persistenceMode) {
+            OpenSettings settings = CreateOpenSettings(loadSettings);
+            var memDoc = readOnly
+                ? OfficeIMO.OpenXml.Internal.OfficeOpenXmlReadOnlyPackage.OpenSpreadsheet(normalizedStream, settings)
+                : SpreadsheetDocument.Open(normalizedStream, true, settings);
+            ExcelDocument document = CreateDocument(
+                memDoc,
+                filePath,
+                retainPackageStream ? normalizedStream : null,
+                associatedStream,
+                copyBackToSource,
+                leaveSourceStreamOpen,
+                copyPackageToFilePathOnDispose: copyBackToFilePath,
+                packageContentTypesKnownNormalized: true,
+                unchangedPackageBytes: unchangedPackageBytes,
+                persistenceMode: persistenceMode);
+            // A retained package must still write its final archive for the copy back, so it is never abandoned.
+            document._packageCopyOnWriteStream = retainPackageStream ? null : normalizedStream as OfficeCopyOnWriteStream;
+            document._packageOnCopyOnWriteStream = document._packageCopyOnWriteStream != null ? memDoc : null;
+            document._sourceMaxCharactersInPart = settings.MaxCharactersInPart;
+            // The streaming readers apply neither setting, so those loads stay on the SDK route.
+            document._readSnapshotAllowed = IsPlainOpenSettings(settings);
+            return document;
+        }
+
+        /// <summary>The part size limit the settings apply, 0 for none.</summary>
+        private static long ReadMaxCharactersInPart(OfficeOpenXmlLoadSettings? settings) => CreateOpenSettings(settings).MaxCharactersInPart;
+
+        /// <summary>Whether the settings read parts as written: no size limit and no markup-compatibility processing.</summary>
+        private static bool IsPlainLoadSettings(OfficeOpenXmlLoadSettings? settings) => IsPlainOpenSettings(CreateOpenSettings(settings));
+
         private static OpenSettings CreateOpenSettings(OfficeOpenXmlLoadSettings? openSettings) =>
             openSettings.ToOpenXml();
+
+        /// <summary>Replaces the open package's main part with one of <paramref name="target"/>'s content type.</summary>
+        private void ReplaceMaterializedMainPartType(ExcelDocumentType target) {
+            // The SDK copies persisted main-part bytes, so save its DOM before replacing it.
+            WorkbookPartRoot.Workbook?.Save();
+            _spreadSheetDocument.ChangeDocumentType(target.ToOpenXml());
+            ForgetKnownWorkbookPart();
+            _workBookPart = _spreadSheetDocument.WorkbookPart
+                ?? throw new InvalidOperationException("WorkbookPart is missing after the document type change.");
+        }
 
         private ExcelDocumentType ReadOpenDocumentType() => _spreadSheetDocument.DocumentType switch {
             SpreadsheetDocumentType.Template => ExcelDocumentType.Template,
@@ -262,9 +517,8 @@ namespace OfficeIMO.Excel {
         };
 
         private void RestoreOpenDocumentType(ExcelDocumentType originalType, bool markDirty = true) {
-            SpreadsheetDocumentType target = originalType.ToOpenXml();
-            if (_spreadSheetDocument.DocumentType == target) return;
-            ChangeSpreadsheetDocumentType(target);
+            if (ReadOpenDocumentType() == originalType) return;
+            ChangeSpreadsheetDocumentType(originalType);
             if (markDirty) MarkPackageDirty();
         }
 
@@ -346,7 +600,8 @@ namespace OfficeIMO.Excel {
 
 
         // The settings a deferred load opens the SDK package with; set while the SDK has not been opened.
-        private OpenSettings? _deferredOpenSettings;
+        // The settings a deferred load opens the package with; set while the package has not been opened.
+        private OfficeOpenXmlLoadSettings? _deferredLoadSettings;
         private readonly object _deferredOpenGate = new();
         // Set while one thread opens the package, so the SDK getters on other threads wait for it to finish.
         private volatile bool _deferredSdkOpening;
@@ -413,8 +668,8 @@ namespace OfficeIMO.Excel {
             SpreadsheetDocument document;
             try {
                 document = _deferredReadOnly
-                    ? OfficeIMO.OpenXml.Internal.OfficeOpenXmlReadOnlyPackage.OpenSpreadsheet(stream, _deferredOpenSettings!)
-                    : SpreadsheetDocument.Open(stream, true, _deferredOpenSettings!);
+                    ? OfficeIMO.OpenXml.Internal.OfficeOpenXmlReadOnlyPackage.OpenSpreadsheet(stream, CreateOpenSettings(_deferredLoadSettings))
+                    : SpreadsheetDocument.Open(stream, true, CreateOpenSettings(_deferredLoadSettings));
             } catch {
                 stream.Dispose();
                 throw;
@@ -478,10 +733,10 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Binds each handed-out sheet to its SDK element and part, and rebuilds the sheet cache around them.</summary>
         private void BindDeferredSheets(ExcelDeferredWorkbook deferred) {
-            var elements = ReadSheetElements();
-            var byRelationship = new Dictionary<string, Sheet>(StringComparer.Ordinal);
-            foreach (Sheet element in elements) {
-                if (element.Id?.Value is { } id && !byRelationship.ContainsKey(id)) byRelationship[id] = element;
+            List<OfficeXmlNode> elements = ReadSheetElements();
+            var byRelationship = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode element in elements) {
+                if (ReadSheetRelationshipId(element) is { } id && !byRelationship.ContainsKey(id)) byRelationship[id] = element;
             }
 
             lock (_sheetWrapperCacheLock) {
@@ -491,9 +746,9 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
                     ExcelDeferredSheet? entry = wrapper.DeferredEntry;
-                    if (entry == null || !byRelationship.TryGetValue(entry.RelationshipId, out Sheet? element)) continue;
+                    if (entry == null || !byRelationship.TryGetValue(entry.RelationshipId, out OfficeXmlNode element)) continue;
                     if (_workBookPartValue.GetPartById(entry.RelationshipId) is WorksheetPart part) {
-                        wrapper.BindToSdk(_spreadSheetDocumentValue, element, part);
+                        wrapper.BindToSdk(_spreadSheetDocumentValue, (Sheet)element.SdkElement!, part);
                         if (_deferredCreated) wrapper.MarkAsNewWorksheet();
                     }
                 }
@@ -511,8 +766,8 @@ namespace OfficeIMO.Excel {
             _ = deferred;
         }
 
-        private bool IsWorksheetElement(Sheet sheet) =>
-            sheet.Id?.Value is { } id && _workBookPartValue.GetPartById(id) is WorksheetPart;
+        private bool IsWorksheetElement(OfficeXmlNode sheet) =>
+            ReadSheetRelationshipId(sheet) is { } id && _workBookPartValue.GetPartById(id) is WorksheetPart;
 
         // Settings beyond the defaults change how the SDK reads parts, so those loads open it right away.
         private static bool IsPlainOpenSettings(OpenSettings settings) =>

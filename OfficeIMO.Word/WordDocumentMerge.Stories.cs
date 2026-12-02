@@ -51,7 +51,7 @@ internal sealed partial class WordDocumentMerge {
         WordPartView sourcePart, WordPartView destinationPart, string id) {
         OfficeXmlNode clone = source.Clone();
         clone.SetAttribute(W, "id", id);
-        RemapStoryRelationships(clone, sourcePart, destinationPart);
+        RemapRelationshipIds(clone, sourcePart, destinationPart);
         OfficeXmlNode attached = destination.InsertBefore(clone, WordTableXml.TerminalExtension(destination));
         WordPackageView.CopyGridNormalizationState(source, attached);
         return attached;

@@ -8,12 +8,18 @@ public static partial class ArchiveExtractor {
     public static ArchiveExtractionResult ExtractCabinetVolumes(IReadOnlyList<Stream> orderedVolumes, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(orderedVolumes);
+        return ExtractCabinetVolumes(destinationDirectory, options, cancellationToken,
+            limits => CabinetVolumeSources.Snapshot(orderedVolumes, limits, cancellationToken, out _));
+    }
+
+    private static ArchiveExtractionResult ExtractCabinetVolumes(string destinationDirectory, ArchiveExtractionOptions? options,
+        CancellationToken cancellationToken, Func<ArchiveLimits, byte[][]> snapshot) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         cancellationToken.ThrowIfCancellationRequested();
-        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(ArchiveFormat.Cab)) throw NotAllowed(ArchiveFormat.Cab);
+        RequireAllowedFormat(limits, ArchiveFormat.Cab);
         var output = ResolveDestination(destinationDirectory);
-        byte[][] volumes = CabinetVolumeSources.Snapshot(orderedVolumes, limits, cancellationToken, out _);
+        byte[][] volumes = snapshot(limits);
         const int directoryRecords = ArchiveInspectionOptions.DefaultMaxDirectoryRecords;
         var directoryBudget = new OfficeCabinetDirectoryBudget(directoryRecords);
         OfficeCabinetArchiveReader.SetInspection cabinet;

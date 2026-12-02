@@ -123,7 +123,8 @@ internal static class ExcelExtractionExtensions {
                     TotalRowCount = totalRows,
                     Truncated = truncated
                 };
-                yield return CreateChunk(sourcePath, sheetName, range, chunkIndex++, chunk.StartRow, RenderPlainTable(table), null, table,
+                string sourceRange = FormatChunkRange(chunk.StartRow, chunk.StartRow + startRowOffset + rowList.Count - 1, c1, c2);
+                yield return CreateChunk(sourcePath, sheetName, sourceRange, chunkIndex++, chunk.StartRow, RenderPlainTable(table), null, table,
                     truncationWarning == null ? null : new[] { truncationWarning });
                 continue;
             }
@@ -153,13 +154,18 @@ internal static class ExcelExtractionExtensions {
                 if (truncationWarning != null && lastPart) warnings.Add(truncationWarning);
                 if (oversizedHeader) warnings.Add("The table title and header exceed MaxChars; they were kept whole.");
                 else if (oversizedRow) warnings.Add("A table row with its header exceeds MaxChars; the row was kept whole in its own chunk.");
-                yield return CreateChunk(sourcePath, sheetName, range, chunkIndex++, firstPart ? chunk.StartRow : firstSourceRow + partStart,
+                int sourceStart = firstPart ? chunk.StartRow : firstSourceRow + partStart;
+                string sourceRange = FormatChunkRange(sourceStart, firstSourceRow + partEnd - 1, c1, c2);
+                yield return CreateChunk(sourcePath, sheetName, sourceRange, chunkIndex++, sourceStart,
                     md, md, table, warnings.Count == 0 ? null : warnings.ToArray());
                 firstPart = false;
                 partStart = partEnd;
             }
         }
     }
+
+    private static string FormatChunkRange(int startRow, int endRow, int startColumn, int endColumn) =>
+        ExcelA1.CellReference(startRow, startColumn) + ":" + ExcelA1.CellReference(endRow, endColumn);
 
     private static ExcelExtractChunk CreateChunk(string? sourcePath, string sheetName, string range, int chunkIndex, int startRow,
         string text, string? markdown, ExcelExtractTable table, string[]? warnings) =>

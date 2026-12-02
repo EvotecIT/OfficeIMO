@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Word;
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Bibliography.DataSourceValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum WordBibliographySourceType {
     /// <summary>Represents the Open XML value <c>ArticleInAPeriodical</c>.</summary>
     ArticleInAPeriodical,
@@ -42,7 +42,7 @@ public enum WordBibliographySourceType {
     Miscellaneous,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.BlackWhiteModeValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordImageBlackWhiteMode {
     /// <summary>Represents the Open XML value <c>clr</c>.</summary>
     Color,
@@ -68,7 +68,7 @@ public enum WordImageBlackWhiteMode {
     Hidden,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.BlipCompressionValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordImageCompressionQuality {
     /// <summary>Represents the Open XML value <c>email</c>.</summary>
     Email,
@@ -82,7 +82,7 @@ public enum WordImageCompressionQuality {
     None,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.BarDirectionValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordChartBarDirection {
     /// <summary>Represents the Open XML value <c>bar</c>.</summary>
     Bar,
@@ -90,7 +90,7 @@ public enum WordChartBarDirection {
     Column,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.BarGroupingValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordChartBarGrouping {
     /// <summary>Represents the Open XML value <c>percentStacked</c>.</summary>
     PercentStacked,
@@ -102,7 +102,7 @@ public enum WordChartBarGrouping {
     Stacked,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Office2010.Word.Drawing.SizeRelativeHorizontallyValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordTextBoxHorizontalSizeReference {
     /// <summary>Represents the Open XML value <c>margin</c>.</summary>
     Margin,
@@ -118,7 +118,7 @@ public enum WordTextBoxHorizontalSizeReference {
     OutsideMargin,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.BorderValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordBorderStyle {
     /// <summary>Represents the Open XML value <c>nil</c>.</summary>
     Nil,
@@ -516,7 +516,7 @@ public enum WordBorderStyle {
     ZigZagStitch,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.CharacterSpacingValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum WordCharacterSpacing {
     /// <summary>Represents the Open XML value <c>doNotCompress</c>.</summary>
     DoNotCompress,
@@ -526,7 +526,7 @@ public enum WordCharacterSpacing {
     CompressPunctuationAndJapaneseKana,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.EndnotePositionValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordEndnotePosition {
     /// <summary>Represents the Open XML value <c>sectEnd</c>.</summary>
     SectionEnd,
@@ -534,7 +534,7 @@ public enum WordEndnotePosition {
     DocumentEnd,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.FootnotePositionValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordFootnotePosition {
     /// <summary>Represents the Open XML value <c>pageBottom</c>.</summary>
     PageBottom,
@@ -544,7 +544,7 @@ public enum WordFootnotePosition {
     SectionEnd,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.HighlightColorValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordHighlightColor {
     /// <summary>Represents the Open XML value <c>black</c>.</summary>
     Black,
@@ -582,7 +582,7 @@ public enum WordHighlightColor {
     None,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.HorizontalAlignmentValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordTableHorizontalAlignment {
     /// <summary>Represents the Open XML value <c>left</c>.</summary>
     Left,
@@ -596,7 +596,7 @@ public enum WordTableHorizontalAlignment {
     Outside,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.HorizontalAnchorValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordTableHorizontalAnchor {
     /// <summary>Represents the Open XML value <c>text</c>.</summary>
     Text,
@@ -606,7 +606,7 @@ public enum WordTableHorizontalAnchor {
     Page,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.LevelJustificationValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordListLevelAlignment {
     /// <summary>Represents the Open XML value <c>left</c>.</summary>
     Left,
@@ -616,7 +616,7 @@ public enum WordListLevelAlignment {
     Right,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.LevelSuffixValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordListLevelSuffix {
     /// <summary>Represents the Open XML value <c>tab</c>.</summary>
     Tab,
@@ -626,7 +626,7 @@ public enum WordListLevelSuffix {
     Nothing,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.LineSpacingRuleValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordLineSpacingRule {
     /// <summary>Represents the Open XML value <c>auto</c>.</summary>
     Auto,
@@ -636,7 +636,7 @@ public enum WordLineSpacingRule {
     AtLeast,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.MergedCellValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordCellMerge {
     /// <summary>Represents the Open XML value <c>continue</c>.</summary>
     Continue,
@@ -644,7 +644,7 @@ public enum WordCellMerge {
     Restart,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.NumberFormatValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordNumberFormat {
     /// <summary>Represents the Open XML value <c>decimal</c>.</summary>
     Decimal,
@@ -774,7 +774,7 @@ public enum WordNumberFormat {
     Custom,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.PresetZoomValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum WordZoomPreset {
     /// <summary>Represents the Open XML value <c>none</c>.</summary>
     None,
@@ -786,7 +786,7 @@ public enum WordZoomPreset {
     TextFit,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.RestartNumberValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordNoteNumberRestart {
     /// <summary>Represents the Open XML value <c>continuous</c>.</summary>
     Continuous,
@@ -796,7 +796,7 @@ public enum WordNoteNumberRestart {
     EachPage,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.ShadingPatternValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordShadingPattern {
     /// <summary>Represents the Open XML value <c>nil</c>.</summary>
     Nil,
@@ -876,7 +876,7 @@ public enum WordShadingPattern {
     Percent95,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.TabStopLeaderCharValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordTabLeader {
     /// <summary>Represents the Open XML value <c>none</c>.</summary>
     None,
@@ -892,7 +892,7 @@ public enum WordTabLeader {
     MiddleDot,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.TabStopValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordTabAlignment {
     /// <summary>Represents the Open XML value <c>clear</c>.</summary>
     Clear,
@@ -914,7 +914,7 @@ public enum WordTabAlignment {
     Number,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.TableOverlapValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordTableOverlap {
     /// <summary>Represents the Open XML value <c>never</c>.</summary>
     Never,
@@ -922,7 +922,7 @@ public enum WordTableOverlap {
     Overlap,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.TableRowAlignmentValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordTableAlignment {
     /// <summary>Represents the Open XML value <c>left</c>.</summary>
     Left,
@@ -932,7 +932,7 @@ public enum WordTableAlignment {
     Right,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.TableWidthUnitValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordTableWidthUnit {
     /// <summary>Represents the Open XML value <c>nil</c>.</summary>
     Nil,
@@ -944,7 +944,7 @@ public enum WordTableWidthUnit {
     Auto,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.ThemeColorValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordThemeColor {
     /// <summary>Represents the Open XML value <c>dark1</c>.</summary>
     Dark1,
@@ -982,7 +982,7 @@ public enum WordThemeColor {
     Text2,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.VerticalAlignmentValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordTableVerticalPositionAlignment {
     /// <summary>Represents the Open XML value <c>inline</c>.</summary>
     Inline,
@@ -998,7 +998,7 @@ public enum WordTableVerticalPositionAlignment {
     Outside,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.VerticalAnchorValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordTableVerticalAnchor {
     /// <summary>Represents the Open XML value <c>text</c>.</summary>
     Text,
@@ -1008,7 +1008,7 @@ public enum WordTableVerticalAnchor {
     Page,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.VerticalPositionValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordVerticalTextPosition {
     /// <summary>Represents the Open XML value <c>baseline</c>.</summary>
     Baseline,
@@ -1018,7 +1018,7 @@ public enum WordVerticalTextPosition {
     Subscript,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Wordprocessing.VerticalTextAlignmentValues.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordVerticalCharacterAlignment {
     /// <summary>Represents the Open XML value <c>top</c>.</summary>
     Top,
@@ -1032,7 +1032,7 @@ public enum WordVerticalCharacterAlignment {
     Auto,
 }
 
-internal static class WordOpenXmlValueTypeExtensions {
+internal static partial class WordOpenXmlValueTypeExtensions {
     private static readonly string[] WordBibliographySourceTypeTokens = {
         "ArticleInAPeriodical",
         "Book",
@@ -1075,18 +1075,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "hidden",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.BlackWhiteModeValues ToOpenXml(this WordImageBlackWhiteMode value) =>
-        new(GetToken(value, WordImageBlackWhiteModeTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.BlackWhiteModeValues? ToOpenXml(this WordImageBlackWhiteMode? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordImageBlackWhiteMode ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.BlackWhiteModeValues value) =>
-        (WordImageBlackWhiteMode)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordImageBlackWhiteModeTokens, nameof(WordImageBlackWhiteMode));
-
-    internal static WordImageBlackWhiteMode? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.BlackWhiteModeValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordImageBlackWhiteMode value) {
         int index = Array.IndexOf(WordImageBlackWhiteModeTokens, token);
         value = index < 0 ? default : (WordImageBlackWhiteMode)index;
@@ -1103,18 +1091,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "none",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.BlipCompressionValues ToOpenXml(this WordImageCompressionQuality value) =>
-        new(GetToken(value, WordImageCompressionQualityTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.BlipCompressionValues? ToOpenXml(this WordImageCompressionQuality? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordImageCompressionQuality ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.BlipCompressionValues value) =>
-        (WordImageCompressionQuality)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordImageCompressionQualityTokens, nameof(WordImageCompressionQuality));
-
-    internal static WordImageCompressionQuality? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.BlipCompressionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordImageCompressionQuality value) {
         int index = Array.IndexOf(WordImageCompressionQualityTokens, token);
         value = index < 0 ? default : (WordImageCompressionQuality)index;
@@ -1127,18 +1103,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "bar",
         "col",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.BarDirectionValues ToOpenXml(this WordChartBarDirection value) =>
-        new(GetToken(value, WordChartBarDirectionTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.BarDirectionValues? ToOpenXml(this WordChartBarDirection? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordChartBarDirection ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.BarDirectionValues value) =>
-        (WordChartBarDirection)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordChartBarDirectionTokens, nameof(WordChartBarDirection));
-
-    internal static WordChartBarDirection? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.BarDirectionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordChartBarDirection value) {
         int index = Array.IndexOf(WordChartBarDirectionTokens, token);
@@ -1154,18 +1118,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "standard",
         "stacked",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.BarGroupingValues ToOpenXml(this WordChartBarGrouping value) =>
-        new(GetToken(value, WordChartBarGroupingTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.BarGroupingValues? ToOpenXml(this WordChartBarGrouping? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordChartBarGrouping ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.BarGroupingValues value) =>
-        (WordChartBarGrouping)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordChartBarGroupingTokens, nameof(WordChartBarGrouping));
-
-    internal static WordChartBarGrouping? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.BarGroupingValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordChartBarGrouping value) {
         int index = Array.IndexOf(WordChartBarGroupingTokens, token);
@@ -1183,18 +1135,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "insideMargin",
         "outsideMargin",
     };
-
-    internal static DocumentFormat.OpenXml.Office2010.Word.Drawing.SizeRelativeHorizontallyValues ToOpenXml(this WordTextBoxHorizontalSizeReference value) =>
-        new(GetToken(value, WordTextBoxHorizontalSizeReferenceTokens));
-
-    internal static DocumentFormat.OpenXml.Office2010.Word.Drawing.SizeRelativeHorizontallyValues? ToOpenXml(this WordTextBoxHorizontalSizeReference? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordTextBoxHorizontalSizeReference ToOfficeEnum(this DocumentFormat.OpenXml.Office2010.Word.Drawing.SizeRelativeHorizontallyValues value) =>
-        (WordTextBoxHorizontalSizeReference)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordTextBoxHorizontalSizeReferenceTokens, nameof(WordTextBoxHorizontalSizeReference));
-
-    internal static WordTextBoxHorizontalSizeReference? ToOfficeEnum(this DocumentFormat.OpenXml.Office2010.Word.Drawing.SizeRelativeHorizontallyValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordTextBoxHorizontalSizeReference value) {
         int index = Array.IndexOf(WordTextBoxHorizontalSizeReferenceTokens, token);
@@ -1404,18 +1344,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "zigZagStitch",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.BorderValues ToOpenXml(this WordBorderStyle value) =>
-        new(GetToken(value, WordBorderStyleTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.BorderValues? ToOpenXml(this WordBorderStyle? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordBorderStyle ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.BorderValues value) =>
-        (WordBorderStyle)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordBorderStyleTokens, nameof(WordBorderStyle));
-
-    internal static WordBorderStyle? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.BorderValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordBorderStyle value) {
         int index = Array.IndexOf(WordBorderStyleTokens, token);
         value = index < 0 ? default : (WordBorderStyle)index;
@@ -1443,18 +1371,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "docEnd",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.EndnotePositionValues ToOpenXml(this WordEndnotePosition value) =>
-        new(GetToken(value, WordEndnotePositionTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.EndnotePositionValues? ToOpenXml(this WordEndnotePosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordEndnotePosition ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.EndnotePositionValues value) =>
-        (WordEndnotePosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordEndnotePositionTokens, nameof(WordEndnotePosition));
-
-    internal static WordEndnotePosition? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.EndnotePositionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordEndnotePosition value) {
         int index = Array.IndexOf(WordEndnotePositionTokens, token);
         value = index < 0 ? default : (WordEndnotePosition)index;
@@ -1468,18 +1384,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "beneathText",
         "sectEnd",
     };
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.FootnotePositionValues ToOpenXml(this WordFootnotePosition value) =>
-        new(GetToken(value, WordFootnotePositionTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.FootnotePositionValues? ToOpenXml(this WordFootnotePosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordFootnotePosition ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.FootnotePositionValues value) =>
-        (WordFootnotePosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordFootnotePositionTokens, nameof(WordFootnotePosition));
-
-    internal static WordFootnotePosition? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.FootnotePositionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordFootnotePosition value) {
         int index = Array.IndexOf(WordFootnotePositionTokens, token);
@@ -1509,18 +1413,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "none",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.HighlightColorValues ToOpenXml(this WordHighlightColor value) =>
-        new(GetToken(value, WordHighlightColorTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.HighlightColorValues? ToOpenXml(this WordHighlightColor? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordHighlightColor ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.HighlightColorValues value) =>
-        (WordHighlightColor)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordHighlightColorTokens, nameof(WordHighlightColor));
-
-    internal static WordHighlightColor? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.HighlightColorValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordHighlightColor value) {
         int index = Array.IndexOf(WordHighlightColorTokens, token);
         value = index < 0 ? default : (WordHighlightColor)index;
@@ -1537,18 +1429,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "outside",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.HorizontalAlignmentValues ToOpenXml(this WordTableHorizontalAlignment value) =>
-        new(GetToken(value, WordTableHorizontalAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.HorizontalAlignmentValues? ToOpenXml(this WordTableHorizontalAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordTableHorizontalAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.HorizontalAlignmentValues value) =>
-        (WordTableHorizontalAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordTableHorizontalAlignmentTokens, nameof(WordTableHorizontalAlignment));
-
-    internal static WordTableHorizontalAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.HorizontalAlignmentValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordTableHorizontalAlignment value) {
         int index = Array.IndexOf(WordTableHorizontalAlignmentTokens, token);
         value = index < 0 ? default : (WordTableHorizontalAlignment)index;
@@ -1562,18 +1442,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "margin",
         "page",
     };
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.HorizontalAnchorValues ToOpenXml(this WordTableHorizontalAnchor value) =>
-        new(GetToken(value, WordTableHorizontalAnchorTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.HorizontalAnchorValues? ToOpenXml(this WordTableHorizontalAnchor? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordTableHorizontalAnchor ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.HorizontalAnchorValues value) =>
-        (WordTableHorizontalAnchor)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordTableHorizontalAnchorTokens, nameof(WordTableHorizontalAnchor));
-
-    internal static WordTableHorizontalAnchor? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.HorizontalAnchorValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordTableHorizontalAnchor value) {
         int index = Array.IndexOf(WordTableHorizontalAnchorTokens, token);
@@ -1589,18 +1457,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "right",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.LevelJustificationValues ToOpenXml(this WordListLevelAlignment value) =>
-        new(GetToken(value, WordListLevelAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.LevelJustificationValues? ToOpenXml(this WordListLevelAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordListLevelAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.LevelJustificationValues value) =>
-        (WordListLevelAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordListLevelAlignmentTokens, nameof(WordListLevelAlignment));
-
-    internal static WordListLevelAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.LevelJustificationValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordListLevelAlignment value) {
         int index = Array.IndexOf(WordListLevelAlignmentTokens, token);
         value = index < 0 ? default : (WordListLevelAlignment)index;
@@ -1614,18 +1470,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "space",
         "nothing",
     };
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.LevelSuffixValues ToOpenXml(this WordListLevelSuffix value) =>
-        new(GetToken(value, WordListLevelSuffixTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.LevelSuffixValues? ToOpenXml(this WordListLevelSuffix? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordListLevelSuffix ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.LevelSuffixValues value) =>
-        (WordListLevelSuffix)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordListLevelSuffixTokens, nameof(WordListLevelSuffix));
-
-    internal static WordListLevelSuffix? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.LevelSuffixValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordListLevelSuffix value) {
         int index = Array.IndexOf(WordListLevelSuffixTokens, token);
@@ -1641,18 +1485,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "atLeast",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.LineSpacingRuleValues ToOpenXml(this WordLineSpacingRule value) =>
-        new(GetToken(value, WordLineSpacingRuleTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.LineSpacingRuleValues? ToOpenXml(this WordLineSpacingRule? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordLineSpacingRule ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.LineSpacingRuleValues value) =>
-        (WordLineSpacingRule)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordLineSpacingRuleTokens, nameof(WordLineSpacingRule));
-
-    internal static WordLineSpacingRule? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.LineSpacingRuleValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordLineSpacingRule value) {
         int index = Array.IndexOf(WordLineSpacingRuleTokens, token);
         value = index < 0 ? default : (WordLineSpacingRule)index;
@@ -1665,18 +1497,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "continue",
         "restart",
     };
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.MergedCellValues ToOpenXml(this WordCellMerge value) =>
-        new(GetToken(value, WordCellMergeTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.MergedCellValues? ToOpenXml(this WordCellMerge? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordCellMerge ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.MergedCellValues value) =>
-        (WordCellMerge)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordCellMergeTokens, nameof(WordCellMerge));
-
-    internal static WordCellMerge? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.MergedCellValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordCellMerge value) {
         int index = Array.IndexOf(WordCellMergeTokens, token);
@@ -1752,18 +1572,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "custom",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.NumberFormatValues ToOpenXml(this WordNumberFormat value) =>
-        new(GetToken(value, WordNumberFormatTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.NumberFormatValues? ToOpenXml(this WordNumberFormat? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordNumberFormat ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.NumberFormatValues value) =>
-        (WordNumberFormat)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordNumberFormatTokens, nameof(WordNumberFormat));
-
-    internal static WordNumberFormat? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.NumberFormatValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordNumberFormat value) {
         int index = Array.IndexOf(WordNumberFormatTokens, token);
         value = index < 0 ? default : (WordNumberFormat)index;
@@ -1792,18 +1600,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "eachSect",
         "eachPage",
     };
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.RestartNumberValues ToOpenXml(this WordNoteNumberRestart value) =>
-        new(GetToken(value, WordNoteNumberRestartTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.RestartNumberValues? ToOpenXml(this WordNoteNumberRestart? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordNoteNumberRestart ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.RestartNumberValues value) =>
-        (WordNoteNumberRestart)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordNoteNumberRestartTokens, nameof(WordNoteNumberRestart));
-
-    internal static WordNoteNumberRestart? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.RestartNumberValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordNoteNumberRestart value) {
         int index = Array.IndexOf(WordNoteNumberRestartTokens, token);
@@ -1854,18 +1650,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "pct95",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.ShadingPatternValues ToOpenXml(this WordShadingPattern value) =>
-        new(GetToken(value, WordShadingPatternTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.ShadingPatternValues? ToOpenXml(this WordShadingPattern? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordShadingPattern ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.ShadingPatternValues value) =>
-        (WordShadingPattern)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordShadingPatternTokens, nameof(WordShadingPattern));
-
-    internal static WordShadingPattern? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.ShadingPatternValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordShadingPattern value) {
         int index = Array.IndexOf(WordShadingPatternTokens, token);
         value = index < 0 ? default : (WordShadingPattern)index;
@@ -1882,18 +1666,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "heavy",
         "middleDot",
     };
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.TabStopLeaderCharValues ToOpenXml(this WordTabLeader value) =>
-        new(GetToken(value, WordTabLeaderTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.TabStopLeaderCharValues? ToOpenXml(this WordTabLeader? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordTabLeader ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.TabStopLeaderCharValues value) =>
-        (WordTabLeader)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordTabLeaderTokens, nameof(WordTabLeader));
-
-    internal static WordTabLeader? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.TabStopLeaderCharValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordTabLeader value) {
         int index = Array.IndexOf(WordTabLeaderTokens, token);
@@ -1915,18 +1687,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "num",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.TabStopValues ToOpenXml(this WordTabAlignment value) =>
-        new(GetToken(value, WordTabAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.TabStopValues? ToOpenXml(this WordTabAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordTabAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.TabStopValues value) =>
-        (WordTabAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordTabAlignmentTokens, nameof(WordTabAlignment));
-
-    internal static WordTabAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.TabStopValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordTabAlignment value) {
         int index = Array.IndexOf(WordTabAlignmentTokens, token);
         value = index < 0 ? default : (WordTabAlignment)index;
@@ -1939,18 +1699,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "never",
         "overlap",
     };
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.TableOverlapValues ToOpenXml(this WordTableOverlap value) =>
-        new(GetToken(value, WordTableOverlapTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.TableOverlapValues? ToOpenXml(this WordTableOverlap? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordTableOverlap ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.TableOverlapValues value) =>
-        (WordTableOverlap)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordTableOverlapTokens, nameof(WordTableOverlap));
-
-    internal static WordTableOverlap? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.TableOverlapValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordTableOverlap value) {
         int index = Array.IndexOf(WordTableOverlapTokens, token);
@@ -1966,18 +1714,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "right",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.TableRowAlignmentValues ToOpenXml(this WordTableAlignment value) =>
-        new(GetToken(value, WordTableAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.TableRowAlignmentValues? ToOpenXml(this WordTableAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordTableAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.TableRowAlignmentValues value) =>
-        (WordTableAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordTableAlignmentTokens, nameof(WordTableAlignment));
-
-    internal static WordTableAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.TableRowAlignmentValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordTableAlignment value) {
         int index = Array.IndexOf(WordTableAlignmentTokens, token);
         value = index < 0 ? default : (WordTableAlignment)index;
@@ -1992,18 +1728,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "dxa",
         "auto",
     };
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.TableWidthUnitValues ToOpenXml(this WordTableWidthUnit value) =>
-        new(GetToken(value, WordTableWidthUnitTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.TableWidthUnitValues? ToOpenXml(this WordTableWidthUnit? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordTableWidthUnit ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.TableWidthUnitValues value) =>
-        (WordTableWidthUnit)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordTableWidthUnitTokens, nameof(WordTableWidthUnit));
-
-    internal static WordTableWidthUnit? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.TableWidthUnitValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordTableWidthUnit value) {
         int index = Array.IndexOf(WordTableWidthUnitTokens, token);
@@ -2033,18 +1757,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "text2",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.ThemeColorValues ToOpenXml(this WordThemeColor value) =>
-        new(GetToken(value, WordThemeColorTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.ThemeColorValues? ToOpenXml(this WordThemeColor? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordThemeColor ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.ThemeColorValues value) =>
-        (WordThemeColor)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordThemeColorTokens, nameof(WordThemeColor));
-
-    internal static WordThemeColor? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.ThemeColorValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordThemeColor value) {
         int index = Array.IndexOf(WordThemeColorTokens, token);
         value = index < 0 ? default : (WordThemeColor)index;
@@ -2062,18 +1774,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "outside",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.VerticalAlignmentValues ToOpenXml(this WordTableVerticalPositionAlignment value) =>
-        new(GetToken(value, WordTableVerticalPositionAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.VerticalAlignmentValues? ToOpenXml(this WordTableVerticalPositionAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordTableVerticalPositionAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.VerticalAlignmentValues value) =>
-        (WordTableVerticalPositionAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordTableVerticalPositionAlignmentTokens, nameof(WordTableVerticalPositionAlignment));
-
-    internal static WordTableVerticalPositionAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.VerticalAlignmentValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordTableVerticalPositionAlignment value) {
         int index = Array.IndexOf(WordTableVerticalPositionAlignmentTokens, token);
         value = index < 0 ? default : (WordTableVerticalPositionAlignment)index;
@@ -2088,18 +1788,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "page",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.VerticalAnchorValues ToOpenXml(this WordTableVerticalAnchor value) =>
-        new(GetToken(value, WordTableVerticalAnchorTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.VerticalAnchorValues? ToOpenXml(this WordTableVerticalAnchor? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordTableVerticalAnchor ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.VerticalAnchorValues value) =>
-        (WordTableVerticalAnchor)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordTableVerticalAnchorTokens, nameof(WordTableVerticalAnchor));
-
-    internal static WordTableVerticalAnchor? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.VerticalAnchorValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordTableVerticalAnchor value) {
         int index = Array.IndexOf(WordTableVerticalAnchorTokens, token);
         value = index < 0 ? default : (WordTableVerticalAnchor)index;
@@ -2113,18 +1801,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "superscript",
         "subscript",
     };
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.VerticalPositionValues ToOpenXml(this WordVerticalTextPosition value) =>
-        new(GetToken(value, WordVerticalTextPositionTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.VerticalPositionValues? ToOpenXml(this WordVerticalTextPosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordVerticalTextPosition ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.VerticalPositionValues value) =>
-        (WordVerticalTextPosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordVerticalTextPositionTokens, nameof(WordVerticalTextPosition));
-
-    internal static WordVerticalTextPosition? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.VerticalPositionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out WordVerticalTextPosition value) {
         int index = Array.IndexOf(WordVerticalTextPositionTokens, token);
@@ -2142,18 +1818,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "auto",
     };
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.VerticalTextAlignmentValues ToOpenXml(this WordVerticalCharacterAlignment value) =>
-        new(GetToken(value, WordVerticalCharacterAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.VerticalTextAlignmentValues? ToOpenXml(this WordVerticalCharacterAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static WordVerticalCharacterAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.VerticalTextAlignmentValues value) =>
-        (WordVerticalCharacterAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, WordVerticalCharacterAlignmentTokens, nameof(WordVerticalCharacterAlignment));
-
-    internal static WordVerticalCharacterAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.VerticalTextAlignmentValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out WordVerticalCharacterAlignment value) {
         int index = Array.IndexOf(WordVerticalCharacterAlignmentTokens, token);
         value = index < 0 ? default : (WordVerticalCharacterAlignment)index;
@@ -2169,18 +1833,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "r",
         "t",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues ToOpenXml(this OfficeChartLegendPosition value) =>
-        new(GetToken(value, OfficeChartLegendPositionTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues? ToOpenXml(this OfficeChartLegendPosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartLegendPosition ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues value) =>
-        (OfficeChartLegendPosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartLegendPositionTokens, nameof(OfficeChartLegendPosition));
-
-    internal static OfficeChartLegendPosition? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartLegendPosition value) {
         int index = Array.IndexOf(OfficeChartLegendPositionTokens, token);
@@ -2380,18 +2032,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "chartPlus",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.ShapeTypeValues ToOpenXml(this OfficePresetShapeType value) =>
-        new(GetToken(value, OfficePresetShapeTypeTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.ShapeTypeValues? ToOpenXml(this OfficePresetShapeType? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficePresetShapeType ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.ShapeTypeValues value) =>
-        (OfficePresetShapeType)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficePresetShapeTypeTokens, nameof(OfficePresetShapeType));
-
-    internal static OfficePresetShapeType? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.ShapeTypeValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out OfficePresetShapeType value) {
         int index = Array.IndexOf(OfficePresetShapeTypeTokens, token);
         value = index < 0 ? default : (OfficePresetShapeType)index;
@@ -2404,18 +2044,6 @@ internal static class WordOpenXmlValueTypeExtensions {
         "portrait",
         "landscape",
     };
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.PageOrientationValues ToOpenXml(this OfficePageOrientation value) =>
-        new(GetToken(value, OfficePageOrientationTokens));
-
-    internal static DocumentFormat.OpenXml.Wordprocessing.PageOrientationValues? ToOpenXml(this OfficePageOrientation? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficePageOrientation ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.PageOrientationValues value) =>
-        (OfficePageOrientation)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficePageOrientationTokens, nameof(OfficePageOrientation));
-
-    internal static OfficePageOrientation? ToOfficeEnum(this DocumentFormat.OpenXml.Wordprocessing.PageOrientationValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficePageOrientation value) {
         int index = Array.IndexOf(OfficePageOrientationTokens, token);
@@ -2431,9 +2059,4 @@ internal static class WordOpenXmlValueTypeExtensions {
         return tokens[index];
     }
 
-    private static int FindToken(string token, string[] tokens, string enumName) {
-        int index = Array.IndexOf(tokens, token);
-        if (index < 0) throw new ArgumentOutOfRangeException(nameof(token), token, $"Unsupported {enumName} token.");
-        return index;
-    }
 }

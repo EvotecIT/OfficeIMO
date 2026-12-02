@@ -14,10 +14,10 @@ namespace OfficeIMO.Word {
         /// Points relationship attributes (r:id, r:embed, ...) of imported content at copies of the source parts,
         /// hyperlinks and external targets in the destination container.
         /// </summary>
-        private void RemapRelationshipIds(OfficeXmlNode element, OpenXmlPartContainer source, OpenXmlPartContainer destination) {
-            if (!_relationshipMaps.TryGetValue((source, destination), out Dictionary<string, string>? map)) {
+        private void RemapRelationshipIds(OfficeXmlNode element, WordPartView source, WordPartView destination) {
+            if (!_relationshipMaps.TryGetValue((source.PartName, destination.PartName), out Dictionary<string, string>? map)) {
                 map = new Dictionary<string, string>(StringComparer.Ordinal);
-                _relationshipMaps[(source, destination)] = map;
+                _relationshipMaps[(source.PartName, destination.PartName)] = map;
             }
 
             Remap(element);
@@ -51,29 +51,37 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private void RemapStoryRelationships(OfficeXmlNode element, WordPartView source, WordPartView destination) =>
-            RemapRelationshipIds(element, (OpenXmlPart)source.SdkPart!, (OpenXmlPart)destination.SdkPart!);
+        private string EnsureRelationship(string relationshipId, WordPartView source, WordPartView destination, Dictionary<string, string> map) {
+            if (!_owned) {
+                return EnsureRelationship(relationshipId, (OpenXmlPartContainer)source.SdkPart!, (OpenXmlPartContainer)destination.SdkPart!, map);
+            }
+            if (map.TryGetValue(relationshipId, out string? mapped)) return mapped;
+            string newId = OwnedEnsureRelationship(relationshipId, source.PartName, destination.PartName);
+            map[relationshipId] = newId;
+            return newId;
+        }
 
         private WordPartView EnsureDestinationStory(string relationship) {
+            if (_owned) return OwnedEnsureDestinationStory(relationship);
             OpenXmlPart story;
             switch (relationship) {
                 case WordPackageView.FootnotesRelationshipType:
-                    FootnotesPart footnotes = _destinationMain.FootnotesPart ?? _destinationMain.AddNewPart<FootnotesPart>();
+                    FootnotesPart footnotes = _destinationMain!.FootnotesPart ?? _destinationMain!.AddNewPart<FootnotesPart>();
                     if (footnotes.Footnotes == null) WordDocument.GenerateFootNotesPart1Content(footnotes);
                     story = footnotes;
                     break;
                 case WordPackageView.EndnotesRelationshipType:
-                    EndnotesPart endnotes = _destinationMain.EndnotesPart ?? _destinationMain.AddNewPart<EndnotesPart>();
+                    EndnotesPart endnotes = _destinationMain!.EndnotesPart ?? _destinationMain!.AddNewPart<EndnotesPart>();
                     if (endnotes.Endnotes == null) WordDocument.GenerateEndNotesPart1Content(endnotes);
                     story = endnotes;
                     break;
                 case WordPackageView.CommentsRelationshipType:
                     WordComment.GetCommentsPart(_destination);
-                    story = _destinationMain.WordprocessingCommentsPart!;
+                    story = _destinationMain!.WordprocessingCommentsPart!;
                     break;
                 case CommentsExtendedRelationship:
                     WordComment.GetCommentsExPart(_destination);
-                    story = _destinationMain.WordprocessingCommentsExPart!;
+                    story = _destinationMain!.WordprocessingCommentsExPart!;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(relationship));

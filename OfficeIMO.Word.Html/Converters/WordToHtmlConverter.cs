@@ -20,16 +20,20 @@ namespace OfficeIMO.Word.Html {
                     ? document.InspectReview().Revisions.Where(revision => IsSelectedReviewLocation(revision.LocationKind, options)).ToArray()
                     : null;
                 Action restoreReviewProjection = static () => { };
+                // A document read without the SDK is projected on a copy, so its own story handles stay as they are.
+                WordDocument? projection = CreateTrackedChangeProjection(document, options, exportInspection.HasRevisions);
+                WordDocument source = projection ?? document;
                 try {
-                    restoreReviewProjection = PrepareTrackedChangeProjection(document, options, exportInspection.HasRevisions);
+                    if (projection == null) restoreReviewProjection = PrepareTrackedChangeProjection(document, options, exportInspection.HasRevisions);
                     IReadOnlyList<WordFieldInfo>? fieldInfo = options.FieldPolicy == WordFieldExportPolicy.VisibleResultWithReviewMetadata && exportInspection.HasFields
-                        ? document.InspectFields().Where(field => IsSelectedFieldLocation(field.LocationKind, options)).ToArray()
+                        ? source.InspectFields().Where(field => IsSelectedFieldLocation(field.LocationKind, options)).ToArray()
                         : null;
                     using (WordRunFormatting.BeginConversionScope())
                     using (WordComplexFieldRunVisibility.BeginConversionScope())
-                        return ConvertPrepared(document, options, reviewInfo, fieldInfo, exportInspection, cancellationToken);
+                        return ConvertPrepared(source, options, reviewInfo, fieldInfo, exportInspection, cancellationToken);
                 } finally {
                     restoreReviewProjection();
+                    projection?.Dispose();
                 }
             }
         }

@@ -16,7 +16,7 @@ public enum ArchiveCompression {
     Unknown,
     /// <summary>Raw Deflate compression, including ZIP method 8 and 7z Deflate.</summary>
     Deflate,
-    /// <summary>7z LZMA compression.</summary>
+    /// <summary>LZMA1 compression, including 7z, ZIP method 14 and LZMA-alone.</summary>
     Lzma,
     /// <summary>7z LZMA2 compression.</summary>
     Lzma2,
@@ -29,7 +29,11 @@ public enum ArchiveCompression {
     /// <summary>Deflate64 compression with a 64 KiB history.</summary>
     Deflate64,
     /// <summary>A 7z BCJ2 folder combines four lanes with optional upstream compression.</summary>
-    Bcj2
+    Bcj2,
+    /// <summary>ZIP XZ compression (method 95).</summary>
+    Xz,
+    /// <summary>Legacy RAR version 29, method 0x33, using a supported general LZ profile.</summary>
+    RarLegacy
 }
 
 /// <summary>A passive inventory diagnostic. Inventory support does not verify payload integrity.</summary>

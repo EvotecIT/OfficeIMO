@@ -3,6 +3,8 @@ using System.IO.Compression;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -21,11 +23,11 @@ namespace OfficeIMO.Excel {
                 || options?.SafeRepairDefinedNames == true
                 || options?.ValidateOpenXml == true
                 || HasCalculationSaveWork(options)
-                || _spreadSheetDocument.DigitalSignatureOriginPart != null) {
+                || HasMaterializedSignatureOrigin()) {
                 return false;
             }
 
-            if (!_keepModifiedTimestampOnSave) _spreadSheetDocument.PackageProperties.Modified = DateTime.UtcNow;
+            if (!_keepModifiedTimestampOnSave) StampMaterializedModificationTime();
             byte[]? package = ExcelPackageEntrySplicer.TryEdit(source, splicer => {
                 if (ExtendedPropertiesMayCarrySignature(splicer)) {
                     throw new InvalidOperationException("Signed extended properties take the full save.");
@@ -48,10 +50,10 @@ namespace OfficeIMO.Excel {
         /// their DOM. Any occurrence of the name, even in text, keeps the full save.
         /// </summary>
         private bool ExtendedPropertiesMayCarrySignature(ExcelPackageEntrySplicer splicer) {
-            var part = _spreadSheetDocument.ExtendedFilePropertiesPart;
-            if (part == null) return false;
-            if (part.IsRootElementLoaded) return part.Properties?.DigitalSignature != null;
-            byte[] xml = splicer.Read(part.Uri.OriginalString.TrimStart('/'));
+            ExcelPartRef part = GetMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties);
+            if (part.IsNone) return false;
+            if (part.IsRootLoaded) return part.Root.Child(OfficeXmlNamespaces.ExtendedProperties, "DigSig").Exists;
+            byte[] xml = splicer.Read(part.Name.TrimStart('/'));
             return xml.AsSpan().IndexOf("DigSig"u8) >= 0;
         }
 
@@ -59,19 +61,18 @@ namespace OfficeIMO.Excel {
             string entryName = FindCorePropertiesEntry(splicer.Read("_rels/.rels"));
             XDocument document = LoadPackageXml(splicer.Read(entryName));
             XElement root = document.Root ?? throw new InvalidDataException("Core properties are empty.");
-            var properties = _spreadSheetDocument.PackageProperties;
-            SetCoreText(root, DublinCoreNamespace + "title", properties.Title);
-            SetCoreText(root, DublinCoreNamespace + "creator", properties.Creator);
-            SetCoreText(root, DublinCoreNamespace + "subject", properties.Subject);
-            SetCoreText(root, CoreNamespace + "category", properties.Category);
-            SetCoreText(root, DublinCoreNamespace + "description", properties.Description);
-            SetCoreText(root, CoreNamespace + "keywords", properties.Keywords);
-            SetCoreText(root, CoreNamespace + "revision", properties.Revision);
-            SetCoreText(root, CoreNamespace + "lastModifiedBy", properties.LastModifiedBy);
-            SetCoreText(root, CoreNamespace + "version", properties.Version);
-            SetCoreDate(root, DublinTermsNamespace + "created", properties.Created, typed: true);
-            SetCoreDate(root, DublinTermsNamespace + "modified", properties.Modified, typed: true);
-            SetCoreDate(root, CoreNamespace + "lastPrinted", properties.LastPrinted, typed: false);
+            SetCoreText(root, DublinCoreNamespace + "title", ReadMaterializedCoreText("title"));
+            SetCoreText(root, DublinCoreNamespace + "creator", ReadMaterializedCoreText("creator"));
+            SetCoreText(root, DublinCoreNamespace + "subject", ReadMaterializedCoreText("subject"));
+            SetCoreText(root, CoreNamespace + "category", ReadMaterializedCoreText("category"));
+            SetCoreText(root, DublinCoreNamespace + "description", ReadMaterializedCoreText("description"));
+            SetCoreText(root, CoreNamespace + "keywords", ReadMaterializedCoreText("keywords"));
+            SetCoreText(root, CoreNamespace + "revision", ReadMaterializedCoreText("revision"));
+            SetCoreText(root, CoreNamespace + "lastModifiedBy", ReadMaterializedCoreText("lastModifiedBy"));
+            SetCoreText(root, CoreNamespace + "version", ReadMaterializedCoreText("version"));
+            SetCoreDate(root, DublinTermsNamespace + "created", ReadMaterializedCoreDate("created"), typed: true);
+            SetCoreDate(root, DublinTermsNamespace + "modified", ReadMaterializedCoreDate("modified"), typed: true);
+            SetCoreDate(root, CoreNamespace + "lastPrinted", ReadMaterializedCoreDate("lastPrinted"), typed: false);
 
             using var output = new MemoryStream();
             using (var writer = XmlWriter.Create(output, new XmlWriterSettings { Encoding = new System.Text.UTF8Encoding(false) })) {

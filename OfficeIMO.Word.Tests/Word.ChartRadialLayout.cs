@@ -17,9 +17,11 @@ public sealed class WordChartRadialLayoutTests {
         document.AddParagraph("Surrounding document content");
         WordChart chart = document.AddChart(OfficeChartType.Doughnut,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Status", new[] { 1d }) }))
             .SetRadialLayout(OfficeChartRadialLayout.Default);
-        var native = chart.ChartPart!.ChartSpace!.Descendants<C.DoughnutChart>().Single();
-        native.GetFirstChild<C.FirstSliceAngle>()!.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "val", "", angle));
-        native.GetFirstChild<C.HoleSize>()!.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "val", "", hole));
+        WordChartXml.Edit(document, chart, space => {
+            var native = space.Descendants<C.DoughnutChart>().Single();
+            native.GetFirstChild<C.FirstSliceAngle>()!.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "val", "", angle));
+            native.GetFirstChild<C.HoleSize>()!.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "val", "", hole));
+        });
         var options = new WordPdfExportOptions();
         var result = document.ConvertToPdfWithEvidence(options);
         byte[] pdf = result.Value.ToBytes();

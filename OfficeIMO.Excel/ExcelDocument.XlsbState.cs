@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
@@ -308,9 +309,10 @@ namespace OfficeIMO.Excel {
 
         private void RestoreNativeXlsbProjectionIdentity(XlsbWorkbook workbook) {
             XlsbDefinedNameProjector.SynchronizeExisting(XlsbWorkbookMarkup.Root(this), workbook.DefinedNames);
-            if (workbook.VbaProjectPartName != null && WorkbookPartRoot.VbaProjectPart != null) {
+            if (workbook.VbaProjectPartName != null
+                && ExcelPartRef.Workbook(this).FirstPartOfKind(ExcelPartKind.VbaProject) is { Exists: true } vbaProject) {
                 using var input = new MemoryStream(workbook.RelatedParts[workbook.VbaProjectPartName].Bytes, writable: false);
-                WorkbookPartRoot.VbaProjectPart.FeedData(input);
+                vbaProject.Feed(input);
             }
             if (_xlsbAdvancedWorkbook != null)
                 foreach (var mapping in _xlsbAdvancedWorkbook.ProjectionPartUris) workbook.ProjectionPartUris[mapping.Key] = mapping.Value;

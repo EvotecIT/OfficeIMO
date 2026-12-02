@@ -35,8 +35,8 @@ public sealed class WordChartThemePaletteTests {
             .Settings!.GetFirstChild<W.ColorSchemeMapping>()!;
         map.Accent1 = W.ColorSchemeIndexValues.Accent2;
         map.Accent2 = W.ColorSchemeIndexValues.Accent1;
-        string native = chart.ChartPart!.ChartSpace!.OuterXml;
+        string native = WordChartXml.Read(chart).OuterXml;
         Assert.False(chart.TryGetOfficeSnapshot(out _));
-        Assert.Equal(native, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(native, WordChartXml.Read(chart).OuterXml);
     }
 }

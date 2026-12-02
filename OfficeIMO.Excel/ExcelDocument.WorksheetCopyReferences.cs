@@ -1,35 +1,35 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using OfficeFormula = DocumentFormat.OpenXml.Office.Excel.Formula;
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
+        // The namespace of the xm:f formulas in worksheet extensions, and of the formulas in extended (chartex) charts.
+        private const string OfficeExcelFormulaNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
+        private const string ExtendedChartNamespace = "http://schemas.microsoft.com/office/drawing/2014/chartex";
+
         private void RewriteCopiedWorksheetReferences(
-            WorksheetPart worksheetPart,
+            ExcelPartRef worksheetPart,
             IReadOnlyDictionary<string, string> sheetNameMap,
             IReadOnlyDictionary<string, string>? tableNameMap = null,
             string? targetSheetName = null) {
             ExcelSheet sheet = GetWorksheetForPart(worksheetPart);
-            Worksheet worksheet = sheet.WorksheetRoot;
+            OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
             ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
             bool worksheetChanged = RewriteWorksheetSheetReferences(worksheet, grid, sheetNameMap);
             if (tableNameMap?.Count > 0) {
                 worksheetChanged |= RewriteStructuredTableReferences(worksheet, grid, tableNameMap);
             }
 
-            foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts) {
-                Table? table = tablePart.Table;
-                if (table == null) {
+            foreach (ExcelPartRef tablePart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode table = tablePart.Root;
+                if (table.IsNone) {
                     continue;
                 }
 
                 bool tableChanged = false;
-                foreach (CalculatedColumnFormula formula in table.Descendants<CalculatedColumnFormula>()) {
-                    tableChanged |= RewriteFormulaSheetReference(formula, sheetNameMap);
-                }
-
-                foreach (TotalsRowFormula formula in table.Descendants<TotalsRowFormula>()) {
+                foreach (OfficeXmlNode formula in TableFormulaElements(table)) {
                     tableChanged |= RewriteFormulaSheetReference(formula, sheetNameMap);
                 }
 
@@ -38,7 +38,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (tableChanged) {
-                    table.Save();
+                    tablePart.SaveRoot();
                 }
             }
 
@@ -50,38 +50,65 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Rewrites references in both standard and extended chart series.</summary>
-        private static void RewriteCopiedChartReferences(WorksheetPart worksheetPart,
+        private static void RewriteCopiedChartReferences(ExcelPartRef worksheetPart,
             IReadOnlyDictionary<string, string>? sheetNameMap = null,
             IReadOnlyDictionary<string, string>? tableNameMap = null,
             IReadOnlyDictionary<int, int>? externalReferenceMap = null,
             string? targetSheetName = null) {
-            DrawingsPart? drawingsPart = worksheetPart.DrawingsPart;
-            if (drawingsPart == null) return;
-            foreach (OpenXmlPart part in drawingsPart.ChartParts.Cast<OpenXmlPart>().Concat(drawingsPart.ExtendedChartParts)) {
-                OpenXmlPartRootElement? root = part.RootElement;
-                if (root == null) continue;
+            ExcelPartRef drawingsPart = worksheetPart.Drawings;
+            if (drawingsPart.IsNone) return;
+            foreach (ExcelPartRef part in ChartParts(drawingsPart)) {
+                OfficeXmlNode root = part.Root;
+                if (root.IsNone) continue;
                 bool changed = false;
-                foreach (OpenXmlLeafTextElement formula in ChartFormulaElements(root)) {
+                foreach (OfficeXmlNode formula in ChartFormulaElements(root)) {
                     if (sheetNameMap != null) changed |= RewriteFormulaSheetReference(formula, sheetNameMap);
                     // Excel stores a current-workbook chart name as [0]!Name. Copied names are
                     // sheet-scoped, so bind this formula to the copied sheet's name.
-                    if (targetSheetName != null && formula.Text.StartsWith("[0]!", StringComparison.Ordinal)) {
-                        formula.Text = "'" + targetSheetName.Replace("'", "''") + "'!" + formula.Text.Substring(4);
+                    string text = formula.InnerText;
+                    if (targetSheetName != null && text.StartsWith("[0]!", StringComparison.Ordinal)) {
+                        formula.SetInnerText("'" + targetSheetName.Replace("'", "''") + "'!" + text.Substring(4));
                         changed = true;
                     }
                     if (tableNameMap != null) changed |= RewriteStructuredTableFormula(formula, tableNameMap);
                     if (externalReferenceMap != null) changed |= RewriteExternalWorkbookReferenceIndexFormula(formula, externalReferenceMap);
                 }
-                if (changed) root.Save();
+                if (changed) part.SaveRoot();
             }
         }
 
-        private static IEnumerable<OpenXmlLeafTextElement> ChartFormulaElements(OpenXmlElement root) {
-            return root.Descendants<DocumentFormat.OpenXml.Drawing.Charts.Formula>().Cast<OpenXmlLeafTextElement>()
-                .Concat(root.Descendants<DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing.Formula>());
+        /// <summary>The chart parts of a drawing, then its extended chart parts.</summary>
+        private static IEnumerable<ExcelPartRef> ChartParts(ExcelPartRef drawingsPart) =>
+            drawingsPart.PartsOfKind(ExcelPartKind.Chart).Concat(drawingsPart.PartsOfKind(ExcelPartKind.ExtendedChart));
+
+        private static IEnumerable<OfficeXmlNode> ChartFormulaElements(OfficeXmlNode root) {
+            return root.Descendants(OfficeXmlNamespaces.Chart, "f")
+                .Concat(DescendantsNamed(root, ExtendedChartNamespace, "f"));
         }
 
-        private static bool RewriteStructuredTableReferences(Worksheet worksheet, ExcelWorksheetGrid grid, IReadOnlyDictionary<string, string> tableNameMap) {
+        /// <summary>The <c>formula</c>, then <c>formula1</c>, then <c>formula2</c> elements below a worksheet element.</summary>
+        private static IEnumerable<OfficeXmlNode> WorksheetFormulaElements(OfficeXmlNode root) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            return root.Descendants(ns, "formula")
+                .Concat(root.Descendants(ns, "formula1"))
+                .Concat(root.Descendants(ns, "formula2"));
+        }
+
+        /// <summary>The <c>xm:f</c> formulas below a worksheet element, which extensions use.</summary>
+        private static IEnumerable<OfficeXmlNode> OfficeFormulaElements(OfficeXmlNode root) =>
+            DescendantsNamed(root, OfficeExcelFormulaNamespace, "f");
+
+        /// <summary>The calculated-column formulas of a table, then its totals-row formulas.</summary>
+        private static IEnumerable<OfficeXmlNode> TableFormulaElements(OfficeXmlNode table) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            return table.Descendants(ns, "calculatedColumnFormula").Concat(table.Descendants(ns, "totalsRowFormula"));
+        }
+
+        /// <summary>The elements below <paramref name="root"/> in a namespace outside the fixed ones, in document order.</summary>
+        private static IEnumerable<OfficeXmlNode> DescendantsNamed(OfficeXmlNode root, string namespaceUri, string localName) =>
+            ExcelWorksheetMarkupScan.SelfAndDescendants(root).Skip(1).Where(element => element.Is(namespaceUri, localName)).ToList();
+
+        private static bool RewriteStructuredTableReferences(OfficeXmlNode worksheet, ExcelWorksheetGrid grid, IReadOnlyDictionary<string, string> tableNameMap) {
             if (!HasRenamedTables(tableNameMap)) return false;
             bool changed = false;
             foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(grid)) {
@@ -92,30 +119,25 @@ namespace OfficeIMO.Excel {
                     changed = true;
                 }
             }
-            foreach (Formula formula in worksheet.Descendants<Formula>())
+            foreach (OfficeXmlNode formula in WorksheetFormulaElements(worksheet))
                 changed |= RewriteStructuredTableFormula(formula, tableNameMap);
-            foreach (Formula1 formula in worksheet.Descendants<Formula1>())
-                changed |= RewriteStructuredTableFormula(formula, tableNameMap);
-            foreach (Formula2 formula in worksheet.Descendants<Formula2>())
-                changed |= RewriteStructuredTableFormula(formula, tableNameMap);
-            foreach (ConditionalFormatValueObject threshold in FormulaThresholds(worksheet)) {
-                string rewritten = RewriteStructuredTableReferences(threshold.Val!.Value!, tableNameMap);
-                if (!string.Equals(rewritten, threshold.Val.Value, StringComparison.Ordinal)) {
-                    threshold.Val = rewritten;
+            foreach (OfficeXmlNode threshold in FormulaThresholds(worksheet)) {
+                string value = threshold.Attribute("val")!;
+                string rewritten = RewriteStructuredTableReferences(value, tableNameMap);
+                if (!string.Equals(rewritten, value, StringComparison.Ordinal)) {
+                    threshold.SetAttribute("val", rewritten);
                     changed = true;
                 }
             }
-            foreach (OfficeFormula formula in worksheet.Descendants<OfficeFormula>())
+            foreach (OfficeXmlNode formula in OfficeFormulaElements(worksheet))
                 changed |= RewriteStructuredTableFormula(formula, tableNameMap);
             return changed;
         }
 
-        private static bool RewriteStructuredTableReferences(Table table, IReadOnlyDictionary<string, string> tableNameMap) {
+        private static bool RewriteStructuredTableReferences(OfficeXmlNode table, IReadOnlyDictionary<string, string> tableNameMap) {
             if (!HasRenamedTables(tableNameMap)) return false;
             bool changed = false;
-            foreach (CalculatedColumnFormula formula in table.Descendants<CalculatedColumnFormula>())
-                changed |= RewriteStructuredTableFormula(formula, tableNameMap);
-            foreach (TotalsRowFormula formula in table.Descendants<TotalsRowFormula>())
+            foreach (OfficeXmlNode formula in TableFormulaElements(table))
                 changed |= RewriteStructuredTableFormula(formula, tableNameMap);
             return changed;
         }
@@ -127,10 +149,11 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool RewriteStructuredTableFormula(OpenXmlLeafTextElement formula, IReadOnlyDictionary<string, string> tableNameMap) {
-            string rewritten = RewriteStructuredTableReferences(formula.Text, tableNameMap);
-            if (string.Equals(formula.Text, rewritten, StringComparison.Ordinal)) return false;
-            formula.Text = rewritten;
+        private static bool RewriteStructuredTableFormula(OfficeXmlNode formula, IReadOnlyDictionary<string, string> tableNameMap) {
+            string text = formula.InnerText;
+            string rewritten = RewriteStructuredTableReferences(text, tableNameMap);
+            if (string.Equals(text, rewritten, StringComparison.Ordinal)) return false;
+            formula.SetInnerText(rewritten);
             return true;
         }
 
@@ -152,28 +175,29 @@ namespace OfficeIMO.Excel {
 
             ExcelSheet sourceSheet = sourceDocument.GetSheet(currentSourceSheetName!);
             var copiedSourceSheetNames = new HashSet<string>(sheetNameMap.Keys, StringComparer.OrdinalIgnoreCase);
-            IReadOnlyList<DefinedName> referencedSourceNames = ResolveReferencedDefinedNamesFromSource(
+            IReadOnlyList<OfficeXmlNode> referencedSourceNames = ResolveReferencedDefinedNamesFromSource(
                 sourceDocument,
                 sourceSheet,
                 copiedSourceSheetNames,
                 layoutFormulasOnly);
-            var plannedCopies = new List<(DefinedName Clone, ushort DestinationSheetPosition, string Name)>();
-            foreach (DefinedName sourceName in referencedSourceNames) {
-                string name = sourceName.Name!.Value!;
+            var plannedCopies = new List<(OfficeXmlNode Clone, ushort DestinationSheetPosition, string Name)>();
+            foreach (OfficeXmlNode sourceName in referencedSourceNames) {
+                string name = sourceName.Attribute("name")!;
                 ushort destinationSheetPosition = targetSheetPosition;
-                if (sourceName.LocalSheetId != null) {
-                    if (!sourceSheetNamesByPosition.TryGetValue((ushort)sourceName.LocalSheetId.Value, out string? sourceNameOwner)
+                if (sourceName.UInt32Attribute("localSheetId") is uint localSheetId) {
+                    if (!sourceSheetNamesByPosition.TryGetValue((ushort)localSheetId, out string? sourceNameOwner)
                         || !sheetNameMap.TryGetValue(sourceNameOwner, out string? targetNameOwner)
                         || !TryGetSheetPositionIndexByName(targetNameOwner, out destinationSheetPosition)) {
                         continue;
                     }
                 }
 
-                var clone = (DefinedName)sourceName.CloneNode(true);
-                clone.LocalSheetId = destinationSheetPosition;
-                clone.Name = name;
-                if (!string.IsNullOrEmpty(clone.Text)) {
-                    clone.Text = RewriteCopiedFormula(clone.Text, sheetNameMap, tableNameMap, externalReferenceMap);
+                OfficeXmlNode clone = sourceName.Clone();
+                clone.SetUInt32Attribute("localSheetId", destinationSheetPosition);
+                clone.SetAttribute("name", name);
+                string text = clone.InnerText;
+                if (!string.IsNullOrEmpty(text)) {
+                    clone.SetInnerText(RewriteCopiedFormula(text, sheetNameMap, tableNameMap, externalReferenceMap));
                 }
 
                 plannedCopies.Add((clone, destinationSheetPosition, name));
@@ -183,12 +207,13 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            DefinedNames targetDefinedNames = WorkbookRoot.DefinedNames ??= new DefinedNames();
+            ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
+            OfficeXmlNode targetDefinedNames = GetOrCreateWorkbookDefinedNames(workbookPart);
             foreach (var plannedCopy in plannedCopies) {
-                foreach (DefinedName existing in targetDefinedNames.Elements<DefinedName>()
-                    .Where(item => item.LocalSheetId != null
-                        && item.LocalSheetId.Value == plannedCopy.DestinationSheetPosition
-                        && string.Equals(item.Name?.Value, plannedCopy.Name, StringComparison.OrdinalIgnoreCase))
+                foreach (OfficeXmlNode existing in targetDefinedNames.Children(OfficeXmlNamespaces.SpreadsheetML, "definedName").ToList()
+                    .Where(item => item.UInt32Attribute("localSheetId") is uint scope
+                        && scope == plannedCopy.DestinationSheetPosition
+                        && string.Equals(item.Attribute("name"), plannedCopy.Name, StringComparison.OrdinalIgnoreCase))
                     .ToList()) {
                     existing.Remove();
                 }
@@ -196,7 +221,21 @@ namespace OfficeIMO.Excel {
                 targetDefinedNames.Append(plannedCopy.Clone);
             }
 
-            WorkbookRoot.Save();
+            workbookPart.SaveRoot();
+        }
+
+        /// <summary>The workbook's <c>definedNames</c> element, added in schema order when it is missing.</summary>
+        private static OfficeXmlNode GetOrCreateWorkbookDefinedNames(ExcelPartRef workbookPart) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode workbook = workbookPart.Root;
+            if (workbook.IsNone) throw new InvalidOperationException("Workbook is null.");
+            OfficeXmlNode definedNames = workbook.Child(ns, "definedNames");
+            if (definedNames.IsNone) {
+                OpenXmlWorkbookElementOrder.InsertInOrder(workbook, workbook.CreateElement(ns, "definedNames"));
+                definedNames = workbook.Child(ns, "definedNames");
+            }
+
+            return definedNames;
         }
 
         private static void PreflightReferencedDefinedNamesFromSource(
@@ -208,47 +247,49 @@ namespace OfficeIMO.Excel {
                 sourceSheets.Select(sheet => sheet.Name),
                 StringComparer.OrdinalIgnoreCase);
             foreach (ExcelSheet sourceSheet in sourceSheets) {
-                IReadOnlyList<DefinedName> referencedNames = ResolveReferencedDefinedNamesFromSource(
+                IReadOnlyList<OfficeXmlNode> referencedNames = ResolveReferencedDefinedNamesFromSource(
                     sourceDocument,
                     sourceSheet,
                     copiedSourceSheetNames,
                     layoutFormulasOnly);
-                foreach (DefinedName sourceName in referencedNames) {
-                    budget.Consume(sourceName.Text?.Length ?? 0);
+                foreach (OfficeXmlNode sourceName in referencedNames) {
+                    budget.Consume(sourceName.InnerText.Length);
                 }
 
-                foreach (DefinedName printName in GetSourcePrintDefinedNames(sourceDocument, sourceSheet.Name)) {
-                    budget.Consume(printName.Text?.Length ?? 0);
+                foreach (OfficeXmlNode printName in GetSourcePrintDefinedNames(sourceDocument, sourceSheet.Name)) {
+                    budget.Consume(printName.InnerText.Length);
                 }
             }
         }
 
-        private static IReadOnlyList<DefinedName> ResolveReferencedDefinedNamesFromSource(
+        private static IReadOnlyList<OfficeXmlNode> ResolveReferencedDefinedNamesFromSource(
             ExcelDocument sourceDocument,
             ExcelSheet sourceSheet,
             ISet<string> copiedSourceSheetNames,
             bool layoutFormulasOnly) {
-            DefinedNames? sourceDefinedNames = sourceDocument.WorkbookRoot.DefinedNames;
-            if (sourceDefinedNames == null) {
-                return Array.Empty<DefinedName>();
+            OfficeXmlNode sourceWorkbook = ExcelPartRef.Workbook(sourceDocument).Root;
+            if (sourceWorkbook.IsNone) throw new InvalidOperationException("Workbook is null.");
+            OfficeXmlNode sourceDefinedNames = sourceWorkbook.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames");
+            if (sourceDefinedNames.IsNone) {
+                return Array.Empty<OfficeXmlNode>();
             }
 
             List<string> formulaTexts = (layoutFormulasOnly
-                ? CollectLayoutFormulaTexts(sourceSheet.WorksheetPart)
+                ? CollectLayoutFormulaTexts(ExcelPartRef.Worksheet(sourceSheet))
                 : CollectFormulaTexts(sourceSheet)).ToList();
             // Every route copies the print area and titles, so names they use (a dynamic print area) come along too.
-            formulaTexts.AddRange(GetSourcePrintDefinedNames(sourceDocument, sourceSheet.Name).Select(name => name.Text));
+            formulaTexts.AddRange(GetSourcePrintDefinedNames(sourceDocument, sourceSheet.Name).Select(name => name.InnerText));
             if (formulaTexts.Count == 0) {
-                return Array.Empty<DefinedName>();
+                return Array.Empty<OfficeXmlNode>();
             }
 
             var sourceSheetNamesByPosition = sourceDocument.GetSheetNamesByPosition();
-            List<DefinedName> sourceNames = sourceDefinedNames.Elements<DefinedName>()
-                .Where(name => !string.IsNullOrWhiteSpace(name.Name?.Value)
-                    && !name.Name!.Value!.StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase))
+            List<OfficeXmlNode> sourceNames = sourceDefinedNames.Children(OfficeXmlNamespaces.SpreadsheetML, "definedName").ToList()
+                .Where(name => !string.IsNullOrWhiteSpace(name.Attribute("name"))
+                    && !name.Attribute("name")!.StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase))
                 .ToList();
             var sourceNamesByName = sourceNames
-                .GroupBy(name => name.Name!.Value!, StringComparer.OrdinalIgnoreCase)
+                .GroupBy(name => name.Attribute("name")!, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.OrdinalIgnoreCase);
             var pendingNames = new Queue<DefinedNameReference>();
             var queuedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -261,24 +302,25 @@ namespace OfficeIMO.Excel {
                     pendingNames);
             }
 
-            var resolvedNames = new List<DefinedName>();
+            var resolvedNames = new List<OfficeXmlNode>();
             var copiedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             while (pendingNames.Count > 0) {
                 DefinedNameReference reference = pendingNames.Dequeue();
-                List<DefinedName> candidates = sourceNamesByName[reference.Name];
+                List<OfficeXmlNode> candidates = sourceNamesByName[reference.Name];
                 bool hasLocalNameInContext = candidates.Any(candidate =>
-                    candidate.LocalSheetId != null
-                    && sourceSheetNamesByPosition.TryGetValue((ushort)candidate.LocalSheetId.Value, out string? candidateOwner)
+                    candidate.UInt32Attribute("localSheetId") is uint candidateScope
+                    && sourceSheetNamesByPosition.TryGetValue((ushort)candidateScope, out string? candidateOwner)
                     && string.Equals(candidateOwner, reference.ContextSheetName, StringComparison.OrdinalIgnoreCase));
-                foreach (DefinedName sourceName in candidates) {
-                    string name = sourceName.Name!.Value!;
+                foreach (OfficeXmlNode sourceName in candidates) {
+                    string name = sourceName.Attribute("name")!;
+                    uint? localSheetId = sourceName.UInt32Attribute("localSheetId");
                     string dependencyContext = reference.ContextSheetName;
-                    if (sourceName.LocalSheetId == null) {
+                    if (localSheetId == null) {
                         if (reference.ExplicitSheetName != null || hasLocalNameInContext) {
                             continue;
                         }
                     } else {
-                        if (!sourceSheetNamesByPosition.TryGetValue((ushort)sourceName.LocalSheetId.Value, out string? localOwner)) {
+                        if (!sourceSheetNamesByPosition.TryGetValue((ushort)localSheetId.Value, out string? localOwner)) {
                             continue;
                         }
 
@@ -290,21 +332,22 @@ namespace OfficeIMO.Excel {
                         dependencyContext = localOwner;
                     }
 
-                    string copyKey = name + "|" + (sourceName.LocalSheetId?.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
+                    string copyKey = name + "|" + (localSheetId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
                     if (!copiedNames.Add(copyKey)) {
                         continue;
                     }
 
-                    if (sourceName.LocalSheetId != null
-                        && (!sourceSheetNamesByPosition.TryGetValue((ushort)sourceName.LocalSheetId.Value, out string? copiedOwner)
+                    if (localSheetId != null
+                        && (!sourceSheetNamesByPosition.TryGetValue((ushort)localSheetId.Value, out string? copiedOwner)
                             || !copiedSourceSheetNames.Contains(copiedOwner))) {
                         continue;
                     }
 
                     resolvedNames.Add(sourceName);
-                    if (!string.IsNullOrEmpty(sourceName.Text)) {
+                    string text = sourceName.InnerText;
+                    if (!string.IsNullOrEmpty(text)) {
                         EnqueueReferencedDefinedNames(
-                            sourceName.Text!,
+                            text,
                             dependencyContext,
                             sourceNamesByName,
                             queuedNames,
@@ -319,7 +362,7 @@ namespace OfficeIMO.Excel {
         private static void EnqueueReferencedDefinedNames(
             string formula,
             string contextSheetName,
-            IReadOnlyDictionary<string, List<DefinedName>> sourceNamesByName,
+            IReadOnlyDictionary<string, List<OfficeXmlNode>> sourceNamesByName,
             ISet<string> queuedNames,
             Queue<DefinedNameReference> pendingNames) {
             // Tokens come from the formula tokenizer, so text inside string literals such as an inline list
@@ -380,11 +423,19 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>The workbook's <c>sheet</c> entries, in tab order.</summary>
+        private List<OfficeXmlNode> ReadWorkbookSheetEntries() {
+            OfficeXmlNode workbook = ExcelPartRef.Workbook(this).Root;
+            if (workbook.IsNone) throw new InvalidOperationException("Workbook is null.");
+            OfficeXmlNode sheets = workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "sheets");
+            return sheets.IsNone ? new List<OfficeXmlNode>() : sheets.Children(OfficeXmlNamespaces.SpreadsheetML, "sheet").ToList();
+        }
+
         private Dictionary<ushort, string> GetSheetNamesByPosition() {
             var names = new Dictionary<ushort, string>();
             ushort position = 0;
-            foreach (Sheet sheet in WorkbookRoot.Sheets?.Elements<Sheet>() ?? Enumerable.Empty<Sheet>()) {
-                string? name = sheet.Name?.Value;
+            foreach (OfficeXmlNode sheet in ReadWorkbookSheetEntries()) {
+                string? name = sheet.Attribute("name");
                 if (!string.IsNullOrEmpty(name)) {
                     names[position] = name!;
                 }
@@ -397,8 +448,8 @@ namespace OfficeIMO.Excel {
 
         private bool TryGetSheetPositionIndexByName(string sheetName, out ushort position) {
             position = 0;
-            foreach (Sheet sheet in WorkbookRoot.Sheets?.Elements<Sheet>() ?? Enumerable.Empty<Sheet>()) {
-                if (string.Equals(sheet.Name?.Value, sheetName, StringComparison.OrdinalIgnoreCase)) {
+            foreach (OfficeXmlNode sheet in ReadWorkbookSheetEntries()) {
+                if (string.Equals(sheet.Attribute("name"), sheetName, StringComparison.OrdinalIgnoreCase)) {
                     return true;
                 }
 
@@ -413,64 +464,88 @@ namespace OfficeIMO.Excel {
         /// formulas are not copied in values mode, so the names they use are not needed.
         /// </summary>
         /// <remarks>A worksheet that is not loaded is streamed, so a values copy never loads the source cells.</remarks>
-        private static List<string> CollectLayoutFormulaTexts(WorksheetPart worksheetPart) {
+        private static List<string> CollectLayoutFormulaTexts(ExcelPartRef worksheetPart) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
             var formulas = new List<string>();
-            if (worksheetPart.IsRootElementLoaded) {
-                Worksheet worksheet = worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
-                foreach (OpenXmlElement container in worksheet.Elements<ConditionalFormatting>().Cast<OpenXmlElement>().Concat(worksheet.Elements<DataValidations>())) {
+            if (worksheetPart.IsRootLoaded) {
+                OfficeXmlNode worksheet = worksheetPart.Root;
+                if (worksheet.IsNone) throw new InvalidOperationException("Worksheet is missing.");
+                foreach (OfficeXmlNode container in worksheet.Children(ns, "conditionalFormatting").ToList()
+                    .Concat(worksheet.Children(ns, "dataValidations").ToList())) {
                     AddLayoutFormulaTexts(container, formulas);
                 }
 
                 return formulas;
             }
 
-            using OpenXmlReader reader = OpenXmlReader.Create(worksheetPart);
-            bool hasCurrent = reader.Read();
-            while (hasCurrent) {
-                if (reader.IsStartElement && reader.Depth == 1
-                    && (reader.ElementType == typeof(ConditionalFormatting) || reader.ElementType == typeof(DataValidations))) {
-                    AddLayoutFormulaTexts(reader.LoadCurrentElement()!, formulas);
-                }
-
-                hasCurrent = reader.Read();
+            using Stream stream = worksheetPart.OpenRead();
+            foreach (OfficeXmlNode container in ReadTopLevelWorksheetElements(stream, name => name is "conditionalFormatting" or "dataValidations")) {
+                AddLayoutFormulaTexts(container, formulas);
             }
 
             return formulas;
         }
 
-        private static void AddLayoutFormulaTexts(OpenXmlElement container, List<string> formulas) {
-            foreach (OpenXmlLeafTextElement formula in container.Descendants<OpenXmlLeafTextElement>()) {
-                if ((formula is Formula || formula is Formula1 || formula is Formula2) && !string.IsNullOrEmpty(formula.Text)) {
-                    formulas.Add(formula.Text);
+        /// <summary>
+        /// Streams a worksheet part and parses the SpreadsheetML children of its root that <paramref name="include"/>
+        /// selects by local name, without reading the cells.
+        /// </summary>
+        private static IEnumerable<OfficeXmlNode> ReadTopLevelWorksheetElements(Stream stream, Func<string, bool> include) {
+            using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null
+            });
+            bool hasCurrent = reader.Read();
+            while (hasCurrent) {
+                if (reader.NodeType == XmlNodeType.Element && reader.Depth == 1
+                    && OfficeXmlNamespaces.TryGetKnownId(reader.NamespaceURI, out int namespaceId)
+                    && namespaceId == OfficeXmlNamespaces.SpreadsheetML
+                    && include(reader.LocalName)) {
+                    yield return ExcelGridMarkup.Parse(reader.ReadOuterXml());
+                    hasCurrent = !reader.EOF;
+                    continue;
+                }
+
+                hasCurrent = reader.Read();
+            }
+        }
+
+        private static void AddLayoutFormulaTexts(OfficeXmlNode container, List<string> formulas) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode formula in ExcelWorksheetMarkupScan.SelfAndDescendants(container).Skip(1)) {
+                if (formula.Is(ns, "formula") || formula.Is(ns, "formula1") || formula.Is(ns, "formula2")) {
+                    string text = formula.InnerText;
+                    if (!string.IsNullOrEmpty(text)) formulas.Add(text);
                 }
             }
 
-            formulas.AddRange(FormulaThresholds(container).Select(threshold => threshold.Val!.Value!));
+            formulas.AddRange(FormulaThresholds(container).Select(threshold => threshold.Attribute("val")!));
         }
 
         /// <summary>Color-scale, data-bar and icon-set thresholds whose value is a formula.</summary>
-        private static IEnumerable<ConditionalFormatValueObject> FormulaThresholds(OpenXmlElement root) =>
-            root.Descendants<ConditionalFormatValueObject>()
-                .Where(threshold => threshold.Type?.Value == ConditionalFormatValueObjectValues.Formula
-                    && !string.IsNullOrEmpty(threshold.Val?.Value));
+        private static IEnumerable<OfficeXmlNode> FormulaThresholds(OfficeXmlNode root) =>
+            root.Descendants(OfficeXmlNamespaces.SpreadsheetML, "cfvo")
+                .Where(threshold => threshold.Attribute("type") == "formula"
+                    && !string.IsNullOrEmpty(threshold.Attribute("val")));
 
         /// <summary>
         /// Reports whether the rules a values copy keeps, or the defined names they use, refer to another workbook.
         /// </summary>
         private static bool ValuesCopyRulesReferenceExternalWorkbooks(ExcelDocument sourceDocument, IReadOnlyList<ExcelSheet> sourceSheets) {
-            if (sourceDocument.WorkbookRoot.ExternalReferences?.Elements<ExternalReference>().Any() != true) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            if (!ExcelPartRef.Workbook(sourceDocument).Root.Child(ns, "externalReferences").Child(ns, "externalReference").Exists) {
                 return false;
             }
 
             var copiedSourceSheetNames = new HashSet<string>(sourceSheets.Select(sheet => sheet.Name), StringComparer.OrdinalIgnoreCase);
             foreach (ExcelSheet sourceSheet in sourceSheets) {
-                if (CollectLayoutFormulaTexts(sourceSheet.WorksheetPart).Any(ContainsExternalWorkbookReference)
-                    || GetSourcePrintDefinedNames(sourceDocument, sourceSheet.Name).Any(name => ContainsExternalWorkbookReference(name.Text))) {
+                if (CollectLayoutFormulaTexts(ExcelPartRef.Worksheet(sourceSheet)).Any(ContainsExternalWorkbookReference)
+                    || GetSourcePrintDefinedNames(sourceDocument, sourceSheet.Name).Any(name => ContainsExternalWorkbookReference(name.InnerText))) {
                     return true;
                 }
 
-                foreach (DefinedName name in ResolveReferencedDefinedNamesFromSource(sourceDocument, sourceSheet, copiedSourceSheetNames, layoutFormulasOnly: true)) {
-                    if (ContainsExternalWorkbookReference(name.Text)) {
+                foreach (OfficeXmlNode name in ResolveReferencedDefinedNamesFromSource(sourceDocument, sourceSheet, copiedSourceSheetNames, layoutFormulasOnly: true)) {
+                    if (ContainsExternalWorkbookReference(name.InnerText)) {
                         return true;
                     }
                 }
@@ -501,66 +576,54 @@ namespace OfficeIMO.Excel {
         }
 
         private static IEnumerable<string> CollectFormulaTexts(ExcelSheet sheet) {
-            Worksheet worksheet = sheet.WorksheetRoot;
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
+            OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
+            ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(sheet);
             foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(sheet.GetOrCreateSheetData())) {
                 if (!string.IsNullOrEmpty(formula.Text)) {
                     yield return formula.Text!;
                 }
             }
 
-            foreach (Formula formula in worksheet.Descendants<Formula>()) {
-                if (!string.IsNullOrEmpty(formula.Text)) {
-                    yield return formula.Text!;
+            foreach (OfficeXmlNode formula in WorksheetFormulaElements(worksheet)) {
+                string text = formula.InnerText;
+                if (!string.IsNullOrEmpty(text)) {
+                    yield return text;
                 }
             }
 
-            foreach (Formula1 formula in worksheet.Descendants<Formula1>()) {
-                if (!string.IsNullOrEmpty(formula.Text)) {
-                    yield return formula.Text!;
+            foreach (OfficeXmlNode threshold in FormulaThresholds(worksheet)) {
+                yield return threshold.Attribute("val")!;
+            }
+
+            foreach (OfficeXmlNode formula in OfficeFormulaElements(worksheet)) {
+                string text = formula.InnerText;
+                if (!string.IsNullOrEmpty(text)) {
+                    yield return text;
                 }
             }
 
-            foreach (Formula2 formula in worksheet.Descendants<Formula2>()) {
-                if (!string.IsNullOrEmpty(formula.Text)) {
-                    yield return formula.Text!;
-                }
-            }
-
-            foreach (ConditionalFormatValueObject threshold in FormulaThresholds(worksheet)) {
-                yield return threshold.Val!.Value!;
-            }
-
-            foreach (OfficeFormula formula in worksheet.Descendants<OfficeFormula>()) {
-                if (!string.IsNullOrEmpty(formula.Text)) {
-                    yield return formula.Text!;
-                }
-            }
-
-            if (worksheetPart.DrawingsPart is DrawingsPart drawings) {
-                foreach (OpenXmlPart part in drawings.ChartParts.Cast<OpenXmlPart>().Concat(drawings.ExtendedChartParts)) {
-                    if (part.RootElement == null) continue;
-                    foreach (OpenXmlLeafTextElement formula in ChartFormulaElements(part.RootElement)) {
-                        if (!string.IsNullOrEmpty(formula.Text)) yield return formula.Text;
+            ExcelPartRef drawings = worksheetPart.Drawings;
+            if (drawings.Exists) {
+                foreach (ExcelPartRef part in ChartParts(drawings)) {
+                    OfficeXmlNode root = part.Root;
+                    if (root.IsNone) continue;
+                    foreach (OfficeXmlNode formula in ChartFormulaElements(root)) {
+                        string text = formula.InnerText;
+                        if (!string.IsNullOrEmpty(text)) yield return text;
                     }
                 }
             }
 
-            foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts) {
-                Table? table = tablePart.Table;
-                if (table == null) {
+            foreach (ExcelPartRef tablePart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode table = tablePart.Root;
+                if (table.IsNone) {
                     continue;
                 }
 
-                foreach (CalculatedColumnFormula formula in table.Descendants<CalculatedColumnFormula>()) {
-                    if (!string.IsNullOrEmpty(formula.Text)) {
-                        yield return formula.Text!;
-                    }
-                }
-
-                foreach (TotalsRowFormula formula in table.Descendants<TotalsRowFormula>()) {
-                    if (!string.IsNullOrEmpty(formula.Text)) {
-                        yield return formula.Text!;
+                foreach (OfficeXmlNode formula in TableFormulaElements(table)) {
+                    string text = formula.InnerText;
+                    if (!string.IsNullOrEmpty(text)) {
+                        yield return text;
                     }
                 }
             }

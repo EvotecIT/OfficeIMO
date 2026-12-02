@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Utilities;
@@ -14,13 +12,18 @@ namespace OfficeIMO.Excel.SpreadsheetXml;
 internal static class SpreadsheetXmlGeometry {
     internal static uint?[] ReadColumns(XElement table, ExcelSheet sheet, OfficeXmlNode stylesheet, IReadOnlyDictionary<string, uint> styles, SpreadsheetXmlContext context) {
         var result = new uint?[257];
-        var worksheet = sheet.WorksheetRoot;
-        var format = worksheet.GetFirstChild<SheetFormatProperties>() ?? new SheetFormatProperties { DefaultRowHeight = 15 };
+        const int ns = OfficeXmlNamespaces.SpreadsheetML;
+        OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
+        OfficeXmlNode format = worksheet.Child(ns, "sheetFormatPr");
+        if (format.IsNone) {
+            format = ExcelSheet.InsertWorksheetElement(worksheet, "sheetFormatPr");
+            format.SetDoubleAttribute("defaultRowHeight", 15);
+        }
         double digit = table.Attribute(Ss + "DefaultColumnWidth") != null || table.Elements(Ss + "Column").Any(item => item.Attribute(Ss + "Width") != null) ? DigitWidth(stylesheet, context) : 7;
-        if (table.Attribute(Ss + "DefaultColumnWidth") is XAttribute width) format.DefaultColumnWidth = Width(width.Value, digit);
-        if (table.Attribute(Ss + "DefaultRowHeight") is XAttribute height) format.DefaultRowHeight = Dimension(height.Value, 409);
-        worksheet.AddChild(format, true);
-        var columns = new Columns(); int previous = 0;
+        if (table.Attribute(Ss + "DefaultColumnWidth") is XAttribute width) format.SetDoubleAttribute("defaultColWidth", Width(width.Value, digit));
+        if (table.Attribute(Ss + "DefaultRowHeight") is XAttribute height) format.SetDoubleAttribute("defaultRowHeight", Dimension(height.Value, 409));
+        OfficeXmlNode columns = default;
+        int previous = 0;
         foreach (XElement source in table.Elements(Ss + "Column")) {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
             context.Inspect(source, Array.Empty<string>(), new[] { "Index", "Span", "Width", "AutoFitWidth", "Hidden", "StyleID" });
@@ -28,16 +31,22 @@ internal static class SpreadsheetXmlGeometry {
             int span = (string?)source.Attribute(Ss + "Span") is string spanText && int.TryParse(spanText, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed) ? parsed : source.Attribute(Ss + "Span") == null ? 0 : -1;
             if (span < 0 || span > 255 || start <= previous) throw new InvalidDataException("Invalid XML Spreadsheet column span or order.");
             int end = start + span; Coordinate(1, end); previous = end;
-            var column = new Column { Min = (uint)start, Max = (uint)end };
-            if (source.Attribute(Ss + "Width") is XAttribute size) { column.Width = Width(size.Value, digit); column.CustomWidth = true; }
-            if (source.Attribute(Ss + "Hidden") is XAttribute hidden) column.Hidden = Flag(hidden.Value);
+            if (columns.IsNone) columns = ExcelSheet.InsertWorksheetElement(worksheet, "cols");
+            OfficeXmlNode column = columns.CreateElement(ns, "col");
+            column.SetUInt32Attribute("min", (uint)start);
+            column.SetUInt32Attribute("max", (uint)end);
+            if (source.Attribute(Ss + "Width") is XAttribute size) {
+                column.SetDoubleAttribute("width", Width(size.Value, digit));
+                column.SetBooleanAttribute("customWidth", true);
+            }
+            if (source.Attribute(Ss + "Hidden") is XAttribute hidden) column.SetBooleanAttribute("hidden", Flag(hidden.Value));
             if (source.Attribute(Ss + "StyleID") is XAttribute style) {
                 if (!styles.TryGetValue(style.Value, out uint id)) throw new InvalidDataException("Unknown column style.");
-                column.Style = id; for (int index = start; index <= end; index++) result[index] = id;
+                column.SetUInt32Attribute("style", id);
+                for (int index = start; index <= end; index++) result[index] = id;
             }
             columns.Append(column);
         }
-        if (columns.HasChildren) worksheet.AddChild(columns, true);
         return result;
     }
 

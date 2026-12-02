@@ -8,7 +8,7 @@ namespace OfficeIMO.Workflows;
 
 public static partial class OfficeWorkflow {
     internal static bool IsPublicationEpubRoute(string? routeId) =>
-        routeId is "docx-epub" or "markdown-epub" or "html-epub" or "pdf-epub";
+        routeId is "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "rtf-epub" or "odt-epub" or "pdf-epub";
 
     internal static void ValidateAzw3Artifact(Stream output, string name, long maximumOutputBytes, CancellationToken token) =>
         _ = MobiReader.Import(output, name, maximumOutputBytes, token);
@@ -37,7 +37,7 @@ public static partial class OfficeWorkflow {
             OfficeConversionOptions conversion, OfficeWorkflowRouteSettings settings, CancellationToken token) {
             EpubManuscriptOptions options = settings.EpubManuscript ?? new EpubManuscriptOptions();
             string sourceName = conversion.SourceName!;
-            EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, token).ConfigureAwait(false);
+            EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, settings, token).ConfigureAwait(false);
             if (!imported.Succeeded || conversion.FailOnLoss) imported.Report.ThrowIfLoss();
 
             EpubWriteReport write;
@@ -76,7 +76,7 @@ public static partial class OfficeWorkflow {
         private static async Task<OfficeConversionReport> ConvertManuscriptAzw3Async(Stream input, Stream output,
             OfficeConversionOptions conversion, OfficeWorkflowRouteSettings settings, CancellationToken token) {
             EpubManuscriptOptions options = settings.EpubManuscript ?? new EpubManuscriptOptions();
-            EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, token,
+            EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, settings, token,
                 includeWordShellStyles: false).ConfigureAwait(false);
             if (!imported.Succeeded || conversion.FailOnLoss) imported.Report.ThrowIfLoss();
             using var package = new OfficeBoundedMemoryStream(MobiReader.MaximumInputBytes);
@@ -94,7 +94,7 @@ public static partial class OfficeWorkflow {
         }
 
         private static Task<EpubManuscriptResult> ImportManuscriptAsync(Stream input, OfficeConversionOptions conversion,
-            EpubManuscriptOptions options, CancellationToken token, bool includeWordShellStyles = true) {
+            EpubManuscriptOptions options, OfficeWorkflowRouteSettings settings, CancellationToken token, bool includeWordShellStyles = true) {
             string sourceName = conversion.SourceName!;
             HtmlConversionDocumentOptions? htmlOptions = conversion.HtmlLoad?.Clone();
             if (conversion.ResourceDirectory != null) {
@@ -108,7 +108,8 @@ public static partial class OfficeWorkflow {
             }
             return BookManuscriptImporter.ImportStreamAsync(input, Path.GetExtension(sourceName), options,
                 htmlOptions, Path.GetFileNameWithoutExtension(sourceName), forWrite: true, token,
-                maximumXmlCharactersInPart: conversion.MaximumXmlCharactersInPart, includeWordShellStyles: includeWordShellStyles);
+                maximumXmlCharactersInPart: conversion.MaximumXmlCharactersInPart,
+                routeSettings: settings, sourcePassword: conversion.SourcePassword, includeWordShellStyles: includeWordShellStyles);
         }
     }
 }

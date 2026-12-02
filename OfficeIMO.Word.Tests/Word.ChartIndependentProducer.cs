@@ -12,7 +12,7 @@ public sealed class WordChartIndependentProducerTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "Charts", "LibreOffice", "status-pie.docx");
         using WordDocument document = WordDocument.Load(path);
         WordChart chart = Assert.Single(document.Charts);
-        string nativeXml = chart.ChartPart!.ChartSpace!.OuterXml;
+        string nativeXml = WordChartXml.Read(chart).OuterXml;
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(OfficeChartType.Pie, snapshot.ChartKind);
@@ -43,7 +43,7 @@ public sealed class WordChartIndependentProducerTests {
         Assert.InRange(GetWarmHatchSpacing(actual!), 6, 8);
         Assert.True(CountColour(reference!, "#445566") > 50);
         Assert.True(CountColour(actual!, "#445566") > 50);
-        Assert.Equal(nativeXml, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(nativeXml, WordChartXml.Read(chart).OuterXml);
 
         using var package = new System.IO.MemoryStream(document.ToBytes());
         using WordDocument reopened = WordDocument.Load(package);
@@ -56,7 +56,7 @@ public sealed class WordChartIndependentProducerTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "Charts", "LibreOffice", "area-point.docx");
         using WordDocument document = WordDocument.Load(path);
         WordChart chart = Assert.Single(document.Charts);
-        string nativeXml = chart.ChartPart!.ChartSpace!.OuterXml;
+        string nativeXml = WordChartXml.Read(chart).OuterXml;
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(OfficeChartType.Area, snapshot.ChartKind);
@@ -80,10 +80,10 @@ public sealed class WordChartIndependentProducerTests {
             for (int x = 0; x < raster.Width; x++)
                 if (raster.GetPixel(x, y) == nativeFill) bluePixels++;
         Assert.True(bluePixels > 1000, "Expected the opaque native series fill; actual pixels " + bluePixels);
-        Assert.Equal(nativeXml, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(nativeXml, WordChartXml.Read(chart).OuterXml);
 
         chart.SetData(snapshot.ChartKind, snapshot.Data);
-        Assert.NotNull(chart.ChartPart.ChartSpace.Descendants<C.AreaChartSeries>().Single()
+        Assert.NotNull(WordChartXml.Read(chart).Descendants<C.AreaChartSeries>().Single()
             .GetFirstChild<C.ChartShapeProperties>()?.GetFirstChild<A.Outline>()?.GetFirstChild<A.NoFill>());
 
         using var package = new System.IO.MemoryStream(document.ToBytes());

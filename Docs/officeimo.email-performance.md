@@ -79,6 +79,29 @@ must remain under 64 MiB of retained managed growth, finish within 45 seconds, a
 Separate 100,000-entry gates keep conversion mappings under 32 MiB and the semantic deduplication index under
 16 MiB of retained growth. The latter two structures are sequential/disk-backed rather than retained item lists.
 
+## Verified Thunderbird mailbox migration
+
+The [migration scale runner](../Build/Email/README.md#migration-scale-evidence)
+generates a PST, migrates it in a fresh process, and independently reopens each
+mailbox with MimeKit. Every measured run verified seven folders, message
+membership and flags, and each decoded attachment digest. The source hash and
+semantic result were stable across repeats of each workload.
+
+Measured on 2026-12-01 on a shared Apple M5 Max host with macOS 27.2.1, .NET
+8.0.34 and MimeKit 5.0.0. Migration time includes checkpoint writes, OfficeIMO
+reopen, and final publication.
+
+| Messages | Attachments | Source size | Measured runs | First 128-item checkpoint | Migration | Independent reopen | Sampled peak working set |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2,000 | 250 | 20.60 MiB | 3 | 187–213 ms | 1.72–1.75 s | 127–128 ms | 80–82 MiB |
+| 20,000 | 2,500 | 205.88 MiB | 2 | 282–292 ms | 7.87–7.96 s | 625–688 ms | 99–102 MiB |
+
+The working-set measurement samples the migration process, so the reported
+peak is a lower bound. The generated inputs contain one 64 KiB attachment per
+eight messages. The `Warn` policy reported unrepresented MAPI properties and
+excluded virtual search folders. These results describe the sampled workloads
+on this host.
+
 ## Outlook OAB evidence
 
 `OfficeIMO.Email.AddressBook` keeps only metadata and the active record while enumerating. Synthetic v4 fixtures

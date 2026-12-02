@@ -14,13 +14,15 @@ public sealed class WordChartPointStylesTests {
         using WordDocument document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.Line,            new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Measured", new[] { 2d, 3d }) }));
-        C.LineChartSeries native = chart.ChartPart!.ChartSpace!.Descendants<C.LineChartSeries>().Single();
-        var point = new C.DataPoint(new C.Index { Val = 0 });
-        point.AddChild(new C.Marker(new C.ChartShapeProperties(
-            new A.SolidFill(new A.RgbColorModelHex { Val = "0000FF" }))), true);
-        point.AddChild(new C.ChartShapeProperties(
-            new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })), true);
-        native.AddChild(point, true);
+        WordChartXml.Edit(document, chart, space => {
+            C.LineChartSeries native = space.Descendants<C.LineChartSeries>().Single();
+            var point = new C.DataPoint(new C.Index { Val = 0 });
+            point.AddChild(new C.Marker(new C.ChartShapeProperties(
+                new A.SolidFill(new A.RgbColorModelHex { Val = "0000FF" }))), true);
+            point.AddChild(new C.ChartShapeProperties(
+                new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })), true);
+            native.AddChild(point, true);
+        });
         Assert.False(chart.TryGetSnapshot(out _));
     }
 
@@ -29,10 +31,12 @@ public sealed class WordChartPointStylesTests {
         using WordDocument document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.Line,            new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Measured", new[] { 2d, 3d }) }));
-        C.LineChartSeries native = chart.ChartPart!.ChartSpace!.Descendants<C.LineChartSeries>().Single();
-        var point = new C.DataPoint(new C.Index { Val = 0 });
-        point.Append(new C.Marker(new C.ChartShapeProperties()), new C.Marker(new C.ChartShapeProperties()));
-        native.AddChild(point, true);
+        WordChartXml.Edit(document, chart, space => {
+            C.LineChartSeries native = space.Descendants<C.LineChartSeries>().Single();
+            var point = new C.DataPoint(new C.Index { Val = 0 });
+            point.Append(new C.Marker(new C.ChartShapeProperties()), new C.Marker(new C.ChartShapeProperties()));
+            native.AddChild(point, true);
+        });
 
         Assert.False(chart.TryGetSnapshot(out _));
     }
@@ -43,9 +47,9 @@ public sealed class WordChartPointStylesTests {
         WordChart chart = document.AddChart("Status",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
         chart.AddPie("Pass", 3).AddPie("Fail", 1);
         chart.SetDataPointStyle(0, 0, new(OfficeColor.White));
-        C.ChartShapeProperties properties = chart.ChartPart!.ChartSpace!
-            .Descendants<C.DataPoint>().Single().ChartShapeProperties!;
-        properties.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "bwMode", "", "black"));
+        WordChartXml.Edit(document, chart, space => space
+            .Descendants<C.DataPoint>().Single().ChartShapeProperties!
+            .SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "bwMode", "", "black")));
         Assert.False(chart.TryGetSnapshot(out _));
     }
 

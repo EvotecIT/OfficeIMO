@@ -38,11 +38,14 @@ internal static class MsgAddressProjection {
         };
     }
 
-    internal static EmailRecipientKind ReadRecipientKind(IEnumerable<MapiProperty> properties) {
+    internal static EmailRecipientKind ReadRecipientKind(IEnumerable<MapiProperty> properties,
+        bool allowDisplayTypeToOverrideRecipientType = true) {
+        int recipientType = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.RecipientType) ?? 0;
         int displayTypeEx = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.DisplayTypeEx) ?? -1;
-        if ((displayTypeEx & 0xFF) == 7) return EmailRecipientKind.Room;
+        if ((recipientType == 4 || allowDisplayTypeToOverrideRecipientType) && (displayTypeEx & 0xFF) == 7)
+            return EmailRecipientKind.Room;
 
-        return (properties.GetNullableMapiValue(MapiKnownProperties.PidTag.RecipientType) ?? 0) switch {
+        return recipientType switch {
             1 => EmailRecipientKind.To,
             2 => EmailRecipientKind.Cc,
             3 => EmailRecipientKind.Bcc,

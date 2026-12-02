@@ -1,5 +1,4 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     /// <summary>

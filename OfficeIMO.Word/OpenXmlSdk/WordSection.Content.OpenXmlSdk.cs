@@ -104,9 +104,6 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal List<OpenXmlElement> GetSectionBodyChildren() =>
-            GetSectionBodyChildNodes().Select(node => (OpenXmlElement)node.SdkElement!).ToList();
-
         internal static List<List<OpenXmlElement>> SplitBodyBySection(Body body, int sectionCount) =>
             SplitBodyBySection(OfficeXmlNode.FromSdk(body), sectionCount)
                 .Select(section => section.Select(node => (OpenXmlElement)node.SdkElement!).ToList()).ToList();
@@ -119,24 +116,6 @@ namespace OfficeIMO.Word {
             foreach (var (paragraph, run, reference) in EnumerateNoteReferences(name)) {
                 if (reference.SdkElement is TReference typed) yield return ((Paragraph)paragraph.SdkElement!, (Run)run.SdkElement!, typed);
             }
-        }
-
-        internal bool TryGetLastBlocks(out OpenXmlElement? lastBlock, out Paragraph? lastParagraph) {
-            bool found = TryGetLastBodyBlocks(out OfficeXmlNode block, out OfficeXmlNode paragraph);
-            lastBlock = (OpenXmlElement?)block.SdkElement;
-            lastParagraph = (Paragraph?)paragraph.SdkElement;
-            return found;
-        }
-
-        internal bool TryGetBlocksAfter(OpenXmlElement? lastBlock, Paragraph? lastParagraph, List<Paragraph> paragraphs, List<Table> tables) {
-            var paragraphNodes = new List<OfficeXmlNode>();
-            var tableNodes = new List<OfficeXmlNode>();
-            bool found = TryGetBodyBlocksAfter(OfficeXmlNode.FromSdk(lastBlock), OfficeXmlNode.FromSdk(lastParagraph), paragraphNodes, tableNodes);
-            paragraphs.Clear();
-            tables.Clear();
-            foreach (OfficeXmlNode paragraph in paragraphNodes) paragraphs.Add((Paragraph)paragraph.SdkElement!);
-            foreach (OfficeXmlNode table in tableNodes) tables.Add((Table)table.SdkElement!);
-            return found;
         }
 
         internal static IReadOnlyList<WordElement> WrapBlockElements(WordDocument document, IEnumerable<OpenXmlElement> blocks,
@@ -165,9 +144,6 @@ namespace OfficeIMO.Word {
 
         internal static WordEmbeddedDocument WrapSdkEmbeddedDocument(WordDocument document, OfficeXmlNode altChunk) =>
             new(document, altChunk);
-
-        private static WordEmbeddedObject WrapSdkEmbeddedObject(WordDocument document, OfficeXmlNode run) =>
-            new(document, (Run)run.SdkElement!);
 
         private static WordParagraph WrapSdkBookmark(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode bookmarkStart) =>
             document.ParagraphView(paragraph, bookmarkStart);

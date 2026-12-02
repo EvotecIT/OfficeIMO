@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using OfficeIMO.Pdf;
@@ -101,6 +102,16 @@ public sealed class McpProtocolTests {
             using (PdfDocument pdf = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Asset page"))) {
                 await File.WriteAllBytesAsync(assetSource, pdf.ToBytes(), timeout.Token);
             }
+            var documentSearch = await client.CallToolAsync("officeimo_search", new Dictionary<string, object?> {
+                ["path"] = assetSource, ["query"] = "Asset"
+            }, cancellationToken: timeout.Token);
+            Assert.False(documentSearch.IsError);
+            JsonElement searchResult = documentSearch.StructuredContent!.Value;
+            JsonElement hit = searchResult.GetProperty("results")[0];
+            Assert.Equal(1, hit.GetProperty("location").GetProperty("page").GetInt32());
+            Assert.Equal("Native", hit.GetProperty("location").GetProperty("pageProvenance").GetString());
+            Assert.Equal("read", searchResult.GetProperty("extraction").GetProperty("status").GetString());
+
             string assetOutput = Path.Combine(allowedRoot, "pdf-assets");
             string outsideOutput = Path.Combine(outsideRoot, "pdf-assets");
             Assert.True((await ExtractAssets(outsideOutput, 1024 * 1024)).IsError);

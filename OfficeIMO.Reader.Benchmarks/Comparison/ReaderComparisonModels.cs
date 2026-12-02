@@ -7,14 +7,14 @@ internal enum ReaderComparisonProbeKind {
     MarkdownTable,
     MarkdownLink,
     MarkdownImage,
+    MarkdownOrder,
+    ContentOrder,
+    TableCell,
+    SourceContent,
     RichTable,
     RichLink,
     RichAsset,
     LocationPath,
-    LocationHeading,
-    LocationSheet,
-    LocationSlide,
-    LocationPage,
     RejectsMalformedInput
 }
 
@@ -24,39 +24,47 @@ internal sealed class ReaderComparisonProbe {
         ReaderComparisonProbeKind kind,
         string marker = "",
         string expectedTarget = "",
-        int? expectedPage = null,
-        int? expectedSlide = null) {
+        IReadOnlyList<string>? orderedMarkers = null,
+        ReaderComparisonCell? expectedCell = null,
+        ReaderLocation? expectedLocation = null) {
         Id = id;
         Kind = kind;
         Marker = marker;
         ExpectedTarget = expectedTarget;
-        ExpectedPage = expectedPage;
-        ExpectedSlide = expectedSlide;
+        OrderedMarkers = orderedMarkers;
+        ExpectedCell = expectedCell;
+        ExpectedLocation = expectedLocation;
     }
 
     public string Id { get; }
     public ReaderComparisonProbeKind Kind { get; }
     public string Marker { get; }
     public string ExpectedTarget { get; }
-    public int? ExpectedPage { get; }
-    public int? ExpectedSlide { get; }
+    public IReadOnlyList<string>? OrderedMarkers { get; }
+    public ReaderComparisonCell? ExpectedCell { get; }
+    public ReaderLocation? ExpectedLocation { get; }
 }
+
+internal sealed record ReaderComparisonCell(string RowKey, string Column, string Value);
 
 internal sealed class ReaderComparisonCase {
     public ReaderComparisonCase(
         string id,
         string sourceName,
         byte[] bytes,
-        IReadOnlyList<ReaderComparisonProbe> probes) {
+        IReadOnlyList<ReaderComparisonProbe> probes,
+        string producer = "generated") {
         Id = id;
         SourceName = sourceName;
         Bytes = bytes;
         Probes = probes;
+        Producer = producer;
     }
 
     public string Id { get; }
     public string SourceName { get; }
     public byte[] Bytes { get; }
+    public string Producer { get; }
     public IReadOnlyList<ReaderComparisonProbe> Probes { get; }
 }
 
@@ -89,6 +97,8 @@ internal sealed class ReaderComparisonCaseResult {
     public bool Deterministic { get; set; }
     public double DurationMilliseconds { get; set; }
     public long InputBytes { get; set; }
+    public string InputSha256 { get; set; } = string.Empty;
+    public string Producer { get; set; } = string.Empty;
     public long OutputBytes { get; set; }
     public long? AllocatedBytes { get; set; }
     public long? RetainedManagedHeapGrowthBytes { get; set; }

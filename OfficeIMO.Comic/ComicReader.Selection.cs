@@ -8,11 +8,12 @@ public static partial class ComicReader {
     internal const int ComicEntryCount = 2_000;
     internal const int ComicPathDepth = 16;
 
-    internal static ArchiveInspectionOptions ComicInspectionOptions(long maximumInput, long maximumExpanded) {
+    internal static ArchiveInspectionOptions ComicInspectionOptions(long maximumInput, long maximumExpanded, string? sourcePassword = null) {
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumInput, 1);
         return new ArchiveInspectionOptions {
             MaxInputBytes = maximumInput, MaxExpandedBytes = maximumExpanded, MaxTemporaryBytes = maximumExpanded,
-            MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveReadOptions.DefaultMaxEntryBytes, MaxPathDepth = ComicPathDepth
+            MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveReadOptions.DefaultMaxEntryBytes, MaxPathDepth = ComicPathDepth,
+            ZipPassword = sourcePassword, SevenZipPassword = sourcePassword, Rar5Password = sourcePassword
         };
     }
 

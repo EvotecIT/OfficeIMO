@@ -26,12 +26,15 @@ internal static partial class ArchiveReaderAdapter {
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
             throw LimitExceeded(error, nestedDepth);
         }
-        static int? SolidGroup(ArchiveInspectionEntry entry) => entry.Rar5SolidGroupOrdinal;
+        bool legacySolid = inspection.Format == ArchiveFormat.RarLegacy && inspection.HasRarGroupedReads;
+        int? SolidGroup(ArchiveInspectionEntry entry) => legacySolid
+            ? inspection.RarLegacySolidGroup(entry.Ordinal) : entry.Rar5SolidGroupOrdinal;
         bool Grouped(ArchiveInspectionEntry entry) => groupedFolders || SolidGroup(entry).HasValue;
 
         using (inspection) {
             try {
-                members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory), entry => MemberName(entry, inspection.Format), warnings, context);
+                members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory),
+                    entry => MemberName(entry, inspection.Format), archivePath, warnings, context);
                 inspection.ReserveTarSelection(members.Where(entry =>
                     CanReadMember(MemberName(entry, inspection.Format), entry.Length, nestedDepth, context)), context.Token);
                 // Read one shared group at a time so damage remains local to that group.
@@ -45,6 +48,13 @@ internal static partial class ArchiveReaderAdapter {
                             inspection.ReadRar5MembersForIngestion(folder, data.Add, context.Token);
                             continue;
                         }
+                        if (legacySolid) {
+                            inspection.ReadRarLegacyMembersForIngestion(folder, (ordinal, payload) => {
+                                ReaderNestedContent.MarkReservedPayload(payload);
+                                data.Add(ordinal, payload);
+                            }, context.Token);
+                            continue;
+                        }
                         using ArchiveReadBatch batch = inspection.ReadMembers(folder, long.MaxValue, context.Token);
                         foreach (ArchiveReadMember member in batch.Members) {
                             var bytes = new byte[member.Entry.Length];
@@ -52,7 +62,7 @@ internal static partial class ArchiveReaderAdapter {
                             member.Content.CopyTo(output);
                             data[member.Entry.Ordinal] = bytes;
                         }
-                    } catch (InvalidDataException error) {
+                    } catch (Exception error) when (error is InvalidDataException || legacySolid && error is NotSupportedException) {
                         foreach (int ordinal in folder) {
                             if (!data.ContainsKey(ordinal)) failures[ordinal] = error;
                         }

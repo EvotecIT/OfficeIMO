@@ -2,7 +2,6 @@ using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
-using System.IO.Packaging;
 using System.Xml;
 using System.Diagnostics;
 
@@ -45,7 +44,7 @@ namespace OfficeIMO.Excel {
         public DocumentPersistenceMode PersistenceMode => _persistenceMode;
 
         /// <summary>
-        /// Indicates whether the document is valid.
+        /// Indicates whether <see cref="ValidateDocument"/> returns neither findings nor incomplete-coverage diagnostics.
         /// </summary>
         public bool DocumentIsValid {
             get {
@@ -58,7 +57,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Gets the list of validation errors for the document.
+        /// Gets the findings from <see cref="ValidateDocument"/>.
         /// </summary>
         public List<OfficeOpenXmlValidationError> DocumentValidationErrors {
             get {

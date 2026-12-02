@@ -36,14 +36,17 @@ internal static partial class PdfReaderAdapter {
     private static void AddOcrDiagnostics(List<OfficeDocumentDiagnostic> diagnostics, IReadOnlyList<OfficeDocumentOcrCandidate> ocrCandidates) {
         for (int i = 0; i < ocrCandidates.Count; i++) {
             OfficeDocumentOcrCandidate candidate = ocrCandidates[i];
-            diagnostics.Add(new OfficeDocumentDiagnostic {
-                Severity = OfficeDocumentDiagnosticSeverity.Warning,
-                Code = "ocr-needed",
-                Message = candidate.Reason ?? "OCR should be considered for this source region.",
-                Location = candidate.Location
-            });
+            diagnostics.Add(BuildOcrDiagnostic(candidate.Reason ?? "OCR should be considered for this source region.", candidate.Location));
         }
     }
+
+    private static OfficeDocumentDiagnostic BuildOcrDiagnostic(string message, ReaderLocation location) => new() {
+        Severity = OfficeDocumentDiagnosticSeverity.Warning,
+        Category = OfficeDocumentDiagnosticCategory.Ocr,
+        Code = "ocr-needed",
+        Message = message,
+        Location = location
+    };
 
     private static void AddPdfPreflightDiagnostics(List<OfficeDocumentDiagnostic> diagnostics, PdfDocumentPreflight? preflight) {
         if (preflight == null) {

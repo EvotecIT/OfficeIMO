@@ -1,3 +1,4 @@
+using OfficeIMO.Archives.Compression;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
@@ -9,7 +10,7 @@ public static partial class ArchiveReader {
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
     /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
-    /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
+    /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
     public static IReadOnlyList<ArchiveEntryData> ReadTar(byte[] bytes, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bytes);
@@ -26,7 +27,7 @@ public static partial class ArchiveReader {
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
     /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
-    /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
+    /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
     public static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) => ReadTar(source, options, rejectLinks: false, cancellationToken);
 
@@ -44,7 +45,7 @@ public static partial class ArchiveReader {
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt or truncated.</exception>
     /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
-    /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
+    /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
     public static IReadOnlyList<TarArchiveEntry> ListTar(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
@@ -60,7 +61,8 @@ public static partial class ArchiveReader {
         foreach (var (entry, path) in tar.SelectFiles(limits, token, rejectLinks).OrderBy(item => item.Path, StringComparer.Ordinal)) {
             ArchiveLimits.Check(entry.Length, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveReadOptions.MaxEntryBytes));
             var data = new byte[entry.Length];
-            TarArchiveContent.ReadExactly(tar.Stream, entry.DataOffset, data, token);
+            using var payload = entry.OpenPayload(tar.Stream, token);
+            TarArchiveContent.ReadExactly(payload, data, token);
             files.Add(new ArchiveEntryData(path, data));
         }
         token.ThrowIfCancellationRequested();
@@ -153,9 +155,14 @@ internal sealed class TarSource : IDisposable {
                 return new TarSource(source, null, emptyTar);
             }
         }
-        long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
         var staged = new ArchiveSpillStream();
         try {
+            if (codec == StreamCodec.LzmaAlone) {
+                LzmaMemberDecoder.DecodeAlone(source, staged, limits, budget, token);
+                staged.Position = 0;
+                return new TarSource(staged, staged, isTar: false, codec, decodeWork: budget.Work);
+            }
+            long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
             var classifier = new ClassifyingStream(staged, limits, token);
@@ -306,7 +313,7 @@ internal sealed class TarSource : IDisposable {
             ArchiveLimits.Add(ref declared, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             selected.Add((entry, path));
         }
-        foreach (var (entry, _) in selected) limits.Operation.ReserveRead(entry.Length, Compressed ? 0 : entry.Length, entry.Length);
+        foreach (var (entry, _) in selected) limits.Operation.ReserveRead(entry.Length, entry.ReadExpansion(Compressed), entry.Length);
         return selected;
     }
 

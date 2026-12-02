@@ -13,6 +13,8 @@ internal sealed class SevenZipVolumeStream : Stream {
     private bool _finished;
     private bool _disposed;
 
+    internal int VolumeCount { get; private set; }
+
     private SevenZipVolumeStream(IEnumerable<Stream> volumes, bool ownsVolumes, CancellationToken token) {
         _volumes = volumes.GetEnumerator();
         _ownsVolumes = ownsVolumes;
@@ -37,6 +39,16 @@ internal sealed class SevenZipVolumeStream : Stream {
         if (!firstVolumePath.EndsWith(".7z.001", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Supply the .7z.001 path.", nameof(firstVolumePath));
         return new SevenZipVolumeStream(OpenPaths(Path.GetFullPath(firstVolumePath)), ownsVolumes: true, token);
+    }
+
+    internal static SevenZipVolumeStream Open(IReadOnlyList<string> volumePaths, CancellationToken token) {
+        ArgumentNullException.ThrowIfNull(volumePaths);
+        if (volumePaths.Count == 0) throw new ArgumentException("Supply at least one 7z volume.", nameof(volumePaths));
+        ArchiveLimits.Check(volumePaths.Count, MaximumVolumes, "MaxSevenZipVolumes");
+        string[] paths = volumePaths.ToArray();
+        foreach (string path in paths) ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return new SevenZipVolumeStream(paths.Select(path => (Stream)new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)),
+            ownsVolumes: true, token);
     }
 
     private static IEnumerable<Stream> OpenPaths(string firstPath) {
@@ -84,6 +96,7 @@ internal sealed class SevenZipVolumeStream : Stream {
                     return 0;
                 }
                 _current = _volumes.Current;
+                VolumeCount++;
             }
             int read = _current.Read(buffer, offset, count);
             if (read != 0) return read;

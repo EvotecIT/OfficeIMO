@@ -2,6 +2,11 @@ using System.Text.Json;
 using BenchmarkDotNet.Running;
 using OfficeIMO.Email.Benchmarks.Comparisons;
 
+if (args.Length > 0 && args[0] == "--mailbox-migration-scale") {
+    Environment.ExitCode = ThunderbirdMailboxScaleProbe.Run(args.Skip(1).ToArray());
+    return;
+}
+
 if (args.Length > 0 && string.Equals(args[0], "--evidence-probe", StringComparison.OrdinalIgnoreCase)) {
     Environment.ExitCode = EmailMimeEvidenceRunner.RunProbe(args.Skip(1).ToArray());
     return;
