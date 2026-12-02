@@ -48,7 +48,9 @@ public sealed class EmailStoreMailboxConversionOptions {
             lossPolicy == EmailConversionLossPolicy.Block
                 ? OfficeSignatureMutationPolicy.BlockSave
                 : OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
-            lossPolicy);
+            lossPolicy,
+            // An archive keeps Bcc recipients (sent items carry them); dropping them is a transport default.
+            includeBccHeader: true);
     }
 
     /// <summary>What happens to lossy messages and to the staged output when a loss is reported.</summary>

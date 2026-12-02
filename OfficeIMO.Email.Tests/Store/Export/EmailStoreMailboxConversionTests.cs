@@ -218,6 +218,30 @@ public sealed class EmailStoreMailboxConversionTests {
     }
 
     [Fact]
+    public void ConversionKeepsBccRecipients() {
+        string root = CreateRoot();
+        try {
+            string source = Path.Combine(root, "source.mbox");
+            File.WriteAllText(source,
+                "From a@example.com Mon Jan  5 09:30:00 2026\n" +
+                "From: a@example.com\nTo: b@example.com\nBcc: hidden@example.com\nSubject: Sent\n\nBody\n",
+                new UTF8Encoding(false));
+            string destination = Path.Combine(root, "out");
+
+            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(source, destination,
+                EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions(EmailConversionLossPolicy.Block));
+
+            AssertCommitted(report);
+            string message = Assert.Single(Directory.GetFiles(destination, "*", SearchOption.AllDirectories),
+                path => path.Contains(Path.DirectorySeparatorChar + "new" + Path.DirectorySeparatorChar) ||
+                        path.Contains(Path.DirectorySeparatorChar + "cur" + Path.DirectorySeparatorChar));
+            Assert.Contains("hidden@example.com", File.ReadAllText(message), StringComparison.Ordinal);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void RepeatedXStatusHeadersKeepEveryFlag() {
         string root = CreateRoot();
         try {
