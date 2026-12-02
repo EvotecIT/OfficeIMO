@@ -82,15 +82,29 @@ namespace OfficeIMO.Excel {
             List<(string Address, string Text, string Author, string Id, string? ParentId, DateTime Date, bool Done)> prepared,
             List<ExcelThreadedCommentResult> results, string parameterName) {
             string workbook = GetOwnedThreadedWorkbook(package);
-            var identities = new Dictionary<string, (string Worksheet, string? Address, bool IsReply)>(StringComparer.OrdinalIgnoreCase);
             const string worksheetRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "worksheet";
-            foreach (var worksheet in OwnedThreadedParts(package, workbook, worksheetRelationship)) {
-                foreach (var part in OwnedThreadedParts(package, worksheet.Target, ThreadedRelationship)) {
-                    foreach (OfficeXmlNode comment in ThreadedChildren(OwnedThreadedRoot(package, part.Target), "threadedComment")) {
-                        string? id = PresentThreadedValue(comment.Attribute("id"));
-                        if (id != null && !identities.ContainsKey(id)) {
-                            identities.Add(id, (worksheet.Target, comment.Attribute("ref"), PresentThreadedValue(comment.Attribute("parentId")) != null));
-                        }
+            var roots = OwnedThreadedParts(package, workbook, worksheetRelationship).SelectMany(worksheet =>
+                OwnedThreadedParts(package, worksheet.Target, ThreadedRelationship).Select(part =>
+                    (worksheet.Target, OwnedThreadedRoot(package, part.Target))));
+            AddThreadedCommentsToRoots(sheet.Name, sheet.PartName, roots, OwnedThreadedPeople(package, workbook),
+                () => EnsureOwnedThreadedRoot(package, sheet.PartName, ThreadedRelationship, ThreadedContentType,
+                    "/xl/threadedcomments/threadedcomment", "ThreadedComments"),
+                () => EnsureOwnedThreadedRoot(package, workbook, PersonRelationship, PersonContentType, "/xl/persons/person", "personList"),
+                prepared, results, parameterName);
+            return true;
+        }
+
+        private static void AddThreadedCommentsToRoots(string sheetName, string worksheetPartName,
+            IEnumerable<(string Worksheet, OfficeXmlNode Root)> roots, IEnumerable<OfficeXmlNode> personElements,
+            Func<OfficeXmlNode> ensureCommentsRoot, Func<OfficeXmlNode> ensurePersonRoot,
+            List<(string Address, string Text, string Author, string Id, string? ParentId, DateTime Date, bool Done)> prepared,
+            List<ExcelThreadedCommentResult> results, string parameterName) {
+            var identities = new Dictionary<string, (string Worksheet, string? Address, bool IsReply)>(StringComparer.OrdinalIgnoreCase);
+            foreach (var part in roots) {
+                foreach (OfficeXmlNode comment in ThreadedChildren(part.Root, "threadedComment")) {
+                    string? id = PresentThreadedValue(comment.Attribute("id"));
+                    if (id != null && !identities.ContainsKey(id)) {
+                        identities.Add(id, (part.Worksheet, comment.Attribute("ref"), PresentThreadedValue(comment.Attribute("parentId")) != null));
                     }
                 }
             }
@@ -99,24 +113,34 @@ namespace OfficeIMO.Excel {
                 if (item.ParentId != null) {
                     if (!identities.TryGetValue(item.ParentId, out var parent))
                         throw new ArgumentException($"Parent threaded comment '{item.ParentId}' does not exist.", parameterName);
-                    if (!string.Equals(parent.Worksheet, sheet.PartName, StringComparison.OrdinalIgnoreCase)
+                    if (!string.Equals(parent.Worksheet, worksheetPartName, StringComparison.OrdinalIgnoreCase)
                         || !string.Equals(parent.Address, item.Address, StringComparison.OrdinalIgnoreCase))
                         throw new ArgumentException("A threaded reply must use the same worksheet and cell as its parent comment.", parameterName);
                     if (parent.IsReply) throw new ArgumentException("A threaded reply must reference the root comment rather than another reply.", parameterName);
                 }
-                identities.Add(item.Id, (sheet.PartName, item.Address, item.ParentId != null));
+                identities.Add(item.Id, (worksheetPartName, item.Address, item.ParentId != null));
             }
 
             var people = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (OfficeXmlNode person in OwnedThreadedPeople(package, workbook)) {
+            foreach (OfficeXmlNode person in personElements) {
                 if (person.Attribute("displayName") is string name && PresentThreadedValue(person.Attribute("id")) is string id
                     && !people.ContainsKey(name)) people.Add(name, id);
             }
-            OfficeXmlNode comments = EnsureOwnedThreadedRoot(package, sheet.PartName, ThreadedRelationship, ThreadedContentType,
-                "/xl/threadedcomments/threadedcomment", "ThreadedComments");
+            OfficeXmlNode comments = ensureCommentsRoot();
+            OfficeXmlNode commentsExtension = comments.Child(ThreadedNamespace, "extLst");
+            OfficeXmlNode personList = default;
+            OfficeXmlNode personExtension = default;
             foreach (var item in prepared) {
-                string person = EnsureOwnedThreadedPerson(package, workbook, item.Author, people);
-                OfficeXmlNode comment = AppendThreadedElement(comments, "threadedComment");
+                if (!people.TryGetValue(item.Author, out string? person)) {
+                    if (personList.IsNone) {
+                        personList = ensurePersonRoot();
+                        personExtension = personList.Child(ThreadedNamespace, "extLst");
+                    }
+                    person = InsertThreadedPerson(personList, personExtension, item.Author).Attribute("id")!;
+                    people.Add(item.Author, person);
+                }
+                OfficeXmlNode comment = comments.InsertBefore(
+                    comments.CreateElement(ThreadedNamespace, "threadedComment", "xltc"), commentsExtension);
                 comment.SetAttribute("ref", item.Address);
                 comment.SetAttribute("dT", XmlConvert.ToString(item.Date, XmlDateTimeSerializationMode.Utc));
                 comment.SetAttribute("personId", person);
@@ -124,9 +148,8 @@ namespace OfficeIMO.Excel {
                 comment.SetAttribute("parentId", item.ParentId);
                 if (item.Done) comment.SetBooleanAttribute("done", true);
                 AppendThreadedElement(comment, "text").SetInnerText(item.Text);
-                results.Add(new ExcelThreadedCommentResult(sheet.Name, item.Address, item.Id, person, item.Author, item.ParentId != null, item.Done));
+                results.Add(new ExcelThreadedCommentResult(sheetName, item.Address, item.Id, person, item.Author, item.ParentId != null, item.Done));
             }
-            return true;
         }
 
         private static ExcelThreadedCommentResult UpdateOwnedThreadedComment(OfficeOpcEditablePackage package, ExcelDeferredSheet sheet,
@@ -135,17 +158,29 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode comment = OwnedThreadedParts(package, sheet.PartName, ThreadedRelationship)
                 .SelectMany(part => ThreadedChildren(OwnedThreadedRoot(package, part.Target), "threadedComment"))
                 .FirstOrDefault(item => string.Equals(item.Attribute("id"), id, StringComparison.OrdinalIgnoreCase));
-            if (comment.IsNone) throw new KeyNotFoundException($"Threaded comment '{id}' was not found on worksheet '{sheet.Name}'.");
+            return UpdateThreadedCommentMarkup(sheet.Name, comment, OwnedThreadedPeople(package, workbook),
+                () => EnsureOwnedThreadedRoot(package, workbook, PersonRelationship, PersonContentType, "/xl/persons/person", "personList"),
+                id, options);
+        }
+
+        private static ExcelThreadedCommentResult UpdateThreadedCommentMarkup(string sheetName, OfficeXmlNode comment,
+            IEnumerable<OfficeXmlNode> personElements, Func<OfficeXmlNode> ensurePersonRoot, string id,
+            ExcelThreadedCommentUpdateOptions options, Action? saveNewPerson = null) {
+            if (comment.IsNone) throw new KeyNotFoundException($"Threaded comment '{id}' was not found on worksheet '{sheetName}'.");
 
             string personId = comment.Attribute("personId") ?? string.Empty;
             string author;
             if (options.Author != null) {
                 author = options.Author.Trim();
-                personId = EnsureOwnedThreadedPerson(package, workbook, author);
+                var people = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (OfficeXmlNode person in personElements) {
+                    if (person.Attribute("displayName") is string name && PresentThreadedValue(person.Attribute("id")) is string known
+                        && !people.ContainsKey(name)) people.Add(name, known);
+                }
+                personId = EnsureThreadedPerson(author, people, ensurePersonRoot, saveNewPerson);
                 comment.SetAttribute("personId", personId);
             } else {
-                author = OwnedThreadedPeople(package, workbook)
-                    .FirstOrDefault(candidate => string.Equals(candidate.Attribute("id"), personId, StringComparison.OrdinalIgnoreCase))
+                author = personElements.LastOrDefault(candidate => string.Equals(candidate.Attribute("id"), personId, StringComparison.OrdinalIgnoreCase))
                     .Attribute("displayName") ?? string.Empty;
             }
             if (options.Text != null) {
@@ -157,14 +192,25 @@ namespace OfficeIMO.Excel {
                 comment.SetAttribute("dT", XmlConvert.ToString(NormalizeThreadedTimestamp(options.Date), XmlDateTimeSerializationMode.Utc));
             }
             if (options.Done.HasValue) comment.SetBooleanAttribute("done", options.Done);
-            return new ExcelThreadedCommentResult(sheet.Name, comment.Attribute("ref") ?? string.Empty, id, personId, author,
+            return new ExcelThreadedCommentResult(sheetName, comment.Attribute("ref") ?? string.Empty, id, personId, author,
                 PresentThreadedValue(comment.Attribute("parentId")) != null, comment.BooleanAttribute("done") == true);
         }
 
         private static int RemoveOwnedThreadedComments(OfficeOpcEditablePackage package, ExcelDeferredSheet sheet, string? id,
             string? reference, bool removeReplies) {
             var parts = OwnedThreadedParts(package, sheet.PartName, ThreadedRelationship).ToArray();
-            var comments = parts.SelectMany(part => ThreadedChildren(OwnedThreadedRoot(package, part.Target), "threadedComment")).ToArray();
+            return RemoveThreadedCommentMarkup(parts, part => OwnedThreadedRoot(package, part.Target), (part, root) => {
+                if (root.FirstChild.Exists || package.GetXml(part.Target).HasCommentsOrInstructions()) return;
+                OfficeXmlNode relationships = part.Relationship.Parent;
+                part.Relationship.Remove();
+                if (relationships.FirstChild.IsNone) package.DeletePart(OfficeOpcPartNames.GetRelationshipsPartName(sheet.PartName));
+                if (!HasOwnedPartReference(package, part.Target)) package.DeletePart(part.Target);
+            }, id, reference, removeReplies);
+        }
+
+        private static int RemoveThreadedCommentMarkup<TPart>(TPart[] parts, Func<TPart, OfficeXmlNode> getRoot,
+            Action<TPart, OfficeXmlNode> saveChangedPart, string? id, string? reference, bool removeReplies) {
+            var comments = parts.SelectMany(part => ThreadedChildren(getRoot(part), "threadedComment")).ToArray();
             var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (id != null) {
                 if (!comments.Any(comment => string.Equals(comment.Attribute("id"), id, StringComparison.OrdinalIgnoreCase))) return 0;
@@ -195,7 +241,8 @@ namespace OfficeIMO.Excel {
 
             int removed = 0;
             foreach (var part in parts) {
-                OfficeXmlNode root = OwnedThreadedRoot(package, part.Target);
+                OfficeXmlNode root = getRoot(part);
+                int before = removed;
                 foreach (OfficeXmlNode comment in ThreadedChildren(root, "threadedComment").ToList()) {
                     bool matches = id != null
                         ? comment.Attribute("id") is string commentId && ids.Contains(commentId)
@@ -204,11 +251,7 @@ namespace OfficeIMO.Excel {
                     comment.RemoveKeepingLeadingMarkup();
                     removed++;
                 }
-                if (root.FirstChild.Exists || package.GetXml(part.Target).HasCommentsOrInstructions()) continue;
-                OfficeXmlNode relationships = part.Relationship.Parent;
-                part.Relationship.Remove();
-                if (relationships.FirstChild.IsNone) package.DeletePart(OfficeOpcPartNames.GetRelationshipsPartName(sheet.PartName));
-                if (!HasOwnedPartReference(package, part.Target)) package.DeletePart(part.Target);
+                if (removed != before) saveChangedPart(part, root);
             }
             return removed;
         }
@@ -270,23 +313,25 @@ namespace OfficeIMO.Excel {
             OwnedThreadedParts(package, workbook, PersonRelationship)
                 .SelectMany(part => ThreadedChildren(OwnedThreadedRoot(package, part.Target), "person"));
 
-        private static string EnsureOwnedThreadedPerson(OfficeOpcEditablePackage package, string workbook, string author,
-            Dictionary<string, string>? people = null) {
-            if (people != null && people.TryGetValue(author, out string? known)) return known;
-            if (people == null) {
-                foreach (OfficeXmlNode candidate in OwnedThreadedPeople(package, workbook)) {
-                    if (string.Equals(candidate.Attribute("displayName"), author, StringComparison.OrdinalIgnoreCase)
-                        && PresentThreadedValue(candidate.Attribute("id")) is string id) return id;
-                }
+        private static string EnsureThreadedPerson(string author, Dictionary<string, string> people,
+            Func<OfficeXmlNode> ensurePersonRoot, Action? saveNewPerson) {
+            if (people.TryGetValue(author, out string? known)) return known;
+            OfficeXmlNode root = ensurePersonRoot();
+            OfficeXmlNode person = InsertThreadedPerson(root, root.Child(ThreadedNamespace, "extLst"), author);
+            try {
+                saveNewPerson?.Invoke();
+            } catch {
+                person.RemoveKeepingLeadingMarkup();
+                throw;
             }
+            return person.Attribute("id")!;
+        }
 
-            OfficeXmlNode root = EnsureOwnedThreadedRoot(package, workbook, PersonRelationship, PersonContentType, "/xl/persons/person", "personList");
-            OfficeXmlNode person = AppendThreadedElement(root, "person");
-            string personId = BracedGuid();
+        private static OfficeXmlNode InsertThreadedPerson(OfficeXmlNode root, OfficeXmlNode before, string author) {
+            OfficeXmlNode person = root.InsertBefore(root.CreateElement(ThreadedNamespace, "person", "xltc"), before);
             person.SetAttribute("displayName", author);
-            person.SetAttribute("id", personId);
-            people?.Add(author, personId);
-            return personId;
+            person.SetAttribute("id", BracedGuid());
+            return person;
         }
     }
 }

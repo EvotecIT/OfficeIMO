@@ -4,12 +4,8 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private void RemapShiftedConditionalFormatting(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode formatting = WorksheetMetadataRoot.Child(spreadsheet, "conditionalFormatting");
-            while (formatting.Exists) {
-                OfficeXmlNode next = formatting.NextSiblingNamed(spreadsheet, "conditionalFormatting");
+            foreach (OfficeXmlNode formatting in SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "conditionalFormatting").ToList()) {
                 RemapShiftedStandardConditionalFormatting(formatting, firstAffectedRow, rowDelta, lastDeletedRow);
-                formatting = next;
             }
 
             RemapShiftedOffice2010ConditionalFormatting(firstAffectedRow, rowDelta, lastDeletedRow);
@@ -22,7 +18,7 @@ namespace OfficeIMO.Excel {
             string updated = references;
             if (TryRemapShiftedReferenceListRows(references, firstAffectedRow, rowDelta, lastDeletedRow, out List<string> remapped)) {
                 if (remapped.Count == 0) {
-                    formatting.Remove();
+                    RemoveConditionalRuleOwner(formatting, extended: false);
                     return;
                 }
                 updated = string.Join(" ", remapped);
@@ -45,15 +41,14 @@ namespace OfficeIMO.Excel {
         }
 
         private static IEnumerable<OfficeXmlNode> ReadConditionalFormattingFormulas(OfficeXmlNode formatting) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            foreach (OfficeXmlNode rule in formatting.Children(spreadsheet, "cfRule")) {
-                foreach (OfficeXmlNode formula in rule.Children(spreadsheet, "formula")) yield return formula;
+            foreach (OfficeXmlNode rule in ReadConditionalRuleChildren(formatting, extended: false)) {
+                foreach (OfficeXmlNode formula in SelectedWorksheetMetadataChildren(rule, "formula")) yield return formula;
             }
         }
 
         private static IEnumerable<OfficeXmlNode> ReadConditionalFormattingFormulaThresholds(OfficeXmlNode formatting) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            foreach (OfficeXmlNode rule in formatting.Children(spreadsheet, "cfRule")) {
+            foreach (OfficeXmlNode rule in ReadConditionalRuleChildren(formatting, extended: false)) {
                 foreach (OfficeXmlNode applied in rule.Children()) {
                     if (!applied.Is(spreadsheet, "colorScale") && !applied.Is(spreadsheet, "dataBar")
                         && !applied.Is(spreadsheet, "iconSet")) continue;

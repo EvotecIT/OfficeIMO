@@ -4,7 +4,6 @@ using System.Globalization;
 using OfficeIMO.Spreadsheet;
 using System.Text;
 using System.Text.RegularExpressions;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -180,7 +179,7 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLock(() => {
-                var ws = WorksheetRoot;
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 bool worksheetChanged = false;
 
                 if (options.HasFlag(ExcelClearOptions.Values) || options.HasFlag(ExcelClearOptions.Formulas))
@@ -195,7 +194,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (options.HasFlag(ExcelClearOptions.Hyperlinks)) {
-                    worksheetChanged |= ClearHyperlinksInRange(ws, (r1, c1, r2, c2));
+                    worksheetChanged |= ClearHyperlinksInRange(worksheet, (r1, c1, r2, c2));
                 }
 
                 if (options.HasFlag(ExcelClearOptions.DataValidations)) {
@@ -219,7 +218,7 @@ namespace OfficeIMO.Excel {
                         || options.HasFlag(ExcelClearOptions.Formulas)) {
                         _excelDocument.MarkFormulaInputMutation();
                     }
-                    ws.Save();
+                    SaveWorksheetMetadata();
                     ClearHeaderCache();
                 }
             });
@@ -237,10 +236,10 @@ namespace OfficeIMO.Excel {
             bool changed = false;
             HashSet<int>? tableHeaderRows = null;
             if (clearValues && HasTableDefinitions) {
-                foreach (var part in _worksheetPart.TableDefinitionParts) {
-                    Table? table = part.Table;
-                    if (table == null || (table.HeaderRowCount?.Value ?? 1U) == 0U
-                        || !ExcelA1.TryParseRange(table.Reference?.Value ?? string.Empty,
+                foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Table)) {
+                    OfficeXmlNode table = part.Root;
+                    if (table.IsNone || (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) == 0U
+                        || !ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty,
                             out int top, out int left, out _, out int right)
                         || top < bounds.r1 || top > bounds.r2 || left > bounds.c2 || right < bounds.c1) continue;
                     (tableHeaderRows ??= new HashSet<int>()).Add(top);

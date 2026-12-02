@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -85,48 +84,15 @@ namespace OfficeIMO.Excel {
 
         private bool TryReadExistingHeadersForDirectAppend(int columnCount, out string[] headers) {
             headers = Array.Empty<string>();
-            if (columnCount <= 0 || _excelDocument.HasPackagePropertiesDirty) {
-                return false;
-            }
+            if (columnCount <= 0 || !IsOnlyVisibleWorksheetWithoutParts(prepareWorksheet: true)) return false;
 
-            var sheets = WorkbookRoot.Sheets;
-            if (sheets == null) {
-                return false;
-            }
-
-            Sheet? onlySheet = null;
-            foreach (var sheet in sheets.Elements<Sheet>()) {
-                if (onlySheet != null) {
-                    return false;
-                }
-
-                onlySheet = sheet;
-            }
-
-            if (onlySheet == null || !ReferenceEquals(onlySheet, SheetElement)) {
-                return false;
-            }
-
-            if (onlySheet.State != null && onlySheet.State.Value != SheetStateValues.Visible) {
-                return false;
-            }
-
-            if (WorksheetPart.DrawingsPart != null || WorksheetPart.WorksheetCommentsPart != null || WorksheetPart.ExternalRelationships.Any()) {
-                return false;
-            }
-
-            if (WorksheetPart.TableDefinitionParts.Any()) {
-                return false;
-            }
-
-            var worksheet = WorksheetRoot;
             bool foundSheetData = false;
-            foreach (var child in worksheet.ChildElements) {
-                if (child is SheetDimension || child is SheetViews views && IsNeutralSheetViews(views)) {
+            foreach (OfficeXmlNode child in WorksheetMetadataRoot.Children()) {
+                if (child.Is(WorksheetMarkup, "dimension") || child.Is(WorksheetMarkup, "sheetViews") && IsNeutralSheetViews(child)) {
                     continue;
                 }
 
-                if (child is not SheetData) {
+                if (!child.Is(WorksheetMarkup, "sheetData")) {
                     return false;
                 }
 

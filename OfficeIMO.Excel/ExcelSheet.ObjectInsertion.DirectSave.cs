@@ -1,4 +1,5 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Collections.Concurrent;
 using System.Data;
@@ -156,32 +157,22 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private bool IsOnlyVisibleWorksheetWithoutParts() {
-            if (_excelDocument.HasPackagePropertiesDirty) {
-                return false;
-            }
+        private bool IsOnlyVisibleWorksheetWithoutParts(bool prepareWorksheet = false) {
+            if (_excelDocument.HasPackagePropertiesDirty) return false;
 
-            var sheets = WorkbookRoot.Sheets;
-            if (sheets == null) {
-                return false;
-            }
+            ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+            var sheets = workbook.Root.Child(WorksheetMarkup, "sheets").Children(WorksheetMarkup, "sheet").GetEnumerator();
+            if (!sheets.MoveNext()) return false;
+            OfficeXmlNode onlySheet = sheets.Current;
+            if (sheets.MoveNext() || onlySheet.Attribute("state") is string state && state != "visible") return false;
 
-            using var sheetEnumerator = sheets.Elements<Sheet>().GetEnumerator();
-            if (!sheetEnumerator.MoveNext()
-                || !ReferenceEquals(sheetEnumerator.Current, SheetElement)
-                || sheetEnumerator.MoveNext()) {
-                return false;
-            }
+            ExcelPartRef metadataPart = ExcelPartRef.WorksheetForMetadata(this);
+            if (workbook.GetPartById(onlySheet.Attribute(OfficeXmlNamespaces.Relationships, "id")) != metadataPart
+                || ReadLayoutUInt32(onlySheet, "sheetId") != ExcelPartRef.SheetId(this)) return false;
 
-            if (SheetElement.State != null && SheetElement.State.Value != SheetStateValues.Visible) {
-                return false;
-            }
-
-            if (_worksheetPart.DrawingsPart != null || _worksheetPart.WorksheetCommentsPart != null || _worksheetPart.ExternalRelationships.Any()) {
-                return false;
-            }
-
-            return !_worksheetPart.TableDefinitionParts.Any();
+            ExcelPartRef part = prepareWorksheet ? ExcelPartRef.Worksheet(this) : metadataPart;
+            return !part.Drawings.Exists && !part.FirstPartOfKind(ExcelPartKind.WorksheetComments).Exists
+                && !part.HasExternalRelationships && !part.FirstPartOfKind(ExcelPartKind.Table).Exists;
         }
 
         internal static string BuildObjectExportRange(int startRow, int columnCount, int dataRowCount, bool includeHeaders) {

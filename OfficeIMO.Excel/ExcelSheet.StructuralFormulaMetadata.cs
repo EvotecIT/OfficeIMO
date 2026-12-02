@@ -1,12 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using X14 = DocumentFormat.OpenXml.Office2010.Excel;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
-using Xm = DocumentFormat.OpenXml.Office.Excel;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -23,15 +17,11 @@ namespace OfficeIMO.Excel {
             int rowDelta,
             int? lastDeletedRow,
             bool includeCellFormulas = true) {
-            var rewrittenExternalChartParts = new HashSet<ChartPart>();
-            foreach (Sheet sheetElement in WorkbookRoot.Sheets?.Elements<Sheet>() ?? Enumerable.Empty<Sheet>()) {
-                if (sheetElement.Id?.Value is not string relationshipId
-                    || WorkbookPartRoot.GetPartById(relationshipId) is not WorksheetPart worksheetPart) {
-                    continue;
-                }
-
-                bool isMutatedSheet = ReferenceEquals(worksheetPart, _worksheetPart)
-                    || string.Equals(sheetElement.Name?.Value, Name, StringComparison.OrdinalIgnoreCase);
+            var rewrittenExternalChartParts = new HashSet<ExcelPartRef>();
+            ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+            ExcelPartRef mutatedPart = ExcelPartRef.WorksheetForMetadata(this);
+            foreach ((OfficeXmlNode sheet, ExcelPartRef worksheetPart) in ReadStructuralWorksheetBindings(workbook)) {
+                bool isMutatedSheet = worksheetPart == mutatedPart || string.Equals(sheet.Attribute("name"), Name, StringComparison.OrdinalIgnoreCase);
                 ExcelSheet owner = isMutatedSheet ? this : _excelDocument.GetWorksheetForPart(worksheetPart);
                 bool changed = false;
                 foreach (ExcelGridFormula formula in includeCellFormulas
@@ -91,97 +81,30 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (DataValidation validation in owner.WorksheetRoot.MetadataDescendants<DataValidation>()) {
-                    if (!isMutatedSheet) {
-                        changed |= RewriteStructuralFormulaText(
-                            validation.Formula1,
-                            firstAffectedRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            rewriteUnqualifiedReferences: false);
-                        changed |= RewriteStructuralFormulaText(
-                            validation.Formula2,
-                            firstAffectedRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            rewriteUnqualifiedReferences: false);
-                    }
-                }
-
+                OfficeXmlNode worksheet = owner.WorksheetMetadataRoot;
                 if (!isMutatedSheet) {
-                    foreach (X14.DataValidation validation in owner.WorksheetRoot.MetadataDescendants<X14.DataValidation>()) {
-                        changed |= RewriteStructuralFormulaText(
-                            validation.DataValidationForumla1?.Formula,
-                            firstAffectedRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            rewriteUnqualifiedReferences: false);
-                        changed |= RewriteStructuralFormulaText(
-                            validation.DataValidationForumla2?.Formula,
-                            firstAffectedRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            rewriteUnqualifiedReferences: false);
+                    foreach (OfficeXmlNode formula in ReadOtherWorksheetStructuralFormulas(worksheet)) {
+                        changed |= RewriteStructuralFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences: false);
                     }
-                }
-
-                if (!isMutatedSheet) {
-                    foreach (ConditionalFormattingRule rule in owner.WorksheetRoot.MetadataDescendants<ConditionalFormattingRule>()) {
-                        foreach (Formula formula in rule.Elements<Formula>()) {
-                            changed |= RewriteStructuralFormulaText(
-                                formula,
-                                firstAffectedRow,
-                                rowDelta,
-                                lastDeletedRow,
-                                rewriteUnqualifiedReferences: false);
-                        }
-                        foreach (ConditionalFormatValueObject threshold in rule
-                            .Descendants<ConditionalFormatValueObject>()
-                            .Where(item => item.Type?.Value == ConditionalFormatValueObjectValues.Formula)) {
-                            if (threshold.Val?.Value is not string formulaText || formulaText.Length == 0) {
-                                continue;
-                            }
-
-                            string rewritten = lastDeletedRow.HasValue
-                                ? RewriteDeletedFormulaReferences(
-                                    formulaText,
-                                    firstAffectedRow,
-                                    lastDeletedRow.Value,
-                                    rowDelta,
-                                    Name,
-                                    rewriteUnqualifiedReferences: false)
-                                : RewriteShiftedFormulaReferences(
-                                    formulaText,
-                                    firstAffectedRow,
-                                    rowDelta,
-                                    Name,
-                                    rewriteUnqualifiedReferences: false);
-                            if (!string.Equals(formulaText, rewritten, StringComparison.Ordinal)) {
-                                threshold.Val = rewritten;
-                                changed = true;
-                            }
+                    foreach (OfficeXmlNode conditional in SelectedWorksheetMetadataChildren(worksheet, "conditionalFormatting")) {
+                        foreach (OfficeXmlNode threshold in ReadConditionalFormattingFormulaThresholds(conditional)) {
+                            if (threshold.Attribute("val") is not { Length: > 0 } text) continue;
+                            string rewritten = RewriteStructuralFormula(text, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences: false);
+                            if (text == rewritten) continue;
+                            threshold.SetAttribute("val", rewritten);
+                            changed = true;
                         }
                     }
-
-                    foreach (Xm.Formula formula in owner.WorksheetRoot
-                        .Descendants<X14.ConditionalFormatting>()
-                        .SelectMany(formatting => formatting.Descendants<Xm.Formula>())) {
-                        changed |= RewriteStructuralFormulaText(
-                            formula,
-                            firstAffectedRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            rewriteUnqualifiedReferences: false);
-                    }
                 }
 
-                foreach (Hyperlink hyperlink in owner.WorksheetRoot.MetadataDescendants<Hyperlink>()) {
-                    if (!string.IsNullOrWhiteSpace(hyperlink.Id?.Value)
-                        || string.IsNullOrWhiteSpace(hyperlink.Location?.Value)) {
+                foreach (OfficeXmlNode hyperlink in SelectedWorksheetMetadataChildren(worksheet, "hyperlinks")
+                    .SelectMany(container => SelectedWorksheetMetadataChildren(container, "hyperlink"))) {
+                    if (!string.IsNullOrWhiteSpace(hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id"))
+                        || string.IsNullOrWhiteSpace(hyperlink.Attribute("location"))) {
                         continue;
                     }
 
-                    string location = hyperlink.Location!.Value!;
+                    string location = hyperlink.Attribute("location")!;
                     string rewrittenLocation = lastDeletedRow.HasValue
                         ? RewriteDeletedFormulaReferences(
                             location,
@@ -197,30 +120,20 @@ namespace OfficeIMO.Excel {
                             Name,
                             rewriteUnqualifiedReferences: isMutatedSheet);
                     if (!string.Equals(location, rewrittenLocation, StringComparison.Ordinal)) {
-                        hyperlink.Location = rewrittenLocation;
+                        hyperlink.SetAttribute("location", rewrittenLocation);
                         changed = true;
                     }
                 }
 
-                if (!isMutatedSheet) {
-                    foreach (DocumentFormat.OpenXml.Office2010.Excel.Sparkline sparkline
-                        in owner.WorksheetRoot.MetadataDescendants<DocumentFormat.OpenXml.Office2010.Excel.Sparkline>()) {
-                        changed |= RewriteStructuralFormulaText(
-                            sparkline.Formula,
-                            firstAffectedRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            rewriteUnqualifiedReferences: false);
+                foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
+                    if (!isMutatedSheet) {
+                        foreach (OfficeXmlNode sparkline in FindSparklines(group)) {
+                            changed |= RewriteStructuralFormulaText(sparkline.Child(ExcelFormulaNamespace, "f"),
+                                firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences: false);
+                        }
                     }
-                }
-                foreach (X14.SparklineGroup group
-                    in owner.WorksheetRoot.MetadataDescendants<X14.SparklineGroup>()) {
-                    changed |= RewriteStructuralFormulaText(
-                        group.Formula,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        rewriteUnqualifiedReferences: isMutatedSheet);
+                    changed |= RewriteStructuralFormulaText(group.Child(ExcelFormulaNamespace, "f"),
+                        firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences: isMutatedSheet);
                 }
 
                 // The edited sheet is saved with the workbook; repeating that per edit serializes the whole grid.
@@ -228,40 +141,19 @@ namespace OfficeIMO.Excel {
                     owner.SaveWorksheetMetadata();
                 }
 
-                foreach (ExcelPartRef tablePart in ExcelPartRef.FromSdk(worksheetPart).PartsOfKind(ExcelPartKind.Table)) {
+                foreach (ExcelPartRef tablePart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
                     RewriteTableColumnFormulas(tablePart, isMutatedSheet, firstAffectedRow, rowDelta, lastDeletedRow);
                 }
 
-                if (!isMutatedSheet && worksheetPart.DrawingsPart != null) {
-                    foreach (ChartPart chartPart in worksheetPart.DrawingsPart.ChartParts) {
-                        if (chartPart.ChartSpace == null || !rewrittenExternalChartParts.Add(chartPart)) {
-                            continue;
-                        }
-
-                        bool chartChanged = false;
-                        foreach (OpenXmlLeafTextElement formula in chartPart.ChartSpace
-                            .Descendants<OpenXmlLeafTextElement>()
-                            .Where(element => string.Equals(element.LocalName, "f", StringComparison.Ordinal))) {
-                            bool formulaChanged = RewriteStructuralFormulaText(
-                                formula,
-                                firstAffectedRow,
-                                rowDelta,
-                                lastDeletedRow,
-                                rewriteUnqualifiedReferences: false);
-                            chartChanged |= formulaChanged;
-                            if (formulaChanged) {
-                                InvalidateChartFormulaCache(formula);
-                            }
-                        }
-
-                        if (chartChanged) {
-                            chartPart.ChartSpace.Save();
-                        }
+                if (!isMutatedSheet) {
+                    foreach (ExcelPartRef chart in worksheetPart.Drawings.PartsOfKind(ExcelPartKind.Chart)) {
+                        if (rewrittenExternalChartParts.Add(chart))
+                            RewriteChartRootReferences(chart, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences: false);
                     }
                 }
 
                 RewriteDrawingShapeTextLinks(
-                    worksheetPart.DrawingsPart,
+                    worksheetPart.Drawings,
                     firstAffectedRow,
                     rowDelta,
                     lastDeletedRow,
@@ -269,6 +161,19 @@ namespace OfficeIMO.Excel {
             }
 
             RewriteChartsheetAndExtendedChartReferences(firstAffectedRow, rowDelta, lastDeletedRow);
+        }
+
+        private static IEnumerable<OfficeXmlNode> ReadOtherWorksheetStructuralFormulas(OfficeXmlNode worksheet) {
+            foreach (OfficeXmlNode validations in SelectedWorksheetMetadataChildren(worksheet, "dataValidations")) {
+                foreach (OfficeXmlNode validation in SelectedWorksheetMetadataChildren(validations, "dataValidation")) {
+                    yield return validation.Child(WorksheetMarkup, "formula1");
+                    yield return validation.Child(WorksheetMarkup, "formula2");
+                }
+            }
+            foreach (OfficeXmlNode conditional in SelectedWorksheetMetadataChildren(worksheet, "conditionalFormatting")) {
+                foreach (OfficeXmlNode formula in ReadConditionalFormattingFormulas(conditional)) yield return formula;
+            }
+            foreach (OfficeXmlNode formula in ReadWorksheetExtensionFormulas(worksheet, includeSparklines: false)) yield return formula;
         }
 
         private void RewriteTableColumnFormulas(
@@ -357,32 +262,12 @@ namespace OfficeIMO.Excel {
             int firstAffectedRow,
             int rowDelta,
             int? lastDeletedRow) {
-            StringValue? input = firstInput ? formula.R1 : formula.R2;
-            if (input?.Value is not string inputReference
-                || !TryRemapShiftedReferenceListRows(
-                    inputReference,
-                    firstAffectedRow,
-                    rowDelta,
-                    lastDeletedRow,
-                    out List<string> remapped)) {
-                return false;
-            }
-
-            if (remapped.Count == 0) {
-                if (firstInput) {
-                    formula.R1 = null;
-                    formula.Input1Deleted = true;
-                } else {
-                    formula.R2 = null;
-                    formula.Input2Deleted = true;
-                }
-            } else if (firstInput) {
-                formula.R1 = remapped[0];
-                formula.Input1Deleted = null;
-            } else {
-                formula.R2 = remapped[0];
-                formula.Input2Deleted = null;
-            }
+            string input = firstInput ? "r1" : "r2";
+            if (formula.Markup.Attribute(input) is not string reference
+                || !TryRemapShiftedReferenceListRows(reference, firstAffectedRow, rowDelta, lastDeletedRow, out List<string> remapped)) return false;
+            bool deleted = remapped.Count == 0;
+            formula.Markup.SetAttribute(input, deleted ? null : remapped[0]);
+            formula.Markup.SetBooleanAttribute(firstInput ? "del1" : "del2", deleted ? true : null);
 
             return true;
         }
@@ -391,67 +276,33 @@ namespace OfficeIMO.Excel {
             int firstAffectedRow,
             int rowDelta,
             int? lastDeletedRow) {
-            foreach (ChartsheetPart chartsheetPart in WorkbookPartRoot.ChartsheetParts) {
-                DrawingsPart? drawingsPart = chartsheetPart.DrawingsPart;
-                if (drawingsPart == null) {
-                    continue;
-                }
-                RewriteDrawingShapeTextLinks(
-                    drawingsPart,
-                    firstAffectedRow,
-                    rowDelta,
-                    lastDeletedRow,
-                    rewriteUnqualifiedReferences: false);
-                foreach (ChartPart chartPart in drawingsPart.ChartParts) {
-                    RewriteChartRootReferences(
-                        chartPart.ChartSpace,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        rewriteUnqualifiedReferences: false);
-                }
-                foreach (ExtendedChartPart chartPart in drawingsPart.ExtendedChartParts) {
-                    RewriteChartRootReferences(
-                        chartPart.ChartSpace,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        rewriteUnqualifiedReferences: false);
+            foreach (ExcelPartRef chartsheet in ExcelPartRef.ChartsheetParts(_excelDocument)) {
+                ExcelPartRef drawings = chartsheet.Drawings;
+                RewriteDrawingShapeTextLinks(drawings, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences: false);
+                foreach ((_, ExcelPartRef chart) in drawings.Parts) {
+                    if (chart.Kind is ExcelPartKind.Chart or ExcelPartKind.ExtendedChart)
+                        RewriteChartRootReferences(chart, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences: false);
                 }
             }
 
-            foreach (WorksheetPart worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                if (worksheetPart.DrawingsPart == null) {
-                    continue;
-                }
-                bool rewriteUnqualifiedReferences = ReferenceEquals(worksheetPart, _worksheetPart);
-                foreach (ExtendedChartPart chartPart in worksheetPart.DrawingsPart.ExtendedChartParts) {
-                    RewriteChartRootReferences(
-                        chartPart.ChartSpace,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        rewriteUnqualifiedReferences);
+            ExcelPartRef mutatedPart = ExcelPartRef.WorksheetForMetadata(this);
+            foreach (ExcelPartRef worksheet in ExcelPartRef.WorksheetParts(_excelDocument)) {
+                foreach (ExcelPartRef chart in worksheet.Drawings.PartsOfKind(ExcelPartKind.ExtendedChart)) {
+                    RewriteChartRootReferences(chart, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences: worksheet == mutatedPart);
                 }
             }
         }
 
         private void RewriteDrawingShapeTextLinks(
-            DrawingsPart? drawingsPart,
+            ExcelPartRef drawingsPart,
             int firstAffectedRow,
             int rowDelta,
             int? lastDeletedRow,
             bool rewriteUnqualifiedReferences) {
-            Xdr.WorksheetDrawing? drawing = drawingsPart?.WorksheetDrawing;
-            if (drawing == null) {
-                return;
-            }
-
             bool changed = false;
-            foreach (Xdr.Shape shape in drawing.Descendants<Xdr.Shape>()) {
-                if (shape.TextLink?.Value is not string formula || formula.Length == 0) {
-                    continue;
-                }
+            foreach (OfficeXmlNode shape in ReadSelectedStructuralMarkup(drawingsPart.Root)) {
+                if (!shape.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "sp")
+                    || shape.Attribute("textlink") is not { Length: > 0 } formula) continue;
 
                 string rewritten = lastDeletedRow.HasValue
                     ? RewriteDeletedFormulaReferences(
@@ -468,126 +319,63 @@ namespace OfficeIMO.Excel {
                         Name,
                         rewriteUnqualifiedReferences);
                 if (!string.Equals(formula, rewritten, StringComparison.Ordinal)) {
-                    shape.TextLink = rewritten;
+                    shape.SetAttribute("textlink", rewritten);
                     changed = true;
                 }
             }
 
             if (changed) {
-                drawing.Save();
+                drawingsPart.SaveRoot();
             }
         }
 
-        private void RewriteChartRootReferences(
-            OpenXmlPartRootElement? chartRoot,
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow,
-            bool rewriteUnqualifiedReferences) {
-            if (chartRoot == null) {
-                return;
-            }
-
+        private void RewriteChartRootReferences(ExcelPartRef part, int firstAffectedRow, int rowDelta,
+            int? lastDeletedRow, bool rewriteUnqualifiedReferences) {
             bool changed = false;
-            foreach (OpenXmlLeafTextElement formula in chartRoot.Descendants<OpenXmlLeafTextElement>()
-                .Where(element => string.Equals(element.LocalName, "f", StringComparison.Ordinal))) {
-                bool formulaChanged = RewriteStructuralFormulaText(
-                    formula,
-                    firstAffectedRow,
-                    rowDelta,
-                    lastDeletedRow,
-                    rewriteUnqualifiedReferences);
-                changed |= formulaChanged;
-                if (formulaChanged) {
-                    InvalidateChartFormulaCache(formula);
-                }
+            foreach (OfficeXmlNode formula in ExcelDocument.ReadSchemaFormulaLeaves(part.Root)) {
+                if (!RewriteStructuralFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences)) continue;
+                InvalidateChartFormulaCache(formula);
+                changed = true;
             }
-            if (changed) {
-                chartRoot.Save();
-            }
+            if (changed) part.SaveRoot();
         }
 
         /// <summary>Removes cached chart data owned by a rewritten formula.</summary>
-        internal static bool InvalidateChartFormulaCache(OpenXmlLeafTextElement formula) {
-            OpenXmlElement? reference = formula.Parent;
-            if (reference == null) {
-                return false;
-            }
+        internal static bool InvalidateChartFormulaCache(OfficeXmlNode formula) {
+            OfficeXmlNode reference = formula.Parent;
+            bool extendedDimension = reference.LocalName is "numDim" or "strDim";
             bool changed = false;
-            foreach (OpenXmlElement cache in reference.ChildElements
-                .Where(element => element.LocalName.EndsWith("Cache", StringComparison.OrdinalIgnoreCase))
-                .ToList()) {
-                cache.Remove();
+            foreach (OfficeXmlNode cache in reference.Children().ToList()) {
+                if (cache.NamespaceUri != reference.NamespaceUri
+                    || (!cache.LocalName.EndsWith("Cache", StringComparison.OrdinalIgnoreCase) && !(extendedDimension && cache.LocalName == "lvl"))) continue;
+                cache.RemoveKeepingLeadingMarkup();
                 changed = true;
-            }
-            if (string.Equals(reference.LocalName, "numDim", StringComparison.Ordinal)
-                || string.Equals(reference.LocalName, "strDim", StringComparison.Ordinal)) {
-                foreach (OpenXmlElement level in reference.ChildElements
-                    .Where(element => string.Equals(element.LocalName, "lvl", StringComparison.Ordinal))
-                    .ToList()) {
-                    level.Remove();
-                    changed = true;
-                }
             }
             return changed;
         }
 
         private void InvalidateWorkbookChartCaches() {
-            IEnumerable<OpenXmlPartRootElement> chartRoots =
-                WorkbookPartRoot.WorksheetParts
-                    .SelectMany(part => part.DrawingsPart?.ChartParts ?? Enumerable.Empty<ChartPart>())
-                    .Select(part => part.ChartSpace)
-                    .Where(root => root != null)
-                    .Cast<OpenXmlPartRootElement>()
-                .Concat(
-                    WorkbookPartRoot.WorksheetParts
-                        .SelectMany(part => part.DrawingsPart?.ExtendedChartParts ?? Enumerable.Empty<ExtendedChartPart>())
-                        .Select(part => part.ChartSpace)
-                        .Where(root => root != null)
-                        .Cast<OpenXmlPartRootElement>())
-                .Concat(
-                    WorkbookPartRoot.ChartsheetParts
-                        .SelectMany(part => part.DrawingsPart?.ChartParts ?? Enumerable.Empty<ChartPart>())
-                        .Select(part => part.ChartSpace)
-                        .Where(root => root != null)
-                        .Cast<OpenXmlPartRootElement>())
-                .Concat(
-                    WorkbookPartRoot.ChartsheetParts
-                        .SelectMany(part => part.DrawingsPart?.ExtendedChartParts ?? Enumerable.Empty<ExtendedChartPart>())
-                        .Select(part => part.ChartSpace)
-                        .Where(root => root != null)
-                        .Cast<OpenXmlPartRootElement>());
-
-            foreach (OpenXmlPartRootElement chartRoot in chartRoots.Distinct()) {
-                bool changed = false;
-                foreach (OpenXmlLeafTextElement formula in chartRoot.Descendants<OpenXmlLeafTextElement>()
-                    .Where(element => string.Equals(element.LocalName, "f", StringComparison.Ordinal))) {
-                    changed |= InvalidateChartFormulaCache(formula);
-                }
-                if (changed) {
-                    chartRoot.Save();
+            var inspected = new HashSet<ExcelPartRef>();
+            foreach (ExcelPartRef part in ExcelPartRef.WorksheetParts(_excelDocument).Concat(ExcelPartRef.ChartsheetParts(_excelDocument))) {
+                foreach ((_, ExcelPartRef chart) in part.Drawings.Parts) {
+                    if (chart.Kind is not (ExcelPartKind.Chart or ExcelPartKind.ExtendedChart) || !inspected.Add(chart)) continue;
+                    bool changed = false;
+                    foreach (OfficeXmlNode formula in ExcelDocument.ReadSchemaFormulaLeaves(chart.Root)) changed |= InvalidateChartFormulaCache(formula);
+                    if (changed) chart.SaveRoot();
                 }
             }
         }
 
-        private bool RewriteStructuralFormulaText(
-            OpenXmlLeafTextElement? formula,
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow,
-            bool rewriteUnqualifiedReferences) {
-            if (formula?.Text is not string text || text.Length == 0) {
-                return false;
-            }
-
+        private bool RewriteStructuralFormulaText(OfficeXmlNode formula,
+            int firstAffectedRow, int rowDelta, int? lastDeletedRow, bool rewriteUnqualifiedReferences) {
+            string text = formula.InnerText;
+            if (text.Length == 0) return false;
             string rewritten = RewriteStructuralFormula(text, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences);
-            if (string.Equals(text, rewritten, StringComparison.Ordinal)) {
-                return false;
-            }
-
-            formula.Text = rewritten;
+            if (string.Equals(text, rewritten, StringComparison.Ordinal)) return false;
+            formula.SetInnerText(rewritten);
             return true;
         }
+
         private string RewriteStructuralFormula(
             string text, int firstAffectedRow, int rowDelta, int? lastDeletedRow, bool rewriteUnqualifiedReferences) {
             return lastDeletedRow.HasValue

@@ -1,7 +1,6 @@
 using System.Xml;
 using System.Security.Cryptography;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
+using System.Runtime.CompilerServices;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -352,12 +351,9 @@ namespace OfficeIMO.Excel {
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
-            WorksheetPart, DynamicSpillOwnership> DynamicSpillOwnerships =
-            new System.Runtime.CompilerServices.ConditionalWeakTable<
-                WorksheetPart, DynamicSpillOwnership>();
-
         private sealed class DynamicSpillOwnership {
+            internal static readonly ConditionalWeakTable<object, DynamicSpillOwnership> ByPart = new();
+
             internal readonly Dictionary<long, DynamicSpillCacheSnapshot> Cells =
                 new Dictionary<long, DynamicSpillCacheSnapshot>();
             internal bool WriteIndexInitialized;
@@ -371,7 +367,7 @@ namespace OfficeIMO.Excel {
 
         private DynamicSpillOwnership? _spillOwnership;
 
-        private DynamicSpillOwnership SpillOwnership => _spillOwnership ??= DynamicSpillOwnerships.GetOrCreateValue(_worksheetPart);
+        private DynamicSpillOwnership SpillOwnership => _spillOwnership ??= DynamicSpillOwnership.ByPart.GetOrCreateValue(ExcelPartRef.WorksheetForMetadata(this).SdkPart!);
 
         private Dictionary<long, DynamicSpillCacheSnapshot> DynamicSpillCacheSnapshots =>
             SpillOwnership.Cells;
@@ -525,7 +521,7 @@ namespace OfficeIMO.Excel {
         private void CaptureOriginalDynamicSpillFingerprintIfSafe() {
             // Workbook-only edits leave this part untouched. Once the raw package
             // is exposed or its root loaded, prior external edits are ambiguous.
-            if (!_excelDocument.IsOpenXmlDocumentExposed && !_worksheetPart.IsRootElementLoaded)
+            if (!_excelDocument.IsOpenXmlDocumentExposed && !ExcelPartRef.WorksheetForMetadata(this).IsRootLoaded)
                 CaptureOriginalDynamicSpillFingerprint();
         }
 
@@ -548,10 +544,13 @@ namespace OfficeIMO.Excel {
         }
 
         private bool HasDynamicArrayMetadataType() {
-            var part = _excelDocument.WorkbookPartRoot.CellMetadataPart;
-            if (part == null) return false;
-            if (!part.IsRootElementLoaded) ValidateInCellImageMetadataPart(part, "Cell metadata");
-            using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
+            ExcelPartRef part = ExcelPartRef.Workbook(_excelDocument).FindWorkbookPart(ExcelReadWorkbookParts.Metadata);
+            if (part.IsNone) return false;
+            if (!part.IsRootLoaded) {
+                using Stream source = part.OpenRead();
+                ValidateInCellImageMetadataStream(source, MaximumRichValueMetadataBytes, "Cell metadata");
+            }
+            using Stream stream = part.OpenRead();
             using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
                 DtdProcessing = DtdProcessing.Prohibit,
                 XmlResolver = null,
@@ -569,7 +568,7 @@ namespace OfficeIMO.Excel {
 
         private byte[]? ReadBoundedWorksheetFingerprint() {
             try {
-                using Stream stream = _worksheetPart.GetStream(FileMode.Open, FileAccess.Read);
+                using Stream stream = ExcelPartRef.WorksheetForMetadata(this).OpenRead();
                 if (!stream.CanSeek || stream.Length > MaxOriginalDynamicSpillXmlBytes) return null;
                 using SHA256 sha = SHA256.Create();
                 return sha.ComputeHash(stream);
@@ -639,7 +638,7 @@ namespace OfficeIMO.Excel {
             Dictionary<long, OriginalDynamicOwnerCaches> children) {
             var buffer = new ExcelPartBuffer();
             try {
-                ExcelPartRef part = ExcelPartRef.FromSdk(_worksheetPart);
+                ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
                 using (Stream stream = part.OpenRead()) {
                     if (!stream.CanSeek || stream.Length > MaxOriginalDynamicSpillXmlBytes) return false;
                     buffer.ReadFrom(stream);

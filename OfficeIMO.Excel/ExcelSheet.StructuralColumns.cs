@@ -2,9 +2,6 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -132,12 +129,11 @@ namespace OfficeIMO.Excel {
                         : ExcelFormulaSyntaxTree.Parse(formula.Text ?? string.Empty)
                             .Nodes.OfType<ExcelFormulaReferenceSyntax>().Any());
                 if (formulas > 0) impacts.Add(new ExcelMutationImpact("formulas", formulas, "Parsed formula references may be rewritten."));
-                int tables = InspectMutationPlanElements(_worksheetPart.TableDefinitionParts, budget).Count();
+                ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+                int tables = InspectMutationPlanElements(worksheet.PartsOfKind(ExcelPartKind.Table), budget).Count();
                 if (tables > 0) impacts.Add(new ExcelMutationImpact("tables", tables, "Intersecting table ranges and schemas will be remapped."));
-                int drawings = InspectMutationPlanElements(
-                    _worksheetPart.DrawingsPart?.WorksheetDrawing?.ChildElements
-                        ?? Enumerable.Empty<OpenXmlElement>(),
-                    budget).Count();
+                int drawings = InspectMutationPlanElements(worksheet.Drawings.Root.Children().ToList(), budget)
+                    .Count(drawing => !drawing.IsExtensionMarkup());
                 if (drawings > 0) impacts.Add(new ExcelMutationImpact("drawings", drawings, "Cell-anchored drawing columns will be remapped."));
                 string range = ExcelA1.ColumnIndexToLetters(firstColumn) + ":" + ExcelA1.ColumnIndexToLetters(last);
                 return new ExcelStructuralMutationPlan(
@@ -175,14 +171,17 @@ namespace OfficeIMO.Excel {
                     count,
                     deleting),
                 plainFormulaShift: ExcelFormulaAxisShift.Columns(firstColumn, count, deleting));
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
             ValidateWorkbookSharedFormulasForStructuralEdit();
             ValidateStructuralVmlControlSafety(budget);
             ValidateColumnConnectionParameters(firstColumn, count, deleting, budget);
             if (!deleting) ValidateColumnCommentVmlAnchorCapacity(firstColumn, count, budget);
             if (!deleting) {
                 for (int index = 0; index < gridCells; index++) budget.Consume();
-                int maximumDefinedColumn = InspectMutationPlanElements(WorksheetRoot.MetadataDescendants<Column>(), budget)
-                    .Select(column => checked((int)(column.Max?.Value ?? column.Min?.Value ?? 0U)))
+                int maximumDefinedColumn = InspectMutationPlanElements(
+                        SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "cols")
+                            .SelectMany(group => group.Children(WorksheetMarkup, "col").ToList()), budget)
+                    .Select(column => checked((int)(column.UInt32Attribute("max") ?? column.UInt32Attribute("min") ?? 0U)))
                     .DefaultIfEmpty(0).Max();
                 int maximumPageBreakColumn = InspectMutationPlanElements(
                         StructuralPageBreakNodes(WorksheetMetadataRoot, isRowBreak: false), budget)
@@ -190,15 +189,12 @@ namespace OfficeIMO.Excel {
                     .Where(index => index <= ExcelA1.MaxColumns)
                     .Select(index => checked((int)index))
                     .DefaultIfEmpty(0).Max();
-                int maximumDrawingColumn = InspectMutationPlanElements(
-                        _worksheetPart.DrawingsPart?.WorksheetDrawing?.Descendants<DocumentFormat.OpenXml.Drawing.Spreadsheet.MarkerType>()
-                            ?? Enumerable.Empty<DocumentFormat.OpenXml.Drawing.Spreadsheet.MarkerType>(),
-                        budget)
-                    .Where(marker => ExcelDocument.DrawingMarkerMovesWithPlacement(marker, candidate =>
-                        int.TryParse(candidate.ColumnId?.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int zeroBased)
-                        && zeroBased + 1 >= firstColumn))
-                    .Select(marker => int.TryParse(marker.ColumnId?.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int zeroBased)
-                        ? zeroBased + 1 : 0)
+                int maximumDrawingColumn = InspectMutationPlanElements(ReadStructuralDrawingMarkers(worksheet.Drawings.Root), budget)
+                    .Where(marker => DrawingMarkerMovesWithPlacement(marker, candidate =>
+                        int.TryParse(candidate.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "col").InnerText,
+                            NumberStyles.Integer, CultureInfo.InvariantCulture, out int zeroBased) && zeroBased + 1 >= firstColumn))
+                    .Select(marker => int.TryParse(marker.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "col").InnerText,
+                        NumberStyles.Integer, CultureInfo.InvariantCulture, out int zeroBased) ? zeroBased + 1 : 0)
                     .DefaultIfEmpty(0).Max();
                 int maximumUsedColumn = Math.Max(
                     Math.Max(maximumCellColumn, maximumDefinedColumn),
@@ -216,15 +212,15 @@ namespace OfficeIMO.Excel {
                     : c1 < firstColumn && c2 >= firstColumn;
                 if (conflict) throw new InvalidOperationException("Column mutation would split an array formula or data table.");
             }
-            foreach (TableDefinitionPart part in InspectMutationPlanElements(_worksheetPart.TableDefinitionParts, budget)) {
-                Table? table = part.Table;
-                if (!deleting || !ExcelReference.TryParse(table?.Reference?.Value, out ExcelReference? range)) continue;
+            foreach (ExcelPartRef part in InspectMutationPlanElements(worksheet.PartsOfKind(ExcelPartKind.Table), budget)) {
+                OfficeXmlNode table = part.Root;
+                if (!deleting || !ExcelReference.TryParse(table.Attribute("ref"), out ExcelReference? range)) continue;
                 range!.GetBounds(out _, out int c1, out _, out int c2);
                 int overlap = Math.Max(0, Math.Min(c2, lastColumn) - Math.Max(c1, firstColumn) + 1);
-                if (overlap >= c2 - c1 + 1) throw new InvalidOperationException($"Column deletion would remove every column from table '{table!.Name?.Value}'.");
+                if (overlap >= c2 - c1 + 1) throw new InvalidOperationException($"Column deletion would remove every column from table '{table.Attribute("name")}'.");
             }
-            foreach (PivotTablePart part in InspectMutationPlanElements(_worksheetPart.PivotTableParts, budget)) {
-                if (!ExcelReference.TryParse(part.ReadPivotTableDefinitionXml()?.Location?.Reference, out ExcelReference? range)) continue;
+            foreach (ExcelPartRef part in InspectMutationPlanElements(worksheet.PartsOfKind(ExcelPartKind.Pivot), budget)) {
+                if (!ExcelReference.TryParse(part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Location?.Reference, out ExcelReference? range)) continue;
                 range!.GetBounds(out _, out int c1, out _, out int c2);
                 bool conflict = deleting
                     ? c1 <= lastColumn && c2 >= firstColumn
@@ -329,7 +325,7 @@ namespace OfficeIMO.Excel {
                     while (column.Exists) {
                         OfficeXmlNode next = column.NextSiblingNamed(spreadsheet, "filterColumn");
                         uint id = ReadLayoutUInt32(column, "colId") ?? uint.MaxValue;
-                        if (id >= (uint)removeStart && id <= (uint)removeEnd) column.Remove();
+                        if (id >= (uint)removeStart && id <= (uint)removeEnd) column.RemoveKeepingLeadingMarkup();
                         else if (id > (uint)removeEnd) column.SetUInt32Attribute("colId", id - (uint)removed);
                         column = next;
                     }
@@ -354,33 +350,73 @@ namespace OfficeIMO.Excel {
         }
 
         private void RewriteColumnDefinitions(int firstColumn, int lastColumn, int count, bool deleting) {
-            foreach (Columns columns in WorksheetRoot.Elements<Columns>().ToList()) {
-                foreach (Column column in columns.Elements<Column>().ToList()) {
-                    uint min = column.Min?.Value ?? 1U;
-                    uint max = column.Max?.Value ?? min;
+            foreach (OfficeXmlNode columns in SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "cols").ToList()) {
+                foreach (OfficeXmlNode column in columns.Children(WorksheetMarkup, "col").ToList()) {
+                    uint min = column.UInt32Attribute("min") ?? 1U;
+                    uint max = column.UInt32Attribute("max") ?? min;
                     if (!deleting) {
                         if (min >= (uint)firstColumn) {
-                            column.Min = min + (uint)count;
-                            column.Max = max + (uint)count;
+                            column.SetUInt32Attribute("min", min + (uint)count);
+                            column.SetUInt32Attribute("max", max + (uint)count);
                         }
-                        else if (max >= (uint)firstColumn) column.Max = max + (uint)count;
+                        else if (max >= (uint)firstColumn) column.SetUInt32Attribute("max", max + (uint)count);
                     } else if (max < (uint)firstColumn) {
                         continue;
                     } else if (min > (uint)lastColumn) {
-                        column.Min = min - (uint)count;
-                        column.Max = max - (uint)count;
+                        column.SetUInt32Attribute("min", min - (uint)count);
+                        column.SetUInt32Attribute("max", max - (uint)count);
                     } else {
                         uint survivorsLeft = min < (uint)firstColumn ? (uint)firstColumn - min : 0U;
                         uint survivorsRight = max > (uint)lastColumn ? max - (uint)lastColumn : 0U;
-                        if (survivorsLeft == 0U && survivorsRight == 0U) column.Remove();
+                        if (survivorsLeft == 0U && survivorsRight == 0U) column.RemoveKeepingLeadingMarkup();
                         else {
-                            column.Min = survivorsLeft > 0U ? min : (uint)firstColumn;
-                            column.Max = survivorsRight > 0U ? max - (uint)count : (uint)firstColumn - 1U;
+                            column.SetUInt32Attribute("min", survivorsLeft > 0U ? min : (uint)firstColumn);
+                            column.SetUInt32Attribute("max", survivorsRight > 0U ? max - (uint)count : (uint)firstColumn - 1U);
                         }
                     }
                 }
-                if (!columns.Elements<Column>().Any()) columns.Remove();
+                if (columns.FirstChild.IsNone) columns.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
             }
+        }
+
+        private static IEnumerable<OfficeXmlNode> ReadStructuralDrawingMarkers(OfficeXmlNode drawing, bool allDrawingBranches = false) =>
+            ReadSelectedStructuralMarkup(drawing, allDrawingBranches).Where(element => element.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "from")
+                || element.Is(OfficeXmlNamespaces.SpreadsheetDrawing, "to"));
+
+        private static IEnumerable<OfficeXmlNode> ReadSelectedStructuralMarkup(OfficeXmlNode root, bool allDrawingBranches = false, bool skipSheetData = false) {
+            var pending = new Stack<OfficeXmlNode>();
+            pending.Push(root.FirstChild);
+            while (pending.Count != 0) {
+                OfficeXmlNode element = pending.Pop();
+                if (element.IsNone) continue;
+                if (element.NextSibling.Exists) pending.Push(element.NextSibling);
+                if (element.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
+                    if (allDrawingBranches) {
+                        // A row shift keeps drawing coordinates aligned in every representation of the anchor.
+                        foreach (OfficeXmlNode branch in element.Children().ToList().AsEnumerable().Reverse()) {
+                            if (branch.Is(OfficeXmlNamespaces.MarkupCompatibility, "Choice")
+                                || branch.Is(OfficeXmlNamespaces.MarkupCompatibility, "Fallback")) pending.Push(branch.FirstChild);
+                        }
+                    } else {
+                        pending.Push(GetWorksheetCompatibilityBranch(element, OfficeOpenXmlFileFormatVersion.Office2016).FirstChild);
+                    }
+                    continue;
+                }
+                if (element.LocalName == "extLst" || (skipSheetData && element.Is(WorksheetMarkup, "sheetData"))) continue;
+                yield return element;
+                if (element.FirstChild.Exists) pending.Push(element.FirstChild);
+            }
+        }
+
+        private static bool DrawingMarkerMovesWithPlacement(OfficeXmlNode marker, Func<OfficeXmlNode, bool> directMarkerMoves) {
+            const int drawingNamespace = OfficeXmlNamespaces.SpreadsheetDrawing;
+            OfficeXmlNode anchor = marker.AncestorOrSelf(drawingNamespace, "twoCellAnchor");
+            if (anchor.IsNone) return directMarkerMoves(marker);
+            string? placement = anchor.Attribute("editAs");
+            if (placement == "absolute") return false;
+            if (placement != "oneCell" || marker != anchor.Child(drawingNamespace, "to")) return directMarkerMoves(marker);
+            OfficeXmlNode from = anchor.Child(drawingNamespace, "from");
+            return from.Exists && directMarkerMoves(from);
         }
 
         private static void ValidateStructuralColumnArguments(int firstColumn, int count) {

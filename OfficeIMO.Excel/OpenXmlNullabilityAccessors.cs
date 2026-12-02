@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -79,21 +80,11 @@ namespace OfficeIMO.Excel {
             _sheetDataCache = GridAttachment.Grid = grid;
         }
 
-        private static ExcelWorksheetGrid LoadGridFromSnapshot(WorksheetPart part, Stream source) {
-            var result = ExcelWorksheetGridReader.Load(source);
-            Worksheet metadata = result.WorksheetShell.Length > 0
-                ? new Worksheet(System.Text.Encoding.UTF8.GetString(result.WorksheetShell))
-                : new Worksheet(new SheetData());
-            part.Worksheet = metadata;
-            result.Grid.Metadata = OfficeXmlNode.FromSdk(metadata);
-            return result.Grid;
-        }
-
         private void LoadWorksheetRoot() {
             WorksheetPart part = _worksheetPart;
             lock (part) {
                 if (_sheetDataCache != null) return;
-                if (TryGetLoadedGrid(part, out ExcelWorksheetGrid loaded)) {
+                if (TryGetLoadedGrid(ExcelPartRef.FromSdk(part), out ExcelWorksheetGrid loaded)) {
                     _sheetDataCache = GridAttachment.Grid = loaded;
                     return;
                 }

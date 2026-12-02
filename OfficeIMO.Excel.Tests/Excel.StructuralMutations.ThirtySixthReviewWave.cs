@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.OpenXml.Internal;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -14,7 +15,7 @@ namespace OfficeIMO.Tests {
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 ExcelSheet.MeasureMutationSnapshotRoot(
-                    worksheet,
+                    OfficeXmlNode.FromSdk(worksheet),
                     remainingCharacters: 256,
                     maximumCharacters: 256));
 

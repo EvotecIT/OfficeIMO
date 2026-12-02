@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using System.Diagnostics;
@@ -87,7 +88,7 @@ namespace OfficeIMO.Excel {
                         WriteRawPartEntry(archive, part.Path, part.Part);
                         ReportTiming("Save.ExtendedPackage.WriteRawPart");
                     } else if (part.Part is WorksheetPart worksheetPart
-                        && ExcelSheet.TryGetLoadedGrid(worksheetPart, out ExcelWorksheetGrid grid)) {
+                        && ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(worksheetPart), out ExcelWorksheetGrid grid)) {
                         if (!CanWriteSimpleWorksheet(worksheetPart, worksheetPart.Worksheet!, grid, out _, allowDrawings: true, allowPivotTables: true)) {
                             using Stream worksheetOutput = archive.OpenEntry(part.Path, CompressionLevel.Fastest);
                             ExcelSheet.WriteWorksheet(grid, worksheetOutput);

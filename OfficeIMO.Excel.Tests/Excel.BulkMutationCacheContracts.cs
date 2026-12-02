@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
                     for (int row = 1; row <= 20; row++) {
                         target.Cell(row, 1).SetValue("Value");
                         target.FormatCellFont(row, 1, "Calibri", 12, "FF112233", true, true, null);
-                        target.FormatCellAlignment(row, 1, HorizontalAlignmentValues.Center, VerticalAlignmentValues.Center, true);
+                        target.FormatCellAlignment(row, 1, ExcelHorizontalAlignment.Center, ExcelVerticalAlignment.Center, true);
                     }
                 });
                 Assert.Equal(1, saves());

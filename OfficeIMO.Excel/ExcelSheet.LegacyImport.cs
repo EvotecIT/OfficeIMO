@@ -1,4 +1,6 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel;
@@ -33,27 +35,28 @@ public partial class ExcelSheet {
                 }
                 for (int index = column.StartColumn - 1; index < column.EndColumn; index++) definitions[index] = column;
             }
-            var columns = new Columns();
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
+            OfficeXmlNode columns = worksheet.Child(spreadsheet, "cols");
+            if (columns.IsNone) columns = InsertWorksheetElement(worksheet, "cols");
+            foreach (OfficeXmlNode previous in columns.Children(spreadsheet, "col").ToList()) previous.Remove();
             for (int first = 0; first < definitions.Length; first++) {
                 LegacyXlsColumnLayout? definition = definitions[first];
                 if (definition == null) continue;
                 int last = first;
                 while (last + 1 < definitions.Length && SameLayout(definition, definitions[last + 1])) last++;
-                var column = new Column {
-                    Min = (uint)first + 1, Max = (uint)last + 1,
-                    Hidden = definition.Hidden, OutlineLevel = definition.OutlineLevel, Collapsed = definition.Collapsed
-                };
+                OfficeXmlNode column = AppendColumn(columns, NewColumn(columns, (uint)first + 1U, (uint)last + 1U));
+                column.SetBooleanAttribute("hidden", definition.Hidden);
+                column.SetUInt32Attribute("outlineLevel", definition.OutlineLevel);
+                column.SetBooleanAttribute("collapsed", definition.Collapsed);
                 if (definition.Width > 0) {
-                    column.Width = NormalizeColumnWidth(definition.Width);
-                    column.CustomWidth = true;
+                    column.SetDoubleAttribute("width", NormalizeColumnWidth(definition.Width));
+                    column.SetBooleanAttribute("customWidth", true);
                 }
                 uint? style = definition.StyleIndex.HasValue ? resolveStyle(definition.StyleIndex.Value) : null;
-                if (style.HasValue) column.Style = style.Value;
-                columns.Append(column);
+                if (style.HasValue) column.SetUInt32Attribute("style", style.Value);
                 first = last;
             }
-            WorksheetRoot.GetFirstChild<Columns>()?.Remove();
-            WorksheetRoot.AddChild(columns, true);
         });
 
         static bool SameLayout(LegacyXlsColumnLayout left, LegacyXlsColumnLayout? right) =>

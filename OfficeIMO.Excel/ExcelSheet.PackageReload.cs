@@ -1,16 +1,19 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private void ReplaceWorksheetPackageBinding(ExcelPartRef workbook, OfficeXmlNode sheet, ExcelPartRef part) {
+            _workbookPartValue = workbook;
+            _sheetValue = sheet;
+            _worksheetPartValue = part;
+        }
+
         /// <summary>Retains a caller's worksheet handle when saving replaces the underlying package.</summary>
-        internal void RebindAfterPackageReload(SpreadsheetDocument document, Sheet sheet, WorksheetPart part, bool packageWasSaved) {
-            bool worksheetPartChanged = !ReferenceEquals(_worksheetPart, part);
+        internal void RebindAfterPackageReload(OfficeXmlNode sheet, ExcelPartRef part, bool packageWasSaved) {
+            bool worksheetPartChanged = ExcelPartRef.WorksheetForMetadata(this) != part;
             Dictionary<int, ExcelSparklineGroup>? sparklineGroups = Persistence.SparklineGroups;
-            _spreadSheetDocument = document;
-            _sheet = sheet;
-            _id = sheet.SheetId!;
-            _worksheetPart = part;
+            ReplaceWorksheetPackageBinding(ExcelPartRef.Workbook(_excelDocument), sheet, part);
             _spillOwnership = null;
             _worksheetPersistence = null;
             _worksheetGridAttachment = null;
@@ -22,7 +25,7 @@ namespace OfficeIMO.Excel {
             _rowElementCursor = null;
             _cellTextSharedStringCache = null;
             _cellValueSharedStringIndexCache = null;
-            _cellValueSharedStringTable = null;
+            _cellValueSharedStringTable = default;
             _cellValueStyleIdentity = null;
             _cellValueDateStyleIndexes = null;
             _cellValueDurationStyleIndexes = null;

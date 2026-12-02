@@ -2,31 +2,26 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
-using X14 = DocumentFormat.OpenXml.Office2010.Excel;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private static void ClassifyExternalFormulaPlanImpact(
-            OpenXmlElement formula,
-            ISet<OpenXmlElement> validationImpacts,
-            ISet<OpenXmlElement> conditionalFormattingImpacts,
-            ISet<OpenXmlElement> sparklineImpacts) {
-            for (OpenXmlElement? ancestor = formula.Parent;
-                ancestor != null;
+            OfficeXmlNode formula,
+            ISet<OfficeXmlNode> validationImpacts,
+            ISet<OfficeXmlNode> conditionalFormattingImpacts,
+            ISet<OfficeXmlNode> sparklineImpacts) {
+            for (OfficeXmlNode ancestor = formula.Parent;
+                ancestor.Exists;
                 ancestor = ancestor.Parent) {
-                if (ancestor is DataValidation || ancestor is X14.DataValidation) {
+                if (IsStructuralWorksheetMetadata(ancestor, "dataValidation")) {
                     validationImpacts.Add(ancestor);
                     return;
                 }
-                if (ancestor is ConditionalFormatting || ancestor is X14.ConditionalFormatting) {
+                if (IsStructuralWorksheetMetadata(ancestor, "conditionalFormatting")) {
                     conditionalFormattingImpacts.Add(ancestor);
                     return;
                 }
-                if (ancestor is X14.Sparkline || ancestor is X14.SparklineGroup) {
+                if (ancestor.NamespaceUri == SparklineNamespace && ancestor.LocalName is ("sparkline" or "sparklineGroup")) {
                     sparklineImpacts.Add(ancestor);
                     return;
                 }
@@ -56,69 +51,23 @@ namespace OfficeIMO.Excel {
             int firstRow,
             int lastRow,
             int count) {
-            var affected = new HashSet<OpenXmlElement>();
-            bool Changes(string? reference) => ReferenceListChangesForPlan(
-                reference,
-                kind,
-                firstRow,
-                lastRow,
-                count);
-            ILookup<OpenXmlElement?, OpenXmlElement> directChildren =
-                worksheetElements.OfType<OpenXmlElement>()
-                    .Where(element => element is InputCells)
-                    .ToLookup(element => element.Parent);
-
-            SheetDimension? dimension = worksheetElements
-                .OfType<SheetDimension>()
-                .FirstOrDefault(candidate => candidate.Parent is Worksheet);
-            if (dimension != null && Changes(dimension.Reference?.Value)) {
-                affected.Add(dimension);
-            }
-
-            foreach (IgnoredError error in worksheetElements.OfType<IgnoredError>()) {
-                if (Changes(error.SequenceOfReferences?.InnerText)) {
-                    affected.Add(error);
-                }
-            }
-            foreach (X14.IgnoredError error in worksheetElements.OfType<X14.IgnoredError>()) {
-                if (Changes(error.ReferenceSequence?.Text)) {
-                    affected.Add(error);
-                }
-            }
-
-            Scenarios? scenarios = worksheetElements
-                .OfType<Scenarios>()
-                .FirstOrDefault(candidate => candidate.Parent is Worksheet);
-            if (scenarios != null) {
-                if (Changes(scenarios.SequenceOfReferences?.InnerText)) {
-                    affected.Add(scenarios);
-                }
-                foreach (Scenario scenario in worksheetElements
-                    .OfType<Scenario>()
-                    .Where(candidate => ReferenceEquals(
-                        candidate.Parent,
-                        scenarios))) {
-                    if (directChildren[scenario]
-                        .OfType<InputCells>()
-                        .Any(input => Changes(input.CellReference?.Value))) {
-                        affected.Add(scenario);
-                    }
-                }
-            }
-
-            foreach (CellWatch watch in worksheetElements.OfType<CellWatch>()) {
-                if (Changes(watch.CellReference?.Value)) {
-                    affected.Add(watch);
-                }
-            }
-
-            foreach (Break pageBreak in worksheetElements.OfType<Break>()
-                .Where(candidate => candidate.Parent is RowBreaks)) {
-                if (pageBreak.Id?.Value is uint rowId
-                    && rowId > 0U
-                    && rowId <= ExcelA1.MaxRows
-                    && rowId >= (uint)firstRow) {
-                    affected.Add(pageBreak);
+            var affected = new HashSet<OfficeXmlNode>();
+            bool Changes(string? reference) => ReferenceListChangesForPlan(reference, kind, firstRow, lastRow, count);
+            foreach (OfficeXmlNode element in worksheetElements.OfType<OfficeXmlNode>()) {
+                if (element.Is(WorksheetMarkup, "dimension") && element.Parent.Is(WorksheetMarkup, "worksheet")
+                    || element.Is(WorksheetMarkup, "ignoredError")
+                    || element.Is(WorksheetMarkup, "scenarios")) {
+                    string? reference = element.Is(WorksheetMarkup, "dimension") ? element.Attribute("ref") : element.Attribute("sqref");
+                    if (Changes(reference)) affected.Add(element);
+                } else if (element.Is(Spreadsheet2010Namespace, "ignoredError")) {
+                    if (Changes(element.Child(ExcelFormulaNamespace, "sqref").InnerText)) affected.Add(element);
+                } else if (element.Is(WorksheetMarkup, "inputCells") && element.Parent.Is(WorksheetMarkup, "scenario")) {
+                    if (Changes(element.Attribute("r"))) affected.Add(element.Parent);
+                } else if (element.Is(WorksheetMarkup, "cellWatch")) {
+                    if (Changes(element.Attribute("r"))) affected.Add(element);
+                } else if (element.Is(WorksheetMarkup, "brk") && element.Parent.Is(WorksheetMarkup, "rowBreaks")
+                    && element.UInt32Attribute("id") is uint row && row > 0U && row <= ExcelA1.MaxRows && row >= (uint)firstRow) {
+                    affected.Add(element);
                 }
             }
 
@@ -139,16 +88,11 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode table, ExcelRowMutationKind kind, int firstRow, int lastRow, int count) =>
             TableRangeReferences(table).Any(reference => ReferenceListChangesForPlan(reference, kind, firstRow, lastRow, count));
 
-        private static bool ChartChildInvalidatesFormulaCache(OpenXmlElement element) {
-            if (element.LocalName.EndsWith("Cache", StringComparison.OrdinalIgnoreCase)) {
-                return true;
-            }
-
-            OpenXmlElement? parent = element.Parent;
-            return parent != null
-                && (string.Equals(parent.LocalName, "numDim", StringComparison.Ordinal)
-                    || string.Equals(parent.LocalName, "strDim", StringComparison.Ordinal))
-                && string.Equals(element.LocalName, "lvl", StringComparison.Ordinal);
+        private static bool ChartChildInvalidatesFormulaCache(OfficeXmlNode element) {
+            OfficeXmlNode parent = element.Parent;
+            return parent.Exists && element.NamespaceUri == parent.NamespaceUri
+                && (element.LocalName.EndsWith("Cache", StringComparison.OrdinalIgnoreCase)
+                    || element.LocalName == "lvl" && parent.LocalName is ("numDim" or "strDim"));
         }
 
         private int CountNamedSheetViewPlanImpacts(
@@ -175,7 +119,7 @@ namespace OfficeIMO.Excel {
         }
 
         private int CountTableFormulaPlanImpacts(
-            TableDefinitionPart tablePart,
+            ExcelPartRef tablePart,
             bool rewriteUnqualifiedReferences,
             ExcelRowMutationKind kind,
             int firstRow,
@@ -183,13 +127,13 @@ namespace OfficeIMO.Excel {
             int count,
             MutationPlanScanBudget budget) {
             budget.Consume();
-            Table? table = tablePart.Table;
-            if (table == null) return 0;
+            OfficeXmlNode table = tablePart.Root;
+            if (table.IsNone) return 0;
 
             int rowDelta = kind == ExcelRowMutationKind.Insert ? count : -count;
             int? lastDeletedRow = kind == ExcelRowMutationKind.Delete ? lastRow : null;
             GetTableFormulaAnchorDeltas(
-                OfficeXmlNode.FromSdk(table),
+                table,
                 firstRow,
                 rowDelta,
                 lastDeletedRow,
@@ -199,8 +143,8 @@ namespace OfficeIMO.Excel {
                 out int totalsRowAnchorRow);
 
             int impacts = 0;
-            foreach (OpenXmlElement _ in table.Descendants()) budget.Consume();
-            foreach (OfficeXmlNode formula in ReadTableColumnFormulas(OfficeXmlNode.FromSdk(table))) {
+            foreach (OfficeXmlNode _ in ReadSelectedStructuralMarkup(table)) budget.Consume();
+            foreach (OfficeXmlNode formula in ReadTableColumnFormulas(table)) {
                 string text = formula.InnerText;
                 bool calculated = formula.LocalName == "calculatedColumnFormula";
                 bool changes = rewriteUnqualifiedReferences
@@ -314,35 +258,26 @@ namespace OfficeIMO.Excel {
             MutationPlanScanBudget budget) {
             int comments = 0;
             var impactedLegacyCommentCells = new HashSet<(int Row, int Column)>();
-            WorksheetCommentsPart? legacyPart = _worksheetPart.WorksheetCommentsPart;
-            if (legacyPart?.Comments != null) {
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            OfficeXmlNode legacy = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments).Root;
+            if (legacy.Exists) {
                 budget.Consume();
                 budget.Consume();
-                foreach (OpenXmlElement element in legacyPart.Comments.Descendants()) {
-                    budget.Consume();
-                    if (element is Comment comment
-                        && ReferenceListChangesForPlan(
-                            comment.Reference?.Value,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count)) {
-                        comments++;
-                        if (comment.Reference?.Value is string reference
-                            && TryParseReference(reference, out var bounds)
-                            && bounds.r1 == bounds.r2
-                            && bounds.c1 == bounds.c2) {
-                            impactedLegacyCommentCells.Add((bounds.r1, bounds.c1));
-                        }
+                foreach (OfficeXmlNode comment in InspectMutationPlanElements(ReadSelectedStructuralMarkup(legacy), budget)) {
+                    if (!comment.Is(WorksheetMarkup, "comment") || !ReferenceListChangesForPlan(comment.Attribute("ref"), kind, firstRow, lastRow, count)) continue;
+                    comments++;
+                    if (comment.Attribute("ref") is string reference && TryParseReference(reference, out var bounds)
+                        && bounds.r1 == bounds.r2 && bounds.c1 == bounds.c2) {
+                        impactedLegacyCommentCells.Add((bounds.r1, bounds.c1));
                     }
                 }
             }
 
-            VmlDrawingPart? commentVmlPart = TryGetCommentVmlPart();
-            if (commentVmlPart != null) {
+            ExcelPartRef commentVmlPart = TryGetCommentVmlPart();
+            if (commentVmlPart.Exists) {
                 budget.Consume();
                 CommitCommentVmlChanges();
-                ConsumeVmlElementsForMutationPlan(commentVmlPart.GetStream, budget);
+                ConsumeVmlElementsForMutationPlan(commentVmlPart.OpenRead, budget);
                 XDocument document = LoadOrCreateVmlDocument(commentVmlPart);
                 XNamespace vmlNamespace = "urn:schemas-microsoft-com:vml";
                 XNamespace excelNamespace =
@@ -392,25 +327,24 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (WorksheetThreadedCommentsPart threadedPart in
-                _worksheetPart.WorksheetThreadedCommentsParts) {
+            foreach (ExcelPartRef threadedPart in worksheet.PartsOfKind(ExcelPartKind.ThreadedComments)) {
                 budget.Consume();
-                Threaded.ThreadedComments? root = threadedPart.ThreadedComments;
-                if (root == null) {
+                OfficeXmlNode root = threadedPart.Root;
+                if (root.IsNone) {
                     continue;
                 }
 
                 budget.Consume();
-                var allComments = new List<Threaded.ThreadedComment>();
+                var allComments = new List<OfficeXmlNode>();
                 var removedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var childrenByParentId =
                     new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-                foreach (Threaded.ThreadedComment comment in
-                    root.Elements<Threaded.ThreadedComment>()) {
+                foreach (OfficeXmlNode comment in
+                    ThreadedChildren(root, "threadedComment")) {
                     budget.Consume();
                     allComments.Add(comment);
-                    if (comment.Id?.Value is string commentId
-                        && comment.ParentId?.Value is string parentId) {
+                    if (comment.Attribute("id") is string commentId
+                        && comment.Attribute("parentId") is string parentId) {
                         if (!childrenByParentId.TryGetValue(
                                 parentId,
                                 out List<string>? children)) {
@@ -419,7 +353,7 @@ namespace OfficeIMO.Excel {
                         }
                         children.Add(commentId);
                     }
-                    if (comment.Ref?.Value is string reference
+                    if (comment.Attribute("ref") is string reference
                         && kind == ExcelRowMutationKind.Delete
                         && TryParseReference(reference, out var bounds)
                         && TryRemapShiftedReferenceRows(
@@ -429,7 +363,7 @@ namespace OfficeIMO.Excel {
                             lastRow,
                             out var remapped)
                         && remapped == null
-                        && comment.Id?.Value is string id) {
+                        && comment.Attribute("id") is string id) {
                         removedIds.Add(id);
                     }
                 }
@@ -448,10 +382,10 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (Threaded.ThreadedComment comment in allComments) {
-                    if ((comment.Id?.Value is string id && removedIds.Contains(id))
+                foreach (OfficeXmlNode comment in allComments) {
+                    if ((comment.Attribute("id") is string id && removedIds.Contains(id))
                         || ReferenceListChangesForPlan(
-                            comment.Ref?.Value,
+                            comment.Attribute("ref"),
                             kind,
                             firstRow,
                             lastRow,
@@ -463,14 +397,12 @@ namespace OfficeIMO.Excel {
             return comments;
         }
 
-        private static bool UsesAnchoredTargetFormulaSemantics(OpenXmlElement formula) {
-            for (OpenXmlElement? parent = formula.Parent; parent != null; parent = parent.Parent) {
-                if (parent is DataValidation
-                    || parent is X14.DataValidation
-                    || parent is ConditionalFormatting
-                    || parent is X14.ConditionalFormatting) {
-                    return true;
-                }
+        private static bool IsStructuralWorksheetMetadata(OfficeXmlNode node, string localName) =>
+            node.Is(WorksheetMarkup, localName) || node.Is(Spreadsheet2010Namespace, localName);
+
+        private static bool UsesAnchoredTargetFormulaSemantics(OfficeXmlNode formula) {
+            for (OfficeXmlNode parent = formula.Parent; parent.Exists; parent = parent.Parent) {
+                if (IsStructuralWorksheetMetadata(parent, "dataValidation") || IsStructuralWorksheetMetadata(parent, "conditionalFormatting")) return true;
             }
             return false;
         }

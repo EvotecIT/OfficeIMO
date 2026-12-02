@@ -80,7 +80,9 @@ namespace OfficeIMO.Excel {
             WriteOptionalElement(writer, worksheet.GetFirstChild<PrintOptions>());
             WriteOptionalElement(writer, worksheet.GetFirstChild<PageMargins>());
             WriteOptionalElement(writer, worksheet.GetFirstChild<PageSetup>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<HeaderFooter>());
+            if (worksheet.GetFirstChild<HeaderFooter>() is { } printText) {
+                writer.Write(ExcelXmlPartWriter.SerializePreservingLineEndings(printText.WriteTo));
+            }
             WriteOptionalElement(writer, worksheet.GetFirstChild<RowBreaks>());
             WriteOptionalElement(writer, worksheet.GetFirstChild<ColumnBreaks>());
             WriteOptionalElement(writer, worksheet.GetFirstChild<CellWatches>());
