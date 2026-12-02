@@ -14,6 +14,14 @@ function crc32(bytes) {
   return (value ^ 0xffffffff) >>> 0;
 }
 
+function endRecord(start, length, count = 1, comment = 0) {
+  const bytes = Buffer.alloc(22);
+  bytes.writeUInt32LE(0x06054b50, 0);
+  bytes.writeUInt16LE(count, 8); bytes.writeUInt16LE(count, 10);
+  bytes.writeUInt32LE(length, 12); bytes.writeUInt32LE(start, 16); bytes.writeUInt16LE(comment, 20);
+  return bytes;
+}
+
 /** Use Node's raw compressor and independent fixture headers, not the OfficeIMO ZIP writer. */
 function fixture(entries, comment = "") {
   const locals = [], directory = [];
@@ -49,9 +57,8 @@ function fixture(entries, comment = "") {
     directory.push(Buffer.concat([central, name]));
     offset += local.length + localName.length + localExtra.length + packed.length + descriptorLength;
   }
-  const records = Buffer.concat(directory.reverse()), note = Buffer.from(comment), end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(records.length, 12); end.writeUInt32LE(offset, 16); end.writeUInt16LE(note.length, 20);
+  const records = Buffer.concat(directory.reverse()), note = Buffer.from(comment);
+  const end = endRecord(offset, records.length, entries.length, note.length);
   return Buffer.concat([...locals, records, end, note]);
 }
 
@@ -91,13 +98,6 @@ test("ZIP entry reads reject inconsistent headers, decoded size and CRC before c
 });
 
 test("ZIP selects the framed directory before trusting terminal-looking comment or member bytes", async () => {
-  const endRecord = (start, length, count = 1, comment = 0) => {
-    const bytes = Buffer.alloc(22);
-    bytes.writeUInt32LE(0x06054b50, 0);
-    bytes.writeUInt16LE(count, 8); bytes.writeUInt16LE(count, 10);
-    bytes.writeUInt32LE(length, 12); bytes.writeUInt32LE(start, 16); bytes.writeUInt16LE(comment, 20);
-    return bytes;
-  };
   const entries = [{ name: "part", content: "from the actual member" }];
   const plain = fixture(entries), start = plain.readUInt32LE(plain.length - 6), maximum = plain.length - 22 - start;
   for (const comment of [endRecord(0, 1), endRecord(0, plain.length), endRecord(start, plain.length - start)]) {
@@ -136,24 +136,47 @@ test("ZIP selects the framed directory before trusting terminal-looking comment 
   const empty = await openZip(fixture([], endRecord(0, 22)));
   assert.equal(empty.entrySize("part"), undefined);
 
-  const twoEntries = [...entries, { name: "another", content: "same archive" }];
-  const twoPlain = fixture(twoEntries);
-  const directoryStart = twoPlain.readUInt32LE(twoPlain.length - 6);
-  const firstRecord = twoPlain.subarray(directoryStart, directoryStart + maximum);
-  const subsetComment = Buffer.concat([firstRecord, endRecord(twoPlain.length, firstRecord.length)]);
-  const includesFalseSubset = fixture(twoEntries, subsetComment);
-  const complete = await openZip(includesFalseSubset);
-  assert.equal(complete.entrySize("another"), 12);
-  await assert.rejects(openZip(includesFalseSubset, { limits: { maxEntries: 1 } }), {
-    code: "RESOURCE_LIMIT", message: /maxEntries/
-  });
-
   const split = fixture(entries, endRecord(0, plain.length));
   split.writeUInt16LE(1, plain.length - 18);
   await assert.rejects(openZip(split), /Split ZIP archives/);
   const zip64 = fixture(entries, endRecord(0, plain.length));
   zip64.writeUInt16LE(65535, plain.length - 12);
   await assert.rejects(openZip(zip64), { code: "ZIP64_REQUIRED" });
+});
+
+test("ZIP verifies a distant directory signature before enforcing its claimed length", async () => {
+  const name = "part", localHeaderBytes = 30 + Buffer.byteLength(name);
+  const marker = 80_000;
+  const payload = Buffer.alloc(marker + 22);
+  payload.writeUInt32LE(0x02014b50, 0);
+  const plain = fixture([{ name, content: payload }]);
+  const commentLength = plain.length - localHeaderBytes - marker - 22;
+  endRecord(localHeaderBytes, marker, 1, commentLength).copy(payload, marker);
+
+  const source = fixture([{ name, content: payload }]);
+  const archive = await openZip(new Blob([source]), { limits: { maxDirectoryBytes: 50 } });
+  assert.deepEqual(Buffer.from(await archive.read(name)), payload);
+});
+
+test("ZIP applies limits to the complete directory even when the comment contains a valid subset", async () => {
+  const entries = [{ name: "part", content: "first" }, { name: "another", content: "same archive" }];
+  const plain = fixture(entries);
+  const start = plain.readUInt32LE(plain.length - 6);
+  const firstLength = 46 + plain.readUInt16LE(start + 28) + plain.readUInt16LE(start + 30) + plain.readUInt16LE(start + 32);
+  const firstRecord = plain.subarray(start, start + firstLength);
+  // The maximum legal comment puts the real directory before the bounded tail window.
+  const padding = Buffer.alloc(65_535 - firstLength - 22);
+  const note = Buffer.concat([padding, firstRecord, endRecord(plain.length + padding.length, firstLength)]);
+  const bytes = new Blob([fixture(entries, note)]);
+  const archive = await openZip(bytes);
+  assert.equal(archive.entrySize("part"), 5);
+  assert.equal(archive.entrySize("another"), 12);
+  await assert.rejects(openZip(bytes, { limits: { maxEntries: 1 } }), {
+    code: "RESOURCE_LIMIT", message: /maxEntries/
+  });
+  await assert.rejects(openZip(bytes, { limits: { maxDirectoryBytes: firstLength } }), {
+    code: "RESOURCE_LIMIT", message: /maxDirectoryBytes/
+  });
 });
 
 test("ZIP directory rejects colliding paths, unsupported flags, split archives and ZIP64 descriptors", async () => {

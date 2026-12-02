@@ -148,7 +148,9 @@ test("openXlsx classifies a serial using the applicable section of its number fo
     ["[>=45000]yyyy-mm-dd;[>1]0;yyyy-mm-dd", [[45000, date], [100, 100], [0, zero]]],
     ["[>45000]0;[>=45000]yyyy-mm-dd", [[45000, date], [45001, 45001], [100, 100]]],
     ["[>=45000]yyyy-mm-dd;0", [[45000, date], [100, 100], [-7, -7]]],
-    ["[>=45000]yyyy-mm-dd", [[45000, date], [100, 100], [0, 0]]]
+    ["[>=45000]yyyy-mm-dd", [[45000, date], [100, 100], [0, 0]]],
+    ["[$-ja-JP]ee", [[45000, date]]],
+    ["[$-ja-JP]ge;0.00E+00;General", [[45000, date], [-7000, -7000], [0, 0]]],
   ];
   const declared = cases.map(([code], index) =>
     `<numFmt numFmtId="${164 + index}" formatCode="${code.replaceAll("<", "&lt;").replaceAll('"', "&quot;")}"/>`);

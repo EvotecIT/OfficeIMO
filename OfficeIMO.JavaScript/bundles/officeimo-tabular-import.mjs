@@ -551,6 +551,7 @@ const { validateEntryName, zipLimit } = _m8;
 const mib = 1024 * 1024;
 const defaults = { maxInputBytes: 64 * mib, maxEntries: 4096, maxDirectoryBytes: 4 * mib, maxEntryBytes: 64 * mib, maxInflatedBytes: 128 * mib };
 const limitNames = ["maxInputBytes", "maxEntries", "maxDirectoryBytes", "maxEntryBytes", "maxInflatedBytes"];
+const directoryHeaderBytes = 46, probeBlockBytes = 4096, maxProbeBytes = 8 * mib, maxProbeHeaders = 65535;
 let decoder;
 const directoryHeader = 0x02014b50, localHeader = 0x04034b50, directoryEnd = 0x06054b50, descriptorMarker = 0x08074b50, zip64Locator = 0x07064b50;
 const descriptorFlag = 8, utf8Flag = 0x800;
@@ -638,7 +639,7 @@ function directoryRecord(tail, offset, absoluteOffset) {
     const count = u16(tail, offset + 10), length = u32(tail, offset + 12), start = u32(tail, offset + 16);
     const aligned = start + length === absoluteOffset;
     return {
-        count, length, start, fits: aligned && length >= count * 46,
+        count, length, start, fits: aligned && length >= count * directoryHeaderBytes,
         zip64: count === 65535 || length === zipLimit || start === zipLimit ||
             (!aligned && offset >= 20 && u32(tail, offset - 20) === zip64Locator),
         split: u16(tail, offset + 4) !== 0 || u16(tail, offset + 6) !== 0 || u16(tail, offset + 8) !== count,
@@ -654,17 +655,25 @@ function checkDirectoryRecord(record, limits) {
     if (!record.fits)
         throw invalid("central directory bounds");
 }
+function nextDirectoryHeader(data, offset) {
+    return offset + directoryHeaderBytes + u16(data, offset + 28) + u16(data, offset + 30) + u16(data, offset + 32);
+}
+function localEntryMinimumEnd(data, offset) {
+    const local = u32(data, offset + 42), compressed = u32(data, offset + 20);
+    // ZIP64 markers remain available to the format checks after a candidate is selected.
+    return local === zipLimit || compressed === zipLimit ? 0 : local + 30 + compressed;
+}
 /** Reuse the fixed-header chain across candidates in the bounded directory window. */
 async function directoryFrame(data, offset, cache, signal) {
     const starts = [];
     let frame = cache.get(offset);
     while (frame === undefined) {
-        if (offset + 46 > data.byteLength || u32(data, offset) !== directoryHeader) {
+        if (offset + directoryHeaderBytes > data.byteLength || u32(data, offset) !== directoryHeader) {
             frame = { count: 0, end: offset, latestLocalEnd: 0 };
             break;
         }
         starts.push(offset);
-        offset += 46 + u16(data, offset + 28) + u16(data, offset + 30) + u16(data, offset + 32);
+        offset = nextDirectoryHeader(data, offset);
         frame = cache.get(offset);
         if ((starts.length & 255) === 0) {
             if (taskYieldDue())
@@ -674,9 +683,7 @@ async function directoryFrame(data, offset, cache, signal) {
     }
     for (let index = starts.length - 1; index >= 0; index--) {
         const header = starts[index];
-        const local = u32(data, header + 42), compressed = u32(data, header + 20);
-        // ZIP64 markers remain available to the format checks after a candidate is selected.
-        const localEnd = local === zipLimit || compressed === zipLimit ? 0 : local + 30 + compressed;
+        const localEnd = localEntryMinimumEnd(data, header);
         frame = { count: frame.count + 1, end: frame.end, latestLocalEnd: Math.max(localEnd, frame.latestLocalEnd) };
         cache.set(header, frame);
         if ((index & 255) === 0) {
@@ -687,13 +694,52 @@ async function directoryFrame(data, offset, cache, signal) {
     }
     return frame;
 }
+/** Prove directory framing beyond the window with small, cumulatively bounded reads. */
+async function probeDirectoryPrefix(source, record, window, probe, signal) {
+    const end = record.start + record.length;
+    let offset = record.start, count = 0;
+    while (offset < window.offset && count < record.count) {
+        if (offset + directoryHeaderBytes > end)
+            return "malformed";
+        if (probe.headersRead === maxProbeHeaders)
+            return "exhausted";
+        probe.headersRead++;
+        let data = probe.data;
+        if (!data || offset < probe.offset || offset + directoryHeaderBytes > probe.offset + data.byteLength) {
+            const length = Math.min(probeBlockBytes, end - offset, maxProbeBytes - probe.bytesRead);
+            if (length < directoryHeaderBytes)
+                return "exhausted";
+            probe.data = data = view(await source.read(offset, length, signal));
+            probe.offset = offset;
+            probe.bytesRead += length;
+        }
+        const header = offset - probe.offset;
+        if (u32(data, header) !== directoryHeader || localEntryMinimumEnd(data, header) > record.start)
+            return "malformed";
+        offset = probe.offset + nextDirectoryHeader(data, header);
+        count++;
+        if ((probe.headersRead & 255) === 0) {
+            if (taskYieldDue())
+                await pause();
+            checkAbort(signal);
+        }
+    }
+    if (count === record.count)
+        return offset === end ? "verified" : "malformed";
+    if (offset + directoryHeaderBytes > end)
+        return "malformed";
+    const suffix = await directoryFrame(window.data, offset - window.offset, window.frames, signal);
+    return window.offset + suffix.end === end && count + suffix.count === record.count && suffix.latestLocalEnd <= record.start
+        ? "verified" : "malformed";
+}
 async function findDirectory(source, limits, signal) {
     // The end record is 22 bytes followed by a comment of at most 65,535 bytes.
     const tailOffset = Math.max(0, source.length - 65557);
     const tailBytes = await source.read(tailOffset, source.length - tailOffset, signal), tail = view(tailBytes);
     const earliest = Math.max(0, tailOffset - limits.maxDirectoryBytes);
-    let windowOffset = tailOffset, windowBytes = tailBytes, windowData = tail;
     const frames = new Map();
+    let window = { offset: tailOffset, bytes: tailBytes, data: tail, frames };
+    const prefix = { offset: 0, bytesRead: 0, headersRead: 0 };
     let fallback;
     let framingError;
     // The actual end record comes before every marker in its comment.
@@ -722,23 +768,26 @@ async function findDirectory(source, limits, signal) {
                 framingError = "central directory length does not match the entry count";
             continue;
         }
-        if (start < windowOffset) {
-            if (start < earliest) {
-                if (u32(view(await source.read(start, 4, signal)), 0) !== directoryHeader)
-                    continue;
+        if (start < earliest) {
+            const result = await probeDirectoryPrefix(source, record, window, prefix, signal);
+            // The claimed length exceeds the limit, so an exhausted probe also fails conservatively.
+            if (result !== "malformed")
                 checkDirectoryRecord(record, limits);
-            }
-            // One extension covers every in-budget directory ending in the observed tail.
-            windowBytes = await source.read(earliest, source.length - earliest, signal);
-            windowData = view(windowBytes);
-            windowOffset = earliest;
-            frames.clear();
+            if (record === fallback)
+                framingError = "central directory framing";
+            continue;
         }
-        const offset = start - windowOffset, end = tailOffset + candidate - windowOffset;
-        const frame = await directoryFrame(windowData, offset, frames, signal);
+        if (start < window.offset) {
+            // One extension covers every in-budget directory ending in the observed tail.
+            const bytes = await source.read(earliest, source.length - earliest, signal);
+            frames.clear();
+            window = { offset: earliest, bytes, data: view(bytes), frames };
+        }
+        const offset = start - window.offset, end = tailOffset + candidate - window.offset;
+        const frame = await directoryFrame(window.data, offset, frames, signal);
         if (frame.end === end && frame.count === count && frame.latestLocalEnd <= start) {
             checkDirectoryRecord(record, limits);
-            return { record, bytes: windowBytes.subarray(offset, end) };
+            return { record, bytes: window.bytes.subarray(offset, end) };
         }
         if (record === fallback) {
             if (frame.count === 0)
@@ -1781,6 +1830,9 @@ function calendarSection(section) {
         return true;
     if (/[0#?@]/.test(section.replace(/s+\.0+/g, "ss")))
         return false;
+    // Year codes e and ee can adjoin era or time codes. Scientific exponents have digit placeholders.
+    if (/(?:^|[^a-z])[ghms]*e{1,2}[ghms]*(?=$|[^a-z])/.test(section))
+        return true;
     const tokens = section.match(/\[[hms]\]|m+|h+|s+/g) ?? [];
     // One or two m's next to hours or seconds denote minutes in Excel.
     return tokens.some((token, index) => token[0] === "m" &&

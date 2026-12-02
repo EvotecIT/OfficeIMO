@@ -81,6 +81,8 @@ const builtInDates = new Set([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 34, 35, 36
 function calendarSection(section: string): boolean {
   if (/[yd]/.test(section)) return true;
   if (/[0#?@]/.test(section.replace(/s+\.0+/g, "ss"))) return false;
+  // Year codes e and ee can adjoin era or time codes. Scientific exponents have digit placeholders.
+  if (/(?:^|[^a-z])[ghms]*e{1,2}[ghms]*(?=$|[^a-z])/.test(section)) return true;
   const tokens = section.match(/\[[hms]\]|m+|h+|s+/g) ?? [];
   // One or two m's next to hours or seconds denote minutes in Excel.
   return tokens.some((token, index) => token[0] === "m" &&
