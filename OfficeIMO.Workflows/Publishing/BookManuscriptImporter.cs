@@ -14,7 +14,8 @@ public static partial class BookManuscriptImporter {
         ImportWordCoreAsync(document, options, htmlOptions, fallbackTitle: null, cancellationToken);
 
     private static async Task<EpubManuscriptResult> ImportWordCoreAsync(WordDocument document, EpubManuscriptOptions options,
-        HtmlConversionDocumentOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken) {
+        HtmlConversionDocumentOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken,
+        bool includeWordShellStyles = true) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);
         options = options.Clone();
@@ -23,6 +24,7 @@ public static partial class BookManuscriptImporter {
             options.Title ??= document.Properties.Title;
         cancellationToken.ThrowIfCancellationRequested();
         var wordOptions = WordHtmlExportOptions.CreateSemanticDocumentProfile();
+        wordOptions.IncludeDefaultCss = includeWordShellStyles;
         wordOptions.Title = options.Title;
         wordOptions.Language = options.Language;
         wordOptions.MaxEmbeddedImageBytes = options.MaxResourceBytes;

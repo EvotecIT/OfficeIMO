@@ -131,7 +131,7 @@ public sealed partial class OfficeWorkflowRouteSettings {
     public OfficeWorkflowRouteSettings ForRoute(string routeId) {
         var copy = (OfficeWorkflowRouteSettings)Snapshot();
         return routeId switch {
-            "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" => new OfficeWorkflowRouteSettings { EpubManuscript = copy.EpubManuscript },
+            "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "docx-azw3" or "markdown-azw3" or "html-azw3" => new OfficeWorkflowRouteSettings { EpubManuscript = copy.EpubManuscript },
             "rtf-epub" => new OfficeWorkflowRouteSettings { EpubManuscript = copy.EpubManuscript, RtfLoad = copy.RtfLoad, RtfWord = copy.RtfWord },
             "odt-epub" => new OfficeWorkflowRouteSettings { EpubManuscript = copy.EpubManuscript, OpenDocumentLoad = copy.OpenDocumentLoad, WordOpenDocument = copy.WordOpenDocument },
             "epub-docx" or "epub-html" => new OfficeWorkflowRouteSettings(),
@@ -175,7 +175,7 @@ public sealed partial class OfficeWorkflowRouteSettings {
             "odt-pdf" => new OfficeWorkflowRouteSettings { OpenDocumentLoad = copy.OpenDocumentLoad, OdtPdf = copy.OdtPdf },
             "ods-pdf" => new OfficeWorkflowRouteSettings { OpenDocumentLoad = copy.OpenDocumentLoad, OdsPdf = copy.OdsPdf },
             "odp-pdf" => new OfficeWorkflowRouteSettings { OpenDocumentLoad = copy.OpenDocumentLoad, OdpPdf = copy.OdpPdf },
-            "heic-pdf" or "book-project-epub" or "csv-xlsx" or "xlsx-csv" => new OfficeWorkflowRouteSettings(),
+            "heic-pdf" or "book-project-epub" or "csv-xlsx" or "xlsx-csv" or "epub-azw3" => new OfficeWorkflowRouteSettings(),
             _ => throw new ArgumentException("Choose a Workflows conversion route.", nameof(routeId))
         };
     }

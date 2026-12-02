@@ -12,9 +12,14 @@ internal static partial class EpubReader {
             return new ParsedChapterEntry(ChapterMarkupInfo.Empty, null, "epub.chapter.invalid-encoding",
                 $"Skipped chapter '{candidate.Path}' because its character encoding is invalid.");
         }
-        if (!TryReadChapterMarkup(html, out ChapterMarkupInfo markup, token))
-            return new ParsedChapterEntry(ChapterMarkupInfo.Empty, null, "epub.chapter.invalid-xhtml",
-                $"Skipped chapter '{candidate.Path}' because chapter markup is not valid XML/XHTML.");
+        if (!TryReadChapterMarkup(html, out ChapterMarkupInfo markup, token)) {
+            string normalized = string.Equals(candidate.MediaType, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase)
+                ? EpubXhtmlNamedEntities.Normalize(html, token)
+                : html;
+            if (string.Equals(normalized, html, StringComparison.Ordinal) || !TryReadChapterMarkup(normalized, out markup, token))
+                return new ParsedChapterEntry(ChapterMarkupInfo.Empty, null, "epub.chapter.invalid-xhtml",
+                    $"Skipped chapter '{candidate.Path}' because chapter markup is not valid XML/XHTML.");
+        }
         return new ParsedChapterEntry(markup, options.IncludeRawHtml && canRetainHtml ? html : null, null, null);
     }
 

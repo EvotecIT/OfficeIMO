@@ -51,7 +51,7 @@ public static partial class BookManuscriptImporter {
     internal static async Task<EpubManuscriptResult> ImportStreamAsync(Stream stream, string extension, EpubManuscriptOptions options,
         HtmlConversionDocumentOptions? htmlOptions, string? fallbackTitle, bool forWrite, CancellationToken cancellationToken,
         long maximumXmlCharactersInPart = 16L * 1024 * 1024,
-        OfficeWorkflowRouteSettings? routeSettings = null, string? sourcePassword = null) {
+        OfficeWorkflowRouteSettings? routeSettings = null, string? sourcePassword = null, bool includeWordShellStyles = true) {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(extension);
@@ -74,7 +74,7 @@ public static partial class BookManuscriptImporter {
                 OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = package.MaxXmlCharactersInPart } });
             if (!forWrite && string.IsNullOrWhiteSpace(document.Properties.Title)) operation.Title ??= fallbackTitle;
             return await ImportWordCoreAsync(document, operation, htmlOptions, forWrite ? fallbackTitle ?? "Book" : null,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken, includeWordShellStyles).ConfigureAwait(false);
         }
         if (extension is ".txt" or ".rtf" or ".odt")
             return await ImportOtherManuscriptAsync(stream, extension, operation, htmlOptions, fallbackTitle, forWrite,

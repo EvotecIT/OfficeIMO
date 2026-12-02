@@ -143,7 +143,10 @@ internal static partial class EpubReader {
         ZipArchiveEntry entry,
         long? maxBytes,
         CancellationToken cancellationToken = default) {
-        byte[] data = ReadEntryBytesExact(entry, maxBytes, cancellationToken);
+        return DecodeEntryText(ReadEntryBytesExact(entry, maxBytes, cancellationToken));
+    }
+
+    private static string DecodeEntryText(byte[] data) {
         if (data.Length >= 4) {
             if (data[0] == 0x00 && data[1] == 0x00 && data[2] == 0xFE && data[3] == 0xFF) {
                 return StrictBigEndianUtf32.GetString(data, 4, data.Length - 4);
