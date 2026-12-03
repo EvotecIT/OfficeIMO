@@ -11,8 +11,6 @@ namespace OfficeIMO.Word.OpenXml;
 /// </summary>
 internal sealed class WordPackageModel : IDisposable {
     internal const string DocumentMainContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
-    internal const string CustomPropertiesRelationshipType = OfficeOpcRelationshipTypes.CustomProperties;
-    internal const string ExtendedPropertiesRelationshipType = OfficeOpcRelationshipTypes.ExtendedProperties;
 
     private readonly Stream _source;
     private byte[]? _sourceBytes;
@@ -62,9 +60,9 @@ internal sealed class WordPackageModel : IDisposable {
     internal void EnsureWithinCharacterLimit(bool atSave) {
         if (MaximumCharactersInPart <= 0) return;
         IEnumerable<string> parts = atSave
-            ? PackageRelatedParts(Package, ExtendedPropertiesRelationshipType)
+            ? PackageRelatedParts(Package, OfficeOpcRelationshipTypes.ExtendedProperties)
                 .Concat(MainRelatedParts(Package, MainPartName, RelationshipType("numbering")))
-            : new[] { MainPartName }.Concat(PackageRelatedParts(Package, CustomPropertiesRelationshipType))
+            : new[] { MainPartName }.Concat(PackageRelatedParts(Package, OfficeOpcRelationshipTypes.CustomProperties))
                 .Concat(MainRelatedParts(Package, MainPartName, RelationshipType("settings"), RelationshipType("header"),
                     RelationshipType("footer"), RelationshipType("chart")));
         foreach (string part in parts) {
@@ -193,18 +191,18 @@ internal sealed class WordPackageModel : IDisposable {
     internal bool HasSignatureMarkup => HasApplicationSignatureMetadata || HasPackageSignatureMarkup || AdvertisesXmlSignatures;
 
     internal OfficeXmlNode ApplicationPropertiesRoot(bool create) =>
-        PackagePropertyRoot(ExtendedPropertiesRelationshipType, "/docProps/app.xml",
+        PackagePropertyRoot(OfficeOpcRelationshipTypes.ExtendedProperties, "/docProps/app.xml",
             OfficeOpcContentTypes.ExtendedProperties,
             OfficeXmlNamespaces.ExtendedProperties, "Properties", create);
 
     /// <summary>The application (extended) properties part, or null when the package has none.</summary>
     internal string? ApplicationPropertiesPartName =>
-        WordOwnedSave.RelatedParts(this, null, new[] { ExtendedPropertiesRelationshipType }).FirstOrDefault();
+        WordOwnedSave.RelatedParts(this, null, new[] { OfficeOpcRelationshipTypes.ExtendedProperties }).FirstOrDefault();
 
-    internal bool HasCustomProperties => WordOwnedSave.RelatedParts(this, null, new[] { CustomPropertiesRelationshipType }).Any();
+    internal bool HasCustomProperties => WordOwnedSave.RelatedParts(this, null, new[] { OfficeOpcRelationshipTypes.CustomProperties }).Any();
 
     internal OfficeXmlNode CustomPropertiesRoot(bool create) =>
-        PackagePropertyRoot(CustomPropertiesRelationshipType, "/docProps/custom.xml",
+        PackagePropertyRoot(OfficeOpcRelationshipTypes.CustomProperties, "/docProps/custom.xml",
             OfficeOpcContentTypes.CustomProperties,
             OfficeXmlNamespaces.CustomProperties, "Properties", create);
 
@@ -442,7 +440,7 @@ internal sealed class WordPackageModel : IDisposable {
         if (WordFormatCatalog.GetOpenXmlDescriptor(package.GetContentType(main)) == null) {
             throw Malformed("The main part's content type '" + package.GetContentType(main) + "' is not a Word document type.");
         }
-        string? application = package.GetRelatedPartName(null, ExtendedPropertiesRelationshipType);
+        string? application = package.GetRelatedPartName(null, OfficeOpcRelationshipTypes.ExtendedProperties);
         if (application != null && package.PartExists(application)) {
             hasApplicationSignature = HasDigitalSignatureFlag(package, application);
         }

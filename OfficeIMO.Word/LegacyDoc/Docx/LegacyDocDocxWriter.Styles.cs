@@ -2,7 +2,6 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.LegacyDoc.Docx.LegacyDocXml;
-using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Docx {
     internal sealed partial class LegacyDocDocxWriter {

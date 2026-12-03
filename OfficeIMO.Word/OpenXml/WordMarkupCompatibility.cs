@@ -336,8 +336,8 @@ internal static class WordMarkupCompatibility {
     // and the application and custom properties.
     private static IEnumerable<string> LoadedParts(OfficeOpcEditablePackage package, string mainPartName) =>
         new[] { mainPartName }
-            .Concat(WordPackageModel.PackageRelatedParts(package, WordPackageModel.ExtendedPropertiesRelationshipType))
-            .Concat(WordPackageModel.PackageRelatedParts(package, WordPackageModel.CustomPropertiesRelationshipType))
+            .Concat(WordPackageModel.PackageRelatedParts(package, OfficeOpcRelationshipTypes.ExtendedProperties))
+            .Concat(WordPackageModel.PackageRelatedParts(package, OfficeOpcRelationshipTypes.CustomProperties))
             .Concat(WordPackageModel.MainRelatedParts(package, mainPartName, WordPackageModel.RelationshipType("settings"),
                 WordPackageModel.RelationshipType("numbering"), WordPackageModel.RelationshipType("header"),
                 WordPackageModel.RelationshipType("footer"), WordPackageModel.RelationshipType("chart")));

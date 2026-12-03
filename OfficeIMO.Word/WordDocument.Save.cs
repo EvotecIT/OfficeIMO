@@ -390,7 +390,7 @@ namespace OfficeIMO.Word {
             edit.Commit();
             // Only the first chain goes; the flags follow what the package still holds, so a remaining chain keeps the save policy.
             model.HasPackageSignatureMarkup = WordPackageSignatureMarkup.HasOrigin(model.Package);
-            model.AdvertisesXmlSignatures = model.Package.DeclaresContentType(WordPackageSignatureMarkup.SignatureContentType);
+            model.AdvertisesXmlSignatures = model.Package.DeclaresContentType(OfficeOpcContentTypes.DigitalSignatureXmlSignature);
             model.MarkChanged();
         }
     }

@@ -10,9 +10,9 @@ public sealed partial class WordOwnedLoadPaths {
 
     [Fact]
     public void MarkupCompatibilityProcessingReachesPartsReadAfterLoad() {
-        byte[] source = EditParts(CreateWithFootNote(), (name, xml) => name != "word/footnotes.xml" ? null : xml
+        byte[] source = PackageEntries.RewriteAll(CreateWithFootNote(), (name, xml) => name != "word/footnotes.xml" ? null : xml
             .Replace("Note text</w:t></w:r>", "Note text</w:t></w:r>" + AlternateRun));
-        Assert.Contains("mc:AlternateContent", ReadPart(source, "word/footnotes.xml"));
+        Assert.Contains("mc:AlternateContent", PackageEntries.ReadText(source, "word/footnotes.xml"));
         var options = new WordLoadOptions {
             OpenSettings = new OfficeOpenXmlLoadSettings {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
@@ -27,7 +27,7 @@ public sealed partial class WordOwnedLoadPaths {
             saved = document.ToBytes();
         }
 
-        string footnotes = ReadPart(saved, "word/footnotes.xml");
+        string footnotes = PackageEntries.ReadText(saved, "word/footnotes.xml");
         Assert.DoesNotContain("AlternateContent", footnotes);
         Assert.Contains("<w:t>fallback</w:t>", footnotes);
     }
@@ -41,12 +41,12 @@ public sealed partial class WordOwnedLoadPaths {
             }
         };
         const string Vendor = "xmlns:v1=\"urn:example:vendor\"";
-        byte[] required = EditParts(Create("Plain"), (name, xml) => name != "word/document.xml" ? null : xml
+        byte[] required = PackageEntries.RewriteAll(Create("Plain"), (name, xml) => name != "word/document.xml" ? null : xml
             .Replace("<w:body>", "<w:body><w:p " + Vendor + " mc:MustUnderstand=\"v1\"><w:r><w:t>Required</w:t></w:r></w:p>"));
         Assert.Throws<XmlException>(() => WordDocument.Load(new MemoryStream(required), options));
 
         // A requirement in a branch that is not selected requires nothing.
-        byte[] discarded = EditParts(Create("Plain"), (name, xml) => name != "word/document.xml" ? null : xml
+        byte[] discarded = PackageEntries.RewriteAll(Create("Plain"), (name, xml) => name != "word/document.xml" ? null : xml
             .Replace("<w:body>", "<w:body><w:p><w:r><mc:AlternateContent><mc:Choice Requires=\"w15\" " + Vendor + " mc:MustUnderstand=\"v1\"><w:t>choice</w:t></mc:Choice><mc:Fallback><w:t>fallback</w:t></mc:Fallback></mc:AlternateContent></w:r></w:p>"));
         using WordDocument document = LoadOwned(discarded, options);
         Assert.Equal("fallback", document.Paragraphs[0].Text);
@@ -54,7 +54,7 @@ public sealed partial class WordOwnedLoadPaths {
 
     [Fact]
     public void ChoicesThatRequireOnlyStandardNamespacesAreRead() {
-        byte[] source = EditParts(Create("Plain"), (name, xml) => name != "word/document.xml" ? null : xml
+        byte[] source = PackageEntries.RewriteAll(Create("Plain"), (name, xml) => name != "word/document.xml" ? null : xml
             .Replace("<w:body>", "<w:body><w:p><w:r><mc:AlternateContent><mc:Choice Requires=\"w\"><w:t>choice</w:t></mc:Choice><mc:Fallback><w:t>fallback</w:t></mc:Fallback></mc:AlternateContent></w:r></w:p>"));
 
         using WordDocument document = LoadOwned(source);
@@ -71,7 +71,7 @@ public sealed partial class WordOwnedLoadPaths {
             Assert.Equal("Note text", NoteText(withinLimit));
         }
 
-        byte[] oversized = EditParts(source, (name, xml) => name != "word/footnotes.xml" ? null
+        byte[] oversized = PackageEntries.RewriteAll(source, (name, xml) => name != "word/footnotes.xml" ? null
             : xml.Insert(xml.IndexOf("<w:footnotes", StringComparison.Ordinal), padding));
         using WordDocument document = LoadOwned(oversized, limited);
         Assert.Throws<XmlException>(() => NoteText(document));
@@ -81,7 +81,7 @@ public sealed partial class WordOwnedLoadPaths {
     public void StrictTranslationKeepsAttributeValuesThatAreData() {
         const string StrictWordprocessing = "http://purl.oclc.org/ooxml/wordprocessingml/main";
         const string Item = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><record xmlns=\"urn:example:records\" schema=\"" + StrictWordprocessing + "\"/>";
-        byte[] strict = EditParts(Create("Strict"), (name, xml) => name switch {
+        byte[] strict = PackageEntries.RewriteAll(Create("Strict"), (name, xml) => name switch {
             "word/document.xml" => xml.Replace(TransitionalWordprocessing, StrictWordprocessing),
             _ => null
         });
@@ -94,8 +94,8 @@ public sealed partial class WordOwnedLoadPaths {
             saved = document.ToBytes();
         }
 
-        Assert.DoesNotContain("purl.oclc.org", ReadPart(saved, "word/document.xml"));
-        Assert.Contains("schema=\"" + StrictWordprocessing + "\"", ReadPart(saved, "customXml/item1.xml"));
+        Assert.DoesNotContain("purl.oclc.org", PackageEntries.ReadText(saved, "word/document.xml"));
+        Assert.Contains("schema=\"" + StrictWordprocessing + "\"", PackageEntries.ReadText(saved, "customXml/item1.xml"));
     }
 
     private static byte[] CreateWithFootNote() {
