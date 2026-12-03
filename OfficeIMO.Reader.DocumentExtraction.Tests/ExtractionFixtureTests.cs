@@ -374,6 +374,21 @@ public sealed class ExtractionFixtureTests {
     }
 
     [Fact]
+    public async Task HtmlParagraphInsideAListItemKeepsItsNestedList() {
+        const string html = "<html><body><ul><li><p>Parent</p><ul><li>Child</li></ul></li><li><p>Next</p></li></ul><p>After</p></body></html>";
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(html), "loose.html");
+
+        ExtractionDocumentSection root = Assert.Single(extracted.Sections);
+        ExtractionDocumentSection list = Assert.IsType<ExtractionDocumentSection>(root.Elements[0]);
+        Assert.Equal(new[] { "listItem", null, "listItem" }, list.Elements.Select(element => (element as ExtractionDocumentTextElement)?.Role).ToArray());
+        ExtractionDocumentSection child = Assert.IsType<ExtractionDocumentSection>(list.Elements[1]);
+        Assert.Equal("- Child", Text(Assert.IsType<ExtractionDocumentTextElement>(Assert.Single(child.Elements))));
+        Assert.Equal("- Next", Text(list.Elements[2]));
+        Assert.Equal("After", Text(Assert.IsType<ExtractionDocumentTextElement>(Assert.Single(root.Elements.Skip(1)))));
+    }
+
+    [Fact]
     public async Task HtmlLinksAreAttachedToTheirText() {
         const string html = "<html><body><p>See the <a href=\"https://example.test/pricing\">pricing page</a> for details.</p></body></html>";
 
