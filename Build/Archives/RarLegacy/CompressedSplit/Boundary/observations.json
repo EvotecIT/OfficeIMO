@@ -1,0 +1,74 @@
+{
+  "end_of_volume_padding": 41,
+  "footer_at": 4950,
+  "footer_flags": "0x400f",
+  "native_selection": {
+    "anchor.txt": {
+      "7zz": {
+        "bytes": 1470,
+        "exact": true,
+        "exit": 0,
+        "sha256": "e349612d875ee6a2a9d9e21bb6b2cc530cf5627571e453c8d9f2f4c791b51ad4"
+      },
+      "unrar": {
+        "bytes": 1470,
+        "exact": true,
+        "exit": 0,
+        "sha256": "e349612d875ee6a2a9d9e21bb6b2cc530cf5627571e453c8d9f2f4c791b51ad4"
+      }
+    },
+    "next.bin": {
+      "7zz": {
+        "bytes": 16870,
+        "exact": true,
+        "exit": 0,
+        "sha256": "8c00a16bca264b66e064d7f2e235cbd809e31537d7729d62b263ac5947d6fffd"
+      },
+      "unrar": {
+        "bytes": 16870,
+        "exact": true,
+        "exit": 0,
+        "sha256": "8c00a16bca264b66e064d7f2e235cbd809e31537d7729d62b263ac5947d6fffd"
+      }
+    },
+    "span.bin": {
+      "7zz": {
+        "bytes": 35059,
+        "exact": true,
+        "exit": 0,
+        "sha256": "1ef24e5db0cc8a7e25ce8d27b3379fbc7d3292cdb9c78c3c31b6d9779796e043"
+      },
+      "unrar": {
+        "bytes": 35059,
+        "exact": true,
+        "exit": 0,
+        "sha256": "1ef24e5db0cc8a7e25ce8d27b3379fbc7d3292cdb9c78c3c31b6d9779796e043"
+      }
+    },
+    "tail.txt": {
+      "7zz": {
+        "bytes": 1586,
+        "exact": true,
+        "exit": 0,
+        "sha256": "23fb39d437b1292190dcf927a4567b57d4698589d933f895798292ade41bf642"
+      },
+      "unrar": {
+        "bytes": 1586,
+        "exact": true,
+        "exit": 0,
+        "sha256": "23fb39d437b1292190dcf927a4567b57d4698589d933f895798292ade41bf642"
+      }
+    }
+  },
+  "ordinal": 4,
+  "physical_sha256": {
+    "witness.r00": "28e39b54d67c95315a4ec55d0b844903e59301ffd31bd102b266a346e1bd5234",
+    "witness.r01": "f15c918aa024078b6e90ec9f215fd43922a5ccc42ca9c98902385bf8c09d8ea3",
+    "witness.r02": "6bdc28948e8a6157177e2bf295bd8afcb8af3e61b0cd4d9443c2a7d746286426",
+    "witness.r03": "f66e1f62df193d720eab306a8b0c214ad037fc187d1c7f3abac62a617568229d",
+    "witness.r04": "83154d2b73d3e90eaf4e6ef32294d1668e0824cb95a129bb794d40ea4c243301",
+    "witness.rar": "59fec804ff63078f8c83080caf2f909d8071e76af1b9bf603db6914f8bf1590d"
+  },
+  "terminal_flags": "0x8001",
+  "terminal_name": "next.bin"
+}
