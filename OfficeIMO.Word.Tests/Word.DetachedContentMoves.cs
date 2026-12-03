@@ -30,4 +30,17 @@ public partial class Word {
         document.InsertTableAfter(document.AddParagraph("Own anchor"), table);
         Assert.Single(document.Tables);
     }
+
+    [Fact]
+    public void TableOfContentsFieldInAttachedStandaloneParagraphIsFound() {
+        using var document = WordDocument.Create();
+        document.AddParagraph("Body");
+        Assert.Null(document.TableOfContent);
+
+        var paragraph = new WordParagraph();
+        paragraph.AddField(WordFieldType.TOC);
+        document.AddParagraph(paragraph);
+
+        Assert.NotNull(document.TableOfContent);
+    }
 }

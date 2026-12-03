@@ -35,6 +35,11 @@ namespace OfficeIMO.Word {
                 Dictionary<int, Destination> map = (source._movedNodes ??= new WordMovedNodes()).For(from);
                 if (!ReferenceEquals(source, target)) (target._movedNodes ??= new WordMovedNodes())._trees[from] = map;
                 Record(map, target, from, content.Node, to, inserted.Node);
+                // The destination caches whether its body holds a field or content control; the copy can add one.
+                if (target._ownedModel is { } model && ReferenceEquals(to, model.Document) &&
+                    WordDocument.ContainsFieldOrContentControl(inserted)) {
+                    model.NoteBodyFieldAdded();
+                }
             }
             return inserted;
         }

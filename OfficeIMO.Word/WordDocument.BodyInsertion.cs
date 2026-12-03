@@ -34,7 +34,7 @@ namespace OfficeIMO.Word {
             return paragraph;
         }
 
-        private static bool ContainsFieldOrContentControl(OfficeXmlNode paragraph) =>
+        internal static bool ContainsFieldOrContentControl(OfficeXmlNode paragraph) =>
             paragraph.DescendantElements().Any(element => element.NamespaceId == W &&
                 element.LocalName is "sdt" or "fldSimple" or "instrText" or "fldChar");
 
