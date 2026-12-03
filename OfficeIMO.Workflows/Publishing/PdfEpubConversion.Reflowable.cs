@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Xml.Linq;
 using OfficeIMO.Epub;
 using OfficeIMO.Html;
@@ -9,51 +10,125 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows;
 
 internal static partial class PdfEpubConversion {
-    private static async Task<EpubPublication> BuildReflowableAsync(
-        PdfDocumentReadResult snapshot, EpubManuscriptOptions manuscriptOptions,
+    private static async Task<EpubPublication> BuildReflowableAsync(PdfDocument source,
+        PdfDocumentReadResult snapshot, PdfEpubOptions options, HashSet<int> unresolved, long maxOutputBytes,
         List<OfficeDiagnostic> diagnostics, CancellationToken token) {
-        PdfHtmlConversionResult html = snapshot.ToHtmlResult(new PdfHtmlExportOptions {
+        PdfDocumentReadResult textPages = unresolved.Count == 0 ? snapshot :
+            snapshot.WithPages(snapshot.Pages.Where(page => !unresolved.Contains(page.PageNumber)).ToArray());
+        var manuscriptOptions = new EpubManuscriptOptions {
+            Title = options.Title, Creator = options.Author, Language = options.Language
+        };
+        // Keep image bytes out of URI parsing, including the .NET Framework URI length limit.
+        var resources = new Dictionary<string, HtmlResolvedResource>(StringComparer.Ordinal);
+        long resourceBytes = 0;
+        manuscriptOptions.ResourceResolver = (request, cancellation) => {
+            cancellation.ThrowIfCancellationRequested();
+            return Task.FromResult(resources.TryGetValue(request.Uri.AbsoluteUri, out HtmlResolvedResource? asset) ? asset : null);
+        };
+        PdfHtmlConversionResult html = textPages.ToHtmlResult(new PdfHtmlExportOptions {
             IncludeDefaultStyles = false,
             IncludeOutlines = false,
             IncludeRunningContent = false,
             IncludeInlineEmphasis = true,
             IncludeLinkAnnotations = true,
+            RegisterImageAsset = RegisterImage,
             MaxEmbeddedImageBytes = manuscriptOptions.MaxResourceBytes
         }, token);
         diagnostics.AddRange(html.Report.Diagnostics.Where(diagnostic => diagnostic.Code != OfficeDiagnosticCodes.PdfOutlinesOmitted));
 
-        var sourceAnchors = new Dictionary<int, string>();
+        var anchors = new string[snapshot.Pages.Count];
+        var firstOccurrence = new Dictionary<int, string>();
         HtmlConversionDocument manuscript = HtmlConversionDocument.Parse(html.Value,
             new HtmlConversionDocumentOptions { IncludeNormalizedHtml = false }, token)
-            .Edit(document => PrepareReflowNavigation(document, snapshot, sourceAnchors, diagnostics, token));
+            .Edit(document => {
+                document.QuerySelector("section.pdf-metadata")?.Remove();
+                HtmlElement[] pages = PreparePageSections(document, snapshot, unresolved, anchors, firstOccurrence, token);
+                CleanReflowText(document, snapshot, pages, unresolved, token);
+                var starts = new Dictionary<string, string>(StringComparer.Ordinal);
+                if (snapshot.Outlines.Count == 0) {
+                    manuscriptOptions.ChapterHeadingLevel = 0;
+                    PrepareChapterPlan(snapshot, pages, unresolved, options, starts, token);
+                }
+                for (int index = 0; index < pages.Length; index++) {
+                    int page = snapshot.Pages[index].PageNumber;
+                    if (unresolved.Contains(page)) starts.Add(anchors[index], PageLabel(page));
+                    else if (index > 0 && unresolved.Contains(snapshot.Pages[index - 1].PageNumber))
+                        starts.Add(anchors[index], PageLabel(page));
+                    else MovePageAnchorToContent(document, pages[index], anchors[index]);
+                }
+                manuscriptOptions.ChapterStarts = starts;
+                LinkPageDestinations(document, snapshot, firstOccurrence, diagnostics, token);
+            });
         EpubManuscriptResult imported = await EpubManuscript.ImportHtmlForWriteAsync(manuscript, manuscriptOptions, token).ConfigureAwait(false);
         diagnostics.AddRange(imported.Report.Diagnostics);
         if (!imported.Succeeded) imported.ThrowIfLoss();
 
+        EpubPublication book = imported.Publication;
         if (!string.IsNullOrWhiteSpace(snapshot.Metadata.Keywords))
-            imported.Publication.AddDublinCoreMetadata("subject", snapshot.Metadata.Keywords!);
-        ApplyReflowBookmarks(imported.Publication, snapshot, sourceAnchors, diagnostics, token);
-        return imported.Publication;
+            book.AddDublinCoreMetadata("subject", snapshot.Metadata.Keywords!);
+        FinishReflowNavigation(book, source, snapshot, options, unresolved, anchors, firstOccurrence, maxOutputBytes, diagnostics, token);
+        return book;
+
+        string? RegisterImage(byte[] bytes, string mediaType) {
+            token.ThrowIfCancellationRequested();
+            using var hash = SHA256.Create();
+            string uri = "https://officeimo.invalid/pdf-epub/" + mediaType + "/" +
+                BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", string.Empty);
+            if (resources.ContainsKey(uri)) return uri;
+            if (resources.Count >= manuscriptOptions.MaxResourceCount ||
+                bytes.LongLength > manuscriptOptions.MaxTotalResourceBytes - resourceBytes)
+                return null;
+            resources.Add(uri, new HtmlResolvedResource(bytes, mediaType));
+            resourceBytes += bytes.LongLength;
+            return uri;
+        }
     }
 
-    private static void PrepareReflowNavigation(HtmlDocument document, PdfDocumentReadResult snapshot,
-        Dictionary<int, string> sourceAnchors, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
-        // The metadata in the HTML head belongs in the book's package, without a synthetic chapter.
-        document.QuerySelector("section.pdf-metadata")?.Remove();
-        foreach (HtmlElement section in document.QuerySelectorAll("section.pdf-page[data-page-number]")) {
+    private static HtmlElement[] PreparePageSections(HtmlDocument document, PdfDocumentReadResult snapshot,
+        HashSet<int> unresolved, string[] anchors, Dictionary<int, string> firstOccurrence, CancellationToken token) {
+        var sections = new Queue<HtmlElement>(document.QuerySelectorAll("section.pdf-page[data-page-number]"));
+        var result = new HtmlElement[anchors.Length];
+        for (int index = 0; index < anchors.Length; index++) {
             token.ThrowIfCancellationRequested();
-            if (!int.TryParse(section.GetAttribute("data-page-number"), NumberStyles.None, CultureInfo.InvariantCulture, out int page) ||
-                section.GetAttribute("id") is not string id) continue;
-
-            if (!sourceAnchors.ContainsKey(page)) sourceAnchors.Add(page, id);
-            // A chapter split clones the page wrapper without its ID. Put the anchor on the first
-            // content block so a heading at the top of the page carries it to the new chapter.
-            if (section.ChildNodes.OfType<HtmlElement>().FirstOrDefault() is HtmlElement first && !first.HasAttribute("id")) {
-                first.SetAttribute("id", id);
-                section.RemoveAttribute("id");
+            int page = snapshot.Pages[index].PageNumber;
+            HtmlElement section;
+            if (unresolved.Contains(page)) {
+                section = document.CreateElement("section");
+                section.SetAttribute("id", "pdf-epub-fixed-" + (index + 1).ToString(CultureInfo.InvariantCulture));
+                // Keep one readable placeholder in the manuscript until resource/link resolution is complete.
+                section.TextContent = PageLabel(page);
+            } else {
+                section = sections.Dequeue();
+                if (section.GetAttribute("data-page-number") != page.ToString(CultureInfo.InvariantCulture))
+                    throw new InvalidDataException("PDF semantic export changed the selected page order.");
             }
+            document.Body!.AppendChild(section);
+            string anchor = section.GetAttribute("id")!;
+            result[index] = section;
+            anchors[index] = anchor;
+            if (!firstOccurrence.ContainsKey(page)) firstOccurrence.Add(page, anchor);
         }
+        return result;
+    }
 
+    private static void MovePageAnchorToContent(HtmlDocument document, HtmlElement section, string id) {
+        // Put the anchor on the first content block so a split at its heading cannot strand the page target.
+        if (section.ChildNodes.OfType<HtmlElement>().FirstOrDefault() is not HtmlElement first) return;
+        string? existing = first.GetAttribute("id");
+        if (existing == null) first.SetAttribute("id", id);
+        else {
+            // Keep the page target at the start of the block, ahead of its text.
+            var alias = document.CreateElement("span");
+            alias.SetAttribute("id", id);
+            HtmlNode[] content = first.ChildNodes.ToArray();
+            first.AppendChild(alias);
+            foreach (HtmlNode child in content) first.AppendChild(child);
+        }
+        section.RemoveAttribute("id");
+    }
+
+    private static void LinkPageDestinations(HtmlDocument document, PdfDocumentReadResult snapshot,
+        IReadOnlyDictionary<int, string> sourceAnchors, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         var namedPages = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (PdfNamedDestination destination in snapshot.NamedDestinations) {
             token.ThrowIfCancellationRequested();
@@ -83,12 +158,12 @@ internal static partial class PdfEpubConversion {
             "One or more PDF links have an unresolved or unselected local destination.", null, "OfficeIMO.Workflows", OfficeConversionLossKind.Omission));
     }
 
-    private static void ApplyReflowBookmarks(EpubPublication publication, PdfDocumentReadResult snapshot,
-        IReadOnlyDictionary<int, string> sourceAnchors, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
-        if (snapshot.Outlines.Count == 0) return;
-
-        var anchors = new HashSet<string>(sourceAnchors.Values, StringComparer.Ordinal);
-        var pathsByAnchor = new Dictionary<string, string>(StringComparer.Ordinal);
+    private static void FinishReflowNavigation(EpubPublication publication, PdfDocument source, PdfDocumentReadResult snapshot,
+        PdfEpubOptions options, HashSet<int> unresolved, string[] anchors, IReadOnlyDictionary<int, string> sourceAnchors,
+        long maxOutputBytes, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
+        XNamespace xhtml = "http://www.w3.org/1999/xhtml";
+        var wanted = new HashSet<string>(anchors, StringComparer.Ordinal);
+        var locations = new Dictionary<string, EpubManifestItem>(StringComparer.Ordinal);
         var manifest = publication.Manifest.ToDictionary(item => item.Id, StringComparer.Ordinal);
         foreach (EpubSpineItem position in publication.Spine) {
             token.ThrowIfCancellationRequested();
@@ -96,15 +171,42 @@ internal static partial class PdfEpubConversion {
             XDocument chapter = publication.GetContentXml(item.Id);
             foreach (XAttribute id in chapter.Descendants().Attributes("id")) {
                 token.ThrowIfCancellationRequested();
-                if (anchors.Remove(id.Value))
-                    pathsByAnchor.Add(id.Value, item.Reference.ContainerPath! + "#" + Uri.EscapeDataString(id.Value));
+                if (wanted.Remove(id.Value)) locations.Add(id.Value, item);
             }
-            if (anchors.Count == 0) break;
+            if (wanted.Count == 0) break;
+        }
+
+        FixedPageRenderer? renderer = unresolved.Count == 0 ? null : new FixedPageRenderer(source, options, maxOutputBytes, diagnostics);
+        var pageList = new List<EpubNavigationEntry>(anchors.Length);
+        for (int index = 0; index < anchors.Length; index++) {
+            token.ThrowIfCancellationRequested();
+            int page = snapshot.Pages[index].PageNumber;
+            string anchor = anchors[index];
+            if (!locations.TryGetValue(anchor, out EpubManifestItem? chapter))
+                throw new InvalidDataException($"The manuscript lost the destination for PDF page {page}.");
+            string path = chapter.Reference.ContainerPath!;
+            bool fixedLayout = unresolved.Contains(page);
+            if (fixedLayout) {
+                XDocument content = publication.GetContentXml(chapter.Id);
+                XElement body = content.Root!.Element(xhtml + "body")!;
+                XElement[] elements = body.Elements().ToArray();
+                if (elements.Length != 1 || (string?)elements[0].Attribute("id") != anchor)
+                    throw new InvalidDataException($"PDF page {page} did not receive a separate fixed-layout spine item.");
+                var (image, canvas) = renderer!.Render(publication, page, index, path.Substring(0, path.LastIndexOf('/') + 1), token);
+                image.Name = xhtml + "img";
+                image.SetAttributeValue("id", anchor);
+                elements[0].ReplaceWith(image);
+                publication.SetContentXml(chapter.Id, content);
+                publication.SetFixedLayoutPage(chapter.Id, canvas, token);
+            }
+            ReportPageLayout(diagnostics, page, index, fixedLayout);
+            pageList.Add(new EpubNavigationEntry(PageLabel(page), path + "#" + Uri.EscapeDataString(anchor)));
         }
 
         bool omitted = false;
         EpubNavigationEntry[] bookmarks = MapBookmarks(snapshot.Outlines).ToArray();
-        if (bookmarks.Length > 0) publication.SetNavigation(bookmarks);
+        if (bookmarks.Length > 0) publication.SetNavigation(bookmarks, pageList);
+        else publication.SetManuscriptPageList(pageList);
         if (omitted) diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_BOOKMARK_OMITTED", OfficeDiagnosticSeverity.Warning,
             "One or more PDF bookmarks have an unresolved or unselected destination or no title.", null,
             "OfficeIMO.Workflows", OfficeConversionLossKind.Omission));
@@ -114,8 +216,9 @@ internal static partial class PdfEpubConversion {
                 token.ThrowIfCancellationRequested();
                 EpubNavigationEntry[] children = MapBookmarks(bookmark.Children).ToArray();
                 if (bookmark.PageNumber is int page && sourceAnchors.TryGetValue(page, out string? id) &&
-                    pathsByAnchor.TryGetValue(id, out string? path) && !string.IsNullOrWhiteSpace(bookmark.Title)) {
-                    yield return new EpubNavigationEntry(bookmark.Title, path, children);
+                    locations.TryGetValue(id, out EpubManifestItem? item) && !string.IsNullOrWhiteSpace(bookmark.Title)) {
+                    yield return new EpubNavigationEntry(bookmark.Title,
+                        item.Reference.ContainerPath! + "#" + Uri.EscapeDataString(id), children);
                 } else {
                     omitted = true;
                     foreach (EpubNavigationEntry child in children) yield return child;

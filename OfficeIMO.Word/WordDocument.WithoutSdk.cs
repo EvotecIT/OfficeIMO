@@ -151,6 +151,9 @@ namespace OfficeIMO.Word {
             if (DisableOwnedOpenXmlForTesting.Value) return null;
             WordPackageModel? model = WordPackageModel.TryOpen(defaultPackage, 0);
             if (model == null) return null;
+            // The SDK path gives a new document its final section properties when it creates it, so reading the document
+            // never has to add them later.
+            WordOwnedEdits.PrepareBodyEdit(model);
             return new WordDocument {
                 FilePath = filePath,
                 OriginalStream = stream,

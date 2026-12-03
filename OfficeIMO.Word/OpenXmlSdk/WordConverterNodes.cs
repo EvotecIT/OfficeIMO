@@ -285,7 +285,7 @@ internal static partial class WordConverterNodes {
     /// <summary>The <c>w:tabs</c> of the paragraph's numbering level, or <see cref="OfficeXmlNode.None"/>.</summary>
 
     /// <summary>The element the field was read from.</summary>
-    internal static OfficeXmlNode SourceNode(this WordFieldInventory.FieldInfoCandidate field) => Wrap(field.SourceElement);
+    internal static OfficeXmlNode SourceNode(this WordFieldInventory.FieldInfoCandidate field) => field.Source;
 
     // ---- Run content ----------------------------------------------------------------------------------------------
 

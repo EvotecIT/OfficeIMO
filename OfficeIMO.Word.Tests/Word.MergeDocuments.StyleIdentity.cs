@@ -35,16 +35,17 @@ public partial class Word {
         }
         input.Position = 0;
         using WordDocument source = WordDocument.Load(input);
-        MainDocumentPart sourceMain = source._wordprocessingDocument.MainDocumentPart!;
-        string sourceStylesXml = sourceMain.StyleDefinitionsPart!.Styles!.OuterXml;
-        string sourceBodyXml = sourceMain.Document.Body!.OuterXml;
+        // Reading the sections gives a body without final section properties Word's defaults, as loading it on the SDK does.
+        _ = source.Sections;
+        string sourceStylesXml = WordPartXml.Styles(source).OuterXml;
+        string sourceBodyXml = WordPartXml.Body(source).OuterXml;
         using WordDocument destination = WordDocument.Create();
         destination.AddParagraph("Destination text");
 
         destination.AppendDocument(source, new WordDocumentMergeOptions { StyleConflictMode = mode });
 
-        Assert.Equal(sourceStylesXml, sourceMain.StyleDefinitionsPart.Styles.OuterXml);
-        Assert.Equal(sourceBodyXml, sourceMain.Document.Body.OuterXml);
+        Assert.Equal(sourceStylesXml, WordPartXml.Styles(source).OuterXml);
+        Assert.Equal(sourceBodyXml, WordPartXml.Body(source).OuterXml);
         using var savedStream = new MemoryStream(destination.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);
         MainDocumentPart savedMain = saved.MainDocumentPart!;

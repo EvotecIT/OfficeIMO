@@ -1,8 +1,10 @@
 using System.Buffers.Binary;
 using System.Xml.Linq;
+using OfficeIMO.Drawing;
 using OfficeIMO.Epub;
 using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
 
 namespace OfficeIMO.Workflows.Tests;
 
@@ -51,19 +53,123 @@ public sealed class PdfEpubWorkflowTests {
     }
 
     [Fact]
-    public async Task AutoReportsImageOnlyPageAndPublishesBothPagesInFixedLayout() {
+    public async Task AutoKeepsOnlyTheScannedOccurrenceFixedAndLinksToIt() {
         using var files = new ConversionFiles(CreateMixedPdf());
 
-        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { RenderDpi = 72 });
+        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { RenderDpi = 72 }, PdfPageSelection.From(1, 2, 1));
 
         Assert.True(result.Succeeded, result.Summary);
-        Assert.Contains(result.Diagnostics, finding => finding.Code == "PDF_EPUB_AUTO_FIXED_LAYOUT");
+        Assert.Equal(new[] { "PDF_EPUB_PAGE_REFLOWABLE", "PDF_EPUB_PAGE_FIXED_LAYOUT", "PDF_EPUB_PAGE_REFLOWABLE" },
+            result.Diagnostics.Where(finding => finding.Code is "PDF_EPUB_PAGE_REFLOWABLE" or "PDF_EPUB_PAGE_FIXED_LAYOUT")
+                .Select(finding => finding.Code));
+        Assert.Contains(result.Diagnostics, finding => finding.Code == "PDF_EPUB_AUTO_HYBRID");
         OfficeWorkflowDiagnostic ocr = Assert.Single(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR_REQUIRED");
         Assert.Equal("page-2", ocr.Details["location"]);
         EpubDocument book = files.ReadBook();
         Assert.Collection(book.Chapters,
+            chapter => Assert.False(chapter.IsFixedLayout),
+            chapter => AssertFixedPage(book, chapter, 240, 180),
+            chapter => Assert.False(chapter.IsFixedLayout));
+        Assert.Contains("Native opening paragraph", book.Chapters[0].Text, StringComparison.Ordinal);
+        Assert.Contains("Native opening paragraph", book.Chapters[2].Text, StringComparison.Ordinal);
+        Assert.Equal(book.Chapters.Select(chapter => chapter.Path), book.PageList.Select(item => item.Target));
+        Assert.Equal(new[] { "Page 1", "Page 2", "Page 1" }, book.PageList.Select(item => item.Label));
+        EpubNavigationItem scan = book.PageList[1];
+        Assert.Contains(ReadHtml(book.Chapters[0]).Descendants(), element => element.Name.LocalName == "a" &&
+            (string?)element.Attribute("href") is string href &&
+            ResolveReference(book.Chapters[0].Path, href) == (scan.Target, "#" + scan.Fragment));
+    }
+
+    [Fact]
+    public async Task AutoKeepsConsecutiveScansSeparateWhenTextLinksBackToTheFirstSelectedScan() {
+        using var files = new ConversionFiles(PdfEpubFixture.Mixed(ReadScan("phototest.png"), secondScan: true));
+
+        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { RenderDpi = 72 }, PdfPageSelection.From(2, 1, 3, 2));
+
+        Assert.True(result.Succeeded, result.Summary);
+        EpubDocument book = files.ReadBook();
+        Assert.Collection(book.Chapters,
+            chapter => AssertFixedPage(book, chapter, 240, 180),
+            chapter => Assert.False(chapter.IsFixedLayout),
             chapter => AssertFixedPage(book, chapter, 240, 180),
             chapter => AssertFixedPage(book, chapter, 240, 180));
+        Assert.Equal(book.Chapters.Select(chapter => chapter.Path), book.PageList.Select(item => item.Target));
+        Assert.Equal(new[] { "Page 2", "Page 1", "Page 3", "Page 2" }, book.PageList.Select(item => item.Label));
+
+        EpubChapter text = book.Chapters[1];
+        EpubNavigationItem firstScan = book.PageList[0];
+        Assert.Contains(ReadHtml(text).Descendants(), element => element.Name.LocalName == "a" &&
+            (string?)element.Attribute("href") is string href &&
+            ResolveReference(text.Path, href) == (firstScan.Target, "#" + firstScan.Fragment));
+    }
+
+    [Fact]
+    public async Task AutoPreservesIndependentImageOnlyPdfWhenNoTextCanBeRecovered() {
+        using var files = new ConversionFiles(ReadScan("phototest.pdf"));
+
+        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { RenderDpi = 72 });
+
+        Assert.True(result.Succeeded, result.Summary);
+        EpubDocument book = files.ReadBook();
+        Assert.True(Assert.Single(book.Chapters).IsFixedLayout);
+        Assert.Contains(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR_REQUIRED");
+    }
+
+    [Fact]
+    public async Task BookmarklessPdfUsesEditedChapterPlanAndKeepsRecoveredTextAndNotes() {
+        using var files = new ConversionFiles(PdfEpubFixture.WithoutBookmarks());
+        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions {
+            EditChapterPlan = plan => {
+                Assert.Equal(new[] { "Mapping the Coast", "Chapter II: Soundings" }, plan.Select(chapter => chapter.Title));
+                PdfEpubChapterStart second = plan[1];
+                Assert.Equal(3, second.PageOccurrence);
+                plan[1] = new PdfEpubChapterStart(second.PageOccurrence, second.BlockNumber, "Soundings");
+            }
+        });
+
+        Assert.True(result.Succeeded, result.Summary + " " + string.Join(" | ", result.Diagnostics.Select(item => item.Message)));
+        EpubDocument book = files.ReadBook();
+        Assert.Equal(new[] { "Mapping the Coast", "Soundings" }, book.TableOfContents.Select(item => item.Label));
+        Assert.Equal(2, book.Chapters.Count);
+        string text = string.Join(" ", book.Chapters.Select(chapter => chapter.Text));
+        Assert.Contains("Their reconstruction kept", text, StringComparison.Ordinal);
+        Assert.Contains("this conversion", text, StringComparison.Ordinal);
+        Assert.Contains("Part did survive the winter.", text, StringComparison.Ordinal);
+        Assert.Contains("Chapter 3 describes the survey.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("COAST SURVEY BULLETIN", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Page 2", text, StringComparison.Ordinal);
+        XDocument chapter = ReadHtml(book.Chapters[1]);
+        XNamespace epub = "http://www.idpf.org/2007/ops";
+        XElement reference = Assert.Single(chapter.Descendants(), element => (string?)element.Attribute(epub + "type") == "noteref");
+        XElement note = Assert.Single(chapter.Descendants(), element => (string?)element.Attribute(epub + "type") == "footnote");
+        Assert.Equal("#" + (string?)note.Attribute("id"), (string?)reference.Attribute("href"));
+        Assert.Contains(note.Descendants(), element => (string?)element.Attribute("href") == "#" + (string?)reference.Attribute("id"));
+    }
+
+    [Fact]
+    public async Task ReflowPublishesTextAndReportsOmissionWhenImagesExceedTheResourceLimit() {
+        using PdfDocument source = NewPdf();
+        source.Content.AddParagraph("Readable text remains after image admission.");
+        int imageLimit = new EpubManuscriptOptions().MaxResourceCount;
+        source.Content.Canvas(canvas => {
+            for (int index = 0; index <= imageLimit; index++) {
+                byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2,
+                    OfficeColor.FromRgb((byte)(index % 256), (byte)(index / 256), 128)));
+                canvas.Image(png, OfficeLength.Points(8 + (index % 20) * 10),
+                    OfficeLength.Points(44 + (index / 20) * 9), OfficeLength.Points(8),
+                    OfficeLength.Points(8), alternativeText: "Color swatch " + index);
+            }
+        });
+        using var files = new ConversionFiles(source.ToBytes());
+
+        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { Layout = PdfEpubLayout.Reflowable });
+
+        Assert.True(result.Succeeded, result.Summary);
+        Assert.Contains(result.Diagnostics, finding => finding.Code == OfficeDiagnosticCodes.ImageDataTooLarge &&
+            finding.Details["lossKind"] == nameof(OfficeConversionLossKind.Omission));
+        EpubDocument book = files.ReadBook();
+        Assert.Contains("Readable text remains", Assert.Single(book.Chapters).Text, StringComparison.Ordinal);
+        Assert.Equal(imageLimit, book.Resources.Count(resource => resource.MediaType == "image/png"));
     }
 
     [Fact]
@@ -114,32 +220,47 @@ public sealed class PdfEpubWorkflowTests {
     }
 
     [Fact]
-    public async Task OcrRunsOnlyOnImageOnlyPageAndPublishesBothPagesAsReflow() {
-        using var files = new ConversionFiles(CreateMixedPdf());
-        var requests = new List<int?>();
+    public async Task OcrRunsOnlyOnEligibleScansAndReportsAcceptedConfidence() {
+        using var files = new ConversionFiles(PdfEpubFixture.Mixed(ReadScan("phototest.png"), secondScan: true));
+        var requests = new List<(int? Page, string? Language, int? Width)>();
         var engine = new DelegateOcrEngine("book-fixture", (request, token) => {
             token.ThrowIfCancellationRequested();
-            requests.Add(request.PageNumber);
+            requests.Add((request.PageNumber, request.Language, request.PixelWidth));
             return Task.FromResult(new OcrResult {
-                Text = "Recovered",
+                Text = "Recovered smudge",
                 Spans = [new OcrTextSpan {
-                    Text = "Recovered", Level = OcrTextSpanLevel.Word, Confidence = 1,
+                    Text = "Recovered", Level = OcrTextSpanLevel.Word, Confidence = 0.875,
                     CoordinateUnit = OcrCoordinateUnit.Points,
                     Region = new OcrRegion { X = 24, Y = 40, Width = 62, Height = 12 }
+                }, new OcrTextSpan {
+                    Text = "smudge", Level = OcrTextSpanLevel.Word,
+                    CoordinateUnit = OcrCoordinateUnit.Points,
+                    Region = new OcrRegion { X = 24, Y = 80, Width = 50, Height = 12 }
                 }]
             });
         }, new OcrEngineCapabilities {
             SupportedMediaTypes = ["image/png"], SupportsWordSpans = true, SupportsConfidence = true
         });
 
-        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { OcrEngine = engine });
+        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions {
+            OcrEngine = engine, OcrLanguage = "eng+pol", OcrPages = PdfPageSelection.From(1, 2), RenderDpi = 72, OcrDpi = 96
+        });
 
         Assert.True(result.Succeeded, result.Summary);
-        Assert.Equal(2, Assert.Single(requests));
+        var request = Assert.Single(requests);
+        Assert.Equal(2, request.Page);
+        Assert.Equal("eng+pol", request.Language);
+        Assert.Equal(320, request.Width);
+        Assert.Contains(result.Diagnostics, finding => finding.Code == "PDF_EPUB_OCR_PROVIDER" &&
+            finding.Message.StartsWith("ocr-confidence-unavailable:", StringComparison.Ordinal));
         OfficeWorkflowDiagnostic ocr = Assert.Single(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR");
         Assert.Equal("page-2", ocr.Details["location"]);
+        OfficeWorkflowDiagnostic confidence = Assert.Single(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR_CONFIDENCE");
+        Assert.Equal("page-2", confidence.Details["location"]);
+        Assert.Contains("0.875", confidence.Message, StringComparison.Ordinal);
         EpubDocument book = files.ReadBook();
-        Assert.All(book.Chapters, chapter => Assert.False(chapter.IsFixedLayout));
+        Assert.Single(book.Chapters, chapter => chapter.IsFixedLayout);
+        Assert.False(book.Chapters[0].IsFixedLayout);
         string text = string.Join("\n", book.Chapters.Select(chapter => chapter.Text));
         Assert.Contains("Native opening paragraph", text, StringComparison.Ordinal);
         Assert.Contains("Recovered", text, StringComparison.Ordinal);
@@ -156,14 +277,10 @@ public sealed class PdfEpubWorkflowTests {
         return document.ToBytes();
     }
 
-    private static byte[] CreateMixedPdf() {
-        using PdfDocument document = NewPdf();
-        document.Paragraph(p => p.AddText("Native opening paragraph."))
-            .PageBreak()
-            .Canvas(canvas => canvas.Image(OcrSessionWorkflowTests.Png(), OfficeLength.Points(0),
-                OfficeLength.Points(0), OfficeLength.Points(240), OfficeLength.Points(180), alternativeText: "Scanned page"));
-        return document.ToBytes();
-    }
+    private static byte[] CreateMixedPdf() => PdfEpubFixture.Mixed(ReadScan("phototest.png"));
+
+    private static byte[] ReadScan(string name) =>
+        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "PdfEpub", name));
 
     private static PdfDocument NewPdf() => PdfDocument.Create(new PdfCreateOptions {
         PageSetup = { Size = new PdfPageSize(OfficeLength.Points(240), OfficeLength.Points(180)) },

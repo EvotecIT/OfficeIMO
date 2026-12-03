@@ -292,6 +292,12 @@ public partial class WordSection {
 public partial class WordDocument {
     private List<WordSection>? _ownedSections;
 
+    /// <summary>Makes the sections read their header and footer references again after the body markup changed directly.</summary>
+    internal void InvalidateOwnedRunningStories() {
+        if (_ownedSections == null) return;
+        foreach (WordSection section in _ownedSections) section.InvalidateOwnedStories();
+    }
+
     private void BindOwnedSections() {
         List<WordSection>? owned = _ownedSections;
         if (owned == null || _ownedNodeElements is not { } nodes) return;

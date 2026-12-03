@@ -17,6 +17,17 @@ public partial class WordSection {
         return false;
     }
 
+    /// <summary>
+    /// Forgets the headers and footers read from the section's references, so references changed in the markup directly are
+    /// read again the next time a running story is needed.
+    /// </summary>
+    internal void InvalidateOwnedStories() {
+        if (!_ownedStoriesLoaded) return;
+        _ownedStoriesLoaded = false;
+        _headers.Default = _headers.Even = _headers.First = null;
+        _footers.Default = _footers.Even = _footers.First = null;
+    }
+
     private void ReadOwnedStories(WordPackageModel model) {
         if (_ownedStoriesLoaded) return;
         foreach (OfficeXmlNode reference in SectionNode.Children()) {

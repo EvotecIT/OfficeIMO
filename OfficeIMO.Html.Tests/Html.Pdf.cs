@@ -230,6 +230,27 @@ public sealed class HtmlPdfTests {
     }
 
     [Fact]
+    public void Pdf_ToHtmlResult_OmitsRegisteredImagesThatExceedTheEscapedSourceBudget() {
+        PdfCore.PdfDocumentReadResult document = PdfCore.PdfDocumentReadResult.Load(CreateImageSamplePdf());
+        var options = new PdfHtmlExportOptions { IncludeDefaultStyles = false, NewLine = "\n" };
+        const string prefix = "https://assets.example/image?";
+        options.RegisterImageAsset = (_, _) => prefix + "width=1&height=1";
+        string encoded = document.ToHtmlResult(options).Value;
+        Assert.Contains("src=\"" + prefix + "width=1&amp;height=1\"", encoded, StringComparison.Ordinal);
+
+        options.MaximumOutputCharacters = encoded.Length + 700;
+        options.RegisterImageAsset = (_, _) => prefix + new string('&', 512);
+
+        PdfHtmlConversionResult result = document.ToHtmlResult(options);
+
+        Assert.DoesNotContain("<img", result.Value, StringComparison.Ordinal);
+        Assert.Contains("class=\"pdf-page\"", result.Value, StringComparison.Ordinal);
+        PdfCore.PdfConversionWarning warning = Assert.Single(result.Report.Warnings,
+            item => item.Code == OfficeDiagnosticCodes.ImageDataTooLarge);
+        Assert.Equal(OfficeConversionLossKind.Omission, warning.LossKind);
+    }
+
+    [Fact]
     public void Pdf_ToHtmlResult_DoesNotTranslateInvalidProfileAsAnOutputLimitFailure() {
         PdfHtmlExportOptions options = PdfHtmlExportOptions.CreateSemanticProfile();
         options.Profile = (PdfHtmlProfile)int.MaxValue;

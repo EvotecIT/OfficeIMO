@@ -9,6 +9,23 @@ BeforeAll {
     . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
 }
 
+Describe 'PDF to EPUB OCR input admission' {
+    It 'honors AllowEmpty and rejects selected non-PDF routes' {
+        $inputDirectory = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'epub-input')).FullName
+        $outputDirectory = Join-Path $TestDrive 'epub-output'
+        $conversion = @{ Path = $inputDirectory; To = 'Epub'; OutputDirectory = $outputDirectory; Ocr = $true }
+
+        Convert-OfficeDocument @conversion -AllowEmpty -SummaryVariable summary -ErrorAction Stop
+        $summary.Selected | Should -Be 0
+        { Convert-OfficeDocument @conversion -ErrorAction Stop } |
+            Should -Throw '*selected no executable inputs*'
+
+        Set-Content -LiteralPath (Join-Path $inputDirectory 'chapter.md') -Value '# A Markdown chapter'
+        { Convert-OfficeDocument @conversion -AllowEmpty -ErrorAction Stop } |
+            Should -Throw '*EPUB OCR requires PDF input*'
+    }
+}
+
 Describe 'Easy local OCR commands' {
     It 'recognizes image text with runtime and word evidence through the canonical reader' {
         $runtime = New-TestTesseractExecutable -Directory $TestDrive

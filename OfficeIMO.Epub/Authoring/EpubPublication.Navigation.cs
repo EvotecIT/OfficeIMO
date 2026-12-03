@@ -7,8 +7,15 @@ public sealed partial class EpubPublication {
     public void SetNavigation(IEnumerable<EpubNavigationEntry> tableOfContents,
         IEnumerable<EpubNavigationEntry>? pageList = null, IEnumerable<EpubNavigationEntry>? landmarks = null) {
         ArgumentNullException.ThrowIfNull(tableOfContents);
-        EpubNavigationEntry[] toc = tableOfContents.ToArray();
-        if (toc.Length == 0) throw new InvalidDataException("A nonempty table of contents is required.");
+        UpdateNavigation(tableOfContents.ToArray(), pageList, landmarks);
+    }
+
+    internal void SetManuscriptPageList(IEnumerable<EpubNavigationEntry> pageList) => UpdateNavigation(null, pageList, null);
+
+    private void UpdateNavigation(EpubNavigationEntry[]? toc, IEnumerable<EpubNavigationEntry>? pageList,
+        IEnumerable<EpubNavigationEntry>? landmarks) {
+        if (toc is { Length: 0 }) throw new InvalidDataException("A nonempty table of contents is required.");
+        if (toc == null && PackageVersion != "3.0") throw new InvalidOperationException("Updating the page list alone requires EPUB 3.");
         EpubNavigationEntry[]? pages = pageList?.ToArray();
         EpubNavigationEntry[]? guide = landmarks?.ToArray();
         if (PackageVersion == "3.0" && guide != null) ValidateLandmarkTypes(guide, 0);
@@ -21,7 +28,7 @@ public sealed partial class EpubPublication {
         if (PackageVersion == "3.0") {
             XElement body = navigation.Root?.Element(Html + "body") ?? throw new InvalidDataException("Navigation has no XHTML body.");
             string linkOwner = HtmlContentLinkOwner(navigation, path);
-            SetHtmlNavigation(body, "toc", "Contents", toc, linkOwner);
+            if (toc != null) SetHtmlNavigation(body, "toc", "Contents", toc, linkOwner);
             if (pages != null) SetHtmlNavigation(body, "page-list", "Pages", pages, linkOwner);
             if (guide != null) SetHtmlNavigation(body, "landmarks", "Landmarks", guide, linkOwner);
         } else {
@@ -29,9 +36,9 @@ public sealed partial class EpubPublication {
             XElement map = root.Element(Ncx + "navMap") ?? throw new InvalidDataException("NCX has no navMap.");
             HashSet<string> ids = NavigationIds(navigation);
             int order = 0;
-            ReplaceNavigationChildren(map, Ncx + "navPoint", BuildNcxNodes(toc, path, 0, ref order, ids));
+            ReplaceNavigationChildren(map, Ncx + "navPoint", BuildNcxNodes(toc!, path, 0, ref order, ids));
             XElement? depth = root.Element(Ncx + "head")?.Elements(Ncx + "meta").FirstOrDefault(item => (string?)item.Attribute("name") == "dtb:depth");
-            depth?.SetAttributeValue("content", NavigationDepth(toc).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            depth?.SetAttributeValue("content", NavigationDepth(toc!).ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (pages != null) {
                 XElement? old = root.Element(Ncx + "pageList");
                 if (pages.Length == 0) {

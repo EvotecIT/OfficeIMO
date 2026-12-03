@@ -15,6 +15,8 @@ internal static partial class PdfEpubConversion {
         var source = document.GetReadSnapshot(load, token).Document;
         source.DemandContentExtraction("EPUB publication");
         int pageCount = source.Pages.Count;
+        if (options.OcrPages?.Ranges.Any(range => range.LastPage > pageCount) == true)
+            throw new ArgumentOutOfRangeException(nameof(options.OcrPages), "OCR page selection exceeds the source page count.");
         if (selection == null && pageCount > options.MaximumPages)
             throw PdfReadLimitException.Create(PdfReadLimitKind.Pages, options.MaximumPages, pageCount);
         int[] selected = selection?.ToPageNumbers(pageCount, nameof(load.PageSelection))
@@ -48,16 +50,19 @@ internal static partial class PdfEpubConversion {
                         format: "PDF", lossKind: OfficeConversionLossKind.Failure));
                     throw new OfficeConversionException(message, new OfficeConversionReport(sourceName, targetName, diagnostics: diagnostics));
                 }
+            }
+
+            var unresolved = new HashSet<int>(semantic.MissingTextPages);
+            if (selected.All(unresolved.Contains)) {
                 diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_AUTO_FIXED_LAYOUT", OfficeDiagnosticSeverity.Information,
-                    "Auto selected fixed layout because some selected pages have no recoverable body text.", format: "PDF"));
+                    "Auto selected fixed layout because no selected page has recoverable body text.", format: "PDF"));
                 publication = BuildFixedLayout(document, options, selected, conversion.MaximumOutputBytes, diagnostics, token);
             } else {
-                var manuscript = new EpubManuscriptOptions {
-                    Title = options.Title,
-                    Creator = options.Author,
-                    Language = options.Language
-                };
-                publication = await BuildReflowableAsync(semantic.Document, manuscript, diagnostics, token).ConfigureAwait(false);
+                if (unresolved.Count != 0)
+                    diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_AUTO_HYBRID", OfficeDiagnosticSeverity.Information,
+                        "Auto preserved unresolved pages as fixed-layout images within the reflowable book.", format: "PDF"));
+                publication = await BuildReflowableAsync(document, semantic.Document, options, unresolved,
+                    conversion.MaximumOutputBytes, diagnostics, token).ConfigureAwait(false);
             }
         }
 
@@ -85,8 +90,10 @@ internal static partial class PdfEpubConversion {
             throw new ArgumentOutOfRangeException(nameof(options.MaximumPages));
         if (double.IsNaN(options.RenderDpi) || double.IsInfinity(options.RenderDpi) || options.RenderDpi <= 0)
             throw new ArgumentOutOfRangeException(nameof(options.RenderDpi));
-        if (options.OcrEngine == null && !string.IsNullOrWhiteSpace(options.OcrLanguage))
-            throw new ArgumentException("An OCR language requires a configured OCR engine.", nameof(options));
+        if (double.IsNaN(options.OcrDpi) || double.IsInfinity(options.OcrDpi) || options.OcrDpi <= 0)
+            throw new ArgumentOutOfRangeException(nameof(options.OcrDpi));
+        if (options.OcrEngine == null && (!string.IsNullOrWhiteSpace(options.OcrLanguage) || options.OcrPages != null))
+            throw new ArgumentException("OCR language and page selection require a configured OCR engine.", nameof(options));
         if (options.Layout == PdfEpubLayout.FixedLayout && options.OcrEngine != null)
             throw new ArgumentException("OCR is used only when reconstructing reflowable content.", nameof(options));
     }

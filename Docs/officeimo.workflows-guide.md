@@ -206,13 +206,14 @@ officeimo convert source.pdf book.epub
 officeimo convert source.pdf book.epub --epub-layout fixed-layout
 ```
 
-Auto creates a reflowable book if every selected page has recoverable body text.
-When some pages lack that text, Auto creates one fixed-layout book. The report
-identifies the pages that may need OCR. Explicit Reflowable mode requires body
-text on each selected page. It uses reconstructed reading order, headings,
-images and local page destinations where the source exposes them. Fixed Layout
-uses one rendered image per selected page and keeps resolvable local bookmark
-targets. Page images have no selectable body text.
+Auto reflows pages with recoverable body text and preserves unresolved pages as
+fixed-layout images in the same publication. The EPUB spine and page list follow
+the selected source order, including repeated pages. The conversion report records
+the layout for each occurrence and flags physical pages that may require OCR.
+Explicit Reflowable mode requires body text on every selected page. Fixed Layout
+renders each selected page as an image and keeps resolvable bookmarks. The image
+pages preserve the visible page appearance. Reflow reconstructs selectable text
+and retains resolvable local links.
 
 Set layout and optional metadata through the route settings in .NET.
 
@@ -236,11 +237,59 @@ OfficeWorkflowResult result = await runner.RunAsync(new OfficeWorkflowRequest {
 if (!result.Succeeded) throw new InvalidOperationException(result.Summary);
 ```
 
-For scanned input, a .NET caller can supply a configured
-`PdfEpubOptions.OcrEngine` and an optional `OcrLanguage`. The workflow invokes
-it only on selected pages missing body text. Recognition results require review.
-The default limit is 500 selected pages. Use a smaller page selection for a
-shorter book or adjust the limit and output budget for the workload.
+For scanned input, supply a configured `IOcrEngine` through
+`PdfEpubOptions.OcrEngine`. Set `OcrLanguage` for the provider and `OcrPages` to
+limit recognition to particular physical pages. `OcrDpi` sets the recognition
+resolution (150 by default). The engine is invoked only on
+selected pages that need OCR. The report records the mean confidence of accepted
+words for each attempted page. Review OCR
+text and layout before publication.
+
+The CLI and MCP load the optional Tesseract provider assembly supplied by the
+host. Keep its managed dependencies alongside it and install Tesseract plus the
+trained data for the requested languages. [Tesseract provider setup](../OfficeIMO.Ocr.Tesseract/README.md#optional-provider-catalog)
+
+```sh
+officeimo convert source.pdf book.epub --ocr-language eng --ocr-pages 2,4-6 --ocr-provider-assembly ./providers/OfficeIMO.Ocr.Tesseract.dll
+```
+
+For MCP, start the server with `--ocr-provider-assembly` and pass `ocr: true`,
+`ocrLanguage: "eng"` or `ocrPages: "2,4-6"` to `officeimo_convert`. Each option
+enables OCR. `ocrPages` limits recognition and retains every source page in the book.
+
+PSWriteOffice includes the provider adapter and discovers the installed Tesseract
+runtime. Use `-Ocr` for its default language, or set `-OcrLanguage` explicitly.
+`-Page` selects which source pages to publish. `-OcrPage` limits OCR within those pages.
+
+```powershell
+Convert-OfficeDocument -LiteralPath source.pdf -OutputPath book.epub -OcrLanguage eng -OcrPage '2,4-6'
+```
+
+For a PDF without bookmarks, the engine proposes chapter starts using level-one
+headings, typography near page openings and patterns such as `Chapter II`.
+Reflow omits detected running headers, footers and standalone edge page numbers.
+It rejoins words across eligible line and page breaks. It removes explicit soft
+hyphens and removes a visible hyphen when the joined spelling occurs elsewhere
+in the source. It links same-page notes when a superscript number and a numbered
+note have a unique match.
+
+Assign `PdfEpubOptions.EditChapterPlan` to inspect the proposed chapter starts or
+replace entries before the publication is written. Each entry identifies a
+one-based occurrence in the selected page order and a one-based content block
+within the prepared page. Fixed-layout pages keep their required spine boundaries.
+
+```csharp
+var options = new PdfEpubOptions {
+    EditChapterPlan = plan => {
+        if (plan.Count == 0) return;
+        var opening = plan[0];
+        plan[0] = new PdfEpubChapterStart(opening.PageOccurrence, opening.BlockNumber, "Introduction");
+    }
+};
+```
+
+The default limit is 500 selected page occurrences. Use a smaller page
+selection or adjust the page limit and output budget for the workload.
 
 ## Book publishing
 
