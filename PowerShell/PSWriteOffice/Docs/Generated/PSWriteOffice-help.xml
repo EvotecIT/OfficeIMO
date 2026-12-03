@@ -66207,7 +66207,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -66858,7 +66858,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -67376,7 +67376,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -67750,7 +67750,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -68450,7 +68450,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -68860,7 +68860,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Dpi</maml:name>
         <maml:description>
-          <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+          <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>

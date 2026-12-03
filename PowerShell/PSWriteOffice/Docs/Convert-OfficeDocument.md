@@ -198,7 +198,7 @@ Accept wildcard characters: False
 ```
 
 ### -Dpi
-Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.
+Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.
 
 ```yaml
 Type: Double
