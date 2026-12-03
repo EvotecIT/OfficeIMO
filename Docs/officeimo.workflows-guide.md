@@ -239,9 +239,10 @@ if (!result.Succeeded) throw new InvalidOperationException(result.Summary);
 
 For scanned input, supply a configured `IOcrEngine` through
 `PdfEpubOptions.OcrEngine`. Set `OcrLanguage` for the provider and `OcrPages` to
-limit recognition to particular physical pages. The engine is invoked only on
+limit recognition to particular physical pages. `OcrDpi` sets the recognition
+resolution (150 by default). The engine is invoked only on
 selected pages that need OCR. The report records the mean confidence of accepted
-words for each attempted page when the provider supplies confidence. Review OCR
+words for each attempted page. Review OCR
 text and layout before publication.
 
 The CLI and MCP load the optional Tesseract provider assembly supplied by the

@@ -34,9 +34,12 @@ public sealed class PdfEpubOptions {
 
     /// <summary>Optional one-based source pages eligible for OCR. Only selected pages without body text are recognized.</summary>
     public PdfPageSelection? OcrPages { get; set; }
+    /// <summary>Rasterization resolution for OCR recognition.</summary>
+    public double OcrDpi { get; set; } = 150;
     /// <summary>Optional callback to inspect and edit proposed chapter starts when the source has no bookmarks.
     /// The callback runs synchronously before writing, on reflowable content. Remove a start to keep it
-    /// in the preceding chapter, change its title, or add a start at a valid block.</summary>
+    /// in the preceding chapter, change its title, or add a start at a valid block. Fixed-layout pages, and
+    /// the first reflowable page after one, always start their own chapter and are not part of the plan.</summary>
     public Action<IList<PdfEpubChapterStart>>? EditChapterPlan { get; set; }
 
     internal PdfEpubOptions Clone() => (PdfEpubOptions)MemberwiseClone();

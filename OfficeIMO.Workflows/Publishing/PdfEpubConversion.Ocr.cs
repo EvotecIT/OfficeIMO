@@ -21,14 +21,16 @@ internal static partial class PdfEpubConversion {
                 Language = options.OcrLanguage,
                 SourceName = sourceName,
                 ReconstructLayout = true,
+                Dpi = options.OcrDpi,
                 MaxPages = options.MaximumPages,
                 Regions = requested.Select(page => new PdfOcrPageRegion(page, 0, 0, 1, 1)).ToArray()
             };
             PdfOcrMergeResult recognized = await document.ReadWithOcrAsync(engine, settings, token).ConfigureAwait(false);
             logical = recognized.Document;
             foreach (PdfOcrPageMergeResult page in recognized.Pages) {
-                string confidence = page.Words.Count == 0 || page.Diagnostics.Any(message =>
-                    message.StartsWith("ocr-confidence-unavailable:", StringComparison.Ordinal)) ? "unavailable" :
+                // The fallback confidence stays at zero, below the acceptance threshold, so accepted words carry
+                // provider-reported confidence. A missing-confidence warning is reported separately below.
+                string confidence = page.Words.Count == 0 ? "unavailable" :
                     page.Words.Average(word => word.Confidence).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
                 diagnostics.Add(PageFinding("PDF_EPUB_PAGE_OCR_CONFIDENCE", OfficeDiagnosticSeverity.Information,
                     $"Mean confidence of {page.Words.Count} accepted OCR words: {confidence}.", page.PageNumber));

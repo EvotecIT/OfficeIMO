@@ -90,6 +90,8 @@ internal static partial class PdfEpubConversion {
             throw new ArgumentOutOfRangeException(nameof(options.MaximumPages));
         if (double.IsNaN(options.RenderDpi) || double.IsInfinity(options.RenderDpi) || options.RenderDpi <= 0)
             throw new ArgumentOutOfRangeException(nameof(options.RenderDpi));
+        if (double.IsNaN(options.OcrDpi) || double.IsInfinity(options.OcrDpi) || options.OcrDpi <= 0)
+            throw new ArgumentOutOfRangeException(nameof(options.OcrDpi));
         if (options.OcrEngine == null && (!string.IsNullOrWhiteSpace(options.OcrLanguage) || options.OcrPages != null))
             throw new ArgumentException("OCR language and page selection require a configured OCR engine.", nameof(options));
         if (options.Layout == PdfEpubLayout.FixedLayout && options.OcrEngine != null)

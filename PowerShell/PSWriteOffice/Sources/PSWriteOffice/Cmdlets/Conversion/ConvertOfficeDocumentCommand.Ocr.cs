@@ -58,7 +58,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
     [OfficePageRangeTransformation]
     public OfficePageRange? Page { get; set; }
 
-    /// <summary>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</summary>
+    /// <summary>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "PathFile")]
@@ -123,7 +123,11 @@ public sealed partial class ConvertOfficeDocumentCommand {
             foreach (var route in routes) {
                 if (route.TargetExtension == ".docx") (options.PdfWord ??= new OfficeIMO.Pdf.Word.PdfWordExportOptions()).Dpi = Dpi.Value;
                 else if (route.TargetExtension == ".pptx") (options.PdfPowerPoint ??= new OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions()).Dpi = Dpi.Value;
-                else if (route.Id == "pdf-epub") GetPdfEpubOptions(options).RenderDpi = Dpi.Value;
+                else if (route.Id == "pdf-epub") {
+                    PdfEpubOptions epub = GetPdfEpubOptions(options);
+                    epub.RenderDpi = Dpi.Value;
+                    if (HasOcrRequest) epub.OcrDpi = Dpi.Value;
+                }
                 else throw new PSArgumentException("Dpi applies to OCR and PDF to Word, PowerPoint or EPUB raster projections.");
             }
         }

@@ -222,16 +222,20 @@ public sealed class PdfEpubWorkflowTests {
     [Fact]
     public async Task OcrRunsOnlyOnEligibleScansAndReportsAcceptedConfidence() {
         using var files = new ConversionFiles(PdfEpubFixture.Mixed(ReadScan("phototest.png"), secondScan: true));
-        var requests = new List<(int? Page, string? Language)>();
+        var requests = new List<(int? Page, string? Language, int? Width)>();
         var engine = new DelegateOcrEngine("book-fixture", (request, token) => {
             token.ThrowIfCancellationRequested();
-            requests.Add((request.PageNumber, request.Language));
+            requests.Add((request.PageNumber, request.Language, request.PixelWidth));
             return Task.FromResult(new OcrResult {
-                Text = "Recovered",
+                Text = "Recovered smudge",
                 Spans = [new OcrTextSpan {
                     Text = "Recovered", Level = OcrTextSpanLevel.Word, Confidence = 0.875,
                     CoordinateUnit = OcrCoordinateUnit.Points,
                     Region = new OcrRegion { X = 24, Y = 40, Width = 62, Height = 12 }
+                }, new OcrTextSpan {
+                    Text = "smudge", Level = OcrTextSpanLevel.Word,
+                    CoordinateUnit = OcrCoordinateUnit.Points,
+                    Region = new OcrRegion { X = 24, Y = 80, Width = 50, Height = 12 }
                 }]
             });
         }, new OcrEngineCapabilities {
@@ -239,13 +243,16 @@ public sealed class PdfEpubWorkflowTests {
         });
 
         OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions {
-            OcrEngine = engine, OcrLanguage = "eng+pol", OcrPages = PdfPageSelection.From(1, 2), RenderDpi = 72
+            OcrEngine = engine, OcrLanguage = "eng+pol", OcrPages = PdfPageSelection.From(1, 2), RenderDpi = 72, OcrDpi = 96
         });
 
         Assert.True(result.Succeeded, result.Summary);
         var request = Assert.Single(requests);
         Assert.Equal(2, request.Page);
         Assert.Equal("eng+pol", request.Language);
+        Assert.Equal(320, request.Width);
+        Assert.Contains(result.Diagnostics, finding => finding.Code == "PDF_EPUB_OCR_PROVIDER" &&
+            finding.Message.StartsWith("ocr-confidence-unavailable:", StringComparison.Ordinal));
         OfficeWorkflowDiagnostic ocr = Assert.Single(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR");
         Assert.Equal("page-2", ocr.Details["location"]);
         OfficeWorkflowDiagnostic confidence = Assert.Single(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR_CONFIDENCE");
