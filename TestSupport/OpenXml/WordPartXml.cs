@@ -196,6 +196,8 @@ internal static class WordPartXml {
         var edited = new OfficeXmlNode(parsed, parsed.Root);
         DeclareNamespaces(edited, root);
         Sync(edited, root);
+        // Markup written past the API may carry bookmark, comment or drawing ids the document has not handed out.
+        document.InvalidateIdentifierState();
         document._ownedModel?.MarkChanged();
     }
 

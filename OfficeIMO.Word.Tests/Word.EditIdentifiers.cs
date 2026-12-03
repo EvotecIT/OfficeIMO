@@ -5,6 +5,8 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
+using OfficeIMO.TestSupport.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -134,16 +136,19 @@ namespace OfficeIMO.Tests {
                 AddIdentifiedItems(document, "First", 2);
 
                 // Comments appended outside the API are seen on the next add.
-                MainDocumentPart main = document._wordprocessingDocument.MainDocumentPart!;
-                main.WordprocessingCommentsPart!.Comments.AppendChild(new Comment(new Paragraph(new Run(new Text("Raw")))) { Id = "3", Author = "Raw" });
+                WordPartXml.EditPart(document, Assert.Single(WordPackageXml.Parts(document, WordPackageView.CommentsRelationshipType)),
+                    xml => new Comments(xml),
+                    comments => comments.AppendChild(new Comment(new Paragraph(new Run(new Text("Raw")))) { Id = "3", Author = "Raw" }));
                 document.AddParagraph("Commented").AddComment("Author", "AU", "After raw");
 
                 // Bookmarks and drawings written directly are seen once the document has been saved.
-                Paragraph raw = main.Document.Body!.AppendChild(new Paragraph(new BookmarkStart { Id = "3", Name = "Raw" }, new BookmarkEnd { Id = "3" }));
-                Paragraph imageParagraph = document.Paragraphs.First(p => p.IsImage).Xml();
-                Paragraph rawImage = (Paragraph)imageParagraph.CloneNode(true);
+                Paragraph rawImage = document.Paragraphs.First(p => p.IsImage).Xml();
                 rawImage.Descendants<DW.DocProperties>().Single().Id = 5U;
-                raw.InsertAfterSelf(rawImage);
+                WordPartXml.EditBody(document, body => {
+                    Paragraph raw = body.InsertBefore(new Paragraph(new BookmarkStart { Id = "3", Name = "Raw" }, new BookmarkEnd { Id = "3" }),
+                        body.GetFirstChild<SectionProperties>());
+                    raw.InsertAfterSelf(rawImage);
+                });
                 document.Save();
 
                 document.AddParagraph("After").AddBookmark("AfterRaw");
