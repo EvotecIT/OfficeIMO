@@ -61,6 +61,7 @@ internal static class WordPartXml {
     internal static void EditDocument(WordDocument document, Action<W.Document> edit) {
         if (document._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
         Edit(document, MainOf(document), xml => new W.Document(xml), edit);
+        document.InvalidateOwnedRunningStories();
     }
 
     /// <summary>The section's <c>w:sectPr</c> as the SDK types parse it.</summary>
@@ -78,6 +79,7 @@ internal static class WordPartXml {
             return;
         }
         EditNode(section._document, section.EditSectionNode(), xml => new W.SectionProperties(xml), edit);
+        section.InvalidateOwnedStories();
     }
 
     internal static void EditBody(WordDocument document, Action<W.Body> edit) =>
