@@ -163,6 +163,13 @@ internal static class WordPartXml {
         return root.Exists ? parse(Encoding.UTF8.GetString(root.OuterXml())) : null;
     }
 
+    /// <summary>Any part's root as the SDK types parse it; see <see cref="WordPackageXml"/> for finding parts.</summary>
+    internal static T? ReadPart<T>(WordPartView part, Func<string, T> parse) where T : OpenXmlElement => Read(part, parse);
+
+    /// <summary>Applies <paramref name="edit"/> to any part's root and writes the result back.</summary>
+    internal static void EditPart<T>(WordDocument document, WordPartView part, Func<string, T> parse, Action<T> edit) where T : OpenXmlElement =>
+        Edit(document, part, parse, edit);
+
     private static void Edit<T>(WordDocument document, WordPartView? part, Func<string, T> parse, Action<T> edit) where T : OpenXmlElement {
         if (part == null) throw new InvalidOperationException("The document has no such part.");
         if (part.SdkPart != null && WordPackageView.SdkRootElement(part.SdkPart) is T sdk) {
