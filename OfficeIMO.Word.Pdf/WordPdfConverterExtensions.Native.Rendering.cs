@@ -1262,7 +1262,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeNoteNumbering notes,
             ISet<int> emittedNoteTokens) {
             foreach (WordEquationContentSegment segment in GetNativeVisibleEquationContentSegments(paragraph)) {
-                WordParagraph sourceRun = segment.CreateSourceParagraph(paragraph);
+                WordParagraph sourceRun = CreateNativeEquationSegmentRun(segment, paragraph);
                 if (segment.ArtifactNode().Exists && TryCreateNativeNoteMarker(segment.ArtifactNode(),
                     sourceRun, paragraph, notes, nativeDefaults, nativeFontMap, NativeTableRunStyleDefaults.Empty, false,
                     out PdfCore.PdfTextRun? marker, out int? token)) {

@@ -117,9 +117,14 @@ internal static class WordOwnedParagraphs {
         int fieldDepth = 0;
         List<OfficeXmlNode>? fieldRuns = null;
         List<int>? fieldRunPositions = null;
+        int projectedStart = list.Count;
         foreach (OfficeXmlNode child in paragraphNode.SelectedChildren()) AppendInline(child, depth: 0);
         if (fieldRuns != null)
             WordComplexFieldRunVisibility.InsertOpenFieldResultRuns(document, paragraphNode, fieldRuns, fieldRunPositions!, list);
+        // A paragraph whose content is all tracked deletions still exists until the revision is
+        // accepted; keep its handle so consumers that show revisions can reach the deleted runs.
+        if (list.Count == projectedStart && HasDeletedRevisionContent(paragraphNode))
+            list.Add(WordParagraph.CreateOwned(document, tree, paragraph));
 
         void AppendInline(OfficeXmlNode element, int depth) {
             if (depth >= 128) throw new InvalidDataException("Word inline content exceeds the supported depth.");
@@ -166,6 +171,13 @@ internal static class WordOwnedParagraphs {
                     break;
             }
         }
+    }
+
+    private static bool HasDeletedRevisionContent(OfficeXmlNode paragraph) {
+        foreach (OfficeXmlNode child in paragraph.Children()) {
+            if (child.NamespaceId == W && child.LocalName is "del" or "moveFrom") return true;
+        }
+        return false;
     }
 
     private static int NextElement(OfficeXmlTree tree, int node) {

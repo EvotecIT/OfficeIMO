@@ -632,10 +632,14 @@ internal static partial class WordConverterNodes {
     internal static bool IsBackingNode(this WordEquation equation, OfficeXmlNode element) =>
         equation.IsBackingElement(element);
 
-    /// <summary>The visible text and equation segments of <paramref name="container"/>.</summary>
+    /// <summary>
+    /// The visible text and equation segments of <paramref name="container"/>; deleted revisions are included
+    /// when <paramref name="includeDeletedRevisions"/> is set, for views that show tracked changes.
+    /// </summary>
     internal static IReadOnlyList<WordEquationContentSegment> VisibleEquationContentSegments(OfficeXmlNode container,
-        IReadOnlyList<WordEquationOccurrence> occurrences, Func<OfficeXmlNode, bool>? includeElement = null) =>
-        WordEquation.GetVisibleContentSegments(container, occurrences, includeElement);
+        IReadOnlyList<WordEquationOccurrence> occurrences, Func<OfficeXmlNode, bool>? includeElement = null,
+        bool includeDeletedRevisions = false) =>
+        WordEquation.GetVisibleContentSegments(container, occurrences, includeElement, includeDeletedRevisions);
 
     /// <summary>The run artifact (break, note reference, ...) the equation segment stands for, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode ArtifactNode(this WordEquationContentSegment segment) => segment.ArtifactElement;

@@ -67,6 +67,11 @@ document.SaveAsPdf("final.pdf", new WordPdfExportOptions {
 The conversion report includes `tracked-revisions-projected` only when Final
 omits revisions from a document that has tracked changes.
 
+Comments are not drawn in either view; the report includes `comments-omitted`
+with the number of comments. Equations are written as linear text, such as
+`x=(-b±sqrt(b^(2)-4ac))/(2a)`, and reported as `native-equation-linear-text`
+with the number of equations.
+
 ### Export with page and metadata options
 
 ```csharp

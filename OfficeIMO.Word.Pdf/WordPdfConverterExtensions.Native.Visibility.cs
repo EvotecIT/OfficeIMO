@@ -9,10 +9,18 @@ public static partial class WordPdfConverterExtensions {
 
     private static bool ShouldRenderNativeEmptyParagraphLineBox(WordParagraph paragraph) {
         // A paragraph mark inherits run defaults independently of the visible text.
-        bool hiddenMark = paragraph.Node().WChild("pPr").WChild("rPr").WChild("vanish").OnOff() ??
+        OfficeXmlNode markProperties = paragraph.Node().WChild("pPr").WChild("rPr");
+        if (IsNativeParagraphMarkRemovedInView(markProperties)) return false;
+        bool hiddenMark = markProperties.WChild("vanish").OnOff() ??
             GetNativeParagraphHiddenDefault(paragraph);
         return !hiddenMark;
     }
+
+    // The final view accepts a deleted paragraph mark, so the paragraph joins the next one
+    // exactly as a hidden mark does; the markup view keeps the mark and shows the deletion.
+    private static bool IsNativeParagraphMarkRemovedInView(OfficeXmlNode markProperties) =>
+        CurrentNativeTrackedChangeView == WordPdfTrackedChangeView.Final &&
+        (markProperties.WChild("del").Exists || markProperties.WChild("moveFrom").Exists);
 
     private static bool IsNativeHiddenTextRun(WordParagraph paragraph, WordParagraph? fallback = null) {
         OfficeXmlNode runProperties = GetNativeRunProperties(paragraph);

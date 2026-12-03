@@ -35,6 +35,7 @@ namespace OfficeIMO.Word.Pdf {
                 using IDisposable storyScope = WordHeaderFooterResolutionSnapshot.Begin(document, cancellationToken);
                 using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.TrackedChanges);
                 ReportNativeTrackedChanges(document, operation);
+                ReportNativeContentFidelity(document, operation);
                 using (WordComplexFieldRunVisibility.BeginConversionScope())
                     pdf = CreateOfficeIMOPdfDocument(document, operation);
                 operation.CancellationToken.ThrowIfCancellationRequested();

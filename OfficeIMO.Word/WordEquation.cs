@@ -199,7 +199,7 @@ namespace OfficeIMO.Word {
 
         internal static IReadOnlyList<WordEquationContentSegment> GetVisibleContentSegments(
             OfficeXmlNode container, IReadOnlyList<WordEquationOccurrence> occurrences,
-            Func<OfficeXmlNode, bool>? includeElement = null) {
+            Func<OfficeXmlNode, bool>? includeElement = null, bool includeDeletedRevisions = false) {
             var segments = new List<WordEquationContentSegment>();
             var emittedEquations = new HashSet<WordEquation>();
             var emittedControlArtifacts = new HashSet<OfficeXmlNode>();
@@ -208,7 +208,8 @@ namespace OfficeIMO.Word {
 
             void AppendVisibleContentSegments(OfficeXmlNode element, OfficeXmlNode source, OfficeXmlNode artifactControl, int depth) {
                 if (depth >= MaximumInlineDepth || !element.Exists ||
-                    (element.NamespaceId == W && element.LocalName is "del" or "moveFrom") || includeElement?.Invoke(element) == false) return;
+                    (!includeDeletedRevisions && element.NamespaceId == W && element.LocalName is "del" or "moveFrom") ||
+                    includeElement?.Invoke(element) == false) return;
                 if ((element.NamespaceId == W && element.LocalName is "hyperlink" or "r") || WordConverterNodes.IsInlineContentControl(element)) source = element;
                 if (WordConverterNodes.IsInlineContentControl(element) && HasSupportedSdtArtifact(element)) artifactControl = element;
 
@@ -226,6 +227,7 @@ namespace OfficeIMO.Word {
 
                 string? text = element.NamespaceId != W ? null : element.LocalName switch {
                     "t" => element.InnerText,
+                    "delText" when includeDeletedRevisions => element.InnerText,
                     "tab" => "\t",
                     "noBreakHyphen" => "\u2011",
                     "softHyphen" => "\u00ad",
