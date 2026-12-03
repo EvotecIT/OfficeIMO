@@ -97,7 +97,7 @@ public partial class WordSection {
     }
 
     private static string RunningStoryContentType(string name) =>
-        "application/vnd.openxmlformats-officedocument.wordprocessingml." + name + "+xml";
+        WordPackageView.WordprocessingMlContentType(name);
 
     internal bool TrySetOwnedOddEvenStories(bool value) {
         const string name = "evenAndOddHeaders";
@@ -145,7 +145,7 @@ public partial class WordSection {
     internal bool TryGetOwnedStorySettings(out OfficeXmlNode settings) {
         settings = default;
         if (_document._ownedModel is not { } model) return false;
-        string? part = WordOwnedSave.RelatedParts(model, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings")
+        string? part = WordOwnedSave.RelatedParts(model, WordPackageView.SettingsRelationshipType)
             .FirstOrDefault();
         if (part == null) return true;
         OfficeXmlTree tree = model.Package.GetXml(part);

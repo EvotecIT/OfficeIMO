@@ -19,7 +19,7 @@ public partial class WordDocument {
             using Stream resource = WordEmbeddedMarkup.OpenDefaultPart("theme.xml");
             using var content = new MemoryStream();
             resource.CopyTo(content);
-            model.Package.CreateBinaryPart(name, "application/vnd.openxmlformats-officedocument.theme+xml", content.ToArray());
+            model.Package.CreateBinaryPart(name, OfficeOpcContentTypes.Theme, content.ToArray());
             model.Package.AddRelationship(main.PartName, WordPackageView.ThemeRelationshipType,
                 OfficeOpcPartNames.GetRelativeTarget(main.PartName, name));
             model.MarkChanged();

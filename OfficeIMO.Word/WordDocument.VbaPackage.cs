@@ -6,8 +6,6 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 public partial class WordDocument {
-    internal const string VbaProjectRelationship = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
-    internal const string VbaProjectContentType = "application/vnd.ms-office.vbaProject";
     private const string VbaDataRelationship = "http://schemas.microsoft.com/office/2006/relationships/wordVbaData";
     private const string VbaDataContentType = "application/vnd.ms-word.vbaData+xml";
 
@@ -17,8 +15,8 @@ public partial class WordDocument {
         relationshipId = null;
         if (main == null) return null;
         foreach (WordPartRelationship relationship in main.Relationships) {
-            if (relationship.Type == VbaProjectRelationship && main.GetPartById(relationship.Id) is { } part &&
-                string.Equals(part.ContentType, VbaProjectContentType, StringComparison.OrdinalIgnoreCase)) {
+            if (relationship.Type == OfficeOpcRelationshipTypes.VbaProject && main.GetPartById(relationship.Id) is { } part &&
+                string.Equals(part.ContentType, OfficeOpcContentTypes.VbaProject, StringComparison.OrdinalIgnoreCase)) {
                 relationshipId = relationship.Id;
                 return part;
             }
@@ -31,7 +29,7 @@ public partial class WordDocument {
         EnsureOwnedVbaWritable();
         using OfficeOpcEditablePackage.Edit edit = model.Package.BeginEdit();
         DeleteOwnedVbaProject(model.Package, model.MainPartName, includePackageRoot: false);
-        string id = AddVbaPart(model.Package, model.MainPartName, "vbaProject.bin", VbaProjectContentType, VbaProjectRelationship, (byte[])data.Clone());
+        string id = AddVbaPart(model.Package, model.MainPartName, "vbaProject.bin", OfficeOpcContentTypes.VbaProject, OfficeOpcRelationshipTypes.VbaProject, (byte[])data.Clone());
         edit.Commit();
         model.MarkChanged();
         return new WordMacroProject(this, id);
@@ -58,7 +56,7 @@ public partial class WordDocument {
         } else {
             string? existing = project?.PartName;
             if (existing == null) {
-                string id = AddVbaPart(package, model.MainPartName, "vbaProject.bin", VbaProjectContentType, VbaProjectRelationship, data);
+                string id = AddVbaPart(package, model.MainPartName, "vbaProject.bin", OfficeOpcContentTypes.VbaProject, OfficeOpcRelationshipTypes.VbaProject, data);
                 existing = package.GetRelationshipTarget(model.MainPartName, id)!;
             } else if (changed) {
                 package.ReplacePart(existing, data, data.Length);
@@ -87,8 +85,8 @@ public partial class WordDocument {
 
     internal static void DeleteOwnedVbaProject(OfficeOpcEditablePackage package, string mainName, bool includePackageRoot) {
         string? part = WordPartView.ReadOwnedRelationships(package, mainName).FirstOrDefault(link => !link.IsExternal &&
-            link.Type == VbaProjectRelationship && link.Target is { } target && package.PartExists(target) &&
-            string.Equals(package.GetContentType(target), VbaProjectContentType, StringComparison.OrdinalIgnoreCase)).Target;
+            link.Type == OfficeOpcRelationshipTypes.VbaProject && link.Target is { } target && package.PartExists(target) &&
+            string.Equals(package.GetContentType(target), OfficeOpcContentTypes.VbaProject, StringComparison.OrdinalIgnoreCase)).Target;
         if (part == null) return;
         if (includePackageRoot) {
             WordPartView.RemoveOwnedPartRelationships(package, null, link => MatchesTarget(link, OfficeOpcPartNames.GetRelationshipsPartName(null)));
@@ -96,7 +94,7 @@ public partial class WordDocument {
         WordPartView.RemoveOwnedPartRelationships(package, mainName, link => MatchesTarget(link, OfficeOpcPartNames.GetRelationshipsPartName(mainName)));
 
         bool MatchesTarget(OfficeXmlNode link, string relationshipsPart) =>
-            link.Attribute("Type") == VbaProjectRelationship && !string.Equals(link.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase) &&
+            link.Attribute("Type") == OfficeOpcRelationshipTypes.VbaProject && !string.Equals(link.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase) &&
             OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart, link.Attribute("Target")) is { } target &&
             OfficeAsciiIgnoreCaseComparer.Instance.Equals(OfficeOpcPackage.GetPartIdentity(part), OfficeOpcPackage.GetPartIdentity(target));
     }

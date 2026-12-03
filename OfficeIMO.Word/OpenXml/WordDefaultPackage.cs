@@ -47,7 +47,7 @@ internal static class WordDefaultPackage {
         AddDocumentPart(package, "endnotes", id: "rId4");
         AddDocumentPart(package, "footnotes", id: "rId5");
         AddDocumentPart(package, "fontTable", id: "rId6");
-        AddEmbeddedPart(package, Theme, "theme.xml", "application/vnd.openxmlformats-officedocument.theme+xml");
+        AddEmbeddedPart(package, Theme, "theme.xml", OfficeOpcContentTypes.Theme);
         package.AddRelationship(Main, Relationships + "theme", "theme/theme1.xml", id: "rId7");
 
         if (themed) {

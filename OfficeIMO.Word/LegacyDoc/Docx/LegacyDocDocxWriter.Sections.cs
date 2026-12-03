@@ -1,11 +1,10 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using static OfficeIMO.Word.LegacyDoc.Docx.LegacyDocXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Docx {
     internal sealed partial class LegacyDocDocxWriter {
-        private const string HeaderContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml";
-        private const string FooterContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml";
         private OfficeXmlTree? _settings;
         private readonly Dictionary<(int SectionProperties, bool IsHeader, LegacyDocHeaderFooterType Type), LegacyDocDocxPart> _headerFooterParts = new();
 
@@ -343,9 +342,9 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             }
 
             string name = NextPartName(isHeader ? "/word/header" : "/word/footer", ".xml");
-            OfficeXmlTree part = _package.CreateXmlPart(name, isHeader ? HeaderContentType : FooterContentType, W, isHeader ? "hdr" : "ftr");
+            OfficeXmlTree part = _package.CreateXmlPart(name, isHeader ? WordPackageView.HeaderContentType : WordPackageView.FooterContentType, W, isHeader ? "hdr" : "ftr");
             DeclareWordNamespaces(part);
-            string relationshipId = _package.AddRelationship(MainPartName, RelationshipTypePrefix + (isHeader ? "header" : "footer"), name, id: NextRelationshipId());
+            string relationshipId = _package.AddRelationship(MainPartName, (isHeader ? WordPackageView.HeaderRelationshipType : WordPackageView.FooterRelationshipType), name, id: NextRelationshipId());
             int created = Element(tree, referenceName);
             Set(tree, created, "type", typeName);
             tree.SetAttribute(created, OfficeXmlNamespaces.Relationships, "id", relationshipId);

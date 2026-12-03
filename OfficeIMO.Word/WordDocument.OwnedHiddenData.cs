@@ -9,8 +9,6 @@ namespace OfficeIMO.Word;
 
 public partial class WordDocument {
     private const string RelationshipPrefix = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
-    private const string PeopleRelationshipType = "http://schemas.microsoft.com/office/2011/relationships/people";
-    private const string ThumbnailRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail";
     private const string Word2012Namespace = "http://schemas.microsoft.com/office/word/2012/wordml";
     private const string DataStoreNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/customXml";
     private const string CustomPropertiesNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties";
@@ -19,10 +17,10 @@ public partial class WordDocument {
 
     private static class OwnedCommentParts {
         internal static readonly string[] RelationshipTypes = {
-            RelationshipPrefix + "comments",
-            "http://schemas.microsoft.com/office/2011/relationships/commentsExtended",
-            "http://schemas.microsoft.com/office/2016/09/relationships/commentsIds",
-            "http://schemas.microsoft.com/office/2018/08/relationships/commentsExtensible"
+            WordPackageView.CommentsRelationshipType,
+            WordPackageView.CommentsExtendedRelationshipType,
+            WordPackageView.CommentsIdsRelationshipType,
+            WordPackageView.CommentsExtensibleRelationshipType
         };
     }
 
@@ -182,7 +180,7 @@ public partial class WordDocument {
     }
 
     private static void CollectOwnedIdentities(WordPackageModel model, OfficeHiddenDataCollector collector) {
-        string? people = WordOwnedSave.RelatedParts(model, PeopleRelationshipType).FirstOrDefault();
+        string? people = WordOwnedSave.RelatedParts(model, WordPackageView.PeopleRelationshipType).FirstOrDefault();
         if (people != null && model.Package.PartExists(people)) {
             OfficeXmlTree tree = model.Package.GetXml(people);
             var names = new List<string>();
@@ -193,7 +191,7 @@ public partial class WordDocument {
             collector.Add(OfficeHiddenDataKind.PersonalIdentities, model.Package.GetPartName(people) ?? people,
                 "People part with reviewer identities", string.Join(", ", names), () => {
                     WordPartView.RemoveOwnedPartRelationships(model.Package, model.MainPartName,
-                        link => OfficeXmlNamespaces.NormalizeRelationshipType(link.Attribute("Type") ?? string.Empty) == PeopleRelationshipType);
+                        link => OfficeXmlNamespaces.NormalizeRelationshipType(link.Attribute("Type") ?? string.Empty) == WordPackageView.PeopleRelationshipType);
                     model.MarkChanged();
                 });
         }
@@ -361,7 +359,7 @@ public partial class WordDocument {
         foreach (string part in ordered) {
             foreach (OwnedPackageLink link in links) {
                 if (!link.External || !string.Equals(link.Owner, part, StringComparison.OrdinalIgnoreCase)) continue;
-                if (link.Type == HyperlinkRelationshipType) continue;
+                if (link.Type == WordPackageView.HyperlinkRelationshipType) continue;
                 if (settingsPart != null && string.Equals(part, settingsPart, StringComparison.OrdinalIgnoreCase) && link.Id == templateId) continue;
                 collector.Add(OfficeHiddenDataKind.ExternalReferences, part,
                     "Linked external content (" + link.Type.Substring(link.Type.LastIndexOf('/') + 1) + ")",
@@ -416,7 +414,7 @@ public partial class WordDocument {
 
     private static void CollectOwnedThumbnail(WordPackageModel model, List<OwnedPackageLink> links, OfficeHiddenDataCollector collector) {
         foreach (OwnedPackageLink link in links) {
-            if (link.Owner != null || link.External || link.Type != ThumbnailRelationshipType || link.Part is not { } part) continue;
+            if (link.Owner != null || link.External || link.Type != OfficeOpcRelationshipTypes.Thumbnail || link.Part is not { } part) continue;
             collector.Add(OfficeHiddenDataKind.Thumbnail, part, "Document thumbnail image", null, () => {
                 WordPartView.RemoveOwnedPartRelationships(model.Package, null, candidate => candidate.Attribute("Id") == link.Id);
                 model.MarkChanged();

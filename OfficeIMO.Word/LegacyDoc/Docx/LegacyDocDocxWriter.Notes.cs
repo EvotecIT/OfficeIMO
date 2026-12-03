@@ -2,12 +2,12 @@ using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using static OfficeIMO.Word.LegacyDoc.Docx.LegacyDocXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Docx {
     internal sealed partial class LegacyDocDocxWriter {
         private const string CommentsContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml";
         private const string CommentsExtendedContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml";
-        private const string CommentsExtendedRelationshipType = "http://schemas.microsoft.com/office/2011/relationships/commentsExtended";
         private const string Word2010Namespace = "http://schemas.microsoft.com/office/word/2010/wordml";
         private const string Word2012Namespace = "http://schemas.microsoft.com/office/word/2012/wordml";
         private LegacyDocDocxPart? _footnotes;
@@ -33,8 +33,8 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
         private void AddNote(RunTarget target, IReadOnlyList<LegacyDocNoteParagraph> paragraphs, LegacyDocNoteProjection notes, LegacyDocTextRun legacyRun, bool endnote) {
             if (paragraphs.Count == 0) return;
             LegacyDocDocxPart part = endnote
-                ? _endnotes ??= GetOrCreateMainRelatedPart(RelationshipTypePrefix + "endnotes", "/word/endnotes.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml", "endnotes")
-                : _footnotes ??= GetOrCreateMainRelatedPart(RelationshipTypePrefix + "footnotes", "/word/footnotes.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml", "footnotes");
+                ? _endnotes ??= GetOrCreateMainRelatedPart(WordPackageView.EndnotesRelationshipType, "/word/endnotes.xml", WordPackageView.WordprocessingMlContentType("endnotes"), "endnotes")
+                : _footnotes ??= GetOrCreateMainRelatedPart(WordPackageView.FootnotesRelationshipType, "/word/footnotes.xml", WordPackageView.WordprocessingMlContentType("footnotes"), "footnotes");
             OfficeXmlTree notesTree = part.Tree;
             string noteName = endnote ? "endnote" : "footnote";
             string referenceStyle = endnote ? "EndnoteReference" : "FootnoteReference";
@@ -158,7 +158,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             tree.DeclareNamespace(tree.Root, "w14", Word2010Namespace);
             tree.DeclareNamespace(tree.Root, "mc", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.MarkupCompatibility)!);
             tree.SetAttribute(tree.Root, OfficeXmlNamespaces.MarkupCompatibility, "Ignorable", "w14");
-            _package.AddRelationship(MainPartName, RelationshipTypePrefix + "comments", name, id: NextRelationshipId());
+            _package.AddRelationship(MainPartName, WordPackageView.CommentsRelationshipType, name, id: NextRelationshipId());
             return _comments = new LegacyDocDocxPart(name, tree);
         }
 
@@ -167,7 +167,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             const string name = "/word/commentsExtended.xml";
             OfficeXmlTree tree = _package.CreateXmlPart(name, CommentsExtendedContentType, _package.Namespaces.GetId(Word2012Namespace, out _), "commentsEx");
             tree.DeclareNamespace(tree.Root, "w15", Word2012Namespace);
-            _package.AddRelationship(MainPartName, CommentsExtendedRelationshipType, name, id: NextRelationshipId());
+            _package.AddRelationship(MainPartName, WordPackageView.CommentsExtendedRelationshipType, name, id: NextRelationshipId());
             return _commentsExtended = tree;
         }
 
@@ -206,7 +206,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             // Image parts are typed by their extension, as the SDK adds them.
             _package.AddDefaultContentType(partName.Substring(partName.LastIndexOf('.') + 1), contentType);
             _package.CreateBinaryPart(partName, contentType: null, picture.ImageBytes);
-            string relationshipId = _package.AddRelationship(part.Name, RelationshipTypePrefix + "image", partName, id: NextRelationshipId());
+            string relationshipId = _package.AddRelationship(part.Name, WordPackageView.ImageRelationshipType, partName, id: NextRelationshipId());
             long width = (long)Math.Round(picture.WidthPixels * 9525.0);
             long height = (long)Math.Round(picture.HeightPixels * 9525.0);
             uint documentPropertiesId = ++_lastDrawingId;

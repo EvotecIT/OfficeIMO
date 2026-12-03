@@ -32,12 +32,11 @@ internal static class WordInlineStyles {
             styles = model.Package.GetXml(path);
         } else {
             if (ReadLibraryStyle(document, styleId).IsNone) return;
-            const string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml";
             path = "/word/styles.xml";
             for (int suffix = 2; model.Package.PartExists(path); suffix++) {
                 path = "/word/styles" + suffix.ToString(CultureInfo.InvariantCulture) + ".xml";
             }
-            styles = model.Package.CreateXmlPart(path, contentType, WordXml.W, "styles");
+            styles = model.Package.CreateXmlPart(path, WordPackageView.StylesContentType, WordXml.W, "styles");
             model.Package.AddRelationship(model.MainPartName, WordPackageView.StylesRelationshipType, path,
                 id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
         }

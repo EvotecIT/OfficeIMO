@@ -50,8 +50,6 @@ internal static partial class WordConverterNodes {
         return copy.ToArray();
     }
 
-    private const string WebSettingsRelationshipType = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "webSettings";
-
     /// <summary>The parts the HTML export inspects, read from the owned package, in the order the SDK path reads them.</summary>
     private static IEnumerable<(OfficeXmlNode Root, string PartUri, long StreamedElements)> OwnedHtmlExportRoots(
         WordDocument document, WordPackageModel model, bool includeCustomProperties) {
@@ -88,7 +86,7 @@ internal static partial class WordConverterNodes {
                      (WordPackageView.ThemeRelationshipType, WordXml.A, "theme"),
                      (WordPackageView.FontTableRelationshipType, WordXml.W, "fonts"),
                      (WordPackageView.SettingsRelationshipType, WordXml.W, "settings"),
-                     (WebSettingsRelationshipType, WordXml.W, "webSettings") }) {
+                     (WordPackageView.WebSettingsRelationshipType, WordXml.W, "webSettings") }) {
             if (main.FirstPart(relationshipType) is not { } part) continue;
             OfficeXmlNode root = part.RootNamed(namespaceId, localName);
             if (root.Exists) yield return (root, part.PartName, 0);

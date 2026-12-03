@@ -9,21 +9,6 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
     /// </summary>
     internal sealed class LegacyDocSourcePackage : IDisposable {
         internal const string RelationshipTypePrefix = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
-        internal const string StylesRelationshipType = RelationshipTypePrefix + "styles";
-        internal const string NumberingRelationshipType = RelationshipTypePrefix + "numbering";
-        internal const string SettingsRelationshipType = RelationshipTypePrefix + "settings";
-        internal const string FootnotesRelationshipType = RelationshipTypePrefix + "footnotes";
-        internal const string EndnotesRelationshipType = RelationshipTypePrefix + "endnotes";
-        internal const string CommentsRelationshipType = RelationshipTypePrefix + "comments";
-        internal const string HeaderRelationshipType = RelationshipTypePrefix + "header";
-        internal const string FooterRelationshipType = RelationshipTypePrefix + "footer";
-        internal const string ThemeRelationshipType = RelationshipTypePrefix + "theme";
-        internal const string ImageRelationshipType = RelationshipTypePrefix + "image";
-        internal const string HyperlinkRelationshipType = RelationshipTypePrefix + "hyperlink";
-        internal const string CommentsExRelationshipType = "http://schemas.microsoft.com/office/2011/relationships/commentsExtended";
-        internal const string CommentsIdsRelationshipType = "http://schemas.microsoft.com/office/2016/09/relationships/commentsIds";
-        internal const string PeopleRelationshipType = "http://schemas.microsoft.com/office/2011/relationships/people";
-        internal const string VbaProjectRelationshipType = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
 
         private readonly OfficeOpcEditablePackage _package;
         private readonly bool _ownsPackage;
@@ -89,17 +74,17 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         internal LegacyDocPart Part(string partName) => new(this, partName);
 
         /// <summary>The style definitions of the main part's styles part.</summary>
-        internal LegacyDocStyleCatalog Styles => _styles ??= new LegacyDocStyleCatalog(Root(MainPart(StylesRelationshipType)));
+        internal LegacyDocStyleCatalog Styles => _styles ??= new LegacyDocStyleCatalog(Root(MainPart(WordPackageView.StylesRelationshipType)));
 
-        internal LegacyDocElement Settings => Root(MainPart(SettingsRelationshipType));
+        internal LegacyDocElement Settings => Root(MainPart(WordPackageView.SettingsRelationshipType));
 
-        internal LegacyDocElement Numbering => Root(MainPart(NumberingRelationshipType));
+        internal LegacyDocElement Numbering => Root(MainPart(WordPackageView.NumberingRelationshipType));
 
-        internal string? FootnotesPart => MainPart(FootnotesRelationshipType);
+        internal string? FootnotesPart => MainPart(WordPackageView.FootnotesRelationshipType);
 
-        internal string? EndnotesPart => MainPart(EndnotesRelationshipType);
+        internal string? EndnotesPart => MainPart(WordPackageView.EndnotesRelationshipType);
 
-        internal string? CommentsPart => MainPart(CommentsRelationshipType);
+        internal string? CommentsPart => MainPart(WordPackageView.CommentsRelationshipType);
 
         internal LegacyDocElement Footnotes => Root(FootnotesPart);
 
@@ -107,12 +92,12 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
         internal LegacyDocElement Comments => Root(CommentsPart);
 
-        internal LegacyDocElement Theme => Root(MainPart(ThemeRelationshipType));
+        internal LegacyDocElement Theme => Root(MainPart(WordPackageView.ThemeRelationshipType));
 
         /// <summary>The header parts of the main part, once each, in relationship order, with the first id pointing at each.</summary>
-        internal IReadOnlyList<LegacyDocRelatedPart> HeaderParts => MainParts(HeaderRelationshipType);
+        internal IReadOnlyList<LegacyDocRelatedPart> HeaderParts => MainParts(WordPackageView.HeaderRelationshipType);
 
-        internal IReadOnlyList<LegacyDocRelatedPart> FooterParts => MainParts(FooterRelationshipType);
+        internal IReadOnlyList<LegacyDocRelatedPart> FooterParts => MainParts(WordPackageView.FooterRelationshipType);
 
         /// <summary>The root element of a part, or none when the part is missing or isn't XML.</summary>
         internal LegacyDocElement Root(string? partName) {

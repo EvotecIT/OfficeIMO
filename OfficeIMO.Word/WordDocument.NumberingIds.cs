@@ -19,13 +19,12 @@ namespace OfficeIMO.Word {
                 string? partName = WordOwnedSave.RelatedParts(model, WordPackageView.NumberingRelationshipType).FirstOrDefault();
                 if (partName == null && !create) return OfficeXmlNode.None;
                 if (partName == null) {
-                    const string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml";
                     partName = "/word/numbering.xml";
                     for (int suffix = 1; model.Package.PartExists(partName); suffix++) {
                         partName = "/word/numbering" + suffix.ToString(CultureInfo.InvariantCulture) + ".xml";
                     }
 
-                    model.Package.CreateXmlPart(partName, contentType, NumberingNamespace, "numbering");
+                    model.Package.CreateXmlPart(partName, WordPackageView.NumberingContentType, NumberingNamespace, "numbering");
                     string directory = model.MainPartName.Substring(0, model.MainPartName.LastIndexOf('/') + 1);
                     string target = directory == "/word/" ? partName.Substring(directory.Length) : partName;
                     model.Package.AddRelationship(model.MainPartName, WordPackageView.NumberingRelationshipType, target,

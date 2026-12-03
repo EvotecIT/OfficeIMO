@@ -1,11 +1,11 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using static OfficeIMO.Word.LegacyDoc.Docx.LegacyDocXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Docx {
     internal sealed partial class LegacyDocDocxWriter {
         private const string NumberingPartName = "/word/numbering.xml";
-        private const string NumberingContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml";
         private OfficeXmlTree? _numbering;
         // The list instance ids the numbering part defines, and the next free abstract list id.
         private readonly HashSet<int> _numberIds = new();
@@ -227,9 +227,9 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
 
         private OfficeXmlTree Numbering() {
             if (_numbering != null) return _numbering;
-            OfficeXmlTree tree = _package.CreateXmlPart(NumberingPartName, NumberingContentType, W, "numbering");
+            OfficeXmlTree tree = _package.CreateXmlPart(NumberingPartName, WordPackageView.NumberingContentType, W, "numbering");
             tree.DeclareNamespace(tree.Root, "w", OfficeXmlNamespaces.KnownUri(W)!);
-            _package.AddRelationship(MainPartName, RelationshipTypePrefix + "numbering", NumberingPartName, id: NextRelationshipId());
+            _package.AddRelationship(MainPartName, WordPackageView.NumberingRelationshipType, NumberingPartName, id: NextRelationshipId());
             return _numbering = tree;
         }
 

@@ -4,9 +4,6 @@ using System.Globalization;
 
 namespace OfficeIMO.Word.LegacyDoc.Write {
     internal static class LegacyDocPropertySetWriter {
-        private const string CorePropertiesRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties";
-        private const string ExtendedPropertiesRelationshipType = LegacyDocSourcePackage.RelationshipTypePrefix + "extended-properties";
-        private const string CustomPropertiesRelationshipType = LegacyDocSourcePackage.RelationshipTypePrefix + "custom-properties";
 
         // The W3CDTF forms System.IO.Packaging accepts for core-property dates, as it lists them.
         private static readonly string[] CoreDateFormats = CreateCoreDateFormats();
@@ -54,7 +51,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             var documentSummaryProperties = new List<OfficeOleProperty> {
                 OfficeOleProperty.Int16(OfficeOlePropertySetWriter.CodePagePropertyId, 1200)
             };
-            LegacyDocElement application = source.Root(source.RelatedPart(null, ExtendedPropertiesRelationshipType));
+            LegacyDocElement application = source.Root(source.RelatedPart(null, OfficeOpcRelationshipTypes.ExtendedProperties));
             OfficeOlePropertySetWriter.AddString(documentSummaryProperties, 2, core.Category);
             OfficeOlePropertySetWriter.AddString(documentSummaryProperties, 14, ReadApplicationText(application, "Manager"));
             OfficeOlePropertySetWriter.AddString(documentSummaryProperties, 15, ReadApplicationText(application, "Company"));
@@ -64,7 +61,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             // Custom properties are written to the package from the document's collection before saving, so a package
             // without them has none; asking the collection then would open the SDK package for nothing.
-            if (source.RelatedPart(null, CustomPropertiesRelationshipType) != null && document.CustomProperties.Count > 0) {
+            if (source.RelatedPart(null, OfficeOpcRelationshipTypes.CustomProperties) != null && document.CustomProperties.Count > 0) {
                 var customProperties = new List<OfficeOleProperty> {
                     OfficeOleProperty.Int16(OfficeOlePropertySetWriter.CodePagePropertyId, 1200)
                 };
@@ -106,7 +103,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         /// <summary>The core properties of the package, read as System.IO.Packaging reads them for the SDK.</summary>
         private sealed class CoreProperties {
             internal CoreProperties(LegacyDocSourcePackage source) {
-                LegacyDocElement root = source.Root(source.RelatedPart(null, CorePropertiesRelationshipType));
+                LegacyDocElement root = source.Root(source.RelatedPart(null, OfficeOpcRelationshipTypes.CoreProperties));
                 foreach (LegacyDocElement element in root.Elements()) {
                     switch (element.Namespace) {
                         case OfficeXmlNamespaces.DublinCore:

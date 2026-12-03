@@ -22,12 +22,10 @@ namespace OfficeIMO.Word {
             OfficeIMO.Security.OfficePackageSignatureInfo shared,
             bool hasLiveOrigin,
             bool hasLiveApplicationMetadata) {
-            const string signatureContentType =
-                "application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml";
             WordSignaturePartInfo[] parts = shared.SignatureParts.Select(part =>
                 new WordSignaturePartInfo(
                     part.Uri,
-                    signatureContentType,
+                    OfficeOpcContentTypes.DigitalSignatureXmlSignature,
                     relationshipId: null,
                     part.Length,
                     part.SignatureMethodAlgorithm,

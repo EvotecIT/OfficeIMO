@@ -9,8 +9,6 @@ using System.Xml.XPath;
 
 namespace OfficeIMO.Word {
     public static partial class WordMailMerge {
-        private const string CustomXmlRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXml";
-        private const string CustomXmlPropertiesRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXmlProps";
         private const string CustomXmlPropertiesNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/customXml";
 
         private static WordContentControlDataBindingResult ExecuteContentControlDataBindingsCore(WordDocument document, IDictionary<string, string>? values, bool updateCustomXml) {
@@ -188,7 +186,7 @@ namespace OfficeIMO.Word {
 
         private static bool TrySelectCustomXmlBindingNode(WordPartView mainPart, OfficeXmlNode binding, Dictionary<WordPartView, XDocument> cache, out WordPartView customXmlPart, out BoundXmlNode node) {
             string? storeItemId = binding.WAttr("storeItemID");
-            IEnumerable<WordPartView> parts = mainPart.Parts(CustomXmlRelationship);
+            IEnumerable<WordPartView> parts = mainPart.Parts(WordPackageView.CustomXmlRelationshipType);
             if (!string.IsNullOrWhiteSpace(storeItemId)) {
                 var matchingParts = parts
                     .Where(part => string.Equals(GetCustomXmlStoreItemId(part), storeItemId, StringComparison.OrdinalIgnoreCase))
@@ -210,7 +208,7 @@ namespace OfficeIMO.Word {
         }
 
         private static string? GetCustomXmlStoreItemId(WordPartView part) {
-            OfficeXmlNode store = part.FirstPart(CustomXmlPropertiesRelationship)?.Root ?? default;
+            OfficeXmlNode store = part.FirstPart(WordPackageView.CustomXmlPropertiesRelationshipType)?.Root ?? default;
             return WordXmlNodes.Attribute(store, CustomXmlPropertiesNamespace, "itemID");
         }
 

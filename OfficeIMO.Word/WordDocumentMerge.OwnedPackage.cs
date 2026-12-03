@@ -116,7 +116,7 @@ internal sealed partial class WordDocumentMerge {
             OfficeXmlTree copy = destination.GetXml(target);
             WordPackageView.CopyGridNormalizationState(new OfficeXmlNode(sourceTree, sourceTree.Root), new OfficeXmlNode(copy, copy.Root));
         }
-        if (contentType == HeaderContentType || contentType == FooterContentType) _ownedImportedStories.Add(target);
+        if (contentType == WordPackageView.HeaderContentType || contentType == WordPackageView.FooterContentType) _ownedImportedStories.Add(target);
 
         foreach (OwnedLink link in OwnedLinks(source, sourcePart)) {
             if (link.Part is { } child) {
@@ -147,8 +147,6 @@ internal sealed partial class WordDocumentMerge {
         }
     }
 
-    private const string HeaderContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml";
-    private const string FooterContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml";
 
     private IEnumerable<OfficeXmlNode> OwnedImportedHeaderFooterRoots() {
         foreach (string part in _ownedImportedStories) {
@@ -166,7 +164,7 @@ internal sealed partial class WordDocumentMerge {
             case WordPackageView.CommentsRelationshipType:
                 WordComment.GetCommentRoot(_destination, extended: false, create: true);
                 break;
-            case CommentsExtendedRelationship:
+            case WordPackageView.CommentsExtendedRelationshipType:
                 WordComment.GetCommentRoot(_destination, extended: true, create: true);
                 break;
             default:
@@ -179,8 +177,8 @@ internal sealed partial class WordDocumentMerge {
     /// <summary>Gives the first imported section its own empty header or footer where the destination has one it would inherit.</summary>
     private void OwnedPreventDestinationHeaderFooterInheritance(OfficeXmlNode destinationBody, OfficeXmlNode firstSourceSection) {
         foreach (string type in new[] { "default", "even", "first" }) {
-            Ensure("headerReference", "header", "hdr", HeaderContentType);
-            Ensure("footerReference", "footer", "ftr", FooterContentType);
+            Ensure("headerReference", "header", "hdr", WordPackageView.HeaderContentType);
+            Ensure("footerReference", "footer", "ftr", WordPackageView.FooterContentType);
 
             void Ensure(string referenceName, string name, string rootName, string contentType) {
                 if (!HasReference(WordXmlNodes.Descendants(destinationBody), referenceName, type) ||
@@ -226,7 +224,7 @@ internal sealed partial class WordDocumentMerge {
         MergeOwnedNamespaces(_sourceView.Root, destinationView.Root);
         foreach (string relationship in new[] {
                      WordPackageView.StylesRelationshipType, WordPackageView.NumberingRelationshipType, WordPackageView.FootnotesRelationshipType,
-                     WordPackageView.EndnotesRelationshipType, WordPackageView.CommentsRelationshipType, CommentsExtendedRelationship
+                     WordPackageView.EndnotesRelationshipType, WordPackageView.CommentsRelationshipType, WordPackageView.CommentsExtendedRelationshipType
                  }) {
             if (_sourceView.FirstPart(relationship) is { } source && destinationView.FirstPart(relationship) is { } destination) {
                 MergeOwnedNamespaces(source.Root, destination.Root);

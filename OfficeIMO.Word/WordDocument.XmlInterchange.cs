@@ -230,7 +230,7 @@ internal static class WordXmlInterchange {
             : null;
         XElement[] rootTargets = rootRelationships?.Elements(relationships + "Relationship")
             .Where(element => (string?)element.Attribute("Type") is
-                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" or
+                OfficeOpcRelationshipTypes.OfficeDocument or
                 "http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument").ToArray()
             ?? Array.Empty<XElement>();
         if (rootTargets.Length != 1 || (string?)rootTargets[0].Attribute("TargetMode") is not (null or "Internal")) {

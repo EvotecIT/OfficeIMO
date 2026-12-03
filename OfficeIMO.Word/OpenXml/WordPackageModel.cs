@@ -11,10 +11,8 @@ namespace OfficeIMO.Word.OpenXml;
 /// </summary>
 internal sealed class WordPackageModel : IDisposable {
     internal const string DocumentMainContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
-    internal const string DigitalSignatureOriginRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin";
-    internal const string CustomPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "custom-properties";
-    internal const string ExtendedPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties";
-    private const string XmlSignatureContentType = "application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml";
+    internal const string CustomPropertiesRelationshipType = OfficeOpcRelationshipTypes.CustomProperties;
+    internal const string ExtendedPropertiesRelationshipType = OfficeOpcRelationshipTypes.ExtendedProperties;
 
     private readonly MemoryStream _source;
     private OfficeXmlTree? _document;
@@ -158,7 +156,7 @@ internal sealed class WordPackageModel : IDisposable {
     }
 
     /// <summary>Whether the package has a settings part.</summary>
-    internal bool HasSettings => WordOwnedSave.RelatedParts(this, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings").Any();
+    internal bool HasSettings => WordOwnedSave.RelatedParts(this, WordPackageView.SettingsRelationshipType).Any();
 
     /// <summary>Whether hidden-data removal took out the revision identifiers, so saving must not add new ones.</summary>
     internal bool RevisionIdentifiersRemoved { get; set; }
@@ -175,7 +173,7 @@ internal sealed class WordPackageModel : IDisposable {
 
     internal OfficeXmlNode ApplicationPropertiesRoot(bool create) =>
         PackagePropertyRoot(ExtendedPropertiesRelationshipType, "/docProps/app.xml",
-            "application/vnd.openxmlformats-officedocument.extended-properties+xml",
+            OfficeOpcContentTypes.ExtendedProperties,
             OfficeXmlNamespaces.ExtendedProperties, "Properties", create);
 
     /// <summary>The application (extended) properties part, or null when the package has none.</summary>
@@ -186,7 +184,7 @@ internal sealed class WordPackageModel : IDisposable {
 
     internal OfficeXmlNode CustomPropertiesRoot(bool create) =>
         PackagePropertyRoot(CustomPropertiesRelationshipType, "/docProps/custom.xml",
-            "application/vnd.openxmlformats-officedocument.custom-properties+xml",
+            OfficeOpcContentTypes.CustomProperties,
             OfficeXmlNamespaces.CustomProperties, "Properties", create);
 
     private OfficeXmlNode PackagePropertyRoot(string relationshipType, string partName, string contentType,
@@ -235,7 +233,7 @@ internal sealed class WordPackageModel : IDisposable {
         }
         string partName = "/word/" + fileName;
         OfficeXmlTree tree = Package.CreateXmlPart(partName,
-            "application/vnd.openxmlformats-officedocument.wordprocessingml." + name + "+xml",
+            WordPackageView.WordprocessingMlContentType(name),
             OfficeXmlNamespaces.WordprocessingML, name);
         Package.AddRelationship(MainPartName, relationship, OfficeOpcPartNames.GetRelativeTarget(MainPartName, partName));
         MarkChanged();
@@ -244,7 +242,7 @@ internal sealed class WordPackageModel : IDisposable {
 
     /// <summary>Whether the settings part has a top-level element named <paramref name="localName"/>.</summary>
     internal bool SettingsHave(string localName) {
-        foreach (string part in WordOwnedSave.RelatedParts(this, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings")) {
+        foreach (string part in WordOwnedSave.RelatedParts(this, WordPackageView.SettingsRelationshipType)) {
             OfficeXmlTree settings = Package.GetXml(part);
             if (settings.FindChild(settings.Root, OfficeXmlNamespaces.WordprocessingML, localName) != OfficeXmlTree.NoNode) return true;
         }
@@ -395,17 +393,17 @@ internal sealed class WordPackageModel : IDisposable {
         hasApplicationSignature = false;
         hasPackageSignatures = false;
         // Content types that declare XML signatures keep the signature save policy even when no origin holds them.
-        advertisesSignatures = package.DeclaresContentType(XmlSignatureContentType);
+        advertisesSignatures = package.DeclaresContentType(OfficeOpcContentTypes.DigitalSignatureXmlSignature);
         foreach (var relationship in package.GetRelationships(null)) {
-            if (relationship.Type != DigitalSignatureOriginRelationshipType || relationship.IsExternal) continue;
+            if (relationship.Type != OfficeOpcRelationshipTypes.DigitalSignatureOrigin || relationship.IsExternal) continue;
             // A signature chain that names a part the package lacks, or a part of another type, is not a package
             // Word opens.
-            if (!IsTargetOfType(package, relationship.TargetPartName, WordPackageSignatureMarkup.OriginContentType)) {
+            if (!IsTargetOfType(package, relationship.TargetPartName, OfficeOpcContentTypes.DigitalSignatureOrigin)) {
                 throw Malformed("The digital signature origin relationship does not point to a signature origin part.");
             }
             foreach (var signature in package.GetRelationships(relationship.TargetPartName)) {
-                if (signature.Type == WordPackageSignatureMarkup.SignatureRelationshipType && !signature.IsExternal &&
-                    !IsTargetOfType(package, signature.TargetPartName, XmlSignatureContentType)) {
+                if (signature.Type == OfficeOpcRelationshipTypes.DigitalSignature && !signature.IsExternal &&
+                    !IsTargetOfType(package, signature.TargetPartName, OfficeOpcContentTypes.DigitalSignatureXmlSignature)) {
                     throw Malformed("A digital signature relationship does not point to an XML signature part.");
                 }
             }

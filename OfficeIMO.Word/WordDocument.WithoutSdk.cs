@@ -159,7 +159,7 @@ namespace OfficeIMO.Word {
             bool changeType = outputContentType != null && !string.Equals(outputContentType,
                 model.Package.GetContentType(model.MainPartName), StringComparison.OrdinalIgnoreCase);
             bool removeMacros = outputContentType is WordPackageModel.DocumentMainContentType or WordFormatCatalog.TemplateContentType &&
-                WordOwnedSave.RelatedParts(model, VbaProjectRelationship).Any();
+                WordOwnedSave.RelatedParts(model, OfficeOpcRelationshipTypes.VbaProject).Any();
             if (model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
             // A document imported from a legacy DOC with content it couldn't project saves only when loss is allowed.
             EnsureLegacyDocSaveDoesNotDropImportedContent(options);

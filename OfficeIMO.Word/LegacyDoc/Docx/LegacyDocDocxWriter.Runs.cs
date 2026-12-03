@@ -1,6 +1,7 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using static OfficeIMO.Word.LegacyDoc.Docx.LegacyDocXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Docx {
     internal sealed partial class LegacyDocDocxWriter {
@@ -220,7 +221,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             OfficeXmlTree tree = target.Tree;
             int hyperlink;
             if (hyperlinkTarget.Uri != null && Uri.TryCreate(hyperlinkTarget.Uri, UriKind.Absolute, out Uri? uri)) {
-                string id = _package.AddRelationship(target.Part.Name, RelationshipTypePrefix + "hyperlink", uri.OriginalString, external: true, id: NextRelationshipId());
+                string id = _package.AddRelationship(target.Part.Name, WordPackageView.HyperlinkRelationshipType, uri.OriginalString, external: true, id: NextRelationshipId());
                 hyperlink = Element(tree, "hyperlink");
                 tree.SetAttribute(hyperlink, OfficeXmlNamespaces.Relationships, "id", id);
                 Set(tree, hyperlink, "history", "true");

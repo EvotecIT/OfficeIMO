@@ -1,5 +1,6 @@
 using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -20,10 +21,6 @@ namespace OfficeIMO.Word;
 /// </remarks>
 internal static class WordStreamedBodyText {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
-    private const string HeaderRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "header";
-    private const string FooterRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "footer";
-    private const string FootnotesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "footnotes";
-    private const string EndnotesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "endnotes";
 
     /// <summary>Returns the document's text lines, or null when it uses a construct this pass does not read.</summary>
     /// <exception cref="InvalidDataException">The package is not a readable Open XML package.</exception>
@@ -45,10 +42,8 @@ internal static class WordStreamedBodyText {
             return null;
         }
         package.RequireContentType(main,
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml",
-            "application/vnd.ms-word.document.macroEnabled.main+xml",
-            "application/vnd.ms-word.template.macroEnabledTemplate.main+xml");
+            WordPackageModel.DocumentMainContentType, WordFormatCatalog.TemplateContentType,
+            WordFormatCatalog.MacroDocumentContentType, WordFormatCatalog.MacroTemplateContentType);
         var context = new Context(package, main, maxChars, maxTableRows, maxCharactersInPart, cancellationToken);
         bool read = context.Read(main, reader => ReadBody(reader, context));
         if (read && includeNotes) read = WriteNotes(context);
@@ -220,12 +215,12 @@ internal static class WordStreamedBodyText {
     private static bool WriteSection(SectionReferences section, Context context) {
         if (section.EvenHeader != null) context.EvenHeader = section.EvenHeader;
         if (section.EvenFooter != null) context.EvenFooter = section.EvenFooter;
-        return Write(section.DefaultHeader, HeaderRelationshipType)
-            && Write(section.FirstHeader, HeaderRelationshipType)
-            && Write(context.EvenHeader, HeaderRelationshipType)
-            && Write(section.DefaultFooter, FooterRelationshipType)
-            && Write(section.FirstFooter, FooterRelationshipType)
-            && Write(context.EvenFooter, FooterRelationshipType);
+        return Write(section.DefaultHeader, WordPackageView.HeaderRelationshipType)
+            && Write(section.FirstHeader, WordPackageView.HeaderRelationshipType)
+            && Write(context.EvenHeader, WordPackageView.HeaderRelationshipType)
+            && Write(section.DefaultFooter, WordPackageView.FooterRelationshipType)
+            && Write(section.FirstFooter, WordPackageView.FooterRelationshipType)
+            && Write(context.EvenFooter, WordPackageView.FooterRelationshipType);
 
         bool Write(string? relationshipId, string type) => relationshipId == null || context.WriteHeaderFooter(relationshipId, type);
     }
@@ -1018,7 +1013,7 @@ internal static class WordStreamedBodyText {
     private static bool ReadNotes(Context context, bool endnotes, out Dictionary<string, string> notes) {
         var read = new Dictionary<string, string>(StringComparer.Ordinal);
         notes = read;
-        string? partName = context.Package.GetRelatedPartName(context.MainPart, endnotes ? EndnotesRelationshipType : FootnotesRelationshipType);
+        string? partName = context.Package.GetRelatedPartName(context.MainPart, endnotes ? WordPackageView.EndnotesRelationshipType : WordPackageView.FootnotesRelationshipType);
         if (partName == null || !context.Package.PartExists(partName)) return true;
         string noteElement = endnotes ? "endnote" : "footnote";
         bool result = context.Read(partName, reader => {

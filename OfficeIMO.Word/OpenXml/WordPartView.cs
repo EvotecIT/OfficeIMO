@@ -38,15 +38,26 @@ internal sealed partial class WordPackageView {
     internal const string StylesWithEffectsRelationshipType = "http://schemas.microsoft.com/office/2007/relationships/stylesWithEffects";
     internal const string SettingsRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings";
     internal const string FontTableRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "fontTable";
-    internal const string ThemeRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme";
-    internal const string CommentsRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "comments";
+    internal const string ThemeRelationshipType = OfficeOpcRelationshipTypes.Theme;
+    internal const string CommentsRelationshipType = OfficeOpcRelationshipTypes.Comments;
     internal const string CommentsIdsRelationshipType = "http://schemas.microsoft.com/office/2016/09/relationships/commentsIds";
     internal const string PeopleRelationshipType = "http://schemas.microsoft.com/office/2011/relationships/people";
-    internal const string ImageRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image";
-    internal const string HyperlinkRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "hyperlink";
-    internal const string CustomXmlRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXml";
-    internal const string CustomXmlPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXmlProps";
+    internal const string CommentsExtendedRelationshipType = "http://schemas.microsoft.com/office/2011/relationships/commentsExtended";
+    internal const string CommentsExtensibleRelationshipType = "http://schemas.microsoft.com/office/2018/08/relationships/commentsExtensible";
+    internal const string ImageRelationshipType = OfficeOpcRelationshipTypes.Image;
+    internal const string HyperlinkRelationshipType = OfficeOpcRelationshipTypes.Hyperlink;
+    internal const string CustomXmlRelationshipType = OfficeOpcRelationshipTypes.CustomXml;
+    internal const string CustomXmlPropertiesRelationshipType = OfficeOpcRelationshipTypes.CustomXmlProperties;
     internal const string AlternativeFormatRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "aFChunk";
+    internal const string WebSettingsRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "webSettings";
+    private const string WordprocessingMlContentTypePrefix = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
+    internal const string HeaderContentType = WordprocessingMlContentTypePrefix + "header+xml";
+    internal const string FooterContentType = WordprocessingMlContentTypePrefix + "footer+xml";
+    internal const string NumberingContentType = WordprocessingMlContentTypePrefix + "numbering+xml";
+    internal const string StylesContentType = WordprocessingMlContentTypePrefix + "styles+xml";
+
+    /// <summary>The content type of a WordprocessingML part, such as <c>footnotes</c> or <c>styles</c>.</summary>
+    internal static string WordprocessingMlContentType(string partKind) => WordprocessingMlContentTypePrefix + partKind + "+xml";
 
     private readonly OfficeOpcEditablePackage? _owned;
     private readonly string? _ownedMainName;
@@ -275,9 +286,7 @@ internal sealed partial class WordPartView {
     }
 
     internal static bool IsDataPartReference(string type) => type is
-        OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio" or
-        OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "video" or
-        "http://schemas.microsoft.com/office/2007/relationships/media";
+        OfficeOpcRelationshipTypes.Audio or OfficeOpcRelationshipTypes.Video or OfficeOpcRelationshipTypes.Media;
 
     private bool IsPartRelationship(WordPartRelationship relationship) =>
         !relationship.IsExternal && relationship.Target != null
@@ -398,7 +407,7 @@ internal sealed partial class WordPartView {
         using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
         const string contentType = "application/xml";
         package.CreateBinaryPart(partName, package.GetContentType(partName) == contentType ? null : contentType, content);
-        package.CreateBinaryPart(propsName, "application/vnd.openxmlformats-officedocument.customXmlProperties+xml", properties);
+        package.CreateBinaryPart(propsName, OfficeOpcContentTypes.CustomXmlProperties, properties);
         string id = package.AddRelationship(PartName, WordPackageView.CustomXmlRelationshipType, partName,
             id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
         package.AddRelationship(partName, WordPackageView.CustomXmlPropertiesRelationshipType, propsName,
@@ -453,7 +462,7 @@ internal sealed partial class WordPartView {
         }
 
         using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
-        string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml." + name + "+xml";
+        string contentType = WordPackageView.WordprocessingMlContentType(name);
         package.CreateBinaryPart(target, contentType, OfficeStreamReader.ReadRemainingBytes(template));
         string id = package.AddRelationship(PartName, relationship, target,
             id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
@@ -481,8 +490,6 @@ internal sealed partial class WordPartView {
         return Added(package.AddRelationship(PartName, WordPackageView.ImageRelationshipType, partName));
     }
 
-    internal const string PackageRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "package";
-
     /// <summary>Adds an embedded package holding <paramref name="content"/> and returns its relationship id.</summary>
     internal string AddEmbeddedPackagePart(string contentType, byte[] content) {
         ThrowIfReadOnly();
@@ -495,7 +502,7 @@ internal sealed partial class WordPartView {
 
         using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
         package.CreateBinaryPart(target, contentType, content);
-        string id = package.AddRelationship(PartName, PackageRelationshipType, target,
+        string id = package.AddRelationship(PartName, OfficeOpcRelationshipTypes.Package, target,
             id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
         edit.Commit();
         Package.Document?._ownedModel?.MarkChanged();
