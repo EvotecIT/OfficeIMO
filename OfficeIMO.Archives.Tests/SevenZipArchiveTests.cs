@@ -251,7 +251,7 @@ public sealed class SevenZipArchiveTests {
         return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
     }
 
-    private static void RewriteNextHeader(byte[] bytes, Action<byte[], int> mutate) {
+    internal static void RewriteNextHeader(byte[] bytes, Action<byte[], int> mutate) {
         using var stream = new MemoryStream(bytes);
         using var reader = new BinaryReader(stream);
         stream.Position = 12;

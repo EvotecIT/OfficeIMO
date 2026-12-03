@@ -78,7 +78,8 @@ internal static partial class HtmlCssPageSettingsResolver {
             lengths.Add(length);
         }
 
-        if (lengths.Count != 2) return false;
+        // One length gives a square page.
+        if (lengths.Count == 1) lengths.Add(lengths[0]);
         var custom = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(lengths[0] / HtmlRenderOptions.CssPixelsPerInch), global::OfficeIMO.OfficeLength.Inches(lengths[1] / HtmlRenderOptions.CssPixelsPerInch));
         OfficePageSize customResolved = landscape ? custom.Landscape() : portrait ? custom.Portrait() : custom;
         width = customResolved.Width.ToInches() * HtmlRenderOptions.CssPixelsPerInch;

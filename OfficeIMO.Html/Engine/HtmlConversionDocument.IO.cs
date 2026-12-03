@@ -112,6 +112,13 @@ public sealed partial class HtmlConversionDocument {
     // A file URI made directly from a path decodes %XX sequences in it, so a folder named "report%41" would
     // become "reportA". Escaping the percent sign keeps the path exactly as it is on disk.
     internal static Uri CreateFileUri(string fullPath) {
+        // A Windows extended-length or device path (\\?\C:\..., \\?\UNC\server\share\...) names the same file as
+        // its plain form, which is the only form a file URI can hold.
+        if (Path.DirectorySeparatorChar == '\\' && (fullPath.StartsWith(@"\\?\", StringComparison.Ordinal) || fullPath.StartsWith(@"\\.\", StringComparison.Ordinal))) {
+            string rest = fullPath.Substring(4);
+            if (rest.StartsWith(@"UNC\", StringComparison.OrdinalIgnoreCase)) fullPath = @"\\" + rest.Substring(4);
+            else if (rest.Length >= 2 && rest[1] == ':') fullPath = rest;
+        }
         if (fullPath.IndexOf('%') < 0) return new Uri(fullPath);
         string path = Path.DirectorySeparatorChar == '\\' ? fullPath.Replace('\\', '/') : fullPath;
         var builder = new UriBuilder(Uri.UriSchemeFile, string.Empty);

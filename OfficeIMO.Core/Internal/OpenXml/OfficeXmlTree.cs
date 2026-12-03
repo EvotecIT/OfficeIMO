@@ -867,7 +867,8 @@ internal sealed partial class OfficeXmlTree {
 
     /// <summary>
     /// Inserts a detached element among the children of <paramref name="parent"/> in schema order:
-    /// before the first child element whose rank in <paramref name="order"/> is higher than its own.
+    /// before the first ranked child element whose rank in <paramref name="order"/> is higher than its own, or after
+    /// the last ranked one. Children the order doesn't rank keep their place.
     /// </summary>
     /// <param name="parent">The element that receives the child.</param>
     /// <param name="child">A detached element.</param>
@@ -876,16 +877,25 @@ internal sealed partial class OfficeXmlTree {
         int rank = RankOf(order, child);
         int reference = NoNode;
         if (rank >= 0) {
+            // Unranked children, such as extensions or unknown elements, are skipped: the new element goes before the
+            // first ranked sibling that follows it in schema order, or after the last ranked one, so unknown markup
+            // keeps its place among its ranked neighbours as the SDK leaves it. With no ranked sibling at all, the new
+            // element goes before the unranked ones, which are usually extensions that end the parent.
+            int lastRanked = NoNode, firstUnranked = NoNode;
             for (int sibling = _nodes[parent].FirstChild; sibling != NoNode; sibling = _nodes[sibling].Next) {
                 if (_nodes[sibling].Kind != OfficeXmlTreeNodeKind.Element) continue;
                 int siblingRank = RankOf(order, sibling);
-                // An element the order doesn't rank, such as an extension or unknown element, comes after the ranked
-                // ones, as the SDK places them.
-                if (siblingRank > rank || siblingRank < 0) {
+                if (siblingRank < 0) {
+                    if (firstUnranked == NoNode) firstUnranked = sibling;
+                    continue;
+                }
+                if (siblingRank > rank) {
                     reference = sibling;
                     break;
                 }
+                lastRanked = sibling;
             }
+            if (reference == NoNode) reference = lastRanked != NoNode ? _nodes[lastRanked].Next : firstUnranked;
         }
         InsertBefore(parent, child, reference);
     }

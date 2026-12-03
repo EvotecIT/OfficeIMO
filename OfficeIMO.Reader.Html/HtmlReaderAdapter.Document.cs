@@ -169,7 +169,8 @@ internal static partial class HtmlReaderAdapter {
         ref int linkIndex,
         ref int assetIndex,
         ref int formIndex,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        bool listItemParagraph = false) {
         cancellationToken.ThrowIfCancellationRequested();
         HtmlListProjectionContext? nextListContext = node.Kind == HtmlLogicalNodeKind.List
             ? HtmlListProjectionContext.Create(node, "html-list-" + (projection.ListCount++).ToString("D4", CultureInfo.InvariantCulture))
@@ -178,8 +179,11 @@ internal static partial class HtmlReaderAdapter {
         ReaderTable? mappedTable = !suppressBlockEmission && node.Kind == HtmlLogicalNodeKind.Table
             ? MapHtmlTable(node, path, tableIndex++, maxTableRows)
             : null;
+        // A paragraph directly inside a list item is already part of the item's text. Emitting it again would
+        // repeat it and end the list before the item's nested lists.
         if (IsHtmlBlock(node.Kind)
-            && !suppressBlockEmission) {
+            && !suppressBlockEmission
+            && !listItemParagraph) {
             string kind = NormalizeHtmlBlockKind(node.Kind);
             string anchor = "html-" + kind + "-" + blockIndex.ToString("D4", CultureInfo.InvariantCulture);
             ownerBlockIndex = blockIndex;
@@ -239,7 +243,8 @@ internal static partial class HtmlReaderAdapter {
             || node.Kind == HtmlLogicalNodeKind.Quote
             || node.Kind == HtmlLogicalNodeKind.Footnote;
         foreach (HtmlLogicalNode child in node.Children) {
-            TraverseHtml(child, nextListContext, nextListLevel, suppressChildBlocks, ownerBlockIndex, path, maxTableRows, htmlOptions, projection, ref blockIndex, ref tableIndex, ref linkIndex, ref assetIndex, ref formIndex, cancellationToken);
+            TraverseHtml(child, nextListContext, nextListLevel, suppressChildBlocks, ownerBlockIndex, path, maxTableRows, htmlOptions, projection, ref blockIndex, ref tableIndex, ref linkIndex, ref assetIndex, ref formIndex, cancellationToken,
+                node.Kind == HtmlLogicalNodeKind.ListItem && child.Kind == HtmlLogicalNodeKind.Paragraph);
         }
     }
 

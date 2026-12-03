@@ -249,6 +249,19 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Fact]
+    public void DamagedSevenZipDeflateFolderBecomesAWarning() {
+        byte[] damaged = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentSevenZipDeflate", "fixed-trailing-zero.7z"));
+        // Name the member payload.txt so a text handler wants it.
+        SevenZipArchiveTests.RewriteNextHeader(damaged, (bytes, start) => {
+            int name = bytes.AsSpan(start).IndexOf(Encoding.Unicode.GetBytes("payload.bin")) + start;
+            Encoding.Unicode.GetBytes("txt").CopyTo(bytes, name + 16);
+        });
+        ReaderChunk chunk = Assert.Single(Read(damaged, "damaged.7z"));
+        Assert.Equal("damaged.7z::payload.txt", chunk.Location.Path);
+        Assert.Contains("read error", chunk.Text);
+    }
+
+    [Fact]
     public void MaxEntriesStopsSevenZipAndCabinetTraversal() {
         var options = new ArchiveTraversalOptions { MaxEntries = 1 };
         ReaderChunk[] cabinet = ReadWith(options, TwoFolderCab(damageFirst: false), "docs.cab");

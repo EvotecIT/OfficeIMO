@@ -543,6 +543,16 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
+    public void HtmlPagedMedia_OneLengthGivesASquarePage() {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<style>@page { size:293px; margin:0 }</style><p>Body</p>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+
+        HtmlRenderPage page = Assert.Single(rendered.Pages);
+        Assert.Equal((293D, 293D), (page.Width, page.Height));
+        Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.PageSizeUnsupported);
+    }
+
+    [Fact]
     public void HtmlPagedMedia_DiagnosesInvalidNamedAndPseudoPageSizes() {
         const string html = "<style>@page invoice { size:nonsense; } @page :first { size:also-bad; }</style><p>Body</p>";
         var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true };

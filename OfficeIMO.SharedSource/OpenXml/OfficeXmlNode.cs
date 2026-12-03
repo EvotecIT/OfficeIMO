@@ -537,20 +537,27 @@ namespace OfficeIMO.OpenXml.Internal {
 
         /// <summary>Inserts a detached element among the children in schema order and returns it as it is now held.</summary>
         internal OfficeXmlNode InsertOrdered(OfficeXmlNode child, OfficeXmlChildOrder order) {
-            string localName = child.LocalName;
-            int namespaceId = child.NamespaceId;
-            int rank = order.RankOf(namespaceId, localName);
+            int rank = order.RankOf(child.NamespaceId, child.LocalName);
             OfficeXmlNode reference = default;
             if (rank >= 0) {
+                // Unranked children, such as extensions or unknown elements, are skipped: the new element goes before
+                // the first ranked sibling that follows it in schema order, or after the last ranked one, so unknown
+                // markup keeps its place among its ranked neighbours as the SDK leaves it. With no ranked sibling at all,
+                // the new element goes before the unranked ones, which are usually extensions that end the parent.
+                OfficeXmlNode lastRanked = default, firstUnranked = default;
                 for (OfficeXmlNode sibling = FirstChild; !sibling.IsNone; sibling = sibling.NextSibling) {
-                    // An element the order doesn't rank, such as an extension or unknown element, comes after the
-                    // ranked ones, as the SDK places them.
                     int siblingRank = order.RankOf(sibling.NamespaceId, sibling.LocalName);
-                    if (siblingRank > rank || siblingRank < 0) {
+                    if (siblingRank < 0) {
+                        if (firstUnranked.IsNone) firstUnranked = sibling;
+                        continue;
+                    }
+                    if (siblingRank > rank) {
                         reference = sibling;
                         break;
                     }
+                    lastRanked = sibling;
                 }
+                if (reference.IsNone) reference = lastRanked.IsNone ? firstUnranked : lastRanked.NextSibling;
             }
             return InsertBefore(child, reference);
         }

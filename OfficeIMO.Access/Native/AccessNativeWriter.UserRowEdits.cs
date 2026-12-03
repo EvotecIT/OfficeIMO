@@ -35,17 +35,19 @@ namespace OfficeIMO.Access {
             return writer;
         }
 
-        private void ReplaceUserRow(AccessNativeDatabase database, AccessNativeTable table, uint pointer, Column[] columns, object?[] values) {
+        private (int Page, int Slot, byte[] Bytes, int Growth) BuildUserRowReplacement(AccessNativeDatabase database, uint pointer,
+            Column[] columns, object?[] values) {
             int page = checked((int)(pointer >> 8)), slot = (int)(pointer & 255);
             if ((AccessNativeBinary.U16(database.Page(page, 1), 14 + slot * 2) & 0x4000) != 0)
                 throw new NotSupportedException("Native user row updates require direct records.");
-            if (AccessNativeBinary.U16(database.Row(page, slot, false, _cancellation), 0) != columns.Length)
+            var current = database.Row(page, slot, false, _cancellation);
+            if (AccessNativeBinary.U16(current, 0) != columns.Length)
                 throw new NotSupportedException("The edited native record does not contain the current field layout.");
             if (values.Length != columns.Length) throw new ArgumentException("Native row values disagree with their schema.", nameof(values));
 
             byte[] replacement = Row(columns, values);
             if (replacement.Length > 4060) throw new NotSupportedException("The edited native row exceeds its qualified page capacity.");
-            ReplaceDataRow(table, page, slot, replacement, allowOverflow: false);
+            return (page, slot, replacement, replacement.Length - current.Length);
         }
     }
 }
