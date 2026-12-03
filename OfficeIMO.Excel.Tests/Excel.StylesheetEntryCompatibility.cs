@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Excel;
@@ -36,18 +35,6 @@ public sealed class ExcelStylesheetEntryCompatibilityTests {
         Assert.EndsWith("C6EFCE", data.Cell(2, 2).GetStyle().FillPatternForegroundColorArgb, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static byte[] RewriteStyles(byte[] package, Action<XElement> rewrite) {
-        using var output = new MemoryStream();
-        output.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.GetEntry("xl/styles.xml")!;
-            XDocument styles;
-            using (Stream stream = entry.Open()) styles = XDocument.Load(stream);
-            rewrite(styles.Root!);
-            entry.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry("xl/styles.xml").Open(), new UTF8Encoding(false));
-            writer.Write(styles.Root!.ToString(SaveOptions.DisableFormatting));
-        }
-        return output.ToArray();
-    }
+    private static byte[] RewriteStyles(byte[] package, Action<XElement> rewrite) =>
+        PackageEntries.RewriteXml(package, "xl/styles.xml", rewrite);
 }

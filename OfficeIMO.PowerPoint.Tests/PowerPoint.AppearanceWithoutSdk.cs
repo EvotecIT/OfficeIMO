@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.PowerPoint;
@@ -100,18 +99,9 @@ public class PowerPointAppearanceWithoutSdkTests {
         return presentation.ToBytes();
     }
 
-    private static byte[] RewriteSlide(byte[] package, string from, string to) {
-        var output = new MemoryStream();
-        output.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.GetEntry("ppt/slides/slide1.xml")!;
-            string text;
-            using (var reader = new StreamReader(entry.Open(), Encoding.UTF8)) text = reader.ReadToEnd();
+    private static byte[] RewriteSlide(byte[] package, string from, string to) =>
+        PackageEntries.Rewrite(package, "ppt/slides/slide1.xml", text => {
             Assert.Contains(from, text);
-            entry.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry("ppt/slides/slide1.xml").Open(), new UTF8Encoding(false));
-            writer.Write(text.Replace(from, to));
-        }
-        return output.ToArray();
-    }
+            return text.Replace(from, to);
+        });
 }

@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
         private static void AssertPagesXml(string filePath, int backgroundId, int architectureId, int operationsId) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
 
             XElement background = PageById(pages, ns, backgroundId);
             Assert.Equal("1", background.Attribute("Background")?.Value);
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
         private static void AssertChainedBackgroundXml(string filePath, int baseBackgroundId, int overlayBackgroundId, int foregroundId) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
 
             XElement baseBackground = PageById(pages, ns, baseBackgroundId);
             Assert.Equal("1", baseBackground.Attribute("Background")?.Value);
@@ -136,12 +136,6 @@ namespace OfficeIMO.Tests {
         private static XElement PageById(XDocument pages, XNamespace ns, int id) {
             return pages.Root!.Elements(ns + "Page")
                 .Single(page => (string?)page.Attribute("ID") == id.ToString());
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
     }
 }

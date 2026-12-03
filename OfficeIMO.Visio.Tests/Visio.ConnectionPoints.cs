@@ -1,5 +1,4 @@
 using System.Xml.Linq;
-using System.IO.Compression;
 using OfficeIMO.Visio;
 using Xunit;
 
@@ -351,28 +350,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(yFormula ?? formula, (string?)yCell.Attribute("F"));
         }
 
-        private static XDocument ReadPage(string vsdxPath) {
-            using FileStream stream = File.Open(vsdxPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using ZipArchive archive = new(stream, ZipArchiveMode.Read);
-            using Stream pageStream = archive.GetEntry("visio/pages/page1.xml")!.Open();
-            return XDocument.Load(pageStream);
-        }
+        private static XDocument ReadPage(string vsdxPath) => PackageEntries.ReadXml(vsdxPath, "visio/pages/page1.xml");
 
-        private static void RewritePage(string vsdxPath, Action<XDocument> transform) {
-            using FileStream stream = File.Open(vsdxPath, FileMode.Open, FileAccess.ReadWrite);
-            using ZipArchive archive = new(stream, ZipArchiveMode.Update);
-            ZipArchiveEntry pageEntry = archive.GetEntry("visio/pages/page1.xml")!;
-            XDocument pageXml;
-            using (Stream pageStream = pageEntry.Open()) {
-                pageXml = XDocument.Load(pageStream);
-            }
-
-            transform(pageXml);
-            pageEntry.Delete();
-            ZipArchiveEntry replacement = archive.CreateEntry("visio/pages/page1.xml");
-            using Stream replacementStream = replacement.Open();
-            pageXml.Save(replacementStream);
-        }
+        private static void RewritePage(string vsdxPath, Action<XDocument> transform) =>
+            PackageEntries.RewriteXml(vsdxPath, "visio/pages/page1.xml", root => transform(root.Document!));
 
         private static void SetConnectionRowIndex(XElement shapeElement, XNamespace ns, int rowIndex) {
             XElement row = shapeElement.Elements(ns + "Section")

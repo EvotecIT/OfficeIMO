@@ -24,7 +24,7 @@ public partial class Excel {
             </sheetData></worksheet>
             """;
         try {
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml));
             var options = new ExcelReaderOptions {
                 InferDataTableColumnTypes = inferTypes,
                 CellValueConverter = static _ => ExcelCellValue.NotHandled

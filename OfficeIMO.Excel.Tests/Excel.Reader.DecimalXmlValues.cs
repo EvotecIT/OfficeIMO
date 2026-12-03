@@ -32,7 +32,7 @@ public partial class Excel {
                 """;
             // UTF-16 exercises the streaming XML fallback also used beyond the indexed reader's size limit.
             byte[] bytes = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray();
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", bytes);
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", bytes);
             var options = new ExcelReaderOptions {
                 NumericAsDecimal = true,
                 UseCachedFormulaResult = useCachedFormulaResult,

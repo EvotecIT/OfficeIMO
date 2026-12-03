@@ -166,13 +166,13 @@ public partial class Excel {
         }
         string styles = "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
             + $"<cellXfs count=\"2\"><xf numFmtId=\"0\"/><xf numFmtId=\"{(elapsed ? 46 : 14)}\"/></cellXfs></styleSheet>";
-        ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
+        PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
         string header = "<row><c t=\"inlineStr\"><is><t>Number</t></is></c>"
             + "<c t=\"inlineStr\"><is><t>Date</t></is></c><c t=\"inlineStr\"><is><t>Keep</t></is></c></row>";
         int rowCount = System.Xml.Linq.XElement.Parse("<root>" + rows + "</root>").Elements("row").Count() + 1;
         string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
             + $"<dimension ref=\"A1:C{rowCount}\"/><sheetData>" + header + rows + "</sheetData></worksheet>";
-        ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+        PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
         return path;
     }
 }

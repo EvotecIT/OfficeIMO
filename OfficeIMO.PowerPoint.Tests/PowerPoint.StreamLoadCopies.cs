@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Tests.Pdf;
 using Xunit;
@@ -74,21 +73,12 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Slow storage", presentation.Slides[0].TextBoxes.First().Text);
         }
 
-        private static byte[] WithUnreferencedSignaturePart(byte[] package) {
-            using var output = new MemoryStream();
-            output.Write(package, 0, package.Length);
-            using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-                ZipArchiveEntry types = archive.GetEntry("[Content_Types].xml")!;
-                string xml;
-                using (var reader = new StreamReader(types.Open())) xml = reader.ReadToEnd();
-                xml = xml.Replace("</Types>", "<Override PartName=\"/_xmlsignatures/sig1.xml\" ContentType=\"application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml\"/></Types>");
-                types.Delete();
-                using (var writer = new StreamWriter(archive.CreateEntry("[Content_Types].xml").Open())) writer.Write(xml);
-                using var signature = new StreamWriter(archive.CreateEntry("_xmlsignatures/sig1.xml").Open());
-                signature.Write("<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\" />");
-            }
-            return output.ToArray();
-        }
+        private static byte[] WithUnreferencedSignaturePart(byte[] package) =>
+            PackageEntries.Modify(package, archive => {
+                PackageEntries.Rewrite(archive, "[Content_Types].xml", xml => xml.Replace("</Types>",
+                    "<Override PartName=\"/_xmlsignatures/sig1.xml\" ContentType=\"application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml\"/></Types>"));
+                PackageEntries.Add(archive, "_xmlsignatures/sig1.xml", "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\" />");
+            });
 
         [Fact]
         public void ReadOnlyNonSeekableLoad_DoesNotNeedTheStreamAfterLoading() {

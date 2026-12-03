@@ -353,8 +353,6 @@ public sealed class ExcelOwnedCellRoundTripTests {
 
     private static XElement ReadFirstWorksheet(Stream stream) {
         stream.Position = 0;
-        using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
-        using Stream worksheet = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
-        return XElement.Load(worksheet);
+        return PackageEntries.ReadXml(stream, "xl/worksheets/sheet1.xml").Root!;
     }
 }

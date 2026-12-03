@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
         private static void AssertHyperlinkXml(string filePath) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
 
             XElement start = page.Descendants(ns + "Shape").Single(shape => (string?)shape.Attribute("ID") == "1");
             XElement shapeRow = start.Elements(ns + "Section")
@@ -112,12 +112,6 @@ namespace OfficeIMO.Tests {
                 .Single(cell => (string?)cell.Attribute("N") == cellName)
                 .Attribute("V")!
                 .Value;
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
     }
 }

@@ -190,7 +190,7 @@ public partial class Excel {
             }
 
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             int cellStart = worksheetXml.IndexOf("<c r=\"A2\"", StringComparison.Ordinal);
             Assert.True(cellStart >= 0);
             int cellContentStart = worksheetXml.IndexOf('>', cellStart) + 1;
@@ -198,7 +198,7 @@ public partial class Excel {
             worksheetXml = worksheetXml.Insert(
                 cellContentStart,
                 "<f>CONCAT(\"Cache\",\"d\")</f>");
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(worksheetXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(worksheetXml));
 
             using (DbDataReader cached = ExcelDocument.OpenReader(path)) {
                 Assert.True(cached.Read());

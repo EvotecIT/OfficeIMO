@@ -436,16 +436,7 @@ namespace OfficeIMO.Tests {
                     StringComparison.OrdinalIgnoreCase)).ToArray()) entry.Delete();
         }
 
-        private static void UpdateXmlEntry(ZipArchive archive, string name,
-            Action<XDocument> update) {
-            ZipArchiveEntry entry = archive.GetEntry(name)!;
-            XDocument document;
-            using (Stream input = entry.Open()) document = XDocument.Load(input);
-            update(document);
-            entry.Delete();
-            ZipArchiveEntry replacement = archive.CreateEntry(name);
-            using Stream output = replacement.Open();
-            document.Save(output);
-        }
+        private static void UpdateXmlEntry(ZipArchive archive, string name, Action<XDocument> update) =>
+            PackageEntries.RewriteXml(archive, name, root => update(root.Document!));
     }
 }

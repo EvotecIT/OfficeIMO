@@ -1302,7 +1302,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide reviewed = source.AddSlide();
             source.AddModernComment(reviewed, new PowerPointCommentAuthor("Reviewer", "R"), "Review");
             const string authorPartName = "ppt/authors.xml";
-            byte[] decorated = PowerPointUnchangedSaveTests.Rewrite(source.ToBytes(), authorPartName, xml =>
+            byte[] decorated = PackageEntries.Rewrite(source.ToBytes(), authorPartName, xml =>
                 xml.Insert(xml.LastIndexOf("</", StringComparison.Ordinal), "\n  " + extraMarkup + "\n"));
             using var presentation = PowerPointDocument.Load(new MemoryStream(decorated, writable: false));
 

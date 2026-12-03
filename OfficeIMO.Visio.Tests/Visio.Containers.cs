@@ -329,7 +329,7 @@ namespace OfficeIMO.Tests {
         private static void AssertContainerXml(string filePath) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
 
             XElement container = page.Descendants(ns + "Shape")
                 .Single(shape => shape.Element(ns + "Text")?.Value == "Application tier");
@@ -362,7 +362,7 @@ namespace OfficeIMO.Tests {
         private static void AssertContainerMarginXml(string filePath, string text, string expectedMargin) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
 
             XElement container = page.Descendants(ns + "Shape")
                 .Single(shape => shape.Element(ns + "Text")?.Value == text);
@@ -374,7 +374,7 @@ namespace OfficeIMO.Tests {
         private static void AssertContainerMembershipXml(string filePath, string containerText, string[] expectedMemberTexts, string[] absentMemberTexts) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
 
             XElement container = ShapeByText(page, ns, containerText);
             string containerId = container.Attribute("ID")!.Value;
@@ -408,7 +408,7 @@ namespace OfficeIMO.Tests {
             string expectedHeadingStyle) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
 
             XElement container = ShapeByText(page, ns, containerText);
             XElement userSection = container.Elements(ns + "Section")
@@ -443,12 +443,6 @@ namespace OfficeIMO.Tests {
                 .Single(cell => (string?)cell.Attribute("N") == "Value")
                 .Attribute("V")!
                 .Value;
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
     }
 }

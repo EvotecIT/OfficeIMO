@@ -229,11 +229,7 @@ public sealed class VisioArcMasterScalingTests {
     private static XElement SavedGeometry(VisioDocument document, string page) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value)).Descendants(Legacy + "Page").Single(p => (string?)p.Attribute("Name") == page).Descendants(Legacy + "Geom").Single();
     private static VisioDocument LoadXml(byte[] xml) => VisioDocument.LoadLegacyXml(new MemoryStream(xml)).Value;
 
-    private static XDocument ReadPart(VisioDocument document, string name) {
-        using var zip = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
-        using var part = zip.GetEntry(name)!.Open();
-        return XDocument.Load(part);
-    }
+    private static XDocument ReadPart(VisioDocument document, string name) => PackageEntries.ReadXml(document.ToBytes(), name);
 
     private static VisioDocument LoadMaster(string type, double startX, double startY, double endX, double endY, double a, double b, double angle, double ratio) {
         bool relative = type.StartsWith("Rel", StringComparison.Ordinal);

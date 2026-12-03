@@ -23,7 +23,7 @@ public class PowerPointNotesWithoutSdkTests {
         XNamespace vendor = "urn:officeimo:fixtures:notes";
         const string notes = "ppt/notesSlides/notesSlide1.xml";
         using (var archive = new ZipArchive(fixture, ZipArchiveMode.Update, leaveOpen: true)) {
-            Rewrite(archive, notes, root => {
+            PackageEntries.RewriteXml(archive, notes, root => {
                 XElement tree = root.Element(p + "cSld")!.Element(p + "spTree")!;
                 tree.Elements(p + "sp").Remove();
                 tree.Add(new XElement(p + "extLst", new XElement(p + "ext", new XAttribute("uri", vendor.NamespaceName),
@@ -213,7 +213,7 @@ public class PowerPointNotesWithoutSdkTests {
         var output = new MemoryStream();
         output.Write(source, 0, source.Length);
         using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            Rewrite(archive, "ppt/slides/_rels/slide1.xml.rels", root => root.Add(new XElement(root.GetDefaultNamespace() + "Relationship",
+            PackageEntries.RewriteXml(archive, "ppt/slides/_rels/slide1.xml.rels", root => root.Add(new XElement(root.GetDefaultNamespace() + "Relationship",
                 new XAttribute("Id", "rId90"),
                 new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide"),
                 new XAttribute("Target", "slide2.xml"))));
@@ -234,7 +234,7 @@ public class PowerPointNotesWithoutSdkTests {
         var output = new MemoryStream();
         output.Write(source, 0, source.Length);
         using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            Rewrite(archive, "ppt/slides/_rels/slide1.xml.rels", root => root.Add(new XElement(root.GetDefaultNamespace() + "Relationship",
+            PackageEntries.RewriteXml(archive, "ppt/slides/_rels/slide1.xml.rels", root => root.Add(new XElement(root.GetDefaultNamespace() + "Relationship",
                 new XAttribute("Id", "rId90"),
                 new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide"),
                 new XAttribute("Target", "slide2.xml"))));
@@ -262,11 +262,11 @@ public class PowerPointNotesWithoutSdkTests {
         var output = new MemoryStream();
         output.Write(source, 0, source.Length);
         using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            Rewrite(archive, "ppt/slides/_rels/slide1.xml.rels", root => root.Add(new XElement(root.GetDefaultNamespace() + "Relationship",
+            PackageEntries.RewriteXml(archive, "ppt/slides/_rels/slide1.xml.rels", root => root.Add(new XElement(root.GetDefaultNamespace() + "Relationship",
                 new XAttribute("Id", "rId90"),
                 new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide"),
                 new XAttribute("Target", "slide2.xml"))));
-            Rewrite(archive, "ppt/presentation.xml", root => root.Elements(root.Name.Namespace + "notesMasterIdLst").Elements().Remove());
+            PackageEntries.RewriteXml(archive, "ppt/presentation.xml", root => root.Elements(root.Name.Namespace + "notesMasterIdLst").Elements().Remove());
         }
         byte[] edited = output.ToArray();
 
@@ -318,26 +318,12 @@ public class PowerPointNotesWithoutSdkTests {
     }
 
     // The deck without its notes master: the parts, their relationships, content types and the presentation's list.
-    private static byte[] WithoutNotesMaster(byte[] package) {
-        var output = new MemoryStream();
-        output.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
+    private static byte[] WithoutNotesMaster(byte[] package) =>
+        PackageEntries.Modify(package, archive => {
             string[] removed = archive.Entries.Where(entry => entry.FullName.StartsWith("ppt/notesMasters/", StringComparison.Ordinal)).Select(entry => entry.FullName).ToArray();
             foreach (string name in removed) archive.GetEntry(name)!.Delete();
-            Rewrite(archive, "ppt/_rels/presentation.xml.rels", root => root.Elements().Where(element => ((string?)element.Attribute("Type"))?.EndsWith("/notesMaster", StringComparison.Ordinal) == true).Remove());
-            Rewrite(archive, "ppt/presentation.xml", root => root.Elements().Where(element => element.Name.LocalName == "notesMasterIdLst").Remove());
-            Rewrite(archive, "[Content_Types].xml", root => root.Elements().Where(element => ((string?)element.Attribute("PartName"))?.StartsWith("/ppt/notesMasters/", StringComparison.Ordinal) == true).Remove());
-        }
-        return output.ToArray();
-    }
-
-    private static void Rewrite(ZipArchive archive, string name, Action<XElement> change) {
-        ZipArchiveEntry entry = archive.GetEntry(name)!;
-        XElement root;
-        using (Stream stream = entry.Open()) root = XElement.Load(stream);
-        change(root);
-        entry.Delete();
-        using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
-        writer.Write(root.ToString(SaveOptions.DisableFormatting));
-    }
+            PackageEntries.RewriteXml(archive, "ppt/_rels/presentation.xml.rels", root => root.Elements().Where(element => ((string?)element.Attribute("Type"))?.EndsWith("/notesMaster", StringComparison.Ordinal) == true).Remove());
+            PackageEntries.RewriteXml(archive, "ppt/presentation.xml", root => root.Elements().Where(element => element.Name.LocalName == "notesMasterIdLst").Remove());
+            PackageEntries.RewriteXml(archive, "[Content_Types].xml", root => root.Elements().Where(element => ((string?)element.Attribute("PartName"))?.StartsWith("/ppt/notesMasters/", StringComparison.Ordinal) == true).Remove());
+        });
 }

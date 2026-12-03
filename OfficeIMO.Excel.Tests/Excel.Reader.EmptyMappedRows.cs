@@ -43,7 +43,7 @@ public partial class Excel {
                 + zero + emptyText
                 + $"<row r=\"{lastRow}\"><c r=\"A{lastRow}\"><v>42</v></c></row>"
                 + "</sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             var all = await Read(new ExcelReaderOptions());
             Assert.Equal(lastRow - 3, all.Length);
@@ -121,7 +121,7 @@ public partial class Excel {
                 + "<row r=\"5\"><c r=\"A5\"><v>42</v></c></row>"
                 + $"<row r=\"{invalidRow}\"><c r=\"A{invalidRow}\" t=\"s\"><v>99999</v></c></row>"
                 + "</sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             var expected = ReadFailure(skipEmptyMappedRows: false);
             var actual = ReadFailure(skipEmptyMappedRows: true);
@@ -156,7 +156,7 @@ public partial class Excel {
                 + (unordered ? formatted + cleared : cleared + formatted)
                 + $"<row r=\"{lastRow}\"><c r=\"A{lastRow}\"><v>7</v></c></row>"
                 + "</sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             var options = new ExcelReaderOptions {
                 A1Range = $"A3:A{lastRow}",

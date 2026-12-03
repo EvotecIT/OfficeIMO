@@ -31,7 +31,7 @@ public partial class Excel {
             </sheetData></worksheet>
             """;
         try {
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml));
             var options = new ExcelReaderOptions { MaxPendingTypedRows = 2 };
             if (readerPath == "Converter") options.CellValueConverter = static _ => ExcelCellValue.NotHandled;
             if (readerPath == "Dom") options.Culture = CultureInfo.GetCultureInfo("fr-FR");
@@ -189,7 +189,7 @@ public partial class Excel {
               <row r="3"><c r="A3"><v>2</v></c></row>
             </sheetData></worksheet>
             """;
-        ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+        PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
         return path;
     }
 
@@ -215,7 +215,7 @@ public partial class Excel {
                           <row r="3"><c r="A3"><v>2</v></c></row>
                         </sheetData></worksheet>
                         """;
-                    ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+                    PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
                     var options = new ExcelReaderOptions {
                         TreatDatesUsingNumberFormat = treatDates,
                         CellValueConverter = static context => context.TypeHint is ExcelCellValueType.Boolean
@@ -254,7 +254,7 @@ public partial class Excel {
                           <row r="4"><c r="B4"><v>2</v></c></row>
                         </sheetData></worksheet>
                         """;
-                    ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml));
+                    PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml));
                     using var document = dom ? ExcelDocument.Load(path) : null;
                     using var owner = document == null ? ExcelDocumentReader.Open(path) : ExcelDocumentReader.Wrap(document.WorkbookPartRoot);
                     var sheet = owner.GetSheet("Data");
@@ -306,7 +306,7 @@ public partial class Excel {
                   <row r="3"><c r="C3"/></row>
                 </sheetData></worksheet>
                 """;
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             var options = new ExcelReaderOptions { FillBlanksInRanges = fillBlanks };
             using var document = dom ? ExcelDocument.Load(path) : null;
             using var owner = document == null ? ExcelDocumentReader.Open(path, options) : ExcelDocumentReader.Wrap(document.WorkbookPartRoot, options);

@@ -25,7 +25,7 @@ public partial class Excel {
                 + Row(3, "<c r=\"A3\"><v>8</v></c><c r=\"B3\" t=\"str\"><v>original</v></c>")
                 + Row(5000, "<c r=\"A5000\"><v>9</v></c>") + suffix
                 + "</sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.Unicode.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.Unicode.GetBytes(xml));
             using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { InferSchema = false });
             Assert.Equal(2, reader.FieldCount);
             Assert.Equal("Id", reader.GetName(0));

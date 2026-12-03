@@ -32,8 +32,8 @@ namespace OfficeIMO.Tests {
                     new OddHeader(header.Replace("\r", carriageReturn)),
                     new OddFooter(footer.Replace("\r", carriageReturn))), throwOnError: true);
             });
-            string sheetXml = Encoding.UTF8.GetString(ReadZipEntry(edited, sheetEntry)).Replace(carriageReturn, "&#xD;");
-            using var document = ExcelDocument.Load(new MemoryStream(ReplaceZipEntry(edited, sheetEntry, Encoding.UTF8.GetBytes(sheetXml))));
+            string sheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(edited, sheetEntry, ignoreCase: true)).Replace(carriageReturn, "&#xD;");
+            using var document = ExcelDocument.Load(new MemoryStream(PackageEntries.Replace(edited, sheetEntry, Encoding.UTF8.GetBytes(sheetXml), ignoreCase: true)));
 
             IDictionary<string, object?>[] items = {
                 new Dictionary<string, object?> { ["Name"] = "Source" },

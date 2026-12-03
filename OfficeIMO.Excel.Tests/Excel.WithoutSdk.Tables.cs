@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void AWorksheetWithoutASheetEntryListsItsTablesAsTheModelDoes() {
             // The workbook still relates the Data worksheet, but no sheet entry names it.
-            byte[] source = Rewrite(CreateWorkbook(), "xl/workbook.xml", xml => Regex.Replace(xml, "<(\\w+:)?sheet [^>]*name=\"Data\"[^>]*/>", string.Empty));
+            byte[] source = PackageEntries.Rewrite(CreateWorkbook(), "xl/workbook.xml", xml => Regex.Replace(xml, "<(\\w+:)?sheet [^>]*name=\"Data\"[^>]*/>", string.Empty));
             List<string> listed = AssertListingsMatchTheModel(source);
             Assert.Contains(listed, line => line.StartsWith("workbook Orders|Orders|B2:D5||-1|", StringComparison.Ordinal));
         }
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
                     + "</" + p + "ext></" + p + "extLst>" + match.Value;
             }));
             Assert.Equal(2, extended);
-            source = Rewrite(source, "xl/worksheets/sheet2.xml", xml => Regex.Replace(xml, "</(\\w+:)?worksheet>\\s*$", match => {
+            source = PackageEntries.Rewrite(source, "xl/worksheets/sheet2.xml", xml => Regex.Replace(xml, "</(\\w+:)?worksheet>\\s*$", match => {
                 string p = match.Groups[1].Value;
                 string ghost = "<" + p + "autoFilter ref=\"A1:B1\"/>";
                 return "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" "
@@ -306,7 +306,7 @@ namespace OfficeIMO.Tests {
         public void ATablePartInAnUnsupportedChoiceDoesNotOwnTheHeaderCells() {
             XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
             XNamespace compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
-            byte[] source = Rewrite(CreateWorkbook(), "xl/worksheets/sheet2.xml", xml => {
+            byte[] source = PackageEntries.Rewrite(CreateWorkbook(), "xl/worksheets/sheet2.xml", xml => {
                 XElement worksheet = XElement.Parse(xml);
                 XElement parts = worksheet.Element(spreadsheet + "tableParts")!;
                 XElement[] entries = parts.Elements(spreadsheet + "tablePart").ToArray();
@@ -367,29 +367,10 @@ namespace OfficeIMO.Tests {
         }
 
         private static byte[] RewriteTables(byte[] package, Func<string, string> rewrite) {
-            foreach (string name in EntryNames(package).Where(name => name.StartsWith("xl/tables/", StringComparison.Ordinal))) {
-                package = Rewrite(package, name, rewrite);
+            foreach (string name in PackageEntries.Names(package).Where(name => name.StartsWith("xl/tables/", StringComparison.Ordinal))) {
+                package = PackageEntries.Rewrite(package, name, rewrite);
             }
             return package;
-        }
-
-        private static List<string> EntryNames(byte[] package) {
-            using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-            return archive.Entries.Select(entry => entry.FullName).ToList();
-        }
-
-        private static byte[] Rewrite(byte[] package, string entryName, Func<string, string> rewrite) {
-            using var stream = new MemoryStream();
-            stream.Write(package, 0, package.Length);
-            using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-                ZipArchiveEntry entry = archive.GetEntry(entryName)!;
-                string text;
-                using (var reader = new StreamReader(entry.Open(), Encoding.UTF8)) text = reader.ReadToEnd();
-                entry.Delete();
-                using var writer = new StreamWriter(archive.CreateEntry(entryName).Open(), new UTF8Encoding(false));
-                writer.Write(rewrite(text));
-            }
-            return stream.ToArray();
         }
 
         public sealed class Order {

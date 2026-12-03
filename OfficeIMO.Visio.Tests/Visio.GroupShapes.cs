@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Reflection;
 using System.Xml.Linq;
 using OfficeIMO.Visio;
@@ -524,11 +523,6 @@ namespace OfficeIMO.Tests {
             return element;
         }
 
-        private static XDocument ReadPageXml(string vsdxPath) {
-            using FileStream stream = File.Open(vsdxPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using ZipArchive archive = new(stream, ZipArchiveMode.Read);
-            using Stream pageStream = archive.GetEntry("visio/pages/page1.xml")!.Open();
-            return XDocument.Load(pageStream);
-        }
+        private static XDocument ReadPageXml(string vsdxPath) => PackageEntries.ReadXml(vsdxPath, "visio/pages/page1.xml");
     }
 }

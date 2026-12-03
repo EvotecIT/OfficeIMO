@@ -8,13 +8,6 @@ namespace OfficeIMO.Tests {
     public class VisioAssetPagesOnly {
         private static string AssetsPath => Path.Combine(RepositoryTestPaths.Find(), "Assets");
 
-        private static XDocument LoadEntry(ZipArchive zip, string entryPath) {
-            var e = zip.GetEntry(entryPath);
-            Assert.NotNull(e);
-            using var s = e!.Open();
-            return XDocument.Load(s);
-        }
-
         [Fact]
         public void PagesXmlMatches_DrawingWithShapes() {
             string target = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
@@ -27,7 +20,7 @@ namespace OfficeIMO.Tests {
 
             using FileStream actualStream = File.OpenRead(target);
             using ZipArchive actual = new(actualStream, ZipArchiveMode.Read);
-            var act = LoadEntry(actual, "visio/pages/pages.xml");
+            var act = PackageEntries.ReadXml(actual, "visio/pages/pages.xml");
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
             var aPage = act.Root!.Element(v + "Page")!;
             string? actualViewScaleAttr = aPage.Attribute("ViewScale")?.Value;
@@ -68,9 +61,9 @@ namespace OfficeIMO.Tests {
                 using FileStream stream = File.OpenRead(target);
                 using ZipArchive zip = new(stream, ZipArchiveMode.Read);
                 XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
-                XElement pageElement = LoadEntry(zip, "visio/pages/pages.xml").Root!.Element(v + "Page")!;
+                XElement pageElement = PackageEntries.ReadXml(zip, "visio/pages/pages.xml").Root!.Element(v + "Page")!;
                 Assert.Equal("5.846456692913386", (string?)pageElement.Attribute("ViewCenterX"));
-                XElement shape = LoadEntry(zip, "visio/pages/page1.xml").Descendants(v + "Shape").Single();
+                XElement shape = PackageEntries.ReadXml(zip, "visio/pages/page1.xml").Descendants(v + "Shape").Single();
                 // 40 mm is 1.574803149606299 inches; .NET Framework's "F15" printed it as 1.5748031496063.
                 Assert.Equal("1.574803149606299", (string?)shape.Elements(v + "Cell").Single(cell => (string?)cell.Attribute("N") == "Width").Attribute("V"));
             } finally {
@@ -93,8 +86,8 @@ namespace OfficeIMO.Tests {
             using ZipArchive expected = new(expectedStream, ZipArchiveMode.Read);
             using FileStream actualStream = File.OpenRead(target);
             using ZipArchive actual = new(actualStream, ZipArchiveMode.Read);
-            var exp = LoadEntry(expected, "visio/pages/pages.xml");
-            var act = LoadEntry(actual, "visio/pages/pages.xml");
+            var exp = PackageEntries.ReadXml(expected, "visio/pages/pages.xml");
+            var act = PackageEntries.ReadXml(actual, "visio/pages/pages.xml");
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
             var ePage = exp.Root!.Element(v + "Page")!;
             var aPage = act.Root!.Element(v + "Page")!;

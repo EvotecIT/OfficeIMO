@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -22,16 +21,6 @@ namespace OfficeIMO.Tests {
             }
 
             File.Delete(filePath);
-        }
-
-        private static string FormatValidationErrors(IEnumerable<OfficeOpenXmlValidationError> errors) {
-            return string.Join(Environment.NewLine + Environment.NewLine,
-                errors.Select(error =>
-                    $"Description: {error.Description}\n" +
-                    $"Id: {error.Id}\n" +
-                    $"ErrorType: {error.ErrorType}\n" +
-                    $"Part: {error.PartUri}\n" +
-                    $"Path: {error.Path}"));
         }
     }
 }

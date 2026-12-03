@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.PowerPoint;
@@ -133,7 +132,7 @@ public class PowerPointTablesWithoutSdkTests {
 
     [Fact]
     public void AReadOnlySnapshotKeepsTheCompatibilityMarkupOfUntouchedSlides() {
-        byte[] source = RewritePart(CreateDeck(), "ppt/slides/slide1.xml", text => text.Replace("</p:spTree>",
+        byte[] source = PackageEntries.Rewrite(CreateDeck(), "ppt/slides/slide1.xml", text => text.Replace("</p:spTree>",
             "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">"
             + "<mc:Choice xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" Requires=\"p14\"><p:sp><p:nvSpPr><p:cNvPr id=\"90\" name=\"Choice\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/></p:sp></mc:Choice>"
             + "<mc:Fallback><p:sp><p:nvSpPr><p:cNvPr id=\"91\" name=\"Fallback\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/></p:sp></mc:Fallback>"
@@ -144,13 +143,6 @@ public class PowerPointTablesWithoutSdkTests {
         byte[] snapshot = presentation.ToBytes();
 
         Assert.Contains("AlternateContent", Parts(snapshot, "ppt/slides/slide1.xml").Single(), StringComparison.Ordinal);
-    }
-
-    private static byte[] RewritePart(byte[] package, string name, Func<string, string> change) {
-        var output = new MemoryStream();
-        output.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) Rewrite(archive, name, change);
-        return output.ToArray();
     }
 
     [Fact]
@@ -242,44 +234,27 @@ public class PowerPointTablesWithoutSdkTests {
     }
 
     // The deck without its table styles part, its relationship and its content type.
-    private static byte[] WithoutTableStyles(byte[] package) {
-        var output = new MemoryStream();
-        output.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            archive.GetEntry("ppt/tableStyles.xml")!.Delete();
-            Rewrite(archive, "ppt/_rels/presentation.xml.rels", text => {
+    private static byte[] WithoutTableStyles(byte[] package) =>
+        PackageEntries.Modify(package, archive => {
+            PackageEntries.Remove(archive, "ppt/tableStyles.xml");
+            PackageEntries.Rewrite(archive, "ppt/_rels/presentation.xml.rels", text => {
                 XElement relationships = XElement.Parse(text);
                 relationships.Elements().Where(element => ((string?)element.Attribute("Type"))?.EndsWith("/tableStyles", StringComparison.Ordinal) == true).Remove();
                 return relationships.ToString(SaveOptions.DisableFormatting);
             });
-            Rewrite(archive, "[Content_Types].xml", text => {
+            PackageEntries.Rewrite(archive, "[Content_Types].xml", text => {
                 XElement types = XElement.Parse(text);
                 types.Elements().Where(element => (string?)element.Attribute("PartName") == "/ppt/tableStyles.xml").Remove();
                 return types.ToString(SaveOptions.DisableFormatting);
             });
-        }
-        return output.ToArray();
-    }
+        });
 
-    private static void Rewrite(ZipArchive archive, string name, Func<string, string> change) {
-        ZipArchiveEntry entry = archive.GetEntry(name)!;
-        string text;
-        using (var reader = new StreamReader(entry.Open(), Encoding.UTF8)) text = reader.ReadToEnd();
-        entry.Delete();
-        using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
-        writer.Write(change(text));
-    }
-
-    internal static string[] Parts(byte[] package, string prefix) {
-        using var archive = new ZipArchive(new MemoryStream(package));
-        return archive.Entries.Where(entry => entry.FullName.StartsWith(prefix, StringComparison.Ordinal)
-                && (entry.FullName.EndsWith(".xml", StringComparison.Ordinal) || entry.FullName.EndsWith(".rels", StringComparison.Ordinal)))
-            .OrderBy(entry => entry.FullName, StringComparer.Ordinal)
-            .Select(entry => {
-                using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
-                return Normalize(reader.ReadToEnd());
-            }).ToArray();
-    }
+    internal static string[] Parts(byte[] package, string prefix) =>
+        PackageEntries.Names(package).Where(name => name.StartsWith(prefix, StringComparison.Ordinal)
+                && (name.EndsWith(".xml", StringComparison.Ordinal) || name.EndsWith(".rels", StringComparison.Ordinal)))
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .Select(name => Normalize(PackageEntries.ReadText(package, name)))
+            .ToArray();
 
     // Attribute order and namespace declaration placement aren't part of the content compared.
     private static string Normalize(string markup) {

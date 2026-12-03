@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Visio;
@@ -32,7 +31,7 @@ public sealed class VisioMasterFontOwnershipTests {
                 Assert.Same(shared, destination.GetMaster("Shared fonts"));
                 AssertSourceFamily(destination);
                 byte[] bytes = destination.ToBytes();
-                XDocument definition = ReadPart(bytes, "visio/masters/master1.xml");
+                XDocument definition = PackageEntries.ReadXml(bytes, "visio/masters/master1.xml");
                 XElement font = definition.Descendants(Modern + "Cell").Single(c => (string?)c.Attribute("N") == "Font");
                 Assert.Equal("Source family", (string?)font.Attribute("V"));
                 Assert.Equal("GUARD(FONT(\"Source family\"))", (string?)font.Attribute("F"));
@@ -179,9 +178,4 @@ public sealed class VisioMasterFontOwnershipTests {
     private static VisioDocument Load(string body, VisioPackageType type = VisioPackageType.Stencil) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(
         "<VisioDocument xmlns='" + Legacy + "'>" + body + "</VisioDocument>")), type).Value;
     private static XDocument LegacyXml(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
-    private static XDocument ReadPart(byte[] bytes, string path) {
-        using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
-        using var input = package.GetEntry(path)!.Open();
-        return XDocument.Load(input);
-    }
 }

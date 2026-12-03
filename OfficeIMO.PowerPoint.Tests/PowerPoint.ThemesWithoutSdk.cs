@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.PowerPoint;
@@ -37,7 +36,7 @@ public class PowerPointThemesWithoutSdkTests {
             saved = presentation.ToBytes();
         }
 
-        string theme = PartText(saved, "ppt/theme/theme1.xml");
+        string theme = PackageEntries.ReadText(saved, "ppt/theme/theme1.xml");
         Assert.Contains("<a:latin typeface=\"Arial\" panose=\"020B0604020202020204\"", theme);
         Assert.Contains("<a:latin typeface=\"Times New Roman\" panose=\"02020603050405020304\"", theme);
     }
@@ -100,25 +99,7 @@ public class PowerPointThemesWithoutSdkTests {
         return presentation.ToBytes();
     }
 
-    private static byte[] WithoutThemeOnSecondMaster(byte[] source) {
-        using var stream = new MemoryStream();
-        stream.Write(source, 0, source.Length);
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry rels = archive.GetEntry("ppt/slideMasters/_rels/slideMaster2.xml.rels")!;
-            string xml;
-            using (var reader = new StreamReader(rels.Open())) xml = reader.ReadToEnd();
-            XDocument document = XDocument.Parse(xml);
-            document.Root!.Elements().Where(element => ((string?)element.Attribute("Type"))?.EndsWith("/theme", StringComparison.Ordinal) == true).Remove();
-            rels.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry("ppt/slideMasters/_rels/slideMaster2.xml.rels").Open());
-            writer.Write(document.ToString(SaveOptions.DisableFormatting));
-        }
-        return stream.ToArray();
-    }
-
-    private static string PartText(byte[] package, string name) {
-        using var archive = new ZipArchive(new MemoryStream(package));
-        using var reader = new StreamReader(archive.GetEntry(name)!.Open());
-        return reader.ReadToEnd();
-    }
+    private static byte[] WithoutThemeOnSecondMaster(byte[] source) =>
+        PackageEntries.RewriteXml(source, "ppt/slideMasters/_rels/slideMaster2.xml.rels", root =>
+            root.Elements().Where(element => ((string?)element.Attribute("Type"))?.EndsWith("/theme", StringComparison.Ordinal) == true).Remove());
 }

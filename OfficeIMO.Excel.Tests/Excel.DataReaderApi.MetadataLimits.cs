@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Excel.Xlsb.Package;
@@ -12,12 +11,12 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "[Content_Types].xml";
-            string contentTypes = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string contentTypes = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string changed = contentTypes.Replace(
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
                 "text/plain");
             Assert.NotEqual(contentTypes, changed);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(changed));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(changed));
 
             Assert.Throws<XlsxTabularFastPathNotSupportedException>(() =>
                 XlsxTabularWorkbook.ReadSheetNames(path, new ExcelReaderOptions()));
@@ -41,7 +40,7 @@ public partial class Excel {
 
             const string workbookEntry = "xl/workbook.xml";
             XDocument workbook = XDocument.Parse(
-                Encoding.UTF8.GetString(ReadZipEntry(path, workbookEntry)));
+                Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, workbookEntry)));
             XNamespace spreadsheet =
                 "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
             XElement[] sheets = workbook.Root!
@@ -50,18 +49,18 @@ public partial class Excel {
                 .ToArray();
             Assert.Equal(2, sheets.Length);
             sheets[1].SetAttributeValue("name", "DATA");
-            ReplaceZipEntry(
+            PackageEntries.Replace(
                 path,
                 workbookEntry,
                 Encoding.UTF8.GetBytes(workbook.ToString(SaveOptions.DisableFormatting)));
 
             const string contentTypesEntry = "[Content_Types].xml";
-            string contentTypes = Encoding.UTF8.GetString(ReadZipEntry(path, contentTypesEntry));
+            string contentTypes = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, contentTypesEntry));
             string changed = contentTypes.Replace(
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
                 "text/plain");
             Assert.NotEqual(contentTypes, changed);
-            ReplaceZipEntry(path, contentTypesEntry, Encoding.UTF8.GetBytes(changed));
+            PackageEntries.Replace(path, contentTypesEntry, Encoding.UTF8.GetBytes(changed));
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
                 ExcelDocument.GetSheetNames(path));
@@ -107,7 +106,7 @@ public partial class Excel {
         try {
             const string entryName = "[Content_Types].xml";
             XDocument contentTypes = XDocument.Parse(
-                Encoding.UTF8.GetString(ReadZipEntry(path, entryName)));
+                Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName)));
             XNamespace contentTypeNamespace =
                 "http://schemas.openxmlformats.org/package/2006/content-types";
             XElement workbookOverride = contentTypes.Root!
@@ -117,7 +116,7 @@ public partial class Excel {
                     "/xl/workbook.xml",
                     StringComparison.Ordinal));
             workbookOverride.SetAttributeValue("ContentType", "text/plain");
-            ReplaceZipEntry(
+            PackageEntries.Replace(
                 path,
                 entryName,
                 Encoding.UTF8.GetBytes(contentTypes.ToString(SaveOptions.DisableFormatting)));
@@ -143,7 +142,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string partName = "[Content_Types].xml";
-            byte[] contentTypes = ReadZipEntry(path, partName);
+            byte[] contentTypes = PackageEntries.ReadBytes(path, partName);
             byte[] package = File.ReadAllBytes(path);
             OpenXmlPartLengthTests.SetDeclaredLength(package, partName, contentTypes.Length - 4);
             var options = new ExcelReaderOptions { MaxMetadataPartBytes = contentTypes.Length - 1 };
@@ -188,16 +187,16 @@ public partial class Excel {
         try {
             File.Move(xlsxPath, xlsmPath);
             const string entryName = "xl/workbook.xml";
-            byte[] workbookXml = ReadZipEntry(xlsmPath, entryName);
+            byte[] workbookXml = PackageEntries.ReadBytes(xlsmPath, entryName);
             int maxMetadataPartBytes = Math.Max(
-                ReadZipEntry(xlsmPath, "[Content_Types].xml").Length,
+                PackageEntries.ReadBytes(xlsmPath, "[Content_Types].xml").Length,
                 workbookXml.Length) + 256;
             byte[] oversizedMalformedXml = new byte[maxMetadataPartBytes + 1];
             Buffer.BlockCopy(workbookXml, 0, oversizedMalformedXml, 0, workbookXml.Length);
             for (int index = workbookXml.Length; index < oversizedMalformedXml.Length; index++) {
                 oversizedMalformedXml[index] = (byte)'<';
             }
-            ReplaceZipEntry(xlsmPath, entryName, oversizedMalformedXml);
+            PackageEntries.Replace(xlsmPath, entryName, oversizedMalformedXml);
 
             var options = new ExcelReaderOptions { MaxMetadataPartBytes = maxMetadataPartBytes };
             OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>

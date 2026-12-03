@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
 
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument comments = ReadXml(archive, "visio/comments.xml");
+            XDocument comments = PackageEntries.ReadXml(archive, "visio/comments.xml");
             Assert.Equal(new[] { "1", "2" }, comments.Descendants(v + "CommentEntry")
                 .Select(entry => (string?)entry.Attribute("IX"))
                 .OrderBy(id => id)
@@ -273,23 +273,23 @@ namespace OfficeIMO.Tests {
             XNamespace ct = "http://schemas.openxmlformats.org/package/2006/content-types";
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
 
-            XDocument contentTypes = ReadXml(archive, "[Content_Types].xml");
+            XDocument contentTypes = PackageEntries.ReadXml(archive, "[Content_Types].xml");
             Assert.Contains(contentTypes.Root!.Elements(ct + "Override"), element =>
                 (string?)element.Attribute("PartName") == "/visio/comments.xml" &&
                 (string?)element.Attribute("ContentType") == "application/vnd.ms-visio.comments+xml");
 
-            XDocument rels = ReadXml(archive, "visio/_rels/document.xml.rels");
+            XDocument rels = PackageEntries.ReadXml(archive, "visio/_rels/document.xml.rels");
             Assert.Contains(rels.Root!.Elements(packageRelationships + "Relationship"), element =>
                 (string?)element.Attribute("Type") == "http://schemas.microsoft.com/visio/2010/relationships/comments" &&
                 (string?)element.Attribute("Target") == "comments.xml");
 
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
             string persistedShapeId = page.Descendants(v + "Shape")
                 .Single(shape => shape.Element(v + "Text")?.Value == "API")
                 .Attribute("ID")!
                 .Value;
 
-            XDocument comments = ReadXml(archive, "visio/comments.xml");
+            XDocument comments = PackageEntries.ReadXml(archive, "visio/comments.xml");
             XElement author = comments.Descendants(v + "AuthorEntry").Single();
             Assert.Equal(expectedAuthor, (string?)author.Attribute("Name"));
             Assert.Equal(expectedInitials, (string?)author.Attribute("Initials"));
@@ -319,7 +319,7 @@ namespace OfficeIMO.Tests {
         private static void AssertCommentXml(string filePath, string expectedText, bool done, DateTimeOffset expectedEdited) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument comments = ReadXml(archive, "visio/comments.xml");
+            XDocument comments = PackageEntries.ReadXml(archive, "visio/comments.xml");
             XElement entry = comments.Descendants(v + "CommentEntry")
                 .Single(element => element.Value == expectedText);
             Assert.Equal(done ? "1" : "0", (string?)entry.Attribute("Done"));
@@ -329,7 +329,7 @@ namespace OfficeIMO.Tests {
         private static void AssertCommentTextAbsent(string filePath, string text) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument comments = ReadXml(archive, "visio/comments.xml");
+            XDocument comments = PackageEntries.ReadXml(archive, "visio/comments.xml");
             Assert.DoesNotContain(comments.Descendants(v + "CommentEntry"), entry => entry.Value == text);
         }
 
@@ -342,15 +342,8 @@ namespace OfficeIMO.Tests {
             return filePath;
         }
 
-        private static void ReplaceCommentsXml(string filePath, string commentsXml) {
-            using ZipArchive archive = ZipFile.Open(filePath, ZipArchiveMode.Update);
-            ZipArchiveEntry entry = archive.GetEntry("visio/comments.xml") ?? throw new InvalidOperationException("Missing comments part.");
-            entry.Delete();
-            ZipArchiveEntry replacement = archive.CreateEntry("visio/comments.xml", CompressionLevel.Optimal);
-            using Stream stream = replacement.Open();
-            using StreamWriter writer = new(stream, new UTF8Encoding(false));
-            writer.Write(commentsXml);
-        }
+        private static void ReplaceCommentsXml(string filePath, string commentsXml) =>
+            PackageEntries.Replace(filePath, "visio/comments.xml", commentsXml);
 
         private static string CreateCommentsXml(string commentText) {
             return CreateCommentsXml(new[] { commentText });
@@ -378,12 +371,6 @@ namespace OfficeIMO.Tests {
 
         private static string FormatExpectedDate(DateTimeOffset value) {
             return System.Xml.XmlConvert.ToString(value.UtcDateTime, System.Xml.XmlDateTimeSerializationMode.Utc);
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
 
         private static void AddRawShape(VisioPage page, VisioShape shape) {

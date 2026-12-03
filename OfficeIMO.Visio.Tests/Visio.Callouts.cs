@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
         private static void AssertCalloutXml(string filePath) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
 
             XElement callout = page.Descendants(ns + "Shape")
                 .Single(shape => shape.Element(ns + "Text")?.Value == "Check retry policy");
@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests {
             Assert.False(string.IsNullOrWhiteSpace(UserCellValue(userSection, ns, "OfficeIMO.CalloutTargetId")));
             Assert.False(string.IsNullOrWhiteSpace(UserCellValue(userSection, ns, "OfficeIMO.CalloutLeaderId")));
 
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
             XElement layerSection = pages.Descendants(ns + "Section")
                 .Single(section => (string?)section.Attribute("N") == "Layer");
             Assert.Contains(layerSection.Elements(ns + "Row"), row =>
@@ -202,12 +202,6 @@ namespace OfficeIMO.Tests {
                 .Single(cell => (string?)cell.Attribute("N") == "Value")
                 .Attribute("V")!
                 .Value;
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
     }
 }

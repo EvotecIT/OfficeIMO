@@ -22,7 +22,7 @@ public partial class Excel {
                   <row r="6"><c r="{{firstColumn}}6"><v>60</v></c><c r="{{secondColumn}}6"><v>61</v></c></row>
                 </sheetData></worksheet>
                 """;
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { HasHeaderRow = false });
             Assert.Equal(2, reader.FieldCount);
@@ -70,7 +70,7 @@ public partial class Excel {
                 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Value</t></is></c><c r="B1" t="inlineStr"><is><t>Other</t></is></c></row>{{prime}}<row><c {{attributes}}><v>{{value}}</v></c><c r="B10"><v>43</v></c></row></sheetData></worksheet>
                 """;
             if (prefixed) xml = ApplyDimensionlessWorksheetPrefix(xml);
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             var error = Assert.Throws<InvalidDataException>(() => {
                 using var reader = ExcelDocument.OpenReader(path);

@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <Compile Include="..\OfficeIMO.TestAssets\RepositoryTestPaths.cs" Link="Shared\RepositoryTestPaths.cs" />
+    <Compile Include="..\TestSupport\Zip\PackageEntries.cs" Link="Shared\PackageEntries.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\TestStreams\NonSeekableReadStream.cs" Link="TestStreams\NonSeekableReadStream.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\TestStreams\LargePartPackages.cs" Link="TestStreams\LargePartPackages.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\TestStreams\GatedReadStream.cs" Link="TestStreams\GatedReadStream.cs" />
@@ -50,6 +51,7 @@
   <ItemGroup>
     <Using Include="System.Text" />
     <Using Include="System.Collections" />
+    <Using Include="OfficeIMO.TestSupport" />
   </ItemGroup>
 
   <PropertyGroup Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' == 'false' ">

@@ -23,8 +23,8 @@ namespace OfficeIMO.Tests {
             doc.Save();
 
             using ZipArchive z = ZipFile.OpenRead(filePath);
-            var pageXml = LoadXml(z, "visio/pages/page1.xml");
-            var relsXml = LoadXml(z, "visio/pages/_rels/page1.xml.rels");
+            var pageXml = PackageEntries.ReadXml(z, "visio/pages/page1.xml");
+            var relsXml = PackageEntries.ReadXml(z, "visio/pages/_rels/page1.xml.rels");
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
             var conn = pageXml.Root!.Element(v + "Shapes")!.Elements(v + "Shape").First(e => (string?)e.Attribute("ID") == c.Id);
             Assert.Equal("Dynamic connector", (string?)conn.Attribute("NameU"));
@@ -52,13 +52,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, loadedPage.Shapes.Count);
             VisioConnector connector = Assert.Single(loadedPage.Connectors);
             Assert.Equal(ConnectorKind.Dynamic, connector.Kind);
-        }
-
-        private static XDocument LoadXml(ZipArchive zip, string path) {
-            var e = zip.GetEntry(path);
-            Assert.NotNull(e);
-            using var s = e!.Open();
-            return XDocument.Load(s);
         }
     }
 }

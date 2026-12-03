@@ -36,7 +36,7 @@ public class PowerPointUnchangedSaveTests {
             + "xmlns:future=\"urn:officeimo:unknown\" uri=\"http://purl.oclc.org/ooxml/presentationml/main\">"
             + "<p:sp><p:txBody><a:p><a:r><a:t>Extension-only text</a:t></a:r></a:p></p:txBody></p:sp>"
             + "<!--preserve opaque markup--></future:payload></p:ext></p:extLst>";
-        byte[] source = Rewrite(CreateStrictDeck(CreateDeckWithStaleProperties()), slidePart,
+        byte[] source = PackageEntries.Rewrite(CreateStrictDeck(CreateDeckWithStaleProperties()), slidePart,
             xml => xml.Replace("</p:spTree>", extension + "</p:spTree>"));
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
@@ -79,7 +79,7 @@ public class PowerPointUnchangedSaveTests {
 
     [Fact]
     public void ReadingSlidesRejectsTwoEntriesForTheSameSlidePart() {
-        byte[] source = Rewrite(CreateDeckWithStaleProperties(), PresentationPart, markup => {
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), PresentationPart, markup => {
             XElement root = XElement.Parse(markup.TrimStart('\uFEFF'));
             XNamespace p = root.Name.Namespace;
             XElement list = root.Element(p + "sldIdLst")!;
@@ -100,7 +100,7 @@ public class PowerPointUnchangedSaveTests {
             + "<p:sp><p:txBody><a:p><a:r><a:t>Extension-only text</a:t></a:r></a:p></p:txBody></p:sp>"
             + "</custom:payload></p:ext></p:extLst>";
         byte[] plain = CreateDeckWithStaleProperties();
-        byte[] withExtension = Rewrite(plain, "ppt/slides/slide2.xml", xml => xml.Replace("</p:spTree>", extension + "</p:spTree>"));
+        byte[] withExtension = PackageEntries.Rewrite(plain, "ppt/slides/slide2.xml", xml => xml.Replace("</p:spTree>", extension + "</p:spTree>"));
         using var source = PowerPointDocument.Load(new MemoryStream(strictSource ? CreateStrictDeck(withExtension) : withExtension));
         using var destination = PowerPointDocument.Load(new MemoryStream(strictDestination ? CreateStrictDeck(plain) : plain));
         PowerPointSlide imported = destination.ImportSlide(source, 1, insertAt: 1);
@@ -225,13 +225,13 @@ public class PowerPointUnchangedSaveTests {
             saved = presentation.ToBytes();
         }
 
-        XDocument application = ReadXml(saved, ApplicationPart);
+        XDocument application = PackageEntries.ReadXml(saved, ApplicationPart);
         XNamespace ap = application.Root!.Name.Namespace;
         Assert.Equal("2", application.Root.Element(ap + "Slides")!.Value);
         Assert.Equal("1", application.Root.Element(ap + "HiddenSlides")!.Value);
         Assert.Equal("1", application.Root.Element(ap + "Notes")!.Value);
         Assert.Equal("Standard", application.Root.Element(ap + "PresentationFormat")!.Value);
-        DateTime modified = DateTime.Parse(ReadXml(saved, CorePart).Root!.Element(DublinCoreTerms + "modified")!.Value,
+        DateTime modified = DateTime.Parse(PackageEntries.ReadXml(saved, CorePart).Root!.Element(DublinCoreTerms + "modified")!.Value,
             System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal);
         Assert.True(modified >= before, modified.ToString("O"));
         AssertStableResave(source, saved);
@@ -284,9 +284,9 @@ public class PowerPointUnchangedSaveTests {
     public void SavePreservesFooterExtensionsAndNormalizesLegacyVisibility(string variant) {
         byte[] source = CreateDeckWithStaleProperties();
         source = variant == "footer"
-            ? Rewrite(source, PresentationPart, xml => xml.Replace("</p:presentation>",
+            ? PackageEntries.Rewrite(source, PresentationPart, xml => xml.Replace("</p:presentation>",
                 "<p:extLst><p:ext uri=\"urn:officeimo:powerpoint:footer-definitions:1\"/></p:extLst></p:presentation>"))
-            : Rewrite(source, PresentationPart, xml => xml.Replace("<p:sldId ", "<p:sldId show=\"0\" "));
+            : PackageEntries.Rewrite(source, PresentationPart, xml => xml.Replace("<p:sldId ", "<p:sldId show=\"0\" "));
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         byte[] saved = presentation.ToBytes();
@@ -296,7 +296,7 @@ public class PowerPointUnchangedSaveTests {
 
     [Fact]
     public void ApplicationSignatureStillBlocksSavingThroughTheOwnedPackage() {
-        byte[] source = Rewrite(CreateDeckWithStaleProperties(), ApplicationPart, xml => Regex.Replace(xml, "</(\\w+:)?Properties>\\s*$", match => "<ap:DigSig xmlns:ap=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><vt:blob xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\">AA==</vt:blob></ap:DigSig>" + match.Value));
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), ApplicationPart, xml => Regex.Replace(xml, "</(\\w+:)?Properties>\\s*$", match => "<ap:DigSig xmlns:ap=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><vt:blob xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\">AA==</vt:blob></ap:DigSig>" + match.Value));
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
 
         using var output = new MemoryStream();
@@ -306,7 +306,7 @@ public class PowerPointUnchangedSaveTests {
 
     [Fact]
     public void AnExistingModifiedDateDoesNotBypassCoreDateValidation() {
-        byte[] source = Rewrite(CreateDeckWithStaleProperties(), CorePart, xml => {
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), CorePart, xml => {
             XElement root = XElement.Parse(xml);
             Assert.NotNull(root.Element(DublinCoreTerms + "modified"));
             root.SetElementValue(DublinCoreTerms + "created", "2001-01-01T00:00:00Z");
@@ -320,16 +320,16 @@ public class PowerPointUnchangedSaveTests {
 
     [Fact]
     public void FillsMissingPropertiesWithoutReadingAnExtensionCounter() {
-        byte[] source = Rewrite(CreateDeckWithStaleProperties(), ApplicationPart, xml =>
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), ApplicationPart, xml =>
             Regex.Replace(xml, "<(\\w+:)?TotalTime>[^<]*</(\\w+:)?TotalTime>", match =>
                 "<x:extLst xmlns:x=\"urn:test:property-extension\">" +
                 Regex.Replace(match.Value, ">[^<]*<", ">999<") + "</x:extLst>"));
-        source = Rewrite(source, CorePart, xml => Regex.Replace(xml, "<(\\w+:)?modified[^>]*>[^<]*</(\\w+:)?modified>", string.Empty));
+        source = PackageEntries.Rewrite(source, CorePart, xml => Regex.Replace(xml, "<(\\w+:)?modified[^>]*>[^<]*</(\\w+:)?modified>", string.Empty));
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
 
         byte[] saved = presentation.ToBytes();
 
-        XElement root = ReadXml(saved, ApplicationPart).Root!;
+        XElement root = PackageEntries.ReadXml(saved, ApplicationPart).Root!;
         Assert.Equal("0", root.Elements().Single(element => element.Name.LocalName == "TotalTime").Value);
         Assert.Equal("999", root.Element(XName.Get("extLst", "urn:test:property-extension"))!.Value);
         AssertStableResave(source, saved);
@@ -365,7 +365,7 @@ public class PowerPointUnchangedSaveTests {
     public void InvalidCoreMetadataFailsBeforeWritingThePackage(bool externalRelationship) {
         byte[] source = CreateDeckWithStaleProperties();
         if (externalRelationship) {
-            source = Rewrite(source, "_rels/.rels", xml => {
+            source = PackageEntries.Rewrite(source, "_rels/.rels", xml => {
                 XDocument relationships = XDocument.Parse(xml);
                 XElement core = relationships.Root!.Elements().Single(relationship =>
                     ((string?)relationship.Attribute("Type"))?.EndsWith("/metadata/core-properties", StringComparison.Ordinal) == true);
@@ -374,7 +374,7 @@ public class PowerPointUnchangedSaveTests {
                 return relationships.ToString(SaveOptions.DisableFormatting);
             });
         } else {
-            source = Rewrite(source, CorePart, xml => {
+            source = PackageEntries.Rewrite(source, CorePart, xml => {
                 XDocument core = XDocument.Parse(xml);
                 core.Root!.Element(DublinCoreTerms + "modified")!.Remove();
                 core.Root.Element(DublinCoreTerms + "created")!
@@ -394,7 +394,7 @@ public class PowerPointUnchangedSaveTests {
     [Fact]
     public void ReadsTheSaveValuesWithMarkupCompatibilityAsWritten() {
         const string compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
-        byte[] source = Rewrite(CreateDeckWithStaleProperties(), PresentationPart, xml => Regex.Replace(xml, "<p:sldSz [^>]*/>",
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), PresentationPart, xml => Regex.Replace(xml, "<p:sldSz [^>]*/>",
             match => "<mc:AlternateContent xmlns:mc=\"" + compatibility + "\"><mc:Choice Requires=\"p\">" + match.Value + "</mc:Choice></mc:AlternateContent>"));
         Assert.Contains("mc:AlternateContent", System.Text.Encoding.UTF8.GetString(ReadParts(source)[PresentationPart]));
 
@@ -409,16 +409,16 @@ public class PowerPointUnchangedSaveTests {
     [Fact]
     public void SavesADirectCounterAlongsideAnUnselectedAlternateContentCounter() {
         const string compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
-        byte[] source = Rewrite(CreateDeckWithStaleProperties(), ApplicationPart, xml => Regex.Replace(xml, "<(\\w+:)?Slides>[^<]*</(\\w+:)?Slides>",
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), ApplicationPart, xml => Regex.Replace(xml, "<(\\w+:)?Slides>[^<]*</(\\w+:)?Slides>",
             match => "<mc:AlternateContent xmlns:mc=\"" + compatibility + "\"><mc:Fallback>" + match.Value + "</mc:Fallback></mc:AlternateContent>"));
         Assert.Contains("mc:Fallback", System.Text.Encoding.UTF8.GetString(ReadParts(source)[ApplicationPart]));
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         byte[] saved = presentation.ToBytes();
 
-        XElement root = ReadXml(saved, ApplicationPart).Root!;
+        XElement root = PackageEntries.ReadXml(saved, ApplicationPart).Root!;
         Assert.Equal("2", root.Elements().Single(element => element.Name.LocalName == "Slides").Value);
-        Assert.Equal(ReadXml(source, ApplicationPart).Root!.Element(XName.Get("AlternateContent", compatibility))!.Value,
+        Assert.Equal(PackageEntries.ReadXml(source, ApplicationPart).Root!.Element(XName.Get("AlternateContent", compatibility))!.Value,
             root.Element(XName.Get("AlternateContent", compatibility))!.Value);
         AssertStableResave(source, saved);
     }
@@ -426,7 +426,7 @@ public class PowerPointUnchangedSaveTests {
     // Only the entries of the root's slide list are slides; an entry in an extension is not one to the SDK either.
     [Fact]
     public void CountsOnlyTheEntriesOfTheSlideList() {
-        byte[] source = Rewrite(CreateDeckWithStaleProperties(), PresentationPart, xml => xml.Replace("</p:presentation>",
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), PresentationPart, xml => xml.Replace("</p:presentation>",
             "<x:metadata xmlns:x=\"urn:example\"><p:sldId xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" id=\"999\" r:id=\"rIdOther\"/></x:metadata></p:presentation>"));
 
         byte[] saved;
@@ -434,7 +434,7 @@ public class PowerPointUnchangedSaveTests {
             saved = presentation.ToBytes();
         }
 
-        Assert.Equal("2", ReadXml(saved, ApplicationPart).Root!.Elements().Single(element => element.Name.LocalName == "Slides").Value);
+        Assert.Equal("2", PackageEntries.ReadXml(saved, ApplicationPart).Root!.Elements().Single(element => element.Name.LocalName == "Slides").Value);
         AssertStableResave(source, saved);
     }
 
@@ -479,7 +479,7 @@ public class PowerPointUnchangedSaveTests {
 
     [Fact]
     public void RejectsAListedSlideWithTheWrongContentType() {
-        byte[] source = Rewrite(CreateDeckWithStaleProperties(), "[Content_Types].xml", xml => xml.Replace(
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), "[Content_Types].xml", xml => xml.Replace(
             "PartName=\"/ppt/slides/slide1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.slide+xml\"",
             "PartName=\"/ppt/slides/slide1.xml\" ContentType=\"application/xml\""));
         Assert.Contains("PartName=\"/ppt/slides/slide1.xml\" ContentType=\"application/xml\"", System.Text.Encoding.UTF8.GetString(ReadParts(source)["[Content_Types].xml"]));
@@ -493,7 +493,7 @@ public class PowerPointUnchangedSaveTests {
     public void PackagePropertiesKeepTheirPartCharacterLimitRules(string part, bool atLoad) {
         byte[] source = CreateDeckWithStaleProperties();
         long limit = ReadParts(source)[PresentationPart].Length + 64;
-        source = Rewrite(source, part, xml => xml.Replace("?>", "?>" + new string(' ', (int)limit)));
+        source = PackageEntries.Rewrite(source, part, xml => xml.Replace("?>", "?>" + new string(' ', (int)limit)));
         var options = new PowerPointLoadOptions { OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = limit } };
 
         if (atLoad) {
@@ -503,39 +503,39 @@ public class PowerPointUnchangedSaveTests {
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source), options);
         byte[] saved = presentation.ToBytes();
-        Assert.Equal(ReadXml(source, CorePart).Root!.Element(DublinCoreTerms + "created")?.Value,
-            ReadXml(saved, CorePart).Root!.Element(DublinCoreTerms + "created")?.Value);
+        Assert.Equal(PackageEntries.ReadXml(source, CorePart).Root!.Element(DublinCoreTerms + "created")?.Value,
+            PackageEntries.ReadXml(saved, CorePart).Root!.Element(DublinCoreTerms + "created")?.Value);
     }
 
     [Fact]
     public void CreatesExtendedPropertiesBesideAnOpaquePartAtTheUsualName() {
-        byte[] source = Rewrite(CreateDeckWithStaleProperties(), "_rels/.rels", xml => {
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), "_rels/.rels", xml => {
             XElement root = XElement.Parse(xml);
             root.Elements().Single(edge => ((string?)edge.Attribute("Type"))?.EndsWith("/extended-properties", StringComparison.Ordinal) == true).Remove();
             return root.ToString(SaveOptions.DisableFormatting);
         });
-        source = Rewrite(source, "[Content_Types].xml", xml => {
+        source = PackageEntries.Rewrite(source, "[Content_Types].xml", xml => {
             XElement root = XElement.Parse(xml);
             root.Elements().Single(part => (string?)part.Attribute("PartName") == "/" + ApplicationPart)
                 .SetAttributeValue("ContentType", "application/xml");
             return root.ToString(SaveOptions.DisableFormatting);
         });
-        source = Rewrite(source, ApplicationPart, _ => "<metadata xmlns='urn:example:opaque'>Keep this part</metadata>");
+        source = PackageEntries.Rewrite(source, ApplicationPart, _ => "<metadata xmlns='urn:example:opaque'>Keep this part</metadata>");
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         byte[] saved = presentation.ToBytes();
 
         Assert.Equal(ReadParts(source)[ApplicationPart], ReadParts(saved)[ApplicationPart]);
-        XElement edge = ReadXml(saved, "_rels/.rels").Root!.Elements().Single(item =>
+        XElement edge = PackageEntries.ReadXml(saved, "_rels/.rels").Root!.Elements().Single(item =>
             ((string?)item.Attribute("Type"))?.EndsWith("/extended-properties", StringComparison.Ordinal) == true);
         Assert.Equal("/docProps/app2.xml", (string?)edge.Attribute("Target"));
-        Assert.Equal("2", ReadXml(saved, "docProps/app2.xml").Root!.Elements().Single(item => item.Name.LocalName == "Slides").Value);
+        Assert.Equal("2", PackageEntries.ReadXml(saved, "docProps/app2.xml").Root!.Elements().Single(item => item.Name.LocalName == "Slides").Value);
     }
 
     // A slide list entry the SDK cannot resolve fails the load, as it did before.
     [Fact]
     public void ALoadTheSdkRejectsStillFails() {
-        byte[] source = Rewrite(CreateDeckWithStaleProperties(), PresentationPart, xml => Regex.Replace(xml, "r:id=\"rId\\d+\"", "r:id=\"rIdMissing\"", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), PresentationPart, xml => Regex.Replace(xml, "r:id=\"rId\\d+\"", "r:id=\"rIdMissing\"", RegexOptions.None, TimeSpan.FromSeconds(1)));
 
         Assert.ThrowsAny<Exception>(() => PowerPointDocument.Load(new MemoryStream(source)));
     }
@@ -603,19 +603,17 @@ public class PowerPointUnchangedSaveTests {
             .ToList();
 
     private static List<string> ContentTypes(byte[] package) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        XDocument catalog;
-        using (Stream stream = archive.GetEntry("[Content_Types].xml")!.Open()) catalog = XDocument.Load(stream);
+        XDocument catalog = PackageEntries.ReadXml(package, "[Content_Types].xml");
         XNamespace types = "http://schemas.openxmlformats.org/package/2006/content-types";
         var overrides = catalog.Root!.Elements(types + "Override").GroupBy(element => ((string)element.Attribute("PartName")!).ToUpperInvariant())
             .ToDictionary(group => group.Key, group => (string)group.First().Attribute("ContentType")!);
         var defaults = catalog.Root.Elements(types + "Default").GroupBy(element => ((string)element.Attribute("Extension")!).ToUpperInvariant())
             .ToDictionary(group => group.Key, group => (string)group.First().Attribute("ContentType")!);
-        return archive.Entries.Where(entry => entry.FullName != "[Content_Types].xml" && !entry.FullName.EndsWith("/", StringComparison.Ordinal)
-                && !entry.FullName.StartsWith("package/services/metadata/core-properties/", StringComparison.Ordinal))
+        return PackageEntries.Names(package).Where(entry => entry != "[Content_Types].xml" && !entry.EndsWith("/", StringComparison.Ordinal)
+                && !entry.StartsWith("package/services/metadata/core-properties/", StringComparison.Ordinal))
             .Select(entry => {
-                string name = "/" + entry.FullName;
-                string extension = Path.GetExtension(entry.FullName).TrimStart('.').ToUpperInvariant();
+                string name = "/" + entry;
+                string extension = Path.GetExtension(entry).TrimStart('.').ToUpperInvariant();
                 string? type = overrides.TryGetValue(name.ToUpperInvariant(), out string? found) ? found
                     : defaults.TryGetValue(extension, out string? fallback) ? fallback : null;
                 return name + "=" + type;
@@ -703,35 +701,9 @@ public class PowerPointUnchangedSaveTests {
         return document;
     }
 
-    internal static Dictionary<string, byte[]> ReadParts(byte[] package) {
-        var parts = new Dictionary<string, byte[]>(StringComparer.Ordinal);
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        foreach (ZipArchiveEntry entry in archive.Entries) {
-            // System.IO.Packaging names a core properties part it creates at random, on every save.
-            if (entry.FullName.StartsWith("package/services/metadata/core-properties/", StringComparison.Ordinal)) continue;
-            using Stream stream = entry.Open();
-            var buffer = new MemoryStream();
-            stream.CopyTo(buffer);
-            parts[entry.FullName] = buffer.ToArray();
-        }
-        return parts;
-    }
-
-    internal static XDocument ReadXml(byte[] package, string name) => XDocument.Load(new MemoryStream(ReadParts(package)[name]));
-
-    internal static byte[] Rewrite(byte[] package, string member, Func<string, string> change) {
-        var stream = new MemoryStream();
-        stream.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.GetEntry(member)!;
-            string xml;
-            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
-            entry.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry(member).Open(), new System.Text.UTF8Encoding(false));
-            writer.Write(change(xml));
-        }
-        return stream.ToArray();
-    }
+    // System.IO.Packaging names a core properties part it creates at random, on every save.
+    internal static Dictionary<string, byte[]> ReadParts(byte[] package) =>
+        PackageEntries.ReadAll(package, name => !name.StartsWith("package/services/metadata/core-properties/", StringComparison.Ordinal));
 
     // Two slides, the second hidden and with notes, on a 4:3 slide, saved and then given stale counts.
     internal static byte[] CreateDeckWithStaleProperties() {
@@ -745,8 +717,8 @@ public class PowerPointUnchangedSaveTests {
             second.Notes.Text = "Notes";
             deck = presentation.ToBytes();
         }
-        deck = Rewrite(deck, CorePart, xml => Regex.Replace(xml, "(<dcterms:modified[^>]*>)[^<]*(</dcterms:modified>)", "${1}2001-01-01T00:00:00Z${2}"));
-        return Rewrite(deck, ApplicationPart, xml => Regex.Replace(Regex.Replace(Regex.Replace(xml,
+        deck = PackageEntries.Rewrite(deck, CorePart, xml => Regex.Replace(xml, "(<dcterms:modified[^>]*>)[^<]*(</dcterms:modified>)", "${1}2001-01-01T00:00:00Z${2}"));
+        return PackageEntries.Rewrite(deck, ApplicationPart, xml => Regex.Replace(Regex.Replace(Regex.Replace(xml,
             "<Slides>\\d+</Slides>", "<Slides>9</Slides>"), "<HiddenSlides>\\d+</HiddenSlides>", "<HiddenSlides>0</HiddenSlides>"),
             "<PresentationFormat>[^<]*</PresentationFormat>", "<PresentationFormat>On-screen Show (4:3)</PresentationFormat>"));
     }

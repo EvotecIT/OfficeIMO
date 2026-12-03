@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Visio;
 using Xunit;
@@ -77,15 +76,6 @@ public sealed class VisioAllSeverityBatch15SecurityTests {
         return path;
     }
 
-    private static void UpdateXml(string path, string entryName, Action<XDocument> update) {
-        using ZipArchive archive = ZipFile.Open(path, ZipArchiveMode.Update);
-        ZipArchiveEntry entry = archive.GetEntry(entryName)!;
-        XDocument document;
-        using (Stream input = entry.Open()) document = XDocument.Load(input);
-        update(document);
-        entry.Delete();
-        ZipArchiveEntry replacement = archive.CreateEntry(entryName, CompressionLevel.Optimal);
-        using Stream output = replacement.Open();
-        document.Save(output);
-    }
+    private static void UpdateXml(string path, string entryName, Action<XDocument> update) =>
+        PackageEntries.RewriteXml(path, entryName, root => update(root.Document!));
 }

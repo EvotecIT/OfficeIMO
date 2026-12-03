@@ -21,7 +21,7 @@ public class VisioNativeFontWireTests {
         page.AddConnector(shape, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left).Label = "native connector";
         page.AddShape("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
 
-        byte[] input = RewritePackage(seed.ToBytes(), archive => {
+        byte[] input = PackageEntries.Modify(seed.ToBytes(), archive => {
             RewritePart(archive, "visio/document.xml", xml => {
                 xml.Root!.Element(Native + "FaceNames")?.Remove();
                 xml.Root.Add(new XElement(Native + "FaceNames",
@@ -43,10 +43,10 @@ public class VisioNativeFontWireTests {
 
         loaded.Pages[0].Shapes.Single(candidate => candidate.Text == "native shape").TextStyle!.FontFamily = "Aptos";
         byte[] saved = loaded.ToBytes();
-        Assert.Equal("Aptos", Cell(CharacterRow(FindTextShape(ReadPart(saved, "visio/pages/page1.xml"), "native shape")), "Font"));
-        Assert.Equal("Consolas", Cell(CharacterRow(FindTextShape(ReadPart(saved, "visio/pages/page1.xml"), "native connector")), "Font"));
-        Assert.Equal("Calibri", Cell(CharacterRow(FindTextShape(ReadPart(saved, "visio/masters/master1.xml"), "native master")), "Font"));
-        AssertNativeFaceNames(ReadPart(saved, "visio/document.xml").Root!.Element(Native + "FaceNames")!);
+        Assert.Equal("Aptos", Cell(CharacterRow(FindTextShape(PackageEntries.ReadXml(saved, "visio/pages/page1.xml"), "native shape")), "Font"));
+        Assert.Equal("Consolas", Cell(CharacterRow(FindTextShape(PackageEntries.ReadXml(saved, "visio/pages/page1.xml"), "native connector")), "Font"));
+        Assert.Equal("Calibri", Cell(CharacterRow(FindTextShape(PackageEntries.ReadXml(saved, "visio/masters/master1.xml"), "native master")), "Font"));
+        AssertNativeFaceNames(PackageEntries.ReadXml(saved, "visio/document.xml").Root!.Element(Native + "FaceNames")!);
 
         VisioDocument reopened = LoadNative(saved);
         Assert.Equal("Aptos", reopened.Pages[0].Shapes.Single(candidate => candidate.Text == "native shape").TextStyle!.FontFamily);
@@ -59,8 +59,8 @@ public class VisioNativeFontWireTests {
         var document = VisioDocument.Create();
         document.AddPage("No fonts").AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "plain");
         byte[] saved = document.ToBytes();
-        Assert.Null(ReadPart(saved, "visio/document.xml").Root!.Element(Native + "FaceNames"));
-        Assert.Null(ReadPart(LoadNative(saved).ToBytes(), "visio/document.xml").Root!.Element(Native + "FaceNames"));
+        Assert.Null(PackageEntries.ReadXml(saved, "visio/document.xml").Root!.Element(Native + "FaceNames"));
+        Assert.Null(PackageEntries.ReadXml(LoadNative(saved).ToBytes(), "visio/document.xml").Root!.Element(Native + "FaceNames"));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class VisioNativeFontWireTests {
         section.Rows.Single(row => row.Index == 1).SetCell("Font", "Consolas");
         shape.SetShapeSheetSection(section);
         byte[] package = document.ToBytes();
-        Assert.Contains(ReadPart(package, "visio/document.xml").Root!.Element(Native + "FaceNames")!.Elements(Native + "FaceName"),
+        Assert.Contains(PackageEntries.ReadXml(package, "visio/document.xml").Root!.Element(Native + "FaceNames")!.Elements(Native + "FaceName"),
             face => (string?)face.Attribute("NameU") == "Consolas");
         foreach (VisioDocument candidate in new[] { document, LoadNative(package) }) {
             XDocument xml = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value));
@@ -87,7 +87,7 @@ public class VisioNativeFontWireTests {
     public void NamedAuxiliaryFontsDoNotBecomeZeroFallbackAfterAnExternalNativeEdit() {
         var document = LoadLegacy("<VisioDocument xmlns='" + Legacy + "'><FaceNames><FaceName ID='0' Name='Arial'/></FaceNames>"
             + "<Pages><Page ID='0'><Shapes>" + Shape("1", "edited", "<Char IX='0'><Font>0</Font></Char>") + "</Shapes></Page></Pages></VisioDocument>");
-        byte[] changed = RewritePackage(document.ToBytes(), archive => RewritePart(archive, "visio/pages/page1.xml", xml => {
+        byte[] changed = PackageEntries.Modify(document.ToBytes(), archive => RewritePart(archive, "visio/pages/page1.xml", xml => {
             XElement shape = FindTextShape(xml, "edited"), row = CharacterRow(shape);
             foreach (string name in new[] { "AsianFont", "ComplexScriptFont" }) row.Add(new XElement(Native + "Cell", new XAttribute("N", name), new XAttribute("V", "Arial")));
             shape.Add(new XElement(Native + "Section", new XAttribute("N", "Paragraph"), new XElement(Native + "Row", new XAttribute("IX", "0"),
@@ -100,7 +100,7 @@ public class VisioNativeFontWireTests {
             Assert.NotEqual("0", id);
             Assert.Equal("Arial", (string?)legacy.Descendants(Legacy + "FaceName").Single(face => (string?)face.Attribute("ID") == id).Attribute("Name"));
         }
-        AssertFontReferences(FindTextShape(ReadPart(reopened.ToBytes(), "visio/pages/page1.xml"), "edited"), "Arial", "Arial", "Arial", "Arial");
+        AssertFontReferences(FindTextShape(PackageEntries.ReadXml(reopened.ToBytes(), "visio/pages/page1.xml"), "edited"), "Arial", "Arial", "Arial", "Arial");
     }
 
     [Fact]
@@ -119,11 +119,11 @@ public class VisioNativeFontWireTests {
             + "<Pages><Page ID='0'><Shapes>" + Shape("1", "positive", positive, "Master='8' TextStyle='10'")
             + Shape("2", "zero", zero) + Shape("3", "empty", empty) + "</Shapes></Page></Pages></VisioDocument>";
         byte[] package = LoadLegacy(source).ToBytes();
-        XDocument documentXml = ReadPart(package, "visio/document.xml");
+        XDocument documentXml = PackageEntries.ReadXml(package, "visio/document.xml");
         AssertNativeFaceNames(documentXml.Root!.Element(Native + "FaceNames")!);
         XElement style = documentXml.Descendants(Native + "StyleSheet").Single(element => (string?)element.Attribute("ID") == "10");
-        XElement nativeMaster = FindTextShape(ReadPart(package, "visio/masters/master1.xml"), "master");
-        XDocument pageXml = ReadPart(package, "visio/pages/page1.xml");
+        XElement nativeMaster = FindTextShape(PackageEntries.ReadXml(package, "visio/masters/master1.xml"), "master");
+        XDocument pageXml = PackageEntries.ReadXml(package, "visio/pages/page1.xml");
         foreach (XElement sheet in new[] { style, nativeMaster, FindTextShape(pageXml, "positive") })
         {
             AssertFontReferences(sheet, "Consolas", "SimSun", "Mangal", "Wingdings");
@@ -152,8 +152,8 @@ public class VisioNativeFontWireTests {
         // can restore the distinct legacy charset entries and formulas.
         for (int round = 0; round < 2; round++) {
             byte[] package = document.ToBytes();
-            AssertNativeFaceNames(ReadPart(package, "visio/document.xml").Root!.Element(Native + "FaceNames")!);
-            XElement nativeShape = FindTextShape(ReadPart(package, "visio/pages/page1.xml"), "duplicate family");
+            AssertNativeFaceNames(PackageEntries.ReadXml(package, "visio/document.xml").Root!.Element(Native + "FaceNames")!);
+            XElement nativeShape = FindTextShape(PackageEntries.ReadXml(package, "visio/pages/page1.xml"), "duplicate family");
             Assert.Equal(new[] { "Consolas", "Consolas" }, nativeShape.Elements(Native + "Section")
                 .Single(section => (string?)section.Attribute("N") == "Character").Descendants(Native + "Cell")
                 .Where(cell => (string?)cell.Attribute("N") == "Font").Select(cell => (string?)cell.Attribute("V")).ToArray());
@@ -174,7 +174,7 @@ public class VisioNativeFontWireTests {
             + "<StyleSheets><StyleSheet ID='9'>" + rows + "</StyleSheet></StyleSheets>"
             + "<Masters><Master ID='1' NameU='Fonts'><Shapes>" + Shape("1", "master", rows) + "</Shapes></Master></Masters>"
             + "<Pages><Page ID='0'><Shapes>" + Shape("2", "page", rows) + "</Shapes></Page></Pages></VisioDocument>", VisioPackageType.Stencil);
-        byte[] changed = RewritePackage(source.ToBytes(), archive => RewritePart(archive, "visio/document.xml", xml => {
+        byte[] changed = PackageEntries.Modify(source.ToBytes(), archive => RewritePart(archive, "visio/document.xml", xml => {
             XElement faces = xml.Root!.Element(Native + "FaceNames")!;
             if (removeOriginalDeclaration) faces.Elements().Remove();
             faces.Add(new XElement(Native + "FaceName", new XAttribute("NameU", "Consolas")));
@@ -187,7 +187,7 @@ public class VisioNativeFontWireTests {
         for (int round = 0; round < 2; round++) {
             byte[] saved = loaded.ToBytes();
             foreach (string part in new[] { "visio/document.xml", "visio/pages/page1.xml", "visio/masters/master1.xml" })
-                Assert.All(ReadPart(saved, part).Descendants(Native + "Cell").Where(cell => (string?)cell.Attribute("N") == "Font"),
+                Assert.All(PackageEntries.ReadXml(saved, part).Descendants(Native + "Cell").Where(cell => (string?)cell.Attribute("N") == "Font"),
                     cell => Assert.Equal("Arial", (string?)cell.Attribute("V")));
             loaded = LoadNative(saved);
             Assert.Equal("Arial", Assert.IsType<VisioTextStyle>(loaded.Pages[0].Shapes.Single().TextStyle).FontFamily);
@@ -200,7 +200,7 @@ public class VisioNativeFontWireTests {
             + "<Para IX='0'><Bullet>1</Bullet><BulletFont>0</BulletFont></Para>";
         var stencil = LoadLegacy("<VisioDocument xmlns='" + Legacy + "'><FaceNames><FaceName ID='0' Name='Arial'/></FaceNames>"
             + "<Masters><Master ID='1' NameU='Fonts'><Shapes>" + Shape("1", "master", rows) + "</Shapes></Master></Masters></VisioDocument>", VisioPackageType.Stencil);
-        byte[] changed = RewritePackage(stencil.ToBytes(), archive => RewritePart(archive, "visio/masters/master1.xml", xml => {
+        byte[] changed = PackageEntries.Modify(stencil.ToBytes(), archive => RewritePart(archive, "visio/masters/master1.xml", xml => {
             foreach (XElement cell in xml.Descendants(Native + "Cell").Where(cell => (string?)cell.Attribute("N") is "AsianFont" or "ComplexScriptFont" or "BulletFont"))
                 cell.SetAttributeValue("V", "Arial");
         }));
@@ -213,7 +213,7 @@ public class VisioNativeFontWireTests {
             destination.Pages[0].AddShape("instance", destination.GetMaster("Fonts"), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, destination.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, destination.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, destination.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, destination.Pages[0].DefaultUnit)));
             for (int round = 0; round < 2; round++) {
                 byte[] saved = destination.ToBytes();
-                XElement master = FindTextShape(ReadPart(saved, "visio/masters/master1.xml"), "master");
+                XElement master = FindTextShape(PackageEntries.ReadXml(saved, "visio/masters/master1.xml"), "master");
                 AssertFontReferences(master, "Arial", "Arial", "Arial", "Arial");
                 destination = LoadNative(saved);
             }
@@ -295,27 +295,6 @@ public class VisioNativeFontWireTests {
     private static VisioDocument LoadLegacy(string source, VisioPackageType type = VisioPackageType.Drawing) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source)), type).Value;
     private static VisioDocument LoadNative(byte[] bytes) => VisioDocument.Load(new MemoryStream(bytes, writable: false));
 
-    private static XDocument ReadPart(byte[] package, string path) {
-        using var stream = new MemoryStream(package, writable: false);
-        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
-        using Stream input = archive.GetEntry(path)!.Open();
-        return XDocument.Load(input);
-    }
-
-    private static byte[] RewritePackage(byte[] package, Action<ZipArchive> rewrite) {
-        using var stream = new MemoryStream();
-        stream.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) rewrite(archive);
-        return stream.ToArray();
-    }
-
-    private static void RewritePart(ZipArchive archive, string path, Action<XDocument> rewrite) {
-        ZipArchiveEntry entry = archive.GetEntry(path)!;
-        XDocument xml;
-        using (Stream input = entry.Open()) xml = XDocument.Load(input);
-        rewrite(xml);
-        entry.Delete();
-        using Stream output = archive.CreateEntry(path).Open();
-        xml.Save(output);
-    }
+    private static void RewritePart(ZipArchive archive, string path, Action<XDocument> rewrite) =>
+        PackageEntries.RewriteXml(archive, path, root => rewrite(root.Document!));
 }

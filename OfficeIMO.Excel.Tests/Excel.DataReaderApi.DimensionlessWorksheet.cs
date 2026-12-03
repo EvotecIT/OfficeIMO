@@ -19,7 +19,7 @@ public partial class Excel {
                   <row r="{{row}}"><c r="{{column}}{{row}}"><v>42</v></c></row>
                 </sheetData></worksheet>
                 """;
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             Assert.Throws<ArgumentException>(() => { using var reader = ExcelDocument.OpenReader(
                 path, new ExcelReaderOptions { HasHeaderRow = hasHeaderRow }); _ = reader.FieldCount; });
         } finally {
@@ -36,7 +36,7 @@ public partial class Excel {
                   <row r="1048576"><c r="XFD1048576"><v>42</v></c></row>
                 </sheetData></worksheet>
                 """;
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var reader = ExcelDocument.OpenReader(
                 path, new ExcelReaderOptions { HasHeaderRow = false });
             Assert.Equal(1, reader.FieldCount);
@@ -69,7 +69,7 @@ public partial class Excel {
                 </worksheet>
                 """;
             if (prefixed) xml = ApplyDimensionlessWorksheetPrefix(xml);
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var reader = ExcelDocument.OpenReader(path);
             Assert.Equal(3, reader.FieldCount);
             Assert.Equal("Id", reader.GetName(0));
@@ -110,7 +110,7 @@ public partial class Excel {
                 </sheetData></worksheet>
                 """;
             if (prefixed) xml = ApplyDimensionlessWorksheetPrefix(xml);
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             Assert.Throws(error, () => { using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { UseCachedFormulaResult = false }); _ = reader.FieldCount; });
         } finally {
             File.Delete(path);
@@ -124,7 +124,7 @@ public partial class Excel {
             string xml = PrefixedWorksheetXml(string.Empty)
                 .Replace("<dimension ref=\"A1:C3\"/>", string.Empty)
                 .Replace("</worksheet>", "<broken></worksheet>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
             File.Delete(path);

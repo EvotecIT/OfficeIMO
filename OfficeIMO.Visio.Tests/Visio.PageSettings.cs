@@ -309,7 +309,7 @@ namespace OfficeIMO.Tests {
             string? unit = null) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
             XElement page = pages.Root!.Elements(ns + "Page")
                 .Single(element => (string?)element.Attribute("Name") == pageName);
             XElement pageSheet = page.Element(ns + "PageSheet")!;
@@ -332,7 +332,7 @@ namespace OfficeIMO.Tests {
             string expectedUiVisibility) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
             XElement page = pages.Root!.Elements(ns + "Page")
                 .Single(element => (string?)element.Attribute("Name") == pageName);
             XElement pageSheet = page.Element(ns + "PageSheet")!;
@@ -354,7 +354,7 @@ namespace OfficeIMO.Tests {
             string? expectedLineJumpDirY) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
             XElement page = pages.Root!.Elements(ns + "Page")
                 .Single(element => (string?)element.Attribute("Name") == pageName);
             XElement pageSheet = page.Element(ns + "PageSheet")!;
@@ -377,7 +377,7 @@ namespace OfficeIMO.Tests {
             string? expectedUnit = null) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
             XElement page = pages.Root!.Elements(ns + "Page")
                 .Single(element => (string?)element.Attribute("Name") == pageName);
             XElement pageSheet = page.Element(ns + "PageSheet")!;
@@ -398,7 +398,7 @@ namespace OfficeIMO.Tests {
             string? expectedResizePage) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
             XElement page = pages.Root!.Elements(ns + "Page")
                 .Single(element => (string?)element.Attribute("Name") == pageName);
             XElement pageSheet = page.Element(ns + "PageSheet")!;
@@ -421,7 +421,7 @@ namespace OfficeIMO.Tests {
             string? expectedUnit = null) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
             XElement page = pages.Root!.Elements(ns + "Page")
                 .Single(element => (string?)element.Attribute("Name") == pageName);
             XElement pageSheet = page.Element(ns + "PageSheet")!;
@@ -484,12 +484,6 @@ namespace OfficeIMO.Tests {
             XElement cell = pageSheet.Elements(ns + "Cell").Single(current => (string?)current.Attribute("N") == name);
             cell.SetAttributeValue("V", value);
             cell.SetAttributeValue("U", unit);
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
     }
 }

@@ -1,7 +1,6 @@
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Write;
-using System.IO.Compression;
 using System.Xml.Linq;
 using Xunit;
 
@@ -32,16 +31,16 @@ namespace OfficeIMO.Tests {
                 Assert.True(XlsbNewPackageWriter.TryWriteDirectTabular(document, tabular, destination, CancellationToken.None, sharedStrings));
             }
             byte[] bytes = destination.ToArray();
-            XDocument theme = XDocument.Parse(System.Text.Encoding.UTF8.GetString(ReadPackageEntry(bytes, "xl/theme/theme1.xml")));
+            XDocument theme = XDocument.Parse(System.Text.Encoding.UTF8.GetString(PackageEntries.ReadBytes(bytes, "xl/theme/theme1.xml")));
             Assert.True(XNode.DeepEquals(source, theme));
             Assert.Empty(new OpenXmlValidator().Validate(document.SdkWorkbookPart().ThemePart!.Theme!));
             XNamespace package = "http://schemas.openxmlformats.org/package/2006/relationships";
-            XDocument relationships = XDocument.Parse(System.Text.Encoding.UTF8.GetString(ReadPackageEntry(bytes, "xl/_rels/workbook.bin.rels")));
+            XDocument relationships = XDocument.Parse(System.Text.Encoding.UTF8.GetString(PackageEntries.ReadBytes(bytes, "xl/_rels/workbook.bin.rels")));
             XElement link = Assert.Single(relationships.Root!.Elements(package + "Relationship"), item =>
                 (string?)item.Attribute("Type") == "http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme");
             Assert.Equal("theme/theme1.xml", (string?)link.Attribute("Target"));
             Assert.Equal(relationships.Root!.Elements().Count(), relationships.Root.Elements().Select(item => (string?)item.Attribute("Id")).Distinct().Count());
-            XDocument contentTypes = XDocument.Parse(System.Text.Encoding.UTF8.GetString(ReadPackageEntry(bytes, "[Content_Types].xml")));
+            XDocument contentTypes = XDocument.Parse(System.Text.Encoding.UTF8.GetString(PackageEntries.ReadBytes(bytes, "[Content_Types].xml")));
             Assert.Contains(contentTypes.Root!.Elements(), item => (string?)item.Attribute("PartName") == "/xl/theme/theme1.xml"
                 && (string?)item.Attribute("ContentType") == "application/vnd.openxmlformats-officedocument.theme+xml");
             using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(bytes, writable: false));
@@ -52,12 +51,12 @@ namespace OfficeIMO.Tests {
         public void Xlsb_ExcelProducedThemeIsProjectedAndPreservedDuringNativeCellEdits() {
             string path = Path.Combine(AppContext.BaseDirectory, "Documents", "XlsbCorpus", "excel-generated", "styles-dates-formulas.xlsb");
             byte[] original = File.ReadAllBytes(path);
-            byte[] theme = ReadPackageEntry(original, "xl/theme/theme1.xml");
+            byte[] theme = PackageEntries.ReadBytes(original, "xl/theme/theme1.xml");
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(original, writable: false));
             Assert.True(XNode.DeepEquals(XDocument.Parse(System.Text.Encoding.UTF8.GetString(theme)), XDocument.Parse(document.GetWorkbookThemeXml()!)));
             document.Sheets[0].Cell(1, 1).SetValue("Edited theme evidence");
             byte[] edited = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-            Assert.Equal(theme, ReadPackageEntry(edited, "xl/theme/theme1.xml"));
+            Assert.Equal(theme, PackageEntries.ReadBytes(edited, "xl/theme/theme1.xml"));
         }
 
         [Fact]

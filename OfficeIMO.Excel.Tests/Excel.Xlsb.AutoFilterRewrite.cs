@@ -29,8 +29,8 @@ namespace OfficeIMO.Tests {
 
             byte[] rewritten = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             Assert.Equal(
-                ReadPackageEntry(source, "xl/workbook.bin"),
-                ReadPackageEntry(rewritten, "xl/workbook.bin"));
+                PackageEntries.ReadBytes(source, "xl/workbook.bin"),
+                PackageEntries.ReadBytes(rewritten, "xl/workbook.bin"));
             using (var archive = new ZipArchive(new MemoryStream(rewritten, writable: false), ZipArchiveMode.Read)) {
                 using Stream worksheetStream = Assert.IsType<ZipArchiveEntry>(archive.GetEntry("xl/worksheets/sheet1.bin")).Open();
                 IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(worksheetStream);
@@ -232,16 +232,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains("_FilterDatabase", exception.Message, StringComparison.Ordinal);
         }
 
-        private static byte[] ReadPackageEntry(byte[] package, string entryName) {
-            using var archive = new ZipArchive(new MemoryStream(package, writable: false), ZipArchiveMode.Read);
-            using Stream stream = Assert.IsType<ZipArchiveEntry>(archive.GetEntry(entryName)).Open();
-            using var output = new MemoryStream();
-            stream.CopyTo(output);
-            return output.ToArray();
-        }
-
         private static IReadOnlyList<XlsbRecord> ReadWorksheetRecords(byte[] package) {
-            byte[] worksheet = ReadPackageEntry(package, "xl/worksheets/sheet1.bin");
+            byte[] worksheet = PackageEntries.ReadBytes(package, "xl/worksheets/sheet1.bin");
             using var stream = new MemoryStream(worksheet, writable: false);
             return XlsbRecordReader.ReadAll(stream);
         }

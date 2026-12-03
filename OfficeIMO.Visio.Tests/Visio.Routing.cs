@@ -487,13 +487,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0.15, fluentConnector.LabelPlacement.OffsetY);
         }
 
-        private static XDocument ReadPageXml(string filePath) {
-            using ZipArchive archive = ZipFile.OpenRead(filePath);
-            ZipArchiveEntry? entry = archive.GetEntry("visio/pages/page1.xml");
-            Assert.NotNull(entry);
-            using Stream stream = entry!.Open();
-            return XDocument.Load(stream);
-        }
+        private static XDocument ReadPageXml(string filePath) => PackageEntries.ReadXml(filePath, "visio/pages/page1.xml");
 
         private static string? CellValue(XElement row, XNamespace ns, string name) {
             return row

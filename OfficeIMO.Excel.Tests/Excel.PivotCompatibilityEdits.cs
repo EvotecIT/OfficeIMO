@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Excel;
@@ -39,7 +38,7 @@ public partial class Excel {
 
         using var saved = new MemoryStream();
         document.Save(saved);
-        XElement output = ReadSavedPivotXml(saved, partName);
+        XElement output = PackageEntries.ReadXml(saved, partName).Root!;
         XElement wrapper = Assert.Single(output.Elements(PivotCompatibility + "AlternateContent"));
         XName locationName = output.Name.Namespace + "location";
         Assert.Equal(moved, (string?)wrapper.Element(PivotCompatibility + "Choice")!.Element(locationName)!.Attribute("ref"));
@@ -78,7 +77,7 @@ public partial class Excel {
         string range = sheet.MaterializePivotTable("SalesPivot").OutputRange;
         using var saved = new MemoryStream();
         document.Save(saved);
-        XElement output = ReadSavedPivotXml(saved, partName);
+        XElement output = PackageEntries.ReadXml(saved, partName).Root!;
         XName savedLocation = output.Name.Namespace + "location";
         Assert.Equal("A40:B45", (string?)output.Element(vendor + "hidden")!.Element(savedLocation)!.Attribute("ref"));
         Assert.Equal(range, (string?)output.Element(vendor + "wrapper")!.Element(savedLocation)!.Attribute("ref"));
@@ -122,7 +121,7 @@ public partial class Excel {
             new Dictionary<string, string[]> { ["Combined"] = new[] { "East", "West" } });
         using var saved = new MemoryStream();
         document.Save(saved);
-        XElement output = ReadSavedPivotXml(saved, partName);
+        XElement output = PackageEntries.ReadXml(saved, partName).Root!;
         XNamespace ns = output.Name.Namespace;
         XElement savedField = output.Element(ns + "cacheFields")!.Elements(ns + "cacheField").First();
         XElement alternate = Assert.Single(savedField.Elements(PivotCompatibility + "AlternateContent"));
@@ -140,12 +139,6 @@ public partial class Excel {
 
     private static XElement ReadPivotXml(OpenXmlPart part) {
         using Stream source = part.GetStream(FileMode.Open, FileAccess.Read);
-        return XElement.Load(source);
-    }
-
-    private static XElement ReadSavedPivotXml(Stream stream, string name) {
-        using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
-        using Stream source = archive.GetEntry(name)!.Open();
         return XElement.Load(source);
     }
 }

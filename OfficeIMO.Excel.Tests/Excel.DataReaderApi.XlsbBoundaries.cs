@@ -44,7 +44,7 @@ public partial class Excel {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.Excel.LongXlsbName.{Guid.NewGuid():N}.xlsb");
         File.Copy(GetDataReaderXlsbFixture("basic-values-formula.xlsb"), path);
         try {
-            byte[] bytes = ReadZipEntry(path, "xl/workbook.bin");
+            byte[] bytes = PackageEntries.ReadBytes(path, "xl/workbook.bin");
             var reader = new XlsbRecordSliceReader(bytes, int.MaxValue, new XlsbRecordReadBudget(int.MaxValue));
             bool changed = false;
             while (reader.TryRead(out XlsbRecordSlice record)) {
@@ -56,7 +56,7 @@ public partial class Excel {
                 break;
             }
             Assert.True(changed);
-            ReplaceZipEntry(path, "xl/workbook.bin", bytes);
+            PackageEntries.Replace(path, "xl/workbook.bin", bytes);
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(path));
             Assert.Contains("limit of 31 characters", exception.Message);
@@ -626,7 +626,7 @@ public partial class Excel {
         string path,
         string entryName,
         int expectedRecordType) {
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         var reader = new XlsbRecordSliceReader(
             bytes,
             int.MaxValue,
@@ -643,14 +643,14 @@ public partial class Excel {
         Assert.Equal(bytes.Length, reader.Position);
         byte[] truncated = new byte[final.RecordOffset];
         Buffer.BlockCopy(bytes, 0, truncated, 0, truncated.Length);
-        ReplaceZipEntry(path, entryName, truncated);
+        PackageEntries.Replace(path, entryName, truncated);
     }
 
     private static void RemoveFirstXlsbRecordPayload(
         string path,
         string entryName,
         int recordType) {
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         var reader = new XlsbRecordSliceReader(
             bytes,
             int.MaxValue,
@@ -677,14 +677,14 @@ public partial class Excel {
             mutated,
             target.PayloadOffset,
             bytes.Length - target.PayloadOffset - target.Size);
-        ReplaceZipEntry(path, entryName, mutated);
+        PackageEntries.Replace(path, entryName, mutated);
     }
 
     private static void RemoveFirstXlsbRecord(
         string path,
         string entryName,
         int recordType) {
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         using var input = new MemoryStream(bytes, writable: false);
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
         using var output = new MemoryStream();
@@ -699,7 +699,7 @@ public partial class Excel {
         }
 
         Assert.True(removed);
-        ReplaceZipEntry(path, entryName, output.ToArray());
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
     private static void EmptyXlsbStyleCollection(
@@ -708,7 +708,7 @@ public partial class Excel {
         int itemRecordType,
         int endRecordType) {
         const string entryName = "xl/styles.bin";
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         var reader = new XlsbRecordSliceReader(
             bytes,
             int.MaxValue,
@@ -748,14 +748,14 @@ public partial class Excel {
         Assert.True(foundItem);
         Assert.True(foundEnd);
         Assert.False(inCollection);
-        ReplaceZipEntry(path, entryName, output.ToArray());
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
     private static void DuplicateFirstXlsbBundleSheet(
         string path,
         bool mutateRelationshipId = false,
         bool changeWorksheetNameCase = false) {
-        byte[] bytes = ReadZipEntry(path, "xl/workbook.bin");
+        byte[] bytes = PackageEntries.ReadBytes(path, "xl/workbook.bin");
         var reader = new XlsbRecordSliceReader(
             bytes,
             int.MaxValue,
@@ -844,7 +844,7 @@ public partial class Excel {
             expanded,
             endBook.RecordOffset + duplicate.Length,
             bytes.Length - endBook.RecordOffset);
-        ReplaceZipEntry(path, "xl/workbook.bin", expanded);
+        PackageEntries.Replace(path, "xl/workbook.bin", expanded);
     }
 
     private static void ReplaceFirstXlsbRecordPayload(
@@ -852,7 +852,7 @@ public partial class Excel {
         string entryName,
         int recordType,
         Func<byte[], byte[]> replace) {
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         using var input = new MemoryStream(bytes, writable: false);
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
         using var output = new MemoryStream();
@@ -868,7 +868,7 @@ public partial class Excel {
         }
 
         Assert.True(replaced);
-        ReplaceZipEntry(path, entryName, output.ToArray());
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
     private static void ReplaceFirstXlsbRecordPayloadAfter(
@@ -877,7 +877,7 @@ public partial class Excel {
         int collectionBeginType,
         int recordType,
         Func<byte[], byte[]> replace) {
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         using var input = new MemoryStream(bytes, writable: false);
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
         using var output = new MemoryStream();
@@ -897,14 +897,14 @@ public partial class Excel {
         }
 
         Assert.True(replaced);
-        ReplaceZipEntry(path, entryName, output.ToArray());
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
     private static void DuplicateFirstXlsbRecord(
         string path,
         string entryName,
         int recordType) {
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         using var input = new MemoryStream(bytes, writable: false);
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
         using var output = new MemoryStream();
@@ -918,7 +918,7 @@ public partial class Excel {
         }
 
         Assert.True(duplicated);
-        ReplaceZipEntry(path, entryName, output.ToArray());
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
     private static void InsertFirstXlsbRecordBefore(
@@ -926,7 +926,7 @@ public partial class Excel {
         string entryName,
         int sourceRecordType,
         int targetRecordType) {
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         using var input = new MemoryStream(bytes, writable: false);
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
         XlsbRecord source = Assert.Single(
@@ -943,7 +943,7 @@ public partial class Excel {
         }
 
         Assert.True(inserted);
-        ReplaceZipEntry(path, entryName, output.ToArray());
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
     private static void DuplicateFirstXlsbCollection(
@@ -951,7 +951,7 @@ public partial class Excel {
         string entryName,
         int beginRecordType,
         int endRecordType) {
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         using var input = new MemoryStream(bytes, writable: false);
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
         int beginIndex = records.ToList().FindIndex(record => record.Type == beginRecordType);
@@ -975,12 +975,12 @@ public partial class Excel {
             }
         }
 
-        ReplaceZipEntry(path, entryName, output.ToArray());
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
     private static void MakeFirstWorksheetRelationshipExternal(string path) {
         const string entryName = "xl/_rels/workbook.bin.rels";
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         XDocument document;
         using (var input = new MemoryStream(bytes, writable: false)) {
             document = XDocument.Load(input);
@@ -997,13 +997,13 @@ public partial class Excel {
 
         using var output = new MemoryStream();
         document.Save(output);
-        ReplaceZipEntry(path, entryName, output.ToArray());
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
     private static void TruncateFirstXlsbCellRecordPayload(
         string path,
         string entryName) {
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         using var input = new MemoryStream(bytes, writable: false);
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
         using var output = new MemoryStream();
@@ -1018,32 +1018,7 @@ public partial class Excel {
         }
 
         Assert.True(truncated);
-        ReplaceZipEntry(path, entryName, output.ToArray());
-    }
-
-    private static byte[] ReadZipEntry(string path, string entryName) {
-        using var archive = ZipFile.OpenRead(path);
-        ZipArchiveEntry entry = archive.GetEntry(entryName)
-            ?? throw new InvalidDataException($"The XLSB fixture has no '{entryName}' part.");
-        using Stream input = entry.Open();
-        using var output = new MemoryStream();
-        input.CopyTo(output);
-        return output.ToArray();
-    }
-
-    private static void ReplaceZipEntry(
-        string path,
-        string entryName,
-        byte[] bytes) {
-        using var archive = ZipFile.Open(path, ZipArchiveMode.Update);
-        ZipArchiveEntry original = archive.GetEntry(entryName)
-            ?? throw new InvalidDataException($"The XLSB fixture has no '{entryName}' part.");
-        original.Delete();
-        ZipArchiveEntry replacement = archive.CreateEntry(
-            entryName,
-            CompressionLevel.Optimal);
-        using Stream destination = replacement.Open();
-        destination.Write(bytes, 0, bytes.Length);
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
     private static uint ReadUInt32LittleEndian(byte[] bytes, int offset) =>

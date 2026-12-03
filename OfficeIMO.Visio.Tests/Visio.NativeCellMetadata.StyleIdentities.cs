@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Visio;
@@ -90,10 +89,7 @@ public sealed class VisioNativeCellMetadataStyleIdentityTests {
     private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
     private static XElement NumericStyle(XDocument xml, XNamespace ns, string id) => Assert.Single(xml.Descendants(ns + "StyleSheet"),
         s => ulong.Parse((string)s.Attribute("ID")!, CultureInfo.InvariantCulture) == ulong.Parse(id, CultureInfo.InvariantCulture));
-    private static XDocument ReadDocumentXml(VisioDocument document) {
-        using var archive = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
-        using var stream = archive.GetEntry("visio/document.xml")!.Open(); return XDocument.Load(stream);
-    }
+    private static XDocument ReadDocumentXml(VisioDocument document) => PackageEntries.ReadXml(document.ToBytes(), "visio/document.xml");
     private static void AssertState(XElement cell, string error) {
         Assert.Equal("", cell.Value); Assert.Equal("null", (string?)cell.Attribute("V"));
         Assert.Equal("Inh", (string?)cell.Attribute("F")); Assert.Equal(error, (string?)cell.Attribute("Err"));

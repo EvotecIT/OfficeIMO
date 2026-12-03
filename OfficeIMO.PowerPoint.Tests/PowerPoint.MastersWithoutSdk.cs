@@ -178,19 +178,8 @@ public class PowerPointMastersWithoutSdkTests {
             return root.ToString(SaveOptions.DisableFormatting);
         });
 
-    private static byte[] RewritePart(byte[] package, string name, Func<string, string> change) {
-        var output = new MemoryStream();
-        output.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.GetEntry(name)!;
-            string text;
-            using (var reader = new StreamReader(entry.Open(), Encoding.UTF8)) text = reader.ReadToEnd();
-            entry.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
-            writer.Write(change(text));
-        }
-        return output.ToArray();
-    }
+    private static byte[] RewritePart(byte[] package, string name, Func<string, string> change) =>
+        PackageEntries.Rewrite(package, name, change);
 
     private static void Edit(PowerPointDocument presentation) {
         PowerPointSlideMaster master = presentation.SlideMasters[0];

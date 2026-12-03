@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;
 using OfficeIMO.Visio.Stencils;
@@ -100,9 +99,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal("ops", loadedPick.LaneId);
             Assert.Equal("fulfill", loadedPick.PhaseId);
             Assert.Equal(VisioSwimlaneActivityKind.Step, loadedPick.ActivityKind);
-            Assert.Contains("OfficeIMO.SwimlaneLaneId", ReadZipText(filePath, "visio/pages/page1.xml"));
-            Assert.Contains("OfficeIMO.SwimlanePhaseId", ReadZipText(filePath, "visio/pages/page1.xml"));
-            Assert.Contains("OfficeIMO.SwimlaneActivityType", ReadZipText(filePath, "visio/pages/page1.xml"));
+            Assert.Contains("OfficeIMO.SwimlaneLaneId", PackageEntries.ReadText(filePath, "visio/pages/page1.xml"));
+            Assert.Contains("OfficeIMO.SwimlanePhaseId", PackageEntries.ReadText(filePath, "visio/pages/page1.xml"));
+            Assert.Contains("OfficeIMO.SwimlaneActivityType", PackageEntries.ReadText(filePath, "visio/pages/page1.xml"));
         }
 
         [Fact]
@@ -154,7 +153,7 @@ namespace OfficeIMO.Tests {
             VisioSwimlaneActivityPlacement moved = Assert.Single(reloaded.Pages[0].GetSwimlaneActivities(), activity => activity.Shape.Id == "pick");
             Assert.Equal("sales", moved.LaneId);
             Assert.Equal("review", moved.PhaseId);
-            Assert.Contains("OfficeIMO.SwimlaneLaneId", ReadZipText(editedPath, "visio/pages/page1.xml"));
+            Assert.Contains("OfficeIMO.SwimlaneLaneId", PackageEntries.ReadText(editedPath, "visio/pages/page1.xml"));
         }
 
         [Fact]
@@ -409,13 +408,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("Placement must be", autoPlacement.Message);
             Assert.Contains("finite non-negative", badGap.Message);
-        }
-
-        private static string ReadZipText(string filePath, string entryName) {
-            using ZipArchive archive = ZipFile.OpenRead(filePath);
-            using Stream stream = archive.GetEntry(entryName)!.Open();
-            using StreamReader reader = new(stream);
-            return reader.ReadToEnd();
         }
     }
 }

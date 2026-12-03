@@ -23,12 +23,12 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "[Content_Types].xml";
-            string contentTypes = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string contentTypes = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string malformed = contentTypes.Replace(
                 expectedContentType,
                 "text/plain");
             Assert.NotEqual(contentTypes, malformed);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformed));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformed));
 
             if (rejectsPackage) {
                 IOException exception = Assert.Throws<IOException>(() => {
@@ -55,15 +55,15 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             if (partName == "[Content_Types].xml") {
-                XDocument manifest = LoadZipXml(path, partName);
+                XDocument manifest = PackageEntries.ReadXml(path, partName);
                 XElement unexpected = XElement.Parse(markup);
                 if (unexpected.Name.Namespace == XNamespace.None) unexpected.Name = manifest.Root!.Name.Namespace + unexpected.Name.LocalName;
                 manifest.Root!.Add(unexpected);
                 ReplaceZipXml(path, partName, manifest);
             } else {
-                string workbook = Encoding.UTF8.GetString(ReadZipEntry(path, partName)).TrimStart('\uFEFF');
+                string workbook = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, partName)).TrimStart('\uFEFF');
                 int declarationEnd = workbook.StartsWith("<?xml", StringComparison.Ordinal) ? workbook.IndexOf("?>", StringComparison.Ordinal) + 2 : 0;
-                ReplaceZipEntry(path, partName, Encoding.UTF8.GetBytes(workbook.Insert(declarationEnd, markup)));
+                PackageEntries.Replace(path, partName, Encoding.UTF8.GetBytes(workbook.Insert(declarationEnd, markup)));
             }
 
             var error = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(path).Dispose());
@@ -82,7 +82,7 @@ public partial class Excel {
                 document.Save();
             }
             const string contentTypes = "[Content_Types].xml";
-            XDocument manifest = LoadZipXml(path, contentTypes);
+            XDocument manifest = PackageEntries.ReadXml(path, contentTypes);
             XElement extendedProperties = Assert.Single(manifest.Root!.Elements(), item => (string?)item.Attribute("PartName") == "/docProps/app.xml");
             extendedProperties.SetAttributeValue("ContentType", "application/xml");
             ReplaceZipXml(path, contentTypes, manifest);
@@ -103,7 +103,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "_rels/.rels";
-            XDocument relationships = LoadZipXml(path, entryName);
+            XDocument relationships = PackageEntries.ReadXml(path, entryName);
             XNamespace packageRelationships = PackageRelationshipsNamespace;
             XElement workbookRelationship = relationships.Root!
                 .Elements(packageRelationships + "Relationship")
@@ -134,7 +134,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "[Content_Types].xml";
-            XDocument contentTypes = LoadZipXml(path, entryName);
+            XDocument contentTypes = PackageEntries.ReadXml(path, entryName);
             XNamespace contentTypeNamespace =
                 "http://schemas.openxmlformats.org/package/2006/content-types";
             if (duplicateOverride) {
@@ -174,7 +174,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "[Content_Types].xml";
-            XDocument contentTypes = LoadZipXml(path, entryName);
+            XDocument contentTypes = PackageEntries.ReadXml(path, entryName);
             contentTypes.Root!.Add(new XElement(contentTypes.Root.Name.Namespace + entry, new XAttribute(attribute, value)));
             ReplaceZipXml(path, entryName, contentTypes);
 
@@ -193,7 +193,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "[Content_Types].xml";
-            XDocument contentTypes = LoadZipXml(path, entryName);
+            XDocument contentTypes = PackageEntries.ReadXml(path, entryName);
             XNamespace contentTypeNamespace =
                 "http://schemas.openxmlformats.org/package/2006/content-types";
             contentTypes.Root!.Add(new XElement(
@@ -215,11 +215,11 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/workbook.xml";
-            string workbook = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string workbook = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             int rootEnd = workbook.LastIndexOf("</", StringComparison.Ordinal);
             // Parts above 8 KB are streamed from the archive rather than buffered whole.
             string padded = workbook.Insert(rootEnd, "<!--" + new string('x', 20_000) + "-->");
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(padded));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(padded));
 
             using XlsxTabularWorkbook native = XlsxTabularWorkbook.Open(path, new ExcelReaderOptions());
             Assert.Equal(new[] { "Data" }, XlsxTabularWorkbook.ReadSheetNames(path, new ExcelReaderOptions()));
@@ -237,11 +237,11 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/workbook.xml";
-            string workbook = Encoding.UTF8.GetString(ReadZipEntry(path, entryName)).TrimStart('\uFEFF');
+            string workbook = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName)).TrimStart('\uFEFF');
             int declarationEnd = workbook.StartsWith("<?xml", StringComparison.Ordinal) ? workbook.IndexOf("?>", StringComparison.Ordinal) + 2 : 0;
             string latin1 = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"
                 + workbook.Substring(declarationEnd).Replace("name=\"Data\"", $"name=\"{sheetName}\"");
-            ReplaceZipEntry(path, entryName, Encoding.GetEncoding(28591).GetBytes(latin1));
+            PackageEntries.Replace(path, entryName, Encoding.GetEncoding(28591).GetBytes(latin1));
 
             if (nativePath) {
                 using XlsxTabularWorkbook native = XlsxTabularWorkbook.Open(path, new ExcelReaderOptions());
@@ -335,7 +335,7 @@ public partial class Excel {
                 "/" + intendedEntryName);
 
             byte[] decoy = Encoding.UTF8.GetBytes(
-                Encoding.UTF8.GetString(ReadZipEntry(path, intendedEntryName))
+                Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, intendedEntryName))
                     .Replace(">42<", ">999<"));
             using (ZipArchive archive = ZipFile.Open(path, ZipArchiveMode.Update)) {
                 ZipArchiveEntry entry = archive.CreateEntry(
@@ -364,7 +364,7 @@ public partial class Excel {
                 "worksheets/sheet%201.xml",
                 "/" + encodedEntryName);
 
-            byte[] worksheet = ReadZipEntry(path, decodedEntryName);
+            byte[] worksheet = PackageEntries.ReadBytes(path, decodedEntryName);
             using (ZipArchive archive = ZipFile.Open(path, ZipArchiveMode.Update)) {
                 ZipArchiveEntry entry = archive.CreateEntry(
                     encodedEntryName,
@@ -387,7 +387,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            byte[] worksheet = ReadZipEntry(path, entryName);
+            byte[] worksheet = PackageEntries.ReadBytes(path, entryName);
             byte[] closingTag = "</worksheet>"u8.ToArray();
             int closingTagOffset = worksheet.AsSpan().LastIndexOf(closingTag);
             Assert.True(closingTagOffset >= 0);
@@ -423,7 +423,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/_rels/workbook.xml.rels";
-            XDocument relationships = LoadZipXml(path, entryName);
+            XDocument relationships = PackageEntries.ReadXml(path, entryName);
             XNamespace packageRelationships = PackageRelationshipsNamespace;
             XElement worksheetRelationship = relationships.Root!
                 .Elements(packageRelationships + "Relationship")
@@ -450,7 +450,7 @@ public partial class Excel {
         try {
             const string relationshipId = "rIdChart";
             const string relationshipsEntry = "xl/_rels/workbook.xml.rels";
-            XDocument relationships = LoadZipXml(path, relationshipsEntry);
+            XDocument relationships = PackageEntries.ReadXml(path, relationshipsEntry);
             XNamespace packageRelationships = PackageRelationshipsNamespace;
             relationships.Root!.Add(new XElement(
                 packageRelationships + "Relationship",
@@ -460,7 +460,7 @@ public partial class Excel {
             ReplaceZipXml(path, relationshipsEntry, relationships);
 
             const string workbookEntry = "xl/workbook.xml";
-            XDocument workbook = LoadZipXml(path, workbookEntry);
+            XDocument workbook = PackageEntries.ReadXml(path, workbookEntry);
             XNamespace spreadsheet = workbook.Root!.Name.Namespace;
             XNamespace officeRelationships = OfficeRelationshipsNamespace;
             workbook.Root.Element(spreadsheet + "sheets")!.Add(new XElement(
@@ -472,7 +472,7 @@ public partial class Excel {
 
             if (contentType != null) {
                 const string typesEntry = "[Content_Types].xml";
-                XDocument types = LoadZipXml(path, typesEntry);
+                XDocument types = PackageEntries.ReadXml(path, typesEntry);
                 types.Root!.Add(new XElement(types.Root.Name.Namespace + "Override",
                     new XAttribute("PartName", "/xl/chartsheets/chart.xml"), new XAttribute("ContentType", contentType)));
                 ReplaceZipXml(path, typesEntry, types);
@@ -510,16 +510,13 @@ public partial class Excel {
     }
 #endif
 
-    private static XDocument LoadZipXml(string path, string entryName) =>
-        XDocument.Parse(Encoding.UTF8.GetString(ReadZipEntry(path, entryName)));
-
     private static void RewriteCompactWorksheetPart(
         string path,
         string physicalEntryName,
         string relationshipTarget,
         string contentTypePartName) {
         const string originalEntryName = "xl/worksheets/sheet1.xml";
-        byte[] worksheet = ReadZipEntry(path, originalEntryName);
+        byte[] worksheet = PackageEntries.ReadBytes(path, originalEntryName);
         using (ZipArchive archive = ZipFile.Open(path, ZipArchiveMode.Update)) {
             archive.GetEntry(originalEntryName)!.Delete();
             ZipArchiveEntry replacement = archive.CreateEntry(
@@ -530,7 +527,7 @@ public partial class Excel {
         }
 
         const string relationshipsEntry = "xl/_rels/workbook.xml.rels";
-        XDocument relationships = LoadZipXml(path, relationshipsEntry);
+        XDocument relationships = PackageEntries.ReadXml(path, relationshipsEntry);
         XNamespace packageRelationships = PackageRelationshipsNamespace;
         XElement worksheetRelationship = relationships.Root!
             .Elements(packageRelationships + "Relationship")
@@ -541,7 +538,7 @@ public partial class Excel {
         ReplaceZipXml(path, relationshipsEntry, relationships);
 
         const string contentTypesEntry = "[Content_Types].xml";
-        XDocument contentTypes = LoadZipXml(path, contentTypesEntry);
+        XDocument contentTypes = PackageEntries.ReadXml(path, contentTypesEntry);
         XNamespace contentTypeNamespace =
             "http://schemas.openxmlformats.org/package/2006/content-types";
         XElement worksheetOverride = contentTypes.Root!
@@ -555,5 +552,5 @@ public partial class Excel {
     }
 
     private static void ReplaceZipXml(string path, string entryName, XDocument document) =>
-        ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(document.ToString(SaveOptions.DisableFormatting)));
+        PackageEntries.Replace(path, entryName, document.ToString(SaveOptions.DisableFormatting));
 }

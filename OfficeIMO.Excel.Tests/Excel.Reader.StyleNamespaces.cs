@@ -29,8 +29,8 @@ public partial class Excel {
                 + "<fonts count=\"1\"><font><name val=\"Calibri\"/>" + foreignNumberFormat + "</font></fonts>"
                 + "<cellXfs count=\"2\"><xf numFmtId=\"0\"/>" + foreignCellFormat
                 + "<xf numFmtId=\"165\"/></cellXfs></styleSheet>";
-            ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes("""
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes("""
                 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
                   <row><c t="inlineStr"><is><t>Value</t></is></c></row>
                   <row><c s="1"><v>42</v></c></row>

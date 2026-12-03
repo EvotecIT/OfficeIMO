@@ -145,7 +145,7 @@ namespace OfficeIMO.Excel.Tests {
             string path = CreateXmlTextBudgetWorkbook("<row r=\"2\">" + cell + "</row>");
             try {
                 if (kind == "date") {
-                    ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(
+                    PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(
                         "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                         + "<cellXfs count=\"2\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/></cellXfs></styleSheet>"));
                 }
@@ -191,7 +191,7 @@ namespace OfficeIMO.Excel.Tests {
             string path = CreateXmlTextBudgetWorkbook(
                 "<row r=\"2\"><c r=\"A2\" t=\"s\"><v>0</v></c></row>");
             try {
-                ReplaceZipEntry(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(
+                PackageEntries.Replace(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(
                     "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"1\" uniqueCount=\"1\">"
                     + "<si><r><t>A&amp;B</t></r><r><t>🐢</t></r></si></sst>"));
                 using (DbDataReader reader = ExcelDocument.OpenReader(path,
@@ -221,7 +221,7 @@ namespace OfficeIMO.Excel.Tests {
                 + "<row r=\"3\"><c r=\"A3\" t=\"s\"><v>" + index + "</v></c></row>",
                 multipleSheets: multipleSheets);
             try {
-                ReplaceZipEntry(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(
+                PackageEntries.Replace(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(
                     "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"2\" uniqueCount=\"1\">"
                     + "<si><t/></si></sst>"));
                 using (DbDataReader reader = ExcelDocument.OpenReader(path,
@@ -421,7 +421,7 @@ namespace OfficeIMO.Excel.Tests {
                     + "<row r=\"4097\"><c r=\"A4097\"><v>0</v></c></row></sheetData></worksheet>";
                 // UTF16 prevents indexed UTF8 selection; a real later row selects XML streaming over SDK chunks.
                 byte[] bytes = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray();
-                ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", bytes);
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", bytes);
                 return path;
             } catch {
                 File.Delete(path);

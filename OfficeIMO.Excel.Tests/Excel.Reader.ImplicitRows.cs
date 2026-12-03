@@ -72,7 +72,7 @@ public partial class Excel {
                 xml = document.ToString();
             }
             byte[] bytes = utf16 ? Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray() : Encoding.UTF8.GetBytes(xml);
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", bytes);
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", bytes);
             var options = new ExcelReaderOptions { NumericAsDecimal = true, InferDataTableColumnTypes = false };
             if (layout.EndsWith("Dom", StringComparison.Ordinal)) options.Culture = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
             object?[,] expected = { { 42m, "Alpha", 7m }, { null, null, null }, { 43m, "Beta", 9m }, { 44m, "Gamma", 11m } };

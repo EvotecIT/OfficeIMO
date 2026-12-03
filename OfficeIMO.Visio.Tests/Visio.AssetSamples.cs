@@ -18,14 +18,14 @@ namespace OfficeIMO.Tests {
 
             using ZipArchive actual = ZipFile.OpenRead(target);
             // pages.xml
-            var pagesDoc = LoadXml(actual, "visio/pages/pages.xml");
+            var pagesDoc = PackageEntries.ReadXml(actual, "visio/pages/pages.xml");
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
             var pageEl = pagesDoc.Root!.Element(v + "Page");
             Assert.NotNull(pageEl);
             Assert.Equal("Page-1", (string?)pageEl!.Attribute("NameU"));
 
             // page1.xml
-            var page1Doc = LoadXml(actual, "visio/pages/page1.xml");
+            var page1Doc = PackageEntries.ReadXml(actual, "visio/pages/page1.xml");
             var shapes = page1Doc.Root!.Element(v + "Shapes");
             // No shapes for empty doc
             Assert.True(shapes == null || !shapes.Elements().Any());
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
             document.Save();
 
             using ZipArchive actual = ZipFile.OpenRead(target);
-            var page1Doc = LoadXml(actual, "visio/pages/page1.xml");
+            var page1Doc = PackageEntries.ReadXml(actual, "visio/pages/page1.xml");
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
             var shape = page1Doc.Root!
                 .Element(v + "Shapes")?
@@ -61,13 +61,6 @@ namespace OfficeIMO.Tests {
             double pinY = GetCellValue(shape, "PinY");
             AssertApproximately(OfficeLength.Inches(2.047244040636296).ToInches(), pinX);
             AssertApproximately(OfficeLength.Inches(6.73228320203895).ToInches(), pinY);
-        }
-
-        private static XDocument LoadXml(ZipArchive zip, string entryPath) {
-            var entry = zip.GetEntry(entryPath);
-            Assert.NotNull(entry);
-            using var s = entry!.Open();
-            return XDocument.Load(s);
         }
 
         private static double GetCellValue(XElement shape, string name) {

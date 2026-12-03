@@ -33,7 +33,7 @@ public partial class Excel {
         }
 
         using (ZipArchive source = ZipFile.Open(sourcePath, ZipArchiveMode.Update)) {
-            ReplaceEntry(source, stylesPart, $$"""
+            PackageEntries.Write(source, stylesPart, $$"""
                 <styleSheet xmlns="{{sourceNamespace}}" xmlns:s="{{sourceNamespace}}">
                   <numFmts count="1"><numFmt numFmtId="164" formatCode="0.000"/></numFmts>
                   <fonts count="1"><font><sz val="14"/><name val="Courier New"/></font></fonts>
@@ -56,7 +56,7 @@ public partial class Excel {
 
         if (strictDestination) {
             using ZipArchive target = ZipFile.Open(targetPath, ZipArchiveMode.Update);
-            ReplaceEntry(target, stylesPart, ReadEntry(target, stylesPart).Replace(transitional, strict));
+            PackageEntries.Write(target, stylesPart, PackageEntries.ReadText(target, stylesPart).Replace(transitional, strict));
         }
 
         using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly }))
@@ -69,7 +69,7 @@ public partial class Excel {
 
         XElement styles;
         using (ZipArchive saved = ZipFile.OpenRead(targetPath)) {
-            styles = XElement.Parse(ReadEntry(saved, stylesPart));
+            styles = XElement.Parse(PackageEntries.ReadText(saved, stylesPart));
         }
         Assert.All(styles.DescendantsAndSelf(), element => Assert.Equal(targetNamespace, element.Name.Namespace));
         Assert.DoesNotContain(styles.DescendantsAndSelf().Attributes(), attribute => attribute.IsNamespaceDeclaration && attribute.Value == sourceNamespace);

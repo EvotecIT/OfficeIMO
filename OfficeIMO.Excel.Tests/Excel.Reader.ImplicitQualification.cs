@@ -16,7 +16,7 @@ public partial class Excel {
                 + "<row/>"
                 + "<row><c><v>43</v></c><c t=\"inlineStr\"><is><t>Beta</t></is></c><c><v>8</v></c></row>"
                 + "<row/>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             using var reader = ExcelDocument.OpenReader(path);
             Assert.Equal(3, reader.FieldCount);
@@ -43,7 +43,7 @@ public partial class Excel {
                 + "<row customFormat=\"1\"><c><v>44</v></c><c t=\"inlineStr\"><is><t>Gamma</t></is></c><c><v>9</v></c><c><v>99</v></c></row>"
                 + "<row><c><v>45</v></c></row>"
                 + "<row/>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             using var reader = ExcelDocument.OpenReader(path);
             Assert.Equal(4, reader.FieldCount);
@@ -79,7 +79,7 @@ public partial class Excel {
                 + "<row><c><v>30</v></c><c><f>20+2</f><v>22</v></c><c><v>31</v></c></row>"
                 + "<row><c><v>11</v></c></row><row></row>"
                 + "<row><c><v>12</v></c><c t=\"inlineStr\"><is><t></t></is></c><c><v>13</v></c></row>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions {
                 HasHeaderRow = false, MaxDataReaderBufferedCells = 3, MaxDataReaderChunkRows = 1,
@@ -127,7 +127,7 @@ public partial class Excel {
                 + "<row><c><v>44</v></c><c r=\"B6\" t=\"inlineStr\"><is><t>Gamma</t></is></c><c><v>9</v></c></row>"
                 + "<row><c><v>45</v></c><c t=\"inlineStr\"><is><t>Delta</t></is></c><c><v>10</v></c></row>");
             if (includeDimension) xml = xml.Replace("<sheetData>", "<dimension ref=\"A1:C7\"/><sheetData>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             using var reader = ExcelDocument.OpenReader(path);
             Assert.Equal(3, reader.FieldCount);
@@ -164,7 +164,7 @@ public partial class Excel {
                 case "forbidden-scalar": lateRow = lateRow.Replace("Gamma", "\uffff"); break;
             }
             string xml = ImplicitQualificationWorksheet(ImplicitQualificationHeader + ImplicitQualificationRows + lateRow, footer);
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -182,7 +182,7 @@ public partial class Excel {
                 ? "<c t=\"inlineStr\">" + value + "</c>"
                 : "<c>" + value + "</c>";
             string xml = ImplicitQualificationWorksheet(ImplicitQualificationHeader + ImplicitQualificationRows + "<row>" + cell + "</row>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             Assert.Throws<InvalidDataException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -199,7 +199,7 @@ public partial class Excel {
         try {
             string xml = ImplicitQualificationWorksheet(ImplicitQualificationHeader + ImplicitQualificationRows
                 + "<row><c " + attributes + ">" + content + "</c></row>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             Assert.Throws(error, () => { using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { UseCachedFormulaResult = false }); _ = reader.FieldCount; });
         } finally {
@@ -214,7 +214,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             string xml = ImplicitQualificationWorksheet(ImplicitQualificationHeader + ImplicitQualificationRows);
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             var options = new ExcelReaderOptions();
             if (columnBudget) options.MaxDataReaderColumns = 2;
             else options.MaxDataReaderBufferedCells = 2;
@@ -235,7 +235,7 @@ public partial class Excel {
             for (int column = 0; column <= 16_384; column++) row.Append("<c><v>1</v></c>");
             row.Append("</row>");
             string xml = ImplicitQualificationWorksheet(row.ToString());
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             Assert.Throws<ArgumentException>(() => { using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { HasHeaderRow = false }); _ = reader.FieldCount; });
         } finally {
@@ -248,7 +248,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             byte[] xml = Encoding.UTF8.GetBytes(ImplicitQualificationWorksheet(ImplicitQualificationHeader + ImplicitQualificationRows));
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", xml);
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", xml);
             byte[] package = File.ReadAllBytes(path);
             OpenXmlPartLengthTests.SetDeclaredLength(package, "xl/worksheets/sheet1.xml", xml.Length + 1);
 
@@ -263,7 +263,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             string xml = ImplicitQualificationWorksheet(ImplicitQualificationHeader + ImplicitQualificationRows);
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var cancellation = new CancellationTokenSource();
             using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { CancellationToken = cancellation.Token });
             Assert.True(reader.Read());

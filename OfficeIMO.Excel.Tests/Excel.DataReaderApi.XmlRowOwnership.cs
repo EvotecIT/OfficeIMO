@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel.Tests {
                     + rows + "<s:row r=\"4097\"><s:c r=\"A4097\"><s:v>0</s:v></s:c></s:row>"
                     + "</s:sheetData>" + foreignRows + "</s:worksheet>";
                 // UTF16 exercises XML scanners; the real final row selects streaming.
-                ReplaceZipEntry(path, "xl/worksheets/sheet1.xml",
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml",
                     Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
                 return path;
             } catch {

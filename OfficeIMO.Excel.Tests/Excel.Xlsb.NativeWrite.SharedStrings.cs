@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 1).SetValue("Alpha");
                 await document.SaveAsync(path, new ExcelSaveOptions { XlsbUseSharedStrings = true });
                 byte[] original = File.ReadAllBytes(path);
-                byte[] originalTable = ReadXlsbPackagePart(original, "xl/sharedStrings.bin");
+                byte[] originalTable = PackageEntries.ReadBytes(original, "xl/sharedStrings.bin");
                 Assert.Equal(ExcelFileFormat.Xlsb, document.SourceFormat);
                 using var unchanged = new MemoryStream();
                 document.Save(unchanged, ExcelFileFormat.Xlsb);
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
 
                 byte[] rewritten = File.ReadAllBytes(path);
-                Assert.Equal(originalTable, ReadXlsbPackagePart(rewritten, "xl/sharedStrings.bin"));
+                Assert.Equal(originalTable, PackageEntries.ReadBytes(rewritten, "xl/sharedStrings.bin"));
                 using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(rewritten);
                 Assert.True(reader.Read());
                 Assert.Equal("Beta", reader.GetString(0));
@@ -309,15 +309,6 @@ namespace OfficeIMO.Tests {
                 cursor.Skip(8);
                 Assert.InRange(cursor.ReadUInt32(), 0U, checked((uint)values.Length - 1));
             });
-        }
-
-        private static byte[] ReadXlsbPackagePart(byte[] package, string name) {
-            using var input = new MemoryStream(package, writable: false);
-            using var archive = new ZipArchive(input, ZipArchiveMode.Read);
-            using Stream part = archive.GetEntry(name)!.Open();
-            using var result = new MemoryStream();
-            part.CopyTo(result);
-            return result.ToArray();
         }
     }
 }

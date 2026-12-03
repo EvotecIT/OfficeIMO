@@ -17,7 +17,7 @@ public partial class Excel {
     public void Reader_PrimitiveNullChecksFollowBufferedRowTransitions(string kind, bool materialize) {
         string path = CreateCompactFastPathWorkbook();
         try {
-            ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes("""
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes("""
                 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
                   <cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs>
                 </styleSheet>
@@ -31,7 +31,7 @@ public partial class Excel {
                   <row r="2"><c r="B2"><v>2</v></c></row>
                 </sheetData></worksheet>
                 """;
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
             using var owner = ExcelDocumentReader.Open(path, new ExcelReaderOptions { NumericAsDecimal = kind == "decimal" });
             using var reader = owner.GetSheet("Data").ReadRangeAsDataReader("A1:B4098", headersInFirstRow: false, schemaSampleRows: 0);
             Assert.True(reader.Read());
@@ -73,7 +73,7 @@ public partial class Excel {
                 document.DateSystem = date1904 ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred;
                 document.Save();
             }
-            ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes("""
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes("""
                 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
                   <cellXfs count="3"><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="46"/></cellXfs>
                 </styleSheet>
@@ -93,7 +93,7 @@ public partial class Excel {
                 </sheetData></worksheet>
                 """;
             Encoding encoding = utf16 ? Encoding.Unicode : new UTF8Encoding(false);
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", encoding.GetPreamble().Concat(encoding.GetBytes(xml)).ToArray());
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", encoding.GetPreamble().Concat(encoding.GetBytes(xml)).ToArray());
             using var owner = ExcelDocumentReader.Open(path, new ExcelReaderOptions {
                 NumericAsDecimal = true,
                 TreatDatesUsingNumberFormat = true,

@@ -95,26 +95,15 @@ public sealed class VisioAllSeverityBatch12SecurityTests {
         string name) {
         using ZipArchive archive = ZipFile.Open(path,
             ZipArchiveMode.Create);
-        WriteEntry(archive,
+        PackageEntries.Add(archive,
             "visio/masters/masters.xml",
             $"<Masters xmlns=\"http://schemas.microsoft.com/office/visio/2012/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><Master ID=\"{id}\" NameU=\"{name}\"><Rel r:id=\"rId1\" /></Master></Masters>");
-        WriteEntry(archive,
+        PackageEntries.Add(archive,
             "visio/masters/_rels/masters.xml.rels",
             "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"urn:officeimo:test\" Target=\"master1.xml\" /></Relationships>");
-        WriteEntry(archive,
+        PackageEntries.Add(archive,
             "visio/masters/master1.xml",
             "<MasterContents xmlns=\"http://schemas.microsoft.com/office/visio/2012/main\" />");
-    }
-
-    private static void WriteEntry(
-        ZipArchive archive,
-        string name,
-        string content) {
-        ZipArchiveEntry entry = archive.CreateEntry(name);
-        using Stream stream = entry.Open();
-        using var writer = new StreamWriter(stream,
-            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        writer.Write(content);
     }
 
     private sealed class Batch12NonSeekableStream : Stream {

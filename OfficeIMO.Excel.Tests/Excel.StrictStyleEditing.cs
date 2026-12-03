@@ -22,9 +22,9 @@ public partial class Excel {
 
         using (var archive = new ZipArchive(input, ZipArchiveMode.Update, leaveOpen: true)) {
             // Keep the relationship types so opening the editable package preserves the Strict stylesheet.
-            XElement sourceStyles = XElement.Parse(ReadEntry(archive, stylesPart).Replace(transitional, strict));
+            XElement sourceStyles = XElement.Parse(PackageEntries.ReadText(archive, stylesPart).Replace(transitional, strict));
             sourceStyles.SetAttributeValue(XNamespace.Xmlns + "legacy", transitional);
-            ReplaceEntry(archive, stylesPart, sourceStyles.ToString(SaveOptions.DisableFormatting));
+            PackageEntries.Write(archive, stylesPart, sourceStyles.ToString(SaveOptions.DisableFormatting));
         }
 
         input.Position = 0;
@@ -39,7 +39,7 @@ public partial class Excel {
         XElement styles;
         saved.Position = 0;
         using (var archive = new ZipArchive(saved, ZipArchiveMode.Read, leaveOpen: true)) {
-            styles = XElement.Parse(ReadEntry(archive, stylesPart));
+            styles = XElement.Parse(PackageEntries.ReadText(archive, stylesPart));
         }
         Assert.Equal(spreadsheet, styles.Name.Namespace);
         Assert.DoesNotContain(styles.Descendants(), element => element.Name.Namespace != spreadsheet);

@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(target, ole.LinkUri);
 
             byte[] output = deck.ToBytes();
-            var relationships = PowerPointUnchangedSaveTests.ReadXml(output, "ppt/slides/_rels/slide1.xml.rels");
+            var relationships = PackageEntries.ReadXml(output, "ppt/slides/_rels/slide1.xml.rels");
             Assert.Contains(relationships.Root!.Elements(), element =>
                 (string?)element.Attribute("Target") == target.OriginalString && (string?)element.Attribute("TargetMode") == "External");
             using var reopened = PowerPointDocument.Load(new MemoryStream(output));

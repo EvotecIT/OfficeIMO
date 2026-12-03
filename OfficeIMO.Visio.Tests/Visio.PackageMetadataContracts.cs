@@ -39,11 +39,11 @@ public class VisioPackageMetadataContractTests {
 
         XNamespace extended = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties";
         XNamespace custom = "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties";
-        Assert.Equal(extended + "Properties", ReadXml(archive, "docProps/app.xml").Root!.Name);
-        Assert.Equal(custom + "Properties", ReadXml(archive, "docProps/custom.xml").Root!.Name);
+        Assert.Equal(extended + "Properties", PackageEntries.ReadXml(archive, "docProps/app.xml").Root!.Name);
+        Assert.Equal(custom + "Properties", PackageEntries.ReadXml(archive, "docProps/custom.xml").Root!.Name);
 
         XNamespace visio = "http://schemas.microsoft.com/office/visio/2012/main";
-        XElement windows = ReadXml(archive, "visio/windows.xml").Root!;
+        XElement windows = PackageEntries.ReadXml(archive, "visio/windows.xml").Root!;
         Assert.Equal(visio + "Windows", windows.Name);
         // Client dimensions describe a display area in unsigned integer units,
         // not the drawing's fractional inch dimensions.
@@ -56,7 +56,7 @@ public class VisioPackageMetadataContractTests {
             Assert.True(uint.TryParse((string?)window.Attribute("ID"), out _));
             Assert.Equal("Drawing", (string?)window.Attribute("WindowType"));
             Assert.Equal("Page", (string?)window.Attribute("ContainerType"));
-            string pageId = ReadXml(archive, "visio/pages/pages.xml").Root!.Elements(visio + "Page").First().Attribute("ID")!.Value;
+            string pageId = PackageEntries.ReadXml(archive, "visio/pages/pages.xml").Root!.Elements(visio + "Page").First().Attribute("ID")!.Value;
             Assert.Equal(pageId, (string?)window.Attribute("Page"));
             Assert.Equal(pageId, (string?)window.Attribute("Container"));
         }
@@ -64,15 +64,10 @@ public class VisioPackageMetadataContractTests {
         // A generated package has no thumbnail image. Do not advertise an empty EMF.
         Assert.Null(archive.GetEntry("docProps/thumbnail.emf"));
         XNamespace rels = "http://schemas.openxmlformats.org/package/2006/relationships";
-        Assert.DoesNotContain(ReadXml(archive, "_rels/.rels").Root!.Elements(rels + "Relationship"),
+        Assert.DoesNotContain(PackageEntries.ReadXml(archive, "_rels/.rels").Root!.Elements(rels + "Relationship"),
             row => ((string?)row.Attribute("Type"))?.EndsWith("/thumbnail", StringComparison.Ordinal) == true);
         XNamespace types = "http://schemas.openxmlformats.org/package/2006/content-types";
-        Assert.DoesNotContain(ReadXml(archive, "[Content_Types].xml").Root!.Elements(types + "Override"),
+        Assert.DoesNotContain(PackageEntries.ReadXml(archive, "[Content_Types].xml").Root!.Elements(types + "Override"),
             row => (string?)row.Attribute("PartName") == "/docProps/thumbnail.emf");
-    }
-
-    private static XDocument ReadXml(ZipArchive archive, string name) {
-        using Stream input = archive.GetEntry(name)!.Open();
-        return XDocument.Load(input);
     }
 }

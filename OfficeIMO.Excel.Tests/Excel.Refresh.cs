@@ -34,8 +34,8 @@ namespace OfficeIMO.Tests
             using (var entry = archive.GetEntry(entryName)!.Open()) relationships = XDocument.Load(entry);
             Assert.Single(relationships.Root!.Elements(), item => (string?)item.Attribute("Type") == transitional)
                 .SetAttributeValue("Type", strict);
-            File.WriteAllBytes(path, ReplaceZipEntry(File.ReadAllBytes(path), entryName,
-                System.Text.Encoding.UTF8.GetBytes(relationships.ToString(SaveOptions.DisableFormatting))));
+            File.WriteAllBytes(path, PackageEntries.Replace(File.ReadAllBytes(path), entryName,
+                System.Text.Encoding.UTF8.GetBytes(relationships.ToString(SaveOptions.DisableFormatting)), ignoreCase: true));
 
             using (var document = ExcelDocument.Load(path)) {
                 Assert.True(document.IsSdkDeferred);

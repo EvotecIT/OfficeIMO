@@ -18,7 +18,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string name = "[Content_Types].xml";
-            XDocument contentTypes = XDocument.Parse(Encoding.UTF8.GetString(ReadZipEntry(path, name)));
+            XDocument contentTypes = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, name)));
             XNamespace ns = contentTypes.Root!.Name.Namespace;
             contentTypes.Root.Elements(ns + "Default")
                 .Where(element => (string?)element.Attribute("Extension") == "xml").Remove();
@@ -29,7 +29,7 @@ public partial class Excel {
                 }
             }
             byte[] content = Encoding.UTF8.GetBytes(contentTypes.ToString(SaveOptions.DisableFormatting));
-            ReplaceZipEntry(path, name, content);
+            PackageEntries.Replace(path, name, content);
             byte[] package = File.ReadAllBytes(path);
             if (corruptLength) OpenXmlPartLengthTests.SetDeclaredLength(package, name, content.Length + 5);
             Exception? error = Record.Exception(() => {
@@ -64,7 +64,7 @@ public partial class Excel {
                 + "<c r=\"B1\" t=\"inlineStr\"><is><t>Value</t></is></c></row>"
                 + "<row r=\"2\"><c r=\"A2\"><v>42</v></c></row>" + new string(' ', 70000)
                 + "<row r=\"500002\"><c r=\"A500002\"><v>43</v></c></row></sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             byte[] bytes = File.ReadAllBytes(path);
             // SDK-backed readers can fall back to a worksheet stream when the
             // declared part is too large for the indexed buffer.
@@ -106,7 +106,7 @@ public partial class Excel {
                 + "<c r=\"B1\" t=\"inlineStr\"><is><t>Value</t></is></c></row>"
                 + "<row r=\"2\"><c r=\"A2\"><v>42</v></c></row>"
                 + new string(' ', 70000) + "</sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             byte[] bytes = File.ReadAllBytes(path);
             OpenXmlPartLengthTests.SetDeclaredLength(bytes, "xl/worksheets/sheet1.xml", 80 * 1024 * 1024);
             File.WriteAllBytes(path, bytes);
@@ -131,7 +131,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             byte[] bytes = File.ReadAllBytes(path);
             OpenXmlPartLengthTests.SetDeclaredLength(bytes, "xl/worksheets/sheet1.xml", 80 * 1024 * 1024);
             File.WriteAllBytes(path, bytes);

@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel.Tests {
                     + "<row r=\"4\"><c r=\"A4\"><v>6</v></c></row>"
                     // A real later row selects the supported streaming range in both workbook surfaces.
                     + "<row r=\"4097\"><c r=\"A4097\"><v>7</v></c></row></sheetData></worksheet>";
-                ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
                 foreach (string firstAccess in new[] { "ascending", "descending", "bulk" }) {
                     var options = new ExcelReaderOptions { MaxDataReaderBufferedCells = 2 };
                     using var owner = surface == "explicitXml" ? ExcelDocumentReader.Open(path, options) : null;
@@ -89,7 +89,7 @@ namespace OfficeIMO.Excel.Tests {
                     date1904 ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred);
                 string styles = "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                     + "<cellXfs count=\"2\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/></cellXfs></styleSheet>";
-                ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
+                PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
                 string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                     + "<dimension ref=\"A1:F4097\"/><sheetData><row r=\"1\">"
                     + string.Concat(new[] { "Amount", "Missing", "Date", "Cleared", "Flag", "Text" }.Select((name, column) =>
@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel.Tests {
                     + "<c r=\"E2\" t=\"inlineStr\"><is><t>old</t></is></c><c r=\"E2\" t=\"b\"><v>1</v></c>"
                     + "<c r=\"F2\"><v>1</v></c><c r=\"F2\" t=\"inlineStr\"><is/></c>"
                     + "</row><row r=\"4097\"><c r=\"A4097\"><v>7</v></c></row></sheetData></worksheet>";
-                ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
                 foreach (string firstAccess in new[] { "numeric", "decimal", "date", "null", "boolean", "bulk" }) {
                     var options = new ExcelReaderOptions {
                         NumericAsDecimal = true, TreatDatesUsingNumberFormat = true, MaxDataReaderBufferedCells = 6
@@ -148,7 +148,7 @@ namespace OfficeIMO.Excel.Tests {
                     + "<c r=\"B1\" t=\"inlineStr\"><is><t>Value</t></is></c></row>"
                     + "<row r=\"2\"><c r=\"A2\"><v>1</v></c><c r=\"A2\"><v>2</v></c>"
                     + "<c r=\"B2\"><v>3</v></c></row></sheetData></worksheet>";
-                ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
                 using var cancellation = new CancellationTokenSource();
                 using var owner = ExcelDocumentReader.Open(path, new ExcelReaderOptions {
                     CellValueConverter = context => {

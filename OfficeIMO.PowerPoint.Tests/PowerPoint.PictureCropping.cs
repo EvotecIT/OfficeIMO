@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             const string part = "ppt/slides/slide1.xml";
             using var deck = PowerPointDocument.Create();
             deck.AddSlide().AddImage(Path.Combine(AppContext.BaseDirectory, "Images", "BackgroundImage.png")).Crop(10, 0, 0, 0);
-            byte[] input = PowerPointUnchangedSaveTests.Rewrite(deck.ToBytes(), part, xml =>
+            byte[] input = PackageEntries.Rewrite(deck.ToBytes(), part, xml =>
                 xml.Replace("<a:srcRect", "<!-- crop note --><?producer keep?><a:srcRect"));
 
             using var edited = PowerPointDocument.Load(new MemoryStream(input));

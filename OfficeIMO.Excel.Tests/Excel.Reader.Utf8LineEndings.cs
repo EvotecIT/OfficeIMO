@@ -30,7 +30,7 @@ public partial class Excel {
                 : "<row><c t=\"inlineStr\"><is><t>Text</t></is></c><c t=\"inlineStr\"><is><t>Index</t></is></c></row>";
             string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                 + $"<dimension ref=\"A1:B{values.Length + 1}\"/><sheetData>" + header + rows + "</sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             using var reader = ExcelDocument.OpenReader(path);
             for (int index = 0; index < values.Length; index++) {

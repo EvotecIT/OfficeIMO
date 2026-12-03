@@ -107,7 +107,7 @@ namespace OfficeIMO.Excel.Tests {
                     + "<r><t xml:space=\"preserve\"> \t </t></r></is></c></row>"
                     + "<row r=\"3\"><c r=\"A3\" t=\"inlineStr\"><is/></c></row>"
                     + "<row r=\"4097\"><c r=\"A4097\"><v>0</v></c></row></sheetData></worksheet>";
-                ReplaceZipEntry(path, "xl/worksheets/sheet1.xml",
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml",
                     Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
                 using (DbDataReader reader = ExcelDocument.OpenReader(path,
                     new ExcelReaderOptions { MaxXmlDataReaderBufferedCharacters = expected.Length })) {

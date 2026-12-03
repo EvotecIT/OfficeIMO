@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -136,20 +135,11 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            ReplacePackageEntry(filePath, "xl/sharedStrings.xml",
+            PackageEntries.Replace(filePath, "xl/sharedStrings.xml",
                 "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
                 "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"" + count + "\" uniqueCount=\"" + uniqueCount + "\">" +
                 sharedStringItemsXml +
-                "</sst>");
-        }
-
-        private static void ReplacePackageEntry(string filePath, string entryName, string content) {
-            using var archive = ZipFile.Open(filePath, ZipArchiveMode.Update);
-            ZipArchiveEntry? existing = archive.GetEntry(entryName);
-            existing?.Delete();
-            ZipArchiveEntry replacement = archive.CreateEntry(entryName);
-            using var writer = new StreamWriter(replacement.Open(), Encoding.UTF8);
-            writer.Write(content);
+                "</sst>", Encoding.UTF8);
         }
     }
 }

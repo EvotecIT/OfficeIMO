@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests {
             XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
             XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
             XNamespace vendor = "urn:fixture:show-entry";
-            byte[] bytes = PowerPointUnchangedSaveTests.Rewrite(source.ToBytes(), partName, xml => {
+            byte[] bytes = PackageEntries.Rewrite(source.ToBytes(), partName, xml => {
                 XDocument presentation = XDocument.Parse(xml);
                 presentation.Root!.Element(p + "custShowLst")!.Element(p + "custShow")!.Element(p + "sldLst")!
                     .Add(new XComment("producer note"), new XElement(p + "sld", new XAttribute(vendor + "metadata", "untyped")));
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
             show.SetSlides(new[] { document.Slides[0] });
 
             byte[] saved = document.ToBytes();
-            XElement list = PowerPointUnchangedSaveTests.ReadXml(saved, partName).Root!
+            XElement list = PackageEntries.ReadXml(saved, partName).Root!
                 .Element(p + "custShowLst")!.Element(p + "custShow")!.Element(p + "sldLst")!;
             XNode[] nodes = list.Nodes().ToArray();
             Assert.Equal(3, nodes.Length);

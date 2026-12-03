@@ -287,14 +287,14 @@ namespace OfficeIMO.Excel.Tests {
         private static string CreateSingleIsoDateCellWorkbook(string text, int rows = 1, int numberFormatId = 21) {
             string path = CreateCompactFastPathWorkbook();
             try {
-                ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(
                     "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                     + "<dimension ref=\"A1:A" + (rows + 1) + "\"/><sheetData>"
                     + "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Value</t></is></c></row>"
                     + string.Concat(Enumerable.Range(2, rows).Select(row =>
                         "<row r=\"" + row + "\"><c r=\"A" + row + "\" s=\"1\" t=\"d\"><v>" + text + "</v></c></row>"))
                     + "</sheetData></worksheet>"));
-                ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(
+                PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(
                     "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                     + "<fonts count=\"1\"><font/></fonts><fills count=\"1\"><fill/></fills><borders count=\"1\"><border/></borders>"
                     + "<cellStyleXfs count=\"1\"><xf/></cellStyleXfs>"
@@ -331,8 +331,8 @@ namespace OfficeIMO.Excel.Tests {
                 byte[] bytes = utf16Worksheet
                     ? Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes("<?xml version=\"1.0\" encoding=\"utf-16\"?>" + xml)).ToArray()
                     : Encoding.UTF8.GetBytes(xml);
-                ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", bytes);
-                ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", bytes);
+                PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(
                     "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                     + "<fonts count=\"1\"><font/></fonts><fills count=\"1\"><fill/></fills><borders count=\"1\"><border/></borders>"
                     + "<cellStyleXfs count=\"1\"><xf/></cellStyleXfs>"
@@ -346,7 +346,7 @@ namespace OfficeIMO.Excel.Tests {
                     workbook = workbook.Contains("<workbookPr")
                         ? workbook.Replace("<workbookPr", "<workbookPr date1904=\"1\"")
                         : workbook.Replace("<sheets", "<workbookPr date1904=\"1\"/><sheets");
-                    ReplaceZipEntry(path, "xl/workbook.xml", Encoding.UTF8.GetBytes(workbook));
+                    PackageEntries.Replace(path, "xl/workbook.xml", Encoding.UTF8.GetBytes(workbook));
                 }
                 return path;
             } catch {

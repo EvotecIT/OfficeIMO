@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
             XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
             XNamespace pr = "http://schemas.openxmlformats.org/package/2006/relationships";
 
-            XDocument masters = LoadZipXml(zip, "visio/masters/masters.xml");
+            XDocument masters = PackageEntries.ReadXml(zip, "visio/masters/masters.xml");
             Assert.Contains(masters.Root!.Elements(v + "Master"), e => (string?)e.Attribute("NameU") == "Process");
             Assert.Contains(masters.Root!.Elements(v + "Master"), e => (string?)e.Attribute("NameU") == "Decision");
             Assert.Contains(masters.Root!.Elements(v + "Master"), e => (string?)e.Attribute("NameU") == "Data");
@@ -62,17 +62,17 @@ namespace OfficeIMO.Tests {
             string manualOperationPart = GetMasterTarget(zip, masters, v, r, pr, "Manual operation");
             string offPageReferencePart = GetMasterTarget(zip, masters, v, r, pr, "Off-page reference");
 
-            XElement processGeometry = LoadZipXml(zip, processPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
+            XElement processGeometry = PackageEntries.ReadXml(zip, processPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
                 .Elements(v + "Section").Single(e => (string?)e.Attribute("N") == "Geometry");
-            XElement decisionGeometry = LoadZipXml(zip, decisionPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
+            XElement decisionGeometry = PackageEntries.ReadXml(zip, decisionPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
                 .Elements(v + "Section").Single(e => (string?)e.Attribute("N") == "Geometry");
-            XElement dataGeometry = LoadZipXml(zip, dataPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
+            XElement dataGeometry = PackageEntries.ReadXml(zip, dataPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
                 .Elements(v + "Section").Single(e => (string?)e.Attribute("N") == "Geometry");
-            XElement preparationGeometry = LoadZipXml(zip, preparationPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
+            XElement preparationGeometry = PackageEntries.ReadXml(zip, preparationPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
                 .Elements(v + "Section").Single(e => (string?)e.Attribute("N") == "Geometry");
-            XElement manualOperationGeometry = LoadZipXml(zip, manualOperationPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
+            XElement manualOperationGeometry = PackageEntries.ReadXml(zip, manualOperationPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
                 .Elements(v + "Section").Single(e => (string?)e.Attribute("N") == "Geometry");
-            XElement offPageReferenceGeometry = LoadZipXml(zip, offPageReferencePart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
+            XElement offPageReferenceGeometry = PackageEntries.ReadXml(zip, offPageReferencePart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
                 .Elements(v + "Section").Single(e => (string?)e.Attribute("N") == "Geometry");
 
             Assert.Equal(4, processGeometry.Elements(v + "Row").Count(e => (string?)e.Attribute("T") == "LineTo"));
@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests {
 
             using ZipArchive zip = ZipFile.OpenRead(filePath);
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pageDoc = LoadZipXml(zip, "visio/pages/page1.xml");
+            XDocument pageDoc = PackageEntries.ReadXml(zip, "visio/pages/page1.xml");
             XElement[] shapes = pageDoc.Root!.Element(v + "Shapes")!.Elements(v + "Shape").ToArray();
 
             XElement dataGeometry = shapes[0].Elements(v + "Section").Single(e => (string?)e.Attribute("N") == "Geometry");
@@ -144,17 +144,10 @@ namespace OfficeIMO.Tests {
             Assert.Contains("Off-page reference", VisioDocument.SupportedBuiltinMasters);
         }
 
-        private static XDocument LoadZipXml(ZipArchive zip, string path) {
-            ZipArchiveEntry? entry = zip.GetEntry(path);
-            Assert.NotNull(entry);
-            using Stream stream = entry!.Open();
-            return XDocument.Load(stream);
-        }
-
         private static string GetMasterTarget(ZipArchive zip, XDocument masters, XNamespace v, XNamespace r, XNamespace pr, string nameU) {
             XElement master = masters.Root!.Elements(v + "Master").First(e => (string?)e.Attribute("NameU") == nameU);
             string relId = (string)master.Element(v + "Rel")!.Attribute(r + "id")!;
-            XDocument rels = LoadZipXml(zip, "visio/masters/_rels/masters.xml.rels");
+            XDocument rels = PackageEntries.ReadXml(zip, "visio/masters/_rels/masters.xml.rels");
             XElement rel = rels.Root!.Elements(pr + "Relationship").First(e => (string?)e.Attribute("Id") == relId);
             return "visio/masters/" + (string)rel.Attribute("Target")!;
         }

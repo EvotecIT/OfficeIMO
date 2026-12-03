@@ -31,7 +31,7 @@ public partial class Excel {
                 }
                 xml = serialized.ToString();
             }
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var document = workbookReader ? null : ExcelDocumentReader.Open(path);
             using IDataReader reader = workbookReader
                 ? ExcelDocument.OpenReader(path)
@@ -65,7 +65,7 @@ public partial class Excel {
                 sheet.Cell(1, 2).SetValue(new DateTime(2024, 3, 1));
                 document.Save();
             }
-            string generated = Encoding.UTF8.GetString(ReadZipEntry(path, "xl/worksheets/sheet1.xml"));
+            string generated = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, "xl/worksheets/sheet1.xml"));
             string dateStyle = System.Text.RegularExpressions.Regex.Match(generated, "<c r=\"B1\" s=\"(\\d+)\"").Groups[1].Value;
             Assert.NotEqual(string.Empty, dateStyle);
 
@@ -77,8 +77,8 @@ public partial class Excel {
                 + $"<{p}c r=\"C1\"><{p}f>A2*2</{p}f></{p}c><{p}c r=\"D1\"><{p}f>1+1</{p}f><{p}v>2</{p}v></{p}c></{p}row>"
                 + $"</{p}sheetData></{p}worksheet>";
             string sharedStrings = $"<?xml version=\"1.0\" encoding=\"utf-8\"?><{p}sst {ns}=\"{main}\"><{p}si><{p}t>Name</{p}t></{p}si></{p}sst>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(worksheet));
-            ReplaceZipEntry(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(sharedStrings));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(worksheet));
+            PackageEntries.Replace(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(sharedStrings));
 
             using var loaded = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
             ExcelCellValueInfo[] cells = loaded.Sheets[0].EnumerateCells().ToArray();
@@ -114,7 +114,7 @@ public partial class Excel {
                 _ => "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><f aca=\"false\">B1</f><v t=\"inlineStr\">POI rocks!</v></c></row>"
             };
             string worksheet = $"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><worksheet xmlns=\"{main}\"><sheetData>{rows}</sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(worksheet));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(worksheet));
 
             using var loaded = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
             string[] Read(bool cachedFormulaResults) => loaded.Sheets[0]
@@ -139,7 +139,7 @@ public partial class Excel {
         try {
             string xml = PrefixedWorksheetXml("x").Replace("<x:v>43</x:v>",
                 "<other:v xmlns:other=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">43</other:v>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var reader = ExcelDocument.OpenReader(path);
             Assert.True(reader.Read());
             Assert.Equal(42, reader.GetInt32(0));
@@ -166,7 +166,7 @@ public partial class Excel {
             int start = xml.IndexOf(tag, StringComparison.Ordinal);
             Assert.True(start >= 0);
             xml = xml.Insert(start + tag.Length - 1, " xmlns:x=\"urn:foreign\"");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             Assert.Throws<InvalidDataException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
             File.Delete(path);
@@ -178,7 +178,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             string xml = PrefixedWorksheetXml("x").Replace("</x:worksheet>", "<!--invalid--comment--></x:worksheet>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
             File.Delete(path);
@@ -191,7 +191,7 @@ public partial class Excel {
         try {
             string xml = PrefixedWorksheetXml("x").Replace("<x:is/>",
                 "<x:is><x:t xml:space=\"preserve\">A&amp;B / München / 🌍\r\nline\rend&#xD;</x:t></x:is>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions {
                 A1Range = "A1:C3", InferSchema = true, SchemaSampleRows = 1
             });

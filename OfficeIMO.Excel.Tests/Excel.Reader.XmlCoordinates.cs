@@ -33,7 +33,7 @@ public partial class Excel {
                   </{{prefix}}row>
                 </{{prefix}}sheetData></{{prefix}}worksheet>
                 """;
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml",
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml",
                 Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
             var options = new ExcelReaderOptions { NumericAsDecimal = true, InferDataTableColumnTypes = false };
             object[][] expected = { new object[] { 42m, "Hello", 12.5m }, new object[] { 43m, "World", 13.5m } };
@@ -84,7 +84,7 @@ public partial class Excel {
             string attribute = encoded == null ? string.Empty : $" r=\"{encoded}\"";
             string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
                 + $"<row r=\"2\"><c{attribute} s=\"999999\"><v>42</v></c></row></sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml",
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml",
                 Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
             var exception = Assert.Throws<InvalidDataException>(() => {
                 using var reader = ExcelDocument.OpenReader(path);
@@ -111,7 +111,7 @@ public partial class Excel {
             };
             string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
                 + $"<row r=\"2\"><c r=\"A2\"><v>42</v></c><c r=\"{reference}\"{type}>{content}</c></row></sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml",
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml",
                 Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
             var exception = Record.Exception(() => {
                 using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { UseCachedFormulaResult = false });

@@ -61,7 +61,7 @@ public partial class Excel {
             uint[] expectedViews = scenario == "twoViews" ? new[] { 1U, 1U } : new[] { 1U };
             if (extension == ".xlsb") {
                 // BrtBookView stores the active tab (itabCur) after five 32-bit window fields and itabFirst.
-                using var workbookStream = new MemoryStream(ReadZipEntry(File.ReadAllBytes(path), "xl/workbook.bin"));
+                using var workbookStream = new MemoryStream(PackageEntries.ReadBytes(File.ReadAllBytes(path), "xl/workbook.bin", ignoreCase: true));
                 uint[] activeTabs = OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordReader.ReadAll(workbookStream)
                     .Where(record => record.Type == 158).Select(record => BitConverter.ToUInt32(record.Data, 24)).ToArray();
                 Assert.Equal(expectedViews, activeTabs);
@@ -272,7 +272,7 @@ public partial class Excel {
     }
 
     private static uint[] ReadXlsbActiveTabs(string path) {
-        using var workbookStream = new MemoryStream(ReadZipEntry(File.ReadAllBytes(path), "xl/workbook.bin"));
+        using var workbookStream = new MemoryStream(PackageEntries.ReadBytes(File.ReadAllBytes(path), "xl/workbook.bin", ignoreCase: true));
         return OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordReader.ReadAll(workbookStream)
             .Where(record => record.Type == 158).Select(record => BitConverter.ToUInt32(record.Data, 24)).ToArray();
     }
@@ -322,7 +322,7 @@ public partial class Excel {
             }
             // BOOKVIEWS is optional: remove it, as some producers never write it.
             byte[] package = File.ReadAllBytes(source);
-            using var workbookStream = new MemoryStream(ReadZipEntry(package, "xl/workbook.bin"));
+            using var workbookStream = new MemoryStream(PackageEntries.ReadBytes(package, "xl/workbook.bin", ignoreCase: true));
             using var withoutViews = new MemoryStream();
             foreach (var record in OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordReader.ReadAll(workbookStream)) {
                 if (record.Type is 135 or 136 or 158) continue;
@@ -497,7 +497,7 @@ public partial class Excel {
     private static bool[] ReadXlsbTabSelection(string path) {
         byte[] package = File.ReadAllBytes(path);
         return new[] { "xl/worksheets/sheet1.bin", "xl/worksheets/sheet2.bin" }.Select(part => {
-            using var stream = new MemoryStream(ReadZipEntry(package, part));
+            using var stream = new MemoryStream(PackageEntries.ReadBytes(package, part, ignoreCase: true));
             var view = OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordReader.ReadAll(stream).First(record => record.Type == 137);
             return (view.Data[0] & 0x40) != 0;
         }).ToArray();

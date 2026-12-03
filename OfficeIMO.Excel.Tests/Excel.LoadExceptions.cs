@@ -131,10 +131,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "LoadNormalizedAutoSave.xlsx");
             File.Copy(sourcePath, filePath, overwrite: true);
 
-            RewriteContentTypes(filePath, root => {
+            PackageEntries.RewriteXml(filePath, "[Content_Types].xml", root => {
                 var appOverride = GetOrAddAppPropertiesOverride(root);
                 appOverride.SetAttributeValue("ContentType", "application/xml");
-            });
+            }, LoadOptions.PreserveWhitespace);
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 document.Sheets[0].Cell(1, 1).SetValue("Normalized");
@@ -180,10 +180,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ReaderOpenNormalized.xlsx");
             File.Copy(sourcePath, filePath, overwrite: true);
 
-            RewriteContentTypes(filePath, root => {
+            PackageEntries.RewriteXml(filePath, "[Content_Types].xml", root => {
                 var appOverride = GetOrAddAppPropertiesOverride(root);
                 appOverride.SetAttributeValue("ContentType", "application/xml");
-            });
+            }, LoadOptions.PreserveWhitespace);
 
             using var reader = ExcelDocumentReader.Open(filePath);
             var sheetNames = reader.GetSheetNames();
@@ -196,10 +196,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ReaderOpenNormalizedStream.xlsx");
             File.Copy(sourcePath, filePath, overwrite: true);
 
-            RewriteContentTypes(filePath, root => {
+            PackageEntries.RewriteXml(filePath, "[Content_Types].xml", root => {
                 var appOverride = GetOrAddAppPropertiesOverride(root);
                 appOverride.SetAttributeValue("ContentType", "application/xml");
-            });
+            }, LoadOptions.PreserveWhitespace);
 
             using var stream = new MemoryStream(File.ReadAllBytes(filePath));
             using var reader = ExcelDocumentReader.Open(stream);
@@ -226,36 +226,6 @@ namespace OfficeIMO.Tests {
             });
             Assert.True(reloaded.Sheets[0].TryGetCellText(1, 1, out string? value));
             Assert.Equal("Updated", value);
-        }
-
-        private static void RewriteContentTypes(string filePath, Action<XElement> mutateRoot) {
-            using var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            using var archive = new ZipArchive(fileStream, ZipArchiveMode.Update, leaveOpen: false);
-
-            var contentTypes = archive.GetEntry("[Content_Types].xml") ?? throw new InvalidOperationException("Missing content types.");
-
-            string xml;
-            using (var entryStream = contentTypes.Open())
-            using (var reader = new StreamReader(entryStream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))) {
-                xml = reader.ReadToEnd();
-            }
-
-            var document = XDocument.Parse(xml, LoadOptions.PreserveWhitespace);
-            var root = document.Root ?? throw new InvalidOperationException("Missing content types root.");
-            mutateRoot(root);
-
-            contentTypes.Delete();
-            var replacement = archive.CreateEntry("[Content_Types].xml", CompressionLevel.NoCompression);
-            using var replacementStream = replacement.Open();
-            var settings = new XmlWriterSettings {
-                Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
-                Indent = false,
-                OmitXmlDeclaration = false,
-                NewLineHandling = NewLineHandling.None
-            };
-            using var writer = XmlWriter.Create(replacementStream, settings);
-            document.Save(writer);
-            writer.Flush();
         }
 
         private static XElement GetOrAddAppPropertiesOverride(XElement root) {

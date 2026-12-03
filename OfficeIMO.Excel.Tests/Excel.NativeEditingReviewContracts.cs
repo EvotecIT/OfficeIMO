@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
@@ -36,7 +35,7 @@ public sealed class ExcelNativeEditingReviewContracts {
     public void Chartsheet_series_follow_worksheet_rename_through_native_save(bool encrypted) {
         using var fixture = ExcelDocument.Load(Fixture);
         string originalName = fixture.Sheets[0].Name;
-        byte[] source = ModifyPackage(File.ReadAllBytes(Fixture), package => {
+        byte[] source = PackageEntries.Modify(File.ReadAllBytes(Fixture), package => {
             var entry = package.GetEntry("xl/charts/chart1.xml")!;
             XDocument chart; using (var input = entry.Open()) chart = XDocument.Load(input);
             XNamespace c = "http://schemas.openxmlformats.org/drawingml/2006/chart";
@@ -61,7 +60,7 @@ public sealed class ExcelNativeEditingReviewContracts {
     [InlineData(false)]
     [InlineData(true)]
     public void Signed_VBA_host_changes_fail_before_destination_changes(bool encrypted) {
-        byte[] source = ModifyPackage(File.ReadAllBytes(Fixture), package => {
+        byte[] source = PackageEntries.Modify(File.ReadAllBytes(Fixture), package => {
             const string ns = "http://schemas.openxmlformats.org/package/2006/relationships";
             using (var writer = new StreamWriter(package.CreateEntry("xl/_rels/vbaProject.bin.rels").Open()))
                 writer.Write("<Relationships xmlns=\"" + ns + "\"><Relationship Id=\"sig\" Type=\"http://schemas.microsoft.com/office/2006/relationships/vbaProjectSignature\" Target=\"vbaProjectSignature.bin\"/></Relationships>");
@@ -97,11 +96,5 @@ public sealed class ExcelNativeEditingReviewContracts {
             Assert.Equal(name.LocalSheetIndex == 1, decoded);
             if (decoded) Assert.Equal("Value", text);
         }
-    }
-
-    private static byte[] ModifyPackage(byte[] source, Action<ZipArchive> modify) {
-        using var stream = new MemoryStream(); stream.Write(source, 0, source.Length);
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) modify(archive);
-        return stream.ToArray();
     }
 }

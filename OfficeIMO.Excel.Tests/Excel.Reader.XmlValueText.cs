@@ -38,7 +38,7 @@ public partial class Excel {
                   </row>
                 </sheetData></worksheet>
                 """;
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml",
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml",
                 Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
             var options = new ExcelReaderOptions {
                 UseCachedFormulaResult = useCachedFormulaResult,
@@ -84,7 +84,7 @@ public partial class Excel {
         try {
             string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
                 + "<row r=\"1\"><c r=\"A1\" t=\"s\"><v/></c><c r=\"B1\"><v>42</v></c></row></sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var owner = ExcelDocumentReader.Open(path, new ExcelReaderOptions { UseCachedFormulaResult = false });
             var values = owner.GetSheet("Data").ReadRange("A1:B1", ExcelExecutionMode.Sequential);
             Assert.Equal(string.Empty, values[0, 0]);

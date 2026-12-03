@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
         private static void AssertGeneratedStencilGeometry(string filePath, string shapeText, string expectedNameU, string expectedStencilId) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pageDoc = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument pageDoc = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
 
             XElement shape = pageDoc.Descendants(ns + "Shape")
                 .Single(element => element.Element(ns + "Text")?.Value == shapeText);
@@ -97,12 +97,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expectedNameU, shape.Attribute("NameU")?.Value);
             Assert.Contains(shape.Elements(ns + "Section"), section => (string?)section.Attribute("N") == "Geometry");
             Assert.Equal(expectedStencilId, GetUserCellValue(shape, ns, VisioSemanticUserCells.StencilId));
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
 
         private static string? GetUserCellValue(XElement shape, XNamespace ns, string name) {

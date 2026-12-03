@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Xlsb_PackageReader_RejectsOversizedUnreferencedPartsBeforeProjection() {
-            byte[] package = AddZipEntry(CreateMinimalXlsbPackage(), "xl/media/unreferenced.bin", new byte[2_048]);
+            byte[] package = PackageEntries.Add(CreateMinimalXlsbPackage(), "xl/media/unreferenced.bin", new byte[2_048]);
             var options = new XlsbImportOptions {
                 MaxPartBytes = 1_024,
                 MaxPackageBytes = 64 * 1_024
@@ -660,7 +660,7 @@ namespace OfficeIMO.Tests {
                     if (record.Type == 130) XlsbRecordWriter.Write(rewrittenPart, 550, BitConverter.GetBytes(uint.MaxValue)); // BrtDrawing with a NULL RelID
                     XlsbRecordWriter.Write(rewrittenPart, record.Type, record.Data);
                 }
-                withoutPrintMetadata = ReplaceZipEntry(original, "xl/worksheets/sheet1.bin", rewrittenPart.ToArray());
+                withoutPrintMetadata = PackageEntries.Replace(original, "xl/worksheets/sheet1.bin", rewrittenPart.ToArray(), ignoreCase: true);
             }
 
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(withoutPrintMetadata, writable: false));
@@ -777,7 +777,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_HyperlinkReference_RejectsMissingRelationship() {
             byte[] package = File.ReadAllBytes(GetHyperlinkExcelGeneratedXlsbFixturePath());
-            byte[] worksheet = ReadZipEntry(package, "xl/worksheets/sheet1.bin");
+            byte[] worksheet = PackageEntries.ReadBytes(package, "xl/worksheets/sheet1.bin", ignoreCase: true);
             using var input = new MemoryStream(worksheet, writable: false);
             IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
             XlsbRecord hyperlink = records.First(record => record.Type == 494 && ReadXlsbTestUInt32(record.Data, 16) > 0U);
@@ -795,7 +795,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_HyperlinkImport_RejectsLocationAtBiff12Limit() {
             byte[] package = File.ReadAllBytes(GetHyperlinkExcelGeneratedXlsbFixturePath());
-            byte[] worksheet = ReadZipEntry(package, "xl/worksheets/sheet1.bin");
+            byte[] worksheet = PackageEntries.ReadBytes(package, "xl/worksheets/sheet1.bin", ignoreCase: true);
             using var input = new MemoryStream(worksheet, writable: false);
             IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
             XlsbRecord hyperlink = records.First(record => record.Type == 494);
@@ -814,7 +814,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_HyperlinkImport_RejectsTooltipAtBiff12Limit() {
             byte[] package = File.ReadAllBytes(GetHyperlinkExcelGeneratedXlsbFixturePath());
-            byte[] worksheet = ReadZipEntry(package, "xl/worksheets/sheet1.bin");
+            byte[] worksheet = PackageEntries.ReadBytes(package, "xl/worksheets/sheet1.bin", ignoreCase: true);
             using var input = new MemoryStream(worksheet, writable: false);
             IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
             XlsbRecord hyperlink = records.First(record => record.Type == 494);
@@ -909,7 +909,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_RowSpan_RejectsCellOutsideDeclaredSegmentBounds() {
             byte[] package = File.ReadAllBytes(GetGeometryExcelGeneratedXlsbFixturePath());
-            byte[] worksheet = ReadZipEntry(package, "xl/worksheets/sheet1.bin");
+            byte[] worksheet = PackageEntries.ReadBytes(package, "xl/worksheets/sheet1.bin", ignoreCase: true);
             using var input = new MemoryStream(worksheet, writable: false);
             IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
             XlsbRecord row = records.First(record => record.Type == 0 && ReadXlsbTestUInt32(record.Data, 0) == 1U);
@@ -955,7 +955,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_MergeCollection_EnforcesConfiguredLimitBeforeExpansion() {
             byte[] package = File.ReadAllBytes(GetGeometryExcelGeneratedXlsbFixturePath());
-            byte[] worksheet = ReadZipEntry(package, "xl/worksheets/sheet1.bin");
+            byte[] worksheet = PackageEntries.ReadBytes(package, "xl/worksheets/sheet1.bin", ignoreCase: true);
             using var input = new MemoryStream(worksheet, writable: false);
             IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
             XlsbRecord beginMerges = Assert.Single(records, record => record.Type == 177);
@@ -975,7 +975,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_CellStyleReference_RejectsMissingCellFormatBeforeProjection() {
             byte[] package = File.ReadAllBytes(GetStyledExcelGeneratedXlsbFixturePath());
-            byte[] worksheet = ReadZipEntry(package, "xl/worksheets/sheet1.bin");
+            byte[] worksheet = PackageEntries.ReadBytes(package, "xl/worksheets/sheet1.bin", ignoreCase: true);
             using var input = new MemoryStream(worksheet, writable: false);
             IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
             XlsbRecord firstCell = records.First(record => record.Type >= 1 && record.Type <= 11);
@@ -989,7 +989,7 @@ namespace OfficeIMO.Tests {
             foreach (XlsbRecord record in records) {
                 XlsbRecordWriter.Write(output, record.Type, ReferenceEquals(record, firstCell) ? tampered : record.Data);
             }
-            byte[] malformed = ReplaceZipEntry(package, "xl/worksheets/sheet1.bin", output.ToArray());
+            byte[] malformed = PackageEntries.Replace(package, "xl/worksheets/sheet1.bin", output.ToArray(), ignoreCase: true);
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
                 ExcelDocument.Load(new MemoryStream(malformed, writable: false)));
@@ -1794,7 +1794,7 @@ namespace OfficeIMO.Tests {
 
             using var package = new MemoryStream();
             using (var archive = new ZipArchive(package, ZipArchiveMode.Create, leaveOpen: true)) {
-                WriteZipEntry(
+                PackageEntries.Add(
                     archive,
                     "[Content_Types].xml",
                     "<?xml version=\"1.0\" encoding=\"utf-8\"?>" +
@@ -1802,14 +1802,14 @@ namespace OfficeIMO.Tests {
                     "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
                     "<Default Extension=\"bin\" ContentType=\"application/vnd.ms-excel.sheet.binary.macroEnabled.main\"/>" +
                     "</Types>");
-                WriteZipEntry(
+                PackageEntries.Add(
                     archive,
                     "_rels/.rels",
                     "<?xml version=\"1.0\" encoding=\"utf-8\"?>" +
                     "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
                     "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.bin\"/>" +
                     "</Relationships>");
-                WriteZipEntry(archive, "xl/workbook.bin", workbookRecords);
+                PackageEntries.Add(archive, "xl/workbook.bin", workbookRecords);
             }
 
             return package.ToArray();
@@ -1949,7 +1949,7 @@ namespace OfficeIMO.Tests {
         private static IReadOnlyList<(XlsbRecord Record, (int Row, int Column)? Cell)> ReadWorksheetRecords(
             byte[] package,
             string partName) {
-            using var part = new MemoryStream(ReadZipEntry(package, partName), writable: false);
+            using var part = new MemoryStream(PackageEntries.ReadBytes(package, partName, ignoreCase: true), writable: false);
             var result = new List<(XlsbRecord Record, (int Row, int Column)? Cell)>();
             int row = -1;
             foreach (XlsbRecord record in XlsbRecordReader.ReadAll(part)) {
@@ -1975,7 +1975,7 @@ namespace OfficeIMO.Tests {
             foreach (XlsbRecord record in records) {
                 XlsbRecordWriter.Write(output, record.Type, ReferenceEquals(record, target) ? replacementData : record.Data);
             }
-            return ReplaceZipEntry(package, "xl/worksheets/sheet1.bin", output.ToArray());
+            return PackageEntries.Replace(package, "xl/worksheets/sheet1.bin", output.ToArray(), ignoreCase: true);
         }
 
         private static byte[] RewriteXlsbHyperlinkStrings(
@@ -2007,7 +2007,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static byte[] RemoveWorksheetRowsAndCells(byte[] package) {
-            byte[] worksheet = ReadZipEntry(package, "xl/worksheets/sheet1.bin");
+            byte[] worksheet = PackageEntries.ReadBytes(package, "xl/worksheets/sheet1.bin", ignoreCase: true);
             using var input = new MemoryStream(worksheet, writable: false);
             IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
             using var output = new MemoryStream();
@@ -2015,7 +2015,7 @@ namespace OfficeIMO.Tests {
                 if (record.Type == 0 || (record.Type >= 1 && record.Type <= 11) || record.Type == 62) continue;
                 XlsbRecordWriter.Write(output, record.Type, record.Type == 148 ? new byte[16] : record.Data);
             }
-            return ReplaceZipEntry(package, "xl/worksheets/sheet1.bin", output.ToArray());
+            return PackageEntries.Replace(package, "xl/worksheets/sheet1.bin", output.ToArray(), ignoreCase: true);
         }
 
         private static uint ReadXlsbTestUInt32(byte[] data, int offset) {
@@ -2081,7 +2081,7 @@ namespace OfficeIMO.Tests {
         private static (int FirstRow, int LastRow, int FirstColumn, int LastColumn) ReadWorksheetDimension(
             byte[] package,
             string partName) {
-            using var part = new MemoryStream(ReadZipEntry(package, partName), writable: false);
+            using var part = new MemoryStream(PackageEntries.ReadBytes(package, partName, ignoreCase: true), writable: false);
             XlsbRecord dimension = Assert.Single(XlsbRecordReader.ReadAll(part), record => record.Type == 148);
             var cursor = new XlsbBinaryCursor(dimension.Data);
             return (cursor.ReadInt32(), cursor.ReadInt32(), cursor.ReadInt32(), cursor.ReadInt32());
@@ -2091,7 +2091,7 @@ namespace OfficeIMO.Tests {
             byte[] package,
             string partName,
             int row) {
-            using var part = new MemoryStream(ReadZipEntry(package, partName), writable: false);
+            using var part = new MemoryStream(PackageEntries.ReadBytes(package, partName, ignoreCase: true), writable: false);
             foreach (XlsbRecord record in XlsbRecordReader.ReadAll(part).Where(record => record.Type == 0)) {
                 var cursor = new XlsbBinaryCursor(record.Data);
                 if (cursor.ReadInt32() != row - 1) continue;
@@ -2106,52 +2106,6 @@ namespace OfficeIMO.Tests {
             }
 
             throw new Xunit.Sdk.XunitException($"Row {row} was not found in '{partName}'.");
-        }
-
-        private static void WriteZipEntry(ZipArchive archive, string name, string content) {
-            WriteZipEntry(archive, name, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(content));
-        }
-
-        private static void WriteZipEntry(ZipArchive archive, string name, byte[] content) {
-            ZipArchiveEntry entry = archive.CreateEntry(name, CompressionLevel.Fastest);
-            using Stream stream = entry.Open();
-            stream.Write(content, 0, content.Length);
-        }
-
-        private static byte[] AddZipEntry(byte[] package, string name, byte[] content) {
-            using var stream = new MemoryStream();
-            stream.Write(package, 0, package.Length);
-            stream.Position = 0;
-            using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-                WriteZipEntry(archive, name, content);
-            }
-
-            return stream.ToArray();
-        }
-
-        private static byte[] ReadZipEntry(byte[] package, string name) {
-            using var stream = new MemoryStream(package, writable: false);
-            using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: false);
-            ZipArchiveEntry entry = Assert.Single(archive.Entries,
-                candidate => string.Equals(candidate.FullName, name, StringComparison.OrdinalIgnoreCase));
-            using Stream input = entry.Open();
-            using var output = new MemoryStream();
-            input.CopyTo(output);
-            return output.ToArray();
-        }
-
-        private static byte[] ReplaceZipEntry(byte[] package, string name, byte[] content) {
-            using var stream = new MemoryStream();
-            stream.Write(package, 0, package.Length);
-            stream.Position = 0;
-            using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-                ZipArchiveEntry entry = Assert.Single(archive.Entries,
-                    candidate => string.Equals(candidate.FullName, name, StringComparison.OrdinalIgnoreCase));
-                entry.Delete();
-                WriteZipEntry(archive, name, content);
-            }
-
-            return stream.ToArray();
         }
 
     }
