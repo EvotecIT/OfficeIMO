@@ -44,6 +44,28 @@ internal sealed partial class OfficeXmlTree {
         if (leading != null) SetFragmentLeadingMarkup(node, leading);
     }
 
+    /// <summary>
+    /// The raw markup (comments, instructions, whitespace) written before a node or, with <paramref name="leading"/> false,
+    /// before an element's end tag; null when there is none.
+    /// </summary>
+    internal byte[]? MarkupGap(int node, bool leading) => FragmentGap(node, leading);
+
+    /// <summary>Replaces the raw markup written before a node or, with <paramref name="leading"/> false, before an element's end tag.</summary>
+    internal void SetMarkupGap(int node, bool leading, byte[]? markup) {
+        if (leading) {
+            if (node < _sourceNodeCount) _spans[node].GapStart = -1;
+            if (markup == null) _fragmentLeadingMarkup?.Remove(node);
+            else (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[node] = markup;
+            int parent = ParentOf(node);
+            if (parent != NoNode) MarkChanged(parent, ContentChanged);
+        } else {
+            if (node < _sourceNodeCount) _spans[node].TrailingGapStart = _spans[node].EndTagStart;
+            if (markup == null) _fragmentTrailingMarkup?.Remove(node);
+            else (_fragmentTrailingMarkup ??= new Dictionary<int, byte[]>())[node] = markup;
+            MarkChanged(node, ContentChanged);
+        }
+    }
+
     /// <summary>Whether an element has a comment or processing instruction between its direct children.</summary>
     internal bool HasFragmentAnnotations(int element) {
         if (ContainsMarkup(FragmentGap(element, leading: false))) return true;

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -176,11 +177,12 @@ internal static class WordPartXml {
     }
 
     internal static void EditNode<T>(WordDocument document, OfficeXmlNode root, Func<string, T> parse, Action<T> edit) where T : OpenXmlElement {
-        T copy = parse(Encoding.UTF8.GetString(root.OuterXml()));
+        string original = Encoding.UTF8.GetString(root.OuterXml());
+        T copy = parse(original);
         edit(copy);
 
         OfficeXmlTree tree = root.Tree!;
-        byte[] markup = Encoding.UTF8.GetBytes(copy.OuterXml);
+        byte[] markup = Encoding.UTF8.GetBytes(KeepIndentationNames(original, copy.OuterXml));
         OfficeXmlTree parsed = OfficeXmlTree.Parse(markup, markup.Length, tree.Namespaces);
         var edited = new OfficeXmlNode(parsed, parsed.Root);
         DeclareNamespaces(edited, root);
@@ -188,10 +190,24 @@ internal static class WordPartXml {
         document._ownedModel?.MarkChanged();
     }
 
+    private static readonly Regex IndentationTag = new("<w:ind\\b[^>]*>", RegexOptions.CultureInvariant);
+    private static readonly Regex IndentationSide = new("\\bw:(start|end)(Chars)?=", RegexOptions.CultureInvariant);
+
     /// <summary>
-    /// Makes <paramref name="target"/> match <paramref name="source"/>. Leading and trailing children whose names line up
-    /// keep their identity and are matched recursively, so wrappers the document already handed out (paragraphs, the
-    /// section properties) stay attached; only the children in between are replaced.
+    /// An SDK element built from markup writes <c>w:ind</c>'s <c>w:left</c> and <c>w:right</c> back as <c>w:start</c> and
+    /// <c>w:end</c> once it is parsed, which a package opened through the SDK does not do. Indents keep the names the
+    /// part used unless it already used <c>w:start</c> or <c>w:end</c>.
+    /// </summary>
+    private static string KeepIndentationNames(string original, string edited) {
+        if (IndentationTag.Matches(original).Cast<Match>().Any(tag => IndentationSide.IsMatch(tag.Value))) return edited;
+        return IndentationTag.Replace(edited, tag => IndentationSide.Replace(tag.Value,
+            side => "w:" + (side.Groups[1].Value == "start" ? "left" : "right") + side.Groups[2].Value + "="));
+    }
+
+    /// <summary>
+    /// Makes <paramref name="target"/> match <paramref name="source"/>. Children whose names line up keep their identity
+    /// and are matched recursively, so wrappers the document already handed out (paragraphs, runs, the section
+    /// properties) stay attached; only inserted and removed children change.
     /// </summary>
     private static void Sync(OfficeXmlNode source, OfficeXmlNode target) {
         CopyAttributes(source, target);
@@ -199,30 +215,59 @@ internal static class WordPartXml {
         List<OfficeXmlNode> targetChildren = target.Elements().ToList();
         if (sourceChildren.Count == 0 && targetChildren.Count == 0) {
             if (source.InnerText != target.InnerText) target.SetInnerText(source.InnerText);
+            SyncGap(source, target, leading: false);
             return;
         }
         if (sourceChildren.Count == 0 || targetChildren.Count == 0) {
             while (target.FirstChild is { Exists: true } child) child.Remove();
             if (sourceChildren.Count == 0) {
                 if (source.InnerText.Length != 0) target.SetInnerText(source.InnerText);
+                SyncGap(source, target, leading: false);
                 return;
             }
         }
-        int prefix = 0;
-        while (prefix < sourceChildren.Count && prefix < targetChildren.Count && SameName(sourceChildren[prefix], targetChildren[prefix])) prefix++;
-        int suffix = 0;
-        while (suffix < sourceChildren.Count - prefix && suffix < targetChildren.Count - prefix
-            && SameName(sourceChildren[sourceChildren.Count - 1 - suffix], targetChildren[targetChildren.Count - 1 - suffix])) suffix++;
+        // Children are aligned by name along their longest common subsequence, so elements the edit kept keep their
+        // identity even when siblings were inserted or removed around them.
+        int n = sourceChildren.Count, m = targetChildren.Count;
+        var common = new int[n + 1, m + 1];
+        for (int i = n - 1; i >= 0; i--) {
+            for (int j = m - 1; j >= 0; j--) {
+                common[i, j] = SameName(sourceChildren[i], targetChildren[j])
+                    ? common[i + 1, j + 1] + 1
+                    : Math.Max(common[i + 1, j], common[i, j + 1]);
+            }
+        }
+        var matched = new List<(OfficeXmlNode Source, OfficeXmlNode Target)>();
+        int si = 0, ti = 0;
+        while (si < n || ti < m) {
+            if (si < n && ti < m && SameName(sourceChildren[si], targetChildren[ti]) && common[si, ti] == common[si + 1, ti + 1] + 1) {
+                matched.Add((sourceChildren[si++], targetChildren[ti++]));
+            } else if (si < n && (ti == m || common[si + 1, ti] >= common[si, ti + 1])) {
+                OfficeXmlNode inserted = ti < m ? target.InsertBefore(sourceChildren[si], targetChildren[ti]) : target.Append(sourceChildren[si]);
+                SyncGap(sourceChildren[si++], inserted, leading: true);
+            } else {
+                targetChildren[ti++].Remove();
+            }
+        }
+        foreach ((OfficeXmlNode from, OfficeXmlNode to) in matched) {
+            SyncGap(from, to, leading: true);
+            Sync(from, to);
+        }
+        SyncGap(source, target, leading: false);
+    }
 
-        for (int index = prefix; index < targetChildren.Count - suffix; index++) targetChildren[index].Remove();
-        OfficeXmlNode anchor = suffix > 0 ? targetChildren[targetChildren.Count - suffix] : default;
-        for (int index = prefix; index < sourceChildren.Count - suffix; index++) {
-            if (anchor.Exists) target.InsertBefore(sourceChildren[index], anchor); else target.Append(sourceChildren[index]);
-        }
-        for (int index = 0; index < prefix; index++) Sync(sourceChildren[index], targetChildren[index]);
-        for (int index = 0; index < suffix; index++) {
-            Sync(sourceChildren[sourceChildren.Count - 1 - index], targetChildren[targetChildren.Count - 1 - index]);
-        }
+    /// <summary>
+    /// Carries the comments and processing instructions written before a child, or before an element's end tag, across
+    /// the edit. Gaps that differ only in whitespace stay as they were, so formatting of untouched markup is kept.
+    /// </summary>
+    private static void SyncGap(OfficeXmlNode source, OfficeXmlNode target, bool leading) {
+        byte[]? from = source.Tree!.MarkupGap(source.Node, leading);
+        byte[]? to = target.Tree!.MarkupGap(target.Node, leading);
+        if (Markup(from) == Markup(to)) return;
+        target.Tree.SetMarkupGap(target.Node, leading, from);
+
+        static string Markup(byte[]? gap) => gap == null ? string.Empty
+            : string.Concat(Encoding.UTF8.GetString(gap).Where(character => !char.IsWhiteSpace(character)));
     }
 
     private static bool SameName(OfficeXmlNode a, OfficeXmlNode b) => a.NamespaceId == b.NamespaceId && a.LocalName == b.LocalName;
