@@ -219,15 +219,9 @@ namespace OfficeIMO.Tests {
             added.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(90));
             added.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(150));
             added.Rows[0].Cells[0].Paragraphs[0].Text = "ADDED";
-            MainDocumentPart sourceMain = source._wordprocessingDocument.MainDocumentPart!;
-            OpenXmlPart sourcePart = footer ? sourceMain.FooterParts.Single() : sourceMain.HeaderParts.Single();
-            HeaderPart unrelated = sourceMain.AddNewPart<HeaderPart>();
-            using (var content = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
-                "<w:hdr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"/>"))) unrelated.FeedData(content);
-            string sourceDom = sourcePart.RootElement!.OuterXml;
-            byte[] sourcePayload = PartBytes(sourcePart);
+            string SourceStoryXml() => footer ? WordPartXml.Footers(source).Single().OuterXml : WordPartXml.Headers(source).Single().OuterXml;
+            string sourceDom = SourceStoryXml();
             byte[] originalStream = sourceStream.ToArray();
-            Assert.False(unrelated.IsRootElementLoaded);
 
             using WordDocument destination = WordDocument.Create();
             destination.AppendDocument(source, new WordDocumentMergeOptions { StyleConflictMode = mode });
@@ -238,21 +232,13 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "AUTHORED", "ADDED" }, tables.Select(table => table.InnerText));
             Assert.Equal(new[] { "2100", "2700" }, tables[0].GetFirstChild<TableGrid>()!.Elements<GridColumn>().Select(column => column.Width!.Value));
             Assert.Equal(new[] { "1800", "3000" }, tables[1].GetFirstChild<TableGrid>()!.Elements<GridColumn>().Select(column => column.Width!.Value));
-            Assert.Equal(sourceDom, sourcePart.RootElement!.OuterXml);
-            Assert.Equal(sourcePayload, PartBytes(sourcePart));
+            Assert.Equal(sourceDom, SourceStoryXml());
             Assert.Equal(originalStream, sourceStream.ToArray());
-            Assert.False(unrelated.IsRootElementLoaded);
 
             static List<WordTableWidth?> Widths(double first, double second) => new() {
                 WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(first)),
                 WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(second))
             };
-            static byte[] PartBytes(OpenXmlPart part) {
-                using Stream payload = part.GetStream(FileMode.Open, FileAccess.Read);
-                using var buffer = new MemoryStream();
-                payload.CopyTo(buffer);
-                return buffer.ToArray();
-            }
         }
 
         [Fact]

@@ -57,7 +57,7 @@ public static partial class WordRtfConverterExtensions {
         if (children.Count == 0) return false;
 
         // Projection owns cloned text; the original run retains formatting and part identity.
-        OfficeXmlNode visible = WordConverterNodes.CreateDetachedRun();
+        OfficeXmlNode visible = WordConverterNodes.CreateDetachedRun(source.Node());
         var sourceChildren = new List<OfficeXmlNode>();
         OfficeXmlNode properties = source.RunNode().ModelChild("rPr");
         if (properties.Exists) {

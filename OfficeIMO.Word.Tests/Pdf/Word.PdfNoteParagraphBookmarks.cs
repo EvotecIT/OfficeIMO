@@ -27,6 +27,7 @@ public partial class Word {
             note.Append(paragraphXml);
         });
         source.AddParagraph(" ").Edit(paragraphXml => paragraphXml.Append(new W.Hyperlink(RichNoteRun("OPENBOOKMARK")) { Anchor = "LoadedNoteTarget" }));
+        CommitRichNote(source, endnote, note);
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));

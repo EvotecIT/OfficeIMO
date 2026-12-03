@@ -7,12 +7,14 @@ public static partial class WordPdfConverterExtensions {
         WordDocument document) {
         OfficeXmlNode source = document.FootnotesNode();
         ISet<long> registered = GetNativeRegisteredNoteStories(document, "footnotePr", "footnote");
-        OfficeXmlNode separator = ResolveNativeLoadedFootnoteStory(source, registered, continuation: false);
+        // An implicit story is built beside the stored ones, or in the main part when there is no footnotes part.
+        OfficeXmlNode context = source.Exists ? source : document.DocumentNode();
+        OfficeXmlNode separator = ResolveNativeLoadedFootnoteStory(source, registered, continuation: false, context);
         // Native modern layout reuses the ordinary separator on continued pages.
         // An explicitly loaded empty story remains empty; only an absent loaded
         // story receives the detached implicit default.
         return (separator, UsesModernNativeWordLayout(document) ? separator :
-            ResolveNativeLoadedFootnoteStory(source, registered, continuation: true),
+            ResolveNativeLoadedFootnoteStory(source, registered, continuation: true, context),
             FindNativeLoadedFootnoteStory(source, registered, "continuationNotice"));
     }
 
@@ -28,18 +30,18 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static OfficeXmlNode ResolveNativeLoadedFootnoteStory(OfficeXmlNode source,
-        ISet<long> registered, bool continuation) => ResolveNativeLoadedNoteStory(
-            source.WElements("footnote"), registered, continuation, endnote: false);
+        ISet<long> registered, bool continuation, OfficeXmlNode context) => ResolveNativeLoadedNoteStory(
+            source.WElements("footnote"), registered, continuation, endnote: false, context);
 
     private static OfficeXmlNode ResolveNativeLoadedNoteStory(IEnumerable<OfficeXmlNode> source,
-        ISet<long> registered, bool continuation, bool endnote) {
+        ISet<long> registered, bool continuation, bool endnote, OfficeXmlNode context) {
         string type = continuation ? "continuationSeparator" : "separator";
         OfficeXmlNode stored = FindNativeLoadedNoteStory(source, registered, type);
         if (stored.Exists) return stored;
         // Registration decides which stored definitions Word loads. Unregistered
         // definitions must not supply content, font dependencies or admission
         // restrictions. Construct the existing default without editing the part.
-        return WordConverterNodes.CreateImplicitNoteSeparatorStory(endnote, continuation);
+        return WordConverterNodes.CreateImplicitNoteSeparatorStory(endnote, continuation, context);
     }
 
     // Notices are optional in both compatibility profiles. A missing or

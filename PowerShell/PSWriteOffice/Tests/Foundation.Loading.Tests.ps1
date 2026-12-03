@@ -7,7 +7,7 @@ BeforeAll {
     }
 }
 Describe 'Foundation assembly isolation and module lifetime' {
-    It 'isolates a real conflicting Open XML version, exposes OfficeIMO type literals and removes its lookup handler' {
+    It 'loads beside a host-loaded Open XML SDK without loading it, exposes OfficeIMO type literals and removes its lookup handler' {
         if ($PSEdition -ne 'Core') { Set-ItResult -Skipped -Because 'ALC qualification requires PowerShell 7'; return }
         Test-Path -LiteralPath $conflictPath | Should -BeTrue -Because 'the test project downloads the isolated Open XML 3.1.1 fixture'
         $output = & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'Foundation.Loading.Smoke.ps1') -ModulePath $moduleManifest -ConflictPath $conflictPath 2>&1
@@ -17,7 +17,7 @@ Describe 'Foundation assembly isolation and module lifetime' {
         $result.WordIsolated | Should -BeTrue
         $result.ModuleIsDefault | Should -BeFalse
         $result.ConflictIsDefault | Should -BeTrue
-        $result.ModuleOpenXmlVersion | Should -Not -Be $result.ConflictVersion
+        $result.ModuleLoadsOpenXml | Should -BeFalse
         ($result.Hint -join ' ') | Should -Match 'ExcelNew.*New-OfficeExcel'
         $result.PriorWasCalled | Should -BeTrue
         $result.HandlerRestored | Should -BeTrue

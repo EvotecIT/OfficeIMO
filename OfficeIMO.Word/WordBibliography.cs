@@ -35,7 +35,7 @@ internal sealed class WordBibliography {
     internal static WordBibliography Read(WordDocument document) {
         WordPartView? main = WordPackageView.For(document).Main;
         if (main != null) {
-            long maxCharacters = main.Package.IsSdk ? document.PackageMaxCharactersInPart : 0;
+            long maxCharacters = document.PackageMaxCharactersInPart;
             WordBibliography? emptyBibliography = null;
             foreach (WordPartView part in main.Parts(WordPackageView.CustomXmlRelationshipType)
                 .OrderByDescending(part => IsBibliographyType(part.ContentType))) {

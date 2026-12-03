@@ -15,7 +15,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     }
 
     /// <summary>Gets the number of styles the document defines.</summary>
-    public int Count => (_document._ownedModel ?? _document.DisposedReadModel)?.Styles.Count ?? WordStyleCatalog.For(_document).Count;
+    public int Count => (_document._ownedModel ?? _document.DisposedReadModel)?.Styles.Count ?? 0;
 
     /// <summary>Gets a style by identifier.</summary>
     /// <exception cref="KeyNotFoundException">The document defines no style with this identifier.</exception>
@@ -30,7 +30,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     }
 
     /// <summary>Returns whether the document defines a style with this identifier.</summary>
-    public bool Contains(string styleId) => (_document._ownedModel ?? _document.DisposedReadModel)?.Styles.Contains(styleId) ?? WordStyleCatalog.For(_document).Contains(styleId);
+    public bool Contains(string styleId) => (_document._ownedModel ?? _document.DisposedReadModel)?.Styles.Contains(styleId) ?? false;
 
     /// <summary>Adds a paragraph style, based on the document's default paragraph style.</summary>
     /// <param name="styleId">The identifier paragraphs store to use the style.</param>
@@ -126,26 +126,15 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
 
     private IEnumerable<OfficeXmlNode> Definitions => _document.GetStyleDefinitionsRoot().ModelChildren("style");
 
-    /// <summary>
-    /// The streamed catalog of a read-only document, whose styles can never change, so finding one style does not
-    /// load the styles part. An editable document's styles stay bound to its loaded definitions.
-    /// </summary>
-    private WordStyleCatalog? ReadOnlyCatalog =>
-        _document._ownedModel == null && !_document.IsDisposed && _document.FileOpenAccess == FileAccess.Read && WordStyleCatalog.For(_document) is { IsStreamed: true } catalog ? catalog : null;
-
     internal WordStyle? FindById(string styleId) {
-        OfficeXmlNode style = ReadOnlyCatalog is { } catalog
-            ? catalog.FindNodeById(styleId)
-            : Definitions.FirstOrDefault(definition => string.Equals(definition.WAttr("styleId"), styleId, StringComparison.Ordinal));
+        OfficeXmlNode style = Definitions.FirstOrDefault(definition => string.Equals(definition.WAttr("styleId"), styleId, StringComparison.Ordinal));
         return style.IsNone ? null : new WordStyle(_document, style);
     }
 
     internal WordStyle? FindByName(string name) {
         string trimmed = name.Trim();
-        OfficeXmlNode style = ReadOnlyCatalog is { } catalog
-            ? catalog.FindNodeByName(trimmed)
-            : Definitions.FirstOrDefault(definition =>
-                string.Equals(definition.ModelChild("name").WVal()?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
+        OfficeXmlNode style = Definitions.FirstOrDefault(definition =>
+            string.Equals(definition.ModelChild("name").WVal()?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
         return style.IsNone ? null : new WordStyle(_document, style);
     }
 

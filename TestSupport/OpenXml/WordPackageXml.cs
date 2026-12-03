@@ -1,6 +1,7 @@
 using System.Text;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
@@ -17,6 +18,29 @@ internal static class WordPackageXml {
     internal const string ExtendedPropertiesRelationshipType =
         "http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties";
     internal const string GlossaryRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/glossaryDocument";
+
+    /// <summary>
+    /// Edits saved package bytes with the Open XML SDK, the way another producer would change a file, and returns the
+    /// edited bytes. Package-level edits (new or deleted parts, data parts, relationships) go through here.
+    /// </summary>
+    internal static byte[] EditSaved(byte[] bytes, Action<WordprocessingDocument> edit) {
+        using var stream = new MemoryStream();
+        stream.Write(bytes, 0, bytes.Length);
+        stream.Position = 0;
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) edit(package);
+        return stream.ToArray();
+    }
+
+    /// <summary>
+    /// Opens what <paramref name="document"/> would save as a read-only SDK package, for validation and inspection. Edits
+    /// to it don't reach the document.
+    /// </summary>
+    internal static WordprocessingDocument OpenSaved(WordDocument document) =>
+        WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+
+    /// <summary>Saves <paramref name="document"/>, edits the saved package with the SDK and loads the result.</summary>
+    internal static WordDocument EditSavedAndLoad(WordDocument document, Action<WordprocessingDocument> edit) =>
+        WordDocument.Load(new MemoryStream(EditSaved(document.ToBytes(), edit)));
 
     /// <summary>The main part.</summary>
     internal static WordPartView Main(WordDocument document) =>

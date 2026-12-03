@@ -24,8 +24,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> Paragraphs {
             get {
-                if (ReadOwnedStoryParagraphs() is { } paragraphs) return paragraphs;
-                return WordSection.ConvertParagraphsToWordParagraphs(_document, SdkStoryChildren("p"));
+                return ReadOwnedStoryParagraphs() ?? new List<WordParagraph>();
             }
         }
 
@@ -39,7 +38,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordTable> Tables {
             get {
-                return WordSection.ConvertTableToWordTable(_document, SdkStoryChildren("tbl"));
+                return WordSection.ConvertTableToWordTable(_document, StoryChildren("tbl"));
             }
         }
 
@@ -186,7 +185,7 @@ namespace OfficeIMO.Word {
                 if (element.Is(W, "p")) {
                     elements.AddRange(_document.ConvertParagraphNodeToWordParagraphs(element));
                 } else if (element.Is(W, "altChunk")) {
-                    elements.Add(WordSection.WrapSdkEmbeddedDocument(_document, element));
+                    elements.Add(new WordEmbeddedDocument(_document, element));
                 } else if (WordConverterNodes.IsBlockContentControl(element)) {
                     elements.Add(WordSection.ConvertStdBlockToWordElements(_document, element));
                 } else if (element.Is(W, "tbl")) {
@@ -197,8 +196,8 @@ namespace OfficeIMO.Word {
             return elements;
         }
 
-        /// <summary>The direct model children with this name of the SDK header or footer, which an owned story resolves first.</summary>
-        private List<OfficeXmlNode> SdkStoryChildren(string name) {
+        /// <summary>The direct model children with this name of the header or footer.</summary>
+        private List<OfficeXmlNode> StoryChildren(string name) {
             var children = new List<OfficeXmlNode>();
             OfficeXmlNode root = StoryRoot;
             if (root.Tree is { } tree) TrackOwnedParagraphs(tree);

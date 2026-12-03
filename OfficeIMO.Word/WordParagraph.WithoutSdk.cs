@@ -22,6 +22,33 @@ namespace OfficeIMO.Word {
         internal int _ownedRunNode;
         internal int _ownedBookmarkNode;
 
+        /// <summary>
+        /// Initializes a new paragraph.
+        /// </summary>
+        /// <param name="document">Parent document.</param>
+        /// <param name="newParagraph">Create a new paragraph element.</param>
+        /// <param name="newRun">Create a new run inside the paragraph.</param>
+        public WordParagraph(WordDocument? document = null, bool newParagraph = true, bool newRun = true) {
+            // A paragraph created without a document is held by a document of its own until it is added to one.
+            if (newParagraph && document == null) document = WordDocument.CreateDetachedParagraphHost();
+            _document = document!;
+            if (newParagraph) {
+                // A new paragraph starts as a detached element of its document's tree.
+                WordPackageModel model = document!._ownedModel ?? throw new ObjectDisposedException(nameof(WordDocument));
+                OfficeXmlTree tree = model.Document;
+                int paragraph = tree.CreateElement(W, "p");
+                tree.Append(paragraph, tree.CreateElement(W, "pPr"));
+                int run = NoNode;
+                if (newRun) tree.Append(paragraph, run = tree.CreateElement(W, "r"));
+                _ownedTree = tree;
+                _ownedParagraphNode = paragraph;
+                _ownedRunNode = run;
+                _ownedBookmarkNode = NoNode;
+                model.ParagraphsHandedOut = true;
+            }
+            InvalidateParent();
+        }
+
         internal static WordParagraph CreateOwned(WordDocument document, OfficeXmlTree tree, int paragraph,
             int run = NoNode, int bookmark = NoNode) {
             var wordParagraph = new WordParagraph(document, newParagraph: false, newRun: false) {
@@ -58,17 +85,58 @@ namespace OfficeIMO.Word {
         /// </summary>
         private WordPackageModel? OwnedModel {
             get {
+                if (_document?._movedNodes != null) FollowMovedNodes();
                 OfficeXmlTree? tree = _ownedTree;
                 if (tree == null || _document == null) return null;
                 WordPackageModel? model = _document._ownedModel;
                 if (model != null) return model.IsDocumentParsed && _document.OwnsWordTree(model, tree) ? model : null;
-                // Once the SDK package is open, it is the document for every paragraph, the kept copy included.
-                if (_document._ownedNodeElements != null) return null;
                 WordPackageModel? disposed = _document.DisposedReadModel;
                 if (disposed == null) return null;
                 if (ReferenceEquals(disposed.Document, tree) || RebindOwned(disposed)) return disposed;
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Points the paragraph at the copy of its elements when they were attached in another tree, such as a paragraph
+        /// created without a document and then added to one.
+        /// </summary>
+        internal void FollowMovedNodes() {
+            while (_ownedTree is { } tree && _document?._movedNodes is { } moves &&
+                moves.TryFollow(tree, _ownedParagraphNode, out WordMovedNodes.Destination destination)) {
+                _ownedRunNode = _ownedRunNode == NoNode ? NoNode : moves.Map(tree, _ownedRunNode);
+                _ownedBookmarkNode = _ownedBookmarkNode == NoNode ? NoNode : moves.Map(tree, _ownedBookmarkNode);
+                _ownedParagraphNode = destination.Node;
+                _ownedHyperlink = moves.Map(tree, _ownedHyperlink);
+                _ownedEquation = moves.Map(tree, _ownedEquation);
+                _inlineControl = moves.Map(tree, _inlineControl);
+                VisibleRunNode = moves.Map(tree, VisibleRunNode);
+                if (VisibleRunSourceChildren is { } children) VisibleRunSourceChildren = children.Select(child => moves.Map(tree, child)).ToList();
+                _ownedTree = destination.Tree;
+                _document = destination.Document;
+                InvalidateParent();
+            }
+        }
+
+        /// <summary>
+        /// Inserts the paragraph, which nothing holds yet, under <paramref name="parent"/> before <paramref name="reference"/>.
+        /// A paragraph detached in another tree, such as one created without a document or in the body's tree for a header,
+        /// is copied into the parent's tree, and its wrappers follow the copy.
+        /// </summary>
+        internal OfficeXmlNode InsertDetached(WordDocument document, OfficeXmlNode parent, OfficeXmlNode reference) {
+            OfficeXmlNode inserted = WordMovedNodes.Insert(_document ?? document, document, parent, ParagraphNode, reference);
+            FollowMovedNodes();
+            document._ownedModel?.MarkChanged();
+            return inserted;
+        }
+
+        /// <summary>Takes the paragraph out of its parent, keeping it to attach again.</summary>
+        internal void Detach() {
+            OfficeXmlNode paragraph = ParagraphNode;
+            if (paragraph.Parent.IsNone) return;
+            MarkInlineEdit(paragraph);
+            paragraph.Remove();
+            InvalidateParent();
         }
 
         /// <summary>Whether the paragraph is an element of <paramref name="tree"/> that nothing holds yet.</summary>

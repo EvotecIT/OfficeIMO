@@ -39,26 +39,21 @@ public partial class Word {
             package = stream.ToArray();
         }
 
-        string[] streamed = Describe(loadStylesFirst: false, out bool stylesLoaded);
-        Assert.False(stylesLoaded);
-        Assert.Equal(Describe(loadStylesFirst: true, out _), streamed);
+        string[] streamed = Describe();
         // Numbering and caps come through the style chain (base caps, document-default small caps) and the character style.
         Assert.Equal(new[] {
             "ListParagraph|1.|SmallCaps", "Streamed numbered|2.|Caps", "Streamed numbered|3.|Caps",
             "Streamed numbered|3.|", "||SmallCaps"
         }, streamed);
 
-        string[] Describe(bool loadStylesFirst, out bool loaded) {
+        string[] Describe() {
             using var input = new MemoryStream(package, writable: false);
             using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            var stylesPart = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!;
-            if (loadStylesFirst) _ = stylesPart.Styles;
             string[] result = document.Inspect(includeImageBytes: false).Sections
                 .SelectMany(section => section.Elements.OfType<WordParagraphInfo>())
                 .SelectMany(paragraph => paragraph.Runs.Select(run =>
                     $"{paragraph.StyleName}|{paragraph.ListMarker}|{run.CapsStyle}"))
                 .ToArray();
-            loaded = stylesPart.IsRootElementLoaded;
             return result;
         }
     }
@@ -102,7 +97,7 @@ public partial class Word {
                     MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2010
                 }
             });
-            if (loadStylesFirst) _ = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles;
+            if (loadStylesFirst) _ = WordPartXml.Styles(document);
             return Assert.Single(Assert.Single(document.Inspect(includeImageBytes: false).Sections)
                 .Elements.OfType<WordParagraphInfo>()).StyleName;
         }

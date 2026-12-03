@@ -140,7 +140,6 @@ internal static class WordXml {
     // With compatibility processing disabled, the SDK types known content in both branches. Processed packages
     // reach this walk with only the selected content. An unknown wrapper keeps its descendants opaque in either case.
     internal static bool IsWordStoryMarkup(OfficeXmlNode node) {
-        if (node.IsSdk && !node.IsModelElement()) return false;
         return node.NamespaceId is W or A or Wp or OfficeXmlNamespaces.Math or OfficeXmlNamespaces.Vml
             or OfficeXmlNamespaces.VmlOffice or OfficeXmlNamespaces.VmlWord or OfficeXmlNamespaces.DrawingCompatibility
             || node.NamespaceId == Mc && node.LocalName is "AlternateContent" or "Choice" or "Fallback"
@@ -363,19 +362,13 @@ internal static class WordXml {
     internal static bool IsOn(this OfficeXmlNode element) => WordXmlEdits.ReadOnOff(element);
 
     internal static OfficeXmlNode CloneInlineShell(OfficeXmlNode node, OfficeXmlNode retainedChild = default) {
-        OfficeXmlNode shell;
-        if (node.IsSdk) {
-            shell = WordConverterNodes.CloneSdkShell(node);
-        } else {
-            shell = node.Clone();
-            foreach (OfficeXmlNode child in shell.Elements().ToArray()) child.Remove();
-        }
+        OfficeXmlNode shell = node.Clone();
+        foreach (OfficeXmlNode child in shell.Elements().ToArray()) child.Remove();
         if (retainedChild.Exists) shell.Append(retainedChild.Clone(preserveMarkup: true));
         return shell;
     }
 
-    internal static bool HasInlineAnnotations(OfficeXmlNode node) => node.Tree is { } tree
-        ? tree.HasFragmentAnnotations(node.Node) : WordConverterNodes.HasSdkAnnotations(node);
+    internal static bool HasInlineAnnotations(OfficeXmlNode node) => node.Tree is { } tree && tree.HasFragmentAnnotations(node.Node);
 
     /// <summary>An on/off element's state: null when it is missing, otherwise as <see cref="IsOn"/>.</summary>
     internal static bool? OnOff(this OfficeXmlNode element) => element.IsNone ? null : WordXmlEdits.ReadOnOff(element);

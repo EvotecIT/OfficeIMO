@@ -314,13 +314,14 @@ public sealed class OpenDocumentConversionLossReportTests {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         Assert.False(OfficeWebpCodec.TryDecode(webp, out _));
 
-        using WordDocument word = WordDocument.Create();
+        using WordDocument created = WordDocument.Create();
         using (var image = new MemoryStream(png, writable: false)) {
-            word.AddParagraph().AddImage(image, "imported.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+            created.AddParagraph().AddImage(image, "imported.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
         }
-        using (var image = new MemoryStream(webp, writable: false)) {
-            word._wordprocessingDocument.MainDocumentPart!.ImageParts.Single().FeedData(image);
-        }
+        using WordDocument word = WordPackageXml.EditSavedAndLoad(created, package => {
+            using var image = new MemoryStream(webp, writable: false);
+            package.MainDocumentPart!.ImageParts.Single().FeedData(image);
+        });
         OdfConversionResult<OdtDocument> wordConversion = word.ConvertToOpenDocumentWithEvidence();
         Assert.Empty(wordConversion.Value.Paragraphs.SelectMany(paragraph => paragraph.Images));
         Assert.Contains(wordConversion.Report.Mappings, mapping => mapping.Feature == "images" &&
@@ -348,13 +349,14 @@ public sealed class OpenDocumentConversionLossReportTests {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         Assert.True(OfficeWebpCodec.TryDecode(webp, out _));
 
-        using WordDocument word = WordDocument.Create();
+        using WordDocument created = WordDocument.Create();
         using (var image = new MemoryStream(png, writable: false)) {
-            word.AddParagraph().AddImage(image, "imported.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+            created.AddParagraph().AddImage(image, "imported.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
         }
-        using (var image = new MemoryStream(webp, writable: false)) {
-            word._wordprocessingDocument.MainDocumentPart!.ImageParts.Single().FeedData(image);
-        }
+        using WordDocument word = WordPackageXml.EditSavedAndLoad(created, package => {
+            using var image = new MemoryStream(webp, writable: false);
+            package.MainDocumentPart!.ImageParts.Single().FeedData(image);
+        });
         OdfConversionResult<OdtDocument> wordConversion = word.ConvertToOpenDocumentWithEvidence();
         Assert.Single(wordConversion.Value.Paragraphs.SelectMany(paragraph => paragraph.Images));
         Assert.DoesNotContain(wordConversion.Report.Mappings, mapping => mapping.Feature == "images" &&

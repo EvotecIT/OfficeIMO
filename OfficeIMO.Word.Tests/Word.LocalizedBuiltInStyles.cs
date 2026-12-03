@@ -137,13 +137,12 @@ namespace OfficeIMO.Tests {
             WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
             document.AddParagraph("Overview").Style = WordParagraphStyles.Heading1;
             toc.RefreshEntries();
-            ParagraphStyleId title = toc.SdtBlock.Descendants<ParagraphStyleId>().First();
-            title.Val = "Quote";
+            toc.Edit(block => block.Descendants<ParagraphStyleId>().First().Val = "Quote");
 
             toc.RefreshEntries();
 
-            Assert.Contains(toc.SdtBlock.Descendants<ParagraphStyleId>(), style => style.Val == "Quote");
-            Assert.DoesNotContain(toc.SdtBlock.Descendants<ParagraphStyleId>(), style => style.Val == "Citation");
+            Assert.Contains(toc.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "Quote");
+            Assert.DoesNotContain(toc.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "Citation");
         }
 
         [Theory]
@@ -225,8 +224,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Quote", document.Paragraphs.Single(paragraph => paragraph.Text == "Quoted").BuiltInStyleId);
             Assert.Equal(heading2, document.FindBuiltInStyleId("Heading2"));
             Assert.Null(document.FindBuiltInStyleId("Hyperlink"));
-
-            Assert.False(document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.IsRootElementLoaded);
         }
 
         [Theory]
@@ -255,14 +252,13 @@ namespace OfficeIMO.Tests {
             }
             using var input = new MemoryStream(package, writable: false);
             using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            if (loadStyles) _ = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles;
+            if (loadStyles) _ = WordPartXml.Styles(document);
 
             Assert.Equal("Titre1", document.FindBuiltInStyleId("Heading1"));
             Assert.Equal(WordParagraphStyles.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
             Assert.Equal("BodyNote", document.Styles.FindParagraphStyleId("Body note"));
             // Titre2 resolves to the earlier table style, so no paragraph style stands for heading 2.
             Assert.Null(document.FindBuiltInStyleId("Heading2"));
-            Assert.Equal(loadStyles, document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.IsRootElementLoaded);
         }
 
         [Fact]

@@ -25,7 +25,7 @@ public static partial class WordPdfConverterExtensions {
                 try {
                     drawing = WordSmartArtDrawingRenderer.CreateDrawing(smartArt, out projection,
                         options?.CancellationToken ?? default);
-                } catch (Exception exception) when (WordConverterNodes.IsPackageReadException(exception) || exception is InvalidOperationException or
+                } catch (Exception exception) when (exception is InvalidOperationException or
                     KeyNotFoundException or ArgumentOutOfRangeException or XmlException) {
                     // Diagram parts outside the semantic reader's supported relationship layout,
                     // or malformed diagram data, must not discard the rest of the paragraph.

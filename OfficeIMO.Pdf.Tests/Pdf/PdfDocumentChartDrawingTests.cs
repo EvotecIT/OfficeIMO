@@ -1764,10 +1764,9 @@ height: global::OfficeIMO.OfficeLength.Points(150D),
     // The converter reads elements through OfficeIMO.Word's internal node handle; several referenced assemblies compile
     // a type of that name, so the tests reach it by reflection.
     private static readonly Type NodeType = typeof(OfficeIMO.Word.WordDocument).Assembly.GetType("OfficeIMO.OpenXml.Internal.OfficeXmlNode", throwOnError: true)!;
-    private static readonly MethodInfo NodeFromSdk = NodeType.GetMethod("FromSdk", BindingFlags.NonPublic | BindingFlags.Static)!;
     private static readonly object NoNode = Activator.CreateInstance(NodeType)!;
 
-    private static object Node(OpenXmlElement element) => NodeFromSdk.Invoke(null, new object[] { element })!;
+    private static object Node(OpenXmlElement element) => WordNodeXml.NodeInTree(element);
 
     private static OfficeChartStyle CreateNativeWordChartStyle(Chart chart, OpenXmlElement chartElement, PlotArea plotArea, OfficeChartType chartKind, int categoryCount, int seriesCount) {
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeWordChartStyle", BindingFlags.NonPublic | BindingFlags.Static)!;

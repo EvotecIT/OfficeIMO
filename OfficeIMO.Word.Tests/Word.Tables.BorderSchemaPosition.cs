@@ -14,15 +14,11 @@ public partial class Word {
     private const string TableExtensionWordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private const string TableExtensionCompatibilityNamespace = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 
-    [Theory]
-#if !NETFRAMEWORK
-    [InlineData(false)]
-#endif
-    [InlineData(true)]
-    public void AddingAParagraphAndSavingKeepTheBodyExtensionSuffix(bool sdkBacking) {
-        using WordDocument document = OpenWordTestDocument(sdkBacking, () => WordDocument.Create());
+    [Fact]
+    public void AddingAParagraphAndSavingKeepTheBodyExtensionSuffix() {
+        using WordDocument document = WordDocument.Create();
         WordPackageModel? model = document._ownedModel;
-        Assert.Equal(sdkBacking, model == null);
+        Assert.NotNull(model);
         OfficeXmlNode body = WordPackageView.For(document).Main!.Root.WChild("body");
         body.Append(body.CreateElement(WordXml.W, "extLst"));
         body.Append(body.CreateElement(WordXml.W, "extLst"));
@@ -41,19 +37,15 @@ public partial class Word {
     }
 
     [Theory]
-#if !NETFRAMEWORK
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-#endif
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public void NormalizeTablesForOnlineConvertsHorizontalMerges(bool header, bool sdkBacking) {
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NormalizeTablesForOnlineConvertsHorizontalMerges(bool header) {
         using WordDocument author = WordDocument.Create();
         (header ? author.PageSetup.Header.AddTable(1, 2) : author.AddTable(1, 2)).SetCellText(0, 0, "Visible");
         using var input = new MemoryStream(author.ToBytes());
-        using WordDocument document = OpenWordTestDocument(sdkBacking, () => WordDocument.Load(input));
+        using WordDocument document = WordDocument.Load(input);
         WordPackageModel? model = document._ownedModel;
-        Assert.Equal(sdkBacking, model == null);
+        Assert.NotNull(model);
         WordPartView main = WordPackageView.For(document).Main!;
         OfficeXmlNode story = header ? main.FirstPart(WordPackageView.HeaderRelationshipType)!.Root : main.Root.WChild("body");
         OfficeXmlNode table = story.WChild("tbl");
@@ -76,16 +68,6 @@ public partial class Word {
         Assert.Equal(2, table.WChild("tblGrid").WElements("gridCol").Count());
     }
 
-    private static WordDocument OpenWordTestDocument(bool sdkBacking, Func<WordDocument> open) {
-        bool previous = WordDocument.DisableOwnedOpenXmlForTesting.Value;
-        WordDocument.DisableOwnedOpenXmlForTesting.Value = sdkBacking;
-        try {
-            return open();
-        } finally {
-            WordDocument.DisableOwnedOpenXmlForTesting.Value = previous;
-        }
-    }
-
     [Fact]
     public void RemovingAVerticalMergeAnchorTransfersItsCompatibilityMarkup() {
         using WordDocument document = WordDocument.Create();
@@ -99,19 +81,22 @@ public partial class Word {
 
         var choice = new AlternateContentChoice(new Paragraph(new Run(new Text("Choice")))) { Requires = "w14" };
         choice.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
-        anchor.SdkCell().Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--Anchor comment-->"));
-        anchor.SdkCell().Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.ProcessingInstruction, "<?anchor instruction?>"));
-        anchor.SdkCell().Append(new AlternateContent(choice, new AlternateContentFallback(new Paragraph(new Run(new Text("Fallback"))))));
-        anchor.SdkCell().Append(Extension("Anchor payload"));
-        continuation.SdkCell().Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--Placeholder comment-->"));
-        continuation.SdkCell().Append(Extension("Placeholder payload"));
+        using WordDocument edited = WordPackageXml.EditSavedAndLoad(document, package => {
+            TableCell[] cells = package.MainDocumentPart!.Document!.Body!.Descendants<TableCell>().ToArray();
+            cells[0].Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--Anchor comment-->"));
+            cells[0].Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.ProcessingInstruction, "<?anchor instruction?>"));
+            cells[0].Append(new AlternateContent(choice, new AlternateContentFallback(new Paragraph(new Run(new Text("Fallback"))))));
+            cells[0].Append(Extension("Anchor payload"));
+            cells[1].Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--Placeholder comment-->"));
+            cells[1].Append(Extension("Placeholder payload"));
+        });
 
-        table.FirstRow.Remove();
+        Assert.Single(edited.Tables).FirstRow.Remove();
 
         XNamespace w = TableExtensionWordNamespace;
         XNamespace mc = TableExtensionCompatibilityNamespace;
         XNamespace x = "urn:officeimo:test";
-        XElement cell = Assert.Single(ReopenTableTestBody(document).Descendants(w + "tc"));
+        XElement cell = Assert.Single(ReopenTableTestBody(edited).Descendants(w + "tc"));
         Assert.Equal("restart", (string?)cell.Element(w + "tcPr")?.Element(w + "vMerge")?.Attribute(w + "val"));
         Assert.Equal("Anchor", Assert.Single(cell.Elements(w + "p")).Value);
         Assert.Equal("Anchor comment", Assert.Single(cell.Nodes().OfType<XComment>()).Value);
@@ -129,18 +114,14 @@ public partial class Word {
             };
     }
 
-    [Theory]
-#if !NETFRAMEWORK
-    [InlineData(false)]
-#endif
-    [InlineData(true)]
-    public void NormalizingAnIncompleteGridKeepsAnAuthoredWidthWithoutACellPreference(bool sdkBacking) {
+    [Fact]
+    public void NormalizingAnIncompleteGridKeepsAnAuthoredWidthWithoutACellPreference() {
         using WordDocument author = WordDocument.Create();
         author.AddTable(1, 3).SetCellText(0, 0, "Visible");
         using var input = new MemoryStream(author.ToBytes());
-        using WordDocument document = OpenWordTestDocument(sdkBacking, () => WordDocument.Load(input));
+        using WordDocument document = WordDocument.Load(input);
         WordPackageModel? model = document._ownedModel;
-        Assert.Equal(sdkBacking, model == null);
+        Assert.NotNull(model);
         OfficeXmlNode table = WordPackageView.For(document).Main!.Root.WChild("body").WChild("tbl");
         OfficeXmlNode[] columns = table.WChild("tblGrid").WElements("gridCol").ToArray();
         columns[1].SetAttribute(WordXml.W, "w", "4000");
@@ -228,7 +209,7 @@ public partial class Word {
         WordTableCell second = table.FirstRow.LastCell;
         var extension = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:test");
         extension.InnerXml = $"<w:tc xmlns:w=\"{TableExtensionWordNamespace}\"><w:p><w:r><w:t>opaque</w:t></w:r></w:p></w:tc>";
-        table.FirstRow.RowNode.InsertBefore(OfficeXmlNode.FromSdk(extension), first.CellNode.NextSibling);
+        table.FirstRow.RowNode.InsertBefore(WordNodeXml.Node(extension), first.CellNode.NextSibling);
         var paragraphExtension = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:test");
         paragraphExtension.InnerXml = $"<w:r xmlns:w=\"{TableExtensionWordNamespace}\"><w:t>opaque</w:t></w:r>";
         first.Paragraphs[0].Edit(markup => markup.Append(paragraphExtension));

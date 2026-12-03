@@ -13,7 +13,7 @@ public partial class HtmlWordToHtml {
         style.Append(new StyleName { Val = "Inherited Superscript" });
         style.Append(new StyleRunProperties(
             new VerticalTextAlignment { Val = VerticalPositionValues.Superscript }));
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(document, partXml => partXml.Append(style));
         document.AddParagraph().AddText("Script").SetCharacterStyleId("InheritedSuperscript");
 
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeRunClasses = true });
@@ -36,9 +36,11 @@ public partial class HtmlWordToHtml {
         reset.Append(new StyleRunProperties(
             new Caps { Val = false },
             new SmallCaps { Val = false }));
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(inherited);
-        styles.Append(reset);
+        WordPartXml.EditStyles(document, stylesXml => {
+            Styles styles = stylesXml;
+            styles.Append(inherited);
+            styles.Append(reset);
+        });
         document.AddParagraph().AddText("Mixed Case").SetCharacterStyleId("ResetCaps");
 
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeRunClasses = true });

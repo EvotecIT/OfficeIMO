@@ -85,7 +85,7 @@ public partial class HtmlWordGapClosure {
             new HtmlWordExportOptions { TableCaptionPosition = WordHtmlTableCaptionPosition.Below });
 
         Paragraph caption = Assert.Single(
-            cell.SdkCell().Elements<Paragraph>(),
+            cell.Xml().Elements<Paragraph>(),
             paragraph => paragraph.InnerText == "Nested caption");
         Assert.Equal("Caption", caption.ParagraphProperties?.ParagraphStyleId?.Val?.Value);
         Assert.Null(caption.ParagraphProperties?.GetFirstChild<SpacingBetweenLines>());

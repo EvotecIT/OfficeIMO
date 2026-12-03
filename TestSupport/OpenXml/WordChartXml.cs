@@ -1,3 +1,8 @@
+#if OFFICEIMO_WORD_ENGINE_ALIAS
+extern alias WordEngine;
+using OfficeXmlNode = WordEngine::OfficeIMO.OpenXml.Internal.OfficeXmlNode;
+using OfficeXmlAttribute = WordEngine::OfficeIMO.OpenXml.Internal.OfficeXmlAttribute;
+#endif
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -31,10 +36,6 @@ internal static class WordChartXml {
     /// </summary>
     internal static void Edit(WordDocument document, WordChart chart, Action<C.ChartSpace> edit) {
         OfficeXmlNode space = chart.ChartSpaceRoot;
-        if (space.IsSdk) {
-            WordNodeXml.Edit(document, space, edit);
-            return;
-        }
         Assert.True(space.Exists, "The chart has no chart space.");
         C.ChartSpace copy = new(Encoding.UTF8.GetString(space.OuterXml()));
         edit(copy);

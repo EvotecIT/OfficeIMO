@@ -28,7 +28,7 @@ internal struct WordDrawingOccurrence {
         get {
             if (_paragraph?._document is { } document && _node.Tree != null) {
                 OfficeXmlNode live = document.ReadRetainedNode(_node);
-                if (live.IsSdk || live.IsNone) {
+                if (live.IsNone) {
                     _node = live;
                     return live;
                 }

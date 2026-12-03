@@ -78,13 +78,14 @@ public sealed class WordPdfBarTabTests {
             var style = new W.Style(new W.StyleName { Val = "BarTabs" }, styleProperties) {
                 Type = W.StyleValues.Paragraph, StyleId = "BarTabs"
             };
-            WordPartXml.EditStyles(document, styles => styles.Append(style));
-            paragraph.SetStyleId("BarTabs");
             if (origin == "style-inherited") {
+                // The style takes the numbering before it is stored, so the paragraph inherits it from the style.
                 W.NumberingProperties numbering = (W.NumberingProperties)paragraph.Xml().ParagraphProperties!.NumberingProperties!.CloneNode(true);
                 paragraph.Edit(p => p.ParagraphProperties!.NumberingProperties!.Remove());
                 styleProperties.AddChild(numbering, true);
             }
+            WordPartXml.EditStyles(document, styles => styles.Append(style));
+            paragraph.SetStyleId("BarTabs");
         } else SetTabs(paragraph, Tab(origin == "cleared" ? W.TabStopValues.Clear : W.TabStopValues.Bar));
         string sourceXml = paragraph.Xml().OuterXml;
 

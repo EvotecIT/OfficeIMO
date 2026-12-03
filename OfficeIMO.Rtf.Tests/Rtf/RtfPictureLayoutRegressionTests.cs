@@ -81,7 +81,7 @@ public class RtfPictureLayoutRegressionTests {
         Assert.Equal(visibleWidth, htmlImage.ResolveLayout().VisibleWidthTwips);
         Assert.Equal(padding ? -200 : 200, htmlImage.CropLeftTwips);
         using WordDocument word = document.ToWord();
-        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(word._wordprocessingDocument));
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(WordPackageXml.OpenSaved(word)));
         WordImage output = Assert.Single(word.Images);
         Assert.Equal(visibleWidth / 15d, (output.Width?.ToPixels()));
         Assert.Equal(padding ? -10000 : 10000, (output.CropLeftRatio is double cropRatio3 ? (int?)System.Math.Round(cropRatio3 * 100000D, System.MidpointRounding.AwayFromZero) : null));

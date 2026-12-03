@@ -234,7 +234,7 @@ code
 
             using var document = markdown.ToWord();
 
-            var body = document._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            var body = WordPartXml.Body(document);
             int topLevelTitleParagraphs = body
                 .Elements<Paragraph>()
                 .Count(paragraph => string.Equals(paragraph.InnerText.Trim(), "Contents", StringComparison.Ordinal));

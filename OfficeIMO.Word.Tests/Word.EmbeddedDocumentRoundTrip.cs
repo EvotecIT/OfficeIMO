@@ -31,8 +31,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal(2, document.Sections[0].EmbeddedDocuments.Count);
         Assert.Single(document.Sections[1].EmbeddedDocuments);
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
-        Assert.True(document.IsSdkDeferred);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         List<WordEmbeddedDocument> embeds = reopened.EmbeddedDocuments;
@@ -40,7 +38,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Contains("Existing fragment", embeds[0].GetHtml());
         Assert.Equal(retainedRtf, embeds[1].ToBytes());
         Assert.Contains(reopened.Paragraphs, candidate => candidate.Text == "Retained body edit");
-        Assert.True(reopened.IsSdkDeferred);
 
         embeds[0].Remove();
         using WordDocument removed = WordDocument.Load(new MemoryStream(reopened.ToBytes()));
@@ -81,8 +78,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal(1, document.ReplaceTextWithHtmlFragment("FINDME", "<p>Replacement fragment</p>"));
         held.Text = "Retained body edit";
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
-        Assert.True(document.IsSdkDeferred);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Contains("Replacement fragment", Assert.Single(reopened.EmbeddedDocuments).GetHtml());
@@ -119,9 +114,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using WordDocument document = WordDocument.Load(fixture);
         WordParagraph held = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "FRAGMENT");
         Assert.Equal(1, document.ReplaceTextWithHtmlFragment("FRAGMENT", "<p>Inserted</p>"));
-        Assert.Empty(document.OpenXmlSdkFallbacks);
-        _ = document._wordprocessingDocument;
-        Assert.False(document.IsSdkDeferred);
         held.Text = "Detached edit";
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));

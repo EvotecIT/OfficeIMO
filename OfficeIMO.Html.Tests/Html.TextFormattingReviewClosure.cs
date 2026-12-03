@@ -280,7 +280,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         properties.Append(new Underline { Val = UnderlineValues.Wave });
         properties.Append(new DoubleStrike());
         style.Append(properties);
-        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(source, partXml => partXml.Append(style));
         source.AddParagraph().AddText("Styled").SetCharacterStyleId("Decorated");
 
         string html = source.ToHtml(new WordHtmlExportOptions { IncludeRunClasses = true, IncludeDefaultCss = false });
@@ -314,9 +314,11 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         reset.Append(new BasedOn { Val = "InheritedScript" });
         reset.Append(new StyleRunProperties(
             new VerticalTextAlignment { Val = VerticalPositionValues.Baseline }));
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(inherited);
-        styles.Append(reset);
+        WordPartXml.EditStyles(source, stylesXml => {
+            Styles styles = stylesXml;
+            styles.Append(inherited);
+            styles.Append(reset);
+        });
         source.AddParagraph().AddText("Baseline").SetCharacterStyleId("ResetScript");
 
         string html = source.ToHtml(new WordHtmlExportOptions { IncludeRunClasses = true });
@@ -337,7 +339,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         properties.Append(new Strike());
         properties.Append(new VerticalTextAlignment { Val = VerticalPositionValues.Superscript });
         style.Append(properties);
-        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(source, partXml => partXml.Append(style));
 
         WordParagraph paragraph = source.AddParagraph();
         paragraph.SetStyleId("ParagraphDecoratedScript");
@@ -345,7 +347,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         WordParagraph reset = paragraph.AddText("Reset")
             .SetUnderline(WordUnderlineStyle.None)
             .SetVerticalTextAlignment(WordVerticalTextPosition.Baseline);
-        reset._runProperties!.Strike = new Strike { Val = false };
+        reset.EditRun(xml => xml.RunProperties!.Strike = new Strike { Val = false });
 
         string html = source.ToHtml(new WordHtmlExportOptions { IncludeParagraphClasses = true, IncludeDefaultCss = false });
         IElement output = HtmlDocumentParser.ParseDocument(html)

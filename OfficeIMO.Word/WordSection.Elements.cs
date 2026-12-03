@@ -20,7 +20,7 @@ public partial class WordSection {
                     if (_ownedSectionNode.Exists) return _ownedSectionNode;
                 }
             }
-            return SdkSectionNode;
+            return default;
         }
     }
 
@@ -157,11 +157,10 @@ public partial class WordSection {
         return section;
     }
 
-    private WordParagraph? AddOwnedSectionParagraph(bool newRun) {
-        if (_document._ownedModel is not { } model || _ownedSectionNode.IsNone) return null;
+    private WordParagraph AddOwnedSectionParagraph(bool newRun) {
+        WordPackageModel model = _document.Model;
         OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
-        OfficeXmlNode boundary = FindOwnedBodyBoundary(body);
-        if (boundary.IsNone) return null;
+        OfficeXmlNode boundary = RequireOwnedBodyBoundary(body);
         if (boundary.Is(SectionNamespace, "sectPr")) PlaceFinalSection(body, boundary);
         WordParagraph result = WordOwnedParagraphs.AddParagraph(_document, model, newRun, boundary.Node);
         result.Parent = this;
@@ -198,6 +197,13 @@ public partial class WordSection {
         return true;
     }
 
+    /// <summary>The body-level paragraph or final section properties that end this section.</summary>
+    private OfficeXmlNode RequireOwnedBodyBoundary(OfficeXmlNode body) {
+        OfficeXmlNode boundary = FindOwnedBodyBoundary(body);
+        if (boundary.IsNone) throw new InvalidOperationException("The section doesn't end at the document body, so content can't be added to it.");
+        return boundary;
+    }
+
     private OfficeXmlNode FindOwnedBodyBoundary(OfficeXmlNode body) {
         OfficeXmlNode section = SectionNode;
         if (section.Parent == body) return section;
@@ -205,35 +211,31 @@ public partial class WordSection {
         return paragraph.Parent == body && paragraph.Is(SectionNamespace, "p") ? paragraph : default;
     }
 
-    private WordSection? CloneOwnedSection() {
-        if (_document._ownedModel is not { } model || _ownedSectionNode.IsNone) return null;
+    private WordSection CloneOwnedSection() {
+        WordPackageModel model = _document.Model;
         const int W = SectionNamespace;
         OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
-        OfficeXmlNode boundary = FindOwnedBodyBoundary(body);
+        OfficeXmlNode boundary = RequireOwnedBodyBoundary(body);
         bool final = boundary.Is(W, "sectPr");
-        if (!final && !boundary.Is(W, "p")) return null;
 
         List<WordSection> sections = _document.Sections;
         int ordinal = sections.IndexOf(this);
-        if (ordinal < 0) return null;
-        OfficeXmlNode preceding = ordinal == 0 ? default : sections[ordinal - 1].FindOwnedBodyBoundary(body);
-        if (ordinal > 0 && !preceding.Is(W, "p")) return null;
+        if (ordinal < 0) throw new InvalidOperationException("The section is no longer part of the document.");
+        OfficeXmlNode preceding = ordinal == 0 ? default : sections[ordinal - 1].RequireOwnedBodyBoundary(body);
 
         OfficeXmlNode first = preceding.Exists ? preceding.NextSibling : body.FirstChild;
         if (final) {
             // The final section's properties sit under the body: this section now ends at a boundary paragraph that
             // carries a copy of them, and the copied content becomes the final section.
+            // Both sections keep every setting, the first-page and odd/even ones and their running stories included.
             PlaceFinalSection(body, boundary);
-            OfficeXmlNode terminal = WordTableXml.TerminalExtension(body);
-            OfficeXmlNode end = terminal.Exists ? terminal : boundary;
             var content = new List<OfficeXmlNode>();
-            for (OfficeXmlNode current = first; current.Exists && current != end; current = current.NextSibling) content.Add(current);
+            for (OfficeXmlNode current = first; current.Exists && current != boundary; current = current.NextSibling) content.Add(current);
             OfficeXmlNode paragraph = body.CreateElement(W, "p");
             OfficeXmlNode properties = paragraph.Append(paragraph.CreateElement(W, "pPr"));
-            OfficeXmlNode ending = properties.Append(properties.CreateElement(W, "sectPr"));
-            CopySectionProperties(boundary, ending);
-            body.InsertBefore(paragraph, end);
-            foreach (OfficeXmlNode current in content) CloneBlock(current, end);
+            OfficeXmlNode ending = properties.Append(boundary.Clone(preserveMarkup: true));
+            body.InsertBefore(paragraph, boundary);
+            foreach (OfficeXmlNode current in content) CloneBlock(current, boundary);
             _ownedSectionNode = ending;
             var last = new WordSection(_document, boundary);
             sections.Insert(ordinal + 1, last);
@@ -316,12 +318,6 @@ public partial class WordSection {
         }
         return true;
     }
-
-    private void EnsureSdkSection() {
-        if (_ownedSectionNode.IsNone) return;
-        if (_document.IsDisposed) _document.OpenSdkPackageAfterDispose();
-        else _document.OpenSdkPackage(null);
-    }
 }
 
 public partial class WordDocument {
@@ -331,22 +327,5 @@ public partial class WordDocument {
     internal void InvalidateOwnedRunningStories() {
         if (_ownedSections == null) return;
         foreach (WordSection section in _ownedSections) section.InvalidateOwnedStories();
-    }
-
-    private void BindOwnedSections() {
-        List<WordSection>? owned = _ownedSections;
-        if (owned == null || _ownedNodeElements is not { } nodes) return;
-        _ownedSections = null;
-        if (owned.Count != _sections.Count) return;
-
-        bool allBound = true;
-        for (int index = 0; index < _sections.Count; index++) {
-            WordSection section = owned[index];
-            section.BindSdkSection(_sections[index], nodes);
-            if (section.HasSdkSection) _sections[index] = section;
-            else allBound = false;
-        }
-        // Preserve the collection already returned to the caller when the sections correspond.
-        if (allBound) _sections = owned;
     }
 }

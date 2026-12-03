@@ -51,8 +51,8 @@ public partial class WordRtfConverterTests {
         Assert.Equal(540U, checked((uint)(word.PageSetup.Margins.FooterDistance.GetValueOrDefault().ToTwips())));
         Assert.True(word.RtlGutter);
         WordSection firstSection = word.Sections[0];
-        Assert.Equal(5, firstSection.PageNumberType.Start?.Value);
-        Assert.Equal(NumberFormatValues.LowerRoman, firstSection.PageNumberType.Format?.Value);
+        Assert.Equal(5, WordPartXml.SectionProperties(firstSection).GetFirstChild<PageNumberType>()!.Start?.Value);
+        Assert.Equal(NumberFormatValues.LowerRoman, WordPartXml.SectionProperties(firstSection).GetFirstChild<PageNumberType>()!.Format?.Value);
         Assert.Equal(WordBorderStyle.Single, word.Borders.TopStyle);
         Assert.Equal(OfficeLength.Points(1.5), word.Borders.TopSize);
         Assert.Equal(OfficeLength.Points(24), word.Borders.TopSpace);
@@ -61,18 +61,18 @@ public partial class WordRtfConverterTests {
         Assert.Equal(OfficeLength.Points(2.25), word.Borders.BottomSize);
         Assert.Equal(OfficeLength.Points(30), word.Borders.BottomSpace);
         Assert.Equal(OfficeColor.Parse("0000FF"), word.Borders.BottomColor);
-        PageBorders appliedPageBorders = word.Sections[0]._sectionProperties.GetFirstChild<PageBorders>()!;
+        PageBorders appliedPageBorders = WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<PageBorders>()!;
         Assert.Equal(PageBorderDisplayValues.NotFirstPage, appliedPageBorders.Display?.Value);
         Assert.Equal(PageBorderZOrderValues.Front, appliedPageBorders.ZOrder?.Value);
         Assert.Equal(PageBorderOffsetValues.Page, appliedPageBorders.OffsetFrom?.Value);
-        Assert.Equal(5, (int?)firstSection.FootnoteProperties.NumberingStart?.Val?.Value);
-        Assert.Equal(RestartNumberValues.EachSection, firstSection.FootnoteProperties.NumberingRestart?.Val?.Value);
-        Assert.Equal(NumberFormatValues.LowerRoman, firstSection.FootnoteProperties.NumberingFormat?.Val?.Value);
-        Assert.Equal(FootnotePositionValues.BeneathText, firstSection.FootnoteProperties.FootnotePosition?.Val?.Value);
-        Assert.Equal(7, (int?)firstSection.EndnoteProperties.NumberingStart?.Val?.Value);
-        Assert.Equal(RestartNumberValues.Continuous, firstSection.EndnoteProperties.NumberingRestart?.Val?.Value);
-        Assert.Equal(NumberFormatValues.Decimal, firstSection.EndnoteProperties.NumberingFormat?.Val?.Value);
-        Assert.Equal(EndnotePositionValues.DocumentEnd, firstSection.EndnoteProperties.EndnotePosition?.Val?.Value);
+        Assert.Equal(5, (int?)WordPartXml.SectionProperties(firstSection).GetFirstChild<FootnoteProperties>()!.NumberingStart?.Val?.Value);
+        Assert.Equal(RestartNumberValues.EachSection, WordPartXml.SectionProperties(firstSection).GetFirstChild<FootnoteProperties>()!.NumberingRestart?.Val?.Value);
+        Assert.Equal(NumberFormatValues.LowerRoman, WordPartXml.SectionProperties(firstSection).GetFirstChild<FootnoteProperties>()!.NumberingFormat?.Val?.Value);
+        Assert.Equal(FootnotePositionValues.BeneathText, WordPartXml.SectionProperties(firstSection).GetFirstChild<FootnoteProperties>()!.FootnotePosition?.Val?.Value);
+        Assert.Equal(7, (int?)WordPartXml.SectionProperties(firstSection).GetFirstChild<EndnoteProperties>()!.NumberingStart?.Val?.Value);
+        Assert.Equal(RestartNumberValues.Continuous, WordPartXml.SectionProperties(firstSection).GetFirstChild<EndnoteProperties>()!.NumberingRestart?.Val?.Value);
+        Assert.Equal(NumberFormatValues.Decimal, WordPartXml.SectionProperties(firstSection).GetFirstChild<EndnoteProperties>()!.NumberingFormat?.Val?.Value);
+        Assert.Equal(EndnotePositionValues.DocumentEnd, WordPartXml.SectionProperties(firstSection).GetFirstChild<EndnoteProperties>()!.EndnotePosition?.Val?.Value);
         Assert.True(word.PageSetup.DifferentFirstPage);
         Assert.True(word.PageSetup.DifferentOddAndEvenPages);
         Assert.True(word.Settings.MirrorMargins);
@@ -116,28 +116,32 @@ public partial class WordRtfConverterTests {
         first.Borders.RightStyle = WordBorderStyle.Dashed;
         first.Borders.RightSize = OfficeLength.Points(1.25);
         first.Borders.RightSpace = OfficeLength.Points(14);
-        PageBorders sectionPageBorders = first._sectionProperties.GetFirstChild<PageBorders>()!;
-        sectionPageBorders.Display = PageBorderDisplayValues.FirstPage;
-        sectionPageBorders.ZOrder = PageBorderZOrderValues.Back;
-        sectionPageBorders.OffsetFrom = PageBorderOffsetValues.Page;
+        WordPartXml.EditSectionProperties(first, properties => {
+            PageBorders sectionPageBorders = properties.GetFirstChild<PageBorders>()!;
+            sectionPageBorders.Display = PageBorderDisplayValues.FirstPage;
+            sectionPageBorders.ZOrder = PageBorderZOrderValues.Back;
+            sectionPageBorders.OffsetFrom = PageBorderOffsetValues.Page;
+        });
         first.AddFootnoteProperties(WordNumberFormat.UpperLetter, WordFootnotePosition.PageBottom, WordNoteNumberRestart.EachPage, startNumber: 3);
         first.AddEndnoteProperties(WordNumberFormat.LowerLetter, WordEndnotePosition.SectionEnd, WordNoteNumberRestart.EachSection, startNumber: 9);
         first.PageSetup.DifferentFirstPage = true;
-        first._sectionProperties.Append(new VerticalTextAlignmentOnPage { Val = VerticalJustificationValues.Center });
+        WordPartXml.EditSectionProperties(first, xml => xml.Append(new VerticalTextAlignmentOnPage { Val = VerticalJustificationValues.Center }));
         first.ColumnCount = 2;
         first.ColumnsSpace = global::OfficeIMO.OfficeLength.Points(36);
         first.HasColumnSeparator = true;
-        Columns firstColumns = first._sectionProperties.GetFirstChild<Columns>()!;
-        firstColumns.EqualWidth = false;
-        firstColumns.RemoveAllChildren<Column>();
-        firstColumns.Append(new Column { Width = "3000", Space = "360" });
-        firstColumns.Append(new Column { Width = "4000", Space = "0" });
-        first._sectionProperties.Append(new LineNumberType {
+        WordPartXml.EditSectionProperties(first, properties => {
+            Columns firstColumns = properties.GetFirstChild<Columns>()!;
+            firstColumns.EqualWidth = false;
+            firstColumns.RemoveAllChildren<Column>();
+            firstColumns.Append(new Column { Width = "3000", Space = "360" });
+            firstColumns.Append(new Column { Width = "4000", Space = "0" });
+        });
+        WordPartXml.EditSectionProperties(first, xml => xml.Append(new LineNumberType {
             CountBy = 2,
             Distance = "360",
             Start = 10,
             Restart = LineNumberRestartValues.NewPage
-        });
+        }));
         second.ColumnCount = 1;
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -225,7 +229,7 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Word_To_Rtf_Bridge_Exports_Single_Section_When_Only_Vertical_Alignment_Is_Set() {
         using WordDocument word = WordDocument.Create();
-        word.Sections[0]._sectionProperties.Append(new VerticalTextAlignmentOnPage { Val = VerticalJustificationValues.Bottom });
+        WordPartXml.EditSectionProperties(word.Sections[0], xml => xml.Append(new VerticalTextAlignmentOnPage { Val = VerticalJustificationValues.Bottom }));
         word.Sections[0].AddParagraph("Single section");
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -282,40 +286,40 @@ public partial class WordRtfConverterTests {
         Assert.Equal(300U, checked((uint)(word.Sections[0].PageSetup.Margins.HeaderDistance.GetValueOrDefault().ToTwips())));
         Assert.Equal(420U, checked((uint)(word.Sections[0].PageSetup.Margins.FooterDistance.GetValueOrDefault().ToTwips())));
         Assert.True(word.Sections[0].RtlGutter);
-        Assert.Equal(3, word.Sections[0].PageNumberType.Start?.Value);
-        Assert.Equal(NumberFormatValues.UpperRoman, word.Sections[0].PageNumberType.Format?.Value);
+        Assert.Equal(3, WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<PageNumberType>()!.Start?.Value);
+        Assert.Equal(NumberFormatValues.UpperRoman, WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<PageNumberType>()!.Format?.Value);
         Assert.Equal(WordBorderStyle.Dotted, word.Sections[0].Borders.LeftStyle);
         Assert.Equal(OfficeLength.Points(1), word.Sections[0].Borders.LeftSize);
         Assert.Equal(OfficeLength.Points(12), word.Sections[0].Borders.LeftSpace);
         Assert.Equal(WordBorderStyle.Dashed, word.Sections[0].Borders.RightStyle);
         Assert.Equal(OfficeLength.Points(1.25), word.Sections[0].Borders.RightSize);
         Assert.Equal(OfficeLength.Points(14), word.Sections[0].Borders.RightSpace);
-        PageBorders wordSectionPageBorders = word.Sections[0]._sectionProperties.GetFirstChild<PageBorders>()!;
+        PageBorders wordSectionPageBorders = WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<PageBorders>()!;
         Assert.Equal(PageBorderDisplayValues.FirstPage, wordSectionPageBorders.Display?.Value);
         Assert.Equal(PageBorderZOrderValues.Back, wordSectionPageBorders.ZOrder?.Value);
         Assert.Equal(PageBorderOffsetValues.Page, wordSectionPageBorders.OffsetFrom?.Value);
-        Assert.Equal(3, (int?)word.Sections[0].FootnoteProperties.NumberingStart?.Val?.Value);
-        Assert.Equal(RestartNumberValues.EachPage, word.Sections[0].FootnoteProperties.NumberingRestart?.Val?.Value);
-        Assert.Equal(NumberFormatValues.UpperLetter, word.Sections[0].FootnoteProperties.NumberingFormat?.Val?.Value);
-        Assert.Equal(FootnotePositionValues.PageBottom, word.Sections[0].FootnoteProperties.FootnotePosition?.Val?.Value);
-        Assert.Equal(9, (int?)word.Sections[0].EndnoteProperties.NumberingStart?.Val?.Value);
-        Assert.Equal(RestartNumberValues.EachSection, word.Sections[0].EndnoteProperties.NumberingRestart?.Val?.Value);
-        Assert.Equal(NumberFormatValues.LowerLetter, word.Sections[0].EndnoteProperties.NumberingFormat?.Val?.Value);
-        Assert.Equal(EndnotePositionValues.SectionEnd, word.Sections[0].EndnoteProperties.EndnotePosition?.Val?.Value);
-        LineNumberType wordLineNumbering = word.Sections[0]._sectionProperties.GetFirstChild<LineNumberType>()!;
+        Assert.Equal(3, (int?)WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<FootnoteProperties>()!.NumberingStart?.Val?.Value);
+        Assert.Equal(RestartNumberValues.EachPage, WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<FootnoteProperties>()!.NumberingRestart?.Val?.Value);
+        Assert.Equal(NumberFormatValues.UpperLetter, WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<FootnoteProperties>()!.NumberingFormat?.Val?.Value);
+        Assert.Equal(FootnotePositionValues.PageBottom, WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<FootnoteProperties>()!.FootnotePosition?.Val?.Value);
+        Assert.Equal(9, (int?)WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<EndnoteProperties>()!.NumberingStart?.Val?.Value);
+        Assert.Equal(RestartNumberValues.EachSection, WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<EndnoteProperties>()!.NumberingRestart?.Val?.Value);
+        Assert.Equal(NumberFormatValues.LowerLetter, WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<EndnoteProperties>()!.NumberingFormat?.Val?.Value);
+        Assert.Equal(EndnotePositionValues.SectionEnd, WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<EndnoteProperties>()!.EndnotePosition?.Val?.Value);
+        LineNumberType wordLineNumbering = WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<LineNumberType>()!;
         Assert.NotNull(wordLineNumbering);
         Assert.Equal(2, (int?)wordLineNumbering.CountBy?.Value);
         Assert.Equal("360", wordLineNumbering.Distance?.Value);
         Assert.Equal(10, (int?)wordLineNumbering.Start?.Value);
         Assert.Equal(LineNumberRestartValues.NewPage, wordLineNumbering.Restart?.Value);
-        VerticalTextAlignmentOnPage wordVerticalAlignment = word.Sections[0]._sectionProperties.GetFirstChild<VerticalTextAlignmentOnPage>()!;
+        VerticalTextAlignmentOnPage wordVerticalAlignment = WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<VerticalTextAlignmentOnPage>()!;
         Assert.NotNull(wordVerticalAlignment);
         Assert.Equal(VerticalJustificationValues.Both, wordVerticalAlignment.Val?.Value);
         Assert.True(word.Sections[0].PageSetup.DifferentFirstPage);
         Assert.Equal(2, word.Sections[0].ColumnCount);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(36), word.Sections[0].ColumnsSpace);
         Assert.True(word.Sections[0].HasColumnSeparator);
-        Columns wordColumns = word.Sections[0]._sectionProperties.GetFirstChild<Columns>()!;
+        Columns wordColumns = WordPartXml.SectionProperties(word.Sections[0]).GetFirstChild<Columns>()!;
         Assert.False(wordColumns.EqualWidth?.Value ?? true);
         Assert.Collection(wordColumns.Elements<Column>(),
             column => {

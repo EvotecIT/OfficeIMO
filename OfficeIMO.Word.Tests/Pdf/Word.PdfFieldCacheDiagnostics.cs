@@ -277,30 +277,34 @@ public partial class Word {
         if (endnote) body.AddEndNote("NOTEBEFORE");
         else body.AddFootNote("NOTEBEFORE");
         DocumentFormat.OpenXml.OpenXmlElement reference = endnote
-            ? Assert.Single(body._paragraph.Descendants<W.EndnoteReference>())
-            : Assert.Single(body._paragraph.Descendants<W.FootnoteReference>());
-        W.FootnoteEndnoteType note = endnote
-            ? Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(), item =>
+            ? Assert.Single(body.Xml().Descendants<W.EndnoteReference>())
+            : Assert.Single(body.Xml().Descendants<W.FootnoteReference>());
+        string NoteXml() => (endnote
+            ? (W.FootnoteEndnoteType)Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(), item =>
                 item.Id?.Value == ((W.EndnoteReference)reference).Id!.Value)
             : Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), item =>
-                item.Id?.Value == ((W.FootnoteReference)reference).Id!.Value);
-        var paragraph = new WordParagraph(document, Assert.Single(note.Elements<W.Paragraph>()));
+                item.Id?.Value == ((W.FootnoteReference)reference).Id!.Value)).OuterXml;
+        WordParagraph paragraph = endnote
+            ? document.EndNotes.Single().Paragraphs!.First()
+            : document.FootNotes.Single().Paragraphs!.First();
         if (hiddenField) {
             WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
                 Type = W.StyleValues.Paragraph, StyleId = "HiddenMissingNoteField"
             }));
             paragraph.SetStyleId("HiddenMissingNoteField");
-            foreach (W.Run run in paragraph._paragraph.Elements<W.Run>()) {
-                run.RunProperties ??= new W.RunProperties();
-                run.RunProperties.AddChild(new W.Vanish { Val = false }, true);
-            }
+            paragraph.Edit(element => {
+                foreach (W.Run run in element.Elements<W.Run>()) {
+                    run.RunProperties ??= new W.RunProperties();
+                    run.RunProperties.AddChild(new W.Vanish { Val = false }, true);
+                }
+            });
         }
         AppendDiagnosticField(paragraph, complex: !endnote, " LISTNUM CustomHeadings \\l 5 ", cache);
-        paragraph._paragraph.Append(new W.Run(new W.RunProperties(new W.Vanish { Val = false }), new W.Text("NOTEAFTER")));
+        paragraph.Edit(p => p.Append(new W.Run(new W.RunProperties(new W.Vanish { Val = false }), new W.Text("NOTEAFTER"))));
         // Repeated references retain one logical note and one field diagnostic.
-        document.AddParagraph("REPEATEDBODY")._paragraph.Append(new W.Run(reference.CloneNode(true)));
+        document.AddParagraph("REPEATEDBODY").Edit(p => p.Append(new W.Run(reference.CloneNode(true))));
         Assert.Empty(document.ValidateDocument());
-        string sourceXml = note.OuterXml;
+        string sourceXml = NoteXml();
 
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
         var warnings = result.Warnings.Where(item => item.Code == "native-field-result-unavailable").ToArray();
@@ -314,7 +318,7 @@ public partial class Word {
         Assert.Contains("NOTEBEFORE", visible, StringComparison.Ordinal);
         Assert.Contains("NOTEAFTER", visible, StringComparison.Ordinal);
         Assert.Contains("REPEATEDBODY", visible, StringComparison.Ordinal);
-        Assert.Equal(sourceXml, note.OuterXml);
+        Assert.Equal(sourceXml, NoteXml());
     }
 
     private static WordDocument CreateFieldCacheDiagnosticDocument() {

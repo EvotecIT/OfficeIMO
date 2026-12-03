@@ -35,7 +35,7 @@ public partial class Word {
     public void SaveAsPdf_BuiltInWrappedHeadingsUseDocumentDefaultLineSpacing(WordParagraphStyles heading, WordLineSpacingRule rule) {
         using WordDocument source = WordDocument.Create();
         WordPartXml.EditStyles(source, styles => styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines =
-            new SpacingBetweenLines { Line = rule == WordLineSpacingRule.Exact ? "440" : "360", LineRule = rule.ToOpenXml() });
+            new SpacingBetweenLines { Line = rule == WordLineSpacingRule.Exact ? "440" : "360", LineRule = LineRule(rule) });
         WordParagraph paragraph = source.AddParagraph(string.Join(" ", Enumerable.Repeat("alpha beta gamma delta epsilon", 30)));
         paragraph.Style = heading;
         WordPartXml.EditStyles(source, styles => {
@@ -142,12 +142,12 @@ public partial class Word {
                 new RunPropertiesDefault(new RunPropertiesBaseStyle(new RunFonts { Ascii = "Calibri", HighAnsi = "Calibri" }, new FontSize { Val = "24" })),
                 new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle(new SpacingBetweenLines {
                     Line = !ruleOnly && (styleSpacing || route is "table" or "conditional") ? "240" : lineSpacing.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    LineRule = omitRule ? LineSpacingRuleValues.Exact : rule.ToOpenXml(), After = "0"
+                    LineRule = omitRule ? LineSpacingRuleValues.Exact : LineRule(rule), After = "0"
                 })));
             styles.Append(new Style(new StyleName { Val = "Inherited leading" },
                 new StyleRunProperties(new RunFonts { Ascii = "Calibri", HighAnsi = "Calibri" }, new FontSize { Val = "24" }),
                 new StyleParagraphProperties(styleSpacing ? new SpacingBetweenLines {
-                    Line = lineSpacing.ToString(System.Globalization.CultureInfo.InvariantCulture), LineRule = rule.ToOpenXml()
+                    Line = lineSpacing.ToString(System.Globalization.CultureInfo.InvariantCulture), LineRule = LineRule(rule)
                 } : new SpacingBetweenLines { After = "0" })) {
                 Type = StyleValues.Paragraph, StyleId = "InheritedLeading", CustomStyle = true
             });
@@ -219,4 +219,10 @@ public partial class Word {
         Assert.Equal("ABC", string.Concat(letters.Select(letter => letter.Value)));
         return letters.Select(letter => letter.StartBaseLine.Y).ToArray();
     }
+
+    private static LineSpacingRuleValues LineRule(WordLineSpacingRule rule) => rule switch {
+        WordLineSpacingRule.Exact => LineSpacingRuleValues.Exact,
+        WordLineSpacingRule.AtLeast => LineSpacingRuleValues.AtLeast,
+        _ => LineSpacingRuleValues.Auto
+    };
 }

@@ -206,7 +206,7 @@ namespace OfficeIMO.Word.Html {
                 } else if (headerFooter != null) {
                     captionParagraphBelow = headerFooter.AddParagraph("");
                 } else {
-                    OfficeXmlNode paragraph = wordTable.Node().InsertAfterSelf(WordConverterNodes.CreateDetachedParagraph());
+                    OfficeXmlNode paragraph = wordTable.Node().InsertAfterSelf(WordConverterNodes.CreateDetachedParagraph(wordTable.Node()));
                     captionParagraphBelow = doc.ParagraphView(paragraph);
                 }
                 captionParagraphBelow.SetStyleId("Caption");

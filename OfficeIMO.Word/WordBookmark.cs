@@ -15,6 +15,9 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode Start => _document.ReadRetainedNode(_start);
 
+        // A disposed document keeps its bookmarks readable, but an edit would change nothing it can save.
+        private OfficeXmlNode EditStart => _document.IsDisposed ? throw new ObjectDisposedException(nameof(WordDocument)) : Start;
+
         private OfficeXmlNode FindEnd(OfficeXmlNode start) {
             if (start.IsNone) return default;
             string? id = start.WAttr("id");
@@ -35,14 +38,14 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the bookmark name.</summary>
         public string? Name {
             get => Start.WAttr("name");
-            set => Start.SetAttribute(WordXml.W, "name", value);
+            set => EditStart.SetAttribute(WordXml.W, "name", value);
         }
 
         /// <summary>Gets or sets the bookmark identifier.</summary>
         public int Id {
             get => int.TryParse(Start.WAttr("id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) ? id : 0;
             set {
-                Start.SetAttribute(WordXml.W, "id", value.ToString(CultureInfo.InvariantCulture));
+                EditStart.SetAttribute(WordXml.W, "id", value.ToString(CultureInfo.InvariantCulture));
                 _document.ObserveBookmarkId(value);
             }
         }

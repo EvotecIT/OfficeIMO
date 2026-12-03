@@ -29,9 +29,7 @@ internal static class WordXmlNodes {
                 if (IsDeclaration(name)) continue;
                 attributes.Add(new WordXmlAttribute(name.Prefix ?? string.Empty, name.LocalName, NamespaceUriOf(tree, name), value));
             }
-            return;
         }
-        WordPackageView.SdkAttributes(element.SdkElement!, attributes);
     }
 
     /// <summary>Whether the element has an attribute that <paramref name="match"/> accepts, read without a list.</summary>
@@ -79,18 +77,14 @@ internal static class WordXmlNodes {
         if (element.IsNone) return;
         if (element.Tree is OfficeXmlTree tree) {
             tree.RemoveAttribute(element.Node, NamespaceIdOf(tree, namespaceUri), localName);
-            return;
         }
-        WordPackageView.SdkRemoveAttribute(element.SdkElement!, localName, namespaceUri);
     }
 
     /// <summary>Sets an attribute named by namespace URI, keeping its place when it exists.</summary>
     internal static void SetAttribute(OfficeXmlNode element, string prefix, string namespaceUri, string localName, string value) {
         if (element.Tree is OfficeXmlTree tree) {
             tree.SetAttribute(element.Node, NamespaceIdOf(tree, namespaceUri), localName, value);
-            return;
         }
-        WordPackageView.SdkSetAttribute(element.SdkElement!, prefix, localName, namespaceUri, value);
     }
 
     private static int NamespaceIdOf(OfficeXmlTree tree, string namespaceUri) {
@@ -112,7 +106,7 @@ internal static class WordXmlNodes {
             }
             return null;
         }
-        return WordPackageView.SdkLookupNamespace(element.SdkElement!, prefix);
+        return null;
     }
 
     /// <summary>
@@ -121,7 +115,6 @@ internal static class WordXmlNodes {
     /// </summary>
     internal static string InnerText(OfficeXmlNode element) {
         if (element.IsNone) return string.Empty;
-        if (element.IsSdk) return element.InnerText;
         OfficeXmlNode first = element.FirstChild;
         if (first.IsNone) return element.InnerText;
         if (first.NextSibling.IsNone) {

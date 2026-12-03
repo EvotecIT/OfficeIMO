@@ -2893,7 +2893,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, document.Sections.Count);
             Assert.Equal("Before continuous section", Assert.Single(document.Sections[0].Paragraphs).Text);
             Assert.Equal(sectionText, Assert.Single(document.Sections[1].Paragraphs).Text);
-            Assert.Equal(GetSectionMarkValue(expectedSectionTypeKey).ToOfficeEnum(), document.Sections[1].BreakType);
+            Assert.Equal(WordEnum<WordSectionBreakType>(GetSectionMarkValue(expectedSectionTypeKey)), document.Sections[1].BreakType);
         }
 
         [Fact]
@@ -11955,7 +11955,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Before continuous section");
-                    WordSection secondSection = document.AddSection(sectionBreakType.ToOfficeEnum());
+                    WordSection secondSection = document.AddSection(WordEnum<WordSectionBreakType>(sectionBreakType));
                     secondSection.AddParagraph(sectionText);
 
                     document.Save(docPath);
@@ -11967,7 +11967,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, reloaded.Sections.Count);
                 Assert.Equal("Before continuous section", Assert.Single(reloaded.Sections[0].Paragraphs).Text);
                 Assert.Equal(sectionText, Assert.Single(reloaded.Sections[1].Paragraphs).Text);
-                Assert.Equal(sectionBreakType.ToOfficeEnum(), reloaded.Sections[1].BreakType);
+                Assert.Equal(WordEnum<WordSectionBreakType>(sectionBreakType), reloaded.Sections[1].BreakType);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -17003,6 +17003,10 @@ namespace OfficeIMO.Tests {
 
             return false;
         }
+
+        // The engine's enums name the same Open XML tokens in Pascal case.
+        private static T WordEnum<T>(DocumentFormat.OpenXml.IEnumValue value) where T : struct, Enum =>
+            (T)Enum.Parse(typeof(T), value.Value, ignoreCase: true);
 
         private static SectionMarkValues GetSectionMarkValue(string key) {
             switch (key) {

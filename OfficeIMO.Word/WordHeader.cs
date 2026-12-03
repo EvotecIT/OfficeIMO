@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -33,39 +31,6 @@ namespace OfficeIMO.Word {
             RememberOwnedStory(ownedPartName);
         }
 
-        internal WordHeader(WordDocument document, HeaderReference headerReference, WordSection section) {
-            _document = document;
-            _id = headerReference.Id;
-            _type = WordSection.GetType(headerReference.Type);
-            _section = section;
-
-            var listHeaders = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.ToList();
-            foreach (HeaderPart headerPart in listHeaders) {
-                var id = document._wordprocessingDocument.MainDocumentPart.GetIdOfPart(headerPart);
-                if (id == _id) {
-                    _headerPart = headerPart;
-                    if (headerPart.Header == null) headerPart.Header = new Header();
-                    _header = headerPart.Header;
-                }
-            }
-
-            if (_type == HeaderFooterValues.Default) {
-                document._currentSection.Headers.Default = this;
-            } else if (_type == HeaderFooterValues.Even) {
-                document._currentSection.Headers.Even = this;
-            } else if (_type == HeaderFooterValues.First) {
-                document._currentSection.Headers.First = this;
-            } else {
-                throw new InvalidOperationException("Shouldn't happen?");
-            }
-        }
-        internal WordHeader(WordDocument document, HeaderFooterValues type, Header headerPartHeader, WordSection section) {
-            _document = document;
-            _header = headerPartHeader;
-            _type = type;
-            _section = section;
-        }
-
         /// <summary>
         /// Adds a page number field to the header.
         /// </summary>
@@ -77,59 +42,16 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Removes headers from the provided <see cref="WordprocessingDocument"/>.
-        /// When no <paramref name="types"/> are specified all headers are removed.
-        /// </summary>
-        /// <param name="wordprocessingDocument">Document to operate on.</param>
-        /// <param name="types">Header types to remove.</param>
-        internal static void RemoveHeaders(WordprocessingDocument wordprocessingDocument, params WordHeaderFooterType[] types) {
-            var docPart = wordprocessingDocument.MainDocumentPart;
-            var document = docPart?.Document;
-
-            if (types == null || types.Length == 0) {
-                if (docPart?.HeaderParts.Any() == true && document != null) {
-                    docPart.DeleteParts(docPart.HeaderParts);
-                    var headers = document.Descendants<HeaderReference>().ToList();
-                    foreach (var header in headers) {
-                        header.Remove();
-                    }
-                }
-                return;
-            }
-
-            var openXmlTypes = new HashSet<HeaderFooterValues>(types.Select(type => type.ToOpenXml()));
-            var partsToDelete = new HashSet<HeaderPart>();
-            var documentRoot = document ?? throw new InvalidOperationException("Main document is missing.");
-            var mainDocumentPart = docPart!;
-            var headersToRemove = documentRoot.Descendants<HeaderReference>()
-                .Where(h => h.Type != null && openXmlTypes.Contains(WordSection.GetType(h.Type))).ToList();
-            foreach (var header in headersToRemove) {
-                if (header.Id == null) continue;
-                string relationshipId = header.Id.Value!;
-                var part = mainDocumentPart.Parts
-                    .FirstOrDefault(candidate => candidate.RelationshipId == relationshipId)
-                    .OpenXmlPart as HeaderPart;
-                if (part != null) {
-                    partsToDelete.Add(part);
-                }
-                header.Remove();
-            }
-            foreach (var part in partsToDelete) {
-                string relationshipId = mainDocumentPart.GetIdOfPart(part);
-                if (!documentRoot.Descendants<HeaderReference>().Any(header => header.Id?.Value == relationshipId)) {
-                    mainDocumentPart.DeletePart(part);
-                }
-            }
-        }
-        /// <summary>
         /// Removes headers from the specified <see cref="WordDocument"/>.
         /// When no <paramref name="types"/> are provided all headers are removed.
         /// </summary>
         /// <param name="document">Document to operate on.</param>
         /// <param name="types">Header types to remove.</param>
         public static void RemoveHeaders(WordDocument document, params WordHeaderFooterType[] types) {
-            if (!document.TryRemoveOwnedRunningStories(header: true, types))
-                RemoveHeaders(document._wordprocessingDocument, types);
+            if (!document.TryRemoveOwnedRunningStories(header: true, types)) {
+                if (document.IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
+                throw new InvalidOperationException("A read-only document's headers cannot be removed.");
+            }
         }
 
         /// <summary>

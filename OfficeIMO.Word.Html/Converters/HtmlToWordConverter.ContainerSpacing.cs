@@ -110,7 +110,7 @@ namespace OfficeIMO.Word.Html {
             OfficeXmlNode tableNode = table.Node();
             OfficeXmlNode paragraph = before ? default : tableNode.NextSiblingNamed(WordXml.W, "p");
             if (paragraph.IsNone || !HasOnlySyntheticZeroSpacing(paragraph)) {
-                OfficeXmlNode created = WordConverterNodes.CreateDetachedParagraph();
+                OfficeXmlNode created = WordConverterNodes.CreateDetachedParagraph(tableNode);
                 OfficeXmlNode createdProperties = created.Append(created.CreateElement(WordXml.W, "pPr"));
                 OfficeXmlNode createdSpacing = createdProperties.Append(createdProperties.CreateElement(WordXml.W, "spacing"));
                 createdSpacing.SetAttribute(WordXml.W, "before", "0");

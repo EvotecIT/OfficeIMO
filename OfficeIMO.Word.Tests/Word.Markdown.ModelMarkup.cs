@@ -40,39 +40,6 @@ public sealed class WordMarkdownModelMarkupTests {
     }
 
     [Fact]
-    public void ImportWritesToAMainDocumentRootTheCallerReplaced() {
-        using var document = WordDocument.Create();
-        document.AddParagraph("Old");
-        MainDocumentPart main = document._wordprocessingDocument!.MainDocumentPart!;
-        main.Document = new W.Document(new W.Body(new W.Paragraph(new W.Run(new W.Text("Live")))));
-
-        Import(document, "Inserted text", new MarkdownWordExportOptions());
-
-        Assert.Contains(main.Document.Body!.Elements<W.Paragraph>(), item => item.InnerText == "Inserted text");
-    }
-
-    [Fact]
-    public void AnInlineContentControlWithTheSameTagIsNotTheImportTarget() {
-        using var document = WordDocument.Create();
-        document.AddParagraph("Before");
-        W.Body body = document._wordprocessingDocument!.MainDocumentPart!.Document!.Body!;
-        body.InsertBefore(new W.SdtBlock(
-            new W.SdtProperties(new W.Tag { Val = "Target" }),
-            new W.SdtContentBlock(new W.Paragraph(new W.Run(new W.Text("Placeholder"))))), body.GetFirstChild<W.SectionProperties>());
-        var inline = new W.SdtRun(
-            new W.SdtProperties(new W.Tag { Val = "Target" }),
-            new W.SdtContentRun(new W.Run(new W.Text("Inline"))));
-        body.PrependChild(inline);
-
-        Import(document, "Inserted text", new MarkdownWordExportOptions { ContentControlTag = "Target" });
-
-        List<OpenXmlElement> children = body.ChildElements.ToList();
-        int inserted = children.FindIndex(item => item is W.Paragraph && item.InnerText == "Inserted text");
-        Assert.Same(body, inline.Parent);
-        Assert.True(inserted > children.IndexOf(inline));
-    }
-
-    [Fact]
     public void AnXmlCommentBeforeTheImportKeepsTheTableOfContentsInPlaceWhenRegenerated() {
         using var document = WordDocument.Create();
         document.AddParagraph("Before");
@@ -117,53 +84,9 @@ public sealed class WordMarkdownModelMarkupTests {
         Assert.Contains("Control text", markdown, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void AnUntypedHeadingStyleDoesNotRenameTheBookmarkLink() {
-        using var document = WordDocument.Create();
-        WordParagraph heading = document.AddParagraph("Quick start");
-        heading.AddBookmark("quick_start");
-        document.AddParagraph("See ").AddHyperLink("Go", "quick_start");
-        string expected = document.ToMarkdown().ToMarkdown();
-
-        heading._paragraph.PrependChild(UntypedElement(
-            $"<w:pPr xmlns:w=\"{WordNamespace}\"><w:pStyle w:val=\"Heading1\"/></w:pPr>"));
-        string actual = document.ToMarkdown().ToMarkdown();
-
-        Assert.Contains("quick_start", expected, StringComparison.Ordinal);
-        Assert.Equal(expected, actual);
-    }
-
-    [Fact]
-    public void UntypedCellBordersRaiseNoBorderWarning() {
-        using var document = WordDocument.Create();
-        WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-        Assert.DoesNotContain(Warnings(document), warning => warning.Contains("borders", StringComparison.Ordinal));
-
-        CellProperties(table).AppendChild(UntypedElement(
-            $"<w:tcBorders xmlns:w=\"{WordNamespace}\"><w:top w:val=\"single\"/></w:tcBorders>"));
-
-        Assert.DoesNotContain(Warnings(document), warning => warning.Contains("borders", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void CellBordersHoldingOnlyAnXmlCommentRaiseTheBorderWarning() {
-        using var document = WordDocument.Create();
-        WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-        Assert.DoesNotContain(Warnings(document), warning => warning.Contains("borders", StringComparison.Ordinal));
-
-        CellProperties(table).AppendChild(new W.TableCellBorders(new OpenXmlMiscNode(XmlNodeType.Comment, "<!-- note -->")));
-
-        Assert.Contains(Warnings(document), warning => warning.Contains("borders", StringComparison.Ordinal));
-    }
-
     private static void Import(WordDocument document, string markdown, MarkdownWordExportOptions options) {
         options.Template = document;
         OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options.CreateReaderOptions()).ToWord(options);
-    }
-
-    private static W.TableCellProperties CellProperties(WordTable table) {
-        W.TableCell cell = table._table.Descendants<W.TableCell>().Single();
-        return cell.TableCellProperties ??= new W.TableCellProperties();
     }
 
     private static List<string> Warnings(WordDocument document) {

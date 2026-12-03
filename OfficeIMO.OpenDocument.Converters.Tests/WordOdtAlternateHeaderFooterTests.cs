@@ -22,7 +22,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         OdfConversionResult<WordDocument> omitted = source.ConvertToWordWithEvidence(
             new WordOpenDocumentConversionOptions { MaxConvertedImageBytes = png.Length - 1 });
         using (WordDocument word = omitted.Value) {
-            Assert.Empty(word._wordprocessingDocument.MainDocumentPart!.ImageParts);
+            Assert.Empty(WordPackageXml.OpenSaved(word).MainDocumentPart!.ImageParts);
         }
         Assert.Contains(omitted.Report.Mappings, mapping => mapping.Feature == "images" &&
             mapping.Status == OdfConversionMappingStatus.Skipped);
@@ -30,7 +30,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         OdfConversionResult<WordDocument> included = source.ConvertToWordWithEvidence(
             new WordOpenDocumentConversionOptions { MaxConvertedImageBytes = png.Length });
         using WordDocument includedWord = included.Value;
-        Assert.Equal(png.Length, Assert.Single(includedWord._wordprocessingDocument.MainDocumentPart!.ImageParts).GetStream().Length);
+        Assert.Equal(png.Length, Assert.Single(WordPackageXml.OpenSaved(includedWord).MainDocumentPart!.ImageParts).GetStream().Length);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(
             new WordOpenDocumentConversionOptions { MaxConvertedImageBytes = png.Length });
         using WordDocument word = conversion.Value;
-        Assert.Single(word._wordprocessingDocument.MainDocumentPart!.ImageParts);
+        Assert.Single(WordPackageXml.OpenSaved(word).MainDocumentPart!.ImageParts);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "images" &&
             mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Count == 1);
     }
@@ -63,7 +63,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(
             new WordOpenDocumentConversionOptions { MaxConvertedImageBytes = png.Length });
         using WordDocument word = conversion.Value;
-        Assert.Single(word._wordprocessingDocument.MainDocumentPart!.ImageParts);
+        Assert.Single(WordPackageXml.OpenSaved(word).MainDocumentPart!.ImageParts);
         Assert.DoesNotContain(word.Sections[0].PageSetup.FirstPageHeader.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()),
             run => run.IsImage);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "images" &&

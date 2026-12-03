@@ -20,10 +20,11 @@ public class OpenXmlValidationTests {
         document.AddParagraph("Section");
         document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.Roman);
 
-        _ = document.ToBytes();
-
         using var cloneStream = new MemoryStream();
-        using var clone = document._wordprocessingDocument.Clone(cloneStream, true);
+        byte[] saved = document.ToBytes();
+        cloneStream.Write(saved, 0, saved.Length);
+        cloneStream.Position = 0;
+        using var clone = WordprocessingDocument.Open(cloneStream, true);
         var settingsPart = clone.MainDocumentPart?.DocumentSettingsPart;
         if (settingsPart != null) {
             clone.MainDocumentPart!.DeletePart(settingsPart);

@@ -37,12 +37,16 @@ namespace OfficeIMO.Tests {
             document.AddParagraph("Visible body");
             string orphanedText = new string('x', 8192);
             WordParagraph footnoteReference = document.AddParagraph().AddFootNote(orphanedText).Paragraph;
-            footnoteReference._run!.Remove();
+            footnoteReference.Edit(paragraph => {
+                foreach (Run run in paragraph.Descendants<Run>().Where(run => run.GetFirstChild<FootnoteReference>() != null).ToList()) run.Remove();
+            });
             WordParagraph commentParagraph = document.AddParagraph("Unreviewed text");
             commentParagraph.AddComment("Reviewer", "R", orphanedText);
-            foreach (CommentReference reference in commentParagraph._paragraph.Descendants<CommentReference>().ToList()) {
-                reference.Remove();
-            }
+            commentParagraph.Edit(paragraph => {
+                foreach (CommentReference reference in paragraph.Descendants<CommentReference>().ToList()) {
+                    reference.Remove();
+                }
+            });
 
             string html = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 MaxOutputCharacters = 4096,
@@ -62,9 +66,9 @@ namespace OfficeIMO.Tests {
             WordParagraph header = document.Sections[0]
                 .PageSetup.Header
                 .AddParagraph();
-            header._paragraph.Append(new SimpleField(new Run(new Text("Header field result"))) {
+            header.Edit(xml => xml.Append(new SimpleField(new Run(new Text("Header field result"))) {
                 Instruction = "DATE"
-            });
+            }));
 
             var omitted = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 ExportHeadersAndFooters = false

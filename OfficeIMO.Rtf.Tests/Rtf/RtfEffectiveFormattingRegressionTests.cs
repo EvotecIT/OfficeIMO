@@ -19,7 +19,7 @@ public class RtfEffectiveFormattingRegressionTests {
         style.HighlightColorIndex = source.AddColor(0xFF, 0xFF, 0x00);
         source.AddParagraph("Inherited").StyleId = style.Id;
         using WordDocument word = source.ToWord();
-        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(word._wordprocessingDocument));
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(WordPackageXml.OpenSaved(word)));
         RtfDocument reopened = word.ToRtf();
         RtfParagraph paragraph = Assert.Single(reopened.Paragraphs);
         RtfRun run = reopened.ResolveRunFormatting(paragraph, Assert.Single(paragraph.Runs));

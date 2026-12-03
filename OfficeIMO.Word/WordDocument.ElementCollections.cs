@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Word.OpenXml;
 using System.Text.RegularExpressions;
@@ -103,7 +101,7 @@ namespace OfficeIMO.Word {
                     OfficeXmlNode footnotes = WordPackageView.For(this).Main?.FirstPart(WordPackageView.FootnotesRelationshipType)?.Root ?? default;
                     foreach (OfficeXmlNode note in footnotes.ModelChildren("footnote")) {
                         if (note.HasAttribute(WordXml.W, "type")) continue;
-                        OfficeXmlNode paragraph = WordConverterNodes.CreateDetachedParagraph();
+                        OfficeXmlNode paragraph = WordConverterNodes.CreateDetachedParagraph(note);
                         OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(WordXml.W, "r"));
                         run.Append(run.CreateElement(WordXml.W, "rPr"));
                         OfficeXmlNode reference = run.Append(run.CreateElement(WordXml.W, "footnoteReference"));

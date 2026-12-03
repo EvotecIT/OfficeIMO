@@ -136,12 +136,7 @@ public static partial class OfficeDocument {
                             document is WordDocument ? "Use the Security check for Word package admission or Accessibility for document findings." : null);
                         else {
                             evidence.Add(errors);
-                            if (document is ExcelDocument) {
-                                AddExcelSchemaDiagnostics(errors, diagnostics);
-                            } else {
-                                foreach (var error in errors) diagnostics.Add(new OfficeDiagnostic("OpenXml." + error.Id,
-                                    OfficeDiagnosticSeverity.Error, error.Description, error.PartUri + error.Path, document.GetType().Name));
-                            }
+                            AddSchemaDiagnostics(errors, diagnostics, document, check);
                         }
                     }
                     break;
@@ -166,24 +161,28 @@ public static partial class OfficeDocument {
         }
     }
 
-    private static void AddExcelSchemaDiagnostics(IReadOnlyList<OfficeOpenXmlValidationError> errors, List<OfficeDiagnostic> diagnostics) {
+    private static void AddSchemaDiagnostics(IReadOnlyList<OfficeOpenXmlValidationError> errors, List<OfficeDiagnostic> diagnostics,
+        object document, OfficeDocumentCheck check) {
+        string format = document.GetType().Name;
         bool reportedIncompleteCoverage = false;
         foreach (var error in errors) {
-            if (error.Id == ExcelDocument.IncompleteSchemaCoverageId) {
+            if (document is ExcelDocument && error.Id == ExcelDocument.IncompleteSchemaCoverageId) {
                 diagnostics.Add(new OfficeDiagnostic("Validation.IncompleteSchema", OfficeDiagnosticSeverity.Error,
-                    error.Description, error.PartUri, nameof(ExcelDocument), OfficeConversionLossKind.Unassessed));
+                    error.Description, error.PartUri, format, OfficeConversionLossKind.Unassessed));
                 reportedIncompleteCoverage = true;
             } else {
                 diagnostics.Add(new OfficeDiagnostic("OpenXml." + error.Id, OfficeDiagnosticSeverity.Error,
-                    error.Description, error.PartUri + error.Path, nameof(ExcelDocument)));
+                    error.Description, error.PartUri + error.Path, format));
             }
         }
 
         // Schema is a request for complete coverage. A clean result from the owned structural rules cannot establish it.
-        if (!reportedIncompleteCoverage)
-            diagnostics.Add(new OfficeDiagnostic("Validation.IncompleteSchema", OfficeDiagnosticSeverity.Error,
-                "Excel schema validation covers selected workbook rules. Full schema coverage was not assessed.",
-                OfficeDocumentCheck.Schema.ToString(), nameof(ExcelDocument), OfficeConversionLossKind.Unassessed));
+        if (check != OfficeDocumentCheck.Schema || reportedIncompleteCoverage) return;
+        string message = document is ExcelDocument
+            ? "Excel schema validation covers selected workbook rules. Full schema coverage was not assessed."
+            : "PowerPoint schema validation covers selected presentation rules. Full schema coverage was not assessed.";
+        diagnostics.Add(new OfficeDiagnostic("Validation.IncompleteSchema", OfficeDiagnosticSeverity.Error,
+            message, OfficeDocumentCheck.Schema.ToString(), format, OfficeConversionLossKind.Unassessed));
     }
 
     private static void ValidationNotApplicable(List<OfficeDiagnostic> diagnostics, OfficeDocumentCheck check, string format, string? reason = null) =>

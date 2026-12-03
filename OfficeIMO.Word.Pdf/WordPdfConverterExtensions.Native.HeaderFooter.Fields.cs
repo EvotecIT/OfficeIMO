@@ -74,7 +74,7 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (resultRuns.Length == 0) {
                         // An uncached field still calculates a value using its effective formatting.
                         OfficeXmlNode emptyRun = element.ModelDescendants("r").FirstOrDefault();
-                        bool hidden = IsNativeHiddenHeaderFooterRun(emptyRun.Exists ? emptyRun : WordConverterNodes.CreateDetachedRun(), state.Paragraph);
+                        bool hidden = IsNativeHiddenHeaderFooterRun(emptyRun.Exists ? emptyRun : WordConverterNodes.CreateDetachedRun(state.Paragraph.Node()), state.Paragraph);
                         if (!hidden) AppendNativeHeaderFooterVisibleFieldToken(builder, emptyRun, token!, style, state, ref pageNumberStyle, ref hasConflictingStyles);
                     }
                     return;
@@ -176,7 +176,7 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfPageNumberStyle? style, NativeHeaderFooterFieldState state,
             ref PdfCore.PdfPageNumberStyle? pageNumberStyle, ref bool hasConflictingStyles) {
             builder.Append(token);
-            state.SerializedRuns?.Add((run.Exists ? run : WordConverterNodes.CreateDetachedRun(), token, true, default, style));
+            state.SerializedRuns?.Add((run.Exists ? run : WordConverterNodes.CreateDetachedRun(state.Paragraph.Node()), token, true, default, style));
             MergeNativeHeaderFooterPageNumberStyle(ref pageNumberStyle, ref hasConflictingStyles, style);
         }
 

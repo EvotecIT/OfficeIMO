@@ -80,7 +80,7 @@ public partial class Word {
         });
         ConfigureEndnoteContinuationStories(source);
         WordPartXml.EditEndnotes(source, notes => {
-            foreach (W.Endnote note in notes.Elements<W.Endnote>().Where(WordNoteResolver.IsOrdinary))
+            foreach (W.Endnote note in notes.Elements<W.Endnote>().Where(note => note.Type == null || note.Type.Value == W.FootnoteEndnoteValues.Normal))
                 foreach (W.Paragraph paragraph in note.Elements<W.Paragraph>()) SetEndnoteCapacityAdvance(paragraph, 20);
             SetEndnoteCapacityAdvance(notes.Elements<W.Endnote>().Single(note => note.Type?.Value == W.FootnoteEndnoteValues.Separator)
                 .Elements<W.Paragraph>().Single(), 20);

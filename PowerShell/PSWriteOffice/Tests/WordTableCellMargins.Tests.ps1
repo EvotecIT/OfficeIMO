@@ -35,23 +35,6 @@ Describe 'Word table cell padding' {
             $report = Test-OfficeDocument -Path $path -Check Security,Schema
             $report.IsValid | Should -BeTrue
             @($report.Diagnostics | Where-Object { $_.Code -eq 'Validation.NotApplicable' -and $_.Location -eq 'Schema' }).Count | Should -Be 1
-            $wordAssembly = $doc.GetType().Assembly
-            $sdkName = $wordAssembly.GetReferencedAssemblies() | Where-Object { $_.Name -eq 'DocumentFormat.OpenXml' }
-            $contextType = 'System.Runtime.Loader.AssemblyLoadContext' -as [type]
-            $sdk = if ($contextType) {
-                $contextType::GetLoadContext($wordAssembly).LoadFromAssemblyName($sdkName)
-            } else {
-                [System.Reflection.Assembly]::Load($sdkName)
-            }
-            $packageType = $sdk.GetType('DocumentFormat.OpenXml.Packaging.WordprocessingDocument', $true)
-            $validatorType = $sdk.GetType('DocumentFormat.OpenXml.Validation.OpenXmlValidator', $true)
-            $versionType = $sdk.GetType('DocumentFormat.OpenXml.FileFormatVersions', $true)
-            $package = $packageType::Open($path, $false)
-            try {
-                $version = [System.Enum]::Parse($versionType, 'Microsoft365')
-                $validator = [Activator]::CreateInstance($validatorType, @($version))
-                @($validator.Validate($package)).Count | Should -Be 0
-            } finally { $package.Dispose() }
         } finally { $doc | Close-OfficeWord }
     }
 

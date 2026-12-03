@@ -20,7 +20,6 @@ namespace OfficeIMO.Tests {
 
             package.Position = 0;
             using WordDocument document = WordDocument.Load(package);
-            Assert.True(document.IsSdkDeferred);
             document.ApplicationProperties.HasDigitalSignatureMetadata = true;
             Assert.False(document.ApplicationProperties.HasDigitalSignatureMetadata);
             Assert.NotEmpty(document.ToBytes());

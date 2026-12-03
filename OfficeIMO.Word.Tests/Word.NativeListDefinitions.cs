@@ -24,7 +24,6 @@ public partial class Word {
             }
         });
         Numbering numbering = WordPartXml.Numbering(source)!;
-        Level level = numbering.Elements<AbstractNum>().Single().Elements<Level>().First();
         NumberingInstance first = numbering.Elements<NumberingInstance>().First();
 
         OfficeXmlNode root = source.GetNumberingNode(create: false);
@@ -33,7 +32,10 @@ public partial class Word {
         OfficeXmlNode snapshot = definitions[first.NumberID!.Value].Levels[0].LevelTabStops;
         const int w = OfficeXmlNamespaces.WordprocessingML;
         Assert.Equal(16, snapshot.Children(w, "tab").Count);
-        Assert.NotEqual(OfficeXmlNode.FromSdk(level.PreviousParagraphProperties.Tabs), snapshot);
+        // The snapshot is a copy, never the live level tabs it was resolved from.
+        OfficeXmlNode liveTabs = root.Child(w, "abstractNum").Child(w, "lvl").Child(w, "pPr").Child(w, "tabs");
+        Assert.True(liveTabs.Exists);
+        Assert.NotEqual(liveTabs, snapshot);
         for (int index = 1; index <= 128; index++) {
             Assert.Equal(snapshot, definitions[first.NumberID.Value + index].Levels[0].LevelTabStops);
         }

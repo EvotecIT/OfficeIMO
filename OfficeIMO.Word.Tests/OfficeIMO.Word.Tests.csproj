@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <PackageReference Include="AutoFixture" Version="4.18.1" />
+    <!-- Tests read saved packages with the Open XML SDK as an independent reader; the engine does not use it. -->
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
     <PackageReference Include="OpenMcdf" Version="3.1.4" />
     <PackageReference Include="PdfPig" Version="0.1.14" />
@@ -98,7 +100,6 @@
   <ItemGroup><Using Include="OfficeIMO.Pdf.Word" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj" /></ItemGroup>
   <ItemGroup>
-    <Compile Include="..\TestSupport\OpenXml\WordTableFixtureMarkup.cs" Link="Shared\WordTableFixtureMarkup.cs" />
     <Compile Include="..\TestSupport\OpenXml\WordPartXml.cs" Link="Shared\WordPartXml.cs" />
     <Compile Include="..\TestSupport\OpenXml\WordNodeXml.cs" Link="Shared\WordNodeXml.cs" />
     <Compile Include="..\TestSupport\OpenXml\WordPackageXml.cs" Link="Shared\WordPackageXml.cs" />

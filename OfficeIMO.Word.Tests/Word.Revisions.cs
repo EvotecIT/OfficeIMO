@@ -935,8 +935,8 @@ namespace OfficeIMO.Tests {
 
             WordTableRow row = table.Rows[0];
             var rowProperties = row.AddTableRowProperties();
-            rowProperties.Append(OfficeXmlNode.FromSdk(new TableRowHeight { Val = 720U, HeightType = HeightRuleValues.Exact }));
-            rowProperties.Append(OfficeXmlNode.FromSdk(new TableRowPropertiesChange(
+            rowProperties.Append(WordNodeXml.Node(new TableRowHeight { Val = 720U, HeightType = HeightRuleValues.Exact }));
+            rowProperties.Append(WordNodeXml.Node(new TableRowPropertiesChange(
                 new PreviousTableRowProperties(new TableRowHeight { Val = 240U, HeightType = HeightRuleValues.AtLeast })) {
                 Id = "8204",
                 Author = author,

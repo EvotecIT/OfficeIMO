@@ -40,9 +40,6 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode chartSpace = chartPart.ChartSpace;
             if (chartSpace.IsNone) throw new InvalidOperationException("Chart space not found.");
             chartSpace.RemoveAllChildElements();
-#if !OFFICEIMO_OWNED_XML
-            if (!chartSpace.IsSdk)
-#endif
             {
                 DeclareIfMissing(chartSpace, "c", ChartNamespace);
                 DeclareIfMissing(chartSpace, "a", DrawingNamespace);

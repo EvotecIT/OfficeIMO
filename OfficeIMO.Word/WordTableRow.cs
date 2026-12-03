@@ -171,7 +171,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         public void Remove() {
             _wordTable.ReleaseVerticalMerges(this.Node());
-            _wordTable.InvalidateRowElements();
             _document.RemoveContentWithOwnedParts(RowNode);
         }
 

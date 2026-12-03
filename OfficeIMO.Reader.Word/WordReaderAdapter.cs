@@ -74,9 +74,10 @@ internal static class WordReaderAdapter {
             throw;
         } catch (ReaderResourceLimitException) {
             throw;
-        } catch (OfficePackageSecurityException) {
+        } catch (OfficePackageSecurityException exception) when (exception.Rule != OfficePackageSecurityRule.MalformedPackage) {
             throw;
         } catch {
+            // A decrypted package whose main part isn't a Word document belongs to another handler.
             return false;
         } finally {
             stream.Position = position;

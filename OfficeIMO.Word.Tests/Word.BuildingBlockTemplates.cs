@@ -37,10 +37,9 @@ namespace OfficeIMO.Tests {
             foreach (WordTableOfContentsStyle style in Enum.GetValues(typeof(WordTableOfContentsStyle))) {
                 actual.AddRange(Render($"TableOfContent/{style}", document => document.AddTableOfContent(style)));
             }
-            // The default parts and style definitions the templates sit in: a document created with another theme, the
-            // theme part as generated, and a document without styles that gains them as its content asks for them.
+            // The default parts and style definitions the templates sit in: a document created with another theme and a
+            // document without styles that gains them as its content asks for them.
             actual.AddRange(Render("Document/Classic", document => document.AddParagraph("Classic"), OfficeTheme.Classic));
-            actual.AddRange(RenderDefaultTheme());
             actual.AddRange(RenderStyleless());
             actual.AddRange(Render("Watermark/Text", document => {
                 document.AddParagraph("Section");
@@ -77,16 +76,6 @@ namespace OfficeIMO.Tests {
                 package = document.ToBytes();
             }
             return Hash(name, package);
-        }
-
-        private IEnumerable<string> RenderDefaultTheme() {
-            using var stream = new MemoryStream();
-            using (var package = WordprocessingDocument.Create(stream, WordprocessingDocumentType.Document)) {
-                MainDocumentPart main = package.AddMainDocumentPart();
-                main.Document = new Document(new Body());
-                WordDocument.GenerateThemePart1Content(main.AddNewPart<ThemePart>());
-            }
-            return Hash("DefaultPart/Theme", stream.ToArray());
         }
 
         private IEnumerable<string> RenderStyleless() {

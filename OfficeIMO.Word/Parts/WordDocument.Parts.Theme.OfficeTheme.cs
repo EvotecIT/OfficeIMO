@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using A = DocumentFormat.OpenXml.Drawing;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
 using System.Globalization;
@@ -13,7 +10,8 @@ public partial class WordDocument {
         WordPackageView package = WordPackageView.For(this);
         WordPartView main = package.Main ?? throw new InvalidOperationException("The document has no main part.");
         if (main.FirstPart(WordPackageView.ThemeRelationshipType) is { } existing && existing.Root.Exists) return existing;
-        if (_ownedModel is { } model) {
+        {
+            WordPackageModel model = Model;
             string name = "/word/theme/theme1.xml";
             for (int index = 2; model.Package.PartExists(name); index++) {
                 name = "/word/theme/theme" + index.ToString(CultureInfo.InvariantCulture) + ".xml";
@@ -27,16 +25,12 @@ public partial class WordDocument {
             model.MarkChanged();
             return package.OwnedPart(name);
         }
-
-        var sdkMain = (MainDocumentPart)main.SdkPart!;
-        ThemePart part = sdkMain.ThemePart ?? sdkMain.AddNewPart<ThemePart>();
-        if (part.Theme == null) GenerateThemePart1Content(part);
-        return package.SdkPart(part);
     }
 
     internal string CopyThemeImage(WordPartView target, WordPartView image) {
         string contentType = image.ContentType ?? throw new InvalidDataException("The theme image has no content type.");
-        if (_ownedModel is { } model) {
+        {
+            WordPackageModel model = Model;
             const string stem = "/word/media/image";
             string extension = Path.GetExtension(image.PartName);
             string name = stem + extension;
@@ -48,17 +42,10 @@ public partial class WordDocument {
             return model.Package.AddRelationship(target.PartName, WordPackageView.ImageRelationshipType,
                 OfficeOpcPartNames.GetRelativeTarget(target.PartName, name));
         }
-
-        var part = (ThemePart)target.SdkPart!;
-        ImagePart copied = part.AddImagePart(contentType);
-        using (Stream content = image.OpenRead()) copied.FeedData(content);
-        return part.GetIdOfPart(copied);
     }
 
     internal void ReplaceThemeRoot(WordPartView target, OfficeXmlNode root) {
-        if (target.SdkPart is ThemePart part) {
-            part.Theme = root.SdkElement as A.Theme ?? new A.Theme(Encoding.UTF8.GetString(root.OuterXml()));
-        } else if (_ownedModel is { } model) {
+        if (_ownedModel is { } model) {
             byte[] xml = root.OuterXml();
             model.Package.ReplacePart(target.PartName, xml, xml.Length);
             model.MarkChanged();

@@ -52,6 +52,37 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void EditsThroughEveryWrapperOfADetachedParagraphAreSaved() {
+            using var stream = new MemoryStream();
+            using (var document = WordDocument.Create(stream)) {
+                var created = new WordParagraph(document);
+                WordParagraph added = created.AddText("Added");
+                WordParagraph more = created.AddText(" more");
+                WordParagraph removed = document.AddParagraph("Removed");
+                removed.Remove();
+
+                created.ParagraphAlignment = WordParagraphAlignment.Center;
+                added.Bold = true;
+                more.Italic = true;
+                removed.Underline = WordUnderlineStyle.Single;
+                document.AddParagraph(created);
+                document.AddParagraph(removed);
+                document.Save();
+            }
+
+            stream.Position = 0;
+            using (var document = WordDocument.Load(stream)) {
+                WordParagraph[] runs = document.Paragraphs.Where(paragraph => paragraph.Text is "Added" or " more").ToArray();
+                Assert.Equal(2, runs.Length);
+                Assert.True(runs[0].Bold);
+                Assert.False(runs[0].Italic);
+                Assert.True(runs[1].Italic);
+                Assert.Equal(WordParagraphAlignment.Center, runs[0].ParagraphAlignment);
+                Assert.Equal(WordUnderlineStyle.Single, document.Paragraphs.Single(paragraph => paragraph.Text == "Removed").Underline);
+            }
+        }
+
+        [Fact]
         public void Test_InsertTableAfterWithCellParagraphsAddedBeforeInsertion() {
             using var stream = new MemoryStream();
             using (var document = WordDocument.Create(stream)) {

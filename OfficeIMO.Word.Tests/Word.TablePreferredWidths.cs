@@ -42,7 +42,7 @@ public partial class Word {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void PreferredWidths_PackageStateTransferHandlesSharedPartsWithoutLoadingUnrelatedRoots(bool authored) {
+    public void PreferredWidths_PackageStateTransferCarriesGridNormalizationState(bool authored) {
         using WordDocument source = WordDocument.Create();
         using WordDocument copy = WordDocument.Create();
         WordTable sourceTable = source.AddTable(1, 2);
@@ -53,15 +53,9 @@ public partial class Word {
         copy.AddTable(1, 2);
         W.Table sourceMarkup = sourceTable.Xml();
         WordPartXml.EditBody(copy, body => body.ReplaceChild((W.Table)sourceMarkup.CloneNode(true), body.Elements<W.Table>().Single()));
-        HeaderPart sourceHeader = AddSharedPartAndUnloadedHeader(source._wordprocessingDocument);
-        HeaderPart copiedHeader = AddSharedPartAndUnloadedHeader(copy._wordprocessingDocument);
-        Assert.False(sourceHeader.IsRootElementLoaded);
-        Assert.False(copiedHeader.IsRootElementLoaded);
 
         WordTable.CopyPackageGridNormalizationState(WordPackageView.For(source), WordPackageView.For(copy));
 
-        Assert.False(sourceHeader.IsRootElementLoaded);
-        Assert.False(copiedHeader.IsRootElementLoaded);
         WordTable cloned = Assert.Single(copy.Tables);
         cloned.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeLength.Points(90));
         cloned.Rows[0].Cells[1].Width = WordTableWidth.Length(OfficeLength.Points(150));
@@ -70,17 +64,6 @@ public partial class Word {
         XNamespace word = WordWidthNamespace;
         Assert.Equal(authored ? new[] { "2100", "2700" } : new[] { "1800", "3000" },
             XDocument.Load(readback).Descendants(word + "gridCol").Select(column => (string?)column.Attribute(word + "w")));
-
-        static HeaderPart AddSharedPartAndUnloadedHeader(WordprocessingDocument package) {
-            ExtendedPart shared = package.AddExtendedPart("urn:officeimo:test:shared", "application/octet-stream", ".bin", "rIdSharedRoot");
-            using (var content = new MemoryStream(new byte[] { 1, 2, 3 })) shared.FeedData(content);
-            package.MainDocumentPart!.AddPart(shared, "rIdSharedChild");
-            HeaderPart header = package.MainDocumentPart.AddNewPart<HeaderPart>();
-            using var headerContent = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
-                "<w:hdr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" />"));
-            header.FeedData(headerContent);
-            return header;
-        }
     }
 
     [Theory]
@@ -244,8 +227,8 @@ public partial class Word {
         Assert.Equal("auto", WordTableWidthNative.ResolveCellType(default));
         table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa });
         cell.Edit(c => c.TableCellProperties!.TableCellWidth = new W.TableCellWidth { Type = W.TableWidthUnitValues.Dxa });
-        Assert.Equal("auto", WordTableWidthNative.ResolveType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table.Xml().TableProperties!.TableWidth)));
-        Assert.Equal("dxa", WordTableWidthNative.ResolveCellType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(cell.Xml().TableCellProperties!.TableCellWidth)));
+        Assert.Equal("auto", WordTableWidthNative.ResolveType(WordNodeXml.Node(table.Xml().TableProperties!.TableWidth)));
+        Assert.Equal("dxa", WordTableWidthNative.ResolveCellType(WordNodeXml.Node(cell.Xml().TableCellProperties!.TableCellWidth)));
         Assert.Equal(0D, WordTableWidthNative.AbsoluteCellPoints(cell));
         cell.Width = default(WordTableWidth);
         Assert.Equal(WordTableWidth.Length(OfficeLength.Zero), cell.Width);
@@ -258,9 +241,9 @@ public partial class Word {
         Assert.False(WordTableWidthNative.PreservesCellGrid(cell));
         Assert.True(WordTableWidthNative.CanDisableCellWrapping(cell));
         table.Edit(t => t.TableProperties!.TableWidth!.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, "futureWidth")));
-        Assert.Null(WordTableWidthNative.ResolveType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table.Xml().TableProperties!.TableWidth)));
+        Assert.Null(WordTableWidthNative.ResolveType(WordNodeXml.Node(table.Xml().TableProperties!.TableWidth)));
         cell.Edit(c => c.TableCellProperties!.TableCellWidth!.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, "futureWidth")));
-        Assert.Null(WordTableWidthNative.ResolveCellType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(cell.Xml().TableCellProperties!.TableCellWidth)));
+        Assert.Null(WordTableWidthNative.ResolveCellType(WordNodeXml.Node(cell.Xml().TableCellProperties!.TableCellWidth)));
     }
 
     [Fact]

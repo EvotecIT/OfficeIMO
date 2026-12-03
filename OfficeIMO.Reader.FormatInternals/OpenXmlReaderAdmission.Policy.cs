@@ -1,6 +1,6 @@
 namespace OfficeIMO.Reader.FormatInternals;
 
-// Shared with adapters that open the package without the Open XML SDK.
+// Shared by the Open XML format adapters.
 internal static partial class OpenXmlReaderAdmission {
     internal static string? ClassifyMalformedPackage(Exception exception) =>
         exception is OfficePackageSecurityException { Rule: OfficePackageSecurityRule.MalformedPackage or OfficePackageSecurityRule.MalformedRelationship

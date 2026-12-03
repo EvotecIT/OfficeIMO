@@ -27,13 +27,12 @@ public class ImageRemoveTests {
         paragraph.AddImage(stream, "tiny.png", OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
 
         Assert.Single(defaultHeader.Images);
-        var headerPart = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.First();
-        Assert.Single(headerPart.ImageParts);
+        Assert.Single(WordPackageXml.OpenSaved(document).MainDocumentPart!.HeaderParts.First().ImageParts);
 
         defaultHeader.Images[0].Remove();
 
         Assert.Empty(defaultHeader.Images);
-        Assert.Empty(headerPart.ImageParts);
+        Assert.Empty(WordPackageXml.OpenSaved(document).MainDocumentPart!.HeaderParts.First().ImageParts);
 
         await Verifier.Verify(document);
     }

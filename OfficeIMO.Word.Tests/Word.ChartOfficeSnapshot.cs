@@ -158,7 +158,7 @@ public sealed class WordChartOfficeSnapshotTests {
         // Office colours a series without a stored fill by its c:idx: index 5 is accent 6.
         Assert.True(chart.TryGetOfficeSnapshot(out var automatic));
         DocumentFormat.OpenXml.Drawing.ColorScheme scheme = WordPartXml.Theme(document)!.ThemeElements!.ColorScheme!;
-        Assert.Equal(OfficeOpenXmlChartAutomaticColors.Resolve(2, 5, 6, OfficeXmlNode.FromSdk(scheme), OfficeXmlNode.None),
+        Assert.Equal(OfficeOpenXmlChartAutomaticColors.Resolve(2, 5, 6, WordNodeXml.Node(scheme), OfficeXmlNode.None),
             automatic.Data.Series.Single().Color);
     }
 

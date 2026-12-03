@@ -26,7 +26,7 @@ internal sealed class WordImageOptimizationInventory {
         WordPartView[] parts = package.EnumerateParts(options.MaxPackageParts).ToArray();
         foreach (WordPartView part in parts) {
             foreach (WordPartView image in part.Parts(WordPackageView.ImageRelationshipType))
-                if ((image.SdkPart == null || WordPackageView.SdkIsImagePart(image.SdkPart)) && !result.Images.ContainsKey(image))
+                if (!result.Images.ContainsKey(image))
                     result.Images.Add(image, new Media(image));
         }
 

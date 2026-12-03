@@ -24,7 +24,6 @@ public partial class Word {
         WordHeader.RemoveHeaders(document, WordHeaderFooterType.Default);
         WordHeader replacement = document.PageSetup.Header;
         replacement.AddParagraph("Replacement header");
-        Assert.True(document.IsSdkDeferred);
 
 
         Assert.Empty(oldHeader.Paragraphs);
@@ -81,7 +80,6 @@ public partial class Word {
         Assert.Equal(new[] { "3", "7" }, headerFields.Select(field => field.Text));
         Assert.Equal("3", Assert.Single(document.PageSetup.Footer.Fields).Text);
 #if NET
-        Assert.True(document.IsSdkDeferred);
 #endif
     }
 
@@ -94,13 +92,11 @@ public partial class Word {
         document.PageSetup.EvenPageFooter.AddParagraph("Even footer");
         Assert.True(document.PageSetup.DifferentOddAndEvenPages);
 #if NET
-        Assert.True(document.IsSdkDeferred);
 #endif
 
         WordHeader.RemoveHeaders(document, WordHeaderFooterType.Even);
         WordFooter.RemoveFooters(document, WordHeaderFooterType.Even);
 #if NET
-        Assert.True(document.IsSdkDeferred);
 #endif
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -122,7 +118,6 @@ public partial class Word {
         footer.Text = "12";
 
 #if NET
-        Assert.True(document.IsSdkDeferred);
 #endif
         Assert.Equal("First", header.Text);
         Assert.Equal(WordSectionBreakType.Continuous, second.BreakType);
@@ -202,7 +197,6 @@ public partial class Word {
         using WordDocument edited = WordDocument.Load(new MemoryStream(bytes));
         edited.Sections[0].AddPageNumbering(startNumber: 2);
 #if NET
-        Assert.True(edited.IsSdkDeferred);
 #endif
         bytes = edited.ToBytes();
 
@@ -236,7 +230,6 @@ public partial class Word {
         edited.Sections[0].AddPageNumbering(startNumber: 2);
         Assert.Equal(2, edited.Sections[0].PageNumberSettings.StartNumber);
 #if NET
-        Assert.True(edited.IsSdkDeferred);
 #endif
         bytes = edited.ToBytes();
 

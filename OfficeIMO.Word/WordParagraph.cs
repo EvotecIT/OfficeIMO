@@ -7,11 +7,6 @@ namespace OfficeIMO.Word {
     /// Represents a paragraph within a Word document.
     /// </summary>
     public partial class WordParagraph : WordElement {
-        // The run held by the SDK package, opening it for a paragraph read without it.
-        private OfficeXmlNode SdkInlineRunNode => OfficeXmlNode.FromSdk(SdkRunElement);
-
-        private OfficeXmlNode CurrentInlineRunNode => SdkInlineRunNode;
-
         private OfficeXmlNode FindInlineBreak(OfficeXmlNode run) {
             if (VisibleRunSourceChildren is { } sourceChildren) {
                 foreach (OfficeXmlNode child in sourceChildren) {
@@ -22,14 +17,11 @@ namespace OfficeIMO.Word {
             return run.Child(W, "br");
         }
 
-        private WordParagraph WrapInlineRun(OfficeXmlNode paragraph, OfficeXmlNode run, bool inheritParent) =>
-            paragraph.Tree is { } tree
-                ? CreateOwned(_document, tree, paragraph.Node, run.Node)
-                : SdkWrap(_document, paragraph.SdkElement!, run.SdkElement!, inheritParent ? Parent : null);
+        private WordParagraph WrapInlineRun(OfficeXmlNode paragraph, OfficeXmlNode run) =>
+            CreateOwned(_document, paragraph.Tree ?? throw new ObjectDisposedException(nameof(WordDocument)), paragraph.Node, run.Node);
 
         internal static bool IsStoryParagraph(OfficeXmlNode node) {
             if (!node.Is(W, "p")) return false;
-            if (node.IsSdk) return IsSdkParagraph(node.SdkElement);
             OfficeXmlNode parent = node.Parent;
             while (parent.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility &&
                 parent.LocalName is "Choice" or "Fallback" or "AlternateContent") parent = parent.Parent;
@@ -39,14 +31,13 @@ namespace OfficeIMO.Word {
         }
 
         internal static WordParagraph Wrap(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode run = default) =>
-            paragraph.Tree is { } tree
-                ? CreateOwned(document, tree, paragraph.Node, run.IsNone ? OfficeXmlTree.NoNode : run.Node)
-                : SdkWrap(document, paragraph.SdkElement!, run.SdkElement);
+            CreateOwned(document, paragraph.Tree ?? throw new ArgumentException("The paragraph has no element.", nameof(paragraph)),
+                paragraph.Node, run.IsNone ? OfficeXmlTree.NoNode : run.Node);
 
         private OfficeXmlNode _ownedHyperlink;
 
         internal OfficeXmlNode InlineHyperlinkNode => !_ownedHyperlink.IsNone
-            ? _document.ReadRetainedNode(_ownedHyperlink) : OfficeXmlNode.FromSdk(SdkHyperlinkElement);
+            ? _document.ReadRetainedNode(_ownedHyperlink) : default;
 
         private OfficeXmlNode OwnedHyperlinkRun {
             get {
@@ -71,28 +62,18 @@ namespace OfficeIMO.Word {
             return existing.IsNone ? InsertBeforeTerminalExtension(_ownedHyperlink, _ownedHyperlink.CreateElement(W, "r")) : existing;
         }
 
-        internal void SetInlineHyperlink(OfficeXmlNode hyperlink) {
-            if (OwnedModel != null) _ownedHyperlink = _document.TrackRetainedNode(hyperlink);
-            else SdkHyperlinkElement = hyperlink.SdkElement;
-        }
+        internal void SetInlineHyperlink(OfficeXmlNode hyperlink) => _ownedHyperlink = _document.TrackRetainedNode(hyperlink);
 
         internal static WordParagraph WrapHyperlink(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode hyperlink,
             OfficeXmlNode run = default) {
-            if (paragraph.Tree != null) {
-                WordParagraph view = Wrap(document, paragraph, run);
-                view._ownedHyperlink = document.TrackRetainedNode(hyperlink);
-                return view;
-            }
-            if (run.IsNone) return SdkWrapHyperlink(document, paragraph.SdkElement!, hyperlink.SdkElement!);
-            WordParagraph result = Wrap(document, paragraph, run);
-            result.SdkHyperlinkElement = hyperlink.SdkElement!;
-            return result;
+            WordParagraph view = Wrap(document, paragraph, run);
+            view._ownedHyperlink = document.TrackRetainedNode(hyperlink);
+            return view;
         }
 
         internal static WordParagraph WrapEquation(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode equation) =>
-            paragraph.Tree is { } tree
-                ? CreateOwnedEquation(document, tree, paragraph.Node, equation.Node)
-                : SdkWrapEquation(document, paragraph.SdkElement!, equation.SdkElement!);
+            CreateOwnedEquation(document, paragraph.Tree ?? throw new ArgumentException("The paragraph has no element.", nameof(paragraph)),
+                paragraph.Node, equation.Node);
 
         private WordEquation WrapInlineEquation(OfficeXmlNode paragraph, OfficeXmlNode equation) =>
             new WordEquation(WrapEquation(_document, paragraph, equation), equation);
@@ -138,7 +119,6 @@ namespace OfficeIMO.Word {
             _ownedParagraphNode = paragraph.Node;
             _ownedRunNode = run.Node;
             _ownedBookmarkNode = NoNode;
-            if (paragraph.IsSdk) SdkBindElements(paragraph.SdkElement, run.SdkElement, null);
             RefreshParent();
         }
 
@@ -267,55 +247,15 @@ namespace OfficeIMO.Word {
         /// </remarks>
         public WordParagraphStyles? Style {
             get {
-                if (_ownedTree != null && TryGetOwnedStyle(out WordParagraphStyles? ownedStyle)) return ownedStyle;
-                string? styleId = OfficeXmlNode.FromSdk(SdkParagraphPropertiesElement).ModelChild("pStyle").Attribute(W, "val");
-                if (styleId == null) return null;
-                return WordParagraphStyle.GetStyle(_document?.GetBuiltInStyleId(styleId) ?? styleId);
+                return _ownedTree != null && TryGetOwnedStyle(out WordParagraphStyles? ownedStyle) ? ownedStyle : null;
             }
             set {
                 if (_ownedTree != null && TrySetOwnedStyle(value)) return;
-                if (value != null) {
-                    string styleId = _document?.UseBuiltInStyle(value.Value.ToStringStyle()) ?? value.Value.ToStringStyle();
-                    OfficeXmlNode paragraphProperties = OfficeXmlNode.FromSdk(SdkEditParagraphPropertiesElement());
-                    paragraphProperties.GetOrAddChild(W, "pStyle", WPPrView.Order).SetAttribute(W, "val", styleId);
-                    if (value.Value >= WordParagraphStyles.Heading1 && value.Value <= WordParagraphStyles.Heading9) {
-                        _document?.HeadingModified();
-                    }
-                }
+                throw new ObjectDisposedException(nameof(WordDocument));
             }
         }
 
 
         internal WordList? _list;
-        /// <summary>
-        /// Finds this paragraph's elements in the SDK package of its document, opening the package when it is still
-        /// held by the owned layer. Positions in the owned tree map one to one onto the SDK tree built from it.
-        /// </summary>
-        private void ResolveOwnedToSdk() {
-            OfficeIMO.Core.Internal.OpenXml.OfficeXmlTree? tree = _ownedTree;
-            if (tree == null) return;
-            if (_document.IsDisposed && _document.FindSdkWordNodeMap(tree) == null) {
-                // A disposed document opens an SDK package over the copy it kept, as its paragraphs used to keep theirs.
-                if (!TryRebindToDisposedCopy()) throw new ObjectDisposedException(nameof(WordDocument));
-                _document.OpenSdkPackageAfterDispose();
-                tree = _ownedTree!;
-            } else {
-                _document.OpenSdkPackage(null);
-                // A paragraph that was still detached became an SDK paragraph when the package opened.
-                if (_ownedTree == null) return;
-            }
-            int paragraphNode = _ownedParagraphNode, runNode = _ownedRunNode, bookmarkNode = _ownedBookmarkNode;
-            if (_document.FindSdkWordNodeMap(tree) is not { } elements) {
-                throw new InvalidOperationException("The paragraph is no longer part of the document.");
-            }
-            _ownedTree = null;
-            if (!SdkBindElements(Element(elements, paragraphNode), Element(elements, runNode), Element(elements, bookmarkNode), runNode != NoNode)) {
-                throw new InvalidOperationException("The paragraph is no longer part of the document.");
-            }
-            if (_authoredField != null) UpdateAuthoredSdkField(_authoredField);
-
-            static object? Element(object?[] elements, int node) =>
-                node >= 0 && node < elements.Length ? elements[node] : null;
-        }
     }
 }

@@ -25,8 +25,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         WordFootNote saved = Assert.Single(reopened.FootNotes, note => note.ReferenceId == footnote.ReferenceId);
         Assert.Equal("Edited after adding a section", Assert.Single(saved.TextParagraphs!));
         Assert.DoesNotContain(reopened.Sections.SelectMany(section => section.EndNotes), note => note.ReferenceId == removedId);
-        Assert.Empty(document.OpenXmlSdkFallbacks);
-        Assert.Empty(reopened.OpenXmlSdkFallbacks);
     }
 
     [Fact]
@@ -57,7 +55,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Contains(paragraphs.SelectMany(paragraph => paragraph.Runs), run => run.Footnote != null);
         Assert.Single(paragraphs, paragraph => paragraph.Text == "Pending inspection text");
         Assert.DoesNotContain(paragraphs, paragraph => paragraph.Text.Contains("Opaque", StringComparison.Ordinal));
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         held.Text = "Updated after inspection";
         noteText.Text = "Retained note run";
@@ -68,7 +65,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             paragraph => paragraph.Text == "Updated after inspection");
         Assert.Contains(after.Sections.SelectMany(section => section.Elements).OfType<WordParagraphInfo>().SelectMany(paragraph => paragraph.Runs),
             run => run.Footnote?.ReferenceId == noteId && run.Footnote!.Paragraphs.Any(paragraph => paragraph.Text.Contains("Retained note run", StringComparison.Ordinal)));
-        Assert.Empty(reopened.OpenXmlSdkFallbacks);
 
         using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         using Stream xml = package.GetEntry("word/document.xml")!.Open();
@@ -88,7 +84,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         });
         using WordDocument document = WordDocument.Load(fixture);
         Assert.Single(document.FootNotes, note => note.ReferenceId == 1);
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using MemoryStream orphanFixture = CopyFixture("DocumentWithFootNotes.docx");
         EditPart(orphanFixture, part, root => root.Descendants(W + "footnoteReference").Remove());
@@ -96,7 +91,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         WordFootNote orphan = Assert.Single(orphanDocument.FootNotes, note => note.ReferenceId == 1);
         string[] contents = orphan.TextParagraphs!.ToArray();
         Assert.NotEmpty(contents);
-        Assert.Empty(orphanDocument.OpenXmlSdkFallbacks);
         Assert.Equal(1L, orphan.ReferenceId);
         Assert.Equal(contents, orphan.TextParagraphs);
     }

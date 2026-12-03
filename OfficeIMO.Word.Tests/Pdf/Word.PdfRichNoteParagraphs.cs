@@ -1,4 +1,6 @@
 using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -193,10 +195,27 @@ public partial class Word {
         WordParagraph body = source.AddParagraph("BODYREFERENCE");
         if (endnote) body.AddEndNote("INITIALNOTE"); else body.AddFootNote("INITIALNOTE");
         source.AddParagraph("LINKTARGET").AddBookmark("NoteFormatAnchor");
-        var main = source._wordprocessingDocument.MainDocumentPart!;
         return endnote
-            ? main.EndnotesPart!.Endnotes!.Elements<W.Endnote>().Single(note => note.Id?.Value > 0)
-            : main.FootnotesPart!.Footnotes!.Elements<W.Footnote>().Single(note => note.Id?.Value > 0);
+            ? WordPartXml.Endnotes(source)!.Elements<W.Endnote>().Single(note => note.Id?.Value > 0)
+            : WordPartXml.Footnotes(source)!.Elements<W.Footnote>().Single(note => note.Id?.Value > 0);
+    }
+
+    /// <summary>Writes the copy <see cref="AddRichNoteFixture(WordDocument, bool)"/> returned, as built so far, back to the notes part.</summary>
+    private static void CommitRichNote(WordDocument source, bool endnote, OpenXmlCompositeElement note) {
+        void Replace(OpenXmlCompositeElement notes) =>
+            notes.ChildElements.Single(item => (item as W.FootnoteEndnoteType)?.Id?.Value == ((W.FootnoteEndnoteType)note).Id?.Value)
+                .InsertAfterSelf(note.CloneNode(true)).PreviousSibling()!.Remove();
+        if (endnote) WordPartXml.EditEndnotes(source, Replace);
+        else WordPartXml.EditFootnotes(source, Replace);
+    }
+
+    /// <summary>The note paragraph at the place <paramref name="paragraph"/> holds in the committed copy of the note.</summary>
+    private static WordParagraph RichNoteParagraph(WordDocument source, bool endnote, OpenXmlCompositeElement note, W.Paragraph paragraph, W.Run? run = null) {
+        WordPartView part = WordPackageXml.Parts(source, endnote ? WordPackageView.EndnotesRelationshipType : WordPackageView.FootnotesRelationshipType).Single();
+        OpenXmlCompositeElement notes = endnote ? WordPartXml.Endnotes(source)! : WordPartXml.Footnotes(source)!;
+        OpenXmlElement committed = notes.ChildElements.Single(item => (item as W.FootnoteEndnoteType)?.Id?.Value == ((W.FootnoteEndnoteType)note).Id?.Value);
+        OfficeXmlNode liveNote = WordNodeXml.Locate(part.Root, notes, committed);
+        return WordNodeXml.Paragraph(source, liveNote, note, paragraph, run);
     }
 
     /// <summary>Adds the rich-note fixture and edits its note through the notes part, leaving the document on its own package.</summary>

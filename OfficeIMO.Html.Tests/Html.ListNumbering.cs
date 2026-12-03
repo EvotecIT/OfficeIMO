@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
 
             var listItems = doc.Paragraphs
                 .Where(paragraph => paragraph.IsListItem)
-                .GroupBy(paragraph => paragraph._paragraph)
+                .GroupBy(paragraph => paragraph.ParagraphNode)
                 .Select(group => group.OrderByDescending(paragraph => paragraph.Text.Length).First())
                 .ToList();
             Assert.Equal(2, listItems.Count);
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             var imported = doc.Paragraphs
                 .Where(paragraph => paragraph.Text.Contains("TODAY:", StringComparison.OrdinalIgnoreCase)
                     || paragraph.Text.Contains("YESTERDAY:", StringComparison.OrdinalIgnoreCase))
-                .GroupBy(paragraph => paragraph._paragraph)
+                .GroupBy(paragraph => paragraph.ParagraphNode)
                 .Select(group => group.OrderByDescending(paragraph => paragraph.Text.Length).First())
                 .ToArray();
             Assert.Equal(2, imported.Length);
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
 
             var listItems = doc.Tables.Single().Rows[0].Cells[0].Paragraphs
                 .Where(paragraph => paragraph.IsListItem)
-                .GroupBy(paragraph => paragraph._paragraph)
+                .GroupBy(paragraph => paragraph.ParagraphNode)
                 .Select(group => group.OrderByDescending(paragraph => paragraph.Text.Length).First())
                 .ToList();
             Assert.Equal(
@@ -204,7 +204,7 @@ namespace OfficeIMO.Tests {
 
             var listItems = doc.Paragraphs
                 .Where(p => p.IsListItem)
-                .GroupBy(p => p._paragraph)
+                .GroupBy(p => p.ParagraphNode)
                 .Select(group => group.First())
                 .ToList();
             Assert.Equal(2, listItems.Count);
@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
 
             var listItems = doc.Paragraphs
                 .Where(p => p.IsListItem)
-                .GroupBy(p => p._paragraph)
+                .GroupBy(p => p.ParagraphNode)
                 .Select(group => group.First())
                 .ToList();
             Assert.Equal(2, listItems.Count);
@@ -246,7 +246,7 @@ namespace OfficeIMO.Tests {
 
             var listItems = doc.Paragraphs
                 .Where(p => p.IsListItem)
-                .GroupBy(p => p._paragraph)
+                .GroupBy(p => p.ParagraphNode)
                 .Select(group => group.First())
                 .ToList();
             Assert.Equal(2, listItems.Count);
@@ -282,14 +282,14 @@ namespace OfficeIMO.Tests {
 
             var listItems = doc.Paragraphs
                 .Where(p => p.IsListItem)
-                .GroupBy(p => p._paragraph)
+                .GroupBy(p => p.ParagraphNode)
                 .Select(g => g.OrderByDescending(p => p.Text.Length).First())
                 .ToList();
             Assert.Equal(2, listItems.Count);
             Assert.Contains(listItems, p => p.Text.Contains("Done"));
             Assert.Contains(listItems, p => p.Text.Contains("Open"));
 
-            var checkboxes = doc._wordprocessingDocument!.MainDocumentPart!.Document.Body!
+            var checkboxes = WordPartXml.Body(doc)
                 .Descendants<SdtRun>()
                 .Select(run => run.SdtProperties?.Elements<W14.SdtContentCheckBox>().FirstOrDefault())
                 .Where(checkBox => checkBox != null)
@@ -340,7 +340,7 @@ namespace OfficeIMO.Tests {
 
             var items = doc.Paragraphs
                 .Where(p => p.IsListItem)
-                .GroupBy(p => p._paragraph)
+                .GroupBy(p => p.ParagraphNode)
                 .Select(g => g.First())
                 .ToList();
             Assert.True(items.Count >= 3);

@@ -53,24 +53,30 @@ public sealed class WordSmartArtStoryOwnershipTests {
         WordSmartArt body = document.AddSmartArt(WordSmartArtType.CustomSmartArt2);
         WordSmartArt header = document.PageSetup.Header.AddParagraph().AddSmartArt(WordSmartArtType.CustomSmartArt1);
         WordSmartArt footer = document.PageSetup.Footer.AddParagraph().AddSmartArt(WordSmartArtType.CustomSmartArt2);
-        foreach (var item in new[] { (body, "Body"), (header, "Header"), (footer, "Footer") }) {
+        foreach (var item in new[] { (body, "Body"), (header, "Header"), (footer, "Footer") })
             item.Item1.SetNodeText(0, item.Item2);
-            OpenXmlPart owner = WordPartOwnership.Resolve(document, item.Item1.SdkDrawing());
-            RelationshipIds ids = item.Item1.SdkDrawing().Descendants<RelationshipIds>().Single();
-            StringValue[] values = { ids.DataPart!, ids.LayoutPart!, ids.StylePart!, ids.ColorPart! };
-            for (int i = 0; i < values.Length; i++) {
-                OpenXmlPart part = owner.GetPartById(values[i].Value!);
-                owner.ChangeIdOfPart(part, "rIdDiagram" + i);
-                values[i].Value = "rIdDiagram" + i;
+        byte[] bytes = WordPackageXml.EditSaved(document.ToBytes(), package => {
+            MainDocumentPart main = package.MainDocumentPart!;
+            List<OpenXmlPart> owners = new OpenXmlPart[] { main }.Concat(main.HeaderParts).Concat(main.FooterParts)
+                .Where(part => part.RootElement!.Descendants<RelationshipIds>().Any()).ToList();
+            Assert.Equal(3, owners.Count);
+            foreach (OpenXmlPart owner in owners) {
+                RelationshipIds ids = owner.RootElement!.Descendants<RelationshipIds>().Single();
+                StringValue[] values = { ids.DataPart!, ids.LayoutPart!, ids.StylePart!, ids.ColorPart! };
+                for (int i = 0; i < values.Length; i++) {
+                    OpenXmlPart part = owner.GetPartById(values[i].Value!);
+                    owner.ChangeIdOfPart(part, "rIdDiagram" + i);
+                    values[i].Value = "rIdDiagram" + i;
+                }
+                var data = (DiagramDataPart)owner.GetPartById(ids.DataPart!.Value!);
+                Dsp.DataModelExtensionBlock extension = data.DataModelRoot!.Descendants<Dsp.DataModelExtensionBlock>().Single();
+                OpenXmlPart drawing = owner.GetPartById(extension.RelId!.Value!);
+                owner.ChangeIdOfPart(drawing, "rIdCachedDrawing");
+                extension.RelId = "rIdCachedDrawing";
             }
-            var data = (DiagramDataPart)owner.GetPartById(ids.DataPart!.Value!);
-            Dsp.DataModelExtensionBlock extension = data.DataModelRoot!.Descendants<Dsp.DataModelExtensionBlock>().Single();
-            OpenXmlPart drawing = owner.GetPartById(extension.RelId!.Value!);
-            owner.ChangeIdOfPart(drawing, "rIdCachedDrawing");
-            extension.RelId = "rIdCachedDrawing";
-        }
+        });
 
-        using WordDocument reloaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        using WordDocument reloaded = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal("Body", Assert.Single(reloaded.SmartArts).GetNodeText(0));
         WordSmartArt headerArt = Assert.Single(GetStory(reloaded, false).SmartArts);
         WordSmartArt footerArt = Assert.Single(GetStory(reloaded, true).SmartArts);
@@ -90,15 +96,16 @@ public sealed class WordSmartArtStoryOwnershipTests {
         : Assert.IsType<WordHeader>(document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Default));
 
     private static void AssertStoryParts(WordDocument document, WordSmartArt smartArt, bool footer, WordSmartArtType type) {
-        OpenXmlPart owner = WordPartOwnership.Resolve(document, smartArt.SdkDrawing());
-        if (footer) Assert.IsType<FooterPart>(owner);
-        else Assert.IsType<HeaderPart>(owner);
-        RelationshipIds ids = smartArt.SdkDrawing().Descendants<RelationshipIds>().Single();
+        using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+        MainDocumentPart main = package.MainDocumentPart!;
+        OpenXmlPart owner = Assert.Single((footer ? main.FooterParts.Cast<OpenXmlPart>() : main.HeaderParts.Cast<OpenXmlPart>())
+            .Where(part => part.RootElement!.Descendants<RelationshipIds>().Any()));
+        RelationshipIds ids = owner.RootElement!.Descendants<RelationshipIds>().Single();
         Assert.IsType<DiagramDataPart>(owner.GetPartById(ids.DataPart!.Value!));
         Assert.IsType<DiagramLayoutDefinitionPart>(owner.GetPartById(ids.LayoutPart!.Value!));
         Assert.IsType<DiagramStylePart>(owner.GetPartById(ids.StylePart!.Value!));
         Assert.IsType<DiagramColorsPart>(owner.GetPartById(ids.ColorPart!.Value!));
-        Assert.DoesNotContain(document.MainDocumentPartRoot.Parts, part => part.OpenXmlPart is
+        Assert.DoesNotContain(main.Parts, part => part.OpenXmlPart is
             DiagramDataPart or DiagramLayoutDefinitionPart or DiagramStylePart or DiagramColorsPart or DiagramPersistLayoutPart);
         if (type is WordSmartArtType.CustomSmartArt1 or WordSmartArtType.CustomSmartArt2) {
             var data = (DiagramDataPart)owner.GetPartById(ids.DataPart!.Value!);

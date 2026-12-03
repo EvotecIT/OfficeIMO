@@ -55,12 +55,12 @@ public partial class WordRtfConverterTests {
         }
         input.Position = 0;
         using WordDocument source = WordDocument.Load(input);
-        string sourceStyles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml;
+        string sourceStyles = WordPartXml.Styles(source).OuterXml;
 
         string encoded = source.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfDocument parsed = RtfDocument.ParseResult(encoded).Document;
 
-        Assert.Equal(sourceStyles, source._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!.OuterXml);
+        Assert.Equal(sourceStyles, WordPartXml.Styles(source).OuterXml);
         Assert.Equal(new[] { "Implicit body", "Explicit body" }, parsed.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
         RtfRun implicitRun = parsed.ResolveRunFormatting(parsed.Paragraphs[0], Assert.Single(parsed.Paragraphs[0].Runs));
         if (hasDefault) {
@@ -115,12 +115,12 @@ public partial class WordRtfConverterTests {
         }
         input.Position = 0;
         using WordDocument source = WordDocument.Load(input);
-        string sourceStyles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml;
+        string sourceStyles = WordPartXml.Styles(source).OuterXml;
 
         string encoded = source.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfDocument parsed = RtfDocument.ParseResult(encoded).Document;
 
-        Assert.Equal(sourceStyles, source._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!.OuterXml);
+        Assert.Equal(sourceStyles, WordPartXml.Styles(source).OuterXml);
         Assert.Equal(new[] { "Upper", "Lower" }, parsed.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
         RtfStyle upperBody = Assert.Single(parsed.Styles, style => style.Name == "CaseBody");
         RtfStyle lowerBody = Assert.Single(parsed.Styles, style => style.Name == "casebody");

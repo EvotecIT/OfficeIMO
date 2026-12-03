@@ -24,7 +24,8 @@ namespace OfficeIMO.Word {
                 WordTable tgtTable = target.Tables[i];
                 OfficeXmlNode clonedTable = WordPackageView.ElementOf(tgtTable).Clone();
                 MarkParagraphsAsInserted(clonedTable);
-                WordPackageView.SdkBody(result).Append(clonedTable);
+                if (result._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
+                result.InsertAuthoredBodyBlock(WordInlineCollections.Body(result), clonedTable);
             }
         }
 
@@ -49,7 +50,6 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode clonedRow = WordPackageView.ElementOf(tgtRow).Clone();
                 MarkParagraphsAsInserted(clonedRow);
                 WordPackageView.ElementOf(result).Append(clonedRow);
-                result.InvalidateRowElements();
             }
         }
 
@@ -102,7 +102,7 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode inserted = paragraph.CreateElement(W, "ins");
             inserted.SetAttribute(W, "author", "Comparer");
-            inserted.SetAttribute(W, "date", WordPackageView.FormatDateTime(DateTime.Now));
+            inserted.SetAttribute(W, "date", WordNumberingSignatures.FormatDateTime(DateTime.Now));
             inserted.SetAttribute(W, "id", WordHeadersAndFooters.GenerateRevisionId());
             inserted.Append(run);
             paragraph.Append(inserted);

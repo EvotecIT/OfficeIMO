@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
         public void HtmlToWord_BodyStylesheet_InheritsTextFormatting() {
             string html = "<style>body { color:#123456; font-size:22px; } .special { font-size:11px; }</style><p>One</p><p class=\"special\">Two</p>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
-            var bodyRuns = doc._wordprocessingDocument!.MainDocumentPart!.Document!.Body!.Descendants<Run>();
+            var bodyRuns = WordPartXml.Body(doc).Descendants<Run>();
             var first = bodyRuns.Single(run => run.InnerText == "One");
             var second = bodyRuns.Single(run => run.InnerText == "Two");
 

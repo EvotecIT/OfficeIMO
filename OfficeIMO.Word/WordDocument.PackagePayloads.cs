@@ -54,43 +54,30 @@ namespace OfficeIMO.Word {
         /// <summary>Gets embedded package, OLE, and ActiveX payload metadata.</summary>
         /// <param name="includeSha256">Whether to calculate a digest for every payload.</param>
         public IReadOnlyList<OfficeEmbeddedPayloadInfo> GetEmbeddedPayloads(bool includeSha256 = false) {
-            if (_ownedModel is { } model) {
-                return FindOwnedPayloads(model).Select(payload => DescribeOwnedPayload(model, payload, includeSha256)).ToArray();
-            }
-            return OfficeOpenXmlPackagePayload.FindEmbeddedPayloads(_wordprocessingDocument)
-                .Select(handle => OfficeOpenXmlPackagePayload.CreateInfo(handle, includeSha256))
-                .ToArray();
+            WordPackageModel model = Model;
+            return FindOwnedPayloads(model).Select(payload => DescribeOwnedPayload(model, payload, includeSha256)).ToArray();
         }
 
         /// <summary>Extracts an embedded payload by its package-local id.</summary>
         /// <param name="id">Id returned by <see cref="GetEmbeddedPayloads(bool)"/>.</param>
         /// <param name="maxBytes">Optional extraction limit.</param>
         public byte[] ExtractEmbeddedPayload(string id, long? maxBytes = null) {
-            if (_ownedModel is { } model) return ReadOwnedPayload(model, FindOwnedPayload(model, id), maxBytes);
-            OfficeOpenXmlPayloadHandle handle = OfficeOpenXmlPackagePayload.FindEmbeddedPayload(_wordprocessingDocument, id);
-            return OfficeOpenXmlPackagePayload.ReadBytes(handle.Part, maxBytes);
+            WordPackageModel model = Model;
+            return ReadOwnedPayload(model, FindOwnedPayload(model, id), maxBytes);
         }
 
         /// <summary>Saves an embedded payload by its package-local id.</summary>
         public void SaveEmbeddedPayload(string id, string filePath, long? maxBytes = null) {
-            if (_ownedModel is { } model) {
-                OwnedPayload payload = FindOwnedPayload(model, id);
-                ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-                OfficeFileCommit.WriteAllBytes(filePath, ReadOwnedPayload(model, payload, maxBytes));
-                return;
-            }
-            OfficeOpenXmlPayloadHandle handle = OfficeOpenXmlPackagePayload.FindEmbeddedPayload(_wordprocessingDocument, id);
-            OfficeOpenXmlPackagePayload.SaveBytes(handle.Part, filePath, maxBytes);
+            WordPackageModel model = Model;
+            OwnedPayload payload = FindOwnedPayload(model, id);
+            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            OfficeFileCommit.WriteAllBytes(filePath, ReadOwnedPayload(model, payload, maxBytes));
         }
 
         /// <summary>Replaces an embedded payload while preserving its owner relationship.</summary>
         public void ReplaceEmbeddedPayload(string id, byte[] data) {
-            if (_ownedModel is { } model) {
-                ReplaceOwnedPayload(model, FindOwnedPayload(model, id), data);
-                return;
-            }
-            OfficeOpenXmlPayloadHandle handle = OfficeOpenXmlPackagePayload.FindEmbeddedPayload(_wordprocessingDocument, id);
-            OfficeOpenXmlPackagePayload.ReplaceBytes(handle.Part, data);
+            WordPackageModel model = Model;
+            ReplaceOwnedPayload(model, FindOwnedPayload(model, id), data);
         }
 
         /// <summary>Replaces an embedded payload from a readable stream.</summary>
@@ -100,19 +87,10 @@ namespace OfficeIMO.Word {
 
         /// <summary>Removes an embedded payload and known Word OLE/control markup that references it.</summary>
         public bool RemoveEmbeddedPayload(string id) {
-            if (_ownedModel is { } model) {
-                OwnedPayload? payload = FindOwnedPayloads(model).FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
-                if (payload == null) return false;
-                RemoveOwnedPayload(model, payload);
-                return true;
-            }
-            OfficeOpenXmlPayloadHandle? handle = OfficeOpenXmlPackagePayload.FindEmbeddedPayloads(_wordprocessingDocument)
-                .FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
-            if (handle == null) {
-                return false;
-            }
-
-            OfficeOpenXmlPackagePayload.RemovePart(handle);
+            WordPackageModel model = Model;
+            OwnedPayload? payload = FindOwnedPayloads(model).FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
+            if (payload == null) return false;
+            RemoveOwnedPayload(model, payload);
             return true;
         }
     }

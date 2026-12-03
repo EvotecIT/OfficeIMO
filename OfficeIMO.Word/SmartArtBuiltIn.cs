@@ -26,7 +26,7 @@ namespace OfficeIMO.Word {
             string styleSet = custom ? name : "Common";
             var ids = new Dictionary<string, string>(StringComparer.Ordinal);
 
-            using OfficeOpcEditablePackage.Edit? edit = owner.Package.IsSdk ? null : owner.Package.OwnedPackage.BeginEdit();
+            using OfficeOpcEditablePackage.Edit edit = owner.Package.OwnedPackage.BeginEdit();
             string relLayout = owner.AddDiagramPart(WordDiagramPartKind.Layout, Fill(name + ".layout.xml", ids, null));
             string relColors = owner.AddDiagramPart(WordDiagramPartKind.Colors, Fill(styleSet + ".colors.xml", ids, null));
             string relStyle = owner.AddDiagramPart(WordDiagramPartKind.Style, Fill(styleSet + ".quickStyle.xml", ids, null));

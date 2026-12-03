@@ -218,7 +218,7 @@ public sealed class WordLogicalTableMutationTests {
         WrapRow(rows[0], "sdt", "edge-row");
         var wrapper = new W.SdtRow(new W.SdtProperties(new W.Tag { Val = "shared-rows" }, new W.SdtId { Val = 710 }),
             new W.SdtContentRow());
-        OfficeXmlNode shared = rows[1].Parent.InsertBefore(OfficeXmlNode.FromSdk(wrapper), rows[1]).WChild("sdtContent");
+        OfficeXmlNode shared = rows[1].Parent.InsertBefore(WordNodeXml.Node(wrapper), rows[1]).WChild("sdtContent");
         rows[1].Remove();
         shared.Append(rows[1]);
         rows[2].Remove();
@@ -289,7 +289,7 @@ public sealed class WordLogicalTableMutationTests {
         OpenXmlElement wrapper = kind == "sdt"
             ? new W.SdtCell(new W.SdtProperties(new W.Tag { Val = tag }), new W.SdtContentCell())
             : new W.CustomXmlCell { Element = tag, Uri = "urn:officeimo:logical-table" };
-        OfficeXmlNode inserted = cell.Parent.InsertBefore(OfficeXmlNode.FromSdk(wrapper), cell);
+        OfficeXmlNode inserted = cell.Parent.InsertBefore(WordNodeXml.Node(wrapper), cell);
         cell.Remove();
         (kind == "sdt" ? inserted.WChild("sdtContent") : inserted).Append(cell);
     }
@@ -298,7 +298,7 @@ public sealed class WordLogicalTableMutationTests {
         OpenXmlElement wrapper = kind == "sdt"
             ? new W.SdtRow(new W.SdtProperties(new W.Tag { Val = tag }), new W.SdtContentRow())
             : new W.CustomXmlRow { Element = tag, Uri = "urn:officeimo:logical-table" };
-        OfficeXmlNode inserted = row.Parent.InsertBefore(OfficeXmlNode.FromSdk(wrapper), row);
+        OfficeXmlNode inserted = row.Parent.InsertBefore(WordNodeXml.Node(wrapper), row);
         row.Remove();
         (kind == "sdt" ? inserted.WChild("sdtContent") : inserted).Append(row);
     }

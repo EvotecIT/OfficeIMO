@@ -37,25 +37,10 @@ public sealed class WordMarkdownTableSpacingMarkupTests {
         Assert.Equal("200", after.ParagraphProperties!.SpacingBetweenLines!.Before!.Value);
     }
 
-    [Fact]
-    public void TheGapGoesToTheLiveMainDocument() {
-        using WordDocument document = Convert((target, body) => {
-            body.AppendChild(Table());
-            body.AppendChild(new W.Paragraph(new W.Run(new W.Text("After"))));
-            var main = body.Ancestors<W.Document>().Single();
-            var part = target._wordprocessingDocument!.MainDocumentPart!;
-            part.Document = (W.Document)main.CloneNode(true);
-        });
-
-        W.Paragraph after = document._wordprocessingDocument!.MainDocumentPart!.Document!.Body!
-            .Elements<W.Paragraph>().Single(paragraph => paragraph.InnerText == "After");
-        Assert.Equal("200", after.ParagraphProperties?.SpacingBetweenLines?.Before?.Value);
-    }
-
     private static WordDocument Convert(Action<WordDocument, W.Body> render) {
         var options = new MarkdownWordExportOptions {
             RawHtmlRenderer = (_, document, _) => {
-                render(document, document._wordprocessingDocument!.MainDocumentPart!.Document!.Body!);
+                WordPartXml.EditBody(document, body => render(document, body));
                 return true;
             }
         };

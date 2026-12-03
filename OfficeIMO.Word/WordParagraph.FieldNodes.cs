@@ -23,25 +23,13 @@ public partial class WordParagraph {
             WordOwnedEdits.PrepareBodyEdit(model);
             return new OfficeXmlNode(_ownedTree!, _ownedParagraphNode);
         }
-        return SdkParagraphNode;
+        throw new ObjectDisposedException(nameof(WordDocument));
     }
 
-    internal void RememberAuthoredField(WordField field) {
-        _authoredField = field;
-        if (_ownedTree == null) UpdateAuthoredSdkField(field);
-    }
-
-    internal void UpdateAuthoredSdkField(WordField field) {
-        if (!ReferenceEquals(_authoredField, field) || _ownedTree != null) return;
-        (OfficeXmlNode simple, List<OfficeXmlNode> runs) = field.CurrentNodes();
-        SdkBindField(simple.SdkElement, runs);
-    }
-
-    internal static WordParagraph WrapSdkField(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode simple,
-        List<OfficeXmlNode> runs) => SdkWrapField(document, paragraph.SdkElement!, simple.SdkElement, runs);
+    internal void RememberAuthoredField(WordField field) => _authoredField = field;
 
     internal static WordParagraph WrapField(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode simple,
         List<OfficeXmlNode>? runs) => paragraph.Tree != null
         ? CreateOwnedField(document, paragraph, simple, runs)
-        : WrapSdkField(document, paragraph, simple, runs ?? new List<OfficeXmlNode>());
+        : throw new ArgumentException("The paragraph has no element.", nameof(paragraph));
 }

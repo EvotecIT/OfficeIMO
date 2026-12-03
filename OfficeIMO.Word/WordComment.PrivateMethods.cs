@@ -1,10 +1,7 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using DocumentFormat.OpenXml.Office2013.Word;
 using System.Globalization;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
     // A wrapper for Word document comments.
@@ -50,8 +47,7 @@ namespace OfficeIMO.Word {
             }
             if (!create) return default;
 
-            if (document._ownedModel is not { } model)
-                return OfficeXmlNode.FromSdk(extended ? (object)GetCommentsExPart(document) : GetCommentsPart(document));
+            WordPackageModel model = document.Model;
 
             string name = extended ? "commentsExtended" : "comments";
             string path = "/word/" + name + ".xml";
@@ -91,31 +87,6 @@ namespace OfficeIMO.Word {
         internal static DateTime? ReadDate(OfficeXmlNode comment) {
             string? token = comment.WAttr("date");
             return token == null ? null : System.Xml.XmlConvert.ToDateTime(token, System.Xml.XmlDateTimeSerializationMode.RoundtripKind);
-        }
-
-        internal static Comments GetCommentsPart(WordDocument document) {
-            ArgumentNullException.ThrowIfNull(document);
-
-            MainDocumentPart mainPart = GetMainDocumentPart(document);
-            WordprocessingCommentsPart commentsPart = mainPart.WordprocessingCommentsPart ?? mainPart.AddNewPart<WordprocessingCommentsPart>();
-            if (commentsPart.Comments == null) {
-                // Comment paragraphs carry w14:paraId, so a new part declares w14 as ignorable like the other story parts.
-                var comments = new Comments();
-                comments.AddNamespaceDeclaration("mc", "http://schemas.openxmlformats.org/markup-compatibility/2006");
-                comments.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
-                comments.MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "w14" };
-                commentsPart.Comments = comments;
-            }
-            return commentsPart.Comments;
-        }
-
-        internal static CommentsEx GetCommentsExPart(WordDocument document) {
-            ArgumentNullException.ThrowIfNull(document);
-
-            MainDocumentPart mainPart = GetMainDocumentPart(document);
-            WordprocessingCommentsExPart commentsExPart = mainPart.WordprocessingCommentsExPart ?? mainPart.AddNewPart<WordprocessingCommentsExPart>();
-            commentsExPart.CommentsEx ??= new CommentsEx();
-            return commentsExPart.CommentsEx;
         }
 
         internal static Dictionary<string, OfficeXmlNode> IndexCommentExByParagraphId(IEnumerable<OfficeXmlNode> extensions) {
@@ -158,8 +129,5 @@ namespace OfficeIMO.Word {
             return id!;
         }
 
-        private static MainDocumentPart GetMainDocumentPart(WordDocument document) {
-            return document._wordprocessingDocument?.MainDocumentPart ?? throw new InvalidOperationException("The Word document is not associated with a main document part.");
-        }
     }
 }

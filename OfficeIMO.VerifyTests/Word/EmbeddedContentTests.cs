@@ -74,7 +74,7 @@ public class EmbeddedContentTests {
             embedded.Remove();
 
             Assert.Empty(document.EmbeddedDocuments);
-            Assert.Empty(document._wordprocessingDocument.MainDocumentPart!.AlternativeFormatImportParts);
+            Assert.Empty(WordPackageXml.OpenSaved(document).MainDocumentPart!.AlternativeFormatImportParts);
 
             await Verifier.Verify(document);
         } finally {

@@ -1,9 +1,6 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
-#if WORD_SCHEMA_CHECKS_OFFICE_ERRORS
-using OfficeIMO.OpenXml.Internal;
-#endif
 
 namespace OfficeIMO.Word;
 
@@ -13,10 +10,27 @@ internal static class WordSchemaChecks {
     internal static bool IsWordSchemaValid(this WordDocument document) => document.ValidateDocument().Count == 0;
 
     internal static List<OfficeOpenXmlValidationError> ValidateDocument(this WordDocument document) =>
-        Validate(document.CurrentPackageBytes(), error => error.ToOfficeValidationError());
+        Validate(document.CurrentPackageBytes(), ToOfficeValidationError);
 #else
     internal static List<ValidationErrorInfo> ValidateDocument(this WordDocument document) =>
         ValidatePackage(document.ToBytes());
+#endif
+
+#if WORD_SCHEMA_CHECKS_OFFICE_ERRORS
+    private static OfficeOpenXmlValidationError ToOfficeValidationError(ValidationErrorInfo error) =>
+        new(error.Id,
+            error.ErrorType switch {
+                ValidationErrorType.Schema => OfficeOpenXmlValidationErrorType.Schema,
+                ValidationErrorType.Semantic => OfficeOpenXmlValidationErrorType.Semantic,
+                ValidationErrorType.Package => OfficeOpenXmlValidationErrorType.Package,
+                _ => OfficeOpenXmlValidationErrorType.MarkupCompatibility
+            },
+            error.Description,
+            error.Path?.XPath,
+            error.Part?.Uri.ToString(),
+            error.Node?.LocalName,
+            error.RelatedPart?.Uri.ToString(),
+            error.RelatedNode?.LocalName);
 #endif
 
     internal static List<ValidationErrorInfo> ValidatePackage(byte[] bytes) => Validate(bytes, error => error);

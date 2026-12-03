@@ -73,9 +73,9 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         private static WordParagraph CreateDetachedRun(WordDocument document, string? text, InlineFormatState fmt, string? defaultFont, bool forceMonospace = false) {
-            OfficeXmlNode paragraph = WordConverterNodes.CreateDetachedParagraph();
+            OfficeXmlNode paragraph = WordConverterNodes.CreateDetachedParagraph(document.DocumentNode());
             OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(WordXml.W, "r"));
-            run.Append(WordConverterNodes.CreateDetachedPreservedText(text ?? string.Empty));
+            run.Append(WordConverterNodes.CreateDetachedPreservedText(text ?? string.Empty, run));
 
             var wrapper = document.RunView(paragraph, run);
             ApplyNativeTableRunDefaults(wrapper, fmt, omitFont: forceMonospace || !string.IsNullOrEmpty(defaultFont));

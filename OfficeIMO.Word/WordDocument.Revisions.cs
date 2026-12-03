@@ -317,8 +317,7 @@ namespace OfficeIMO.Word {
 
         private static void LiftRevision(OfficeXmlNode revision, bool restoreDeletedText) {
             if (restoreDeletedText) RestoreDeletedTextInRuns(revision);
-            if (revision.Tree is { } tree) tree.UnwrapElement(revision.Node);
-            else WordConverterNodes.UnwrapSdkNode(revision);
+            revision.Tree?.UnwrapElement(revision.Node);
         }
 
         private static void RestorePreviousProperties(OfficeXmlNode revision) {

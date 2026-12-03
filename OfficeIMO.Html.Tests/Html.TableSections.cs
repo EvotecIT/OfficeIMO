@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.Parse("FF0000"), table.Rows[0].Cells[0].ShadingFillColor);
             Assert.Equal(new List<int> { 1000, 4000 }, table.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList());
             Assert.All(table.ColumnWidth, width => Assert.Equal(WordTableWidthKind.Percent, width?.Kind));
-            Assert.Equal("F1", table.Rows[table.Rows.Count - 1].Cells[0].Paragraphs[0]._paragraph.InnerText);
+            Assert.Equal("F1", table.Rows[table.Rows.Count - 1].Cells[0].Paragraphs[0].Xml().InnerText);
         }
 
         [Fact]
@@ -46,10 +46,10 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(2, table.Rows.Count);
             Assert.Equal(3, table.Rows[0].Cells.Count);
-            Assert.Equal("A", table.Rows[0].Cells[0].Paragraphs[0]._paragraph.InnerText);
-            Assert.Equal("B", table.Rows[0].Cells[1].Paragraphs[0]._paragraph.InnerText);
-            Assert.Equal("C", table.Rows[1].Cells[1].Paragraphs[0]._paragraph.InnerText);
-            Assert.Equal("D", table.Rows[1].Cells[2].Paragraphs[0]._paragraph.InnerText);
+            Assert.Equal("A", table.Rows[0].Cells[0].Paragraphs[0].Xml().InnerText);
+            Assert.Equal("B", table.Rows[0].Cells[1].Paragraphs[0].Xml().InnerText);
+            Assert.Equal("C", table.Rows[1].Cells[1].Paragraphs[0].Xml().InnerText);
+            Assert.Equal("D", table.Rows[1].Cells[2].Paragraphs[0].Xml().InnerText);
         }
     }
 }

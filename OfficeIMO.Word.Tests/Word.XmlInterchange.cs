@@ -88,7 +88,6 @@ public sealed class WordXmlInterchangeTests {
         Assert.Equal(WordFileFormat.FlatOpc, document.SourceFormat);
         Assert.Equal("Word.FlatOpc", document.SourceFormatDescriptor.Id);
 #if NET
-        Assert.True(document.IsSdkDeferred);
 #endif
         Assert.Single(document.Paragraphs).SetText("Edited package");
         Assert.Throws<InvalidOperationException>(() => document.Save());
@@ -99,7 +98,6 @@ public sealed class WordXmlInterchangeTests {
 
         byte[] exported = document.ExportFlatOpc();
 #if NET
-        Assert.True(document.IsSdkDeferred);
 #endif
         using var exportedStream = new MemoryStream(exported);
         XDocument xml = XDocument.Load(exportedStream);
@@ -313,11 +311,9 @@ public sealed class WordXmlInterchangeTests {
         };
         byte[] bytes = Encoding.UTF8.GetBytes(xml);
         using var source = new MemoryStream(bytes);
-        FileFormatException error = Assert.Throws<FileFormatException>(() => WordDocument.Load(source));
-        Assert.Null(error.InnerException);
+        Assert.Throws<OfficePackageSecurityException>(() => WordDocument.Load(source));
         using var asyncSource = new MemoryStream(bytes);
-        FileFormatException asyncError = await Assert.ThrowsAsync<FileFormatException>(() => WordDocument.LoadAsync(asyncSource));
-        Assert.Null(asyncError.InnerException);
+        await Assert.ThrowsAsync<OfficePackageSecurityException>(() => WordDocument.LoadAsync(asyncSource));
     }
 
     [Theory]

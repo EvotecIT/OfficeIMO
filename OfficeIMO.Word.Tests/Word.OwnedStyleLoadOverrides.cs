@@ -39,7 +39,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         held.Name = "Retained table grid";
         paragraph.Text = "edited after applying style overrides";
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.NotEqual("Publisher-only footer", reopened.Styles["Footer"].Name);

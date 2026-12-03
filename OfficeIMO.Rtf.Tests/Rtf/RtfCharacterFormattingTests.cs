@@ -98,7 +98,7 @@ public class RtfCharacterFormattingTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         WordParagraph styled = paragraph.AddText("Styled").SetUnderline(WordUnderlineStyle.WavyDouble);
-        styled._run!.RunProperties!.Underline!.Color = "4472C4";
+        styled.EditRun(xml => xml.RunProperties!.Underline!.Color = "4472C4");
         paragraph.AddText("Plain");
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -112,7 +112,7 @@ public class RtfCharacterFormattingTests {
         Assert.Contains($@"\ulc{rtfRun.UnderlineColorIndex}", rtf, StringComparison.Ordinal);
         WordParagraph roundTripRun = Assert.Single(roundTrip.Paragraphs, run => run.Text == "Styled");
         Assert.Equal(WordUnderlineStyle.WavyDouble, roundTripRun.Underline);
-        Assert.Equal("4472C4", roundTripRun._run?.RunProperties?.Underline?.Color?.Value);
+        Assert.Equal("4472C4", roundTripRun.RunXml().RunProperties?.Underline?.Color?.Value);
     }
 
     [Fact]
@@ -127,10 +127,10 @@ public class RtfCharacterFormattingTests {
 
         WordParagraph styled = Assert.Single(word.Paragraphs, run => run.Text == "Styled");
         Assert.Equal(WordUnderlineStyle.DashDotDotHeavy, styled.Underline);
-        Assert.Equal("4472C4", styled._run?.RunProperties?.Underline?.Color?.Value);
+        Assert.Equal("4472C4", styled.RunXml().RunProperties?.Underline?.Color?.Value);
         WordParagraph plain = Assert.Single(word.Paragraphs, run => run.Text == "Plain");
         Assert.Null(plain.Underline);
-        Assert.Null(plain._run?.RunProperties?.Underline?.Color?.Value);
+        Assert.Null(plain.RunXml().RunProperties?.Underline?.Color?.Value);
     }
 
     [Fact]
@@ -264,10 +264,10 @@ public class RtfCharacterFormattingTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         WordParagraph styled = paragraph.AddText("Styled").SetSpacing(OfficeLength.Points(2));
-        styled._run!.RunProperties ??= new RunProperties();
-        styled._run.RunProperties.CharacterScale = new CharacterScale { Val = 80 };
-        styled._run.RunProperties.Kern = new Kern { Val = 24U };
-        styled._run.RunProperties.Position = new Position { Val = "6" };
+        styled.EditRun(xml => xml.RunProperties ??= new RunProperties());
+        styled.EditRun(xml => xml.RunProperties.CharacterScale = new CharacterScale { Val = 80 });
+        styled.EditRun(xml => xml.RunProperties.Kern = new Kern { Val = 24U });
+        styled.EditRun(xml => xml.RunProperties.Position = new Position { Val = "6" });
         paragraph.AddText("Plain");
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -286,14 +286,14 @@ public class RtfCharacterFormattingTests {
 
         WordParagraph roundTripRun = Assert.Single(roundTrip.Paragraphs, run => run.Text == "Styled");
         Assert.Equal(OfficeLength.Emus(40L * 635), roundTripRun.Spacing);
-        Assert.Equal(80, roundTripRun._run?.RunProperties?.CharacterScale?.Val?.Value);
-        Assert.Equal(24U, roundTripRun._run?.RunProperties?.Kern?.Val?.Value);
-        Assert.Equal("6", roundTripRun._run?.RunProperties?.Position?.Val?.Value);
+        Assert.Equal(80, roundTripRun.RunXml().RunProperties?.CharacterScale?.Val?.Value);
+        Assert.Equal(24U, roundTripRun.RunXml().RunProperties?.Kern?.Val?.Value);
+        Assert.Equal("6", roundTripRun.RunXml().RunProperties?.Position?.Val?.Value);
         WordParagraph plain = Assert.Single(roundTrip.Paragraphs, run => run.Text == "Plain");
         Assert.Null(plain.Spacing);
-        Assert.Null(plain._run?.RunProperties?.CharacterScale);
-        Assert.Null(plain._run?.RunProperties?.Kern);
-        Assert.Null(plain._run?.RunProperties?.Position);
+        Assert.Null(plain.RunXml().RunProperties?.CharacterScale);
+        Assert.Null(plain.RunXml().RunProperties?.Kern);
+        Assert.Null(plain.RunXml().RunProperties?.Position);
     }
 
     [Fact]
@@ -311,14 +311,14 @@ public class RtfCharacterFormattingTests {
 
         WordParagraph styled = Assert.Single(word.Paragraphs, run => run.Text == "Styled");
         Assert.Equal(OfficeLength.Emus(-30L * 635), styled.Spacing);
-        Assert.Equal(120, styled._run?.RunProperties?.CharacterScale?.Val?.Value);
-        Assert.Equal(18U, styled._run?.RunProperties?.Kern?.Val?.Value);
-        Assert.Equal("-5", styled._run?.RunProperties?.Position?.Val?.Value);
+        Assert.Equal(120, styled.RunXml().RunProperties?.CharacterScale?.Val?.Value);
+        Assert.Equal(18U, styled.RunXml().RunProperties?.Kern?.Val?.Value);
+        Assert.Equal("-5", styled.RunXml().RunProperties?.Position?.Val?.Value);
         WordParagraph plain = Assert.Single(word.Paragraphs, run => run.Text == "Plain");
         Assert.Null(plain.Spacing);
-        Assert.Null(plain._run?.RunProperties?.CharacterScale);
-        Assert.Null(plain._run?.RunProperties?.Kern);
-        Assert.Null(plain._run?.RunProperties?.Position);
+        Assert.Null(plain.RunXml().RunProperties?.CharacterScale);
+        Assert.Null(plain.RunXml().RunProperties?.Kern);
+        Assert.Null(plain.RunXml().RunProperties?.Position);
     }
 
     [Fact]
@@ -376,8 +376,8 @@ public class RtfCharacterFormattingTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         WordParagraph polish = paragraph.AddText("Polish");
-        polish._run!.RunProperties ??= new RunProperties();
-        polish._run.RunProperties.Languages = new Languages { Val = "pl-PL" };
+        polish.EditRun(xml => xml.RunProperties ??= new RunProperties());
+        polish.EditRun(xml => xml.RunProperties.Languages = new Languages { Val = "pl-PL" });
         paragraph.AddText("Default");
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -391,7 +391,7 @@ public class RtfCharacterFormattingTests {
         Assert.Contains(@"\lang1045 Polish", rtf, StringComparison.Ordinal);
 
         WordParagraph roundTripRun = Assert.Single(roundTrip.Paragraphs, run => run.Text == "Polish");
-        Assert.Equal("pl-PL", roundTripRun._run?.RunProperties?.Languages?.Val?.Value);
+        Assert.Equal("pl-PL", roundTripRun.RunXml().RunProperties?.Languages?.Val?.Value);
         Assert.Equal("en-US", GetDefaultWordLanguage(roundTrip));
     }
 
@@ -407,7 +407,7 @@ public class RtfCharacterFormattingTests {
 
         Assert.Equal("pl-PL", GetDefaultWordLanguage(word));
         WordParagraph english = Assert.Single(word.Paragraphs, run => run.Text == " English");
-        Assert.Equal("en-US", english._run?.RunProperties?.Languages?.Val?.Value);
+        Assert.Equal("en-US", english.RunXml().RunProperties?.Languages?.Val?.Value);
     }
 
     [Fact]
@@ -449,8 +449,8 @@ public class RtfCharacterFormattingTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         WordParagraph rightToLeft = paragraph.AddText("RTL");
-        rightToLeft._run!.RunProperties ??= new RunProperties();
-        rightToLeft._run.RunProperties.RightToLeftText = new RightToLeftText();
+        rightToLeft.EditRun(xml => xml.RunProperties ??= new RunProperties());
+        rightToLeft.EditRun(xml => xml.RunProperties.RightToLeftText = new RightToLeftText());
         paragraph.AddText("Plain");
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -462,9 +462,9 @@ public class RtfCharacterFormattingTests {
         Assert.Null(rtfParagraph.Runs.Single(run => run.Text == "Plain").Direction);
 
         WordParagraph roundTripRtl = Assert.Single(roundTrip.Paragraphs, run => run.Text == "RTL");
-        Assert.NotNull(roundTripRtl._run?.RunProperties?.RightToLeftText);
+        Assert.NotNull(roundTripRtl.RunXml().RunProperties?.RightToLeftText);
         WordParagraph roundTripPlain = Assert.Single(roundTrip.Paragraphs, run => run.Text == "Plain");
-        Assert.Null(roundTripPlain._run?.RunProperties?.RightToLeftText);
+        Assert.Null(roundTripPlain.RunXml().RunProperties?.RightToLeftText);
     }
 
     [Fact]
@@ -477,13 +477,13 @@ public class RtfCharacterFormattingTests {
         using WordDocument word = rtfDocument.ToWord();
 
         WordParagraph rightToLeft = Assert.Single(word.Paragraphs, run => run.Text == "RTL");
-        Assert.NotNull(rightToLeft._run?.RunProperties?.RightToLeftText);
+        Assert.NotNull(rightToLeft.RunXml().RunProperties?.RightToLeftText);
         WordParagraph plain = Assert.Single(word.Paragraphs, run => run.Text == "Plain");
-        Assert.Null(plain._run?.RunProperties?.RightToLeftText);
+        Assert.Null(plain.RunXml().RunProperties?.RightToLeftText);
     }
 
     private static string? GetDefaultWordLanguage(WordDocument document) {
-        return document._wordprocessingDocument.MainDocumentPart?
+        return WordPackageXml.OpenSaved(document).MainDocumentPart?
             .StyleDefinitionsPart?
             .Styles?
             .DocDefaults?

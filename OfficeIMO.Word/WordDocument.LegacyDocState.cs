@@ -22,8 +22,8 @@ namespace OfficeIMO.Word {
         public OfficeFormatDescriptor SourceFormatDescriptor => SourceFormat switch {
             WordFileFormat.Doc => WordFormatCatalog.GetDescriptor(SourceFormat, _legacyDocSourcePath),
             WordFileFormat.FlatOpc or WordFileFormat.WordMl2003 => GetXmlSourceFormatDescriptor(),
-            _ when _ownedModel is { } model => WordFormatCatalog.GetOpenXmlDescriptor(model.Package.GetContentType(model.MainPartName))!,
-            _ => WordFormatCatalog.GetDescriptor(_wordprocessingDocument.DocumentType)
+            _ when (_ownedModel ?? DisposedReadModel) is { } model => WordFormatCatalog.GetOpenXmlDescriptor(model.Package.GetContentType(model.MainPartName))!,
+            _ => throw new ObjectDisposedException(nameof(WordDocument))
         };
 
         /// <summary>Gets the original binary or standalone XML source path, or the current Open XML file association.</summary>

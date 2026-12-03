@@ -9,35 +9,20 @@ namespace OfficeIMO.Word;
 public partial class WordTable {
     // Model-only state: source and directly authored grids have their own geometry. Grids
     // generated from preferences must continue to follow later edits to those preferences.
-    private sealed class DerivedGrid { }
 
     private static readonly ConditionalWeakTable<OfficeXmlTree, HashSet<int>> DerivedGridsByTree = new();
-    private static readonly ConditionalWeakTable<object, DerivedGrid> DerivedGridsByElement = new();
 
     private bool HasDerivedGrid => HasDerivedGridState(TableNode);
 
     private void ClearDerivedGrid() => SetDerivedGridState(TableNode, false);
 
     private static bool HasDerivedGridState(OfficeXmlNode table) =>
-        table.Tree is { } tree
-            ? DerivedGridsByTree.TryGetValue(tree, out HashSet<int>? ids) && ids.Contains(table.Node)
-            : table.SdkElement is { } element && DerivedGridsByElement.TryGetValue(element, out _);
+        table.Tree is { } tree && DerivedGridsByTree.TryGetValue(tree, out HashSet<int>? ids) && ids.Contains(table.Node);
 
     private static void SetDerivedGridState(OfficeXmlNode table, bool derived) {
         if (table.Tree is { } tree) {
             if (derived) DerivedGridsByTree.GetOrCreateValue(tree).Add(table.Node);
             else if (DerivedGridsByTree.TryGetValue(tree, out HashSet<int>? ids)) ids.Remove(table.Node);
-        } else if (table.SdkElement is { } element) {
-            if (derived) DerivedGridsByElement.GetValue(element, static _ => new DerivedGrid());
-            else DerivedGridsByElement.Remove(element);
-        }
-    }
-
-    internal static void BindOwnedGridNormalizationState(OfficeXmlTree tree, object?[] sdkElements) {
-        if (!DerivedGridsByTree.TryGetValue(tree, out HashSet<int>? ids)) return;
-        foreach (int id in ids) {
-            OfficeXmlNode table = OfficeXmlNode.FromSdk(sdkElements[id]);
-            if (table.Is(W, "tbl")) SetDerivedGridState(table, true);
         }
     }
 

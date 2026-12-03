@@ -51,7 +51,7 @@ namespace OfficeIMO.Word {
             run.Append(element);
             run = InsertBeforeTerminalExtension(paragraph, run);
             MarkInlineEdit(run);
-            return WrapInlineRun(paragraph, run, inheritParent);
+            return WrapInlineRun(paragraph, run);
         }
     }
 }

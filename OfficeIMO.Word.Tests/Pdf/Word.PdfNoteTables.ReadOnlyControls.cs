@@ -24,6 +24,7 @@ public partial class Word {
         host.InsertBefore(control, host.Elements<W.Paragraph>().Single());
         note.Append(table);
         source.Settings.UpdateFieldsOnOpen = false;
+        CommitRichNote(source, endnote, note);
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));

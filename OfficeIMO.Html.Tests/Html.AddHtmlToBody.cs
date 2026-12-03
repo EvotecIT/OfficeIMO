@@ -67,8 +67,8 @@ namespace OfficeIMO.Tests {
             Assert.Same(document.Sections[1], before.Parent);
             Assert.Same(document.Sections[2], after.Parent);
             Assert.True(linked.IsHyperLink);
-            Assert.Same(document._wordprocessingDocument.MainDocumentPart!.Document.Body, table._table.Parent);
-            Assert.Same(document._wordprocessingDocument.MainDocumentPart!.Document.Body, control.BlockNode.Parent.SdkElement);
+            Assert.Equal("body", table.TableNode.Parent.LocalName);
+            Assert.Equal("body", control.BlockNode.Parent.LocalName);
             before.Text = "Before edited";
             linked.Text = "Linked edited";
             after.Text = "After edited";
@@ -84,11 +84,11 @@ namespace OfficeIMO.Tests {
             Assert.Contains(reloaded.Sections[1].Paragraphs, paragraph => paragraph.Text == "Before edited");
             Assert.Contains(reloaded.Sections[2].Paragraphs, paragraph => paragraph.Text == "After edited");
             Assert.Contains(reloaded.Tables.SelectMany(importedTable => importedTable.Paragraphs), paragraph => paragraph.Text == "Table edited");
-            Hyperlink savedLink = Assert.Single(reloaded._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<Hyperlink>());
+            Hyperlink savedLink = Assert.Single(WordPartXml.Body(reloaded).Descendants<Hyperlink>());
             Assert.Equal("Linked edited", savedLink.InnerText);
-            Assert.Contains(reloaded._wordprocessingDocument.MainDocumentPart.HyperlinkRelationships,
+            Assert.Contains(WordPackageXml.OpenSaved(reloaded).MainDocumentPart!.HyperlinkRelationships,
                 relationship => relationship.Id == savedLink.Id?.Value && relationship.Uri.AbsoluteUri == "https://example.test/");
-            Assert.Contains(reloaded._wordprocessingDocument.MainDocumentPart.Document.Body.Descendants<SdtBlock>(),
+            Assert.Contains(WordPartXml.Body(reloaded).Descendants<SdtBlock>(),
                 block => block.SdtProperties?.GetFirstChild<Tag>()?.Val?.Value == "created-control-edited");
         }
     }

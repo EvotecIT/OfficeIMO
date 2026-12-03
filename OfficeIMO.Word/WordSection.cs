@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using System.Diagnostics;
@@ -496,7 +494,6 @@ namespace OfficeIMO.Word {
         internal WordFooters Footers {
             get {
                 if (_document._ownedModel is { } model && _ownedSectionNode.Exists) ReadOwnedStories(model);
-                else EnsureSdkSection();
                 return _footers;
             }
             set => _footers = value;
@@ -505,7 +502,6 @@ namespace OfficeIMO.Word {
         internal WordHeaders Headers {
             get {
                 if (_document._ownedModel is { } model && _ownedSectionNode.Exists) ReadOwnedStories(model);
-                else EnsureSdkSection();
                 return _headers;
             }
             set => _headers = value;
@@ -574,106 +570,6 @@ namespace OfficeIMO.Word {
 
 
         internal WordDocument _document = null!;
-        private WordprocessingDocument? _sdkDocument;
-        private WordprocessingDocument _wordprocessingDocument => _sdkDocument ??= _document._wordprocessingDocument;
-        private Paragraph? _paragraph;
-
-
-        /// <summary>
-        /// Used to load WordSection withing word document
-        /// </summary>
-        /// <param name="wordDocument"></param>
-        /// <param name="sectionProperties"></param>
-        /// <param name="paragraph"></param>
-        /// <exception cref="NotImplementedException"></exception>
-        internal WordSection(WordDocument wordDocument, SectionProperties? sectionProperties = null, Paragraph? paragraph = null) {
-            this._document = wordDocument;
-            this._sdkDocument = wordDocument._wordprocessingDocument;
-            this._paragraph = paragraph;
-            if (sectionProperties != null) {
-                this._sectionProperties = sectionProperties.MakeSureSectionIsValid();
-            } else {
-                sectionProperties = wordDocument._wordprocessingDocument.MainDocumentPart!.Document!.Body!.ChildElements.OfType<SectionProperties>().FirstOrDefault();
-                if (sectionProperties == null) {
-                    // most likely not necessary during load - but lets see
-                    // would require a broken document created by some app
-                    sectionProperties = wordDocument._wordprocessingDocument.AddSectionProperties();
-                }
-
-                this._sectionProperties = sectionProperties;
-            }
-
-            wordDocument.Sections.Add(this);
-
-            var listSectionEntries = this._sectionProperties.ChildElements.ToList();
-            foreach (var element in listSectionEntries) {
-                if (element is HeaderReference) {
-                    WordHeader wordHeader = new WordHeader(wordDocument, (HeaderReference)element, this);
-                } else if (element is FooterReference) {
-                    WordFooter wordHeader = new WordFooter(wordDocument, (FooterReference)element, this);
-                } else if (element is PageSize) {
-                } else if (element is PageMargin) {
-                } else if (element is PageBorders) {
-                } else if (element is Columns) {
-                } else if (element is DocGrid) {
-                } else if (element is SectionType) {
-                } else if (element is TitlePage) {
-                } else {
-                    Debug.WriteLine($"The section '{element.GetType().Name}' is currently not supported. "
-                        + "To request support, open an issue at https://github.com/EvotecIT/OfficeIMO/issues");
-                }
-            }
-
-            this._margins = new WordMargins(wordDocument, this);
-            this.Borders = new WordBorders(this);
-            this._pageSizes = new WordPageSizes(wordDocument, this);
-        }
-
-
-        /// <summary>
-        /// Used for creating WordSection in new documents
-        /// </summary>
-        /// <param name="wordDocument"></param>
-        /// <param name="paragraph"></param>
-        internal WordSection(WordDocument wordDocument, Paragraph? paragraph = null) {
-            this._document = wordDocument;
-            this._sdkDocument = wordDocument._wordprocessingDocument;
-            this._paragraph = paragraph;
-
-            if (paragraph != null) {
-                var sectionProperties = paragraph.ParagraphProperties?.SectionProperties;
-                if (sectionProperties == null) {
-                    throw new InvalidOperationException("Paragraph does not contain section properties.");
-                }
-
-                this._sectionProperties = sectionProperties;
-            } else {
-                var sectionProperties = wordDocument._wordprocessingDocument.MainDocumentPart!.Document!.Body!.ChildElements.OfType<SectionProperties>().FirstOrDefault();
-                if (sectionProperties == null) {
-                    sectionProperties = wordDocument._wordprocessingDocument.AddSectionProperties();
-                }
-
-                this._sectionProperties = sectionProperties;
-            }
-
-            if (this._document.Sections.Count > 0) {
-                WordSection lastSection = this._document.Sections[this._document.Sections.Count - 1];
-
-                var temporarySectionProperties = lastSection._sectionProperties;
-                if (temporarySectionProperties != null) {
-                    CopySectionProperties(lastSection.SectionNode, SectionNode);
-                    var old = this._sectionProperties;
-                    this._sectionProperties = lastSection._sectionProperties;
-                    lastSection._sectionProperties = old;
-                }
-            }
-
-
-            this._margins = new WordMargins(wordDocument, this);
-            this.Borders = new WordBorders(this);
-            this._pageSizes = new WordPageSizes(wordDocument, this);
-            wordDocument.Sections.Add(this);
-        }
 
         internal bool DocumentOddEvenSettingEnabled {
             get {
@@ -681,11 +577,7 @@ namespace OfficeIMO.Word {
                     OfficeXmlNode owned = settings.Child(SectionNamespace, "evenAndOddHeaders");
                     return owned.Exists && (owned.Attribute(SectionNamespace, "val") is null or "true" or "1" or "on");
                 }
-                EvenAndOddHeaders? setting = _wordprocessingDocument.MainDocumentPart?
-                    .DocumentSettingsPart?
-                    .Settings?
-                    .GetFirstChild<EvenAndOddHeaders>();
-                return setting?.Val?.Value ?? setting is not null;
+                return false;
             }
         }
 
@@ -708,34 +600,5 @@ namespace OfficeIMO.Word {
                 gutter.SetAttribute(SectionNamespace, "val", "true");
             }
         }
-
-        internal static HeaderFooterValues GetType(string type) {
-            if (type == "default") {
-                return HeaderFooterValues.Default;
-            } else if (type == "even") {
-                return HeaderFooterValues.Even;
-            } else {
-                return HeaderFooterValues.First;
-            }
-        }
-
-        internal static HeaderFooterValues GetType(DocumentFormat.OpenXml.EnumValue<HeaderFooterValues>? type) {
-            var value = type?.Value;
-            if (value == HeaderFooterValues.Even) return HeaderFooterValues.Even;
-            if (value == HeaderFooterValues.First) return HeaderFooterValues.First;
-            return HeaderFooterValues.Default;
-        }
     }
-    internal static partial class WordSectionBreakTypeExtensions {
-        // Used by the existing SDK-backed section consumers.
-        internal static WordSectionBreakType ToOfficeEnum(this SectionMarkValues value) {
-            if (value == SectionMarkValues.NextPage) return WordSectionBreakType.NextPage;
-            if (value == SectionMarkValues.NextColumn) return WordSectionBreakType.NextColumn;
-            if (value == SectionMarkValues.Continuous) return WordSectionBreakType.Continuous;
-            if (value == SectionMarkValues.EvenPage) return WordSectionBreakType.EvenPage;
-            if (value == SectionMarkValues.OddPage) return WordSectionBreakType.OddPage;
-            throw new ArgumentOutOfRangeException(nameof(value), value, "Unsupported Word section break type.");
-        }
-    }
-
 }

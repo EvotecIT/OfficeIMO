@@ -39,14 +39,11 @@ namespace OfficeIMO.Tests {
                 }
             });
 
-            foreach (bool sdk in new[] { false, true }) {
-                using WordDocument document = LoadFieldCompatibilityFixture(bytes, sdk);
-                WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
-                Assert.Equal(WordFieldUpdateStatus.Updated, result.Status);
-                Assert.Equal(expected, result.ResultText);
-                Assert.Equal(expected, Assert.Single(document.InspectFields()).ResultText);
-                AssertFieldCompatibilityBackend(document, sdk);
-            }
+            using WordDocument document = LoadFieldCompatibilityFixture(bytes);
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            Assert.Equal(WordFieldUpdateStatus.Updated, result.Status);
+            Assert.Equal(expected, result.ResultText);
+            Assert.Equal(expected, Assert.Single(document.InspectFields()).ResultText);
         }
 
         [Theory]
@@ -71,13 +68,10 @@ namespace OfficeIMO.Tests {
                 }
             });
 
-            foreach (bool sdk in new[] { true, false }) {
-                using WordDocument document = LoadFieldCompatibilityFixture(bytes, sdk);
-                WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
-                Assert.Equal(status, result.Status);
-                Assert.Equal(expected, Assert.Single(document.InspectFields()).ResultText);
-                AssertFieldCompatibilityBackend(document, sdk);
-            }
+            using WordDocument document = LoadFieldCompatibilityFixture(bytes);
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            Assert.Equal(status, result.Status);
+            Assert.Equal(expected, Assert.Single(document.InspectFields()).ResultText);
         }
 
         [Theory]
@@ -85,13 +79,10 @@ namespace OfficeIMO.Tests {
         [InlineData("  Quarterly review  ", "  Quarterly review  ", WordFieldUpdateStatus.Updated)]
         public void Test_FieldCompatibility_TitleMatchesPackageWhitespaceRules(string title, string expected, WordFieldUpdateStatus status) {
             byte[] bytes = CreateCoreFieldFixture(false, title);
-            foreach (bool sdk in new[] { true, false }) {
-                using WordDocument document = LoadFieldCompatibilityFixture(bytes, sdk);
-                WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
-                Assert.Equal(status, result.Status);
-                Assert.Equal(expected, Assert.Single(document.InspectFields()).ResultText);
-                AssertFieldCompatibilityBackend(document, sdk);
-            }
+            using WordDocument document = LoadFieldCompatibilityFixture(bytes);
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            Assert.Equal(status, result.Status);
+            Assert.Equal(expected, Assert.Single(document.InspectFields()).ResultText);
         }
 
         [Theory]
@@ -101,32 +92,24 @@ namespace OfficeIMO.Tests {
         [InlineData("2024-02-03T04:05:06.12345678Z")]
         public void Test_FieldCompatibility_InvalidCreatedTimestampIsRejected(string timestamp) {
             byte[] bytes = CreateCoreFieldFixture(true, timestamp);
-            foreach (bool sdk in new[] { true, false }) {
-                using WordDocument document = LoadFieldCompatibilityFixture(bytes, sdk);
-                Assert.Throws<XmlException>(() => document.UpdateFieldsAndGetReport());
-                Assert.Equal("stale", Assert.Single(document.InspectFields()).ResultText);
-                AssertFieldCompatibilityBackend(document, sdk);
-            }
+            using WordDocument document = LoadFieldCompatibilityFixture(bytes);
+            Assert.Throws<XmlException>(() => document.UpdateFieldsAndGetReport());
+            Assert.Equal("stale", Assert.Single(document.InspectFields()).ResultText);
         }
 
         [Theory]
         [InlineData("2024-02-03T04:05:06")]
         [InlineData("2024-02-03T04:05:06Z")]
         [InlineData("2024-02-03T04:05:06.1+05:30")]
-        public void Test_FieldCompatibility_ValidCreatedTimestampMatchesSdk(string timestamp) {
+        public void Test_FieldCompatibility_ValidCreatedTimestampUpdatesTheField(string timestamp) {
             byte[] bytes = CreateCoreFieldFixture(true, timestamp);
-            using WordDocument sdk = LoadFieldCompatibilityFixture(bytes, true);
-            using WordDocument owned = LoadFieldCompatibilityFixture(bytes, false);
+            using WordDocument document = LoadFieldCompatibilityFixture(bytes);
 
-            WordFieldUpdateResult expected = Assert.Single(sdk.UpdateFieldsAndGetReport().Results);
-            WordFieldUpdateResult actual = Assert.Single(owned.UpdateFieldsAndGetReport().Results);
+            WordFieldUpdateResult actual = Assert.Single(document.UpdateFieldsAndGetReport().Results);
 
-            Assert.Equal(WordFieldUpdateStatus.Updated, expected.Status);
-            Assert.NotEqual("stale", expected.ResultText);
-            Assert.Equal(expected.Status, actual.Status);
-            Assert.Equal(expected.ResultText, actual.ResultText);
-            Assert.Equal(expected.ResultText, Assert.Single(owned.InspectFields()).ResultText);
-            AssertFieldCompatibilityBackend(owned, false);
+            Assert.Equal(WordFieldUpdateStatus.Updated, actual.Status);
+            Assert.NotEqual("stale", actual.ResultText);
+            Assert.Equal(actual.ResultText, Assert.Single(document.InspectFields()).ResultText);
         }
 
         [Theory]
@@ -141,12 +124,9 @@ namespace OfficeIMO.Tests {
                 root.Add(new XElement(terms + "created", new XAttribute(xsi + "type", "dcterms:W3CDTF"), content));
             });
 
-            foreach (bool sdk in new[] { true, false }) {
-                using WordDocument document = LoadFieldCompatibilityFixture(bytes, sdk);
-                Assert.Throws<XmlException>(() => document.UpdateFieldsAndGetReport());
-                Assert.Equal("stale", Assert.Single(document.InspectFields()).ResultText);
-                AssertFieldCompatibilityBackend(document, sdk);
-            }
+            using WordDocument document = LoadFieldCompatibilityFixture(bytes);
+            Assert.Throws<XmlException>(() => document.UpdateFieldsAndGetReport());
+            Assert.Equal("stale", Assert.Single(document.InspectFields()).ResultText);
         }
 
         [Fact]
@@ -160,12 +140,9 @@ namespace OfficeIMO.Tests {
                 root.Add(duplicate);
             });
 
-            foreach (bool sdk in new[] { true, false }) {
-                using WordDocument document = LoadFieldCompatibilityFixture(bytes, sdk);
-                if (document.IsSdkDeferred) Assert.Throws<XmlException>(() => document.UpdateFieldsAndGetReport());
-                else Assert.Throws<FileFormatException>(() => document.UpdateFieldsAndGetReport());
-                Assert.Equal("stale", Assert.Single(document.InspectFields()).ResultText);
-            }
+            using WordDocument document = LoadFieldCompatibilityFixture(bytes);
+            Assert.Throws<System.Xml.XmlException>(() => document.UpdateFieldsAndGetReport());
+            Assert.Equal("stale", Assert.Single(document.InspectFields()).ResultText);
         }
 
         private static byte[] CreateCoreFieldFixture(bool date, string value, Action<XElement>? edit = null) {
@@ -210,17 +187,6 @@ namespace OfficeIMO.Tests {
             root.SetAttributeValue(ignorable, existing == null ? "v" : existing + " v");
         }
 
-        private static WordDocument LoadFieldCompatibilityFixture(byte[] bytes, bool sdk) {
-            WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-            if (sdk) _ = document._wordprocessingDocument;
-            AssertFieldCompatibilityBackend(document, sdk);
-            return document;
-        }
-
-        private static void AssertFieldCompatibilityBackend(WordDocument document, bool sdk) {
-#if NET
-            Assert.Equal(!sdk, document.IsSdkDeferred);
-#endif
-        }
+        private static WordDocument LoadFieldCompatibilityFixture(byte[] bytes) => WordDocument.Load(new MemoryStream(bytes));
     }
 }

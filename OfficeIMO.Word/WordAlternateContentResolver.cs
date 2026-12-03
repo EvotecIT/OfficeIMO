@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -51,10 +50,6 @@ internal static class WordAlternateContentResolver {
     };
 
     internal static bool IsSupportedExtensionNamespace(string namespaceUri) => SupportedNamespaces.Contains(namespaceUri);
-
-    /// <summary>Returns the first supported choice, or the fallback when no choice can be interpreted.</summary>
-    internal static OpenXmlCompositeElement? SelectBranch(AlternateContent alternateContent) =>
-        (OpenXmlCompositeElement?)SelectBranch(OfficeXmlNode.FromSdk(alternateContent)).SdkElement;
 
     private const int Mc = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.MarkupCompatibility;
 
@@ -121,18 +116,6 @@ internal static class WordAlternateContentResolver {
             if (!nested.IsNone) return nested;
         }
         return default;
-    }
-
-    /// <summary>Enumerates immediate content, flattening only selected compatibility wrappers.</summary>
-    internal static IEnumerable<OpenXmlElement> EnumerateEffectiveChildren(OpenXmlElement parent) {
-        foreach (OpenXmlElement child in parent.ChildElements) {
-            if (child is AlternateContent alternateContent) {
-                OpenXmlCompositeElement? branch = SelectBranch(alternateContent);
-                if (branch != null) {
-                    foreach (OpenXmlElement selectedChild in EnumerateEffectiveChildren(branch)) yield return selectedChild;
-                }
-            } else yield return child;
-        }
     }
 
     private static bool AreRequiredNamespacesSupported(OfficeXmlNode choice) {

@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <DefineConstants>$(DefineConstants);OFFICEIMO_OWNED_XML</DefineConstants>
         <Description>Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft PowerPoint PPT, PPTX, PPTM, POT, PPS, and related presentations without Microsoft Office.</Description>
 
         <VersionPrefix>3.6.2</VersionPrefix>

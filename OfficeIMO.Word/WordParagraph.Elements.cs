@@ -11,31 +11,29 @@ namespace OfficeIMO.Word {
     public partial class WordParagraph {
         /// <summary>The paragraph element.</summary>
         internal OfficeXmlNode ParagraphNode =>
-            OwnedModel != null ? new OfficeXmlNode(_ownedTree!, _ownedParagraphNode) : OfficeXmlNode.FromSdk(SdkParagraphElement);
+            OwnedModel != null ? new OfficeXmlNode(_ownedTree!, _ownedParagraphNode) : default;
 
         /// <summary>Whether the paragraph wraps a run.</summary>
-        private bool HasRun => OwnedModel != null ? _ownedRunNode != NoNode : SdkHasRun;
+        private bool HasRun => OwnedModel != null && _ownedRunNode != NoNode;
 
         /// <summary>The properties of the paragraph's own run, never a hyperlink's or a content control's.</summary>
         private OfficeXmlNode OwnRunPropertiesNode {
             get {
-                if (OwnedModel != null) return InlineRunNode.WChild("rPr");
-                return OfficeXmlNode.FromSdk(SdkOwnRunPropertiesElement);
+                return OwnedModel != null ? InlineRunNode.WChild("rPr") : default;
             }
         }
 
         /// <summary>The paragraph properties to read, or <see cref="OfficeXmlNode.None"/> when the paragraph has none.</summary>
         private OfficeXmlNode ParagraphPropertiesNode {
             get {
-                if (OwnedModel != null) return new OfficeXmlNode(_ownedTree!, _ownedParagraphNode).Child(W, "pPr");
-                return OfficeXmlNode.FromSdk(SdkParagraphPropertiesElement);
+                return OwnedModel != null ? new OfficeXmlNode(_ownedTree!, _ownedParagraphNode).Child(W, "pPr") : default;
             }
         }
 
         /// <summary>The paragraph properties to edit, created as the paragraph's first child when missing.</summary>
         private OfficeXmlNode EditParagraphProperties() {
             WordPackageModel? model = OwnedModel;
-            if (model == null) return OfficeXmlNode.FromSdk(SdkEditParagraphPropertiesElement());
+            if (model == null) throw new ObjectDisposedException(nameof(WordDocument));
             OfficeXmlTree tree = _ownedTree!;
             WordOwnedEdits.PrepareBodyEdit(model);
             int properties = tree.GetOrInsertChild(_ownedParagraphNode, W, "pPr", WPView.Order);
@@ -51,18 +49,14 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode RunPropertiesNode {
             get {
-                if (OwnedModel != null) {
-                    return OwnedFormattingRun().WChild("rPr");
-                }
-                return OfficeXmlNode.FromSdk(SdkScopedRunPropertiesElement);
+                return OwnedModel != null ? OwnedFormattingRun().WChild("rPr") : default;
             }
         }
 
         /// <summary>The run properties of the hyperlink's run, or of the paragraph's own run, ignoring a content control.</summary>
         private OfficeXmlNode RunPropertiesIgnoringContentControl {
             get {
-                if (OwnedModel != null) return OwnedFormattingRun(ignoreContentControl: true).WChild("rPr");
-                return OfficeXmlNode.FromSdk(SdkRunPropertiesIgnoringContentControlElement);
+                return OwnedModel != null ? OwnedFormattingRun(ignoreContentControl: true).WChild("rPr") : default;
             }
         }
 
@@ -73,7 +67,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal OfficeXmlNode EditRunProperties(bool hyperlinkInContentControl = false) {
             WordPackageModel? model = OwnedModel;
-            if (model == null) return OfficeXmlNode.FromSdk(SdkEditRunPropertiesElement(hyperlinkInContentControl));
+            if (model == null) throw new ObjectDisposedException(nameof(WordDocument));
             OfficeXmlTree tree = _ownedTree!;
             WordOwnedEdits.PrepareBodyEdit(model);
             OfficeXmlNode target = OwnedFormattingRun(hyperlinkInContentControl);
@@ -95,14 +89,11 @@ namespace OfficeIMO.Word {
         }
 
         internal OfficeXmlNode InlineRunNode => OwnedModel != null
-            ? new OfficeXmlNode(_ownedTree!, _ownedRunNode) : CurrentInlineRunNode;
+            ? new OfficeXmlNode(_ownedTree!, _ownedRunNode) : default;
 
         /// <summary>Ensures the paragraph has a run where the current wrapper expects one.</summary>
         private void EnsureInlineRun() {
-            if (OwnedModel is not { } model) {
-                VerifyRunNode();
-                return;
-            }
+            if (OwnedModel is not { } model) throw new ObjectDisposedException(nameof(WordDocument));
             if (_ownedRunNode != NoNode) return;
 
             WordOwnedEdits.PrepareBodyEdit(model);

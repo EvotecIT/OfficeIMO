@@ -97,61 +97,14 @@ public class OpenXmlPublicApiContractTests {
 
     [Fact]
     public void OfficeEnumsRoundTripEveryOpenXmlToken() {
-        string[] coreAssemblies = { "OfficeIMO.Word", "OfficeIMO.Excel" };
+        // Word and Excel read and write their tokens directly in their own packages, without SDK value types.
         var testedEnums = new List<string>();
-
-        foreach (string assemblyName in coreAssemblies) {
-            Assembly assembly = Assembly.Load(new AssemblyName(assemblyName));
-            MethodInfo[] extensionMethods = assembly.GetTypes()
-                .SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.NonPublic))
-                .ToArray();
-            MethodInfo[] forwardMappings = extensionMethods
-                .Where(method => method.Name == "ToOpenXml" && method.GetParameters().Length == 1)
-                .Where(method => method.GetParameters()[0].ParameterType.IsEnum)
-                .Where(method => IsOpenXmlGeneratedValueStruct(method.ReturnType))
-                .ToArray();
-
-            foreach (MethodInfo forward in forwardMappings) {
-                Type officeEnum = forward.GetParameters()[0].ParameterType;
-                Type openXmlType = forward.ReturnType;
-                MethodInfo? reverse = extensionMethods.SingleOrDefault(method =>
-                    (method.Name == "ToOfficeEnum" || method.Name == "ToOfficeIMO") &&
-                    method.ReturnType == officeEnum &&
-                    method.GetParameters().Length == 1 &&
-                    method.GetParameters()[0].ParameterType == openXmlType);
-                Assert.True(reverse != null,
-                    $"{assemblyName}.{officeEnum.Name} does not have a reverse OpenXML mapping.");
-
-                Array values = Enum.GetValues(officeEnum);
-                var serializedValues = new HashSet<object>();
-                foreach (object value in values) {
-                    object? serialized = forward.Invoke(null, new[] { value });
-                    Assert.NotNull(serialized);
-                    Assert.True(serializedValues.Add(serialized!),
-                        $"{assemblyName}.{officeEnum.Name} maps more than one enum member to {serialized}.");
-                    object? roundTrip = reverse!.Invoke(null, new[] { serialized });
-                    Assert.Equal(value, roundTrip);
-                }
-
-                testedEnums.Add($"{assemblyName}.{officeEnum.Name}");
-            }
-        }
-
-        // Bibliography now reads and writes tokens directly in the owned package.
-        foreach (WordBibliographySourceType value in Enum.GetValues(typeof(WordBibliographySourceType))) {
-            string expectedToken = value == WordBibliographySourceType.Miscellaneous ? "Misc" : value.ToString();
-            string token = value.ToOpenXmlToken();
-            Assert.Equal(expectedToken, token);
-            Assert.True(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordBibliographySourceType parsed));
-            Assert.Equal(value, parsed);
-        }
-        testedEnums.Add(typeof(WordBibliographySourceType).FullName!);
-
-        // Excel reads and writes its tokens directly in its own package, without SDK value types.
+        testedEnums.AddRange(AssertTokenMappingsRoundTrip("OfficeIMO.Word", "OfficeIMO.Word.WordOpenXmlValueTypeExtensions"));
         testedEnums.AddRange(AssertTokenMappingsRoundTrip("OfficeIMO.Excel", "OfficeIMO.Excel.ExcelOpenXmlValueTypeExtensions"));
 
-        Assert.True(testedEnums.Count >= 68,
-            $"Expected the generated and manual Word and Excel token mappings; found {testedEnums.Count}.");
+        Assert.Equal("Misc", WordBibliographySourceType.Miscellaneous.ToOpenXmlToken());
+        Assert.True(testedEnums.Count >= 62,
+            $"Expected the Word and Excel token mappings; found {testedEnums.Count}.");
     }
 
     [Fact]
@@ -216,11 +169,6 @@ public class OpenXmlPublicApiContractTests {
         }
     }
 
-    private static bool IsOpenXmlGeneratedValueStruct(Type type) =>
-        type.IsValueType &&
-        !type.IsEnum &&
-        type.GetInterfaces().Any(implementedInterface =>
-            implementedInterface.FullName == "DocumentFormat.OpenXml.IEnumValue");
 
     private static bool IsOpenXmlSdkType(Type type) =>
         type.Namespace?.StartsWith("DocumentFormat.OpenXml", StringComparison.Ordinal) == true;

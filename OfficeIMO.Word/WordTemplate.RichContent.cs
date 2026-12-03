@@ -122,12 +122,8 @@ public static partial class WordTemplate {
     }
 
     private static void ReassignDrawings(WordDocument document, OfficeXmlNode root) {
-        if (document._ownedModel is { } owned) {
-            // A repeated drawing needs a new identity in each branch the SDK represented
-            // as typed DrawingML. Extension lists still stay opaque.
-            WordDrawingIdAllocator.ReassignOwned(owned, root, reassignTypedCompatibilityDrawings: true);
-        } else if (WordPackageView.For(document).SdkDocument is { } sdk) {
-            WordPackageView.ReassignDrawingIds(sdk, root);
-        }
+        // A repeated drawing needs a new identity in each compatibility branch that holds DrawingML.
+        // Extension lists still stay opaque.
+        WordDrawingIdAllocator.ReassignOwned(document.Model, root, reassignTypedCompatibilityDrawings: true);
     }
 }

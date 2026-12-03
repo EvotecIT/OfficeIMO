@@ -52,8 +52,8 @@ public partial class WordRtfConverterTests {
         Assert.Contains(rtfParagraph.Runs, run => run.Text == "Added" && run.RevisionKind == RtfRevisionKind.Inserted && run.RevisionAuthorIndex == 0);
         Assert.Contains(rtfParagraph.Runs, run => run.Text == "Removed" && run.RevisionKind == RtfRevisionKind.Deleted && run.RevisionAuthorIndex == 1);
         Assert.Contains(@"{\*\revtbl{Alice;}{Bob;}}", rtf, StringComparison.Ordinal);
-        Assert.Contains(roundTrip._document.Body!.Descendants<InsertedRun>(), run => run.Author?.Value == "Alice" && run.InnerText == "Added");
-        DeletedRun deletedRun = Assert.Single(roundTrip._document.Body!.Descendants<DeletedRun>(), run => run.Author?.Value == "Bob" && run.InnerText == "Removed");
+        Assert.Contains(WordPartXml.Document(roundTrip).Body!.Descendants<InsertedRun>(), run => run.Author?.Value == "Alice" && run.InnerText == "Added");
+        DeletedRun deletedRun = Assert.Single(WordPartXml.Document(roundTrip).Body!.Descendants<DeletedRun>(), run => run.Author?.Value == "Bob" && run.InnerText == "Removed");
         Assert.Contains(deletedRun.Descendants<DeletedText>(), text => text.Text == "Removed");
         Assert.DoesNotContain(deletedRun.Descendants<Text>(), text => text.Text == "Removed");
     }
@@ -86,16 +86,18 @@ public partial class WordRtfConverterTests {
         WordParagraph paragraph = word.AddParagraph("Comment target");
         paragraph.AddComment("Alice Reviewer", "AR", "placeholder");
 
-        Comment comment = Assert.Single(word._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsPart!.Comments!.Elements<Comment>());
-        comment.RemoveAllChildren();
-        comment.Append(
-            new Paragraph(
-                new Run(new Text("First ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
-                new Run(new RunProperties(new Bold()), new Text("bold"))),
-            new Paragraph(
-                new Run(new RunProperties(new Italic()), new Text("Second"))));
+        using WordDocument edited = WordPackageXml.EditSavedAndLoad(word, package => {
+            Comment comment = Assert.Single(package.MainDocumentPart!.WordprocessingCommentsPart!.Comments!.Elements<Comment>());
+            comment.RemoveAllChildren();
+            comment.Append(
+                new Paragraph(
+                    new Run(new Text("First ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
+                    new Run(new RunProperties(new Bold()), new Text("bold"))),
+                new Paragraph(
+                    new Run(new RunProperties(new Italic()), new Text("Second"))));
+        });
 
-        RtfDocument rtfDocument = word.ToRtf();
+        RtfDocument rtfDocument = edited.ToRtf();
 
         RtfNote note = Assert.Single(Assert.Single(rtfDocument.Paragraphs).Runs).Note!;
         Assert.Equal(RtfNoteKind.Annotation, note.Kind);
@@ -130,7 +132,7 @@ public partial class WordRtfConverterTests {
 
         WordComment wordComment = Assert.Single(word.Comments);
         Assert.Equal("Alice Reviewer", wordComment.Author);
-        Comment comment = Assert.Single(word._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsPart!.Comments!.Elements<Comment>());
+        Comment comment = Assert.Single(WordPartXml.Comments(word)!.Elements<Comment>());
         List<Paragraph> commentParagraphs = comment.Elements<Paragraph>().ToList();
         Assert.Collection(commentParagraphs,
             firstParagraph => {
@@ -165,7 +167,7 @@ public partial class WordRtfConverterTests {
 
         Dictionary<string, WordComment> commentsById = word.Comments.ToDictionary(comment => comment.Id!, StringComparer.Ordinal);
         Assert.Equal(expected.Length, commentsById.Count);
-        List<Paragraph> bodyParagraphs = word._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Elements<Paragraph>()
+        List<Paragraph> bodyParagraphs = WordPartXml.Body(word).Elements<Paragraph>()
             .Where(paragraph => paragraph.Descendants<CommentReference>().Any())
             .ToList();
         Assert.Equal(expected.Length, bodyParagraphs.Count);
@@ -212,7 +214,7 @@ public partial class WordRtfConverterTests {
         Assert.Contains(@"\tldot\tqr\tx2880", rtf, StringComparison.Ordinal);
         Assert.Equal("Name\tAmount", Assert.Single(RtfDocument.ParseResult(rtf).Document.Paragraphs).ToPlainText());
 
-        WordParagraph roundTripParagraph = Assert.Single(roundTrip.Paragraphs.GroupBy(item => item._paragraph).Select(group => group.First()));
+        WordParagraph roundTripParagraph = Assert.Single(roundTrip.Paragraphs.GroupBy(item => item.ParagraphNode).Select(group => group.First()));
         Assert.Equal(2, roundTripParagraph.TabStops.Count);
         Assert.Equal(OfficeLength.Points(72), roundTripParagraph.TabStops[0].Position);
         Assert.Equal(WordTabAlignment.Right, roundTripParagraph.TabStops[1].Alignment);

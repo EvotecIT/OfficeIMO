@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
 
             OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options.CreateReaderOptions()).ToWord(options);
 
-            List<Paragraph> paragraphs = document.BodyRoot.Elements<Paragraph>().ToList();
+            List<Paragraph> paragraphs = WordPartXml.Body(document).Elements<Paragraph>().ToList();
             Assert.Equal("Titre1", StyleOf(paragraphs, "Report"));
             Assert.Equal("CorpsTexte", StyleOf(paragraphs, "Body text."));
             Paragraph quoted = Assert.Single(paragraphs, paragraph => paragraph.InnerText == "Quoted");
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
             Paragraph nested = Assert.Single(paragraphs, paragraph => paragraph.InnerText == "Nested");
             Assert.Equal("Citation", nested.ParagraphProperties?.ParagraphStyleId?.Val?.Value);
             // A direct indent replaces the quote style's 48pt, so the nested level adds 36pt to it.
-            Assert.Equal("1680", nested.ParagraphProperties?.Indentation?.Left?.Value);
+            Assert.Equal("1680", IndentLeft(nested));
             Assert.NotEqual("CorpsTexte", StyleOf(paragraphs, "Item"));
             Assert.False(document.Styles.Contains("Heading1"));
 
@@ -71,10 +71,12 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (WordDocument template = WordDocument.Create(stream)) {
                 template.Styles.AddParagraphStyle("Quote", "Quote");
-                Styles styles = template._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.DocDefaults!.ParagraphPropertiesDefault ??= new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle());
-                styles.DocDefaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle ??= new ParagraphPropertiesBaseStyle();
-                styles.DocDefaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle.Indentation = new Indentation { Left = "1440" };
+                WordPartXml.EditStyles(template, stylesXml => {
+                    Styles styles = stylesXml;
+                    styles.DocDefaults!.ParagraphPropertiesDefault ??= new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle());
+                    styles.DocDefaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle ??= new ParagraphPropertiesBaseStyle();
+                    styles.DocDefaults.ParagraphPropertiesDefault.ParagraphPropertiesBaseStyle.Indentation = new Indentation { Left = "1440" };
+                });
                 template.AddParagraph("PLACEHOLDER").AddBookmark("Content");
                 template.Save();
             }
@@ -84,11 +86,11 @@ namespace OfficeIMO.Tests {
 
             OfficeIMO.Markdown.MarkdownDocument.Parse("> Outer\n>\n> > Inner", options.CreateReaderOptions()).ToWord(options);
 
-            Paragraph outer = Assert.Single(document.BodyRoot.Elements<Paragraph>(), paragraph => paragraph.InnerText == "Outer");
-            Paragraph inner = Assert.Single(document.BodyRoot.Elements<Paragraph>(), paragraph => paragraph.InnerText == "Inner");
+            Paragraph outer = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Outer");
+            Paragraph inner = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Inner");
             Assert.Null(outer.ParagraphProperties?.Indentation);
             // The quote style inherits the 1440-twip default indent, and the nested level adds 720 to it.
-            Assert.Equal("2160", inner.ParagraphProperties?.Indentation?.Left?.Value);
+            Assert.Equal("2160", IndentLeft(inner));
             string exported = document.ToMarkdown().ToMarkdown();
             Assert.Contains("> Outer", exported, StringComparison.Ordinal);
             Assert.DoesNotContain("> > Outer", exported, StringComparison.Ordinal);
@@ -113,15 +115,15 @@ namespace OfficeIMO.Tests {
 
             OfficeIMO.Markdown.MarkdownDocument.Parse("Body\n\n> Outer\n>\n> > Inner", options.CreateReaderOptions()).ToWord(options);
 
-            List<Paragraph> paragraphs = document.BodyRoot.Elements<Paragraph>().ToList();
+            List<Paragraph> paragraphs = WordPartXml.Body(document).Elements<Paragraph>().ToList();
             Paragraph body = Assert.Single(paragraphs, paragraph => paragraph.InnerText == "Body");
             Paragraph outer = Assert.Single(paragraphs, paragraph => paragraph.InnerText == "Outer");
             Paragraph inner = Assert.Single(paragraphs, paragraph => paragraph.InnerText == "Inner");
             Assert.Null(body.ParagraphProperties?.Indentation);
             Assert.Equal("CorpsTexte", outer.ParagraphProperties?.ParagraphStyleId?.Val?.Value);
             // The style's 360 twips stay under each 720-twip quote level.
-            Assert.Equal("1080", outer.ParagraphProperties?.Indentation?.Left?.Value);
-            Assert.Equal("1800", inner.ParagraphProperties?.Indentation?.Left?.Value);
+            Assert.Equal("1080", IndentLeft(outer));
+            Assert.Equal("1800", IndentLeft(inner));
             string exported = document.ToMarkdown().ToMarkdown();
             Assert.DoesNotContain("> Body", exported, StringComparison.Ordinal);
             Assert.Contains("> Outer", exported, StringComparison.Ordinal);
@@ -144,10 +146,10 @@ namespace OfficeIMO.Tests {
 
             OfficeIMO.Markdown.MarkdownDocument.Parse("> # Quoted heading", options.CreateReaderOptions()).ToWord(options);
 
-            Paragraph heading = Assert.Single(document.BodyRoot.Elements<Paragraph>(), paragraph => paragraph.InnerText == "Quoted heading");
+            Paragraph heading = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Quoted heading");
             Assert.Equal("Titre1", heading.ParagraphProperties?.ParagraphStyleId?.Val?.Value);
             // The heading style's 360 twips stay under the quotation's 720.
-            Assert.Equal("1080", heading.ParagraphProperties?.Indentation?.Left?.Value);
+            Assert.Equal("1080", IndentLeft(heading));
             Assert.Contains("> # Quoted heading", document.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);
         }
 
@@ -160,6 +162,10 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("MissingBody", exception.Message, StringComparison.Ordinal);
         }
+
+        // A copy parsed from markup reads w:left under the name w:start.
+        private static string? IndentLeft(Paragraph paragraph) =>
+            paragraph.ParagraphProperties?.Indentation is { } indent ? (indent.Left ?? indent.Start)?.Value : null;
 
         private static string? StyleOf(IEnumerable<Paragraph> paragraphs, string text) =>
             Assert.Single(paragraphs, paragraph => paragraph.InnerText.Trim() == text).ParagraphProperties?.ParagraphStyleId?.Val?.Value;

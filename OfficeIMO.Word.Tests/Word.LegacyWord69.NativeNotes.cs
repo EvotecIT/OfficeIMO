@@ -126,11 +126,22 @@ public partial class Word {
     private static int NoteParagraphIndex(OfficeXmlNode paragraph) =>
         paragraph.Parent.WElements("p").ToList().IndexOf(paragraph);
 
+    private static IEnumerable<W.Style> ParagraphStyleChain(W.Styles? styles, string? styleId) {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        while (styleId != null && seen.Add(styleId)) {
+            W.Style? style = styles?.Elements<W.Style>().FirstOrDefault(item =>
+                item.StyleId?.Value == styleId && (item.Type == null || item.Type.Value == W.StyleValues.Paragraph));
+            if (style == null) yield break;
+            yield return style;
+            styleId = style.BasedOn?.Val?.Value;
+        }
+    }
+
     private static void AssertOpenOfficeWord69NoteParagraphFormat(WordDocument document, W.Paragraph paragraph, JsonElement expected) {
         W.Styles? styles = WordPartXml.StylesOrNull(document);
         var sources = new List<OpenXmlCompositeElement>();
         if (paragraph.ParagraphProperties != null) sources.Add(paragraph.ParagraphProperties);
-        sources.AddRange(WordStyleCatalog.ForLoaded(styles).EnumerateChain(paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value, W.StyleValues.Paragraph)
+        sources.AddRange(ParagraphStyleChain(styles, paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value)
             .Select(style => style.StyleParagraphProperties).OfType<OpenXmlCompositeElement>());
         if (styles?.DocDefaults?.ParagraphPropertiesDefault?.ParagraphPropertiesBaseStyle is { } defaults) sources.Add(defaults);
         var indents = sources.Select(item => item.GetFirstChild<W.Indentation>()).OfType<W.Indentation>().ToArray();

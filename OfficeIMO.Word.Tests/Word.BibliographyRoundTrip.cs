@@ -47,7 +47,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         byte[] first = document.ToBytes();
         source.Year = "2025";
         byte[] second = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         AssertSource(first, "2024");
         AssertSource(second, "2025");
@@ -62,7 +61,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             Assert.Equal(year, actual.Year);
             Assert.Contains(reopened.Paragraphs, candidate => candidate.Text == "Retained bibliography paragraph");
             Assert.Contains(reopened.InspectFields(), field => field.FieldType == WordFieldType.Citation);
-            Assert.True(reopened.IsSdkDeferred);
 
             using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
             using Stream xml = package.GetEntry(part)!.Open();
@@ -93,7 +91,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         byte[] second = document.ToBytes();
         document.BibliographySources.Clear();
         byte[] cleared = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         Assert.Equal("Field report", Reopen(first));
         Assert.Equal("Revised field report", Reopen(second));
@@ -139,7 +136,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         document.AddSection();
         bookmark.Name = "EditedBookmark";
         Assert.Equal(321, bookmark.Paragraph.Bookmark!.Id);
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         byte[] bytes = document.ToBytes();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal(322, reopened.GetNextBookmarkId());
@@ -149,7 +145,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
     }
 
     [Fact]
-    public void RetainedBookmarkAndItsParagraphShareTheSameNodeAfterDisposal() {
+    public void RetainedBookmarkReadsAfterDisposalAndRejectsEdits() {
         using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
         using WordDocument document = WordDocument.Load(fixture);
         WordBookmark bookmark = document.AddBookmark("Original");
@@ -157,8 +153,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
 
         WordRange range = bookmark.GetRange();
         Assert.Empty(range.Text);
-        document.OpenSdkPackageAfterDispose();
-        bookmark.Name = "Edited";
-        Assert.Equal("Edited", bookmark.Paragraph.Bookmark!.Name);
+        Assert.Throws<ObjectDisposedException>(() => bookmark.Name = "Edited");
     }
 }

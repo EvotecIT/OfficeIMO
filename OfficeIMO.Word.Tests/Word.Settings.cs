@@ -13,13 +13,11 @@ namespace OfficeIMO.Tests {
             using var source = new MemoryStream(original.ToBytes());
             using WordDocument document = WordDocument.Load(source, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
 
-            var styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!;
             Assert.Equal(26, document.Settings.FontSize?.ToPoints());
             Assert.Equal("pl-PL", document.Settings.Language);
-            Assert.False(styles.IsRootElementLoaded);
 
-            var liveStyles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            liveStyles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.FontSize!.Val = "56";
+            WordPartXml.EditStyles(document, styles =>
+                styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.FontSize!.Val = "56");
             Assert.Equal(28, document.Settings.FontSize?.ToPoints());
         }
 

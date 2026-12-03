@@ -14,7 +14,7 @@ public partial class Html {
 
         using var document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { FontFamily = "Calibri" });
 
-        var paragraph = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+        var paragraph = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>());
         var ruby = Assert.Single(paragraph.Descendants<Ruby>());
         Assert.Equal("漢字", ruby.RubyBase!.InnerText);
         Assert.Equal("かんじ", ruby.RubyContent!.InnerText);
@@ -27,7 +27,7 @@ public partial class Html {
 
         using var document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-        var paragraph = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+        var paragraph = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>());
         Assert.Empty(paragraph.Elements<Ruby>());
         Assert.Equal("漢字", paragraph.InnerText);
     }
@@ -73,7 +73,7 @@ public partial class Html {
         HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(new HtmlWordExportOptions());
         using var document = conversion.Value;
 
-        var rubies = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<Ruby>().ToList();
+        var rubies = WordPartXml.Body(document).Descendants<Ruby>().ToList();
         Assert.Equal(2, rubies.Count);
         Assert.Equal(new[] { "東", "京" }, rubies.Select(ruby => ruby.RubyBase!.InnerText));
         Assert.Equal(new[] { "とう", "きょう" }, rubies.Select(ruby => ruby.RubyContent!.InnerText));
@@ -89,7 +89,7 @@ public partial class Html {
         const string html = "<p><ruby><rb style=\"text-transform:uppercase\">ab<span>cd</span></rb><rt style=\"text-transform:capitalize\">alpha beta</rt></ruby></p>";
 
         using var document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
-        Ruby ruby = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<Ruby>());
+        Ruby ruby = Assert.Single(WordPartXml.Body(document).Descendants<Ruby>());
 
         Assert.Equal("ABCD", ruby.RubyBase!.InnerText);
         Assert.Equal("Alpha Beta", ruby.RubyContent!.InnerText);
@@ -100,7 +100,7 @@ public partial class Html {
         const string html = "<p><ruby><rb style=\"text-transform:capitalize\">foo<strong>bar</strong> baz</rb><rt>x</rt></ruby></p>";
 
         using var document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
-        Ruby ruby = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<Ruby>());
+        Ruby ruby = Assert.Single(WordPartXml.Body(document).Descendants<Ruby>());
 
         Assert.Equal("Foobar Baz", ruby.RubyBase!.InnerText);
         Assert.Equal(new[] { "Foo", "bar", " Baz" }, ruby.RubyBase.Elements<Run>().Select(run => run.InnerText));
@@ -111,7 +111,7 @@ public partial class Html {
         const string html = "<p><ruby><rb style=\"text-transform:capitalize\">e\u0301<strong>clair</strong></rb><rt>x</rt></ruby></p>";
 
         using var document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
-        Ruby ruby = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<Ruby>());
+        Ruby ruby = Assert.Single(WordPartXml.Body(document).Descendants<Ruby>());
 
         Assert.Equal("E\u0301clair", ruby.RubyBase!.InnerText);
     }
@@ -121,7 +121,7 @@ public partial class Html {
         const string html = "<p><ruby><rb>\n  A   B \n</rb><rt>\n alpha   beta \n</rt></ruby></p>";
 
         using var document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
-        Ruby ruby = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<Ruby>());
+        Ruby ruby = Assert.Single(WordPartXml.Body(document).Descendants<Ruby>());
 
         Assert.Equal("A B", ruby.RubyBase!.InnerText);
         Assert.Equal("alpha beta", ruby.RubyContent!.InnerText);
@@ -132,7 +132,7 @@ public partial class Html {
         const string html = "<p><ruby><rb style=\"white-space:pre\"> A   B </rb><rt style=\"white-space:pre\"> x   y </rt></ruby></p>";
 
         using var document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
-        Ruby ruby = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<Ruby>());
+        Ruby ruby = Assert.Single(WordPartXml.Body(document).Descendants<Ruby>());
 
         Assert.Equal(" A   B ", ruby.RubyBase!.InnerText.Replace('\u00A0', ' '));
         Assert.Equal(" x   y ", ruby.RubyContent!.InnerText.Replace('\u00A0', ' '));
@@ -145,7 +145,7 @@ public partial class Html {
         HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(new HtmlWordExportOptions());
         using var document = conversion.Value;
 
-        var ruby = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<Ruby>());
+        var ruby = Assert.Single(WordPartXml.Body(document).Descendants<Ruby>());
         Assert.Equal("東京", ruby.RubyBase!.InnerText);
         Assert.Equal("とうきょう", ruby.RubyContent!.InnerText);
         var diagnostic = Assert.Single(conversion.Report.Diagnostics, diagnostic => diagnostic.Code == "html-ruby-pairing-approximation");
@@ -157,7 +157,7 @@ public partial class Html {
         const string html = "<p><ruby><rb><strong style=\"color:#123456;background-color:#abcdef\">東</strong><mark>京</mark></rb><rt><em style=\"font-size:8pt;background-color:#fedcba\">とう</em>きょう</rt></ruby></p>";
 
         using var document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
-        Ruby ruby = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<Ruby>());
+        Ruby ruby = Assert.Single(WordPartXml.Body(document).Descendants<Ruby>());
         Run[] baseRuns = ruby.RubyBase!.Elements<Run>().ToArray();
         Run[] annotationRuns = ruby.RubyContent!.Elements<Run>().ToArray();
 
