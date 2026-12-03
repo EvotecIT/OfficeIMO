@@ -8,6 +8,10 @@ public sealed partial class OfficeConversionOptions {
         OfficeConversionOptions copy = Snapshot();
         string id = route.Id;
         OfficeConverter.ValidateThemeRoute(copy, id);
+        Epub.EpubSaveOptions.ValidateReaderSettings(copy.EpubReaderProfile, copy.EpubGrayscale);
+        if (copy.EpubReaderProfile != Epub.EpubReaderProfile.Standard &&
+            OfficeConverter.FormatForExtension(route.TargetExtension) != OfficeDocumentFormat.Epub)
+            throw new ArgumentException("EPUB reader profiles require EPUB output.", nameof(route));
         copy.RouteId = id;
         copy.CsvSave = null;
         if (id is not ("doc-pdf" or "docx-pdf")) copy.Word = null;

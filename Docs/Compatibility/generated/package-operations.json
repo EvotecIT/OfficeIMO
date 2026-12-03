@@ -4091,6 +4091,20 @@
       "limitation":"Package structure is validated before inspection or mutation."
     },
     {
+      "id":"conversion:epub-epub",
+      "packageId":"OfficeIMO.Epub",
+      "formatId":"EPUB",
+      "targetFormatId":"EPUB",
+      "capabilityId":"epub-epub",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeConverter.Convert(source, destination, options)",
+      "evidence":"Package and host contracts verify preserved EPUB content, Kobo reading locations, e-ink raster output and reported Send to Kindle checks.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".epub"],
+      "limitation":"Kobo output requires reflowable content. Send to Kindle checks run offline and distinguish published delivery requirements from publishing guidance. Physical readers and Amazon's live conversion remain open."
+    },
+    {
       "id":"native:epub-native:create",
       "packageId":"OfficeIMO.Epub",
       "formatId":"Epub.Native",

@@ -22,6 +22,9 @@ public sealed partial class EpubPublication {
     private (byte[]? Bytes, EpubWriteReport Report) WriteCore(Stream? destination, EpubSaveOptions? options,
         CancellationToken cancellationToken) {
         options ??= new EpubSaveOptions();
+        EpubReaderProfile profile = options.ReaderProfile;
+        bool grayscale = options.GrayscaleImages;
+        EpubSaveOptions.ValidateReaderSettings(profile, grayscale);
         long maxOutput = options.MaxOutputBytes, maxExpanded = options.MaxExpandedBytes;
         int maxEntries = options.MaxEntries;
         bool removeSignatures = options.RemoveInvalidatedSignatures;
@@ -31,7 +34,8 @@ public sealed partial class EpubPublication {
         cancellationToken.ThrowIfCancellationRequested();
         var entries = new Dictionary<string, byte[]>(_entries, StringComparer.Ordinal);
         string[] newObfuscatedFonts = options.ObfuscateFonts ? FindClearFonts() : Array.Empty<string>();
-        bool changed = _changed || modifiedAt.HasValue || newObfuscatedFonts.Length != 0;
+        bool changed = _changed || modifiedAt.HasValue || newObfuscatedFonts.Length != 0 ||
+            profile is EpubReaderProfile.Kobo or EpubReaderProfile.EInkCompact or EpubReaderProfile.EInkLarge;
         bool rewriteArchive = changed || !compress;
         var diagnostics = new List<OfficeDiagnostic>();
         if (rewriteArchive && _originalHasZipSignature) {
@@ -69,6 +73,7 @@ public sealed partial class EpubPublication {
         if (changed || !entries.ContainsKey(PackagePath)) entries[PackagePath] = SerializeXml(package, Math.Min(_maximumMetadataBytes, _maximumEntryBytes));
         if (!entries.TryGetValue("mimetype", out byte[]? mimetype) || !mimetype.SequenceEqual(Encoding.ASCII.GetBytes("application/epub+zip")))
             throw new InvalidDataException("Package mimetype must contain exactly application/epub+zip.");
+        ApplyReaderProfile(entries, profile, grayscale, maxExpanded, diagnostics, cancellationToken);
         int outputEntryCount = !rewriteArchive && _originalBytes != null ? _originalEntryCount : entries.Count;
         if (outputEntryCount > Math.Min(maxEntries, _maximumEntries)) throw new InvalidDataException("Output exceeds MaxEntries or the retained entry-count limit.");
         ValidatePublication(package, entries, diagnostics, cancellationToken, changed);
@@ -83,12 +88,19 @@ public sealed partial class EpubPublication {
             if (entry.Value.LongLength > maxExpanded - expanded) throw new InvalidDataException("Output exceeds MaxExpandedBytes.");
             expanded += entry.Value.LongLength;
         }
+        EpubPreflightReport? RunReaderPreflight(long size) {
+            if (profile != EpubReaderProfile.SendToKindle) return null;
+            var preflight = CheckSendToKindle(entries, size, cancellationToken);
+            diagnostics.AddRange(ReaderPreflightDiagnostics(preflight.Checks));
+            return preflight;
+        }
         if (!rewriteArchive && _originalBytes != null) {
             if (_originalExpandedBytes > maxExpanded) throw new InvalidDataException("Output exceeds MaxExpandedBytes.");
             if (_originalBytes.LongLength > maxOutput) throw new InvalidDataException("Output exceeds MaxOutputBytes.");
+            EpubPreflightReport? readerPreflight = RunReaderPreflight(_originalBytes.LongLength);
             if (destination != null) WritePayload(destination, _originalBytes, cancellationToken);
             return (destination == null ? (byte[])_originalBytes.Clone() : null, new EpubWriteReport(true,
-                entries.Keys.OrderBy(path => path, StringComparer.Ordinal), Array.Empty<string>(), Array.Empty<string>(), diagnostics));
+                entries.Keys.OrderBy(path => path, StringComparer.Ordinal), Array.Empty<string>(), Array.Empty<string>(), diagnostics, readerProfile: profile, readerPreflight: readerPreflight));
         }
         OfficeProvenanceZipWriteEntry[] writeEntries = new[] { "mimetype" }
             .Concat(entries.Keys.Where(path => path != "mimetype").OrderBy(path => path, StringComparer.Ordinal))
@@ -122,11 +134,13 @@ public sealed partial class EpubPublication {
             path,
             "OfficeIMO.Epub",
             OfficeConversionLossKind.Omission));
-        return (output, new EpubWriteReport(false, preserved, regenerated, removed, diagnostics, renamed, merged));
+        EpubPreflightReport? finalPreflight = RunReaderPreflight(output?.LongLength ?? destination!.Length);
+        return (output, new EpubWriteReport(false, preserved, regenerated, removed, diagnostics, renamed, merged, profile, finalPreflight));
     }
 
     /// <summary>Atomically saves a completed artifact to a file, preserving an existing destination on validation/cancellation failure.</summary>
     public EpubWriteReport Save(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        EpubSaveOptions.ValidateReaderOutputPath(path, options?.ReaderProfile ?? EpubReaderProfile.Standard, options?.GrayscaleImages == true);
         string fullPath = Path.GetFullPath(path);
         EpubWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -148,6 +162,7 @@ public sealed partial class EpubPublication {
     }
     /// <summary>Asynchronously atomically saves a completed artifact to a file.</summary>
     public async Task<EpubWriteReport> SaveAsync(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        EpubSaveOptions.ValidateReaderOutputPath(path, options?.ReaderProfile ?? EpubReaderProfile.Standard, options?.GrayscaleImages == true);
         string fullPath = Path.GetFullPath(path);
         EpubWriteResult result = Write(options, cancellationToken);
         string temporary = await OfficeFileCommit.StageAllBytesAsync(fullPath, result.Bytes, cancellationToken).ConfigureAwait(false);

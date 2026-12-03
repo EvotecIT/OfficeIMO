@@ -1962,6 +1962,20 @@
       "example": "Convert-OfficeDocument -Path ./in.epub -OutputPath ./out.docx"
     },
     {
+      "id": "epub-epub",
+      "source": "EPUB",
+      "target": "EPUB",
+      "package": "OfficeIMO.Epub",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
       "id": "epub-html",
       "source": "EPUB",
       "target": "HTML",

@@ -66127,6 +66127,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
     </command:details>
     <maml:description>
       <maml:para>Writes each completed file's conversion evidence as it finishes. Paths resolve through the FileSystem provider before background execution; LiteralPath preserves wildcard characters. Saved jobs use the same contract as Studio and the CLI.</maml:para>
+      <maml:para>Use -WhatIf to preview destination writes or -Confirm to prompt before a write.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -66211,6 +66212,37 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
             <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -66811,6 +66843,37 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Extension</maml:name>
           <maml:description>
@@ -67275,6 +67338,37 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>FailOnLoss</maml:name>
           <maml:description>
             <maml:para>Reject a conversion that reports fidelity loss before publishing its output.</maml:para>
@@ -67589,6 +67683,37 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
             <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67913,6 +68038,37 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>FailOnLoss</maml:name>
           <maml:description>
             <maml:para>Reject a conversion that reports fidelity loss before publishing its output.</maml:para>
@@ -68203,6 +68359,37 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
             <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -68558,6 +68745,37 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
           <maml:name>Double</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>EpubGrayscale</maml:name>
+        <maml:description>
+          <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>EpubReaderProfile</maml:name>
+        <maml:description>
+          <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>EpubReaderProfile</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -183997,6 +184215,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Save replaces its destination after validation. PassThru returns the native write report.</maml:para>
+      <maml:para>Use -WhatIf to preview writing the EPUB or -Confirm to prompt before writing.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">
@@ -184021,6 +184240,18 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
           <command:parameterValue required="true" variableLength="false">EpubPublication</command:parameterValue>
           <dev:type>
             <maml:name>EpubPublication</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>GrayscaleImages</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -184057,6 +184288,25 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub path.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -184123,6 +184373,18 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>GrayscaleImages</maml:name>
+        <maml:description>
+          <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxOutputBytes</maml:name>
         <maml:description>
           <maml:para>Maximum compressed output size.</maml:para>
@@ -184154,6 +184416,25 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ReaderProfile</maml:name>
+        <maml:description>
+          <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub path.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>EpubReaderProfile</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>

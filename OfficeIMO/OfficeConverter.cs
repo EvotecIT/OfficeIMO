@@ -154,7 +154,8 @@ public static partial class OfficeConverter {
         var timer = Stopwatch.StartNew();
         OfficeConversionOptions settings = (options ?? new()).Snapshot();
         SetStreamConversionSourceName(settings, sourceFormat);
-        settings.TargetName ??= "output" + DefaultExtension(target);
+        settings.TargetName ??= "output" + (target == OfficeDocumentFormat.Epub &&
+            settings.EpubReaderProfile == Epub.EpubReaderProfile.Kobo ? Epub.EpubSaveOptions.KoboExtension : DefaultExtension(target));
         if (FormatForExtension(Path.GetExtension(settings.SourceName)) != sourceFormat || FormatForExtension(Path.GetExtension(settings.TargetName)) != target)
             throw new ArgumentException("Stream filenames must agree with the supplied source and target formats.");
         bool diskBacked = UsesDiskStaging(settings);
@@ -203,6 +204,7 @@ public static partial class OfficeConverter {
         using var output = CreateConversionOutput(settings, diskBacked);
         OfficeConversionReport report;
         if (IsNativePair(settings)) {
+            ValidateEpubReaderOutput(settings);
             _ = SelectRoute(settings);
             if (settings.OutputProfile != OfficeConversionProfile.Faithful) throw new ArgumentException("Native Office conversion supports the Faithful output profile.");
             report = await ConvertNativeAsync(captured, output, settings, cancellationToken, analyzeOnly: true).ConfigureAwait(false);

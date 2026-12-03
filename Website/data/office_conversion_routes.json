@@ -129,6 +129,27 @@
       "hostExecutable":true
     },
     {
+      "id":"epub-epub",
+      "source":"EPUB",
+      "target":"EPUB",
+      "inputKind":"File",
+      "sourceExtensions":[ ".epub" ],
+      "targetExtension":".epub",
+      "packageId":"OfficeIMO.Epub",
+      "api":"OfficeConverter.Convert(source, destination, options)",
+      "description":"Write a separate EPUB copy with an optional Kobo, Send to Kindle or e-ink reader profile.",
+      "fidelity":"Semantic",
+      "textFormatting":"EditableEquivalent",
+      "textFormattingContract":"Preserves equivalent native font family, size, color, weight, italic, decoration, script, and casing semantics where the destination supports them; diagnostics identify approximations and omissions.",
+      "supportLevel":"Targeted",
+      "supportEvidence":"Package and host contracts verify preserved EPUB content, Kobo reading locations, e-ink raster output and reported Send to Kindle checks.",
+      "knownLimitations":"Kobo output requires reflowable content. Send to Kindle checks run offline and distinguish published delivery requirements from publishing guidance. Physical readers and Amazon's live conversion remain open.",
+      "resultContract":"OfficeConversionReport",
+      "browserAvailable":false,
+      "agentDiscoverable":true,
+      "hostExecutable":true
+    },
+    {
       "id":"epub-azw3",
       "source":"EPUB",
       "target":"AZW3",

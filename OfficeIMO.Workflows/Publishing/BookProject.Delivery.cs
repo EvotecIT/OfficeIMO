@@ -16,6 +16,7 @@ public sealed partial class BookProject {
     /// <summary>
     /// Exports a reviewed EPUB, its exact selected OPF payload and a versioned checksum manifest in a ZIP.
     /// This local handoff format does not perform ONIX conversion, external validation or retailer submission.
+    /// The publication is named publication.kepub.epub for Kobo and publication.epub for the other reader profiles.
     /// Publication, OPF and manifest limits are 128 MiB, 4 MiB and 1 MiB respectively.
     /// No files are written and project history is not included.
     /// </summary>
@@ -23,7 +24,8 @@ public sealed partial class BookProject {
         long maximumOutputBytes = MaximumDeliveryBytes, CancellationToken cancellationToken = default) {
         if (maximumOutputBytes <= 0 || maximumOutputBytes > MaximumDeliveryBytes)
             throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
-        var (publication, package, manifest) = CreateDeliveryPayloads(options, maximumOutputBytes, cancellationToken);
+        string publicationName = options?.ReaderProfile == EpubReaderProfile.Kobo ? "publication.kepub.epub" : "publication.epub";
+        var (publication, package, manifest) = CreateDeliveryPayloads(options, maximumOutputBytes, cancellationToken, publicationName);
         byte[] manifestBytes;
         using (var output = new OfficeProvenanceBoundedMemoryStream(MaximumReviewBytes)) {
             JsonSerializer.Serialize(output, manifest, BookDeliveryJsonContext.Default.BookDeliveryManifest);
@@ -31,18 +33,20 @@ public sealed partial class BookProject {
         }
         cancellationToken.ThrowIfCancellationRequested();
         return OfficeProvenanceZipWriter.Write([
-            Entry("publication.epub", publication, false), Entry("package.opf", package, true),
+            Entry(publicationName, publication, false), Entry("package.opf", package, true),
             Entry("manifest.json", manifestBytes, true)
         ], MaximumPublicationBytes + MaximumDeliveryMetadataBytes + MaximumReviewBytes,
             maximumOutputBytes: maximumOutputBytes, cancellationToken: cancellationToken);
     }
 
     private (byte[] Publication, byte[] Package, BookDeliveryManifest Manifest) CreateDeliveryPayloads(
-        EpubSaveOptions? options, long maximumOutputBytes, CancellationToken cancellationToken) {
+        EpubSaveOptions? options, long maximumOutputBytes, CancellationToken cancellationToken, string publicationName = "publication.epub") {
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new EpubSaveOptions();
+        EpubSaveOptions.ValidateReaderOutputPath(publicationName, options.ReaderProfile, options.GrayscaleImages);
         // Copy caller options so imposing the delivery bound does not change subsequent exports.
         var writerOptions = new EpubSaveOptions {
+            ReaderProfile = options.ReaderProfile, GrayscaleImages = options.GrayscaleImages,
             CompressEntries = options.CompressEntries,
             ObfuscateFonts = options.ObfuscateFonts,
             MaxOutputBytes = Math.Min(options.MaxOutputBytes, Math.Min(MaximumPublicationBytes, maximumOutputBytes)),
@@ -62,7 +66,7 @@ public sealed partial class BookProject {
         var manifest = new BookDeliveryManifest {
             PackagePath = _publication.PackagePath,
             ImportLossAcknowledged = ImportLossAcknowledged,
-            Files = [DescribeDeliveryFile("publication.epub", "application/epub+zip", result.Bytes),
+            Files = [DescribeDeliveryFile(publicationName, "application/epub+zip", result.Bytes),
                 DescribeDeliveryFile("package.opf", "application/oebps-package+xml", package)],
             ImportDiagnostics = _diagnostics.Select(DescribeDeliveryDiagnostic).ToArray(),
             WriterDiagnostics = result.Report.Diagnostics.Select(DescribeDeliveryDiagnostic).ToArray()

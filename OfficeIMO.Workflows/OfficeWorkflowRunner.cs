@@ -598,8 +598,11 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             }
             case ".epub":
                 using (FileStream stream = OpenStagedArtifact(stagingPath)) {
-                    var publication = OfficeIMO.Epub.EpubPublication.Load(stream, cancellationToken: cancellationToken);
-                    _ = publication.Write(cancellationToken: cancellationToken);
+                    using var publication = OfficeIMO.Epub.EpubPublication.Load(stream, new OfficeIMO.Epub.EpubPublicationLoadOptions {
+                        MaxInputBytes = request.Limits.MaximumOutputBytes
+                    }, cancellationToken);
+                    _ = publication.Write(new OfficeIMO.Epub.EpubSaveOptions { MaxOutputBytes = request.Limits.MaximumOutputBytes },
+                        cancellationToken);
                 }
                 break;
             case ".pdf": {
@@ -689,9 +692,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         }
     }
 
-    private static string AddSuffix(string path, int suffix) => Path.Combine(
-        Path.GetDirectoryName(path)!,
-        Path.GetFileNameWithoutExtension(path) + " (" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")" + Path.GetExtension(path));
+    private static string AddSuffix(string path, int suffix) => OfficeFilePublisher.AddSuffix(path, suffix);
 
     private static void AddMessages(IEnumerable<string> warnings, bool hasLoss, List<OfficeWorkflowDiagnostic> diagnostics) {
         foreach (string warning in warnings) {

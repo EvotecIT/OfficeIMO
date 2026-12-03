@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 using OfficeIMO.Drawing;
@@ -311,8 +312,13 @@ internal sealed partial class OfficeImoAgentService {
         long maximumInputBytes = 256L * 1024L * 1024L,
         long maximumOutputBytes = 512L * 1024L * 1024L,
         OfficeConversionProfile outputProfile = OfficeConversionProfile.Faithful,
-        PdfEpubLayout? epubLayout = null) {
+        PdfEpubLayout? epubLayout = null, EpubReaderProfile? epubProfile = null, bool epubGrayscale = false) {
         string requested = format.ToLowerInvariant();
+        if ((epubProfile.HasValue || epubGrayscale) && (requested != "epub" || iworkOptions != null))
+            throw new AgentUsageException("EPUB reader profiles require EPUB output.");
+        try {
+            EpubSaveOptions.ValidateReaderOutputPath(outputPath, epubProfile ?? EpubReaderProfile.Standard, epubGrayscale);
+        } catch (ArgumentException error) { throw new AgentUsageException(error.Message); }
         if (epubLayout.HasValue && (requested != "epub" || iworkOptions is not null ||
             !string.Equals(OfficeConversionCapabilityCatalog.GetSourceExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)))
             throw new AgentUsageException("EPUB layout applies to PDF-to-EPUB conversion.");
@@ -325,7 +331,7 @@ internal sealed partial class OfficeImoAgentService {
                     maximumOutputBytes, cancellationToken).ConfigureAwait(false);
             }
             return await ConvertRouteAsync(path, outputPath, requested, overwrite, maximumInputBytes,
-                maximumOutputBytes, outputProfile, cancellationToken, epubLayout).ConfigureAwait(false);
+                maximumOutputBytes, outputProfile, cancellationToken, epubLayout, epubProfile, epubGrayscale).ConfigureAwait(false);
         }
         RequireDefaultOutputProfile(outputProfile);
         string inputPath = _pathPolicy.ResolveInput(path);

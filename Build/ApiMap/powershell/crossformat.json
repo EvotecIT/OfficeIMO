@@ -78,6 +78,20 @@
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
             },
             {
+              "name": "EpubReaderProfile",
+              "type": "OfficeIMO.Epub.EpubReaderProfile",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
+            },
+            {
+              "name": "EpubGrayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
+            },
+            {
               "name": "OutputProfile",
               "type": "OfficeConversionProfile",
               "mandatory": false,
@@ -356,6 +370,20 @@
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
             },
             {
+              "name": "EpubReaderProfile",
+              "type": "OfficeIMO.Epub.EpubReaderProfile",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
+            },
+            {
+              "name": "EpubGrayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
+            },
+            {
               "name": "OutputProfile",
               "type": "OfficeConversionProfile",
               "mandatory": false,
@@ -530,6 +558,20 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
+            },
+            {
+              "name": "EpubReaderProfile",
+              "type": "OfficeIMO.Epub.EpubReaderProfile",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
+            },
+            {
+              "name": "EpubGrayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
             },
             {
               "name": "OutputProfile",
@@ -813,6 +855,20 @@
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
             },
             {
+              "name": "EpubReaderProfile",
+              "type": "OfficeIMO.Epub.EpubReaderProfile",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
+            },
+            {
+              "name": "EpubGrayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
+            },
+            {
               "name": "OutputProfile",
               "type": "OfficeConversionProfile",
               "mandatory": false,
@@ -983,6 +1039,20 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
+            },
+            {
+              "name": "EpubReaderProfile",
+              "type": "OfficeIMO.Epub.EpubReaderProfile",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
+            },
+            {
+              "name": "EpubGrayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
             },
             {
               "name": "OutputProfile",
@@ -1161,6 +1231,20 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
+            },
+            {
+              "name": "EpubReaderProfile",
+              "type": "OfficeIMO.Epub.EpubReaderProfile",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
+            },
+            {
+              "name": "EpubGrayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
             },
             {
               "name": "OutputProfile",

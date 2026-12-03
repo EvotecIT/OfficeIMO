@@ -9,6 +9,36 @@ namespace PSWriteOffice.Tests;
 [Collection(PowerShellRunspaceCollection.Name)]
 public sealed class EpubLifecycleWorkflowTests {
     [Fact]
+    public void ConvertEpubKoboProfileBindsAndKeepsTheCompoundExtensionWhenAutoRenaming() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-kobo-cmdlet-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            string source = Path.Combine(root, "weather.epub");
+            string requested = Path.Combine(root, "reader.kepub.epub");
+            string renamed = Path.Combine(root, "reader (1).kepub.epub");
+            using var book = EpubPublication.Create("Weather");
+            book.AddChapter("c", "EPUB/chapter.xhtml", "Chapter", "<p>Rain is expected.</p>");
+            book.Save(source);
+            File.WriteAllText(requested, "keep");
+
+            var state = InitialSessionState.CreateDefault();
+            state.ImportPSModule(new[] { typeof(NewOfficeEpubCommand).Assembly.Location });
+            using var runspace = RunspaceFactory.CreateRunspace(state);
+            runspace.Open();
+            using var shell = PowerShell.Create();
+            shell.Runspace = runspace;
+            shell.AddCommand("Convert-OfficeDocument").AddParameter("LiteralPath", source)
+                .AddParameter("OutputPath", requested).AddParameter("EpubReaderProfile", "Kobo").AddParameter("AutoRename");
+            shell.Invoke();
+
+            Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
+            Assert.Equal("keep", File.ReadAllText(requested));
+            using var output = EpubPublication.Load(renamed);
+            Assert.Contains(output.GetContentXml("c").Descendants(), span => (string?)span.Attribute("class") == "koboSpan");
+        } finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public void ChapterAndResourceBlocksUseTheNativeContextAndPublishOnlyAfterSuccess() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-epub-block-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);

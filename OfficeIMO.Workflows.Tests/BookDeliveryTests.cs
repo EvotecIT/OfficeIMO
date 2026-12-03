@@ -9,21 +9,26 @@ using Xunit;
 namespace OfficeIMO.Workflows.Tests;
 
 public sealed class BookDeliveryTests {
-    [Fact]
-    public void DeliveryBindsExactExportedMetadataAndPublicationWithoutEditorialHistory() {
+    [Theory]
+    [InlineData(EpubReaderProfile.Standard, "publication.epub")]
+    [InlineData(EpubReaderProfile.Kobo, "publication.kepub.epub")]
+    public void DeliveryBindsExactExportedMetadataAndPublicationWithoutEditorialHistory(EpubReaderProfile profile, string publicationName) {
         var project = BookProject.Create("First edition", "pl");
         project.CreateRevision("Private editorial baseline");
         project.SetMetadata("Published edition", "pl", "Author");
         project.Publication.AddIdentifier("isbn", new EpubIdentifierMetadata { Value = "978-0-306-40615-7", Kind = EpubIdentifierKind.Isbn13 });
         project.Publication.AddContributor("translator", new EpubContributorMetadata { Name = "Translator", MarcRoles = ["trl"], Language = "pl" });
         byte[] before = project.ToProjectBytes();
-        var options = new EpubSaveOptions { ModifiedAt = new DateTimeOffset(2026, 10, 5, 12, 0, 0, TimeSpan.Zero) };
+        var options = new EpubSaveOptions {
+            ReaderProfile = profile,
+            ModifiedAt = new DateTimeOffset(2026, 10, 5, 12, 0, 0, TimeSpan.Zero)
+        };
         byte[] delivery = project.ToDeliveryBytes(options);
         Assert.Equal(delivery, project.ToDeliveryBytes(options));
         var entries = Entries(delivery);
-        Assert.Equal(new[] { "manifest.json", "package.opf", "publication.epub" }, entries.Keys.Order());
-        Assert.Equal(project.Export(options).Bytes, entries["publication.epub"]);
-        var epubEntries = Entries(entries["publication.epub"]);
+        Assert.Equal(new[] { "manifest.json", "package.opf", publicationName }, entries.Keys.Order());
+        Assert.Equal(project.Export(options).Bytes, entries[publicationName]);
+        var epubEntries = Entries(entries[publicationName]);
         Assert.Equal(epubEntries[project.Publication.PackagePath], entries["package.opf"]);
         var package = XDocument.Load(new MemoryStream(entries["package.opf"]));
         XNamespace opf = "http://www.idpf.org/2007/opf";

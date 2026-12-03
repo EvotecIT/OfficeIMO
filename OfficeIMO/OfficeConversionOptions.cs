@@ -88,6 +88,11 @@ public sealed partial class OfficeConversionOptions {
     public ReaderOptions? Reader { get; set; }
     /// <summary>Email parsing, attachments and concealed-text policy.</summary>
     public ReaderEmailOptions? ReaderEmail { get; set; }
+    /// <summary>Reader profile applied by the EPUB writer for EPUB output.</summary>
+    public EpubReaderProfile EpubReaderProfile { get; set; }
+    /// <summary>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</summary>
+    public bool EpubGrayscale { get; set; }
+
     /// <summary>EPUB parsing and resource policy.</summary>
     public EpubLoadOptions? ReaderEpub { get; set; }
     /// <summary>Visio semantic fallback and preview policies.</summary>
