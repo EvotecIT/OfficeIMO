@@ -12,7 +12,7 @@ public sealed class ReportParameterBindings {
         _values[name] = value;
     }
 
-    internal IReadOnlyDictionary<string, object> Snapshot(IReadOnlyList<ReportParameter> parameters, CancellationToken token) {
+    internal Dictionary<string, object> Snapshot(IReadOnlyList<ReportParameter> parameters, CancellationToken token) {
         var result = new Dictionary<string, object>(StringComparer.Ordinal);
         foreach (var parameter in parameters) {
             token.ThrowIfCancellationRequested();

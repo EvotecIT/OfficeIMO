@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -24,18 +26,57 @@ internal sealed class CrystalSubreportReader {
     private readonly List<NamedValue> _fields = new();
     private readonly List<NamedValue> _formulas = new();
     private readonly List<NamedValue> _parameters = new();
+    private readonly List<ReportParameter> _boundParameters = new();
     private readonly Dictionary<int, Child> _children = new();
+    private readonly bool _compileData;
     private int _remainingCharacters;
     private int _remainingItems;
 
-    private CrystalSubreportReader(OfficeLegacyImportLimits limits) {
+    private CrystalSubreportReader(OfficeLegacyImportLimits limits, bool compileData = false) {
         _limits = limits;
+        _compileData = compileData;
         _remainingCharacters = limits.MaxTextCharacters;
         _remainingItems = limits.MaxItems;
     }
 
     internal static IReadOnlyList<CrystalSubreportInvocation> Read(byte[] definition, Func<int, byte[]> readChild,
         OfficeLegacyImportLimits limits, CancellationToken token) => new CrystalSubreportReader(limits).Read(definition, readChild, token);
+
+    internal static ReportLinkedDataPlan ReadLinkedData(byte[] definition, Func<int, byte[]> readChild,
+        OfficeLegacyImportLimits limits, CancellationToken token) {
+        var reader = new CrystalSubreportReader(limits, compileData: true);
+        var invocations = reader.Read(definition, readChild, token);
+        return reader.CompileLinkedData(invocations, token);
+    }
+
+    private ReportLinkedDataPlan CompileLinkedData(IReadOnlyList<CrystalSubreportInvocation> invocations, CancellationToken token) {
+        var definitions = new Dictionary<int, ReportLinkedChildDefinition>();
+        var children = new List<ReportLinkedChild>();
+        Require(invocations.Count > 0, "Missing linked data invocation");
+        foreach (var invocation in invocations) {
+            token.ThrowIfCancellationRequested();
+            Require(invocation.Site.Band == ReportBandKind.PageHeader && invocation.Links.Count > 0,
+                "Non-page-header or unlinked data invocation");
+            if (!definitions.TryGetValue(invocation.Subdocument, out var definition)) {
+                var child = _children[invocation.Subdocument];
+                var fields = child.Fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
+                var types = child.Fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
+                var dataset = new ReportDataset(CrystalLayoutReader.DatasetName, new ReadOnlyDictionary<string, string>(fields),
+                    new ReadOnlyDictionary<string, Type>(types));
+                definition = new ReportLinkedChildDefinition("Subdocument " + invocation.Subdocument.ToString(CultureInfo.InvariantCulture),
+                    child.Name, dataset, Array.AsReadOnly(child.BoundParameters.ToArray()));
+                definitions.Add(invocation.Subdocument, definition);
+            }
+            Require(invocation.Links.Count == definition.Parameters.Count, "Unbound child parameters");
+            var links = new List<ReportSubreportLink>();
+            foreach (var link in invocation.Links) {
+                Require(link.SourceKind == CrystalLinkSourceKind.Parameter, "Non-parameter parent link source");
+                links.Add(new ReportSubreportLink(link.SourceDeclaration, link.ParameterName, "Crystal", link.SourceReference));
+            }
+            children.Add(new ReportLinkedChild(invocation.Site, definition, links.AsReadOnly()));
+        }
+        return new ReportLinkedDataPlan(_boundParameters, children);
+    }
 
     private IReadOnlyList<CrystalSubreportInvocation> Read(byte[] definition, Func<int, byte[]> readChild, CancellationToken token) {
         var invocations = new List<CrystalSubreportInvocation>();
@@ -73,7 +114,15 @@ internal sealed class CrystalSubreportReader {
                     _formulas.Add(ReadNamedValue(record.ReadRecord(0x0076, Schema)));
                     break;
                 case 0x007a when schema == 0x0701:
-                    _parameters.Add(ReadNamedValue(record));
+                    if (_compileData) {
+                        var parameter = ReadBoundParameter(record).Parameter;
+                        Require(!_boundParameters.Any(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase)),
+                            "Duplicate parent parameter");
+                        _boundParameters.Add(parameter);
+                        _parameters.Add(new NamedValue(parameter.Name, NativeType(parameter)));
+                    } else {
+                        _parameters.Add(ReadNamedValue(record));
+                    }
                     break;
                 case 0x00a3:
                     if (schema != Schema || activeBand is not ushort band || section is null) throw Unsupported("Subreport object scope");
@@ -153,19 +202,47 @@ internal sealed class CrystalSubreportReader {
         Require(name.Length != 0, "Subreport name");
         var parameters = new Dictionary<int, NamedValue>();
         var parameterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var boundParameters = new List<ReportParameter>();
+        var fields = new List<CrystalDatabaseField>();
+        var fieldNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
             Require(tag is not (0x00a3 or 0x00a4 or >= 0x0103 and <= 0x0106), "Nested subreport object or link");
+            if (_compileData && tag == 0x0073) {
+                Require(schema == Schema, "Child field schema");
+                var field = ReadNamedValue(record.ReadRecord(0x0072, Schema));
+                Require(field.Name.Length != 0 && fieldNames.Add(field.Name), "Empty or duplicate child field");
+                fields.Add(new CrystalDatabaseField(field.Name, field.Type));
+            }
             if (tag != 0x007a || schema != 0x0701) continue;
-            var parameter = ReadNamedValue(record);
-            int identifier = record.ReadUInt16();
+            NamedValue parameter;
+            int identifier;
+            if (_compileData) {
+                var bound = ReadBoundParameter(record);
+                identifier = bound.Identifier;
+                parameter = new NamedValue(bound.Parameter.Name, NativeType(bound.Parameter));
+                boundParameters.Add(bound.Parameter);
+            } else {
+                parameter = ReadNamedValue(record);
+                identifier = record.ReadUInt16();
+            }
             Require(parameter.Name.Length != 0 && parameterNames.Add(parameter.Name) && !parameters.ContainsKey(identifier),
                 "Empty or duplicate child parameter identity");
             parameters.Add(identifier, parameter);
         }
-        return new Child(name, parameters);
+        Require(!_compileData || fields.Count > 0, "Missing child dataset");
+        return new Child(name, parameters, fields, boundParameters);
     }
+
+    private (int Identifier, ReportParameter Parameter) ReadBoundParameter(CrystalRecordReader record) {
+        ClaimItem();
+        return CrystalParameterReader.ReadDeclaration(record, Array.Empty<CrystalDatabaseField>(), _limits,
+            ref _remainingCharacters, ref _remainingItems, allowLinkedProfile: true);
+    }
+
+    private static CrystalSavedFieldType NativeType(ReportParameter parameter) =>
+        parameter.ValueType == typeof(double) ? CrystalSavedFieldType.Number : CrystalSavedFieldType.String;
 
     private CrystalSubreportLink ReadLink(CrystalRecordReader link, IReadOnlyDictionary<int, NamedValue> parameters, int destination) {
         string source = ReadName(link);
@@ -217,5 +294,6 @@ internal sealed class CrystalSubreportReader {
         new("CRYSTAL_SUBREPORT_UNSUPPORTED", "Contents", option + " is outside the supported subreport link profile.");
 
     private sealed record NamedValue(string Name, CrystalSavedFieldType Type);
-    private sealed record Child(string Name, IReadOnlyDictionary<int, NamedValue> Parameters);
+    private sealed record Child(string Name, IReadOnlyDictionary<int, NamedValue> Parameters,
+        IReadOnlyList<CrystalDatabaseField> Fields, IReadOnlyList<ReportParameter> BoundParameters);
 }

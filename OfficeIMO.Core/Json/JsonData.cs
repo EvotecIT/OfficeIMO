@@ -217,6 +217,11 @@ public sealed class JsonData {
         return new JsonDataParser(json).ParseDocument();
     }
 
+    internal static JsonData ParseWithUniquePropertyNames(string json) {
+        if (json is null) throw new ArgumentNullException(nameof(json));
+        return new JsonDataParser(json, rejectDuplicateNames: true).ParseDocument();
+    }
+
     /// <summary>Gets a boolean's value.</summary>
     /// <exception cref="InvalidOperationException">The value is not a boolean.</exception>
     public bool GetBoolean() => Kind == JsonDataKind.Boolean ? _boolean : throw WrongKind(JsonDataKind.Boolean);

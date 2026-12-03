@@ -45,11 +45,11 @@ internal sealed class ReportScope {
         throw new ReportException("REPORT_PARAMETER_TYPE", name, "The prepared parameter is absent or has an incompatible type.");
     }
 
-    internal void SpendWork(int work) {
+    internal void SpendWork(long work) {
         if (work > _state.RemainingWork) {
             throw new ReportException("REPORT_WORK_LIMIT", _name ?? "Report", "The report exceeds the run work limit.");
         }
-        _state.RemainingWork -= work;
+        _state.RemainingWork -= (int)work;
     }
 
     internal object? CachedAggregate(ReportExpression expression, IReadOnlyList<DataRow> rows, Func<object?> evaluate) {

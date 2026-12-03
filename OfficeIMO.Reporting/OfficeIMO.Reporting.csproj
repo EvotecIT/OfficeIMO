@@ -8,6 +8,9 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../OfficeIMO.Core/OfficeIMO.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Rdl" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Crystal" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Pdf" />

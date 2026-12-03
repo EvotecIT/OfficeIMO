@@ -5,13 +5,16 @@ namespace OfficeIMO.Reporting.Model;
 internal sealed record ReportDataset(string Name, IReadOnlyDictionary<string, string> Fields,
     IReadOnlyDictionary<string, Type>? FieldTypes = null, ReportRecordExecution? Execution = null) {
     internal DataTable Snapshot(DataTable source, CancellationToken cancellationToken) {
+        var sourceColumns = new Dictionary<string, DataColumn>(StringComparer.Ordinal);
+        foreach (DataColumn column in source.Columns) {
+            cancellationToken.ThrowIfCancellationRequested();
+            sourceColumns.Add(column.ColumnName, column);
+        }
         var table = new DataTable(Name);
         var columns = new DataColumn[Fields.Count];
         int position = 0;
         foreach (var field in Fields) {
-            DataColumn? column = source.Columns.Cast<DataColumn>()
-                .FirstOrDefault(candidate => StringComparer.Ordinal.Equals(candidate.ColumnName, field.Value));
-            if (column is null) {
+            if (!sourceColumns.TryGetValue(field.Value, out var column)) {
                 throw new ReportException("REPORT_BINDING_COLUMN", Name,
                     $"Dataset '{Name}' requires the supplied column '{field.Value}' for field '{field.Key}'.");
             }
@@ -20,7 +23,8 @@ internal sealed record ReportDataset(string Name, IReadOnlyDictionary<string, st
                     $"Dataset '{Name}' requires '{field.Value}' as {expectedType.Name}, but the supplied column is {column.DataType.Name}.");
             }
 
-            table.Columns.Add(field.Key, column.DataType);
+            var projected = table.Columns.Add(field.Key, column.DataType);
+            if (column.DataType == typeof(DateTime)) projected.DateTimeMode = column.DateTimeMode;
             columns[position++] = column;
         }
 

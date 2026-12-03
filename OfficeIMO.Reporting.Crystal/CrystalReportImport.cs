@@ -61,12 +61,20 @@ public static class CrystalReportImport {
 
     internal static IReadOnlyList<CrystalSubreportInvocation> ReadSubreportLinks(Stream source, byte[] formatKey,
         OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
+        ReadSubreports(source, formatKey, limits, cancellationToken, CrystalSubreportReader.Read);
+
+    internal static ReportLinkedDataPlan ReadLinkedDataPlan(Stream source, byte[] formatKey,
+        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
+        ReadSubreports(source, formatKey, limits, cancellationToken, CrystalSubreportReader.ReadLinkedData);
+
+    private static TResult ReadSubreports<TResult>(Stream source, byte[] formatKey, OfficeLegacyImportLimits? limits,
+        CancellationToken cancellationToken, Func<byte[], Func<int, byte[]>, OfficeLegacyImportLimits, CancellationToken, TResult> read) =>
         ReadFromCompound(source, limits, "crystal-subreport-links", cancellationToken, (compound, settings) => {
             int inspectedRecords = 0;
             using Stream contents = OpenRootStream(compound, "Contents");
             byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
             int remainingBytes = settings.MaxResourceBytes - definition.Length;
-            return CrystalSubreportReader.Read(definition, subdocument => {
+            return read(definition, subdocument => {
                 string path = "Subdocument " + subdocument.ToString(CultureInfo.InvariantCulture) + "/Contents";
                 var matches = compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback
                     && string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();

@@ -7,12 +7,14 @@ internal sealed class JsonDataParser {
     internal const int MaxDepth = 512;
 
     private readonly string _text;
+    private readonly bool _rejectDuplicateNames;
     private int _pos;
     private int _line = 1;
     private int _lineStart;
 
-    public JsonDataParser(string text) {
+    public JsonDataParser(string text, bool rejectDuplicateNames = false) {
         _text = text;
+        _rejectDuplicateNames = rejectDuplicateNames;
         // A leading byte-order mark is not part of the value.
         if (_text.Length > 0 && _text[0] == '\uFEFF') {
             _pos = 1;
@@ -49,6 +51,7 @@ internal sealed class JsonDataParser {
     private JsonData ParseObject(int depth, JsonDataLocation at) {
         _pos++;
         var properties = new List<KeyValuePair<string, JsonData>>();
+        var names = _rejectDuplicateNames ? new HashSet<string>(StringComparer.Ordinal) : null;
         SkipWhitespace();
         if (Peek() == '}') {
             _pos++;
@@ -58,6 +61,7 @@ internal sealed class JsonDataParser {
             SkipWhitespace();
             if (Peek() != '"') throw Error("Expected a property name in double quotes");
             string name = ParseString();
+            if (names is not null && !names.Add(name)) throw Error("Duplicate JSON property name");
             SkipWhitespace();
             if (Peek() != ':') throw Error("Expected ':' after a property name");
             _pos++;
