@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 if (source.WrapText) alignment.SetBooleanAttribute("wrapText", true);
                 if (source.JustifyLastLine) alignment.SetBooleanAttribute("justifyLastLine", true);
                 if (source.ShrinkToFit) alignment.SetBooleanAttribute("shrinkToFit", true);
-                alignment.SetAttribute("mergeCell", source.Merged ? "1" : string.Empty);
+                if (source.Merged) alignment.SetAttribute("mergeCell", "1");
                 if (source.ReadingOrder != 0) alignment.SetUInt32Attribute("readingOrder", source.ReadingOrder);
             }
 

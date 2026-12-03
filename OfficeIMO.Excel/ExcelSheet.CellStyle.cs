@@ -78,8 +78,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode? scheme = null;
             OfficeXmlNode ColorScheme() => scheme ??= ExcelThemeColorResolver.FindColorScheme(workbook.Theme.Root);
             string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, ColorScheme, palette);
-            uint.TryParse(format.Attribute("numFmtId"), System.Globalization.NumberStyles.None,
-                System.Globalization.CultureInfo.InvariantCulture, out uint numberFormatId);
+            uint numberFormatId = format.UInt32Attribute("numFmtId") ?? 0U;
             string? numberFormatCode = numberFormats == null
                 ? ExcelStylesheet.NumberFormatCode(stylesheet, numberFormatId)
                 : numberFormats.TryGetValue(numberFormatId, out string? custom) ? custom : null;

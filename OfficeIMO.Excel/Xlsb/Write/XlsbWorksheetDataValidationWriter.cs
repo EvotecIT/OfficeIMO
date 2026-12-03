@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode[] items = collection.Children(OfficeXmlNamespaces.SpreadsheetML, "dataValidation").ToList().ToArray();
             if (collection.Children().Count != items.Length
                 || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null
-                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(collection)) {
+                || ExcelBinaryMarkup.HasUnsupportedFeatureContent(collection)) {
                 throw new NotSupportedException($"Native XLSB generation does not support data-validation extensions on worksheet '{sheetName}'.");
             }
             // DVALS requires at least one BrtDVal; an empty collection has nothing to keep.

@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 OfficeXmlNode[] rules = collection.Children(OfficeXmlNamespaces.SpreadsheetML, "cfRule").ToList().ToArray();
                 if (XlsbWorkbookMarkup.UnsupportedAttribute(collection, new[] { "sqref", "pivot" }) != null
                     || collection.Children().Count != rules.Length
-                    || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(collection)) {
+                    || ExcelBinaryMarkup.HasUnsupportedFeatureContent(collection)) {
                     throw Refuse(sheetName, "Office 2010 extension or unknown conditional formatting content");
                 }
                 if (rules.Length == 0) continue;
