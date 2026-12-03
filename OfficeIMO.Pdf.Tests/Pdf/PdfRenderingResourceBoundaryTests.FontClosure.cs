@@ -78,8 +78,8 @@ public sealed partial class PdfRenderingResourceBoundaryTests {
     public void RepeatedUnknownType1EncodingNameUsesTheFallbackConsistently() {
         byte[] data = Type1(new byte[] { 14 },
             "/Encoding 256 array dup 65 /" + new string('Z', 4095) + " put def");
-        PdfFontResource resource = ResourceResolver.CreateFontResource("F", Type1Resource(data),
-            new Dictionary<int, PdfIndirectObject>());
+        var objects = new Dictionary<int, PdfIndirectObject>();
+        PdfFontResource resource = ResourceResolver.CreateFontResource("F", Type1Resource(data), objects);
         byte[] repeated = Enumerable.Repeat((byte)65, 20_000).ToArray();
 
         Assert.Equal(new string('A', repeated.Length), ResourceResolver.CreateBudgetedDecoder(resource)(repeated, repeated.Length));
@@ -87,6 +87,7 @@ public sealed partial class PdfRenderingResourceBoundaryTests {
             ResourceResolver.GetDecodingEvidence(resource, repeated, null).Source);
         Assert.Throws<PdfUnsupportedTextMappingException>(() =>
             ResourceResolver.CreateBudgetedDecoder(resource, preferToUnicode: true, useWinAnsiFallback: false)(repeated, repeated.Length));
+        GC.KeepAlive(objects);
     }
 
     [Fact]
@@ -131,12 +132,15 @@ public sealed partial class PdfRenderingResourceBoundaryTests {
         var encoding = new PdfDictionary();
         encoding.Items["Differences"] = new PdfArray { Items = { new PdfNumber(65), new PdfName(glyphName) } };
         font.Items["Encoding"] = encoding;
-        PdfFontResource resource = ResourceResolver.CreateFontResource("F", font, new Dictionary<int, PdfIndirectObject>());
+        // Deferred font work holds the object graph weakly, as a document would; the test keeps it alive.
+        var objects = new Dictionary<int, PdfIndirectObject>();
+        PdfFontResource resource = ResourceResolver.CreateFontResource("F", font, objects);
         Assert.Equal(string.Empty, ResourceResolver.CreateBudgetedDecoder(resource)(new byte[] { 65 }, 8));
         Assert.Throws<PdfUnsupportedTextMappingException>(() => ResourceResolver.CreateBudgetedDecoder(resource, true, false)(new byte[] { 65 }, 8));
         PdfFontResource drawing = resource.ForDrawing();
         Assert.NotNull(drawing.DrawingProgram);
         Assert.Equal(0, drawing.DrawingProgram!.GlyphForCode(65));
+        GC.KeepAlive(objects);
     }
 
     [Fact]
