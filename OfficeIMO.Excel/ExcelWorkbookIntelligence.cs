@@ -199,44 +199,6 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>
-    /// Accessibility and compliance finding.
-    /// </summary>
-    public sealed class ExcelAccessibilityFinding {
-        internal ExcelAccessibilityFinding(string category, ExcelFindingSeverity severity, string message, string? sheetName = null, string? address = null) {
-            Category = category;
-            Severity = severity;
-            Message = message;
-            SheetName = sheetName;
-            Address = address;
-        }
-
-        /// <summary>Gets the accessibility category.</summary>
-        public string Category { get; }
-        /// <summary>Gets the finding severity.</summary>
-        public ExcelFindingSeverity Severity { get; }
-        /// <summary>Gets the human-readable explanation.</summary>
-        public string Message { get; }
-        /// <summary>Gets the affected worksheet name, when applicable.</summary>
-        public string? SheetName { get; }
-        /// <summary>Gets the affected cell or range address, when applicable.</summary>
-        public string? Address { get; }
-    }
-
-    /// <summary>
-    /// Workbook accessibility and compliance report.
-    /// </summary>
-    public sealed class ExcelAccessibilityReport {
-        internal ExcelAccessibilityReport(IReadOnlyList<ExcelAccessibilityFinding> findings) {
-            Findings = findings;
-        }
-
-        /// <summary>Gets accessibility and compliance findings.</summary>
-        public IReadOnlyList<ExcelAccessibilityFinding> Findings { get; }
-        /// <summary>Gets whether the report contains a warning or error.</summary>
-        public bool HasWarnings => Findings.Any(finding => finding.Severity != ExcelFindingSeverity.Info);
-    }
-
-    /// <summary>
     /// Explicit large-workbook streaming capability contract for the current workbook.
     /// </summary>
     public sealed class ExcelStreamingContractReport {

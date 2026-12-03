@@ -29,38 +29,14 @@ namespace OfficeIMO.Excel {
         /// <remarks>Locations use sheet-qualified A1 references such as <c>Data!B3</c>; <see cref="OfficeAccessibilityFinding.LocationIndex"/> is the zero-based sheet index.</remarks>
         public OfficeAccessibilityReport InspectAccessibility(ExcelAccessibilityOptions? options = null) {
             options ??= new ExcelAccessibilityOptions();
-            var findings = new List<OfficeAccessibilityFinding>();
-            foreach (ExcelAccessibilityHit hit in InspectAccessibilityHits(options)) findings.Add(hit.Finding);
-            return new OfficeAccessibilityReport("Excel", options.Profile, findings);
+            return new OfficeAccessibilityReport("Excel", options.Profile, InspectAccessibilityFindings(options));
         }
 
-        /// <summary>
-        /// Reports workbook accessibility and compliance issues such as missing alt text, hidden sheets, merged cells, and missing table headers.
-        /// </summary>
-        [Obsolete("Use InspectAccessibility, which returns the OfficeAccessibilityReport shared with Word and PowerPoint.")]
-        public ExcelAccessibilityReport AnalyzeAccessibility() {
-            var findings = new List<ExcelAccessibilityFinding>();
-            foreach (ExcelAccessibilityHit hit in InspectAccessibilityHits(new ExcelAccessibilityOptions())) {
-                OfficeAccessibilityFinding finding = hit.Finding;
-                findings.Add(new ExcelAccessibilityFinding(LegacyAccessibilityCategory(finding.Code),
-                    (ExcelFindingSeverity)(int)finding.Severity, finding.Message, hit.SheetName, hit.Address));
-            }
-            return new ExcelAccessibilityReport(findings);
-        }
-
-        private static string LegacyAccessibilityCategory(string code) => code switch {
-            OfficeDiagnosticCodes.AccessibilityMissingAlternativeText => "ImageAltText",
-            OfficeDiagnosticCodes.AccessibilityHiddenSheetContent => "HiddenData",
-            OfficeDiagnosticCodes.AccessibilityMergedCells => "MergedCells",
-            OfficeDiagnosticCodes.AccessibilityMissingTableHeader => "TableHeaders",
-            _ => code
-        };
-
-        private List<ExcelAccessibilityHit> InspectAccessibilityHits(ExcelAccessibilityOptions options) {
-            var hits = new List<ExcelAccessibilityHit>();
+        private List<OfficeAccessibilityFinding> InspectAccessibilityFindings(ExcelAccessibilityOptions options) {
+            var hits = new List<OfficeAccessibilityFinding>();
             if (options.RequireDocumentTitle && string.IsNullOrWhiteSpace(Properties.Title)) {
-                hits.Add(new ExcelAccessibilityHit(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error,
-                    OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle, "The workbook does not define a title.", "Workbook"), null, null));
+                hits.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error,
+                    OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle, "The workbook does not define a title.", "Workbook"));
             }
 
             var context = new ExcelAccessibilityContext(ExcelPartRef.Workbook(this), options);
@@ -71,7 +47,7 @@ namespace OfficeIMO.Excel {
             return hits;
         }
 
-        private static void InspectSheetAccessibility(ExcelSheet sheet, int sheetIndex, ExcelAccessibilityContext context, List<ExcelAccessibilityHit> hits) {
+        private static void InspectSheetAccessibility(ExcelSheet sheet, int sheetIndex, ExcelAccessibilityContext context, List<OfficeAccessibilityFinding> hits) {
             ExcelAccessibilityOptions options = context.Options;
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             ExcelPartRef part = ExcelPartRef.Worksheet(sheet);
@@ -81,9 +57,8 @@ namespace OfficeIMO.Excel {
             void Add(OfficeAccessibilitySeverity severity, string code, string message, string? address,
                 uint? objectId = null, string? objectName = null, bool isHeuristic = false,
                 double? measuredValue = null, double? requiredValue = null) {
-                hits.Add(new ExcelAccessibilityHit(new OfficeAccessibilityFinding(severity, code, message,
-                    SheetLocation(sheetName, address), sheetIndex, objectId, objectName, isHeuristic, measuredValue, requiredValue),
-                    sheetName, address));
+                hits.Add(new OfficeAccessibilityFinding(severity, code, message,
+                    SheetLocation(sheetName, address), sheetIndex, objectId, objectName, isHeuristic, measuredValue, requiredValue));
             }
 
             var linkRanges = new List<LinkRange>();
@@ -389,18 +364,6 @@ namespace OfficeIMO.Excel {
             bool plain = sheetName.Length > 0 && !char.IsDigit(sheetName[0]) && sheetName.All(character => char.IsLetterOrDigit(character) || character == '_');
             string sheet = plain ? sheetName : "'" + sheetName.Replace("'", "''") + "'";
             return string.IsNullOrEmpty(address) ? sheet : sheet + "!" + address;
-        }
-
-        private sealed class ExcelAccessibilityHit {
-            internal ExcelAccessibilityHit(OfficeAccessibilityFinding finding, string? sheetName, string? address) {
-                Finding = finding;
-                SheetName = sheetName;
-                Address = address;
-            }
-
-            internal OfficeAccessibilityFinding Finding { get; }
-            internal string? SheetName { get; }
-            internal string? Address { get; }
         }
 
         private sealed class SheetScan {

@@ -289,22 +289,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal("'Q1 Sales'!A1:B1", Assert.Single(Findings(document, OfficeDiagnosticCodes.AccessibilityMergedCells)).Location);
         }
 
-#pragma warning disable CS0618 // The obsolete report forwards to InspectAccessibility.
-        [Fact]
-        public void ObsoleteAnalyzeAccessibilityKeepsItsCategories() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Heading");
-            sheet.Range("A1:B1").Merge();
-            sheet.AddImage(3, 1, Png(), new ExcelImageOptions { ContentType = "image/png" });
-
-            ExcelAccessibilityReport report = document.AnalyzeAccessibility();
-
-            Assert.Contains(report.Findings, finding => finding.Category == "MergedCells" && finding.SheetName == "Data" && finding.Address == "A1:B1");
-            Assert.Contains(report.Findings, finding => finding.Category == "ImageAltText" && finding.Severity == ExcelFindingSeverity.Error && finding.Address == "A3");
-        }
-#pragma warning restore CS0618
-
         private static List<OfficeAccessibilityFinding> Findings(ExcelDocument document, string code,
             OfficeAccessibilityPolicyProfile profile = OfficeAccessibilityPolicyProfile.Default, ExcelAccessibilityOptions? options = null) =>
             document.InspectAccessibility(options ?? ExcelAccessibilityOptions.ForProfile(profile)).Findings
