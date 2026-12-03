@@ -115,21 +115,6 @@ internal sealed class WordPackageModel : IDisposable {
     internal string? ApplicationPropertiesPartName =>
         WordOwnedSave.RelatedParts(this, null, new[] { ExtendedPropertiesRelationshipType }).FirstOrDefault();
 
-    /// <summary>
-    /// Returns the application properties when the owned XML differs from the encoded part, including content that
-    /// replaced the part without being parsed.
-    /// </summary>
-    internal OfficeXmlTree? PendingApplicationProperties {
-        get {
-            string? part = ApplicationPropertiesPartName;
-            if (part == null) return null;
-            if (Package.GetParsedXml(part) is { } tree) return tree.IsChanged ? tree : null;
-            using var pending = new MemoryStream();
-            if (!Package.TryWritePendingPart(part, pending)) return null;
-            return OfficeXmlTree.Parse(pending.GetBuffer(), (int)pending.Length, Package.Namespaces);
-        }
-    }
-
     internal bool HasCustomProperties => WordOwnedSave.RelatedParts(this, null, new[] { CustomPropertiesRelationshipType }).Any();
 
     internal OfficeXmlNode CustomPropertiesRoot(bool create) =>

@@ -107,7 +107,7 @@ namespace OfficeIMO.Word {
                     using var original = new WordSignatureParts(source, options.MaxPackageParts, options.MaxPartBytes);
                     WordSignatureParts.Part? origin = original.Origin;
                     if (origin != null && _ownedModel is { HasPackageSignatureMarkup: false } removed) {
-                        bool hasApplicationMetadata = removed.PendingApplicationProperties is { } pendingApplication
+                        bool hasApplicationMetadata = ReadPendingApplicationProperties(removed, options.MaxPartBytes) is { } pendingApplication
                             ? ReadCurrentApplicationSignatureMetadata(pendingApplication, options.MaxPartBytes)
                             : removed.HasApplicationSignatureMetadata;
                         var details = hasApplicationMetadata
@@ -118,7 +118,7 @@ namespace OfficeIMO.Word {
                     }
                     if (origin == null || !origin.XmlSignatureParts.Any()) {
                         Func<bool>? readCurrentApplicationMetadata = null;
-                        if (_ownedModel?.PendingApplicationProperties is { } pending) {
+                        if (_ownedModel is { } owned && ReadPendingApplicationProperties(owned, options.MaxPartBytes) is { } pending) {
                             readCurrentApplicationMetadata = () => ReadCurrentApplicationSignatureMetadata(pending, options.MaxPartBytes);
                         } else if (_wordprocessingDocumentValue != null) {
                             readCurrentApplicationMetadata = () => ReadCurrentApplicationSignatureMetadata(options.MaxPartBytes);
@@ -203,6 +203,25 @@ namespace OfficeIMO.Word {
             using var snapshot = new SignatureValidationSnapshotMemoryStream(options.MaxPackageBytes);
             model.Package.Save(snapshot, outputParts: null, prepareLargeParts: false);
             return snapshot.ToArray();
+        }
+
+        /// <summary>
+        /// The application properties when they differ from the part as it was loaded, edited or replaced, or null when
+        /// they don't. A replacement is read within <paramref name="maxPartBytes"/>.
+        /// </summary>
+        private static OfficeXmlTree? ReadPendingApplicationProperties(WordPackageModel model, long maxPartBytes) {
+            string? part = model.ApplicationPropertiesPartName;
+            if (part == null) return null;
+            if (model.Package.GetParsedXml(part) is { IsChanged: true } edited) return edited;
+            try {
+                using var pending = new MemoryStream();
+                using (var bounded = new SignatureValidationPartWriteStream(pending, maxPartBytes, part)) {
+                    if (!model.Package.TryWritePendingPart(part, bounded)) return null;
+                }
+                return OfficeXmlTree.Parse(pending.GetBuffer(), (int)pending.Length, model.Package.Namespaces);
+            } catch (SignatureValidationSnapshotResourceException exception) {
+                throw new OfficePackageSignatureResourceLimitException(exception.Message);
+            }
         }
 
         private bool ReadCurrentApplicationSignatureMetadata(OfficeXmlTree properties, long maxPartBytes) {

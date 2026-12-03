@@ -68,6 +68,24 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_DigitalSignature_ReadsApplicationPropertiesReplacedAndReadAgain() {
+            using var stream = new MemoryStream();
+            using (WordDocument author = WordDocument.Create(stream)) {
+                author.ApplicationProperties.HasDigitalSignatureMetadata = true;
+                author.Save(new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
+            }
+
+            stream.Position = 0;
+            using WordDocument document = WordDocument.Load(stream);
+            WordPackageXml.Replace(WordPackageXml.ExtendedProperties(document)!, Encoding.UTF8.GetBytes(
+                "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>Replaced</Application></Properties>"));
+            // Reading the properties parses the replacement, which then looks unedited.
+            Assert.Equal("Replaced", document.ApplicationProperties.Application);
+
+            Assert.False(document.ValidateSignatures(SecurityProvider).SignatureInfo.HasApplicationSignatureMetadata);
+        }
+
+        [Fact]
         public void Test_DigitalSignature_RejectsOversizedPendingApplicationProperties() {
             using WordDocument document = WordDocument.Create();
             document.ApplicationProperties.HasDigitalSignatureMetadata = true;
