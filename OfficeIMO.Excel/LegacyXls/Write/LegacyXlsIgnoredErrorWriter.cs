@@ -93,7 +93,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool SupportsIgnoredErrorsCollection(OfficeXmlNode ignoredErrors) {
             if (ignoredErrors.Children().Count != ignoredErrors.Children(OfficeXmlNamespaces.SpreadsheetML, "ignoredError").Count
-                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(ignoredErrors)) {
+                || ExcelBinaryMarkup.HasUnsupportedFeatureContent(ignoredErrors)) {
                 return false;
             }
 

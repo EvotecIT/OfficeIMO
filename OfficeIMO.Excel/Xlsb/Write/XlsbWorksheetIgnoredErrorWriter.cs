@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             List<OfficeXmlNode> items = collection.Children(OfficeXmlNamespaces.SpreadsheetML, "ignoredError").ToList();
             if (collection.Children().Count != items.Count
                 || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null
-                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(collection)) {
+                || ExcelBinaryMarkup.HasUnsupportedFeatureContent(collection)) {
                 throw new NotSupportedException($"Native XLSB generation does not support ignored-error extensions on worksheet '{sheetName}'.");
             }
             if (items.Count == 0) return Array.Empty<XlsbGeneratedRecord>();

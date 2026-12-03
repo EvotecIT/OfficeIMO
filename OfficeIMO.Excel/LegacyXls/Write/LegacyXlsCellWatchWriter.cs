@@ -93,7 +93,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool SupportsCellWatchesCollection(OfficeXmlNode cellWatches) {
             if (cellWatches.Children().Count != cellWatches.Children(OfficeXmlNamespaces.SpreadsheetML, "cellWatch").Count
-                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(cellWatches)) {
+                || ExcelBinaryMarkup.HasUnsupportedFeatureContent(cellWatches)) {
                 return false;
             }
 

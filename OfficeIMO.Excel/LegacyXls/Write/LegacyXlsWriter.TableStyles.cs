@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             OfficeXmlNode.ChildList customStyles = tableStyles.Children(ViewNamespace, "tableStyle");
             if (tableStyles.Children().Count != customStyles.Count
-                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(tableStyles)) {
+                || ExcelBinaryMarkup.HasUnsupportedFeatureContent(tableStyles)) {
                 reason = "table styles";
                 return false;
             }

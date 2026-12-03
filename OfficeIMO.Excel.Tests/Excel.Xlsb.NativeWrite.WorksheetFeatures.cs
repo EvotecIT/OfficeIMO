@@ -110,6 +110,45 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         Assert.Contains(reason, exception.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(ExcelFileFormat.Xlsb, "<x:formula1>", "note<x:formula1>")]
+    [InlineData(ExcelFileFormat.Xlsb, "\" /></x:ignoredErrors>", "\"><![CDATA[note]]></x:ignoredError></x:ignoredErrors>")]
+    [InlineData(ExcelFileFormat.Xls, "<x:formula1>", "note<x:formula1>")]
+    [InlineData(ExcelFileFormat.Xls, "\" /></x:ignoredErrors>", "\"><![CDATA[note]]></x:ignoredError></x:ignoredErrors>")]
+    public void Binary_export_refuses_text_inside_element_only_feature_markup(ExcelFileFormat format, string anchor, string replacement) {
+        byte[] xlsx = CreateXlsx(document => {
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue(5);
+            sheet.Range("A1:A5").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 1);
+        });
+        xlsx = EditWorksheet(xlsx, worksheet => worksheet.Append(new IgnoredErrors(new IgnoredError {
+            SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" },
+            NumberStoredAsText = true
+        })));
+        using (ExcelDocument clean = ExcelDocument.Load(new MemoryStream(xlsx))) clean.ToBytes(format);
+
+        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(ReplaceInWorksheet(xlsx, anchor, replacement)));
+
+        Assert.Throws<NotSupportedException>(() => reloaded.ToBytes(format));
+    }
+
+    private static byte[] ReplaceInWorksheet(byte[] xlsx, string anchor, string replacement) {
+        using var output = new MemoryStream();
+        output.Write(xlsx, 0, xlsx.Length);
+        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = archive.GetEntry("xl/worksheets/sheet1.xml")!;
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            int index = xml.IndexOf(anchor, StringComparison.Ordinal);
+            Assert.True(index >= 0, anchor);
+            xml = xml.Substring(0, index) + replacement + xml.Substring(index + anchor.Length);
+            entry.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("xl/worksheets/sheet1.xml").Open(), new UTF8Encoding(false));
+            writer.Write(xml);
+        }
+        return output.ToArray();
+    }
+
     [Fact]
     public void Native_xlsb_rewrite_refuses_unmapped_markup_inside_a_validation_formula() {
         byte[] source = SaveAsXlsb(CreateXlsx(document => {
