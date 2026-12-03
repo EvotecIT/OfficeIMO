@@ -221,12 +221,14 @@ internal sealed partial class WordDocumentMerge {
     }
 
     private void OwnedMergeImportedNamespaces() {
-        MergeOwnedNamespaces(_sourceView.Root, _destinationView.Root);
+        // A fresh view: the import can have created story parts after the merge's own view read its relationships.
+        WordPartView destinationView = WordPackageView.For(_destination).Main!;
+        MergeOwnedNamespaces(_sourceView.Root, destinationView.Root);
         foreach (string relationship in new[] {
                      WordPackageView.StylesRelationshipType, WordPackageView.NumberingRelationshipType, WordPackageView.FootnotesRelationshipType,
                      WordPackageView.EndnotesRelationshipType, WordPackageView.CommentsRelationshipType, CommentsExtendedRelationship
                  }) {
-            if (_sourceView.FirstPart(relationship) is { } source && _destinationView.FirstPart(relationship) is { } destination) {
+            if (_sourceView.FirstPart(relationship) is { } source && destinationView.FirstPart(relationship) is { } destination) {
                 MergeOwnedNamespaces(source.Root, destination.Root);
             }
         }

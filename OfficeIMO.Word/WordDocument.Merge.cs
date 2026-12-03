@@ -37,10 +37,13 @@ namespace OfficeIMO.Word {
                 WordOwnedEdits.PrepareBodyEdit(model);
                 // A source body without section properties is read with Word's defaults, as the SDK path loads it.
                 WordOwnedSave.EnsureBodySectionProperties(sourceModel);
+                bool sourceHasFields = sourceModel.BodyHasFieldsOrContentControls;
                 new WordDocumentMerge(this, WordPackageView.For(source).Main!, WordPackageView.For(this).Main!, mergeOptions)
                     .Append(new OfficeXmlNode(sourceModel.Document, sourceModel.Body), new OfficeXmlNode(model.Document, model.Body));
                 model.MarkChanged();
+                if (sourceHasFields) model.NoteBodyFieldAdded();
                 InvalidateBuiltInStyleIndex();
+                model.InvalidateOwnedStyles();
                 _ownedSections = null;
                 return;
             }
