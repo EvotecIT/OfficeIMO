@@ -1,9 +1,9 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests;
@@ -78,26 +78,27 @@ public sealed class WordChartImportedPreservationTests {
         var data = new OfficeChartData(new[] { "1", "2" }, new[] {
             new OfficeSeries("First", new[] { 1d, 2d }, new[] { 1d, 2d }), new OfficeSeries("Second", new[] { 3d, 4d }, new[] { 1d, 2d }) });
         var chart = document.AddChart(OfficeChartType.Scatter,data);
-        var part = chart.ChartPart!;
-        var plot = part.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        var first = plot.GetFirstChild<C.ScatterChart>()!;
-        var second = (C.ScatterChart)first.CloneNode(true);
-        first.Elements<C.ScatterChartSeries>().Last().Remove(); second.Elements<C.ScatterChartSeries>().First().Remove();
-        var horizontal = (C.ValueAxis)plot.Elements<C.ValueAxis>().First().CloneNode(true);
-        var vertical = (C.ValueAxis)plot.Elements<C.ValueAxis>().Last().CloneNode(true);
-        horizontal.AxisId!.Val = 400001; horizontal.CrossingAxis!.Val = 400002;
-        vertical.AxisId!.Val = 400002; vertical.CrossingAxis!.Val = 400001;
-        second.Elements<C.AxisId>().First().Val = 400001; second.Elements<C.AxisId>().Last().Val = 400002;
-        plot.InsertAfter(second, first); plot.Append(horizontal, vertical);
-        if (cacheOnly) { part.ChartSpace.GetFirstChild<C.ExternalData>()!.Remove(); part.DeletePart(part.GetPartsOfType<EmbeddedPackagePart>().Single()); }
+        WordChartXml.Edit(document, chart, space => {
+            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            var first = plot.GetFirstChild<C.ScatterChart>()!;
+            var second = (C.ScatterChart)first.CloneNode(true);
+            first.Elements<C.ScatterChartSeries>().Last().Remove(); second.Elements<C.ScatterChartSeries>().First().Remove();
+            var horizontal = (C.ValueAxis)plot.Elements<C.ValueAxis>().First().CloneNode(true);
+            var vertical = (C.ValueAxis)plot.Elements<C.ValueAxis>().Last().CloneNode(true);
+            horizontal.AxisId!.Val = 400001; horizontal.CrossingAxis!.Val = 400002;
+            vertical.AxisId!.Val = 400002; vertical.CrossingAxis!.Val = 400001;
+            second.Elements<C.AxisId>().First().Val = 400001; second.Elements<C.AxisId>().Last().Val = 400002;
+            plot.InsertAfter(second, first); plot.Append(horizontal, vertical);
+        });
+        if (cacheOnly) DropEmbeddedWorkbook(document, chart);
         Assert.Empty(document.ValidateDocument());
-        string before = part.ChartSpace.OuterXml;
-        byte[] Workbook() { if (cacheOnly) return Array.Empty<byte>(); using var output = new System.IO.MemoryStream(); using (var stream = part.GetPartsOfType<EmbeddedPackagePart>().Single().GetStream()) stream.CopyTo(output); return output.ToArray(); }
+        string before = WordChartXml.Read(chart).OuterXml;
+        byte[] Workbook() => cacheOnly ? Array.Empty<byte>() : EmbeddedWorkbooks(document, chart).Single().ReadBytes();
         byte[] workbookBefore = Workbook();
         Assert.Throws<NotSupportedException>(() => chart.SetData(OfficeChartType.Scatter, data));
-        Assert.Equal(before, part.ChartSpace.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         Assert.Equal(workbookBefore, Workbook());
-        if (cacheOnly) Assert.Empty(part.GetPartsOfType<EmbeddedPackagePart>());
+        if (cacheOnly) Assert.Empty(EmbeddedWorkbooks(document, chart));
     }
 
     [Theory]
@@ -108,34 +109,27 @@ public sealed class WordChartImportedPreservationTests {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("First", new[] { 1d, 2d }), new OfficeSeries("Second", new[] { 3d, 4d }) });
         var chart = document.AddChart(OfficeChartType.Line,data);
-        var part = chart.ChartPart!;
-        var plot = part.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        var first = plot.GetFirstChild<C.LineChart>()!;
-        var second = (C.LineChart)first.CloneNode(true);
-        first.Elements<C.LineChartSeries>().Last().Remove(); second.Elements<C.LineChartSeries>().First().Remove();
-        var category = (C.CategoryAxis)plot.Elements<C.CategoryAxis>().Single().CloneNode(true);
-        var value = (C.ValueAxis)plot.Elements<C.ValueAxis>().Single().CloneNode(true);
-        category.AxisId!.Val = 400001; category.CrossingAxis!.Val = 400002;
-        value.AxisId!.Val = 400002; value.CrossingAxis!.Val = 400001;
-        second.Elements<C.AxisId>().First().Val = 400001; second.Elements<C.AxisId>().Last().Val = 400002;
-        plot.InsertAfter(second, first); plot.Append(category, value);
-        if (cacheOnly) {
-            part.ChartSpace.GetFirstChild<C.ExternalData>()!.Remove();
-            part.DeletePart(part.GetPartsOfType<EmbeddedPackagePart>().Single());
-        }
+        WordChartXml.Edit(document, chart, space => {
+            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            var first = plot.GetFirstChild<C.LineChart>()!;
+            var second = (C.LineChart)first.CloneNode(true);
+            first.Elements<C.LineChartSeries>().Last().Remove(); second.Elements<C.LineChartSeries>().First().Remove();
+            var category = (C.CategoryAxis)plot.Elements<C.CategoryAxis>().Single().CloneNode(true);
+            var value = (C.ValueAxis)plot.Elements<C.ValueAxis>().Single().CloneNode(true);
+            category.AxisId!.Val = 400001; category.CrossingAxis!.Val = 400002;
+            value.AxisId!.Val = 400002; value.CrossingAxis!.Val = 400001;
+            second.Elements<C.AxisId>().First().Val = 400001; second.Elements<C.AxisId>().Last().Val = 400002;
+            plot.InsertAfter(second, first); plot.Append(category, value);
+        });
+        if (cacheOnly) DropEmbeddedWorkbook(document, chart);
         Assert.Empty(document.ValidateDocument());
-        string before = part.ChartSpace.OuterXml;
-        byte[] Workbook() {
-            if (cacheOnly) return Array.Empty<byte>();
-            using var output = new System.IO.MemoryStream();
-            using (var stream = part.GetPartsOfType<EmbeddedPackagePart>().Single().GetStream()) stream.CopyTo(output);
-            return output.ToArray();
-        }
+        string before = WordChartXml.Read(chart).OuterXml;
+        byte[] Workbook() => cacheOnly ? Array.Empty<byte>() : EmbeddedWorkbooks(document, chart).Single().ReadBytes();
         byte[] workbookBefore = Workbook();
         Assert.Throws<NotSupportedException>(() => chart.SetData(OfficeChartType.Line, data));
-        Assert.Equal(before, part.ChartSpace.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         Assert.Equal(workbookBefore, Workbook());
-        if (cacheOnly) Assert.Empty(part.GetPartsOfType<EmbeddedPackagePart>());
+        if (cacheOnly) Assert.Empty(EmbeddedWorkbooks(document, chart));
     }
 
     [Fact]
@@ -262,7 +256,7 @@ public sealed class WordChartImportedPreservationTests {
         Assert.Empty(document.ValidateDocument());
         using var bytes = new System.IO.MemoryStream(); document.Save(bytes); bytes.Position = 0;
         using var reopened = WordDocument.Load(bytes);
-        Assert.Equal(layers.Length, reopened.Charts.Single().ChartPart!.ChartSpace!.Descendants<C.LineChart>().Count());
+        Assert.Equal(layers.Length, WordChartXml.Read(reopened.Charts.Single()).Descendants<C.LineChart>().Count());
         Assert.Empty(reopened.ValidateDocument());
     }
 
@@ -285,15 +279,14 @@ public sealed class WordChartImportedPreservationTests {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Series", new[] { 1d, 2d }) });
         var chart = document.AddChart(OfficeChartType.Line,data);
-        var part = chart.ChartPart!;
-        part.DeletePart(part.GetPartsOfType<EmbeddedPackagePart>().Single());
-        var link = part.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/package", new Uri("https://example.test/data.xlsx"));
-        part.ChartSpace!.GetFirstChild<C.ExternalData>()!.Id = link.Id;
-        string before = part.ChartSpace.OuterXml;
+        WordPackageXml.DeletePart(document, EmbeddedWorkbooks(document, chart).Single());
+        string link = WordChartXml.Part(document, chart).AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/package", "https://example.test/data.xlsx");
+        WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.ExternalData>()!.Id = link);
+        string before = WordChartXml.Read(chart).OuterXml;
         Assert.Throws<NotSupportedException>(() => chart.SetData(OfficeChartType.Line, data));
-        Assert.Equal(before, part.ChartSpace.OuterXml);
-        Assert.Empty(part.GetPartsOfType<EmbeddedPackagePart>());
-        Assert.Equal(link.Id, part.ChartSpace.GetFirstChild<C.ExternalData>()!.Id!.Value);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
+        Assert.Empty(EmbeddedWorkbooks(document, chart));
+        Assert.Equal(link, WordChartXml.Read(chart).GetFirstChild<C.ExternalData>()!.Id!.Value);
     }
 
     [Fact]
@@ -336,4 +329,12 @@ public sealed class WordChartImportedPreservationTests {
     private static OfficeChartData Combo() => new OfficeChartData(new[] { "A", "B" }, new[] {
         new OfficeSeries("Counts", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered),
         new OfficeSeries("Rates", new[] { 10d, 20d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) });
+
+    private static IReadOnlyList<WordPartView> EmbeddedWorkbooks(WordDocument document, WordChart chart) =>
+        WordChartXml.Part(document, chart).Parts(WordPartView.PackageRelationshipType).ToList();
+
+    private static void DropEmbeddedWorkbook(WordDocument document, WordChart chart) {
+        WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.ExternalData>()!.Remove());
+        WordPackageXml.DeletePart(document, EmbeddedWorkbooks(document, chart).Single());
+    }
 }

@@ -100,11 +100,11 @@ public sealed class WordChartWorkbookBindingsTests {
         WordChartXml.Edit(document, chart, space => space.Descendants<C.LineChartSeries>().Single().AddChild(new C.ErrorBars(
             new C.ErrorBarType { Val = C.ErrorBarValues.Both }, new C.ErrorBarValueType { Val = C.ErrorValues.Custom },
             new C.Plus(new C.NumberReference(new C.Formula { Text = "Sheet1!$Z$2:$Z$3" }, cache))), true));
-        byte[] workbook = Workbook(chart);
+        byte[] workbook = Workbook(document, chart);
         string before = WordChartXml.Read(chart).OuterXml;
         Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, Data()));
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
-        Assert.Equal(workbook, Workbook(chart));
+        Assert.Equal(workbook, Workbook(document, chart));
     }
 
     [Theory]
@@ -119,13 +119,13 @@ public sealed class WordChartWorkbookBindingsTests {
                 new C.NumberingCache(new C.PointCount { Val = 2 },
                     new C.NumericPoint { Index = 0, NumericValue = new C.NumericValue { Text = "0.5" } },
                     new C.NumericPoint { Index = 1, NumericValue = new C.NumericValue { Text = "1.5" } })))), true));
-        byte[] workbook = Workbook(chart);
+        byte[] workbook = Workbook(document, chart);
         string before = WordChartXml.Read(chart).OuterXml;
         var replacement = new OfficeChartData(Enumerable.Range(0, replacementCount).Select(index => $"C{index}"),
             new[] { new OfficeSeries("Updated", Enumerable.Range(0, replacementCount).Select(index => (double)index)) });
         Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, replacement));
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
-        Assert.Equal(workbook, Workbook(chart));
+        Assert.Equal(workbook, Workbook(document, chart));
     }
 
     [Fact]
@@ -175,11 +175,11 @@ public sealed class WordChartWorkbookBindingsTests {
         range.InnerXml = "<p:f xmlns:p=\"urn:producer:labels\">Sheet1!$Z$1:$Z$2</p:f>";
         extension.Append(range);
         WordChartXml.Edit(document, chart, space => space.AddChild(new C.ChartSpaceExtensionList(extension), true));
-        byte[] workbookBefore = Workbook(chart);
+        byte[] workbookBefore = Workbook(document, chart);
         string before = WordChartXml.Read(chart).OuterXml;
         Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, Data()));
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
-        Assert.Equal(workbookBefore, Workbook(chart));
+        Assert.Equal(workbookBefore, Workbook(document, chart));
     }
 
     [Fact]
@@ -215,11 +215,11 @@ public sealed class WordChartWorkbookBindingsTests {
             native.PlotArea!.Elements<C.ValueAxis>().Single().AddChild(new C.Title(new C.ChartText(new C.StringReference(
                 new C.Formula { Text = "Sheet1!$Z$1" }))), true);
         });
-        byte[] workbookBefore = Workbook(chart);
+        byte[] workbookBefore = Workbook(document, chart);
         string before = WordChartXml.Read(chart).OuterXml;
         Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, Data()));
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
-        Assert.Equal(workbookBefore, Workbook(chart));
+        Assert.Equal(workbookBefore, Workbook(document, chart));
     }
 
     [Theory]
@@ -282,9 +282,6 @@ public sealed class WordChartWorkbookBindingsTests {
     private static OfficeChartData Data() => new OfficeChartData(new[] { "A", "B" },
         new[] { new OfficeSeries("Status", new[] { 1d, 2d }, new[] { 1d, 2d }) });
 
-    private static byte[] Workbook(WordChart chart) {
-        using var output = new MemoryStream();
-        using (Stream source = chart.ChartPart!.GetPartsOfType<EmbeddedPackagePart>().Single().GetStream()) source.CopyTo(output);
-        return output.ToArray();
-    }
+    private static byte[] Workbook(WordDocument document, WordChart chart) =>
+        WordChartXml.Part(document, chart).Parts(OfficeIMO.Word.OpenXml.WordPartView.PackageRelationshipType).Single().ReadBytes();
 }

@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
@@ -144,7 +145,7 @@ public sealed class WordChartProjectionQualificationTests {
             if (visibleOnly.HasValue) native.GetFirstChild<C.PlotVisibleOnly>()!.Val = visibleOnly.Value;
             else native.GetFirstChild<C.PlotVisibleOnly>()!.Remove();
         });
-        EditEmbeddedWorksheet(chart, worksheet => Row(worksheet, 3).Hidden = true);
+        EditEmbeddedWorksheet(document, chart, worksheet => Row(worksheet, 3).Hidden = true);
 
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
 
@@ -158,7 +159,7 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_LeavesOutSeriesWhoseWorkbookColumnIsHidden() {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
-        EditEmbeddedWorksheet(chart, worksheet => {
+        EditEmbeddedWorksheet(document, chart, worksheet => {
             var columns = worksheet.GetFirstChild<S.Columns>() ?? worksheet.InsertBefore(new S.Columns(), worksheet.GetFirstChild<S.SheetData>());
             columns.Append(new S.Column { Min = 2U, Max = 2U, Hidden = true });
         });
@@ -174,7 +175,7 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_LeavesOutRowsWithoutRecordsWhenTheSheetHidesRowsByDefault() {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
-        EditEmbeddedWorksheet(chart, worksheet => {
+        EditEmbeddedWorksheet(document, chart, worksheet => {
             // With zeroHeight a row without a record is hidden; a row record keeps its row visible.
             var format = worksheet.GetFirstChild<S.SheetFormatProperties>();
             if (format == null) {
@@ -196,7 +197,7 @@ public sealed class WordChartProjectionQualificationTests {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
         // Excel draws the visible values under empty labels, not numbered categories.
-        EditEmbeddedWorksheet(chart, worksheet => {
+        EditEmbeddedWorksheet(document, chart, worksheet => {
             var columns = worksheet.GetFirstChild<S.Columns>() ?? worksheet.InsertBefore(new S.Columns(), worksheet.GetFirstChild<S.SheetData>());
             columns.Append(new S.Column { Min = 1U, Max = 1U, Hidden = true });
         });
@@ -215,7 +216,7 @@ public sealed class WordChartProjectionQualificationTests {
             C.Chart native = space.GetFirstChild<C.Chart>()!;
             native.GetFirstChild<C.DisplayBlanksAs>()!.Val = C.DisplayBlanksAsValues.Zero;
         });
-        EditEmbeddedWorksheet(chart, worksheet => {
+        EditEmbeddedWorksheet(document, chart, worksheet => {
             var columns = worksheet.GetFirstChild<S.Columns>() ?? worksheet.InsertBefore(new S.Columns(), worksheet.GetFirstChild<S.SheetData>());
             columns.Append(new S.Column { Min = 2U, Max = 2U, Hidden = true });
         });
@@ -236,7 +237,7 @@ public sealed class WordChartProjectionQualificationTests {
             foreach (C.Formula categories in native.Descendants<C.CategoryAxisData>().SelectMany(data => data.Descendants<C.Formula>()))
                 categories.Text = categories.Text.Replace("$2:", "$6:").Replace("$4", "$8");
         });
-        EditEmbeddedWorksheet(chart, worksheet => {
+        EditEmbeddedWorksheet(document, chart, worksheet => {
             var columns = worksheet.GetFirstChild<S.Columns>() ?? worksheet.InsertBefore(new S.Columns(), worksheet.GetFirstChild<S.SheetData>());
             columns.Append(new S.Column { Min = 2U, Max = 2U, Hidden = true });
             Row(worksheet, 3).Hidden = true;
@@ -259,7 +260,7 @@ public sealed class WordChartProjectionQualificationTests {
         C.StringCache cache = first.Descendants<C.StringCache>().Single();
         cache.GetFirstChild<C.PointCount>()!.Val = 4U;
         cache.Append(new C.StringPoint(new C.NumericValue("D")) { Index = 3U });
-        EditEmbeddedWorksheet(chart, worksheet => {
+        EditEmbeddedWorksheet(document, chart, worksheet => {
             var columns = worksheet.GetFirstChild<S.Columns>() ?? worksheet.InsertBefore(new S.Columns(), worksheet.GetFirstChild<S.SheetData>());
             columns.Append(new S.Column { Min = 2U, Max = 2U, Hidden = true });
         });
@@ -267,7 +268,7 @@ public sealed class WordChartProjectionQualificationTests {
         // The hidden-cell projection accepts it: nothing it keeps needs padding. (The flat Word projection still
         // declines series whose category caches differ, which is a separate rule.)
         Assert.True(OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSeriesReader.TryReadSourceVisibility(
-            new OfficeIMO.OpenXml.Internal.OfficeSdkChartPart(chart.ChartPart!), OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(native), out _, out string? reason), reason);
+            OwnedChartPart(document, chart), OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(native), out _, out string? reason), reason);
     }
 
     [Fact]
@@ -279,7 +280,7 @@ public sealed class WordChartProjectionQualificationTests {
             C.Formula second = space.Descendants<C.Values>().ElementAt(1).Descendants<C.Formula>().Single();
             second.Text = second.Text.Replace("$2:", "$6:").Replace("$4", "$8");
         });
-        EditEmbeddedWorksheet(chart, worksheet => Row(worksheet, 3).Hidden = true);
+        EditEmbeddedWorksheet(document, chart, worksheet => Row(worksheet, 3).Hidden = true);
 
         Assert.True(chart.TryGetOfficeSnapshot(out var shared));
         Assert.True(double.IsNaN(shared.Data.Series[0].Values[2]));
@@ -297,7 +298,7 @@ public sealed class WordChartProjectionQualificationTests {
             cache.GetFirstChild<C.PointCount>()!.Val = 2U;
             cache.Elements<C.NumericPoint>().Last().Remove();
         });
-        EditEmbeddedWorksheet(chart, worksheet => Row(worksheet, 3).Hidden = true);
+        EditEmbeddedWorksheet(document, chart, worksheet => Row(worksheet, 3).Hidden = true);
 
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
@@ -318,7 +319,7 @@ public sealed class WordChartProjectionQualificationTests {
                         new C.NumericPoint(new C.NumericValue("3")) { Index = 2U })))),
                 series.GetFirstChild<C.CategoryAxisData>());
         });
-        EditEmbeddedWorksheet(chart, worksheet => Row(worksheet, 3).Hidden = true);
+        EditEmbeddedWorksheet(document, chart, worksheet => Row(worksheet, 3).Hidden = true);
 
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
 
@@ -333,40 +334,38 @@ public sealed class WordChartProjectionQualificationTests {
     private static S.Row Row(S.Worksheet worksheet, uint index) =>
         worksheet.Descendants<S.Row>().Single(row => row.RowIndex?.Value == index);
 
-    private static void EditEmbeddedWorksheet(WordChart chart, Action<S.Worksheet> edit) {
-        var embedded = chart.ChartPart!.GetPartsOfType<DocumentFormat.OpenXml.Packaging.EmbeddedPackagePart>().Single();
+    private static void EditEmbeddedWorksheet(WordDocument document, WordChart chart, Action<S.Worksheet> edit) {
+        WordPartView embedded = WordChartXml.Part(document, chart).Parts(WordPartView.PackageRelationshipType).Single();
         using var bytes = new MemoryStream();
-        using (var source = embedded.GetStream()) source.CopyTo(bytes);
+        byte[] content = embedded.ReadBytes();
+        bytes.Write(content, 0, content.Length);
         bytes.Position = 0;
         using (var workbook = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(bytes, true)) {
             S.Worksheet worksheet = workbook.WorkbookPart!.WorksheetParts.Single().Worksheet!;
             edit(worksheet);
             worksheet.Save();
         }
-        bytes.Position = 0;
-        embedded.FeedData(bytes);
+        WordPackageXml.Replace(embedded, bytes.ToArray());
+    }
+
+    /// <summary>The chart's part as the shared chart reader takes it.</summary>
+    private static OfficeIMO.OpenXml.Internal.IOfficeChartPart OwnedChartPart(WordDocument document, WordChart chart) {
+        string id = WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(chart.DrawingElement)
+            .Descendants<C.ChartReference>().Single().Id!.Value!;
+        return WordOwnedChartPart.Resolve(document, chart.DrawingElement, id) ?? throw new InvalidOperationException("The chart has no part.");
     }
 
     [Fact]
     public void Snapshot_IgnoresHiddenRowsAndColumnsOutsideReferencedChartRanges() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) }));
-        var part = chart.ChartPart!;
-        part.ChartSpace!.GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotVisibleOnly>()!.Val = true;
-        var embedded = part.GetPartsOfType<DocumentFormat.OpenXml.Packaging.EmbeddedPackagePart>().Single();
-        using var bytes = new MemoryStream();
-        using (var source = embedded.GetStream()) source.CopyTo(bytes);
-        bytes.Position = 0;
-        using (var workbook = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(bytes, true)) {
-            S.Worksheet worksheet = workbook.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+        WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotVisibleOnly>()!.Val = true);
+        EditEmbeddedWorksheet(document, chart, worksheet => {
             worksheet.GetFirstChild<S.SheetData>()!.Append(new S.Row { RowIndex = 1000U, Hidden = true });
             var columns = worksheet.GetFirstChild<S.Columns>() ?? new S.Columns();
             columns.Append(new S.Column { Min = 20U, Max = 20U, Hidden = true });
             if (columns.Parent == null) worksheet.AddChild(columns, true);
-            worksheet.Save();
-        }
-        bytes.Position = 0;
-        embedded.FeedData(bytes);
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -407,8 +406,10 @@ public sealed class WordChartProjectionQualificationTests {
         // The drawing part goes in first: adding a part works on the package, not on the chart markup.
         string? userShapesId = null;
         if (feature == "userShapes") {
-            var drawingPart = chart.ChartPart.AddNewPart<DocumentFormat.OpenXml.Packaging.ChartDrawingPart>();
-            userShapesId = chart.ChartPart.GetIdOfPart(drawingPart);
+            userShapesId = WordPackageXml.AddPart(document, WordChartXml.Part(document, chart).PartName,
+                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/chartUserShapes",
+                "application/vnd.openxmlformats-officedocument.drawingml.chartshapes+xml", "/word/drawings/drawing1.xml",
+                System.Text.Encoding.UTF8.GetBytes("<c:userShapes xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"/>")).RelationshipId;
         }
         WordChartXml.Edit(document, chart, space => {
             var native = space.GetFirstChild<C.Chart>()!;
