@@ -64,6 +64,10 @@ internal sealed class PowerPointPackageValidator {
             try {
                 validator.Run();
             } catch (FindingLimitReachedException) {
+            } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException) {
+                // Relationship parts are read lazily, so a malformed one surfaces here. Keep what was already found.
+                validator._findings.Add(Finding("package", OfficeOpenXmlValidationErrorType.Package,
+                    "The package could not be read: " + exception.Message, null, null));
             }
             return validator._findings;
         }

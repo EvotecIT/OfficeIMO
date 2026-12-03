@@ -52,6 +52,18 @@ public sealed class PowerPointPackageValidationTests {
     }
 
     [Fact]
+    public void ValidateDocumentReportsMalformedRelationshipPartsAsFindings() {
+        // A truncated relationship part is only parsed once the validator walks the package graph.
+        byte[] bytes = ReplaceEntry(CreateDeck(slides: 1), "ppt/slides/_rels/slide1.xml.rels",
+            "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
+        using var input = new MemoryStream(bytes, writable: false);
+
+        List<OfficeOpenXmlValidationError> findings = PowerPointPackageValidator.Validate(input, OfficeOpenXmlFileFormatVersion.Microsoft365);
+
+        Assert.Contains(findings, finding => finding.Id == "package");
+    }
+
+    [Fact]
     public void ValidateDocumentChecksContentOfProcessContentWrappers() {
         XNamespace wrapper = "urn:officeimo:wrapper";
         byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide => {
@@ -287,6 +299,17 @@ public sealed class PowerPointPackageValidationTests {
             entry.Delete();
             using Stream stream = archive.CreateEntry(partName).Open();
             xml.Save(stream, SaveOptions.DisableFormatting);
+        }
+        return output.ToArray();
+    }
+
+    private static byte[] ReplaceEntry(byte[] bytes, string partName, string content) {
+        using var output = new MemoryStream();
+        output.Write(bytes, 0, bytes.Length);
+        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
+            archive.GetEntry(partName)!.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry(partName).Open());
+            writer.Write(content);
         }
         return output.ToArray();
     }
