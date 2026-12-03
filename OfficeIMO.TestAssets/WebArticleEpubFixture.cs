@@ -10,7 +10,7 @@ internal sealed class WebArticleEpubFixture : HttpMessageHandler {
     internal const string Origin = "https://articles.example";
     internal const string News = """
         <!doctype html>
-        <html lang="en-GB"><head><title>Gazette front matter</title>
+        <html lang="en-GB" dir="ltr"><head><title>Gazette front matter</title>
         <meta property="og:title" content="Harbour restoration">
         <meta property="og:site_name" content="Harbour Gazette">
         <meta property="article:published_time" content="2026-03-08">
@@ -20,6 +20,7 @@ internal sealed class WebArticleEpubFixture : HttpMessageHandler {
         <p>Engineers restored the old harbour wall with stone from the original quarry.</p>
         <p><a href="#revision">See the repair note</a>.</p>
         <h2 id="revision">Work on the eastern pier</h2><p>The crew reassembled the pier from surviving stones.</p>
+        <ol start="5" reversed><li>Number the stones.</li><li value="-2">Mark replacement stones.</li></ol>
         <section id="comments"><p>The comments thread includes a misleading claim about the harbour.</p></section>
         </article><aside><p>Sidebar: register for the weekly tide report.</p></aside></main>
         </body></html>

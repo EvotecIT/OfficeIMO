@@ -5,10 +5,10 @@ namespace OfficeIMO.Workflows;
 
 public static partial class WebArticleEpubCapture {
     private sealed record StructuredArticle(string? Title = null, string? Author = null, string? Date = null,
-        string? Language = null, string? Url = null, string? SiteName = null);
+        string? Language = null, Uri? Url = null, string? SiteName = null);
 
     // Read a bounded set of structured-data blocks as JSON values. Contexts and IDs are never fetched.
-    private static StructuredArticle ReadStructuredMetadata(IHtmlDocument document, CancellationToken token) {
+    private static StructuredArticle ReadStructuredMetadata(IHtmlDocument document, Uri baseUrl, CancellationToken token) {
         const int maxBlockCharacters = 256 * 1024;
         foreach (var script in document.QuerySelectorAll("script[type='application/ld+json']").Take(16)) {
             token.ThrowIfCancellationRequested();
@@ -19,8 +19,10 @@ public static partial class WebArticleEpubCapture {
                 if (FindArticle(data.RootElement, token) is not JsonElement article) continue;
                 return new StructuredArticle(FirstValue(Value(Property(article, "headline")), Value(Property(article, "name"))),
                     Names(Property(article, "author")), Value(Property(article, "datePublished")),
-                    Value(Property(article, "inLanguage")), FirstValue(Value(Property(article, "url")),
-                        Value(Property(article, "mainEntityOfPage")), Value(Property(article, "@id"))),
+                    Value(Property(article, "inLanguage")),
+                    ResolveWebUri(baseUrl, Value(Property(article, "url"))) ??
+                    ResolveWebUri(baseUrl, Value(Property(article, "mainEntityOfPage"))) ??
+                    ResolveWebUri(baseUrl, Value(Property(article, "@id"))),
                     Names(Property(article, "publisher")));
             } catch (JsonException) {
                 // Invalid structured data does not prevent fallback to HTML metadata.

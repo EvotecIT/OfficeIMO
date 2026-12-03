@@ -111,7 +111,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
                 "markdown-azw3", "markdown-docx", "markdown-epub", "markdown-pdf", "notebook-docx", "notebook-html", "notebook-markdown", "notebook-pdf", "notebook-source-ipynb",
                 "notebook-source-pdf", "odg-pdf", "odp-pdf", "odp-pptx", "ods-pdf", "ods-xlsx", "odt-docx", "odt-epub", "odt-pdf",
                 "pdf-docx", "pdf-epub", "pdf-html", "pdf-pptx", "pdf-xlsx", "pptx-odp", "pptx-pdf", "publisher-pdf", "rtf-docx",
-                "rtf-epub", "rtf-pdf", "txt-epub", "txt-pdf", "visio-pdf", "xlsx-csv", "xlsx-ods", "xlsx-pdf", "xps-pdf",
+                "rtf-epub", "rtf-pdf", "txt-epub", "txt-pdf", "visio-pdf", "web-articles-epub", "xlsx-csv", "xlsx-ods", "xlsx-pdf", "xps-pdf",
             ],
             OfficeWorkflowCatalog.ExecutableRoutes.Select(route => route.Id).OrderBy(id => id, StringComparer.Ordinal));
         Assert.All(OfficeWorkflowCatalog.Routes, route => Assert.True(route.Engine == "OfficeIMO" || route.Engine.StartsWith("OfficeIMO.", StringComparison.Ordinal)));

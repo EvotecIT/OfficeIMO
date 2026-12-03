@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using OfficeIMO.Epub;
+using OfficeIMO.Html;
 using OfficeIMO.Reader.Web;
 using OfficeIMO.TestAssets;
 using Xunit;
@@ -102,6 +103,99 @@ public sealed class WebArticleEpubTests {
             return XDocument.Load(chapter);
         }
     }
+
+    [Fact]
+    public async Task CapturedChapterKeepsListNumberingAndNearestTextDirection() {
+        const string html = """
+            <html dir="ltr"><body dir=" RTL "><article>
+            <h1>قواعد السباق</h1><p>تشمل قواعد السباق التعليمات التالية لجميع المتسابقين.</p>
+            <ol start=" 5 " reversed><li>First instruction</li><li value="-2">An explicit number</li></ol>
+            <ol start="five"><li value="two">Invalid numbering falls back to default</li></ol>
+            <p dir="LTR">The official name is Coast Run.</p>
+            </article></body></html>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        result.Report.ThrowIfLoss();
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        XElement article = Assert.Single(chapter.Descendants(xhtml + "article"));
+        Assert.Equal("rtl", (string?)article.Attribute("dir"));
+        Assert.Equal("ltr", (string?)article.Elements(xhtml + "p").Single(p => p.Value.Contains("Coast Run")).Attribute("dir"));
+        XElement[] lists = article.Elements(xhtml + "ol").ToArray();
+        Assert.Equal("5", (string?)lists[0].Attribute("start"));
+        Assert.NotNull(lists[0].Attribute("reversed"));
+        Assert.Equal("-2", (string?)lists[0].Elements(xhtml + "li").Last().Attribute("value"));
+        Assert.Null(lists[1].Attribute("start"));
+        Assert.Null(lists[1].Element(xhtml + "li")!.Attribute("value"));
+    }
+
+    [Theory]
+    [InlineData("<span id='intro'>Field notes</span>")]
+    [InlineData("<a name='intro'>Field notes</a>")]
+    public async Task CapturedHeadingKeepsDescendantFragmentDestinations(string title) {
+        string html = "<article><h1>" + title + "</h1><p>Read the field observations from the north ridge.</p>" +
+            "<p><a href='#intro'>Back to introduction</a></p></article>";
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        XElement link = Assert.Single(chapter.Descendants(xhtml + "a"), link => link.Value == "Back to introduction");
+        string href = (string)link.Attribute("href")!;
+        Assert.StartsWith("#", href);
+        XElement destination = Assert.Single(chapter.Descendants(), element => (string?)element.Attribute("id") == href.Substring(1));
+        Assert.Equal("Field notes", destination.Value);
+        Assert.Equal("Field notes", Assert.Single(chapter.Descendants(xhtml + "h1")).Value);
+    }
+
+    [Theory]
+    [InlineData(1200, "/landing", false)]
+    [InlineData(8200, "/landing", false)]
+    [InlineData(8200, "file:///unavailable", true)]
+    public async Task ValidatesFullStructuredCanonicalCandidatesInOrder(int pathLength, string mainEntity, bool useId) {
+        string url = WebArticleEpubFixture.Origin + "/" + new string('a', pathLength);
+        string html = $$"""
+            <script type="application/ld+json">
+            {"@type":"Article","url":"{{url}}","mainEntityOfPage":{"@id":"{{mainEntity}}"},"@id":"/reference"}
+            </script>
+            <article><p>The field team published its observations from the ridge.</p></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        string expected = useId ? WebArticleEpubFixture.Origin + "/reference" :
+            pathLength == 1200 ? url : WebArticleEpubFixture.Origin + "/landing";
+        Assert.Equal(expected, Assert.Single(result.Articles).CanonicalUrl.AbsoluteUri);
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        Assert.Equal(expected, (string?)Assert.Single(chapter.Descendants(xhtml + "a")).Attribute("href"));
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    public async Task AppliesASeparateNodeBudgetToTheCombinedManuscript(int articleCount, bool fits) {
+        const int paragraphs = 26_000;
+        string html = "<article>" + string.Concat(Enumerable.Repeat("<p>Notes from the ridge.</p>", paragraphs)) + "</article>";
+        var sources = Enumerable.Range(1, articleCount).Select(index => ArticleSnapshot(html, "/field-notes/" + index)).ToArray();
+        if (!fits) {
+            var error = await Assert.ThrowsAsync<HtmlDomLimitException>(() => WebArticleEpubCapture.CaptureAsync(sources));
+            Assert.Equal(nameof(HtmlConversionLimits.MaxHtmlNodes), error.LimitSource);
+            Assert.Equal(200_000L, error.Limit);
+            return;
+        }
+        var result = await WebArticleEpubCapture.CaptureAsync(sources);
+        using EpubPublication publication = result.Publication;
+        Assert.Equal(articleCount, publication.Spine.Count);
+        foreach (EpubSpineItem item in publication.Spine) {
+            XDocument chapter = publication.GetContentXml(item.ManifestId);
+            XNamespace xhtml = chapter.Root!.Name.Namespace;
+            Assert.Equal(paragraphs, Assert.Single(chapter.Descendants(xhtml + "article"))
+                .Elements(xhtml + "p").Count(p => p.Value == "Notes from the ridge."));
+        }
+    }
+
+    private static WebArticleSource ArticleSnapshot(string html, string path = "/field-notes") =>
+        new WebArticleSource(new Uri(WebArticleEpubFixture.Origin + path), html);
 
     [Fact]
     public async Task RejectsAnArticleResponseAboveTheReaderWebLimit() {

@@ -236,8 +236,9 @@ unavailable and unsupported resources are reported, and skipped images retain
 their optional alternative text as prose.
 
 One collection accepts 32 articles, with up to 8 MiB per HTML page and 16 MiB
-of HTML in total. Images are limited to 128 distinct download attempts, 5 MiB
-per image, 32 MiB of image responses and 32 megapixels per image. A lower
+of HTML in total. The HTML parser allows up to 100,000 nodes per source page
+and 200,000 nodes in the assembled manuscript. Images are limited to 128 distinct
+download attempts, 5 MiB per image, 32 MiB of image responses and 32 megapixels per image. A lower
 `Web.MaxResponseBytes` applies to both pages and images. Resolved links and
 image URLs are limited to 8,192 characters each and 2,097,152 characters
 across the collection. An unreadable article

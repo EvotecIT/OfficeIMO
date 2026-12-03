@@ -19,12 +19,12 @@ public static partial class WebArticleEpubCapture {
         "td", "tfoot", "th", "thead", "time", "tr", "u", "ul", "var", "wbr"
     };
 
-    private sealed record ArticleSelection(IElement Content, WebArticleMetadata Metadata);
+    private sealed record ArticleSelection(IElement Content, WebArticleMetadata Metadata, string? Direction);
     private readonly record struct ArticleText(int Characters, int Linked, int Elements, int Paragraphs);
 
     private static ArticleSelection SelectArticle(IHtmlDocument document, Uri baseUrl, Uri responseUrl,
         bool includeQuery, CancellationToken token) {
-        StructuredArticle structured = ReadStructuredMetadata(document, token);
+        StructuredArticle structured = ReadStructuredMetadata(document, baseUrl, token);
         string? title = Meta(document, "property", "og:title");
         string? author = Meta(document, "name", "author");
         string? published = Meta(document, "property", "article:published_time");
@@ -52,12 +52,12 @@ public static partial class WebArticleEpubCapture {
         language = new[] { FindLanguage(selected), language,
             structured.Language, ElementValue(scope, "[itemprop~=inLanguage]"), ogLocale?.Replace('_', '-') }
             .Select(value => value?.Trim()).FirstOrDefault(value => value?.Length <= 100 && Epub.EpubLanguageTag.IsWellFormed(value));
-        Uri canonicalUrl = ResolveWebUri(baseUrl, canonical) ?? ResolveWebUri(baseUrl, structured.Url) ??
+        Uri canonicalUrl = ResolveWebUri(baseUrl, canonical) ?? structured.Url ??
             ResolveWebUri(baseUrl, ogUrl) ?? responseUrl;
         site = FirstValue(site, structured.SiteName, ElementValue(scope, "[itemprop~=publisher] [itemprop~=name]"),
             ElementValue(scope, "[itemprop~=publisher]"));
         return new ArticleSelection(selected, new WebArticleMetadata(title, author, published, language,
-            AttributionUri(canonicalUrl, includeQuery), site));
+            AttributionUri(canonicalUrl, includeQuery), site), FindDirection(selected));
 
         ArticleText Score(IElement element) {
             token.ThrowIfCancellationRequested();
@@ -103,13 +103,30 @@ public static partial class WebArticleEpubCapture {
         return null;
     }
 
+    private static string? FindDirection(IElement element) {
+        for (IElement? parent = element; parent != null; parent = parent.ParentElement) {
+            if (NormalizeDirection(parent.GetAttribute("dir")) is string direction) return direction;
+        }
+        return null;
+    }
+
+    private static string? NormalizeDirection(string? value) {
+        string? direction = value?.Trim().ToLowerInvariant();
+        return direction is "ltr" or "rtl" or "auto" ? direction : null;
+    }
+
+    private static bool PreserveSourceTitleHeading(ArticleSelection article) {
+        IElement? heading = article.Content.QuerySelector("h1");
+        if (heading == null || !string.Equals(heading.TextContent.Trim(), article.Metadata.Title, StringComparison.Ordinal))
+            return false;
+        if (heading.HasAttribute("id") || heading.QuerySelector("[id],a[name]") != null) return true;
+        heading.Remove();
+        return false;
+    }
+
     private static async Task<int> PrepareContentAsync(ArticleSelection article, Uri baseUrl, Uri responseUrl, string chapterId,
         int remainingReferences, ArticleImages images, CancellationToken token) {
         IElement content = article.Content;
-        IElement? heading = content.QuerySelector("h1");
-        if (heading != null && !heading.HasAttribute("id") &&
-            string.Equals(heading.TextContent.Trim(), article.Metadata.Title, StringComparison.Ordinal))
-            heading.Remove();
         foreach (IElement element in content.QuerySelectorAll("iframe,object,embed,canvas,svg,video,audio,track,input,textarea,button,select,meta")) {
             if (element.LocalName is "iframe" or "object" or "embed" or "canvas" or "svg" or "video" or "audio" &&
                 element.ParentElement != null)
@@ -168,7 +185,20 @@ public static partial class WebArticleEpubCapture {
             foreach (IAttr attribute in element.Attributes.ToArray()) {
                 string name = attribute.Name;
                 if (name == "lang" && Epub.EpubLanguageTag.IsWellFormed(attribute.Value)) continue;
-                if (name == "dir" && attribute.Value is "ltr" or "rtl" or "auto") continue;
+                if (name == "dir" && NormalizeDirection(attribute.Value) is string direction) {
+                    element.SetAttribute(name, direction);
+                    continue;
+                }
+                if (element.LocalName == "ol" && name == "reversed") {
+                    element.SetAttribute(name, "reversed");
+                    continue;
+                }
+                if ((element.LocalName == "ol" && name == "start" ||
+                    element.LocalName == "li" && element.ParentElement?.LocalName == "ol" && name == "value") &&
+                    int.TryParse(attribute.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number)) {
+                    element.SetAttribute(name, number.ToString(CultureInfo.InvariantCulture));
+                    continue;
+                }
                 if (element.LocalName is "td" or "th" && name is "rowspan" or "colspan" &&
                     int.TryParse(attribute.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int span) && span > 0) continue;
                 element.RemoveAttribute(name);

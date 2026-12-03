@@ -13,6 +13,7 @@ public static partial class WebArticleEpubCapture {
     internal const int MaximumArticles = 32;
     private const int MaximumPageBytes = 8 * 1024 * 1024;
     private const int MaximumTotalPageBytes = 16 * 1024 * 1024;
+    private const int MaximumManuscriptNodes = 200_000;
     private const int MaximumUrlCharacters = 8192;
     private const int MaximumTotalReferenceCharacters = 2 * 1024 * 1024;
 
@@ -77,11 +78,11 @@ public static partial class WebArticleEpubCapture {
             remainingReferences -= article.Metadata.CanonicalUrl.AbsoluteUri.Length;
             if (remainingReferences < 0) throw new InvalidDataException("Resolved article references exceed the collection character limit.");
             string id = "web-article-" + (articles.Count + 1).ToString(CultureInfo.InvariantCulture);
+            bool keptTitleHeading = PreserveSourceTitleHeading(article);
             remainingReferences = await PrepareContentAsync(article, baseUrl, responseUrl, id, remainingReferences,
                 images, token).ConfigureAwait(false);
             articles.Add(article.Metadata);
             starts.Add(id, article.Metadata.Title);
-            var heading = new XElement("h1", article.Metadata.Title);
             var attribution = new XElement("p", "Source: ",
                 new XElement("a", new XAttribute("href", article.Metadata.CanonicalUrl.AbsoluteUri),
                     article.Metadata.SiteName ?? article.Metadata.CanonicalUrl.IdnHost));
@@ -89,11 +90,16 @@ public static partial class WebArticleEpubCapture {
             if (article.Metadata.PublishedDate is string date) attribution.Add(" · " + date);
             manuscript.Append("<article id=\"").Append(id).Append('"');
             if (article.Metadata.Language is string language) manuscript.Append(" lang=\"").Append(language).Append('"');
-            manuscript.Append('>').Append(heading.ToString(SaveOptions.DisableFormatting))
-                .Append(article.Content.InnerHtml).Append(attribution.ToString(SaveOptions.DisableFormatting)).Append("</article>");
+            if (article.Direction is string direction) manuscript.Append(" dir=\"").Append(direction).Append('"');
+            manuscript.Append('>');
+            if (!keptTitleHeading) manuscript.Append(new XElement("h1", article.Metadata.Title).ToString(SaveOptions.DisableFormatting));
+            manuscript.Append(article.Content.InnerHtml).Append(attribution.ToString(SaveOptions.DisableFormatting)).Append("</article>");
         }
         manuscript.Append("</body></html>");
-        HtmlConversionDocument assembled = HtmlConversionDocument.Parse(manuscript.ToString(), CreateHtmlOptions(), token);
+        // The assembled manuscript combines multiple individually bounded page DOMs.
+        var manuscriptHtmlOptions = CreateHtmlOptions();
+        manuscriptHtmlOptions.Limits.MaxHtmlNodes = MaximumManuscriptNodes;
+        HtmlConversionDocument assembled = HtmlConversionDocument.Parse(manuscript.ToString(), manuscriptHtmlOptions, token);
         var manuscriptOptions = new EpubManuscriptOptions {
             Title = options.Title ?? (articles.Count == 1 ? articles[0].Title : "Web articles"),
             Language = options.Language ?? articles[0].Language ?? "en",
