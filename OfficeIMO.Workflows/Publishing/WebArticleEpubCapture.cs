@@ -93,7 +93,8 @@ public static partial class WebArticleEpubCapture {
             if (article.Direction is string direction) manuscript.Append(" dir=\"").Append(direction).Append('"');
             manuscript.Append('>');
             if (!keptTitleHeading) manuscript.Append(new XElement("h1", article.Metadata.Title).ToString(SaveOptions.DisableFormatting));
-            manuscript.Append(article.Content.InnerHtml).Append(attribution.ToString(SaveOptions.DisableFormatting)).Append("</article>");
+            manuscript.Append(KeepSelectedContainer(article.Content) ? article.Content.OuterHtml : article.Content.InnerHtml)
+                .Append(attribution.ToString(SaveOptions.DisableFormatting)).Append("</article>");
         }
         manuscript.Append("</body></html>");
         // The assembled manuscript combines multiple individually bounded page DOMs.
@@ -124,7 +125,7 @@ public static partial class WebArticleEpubCapture {
 
     private static HtmlConversionDocumentOptions CreateHtmlOptions() => new HtmlConversionDocumentOptions {
         IncludeNormalizedHtml = false,
-        UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
+        UrlPolicy = ArticleLinkPolicy.Clone(),
         ResourceUrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile()
     };
 

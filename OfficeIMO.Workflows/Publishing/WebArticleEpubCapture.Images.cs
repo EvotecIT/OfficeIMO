@@ -1,3 +1,4 @@
+using AngleSharp.Dom;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Reader.Web;
@@ -6,6 +7,34 @@ using System.Net.Http;
 namespace OfficeIMO.Workflows;
 
 public static partial class WebArticleEpubCapture {
+    private static IReadOnlyDictionary<IElement, string> CaptureImageNames(IElement article, CancellationToken token) {
+        var names = new Dictionary<IElement, string>();
+        var captions = new Dictionary<IElement, string>();
+        var context = new HtmlAccessibilitySemantics.HtmlAccessibleNameContext();
+        foreach (IElement image in article.QuerySelectorAll("img")) {
+            token.ThrowIfCancellationRequested();
+            string? alt = image.GetAttribute("alt");
+            string name = alt != null && !image.HasAttribute("aria-label") && !image.HasAttribute("aria-labelledby")
+                ? alt
+                : HtmlAccessibilitySemantics.GetAccessibleName(image, includeTextFallback: false, context);
+            if (name.Length == 0) name = alt ?? string.Empty;
+            if (name.Length == 0 && alt == null && !HtmlAccessibilitySemantics.IsDecorativeImage(image) &&
+                image.Closest("figure") is IElement figure) {
+                if (!captions.TryGetValue(figure, out string? caption)) {
+                    IElement? label = figure.Children.FirstOrDefault(child => child.LocalName == "figcaption");
+                    caption = label != null && !label.HasAttribute("hidden") && !HtmlAccessibilitySemantics.IsAriaHidden(label) &&
+                        figure.QuerySelectorAll("img").Length == 1
+                        ? HtmlAccessibilitySemantics.GetAccessibleName(label, includeTextFallback: true, context)
+                        : string.Empty;
+                    captions.Add(figure, caption);
+                }
+                name = caption;
+            }
+            names.Add(image, name);
+        }
+        return names;
+    }
+
     private sealed class ArticleImages(WebArticleEpubOptions options, List<OfficeDiagnostic> diagnostics) {
         internal const int MaximumImages = 128;
         internal const long MaximumImageBytes = 5L * 1024 * 1024;

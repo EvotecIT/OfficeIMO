@@ -21,6 +21,8 @@ internal sealed class WebArticleEpubFixture : HttpMessageHandler {
         <p><a href="#revision">See the repair note</a>.</p>
         <h2 id="revision">Work on the eastern pier</h2><p>The crew reassembled the pier from surviving stones.</p>
         <ol start="5" reversed><li>Number the stones.</li><li value="-2">Mark replacement stones.</li></ol>
+        <p><a href="mailto:harbour@example.org">Email the harbour office</a>
+        or <a href="tel:+12025550144">call the harbour office</a>.</p>
         <section id="comments"><p>The comments thread includes a misleading claim about the harbour.</p></section>
         </article><aside><p>Sidebar: register for the weekly tide report.</p></aside></main>
         </body></html>

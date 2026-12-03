@@ -231,17 +231,20 @@ link-heavy regions. It reads Open Graph, schema.org JSON-LD and HTML metadata as
 data. Script-rendered articles, publisher styles and interactive media are
 outside the static capture profile. Image collection recognizes common lazy
 attributes and tries responsive candidates and their image fallback in order. Valid PNG, JPEG and
-GIF images are embedded with their supplied alternative text. Tiny, blocked,
+GIF images are embedded with names from alternative text, accessibility labels,
+or a caption for a single-image figure. Tiny, blocked,
 unavailable and unsupported resources are reported, and skipped images retain
-their optional alternative text as prose.
+their available descriptions as prose. MathML equations produce an omission
+diagnostic and keep any authored description. Email and telephone links remain
+clickable in the EPUB.
 
 One collection accepts 32 articles, with up to 8 MiB per HTML page and 16 MiB
 of HTML in total. The HTML parser allows up to 100,000 nodes per source page
 and 200,000 nodes in the assembled manuscript. Images are limited to 128 distinct
 download attempts, 5 MiB per image, 32 MiB of image responses and 32 megapixels per image. A lower
 `Web.MaxResponseBytes` applies to both pages and images. Resolved links and
-image URLs are limited to 8,192 characters each and 2,097,152 characters
-across the collection. An unreadable article
+image URLs are limited to 8,192 characters each. Resolved references and
+expanded image names share a 2,097,152-character collection limit. An unreadable article
 fails the collection. Use `capture.Report.ThrowIfLoss()` before saving when
 omitted resources should stop publication. Customize the resulting cover and
 reader output using the existing EPUB authoring and save APIs.

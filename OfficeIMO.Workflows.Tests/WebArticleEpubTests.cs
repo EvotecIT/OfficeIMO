@@ -198,6 +198,113 @@ public sealed class WebArticleEpubTests {
         new WebArticleSource(new Uri(WebArticleEpubFixture.Origin + path), html);
 
     [Fact]
+    public async Task KeepsImageNamesForEmbeddedImagesAndSkippedImages() {
+        const string html = """
+            <p id="sheet" hidden>Survey sheet</p>
+            <article><p>The field team published photographs from the ridge survey.</p>
+            <img src="/journal/images/tree.png" alt="Apple tree">
+            <img src="/journal/images/tree.png" aria-label="Ridge orchard">
+            <img src="/journal/images/tree.png" aria-labelledby="sheet">
+            <figure><img src="/journal/images/tree.png"><figcaption>Orchard in spring</figcaption></figure>
+            <figure><img src="/journal/images/tree.png" alt=""><figcaption>Decorative illustration</figcaption></figure>
+            <img src="/unavailable.png" title="Map of the east orchard">
+            </article>
+            """;
+        using var client = new HttpClient(new WebArticleEpubFixture());
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) },
+            new WebArticleEpubOptions { HttpClient = client });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        Assert.Equal(new[] { "Apple tree", "Ridge orchard", "Survey sheet", "Orchard in spring", "" },
+            chapter.Descendants(xhtml + "img").Select(image => (string?)image.Attribute("alt")));
+        Assert.Contains("Map of the east orchard", chapter.Root.Value);
+        Assert.Contains(result.Report.Diagnostics, item => item.Location == WebArticleEpubFixture.Origin + "/unavailable.png" &&
+            item.LossKind == OfficeConversionLossKind.Omission);
+    }
+
+    [Fact]
+    public async Task RejectsExcessiveAggregateExpansionOfImageNames() {
+        string html = "<span id='map-label' hidden>" + new string('a', 1024) + "</span>" +
+            "<article><p>The field team published photographs from the ridge survey.</p>" +
+            string.Concat(Enumerable.Repeat("<img aria-labelledby='map-label'>", 2050)) + "</article>";
+        var exception = await Assert.ThrowsAsync<InvalidDataException>(() =>
+            WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) }));
+        Assert.Contains("Expanded image names exceed", exception.Message);
+    }
+
+    [Fact]
+    public async Task KeepsContactLinksAndDropsDisallowedHyperlinkSchemes() {
+        const string html = """
+            <article><p>Contact the field team about the ridge survey.</p>
+            <p><a href="mailto:field@example.org">Email the team</a>
+            <a href="tel:+12025550144">Call the team</a>
+            <a href="javascript:alert(1)">Unsafe link</a>
+            <a href="file:///private.txt">Local file</a></p></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        var links = chapter.Descendants(xhtml + "a").ToDictionary(link => link.Value);
+        Assert.Equal("mailto:field@example.org", (string?)links["Email the team"].Attribute("href"));
+        Assert.Equal("tel:+12025550144", (string?)links["Call the team"].Attribute("href"));
+        Assert.Null(links["Unsafe link"].Attribute("href"));
+        Assert.Null(links["Local file"].Attribute("href"));
+    }
+
+    [Fact]
+    public async Task OmittedMathMlReportsLossAndKeepsOnlyTheAuthoredDescription() {
+        const string html = """
+            <article><p>The reliability exercise uses the following ratios.</p>
+            <p><math alttext="One half"><mfrac><mn>1</mn><mn>2</mn></mfrac></math></p>
+            <p><math><mfrac><mn>3</mn><mn>4</mn></mfrac></math></p></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        string text = chapter.Root!.Value;
+        Assert.Contains("One half", text);
+        Assert.DoesNotContain("12", text);
+        Assert.DoesNotContain("34", text);
+        Assert.Equal(2, result.Report.Diagnostics.Count(item => item.Message.Contains("MathML") &&
+            item.Location == WebArticleEpubFixture.Origin + "/field-notes" && item.LossKind == OfficeConversionLossKind.Omission));
+        Assert.Throws<OfficeConversionException>(() => result.Report.ThrowIfLoss());
+    }
+
+    [Fact]
+    public async Task SelectedOrderedListKeepsItsContainerAndNumbering() {
+        const string html = """
+            <ol itemprop="articleBody" start="5" reversed>
+            <li>Collect the original samples.</li><li value="2">Record the final observations.</li></ol>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        XElement list = Assert.Single(chapter.Descendants(xhtml + "ol"));
+        Assert.Equal("5", (string?)list.Attribute("start"));
+        Assert.NotNull(list.Attribute("reversed"));
+        Assert.Equal("2", (string?)list.Elements(xhtml + "li").Last().Attribute("value"));
+    }
+
+    [Fact]
+    public async Task MatchingTitleHeadingKeepsItsOwnLanguageAndDirection() {
+        const string html = """
+            <article lang="ar" dir="rtl"><h1 lang="en" dir="ltr">Station notes</h1>
+            <p>يتضمن التقرير سجل الأحوال الجوية للمحطة الجبلية.</p></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        XElement heading = Assert.Single(chapter.Descendants(xhtml + "h1"));
+        Assert.Equal("Station notes", heading.Value);
+        Assert.Equal("ltr", (string?)heading.Attribute("dir"));
+        Assert.Equal("en", (string?)heading.Attribute("lang"));
+    }
+
+    [Fact]
     public async Task RejectsAnArticleResponseAboveTheReaderWebLimit() {
         using var client = new HttpClient(new WebArticleEpubFixture());
         IOException error = await Assert.ThrowsAsync<IOException>(() => WebArticleEpubCapture.CaptureAsync(

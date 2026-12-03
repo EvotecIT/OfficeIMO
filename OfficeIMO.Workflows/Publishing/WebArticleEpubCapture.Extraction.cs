@@ -19,7 +19,10 @@ public static partial class WebArticleEpubCapture {
         "td", "tfoot", "th", "thead", "time", "tr", "u", "ul", "var", "wbr"
     };
 
-    private sealed record ArticleSelection(IElement Content, WebArticleMetadata Metadata, string? Direction);
+    private static readonly HtmlUrlPolicy ArticleLinkPolicy = HtmlUrlPolicy.CreateWebOnlyProfile();
+
+    private sealed record ArticleSelection(IElement Content, WebArticleMetadata Metadata, string? Direction,
+        IReadOnlyDictionary<IElement, string> ImageNames);
     private readonly record struct ArticleText(int Characters, int Linked, int Elements, int Paragraphs);
 
     private static ArticleSelection SelectArticle(IHtmlDocument document, Uri baseUrl, Uri responseUrl,
@@ -35,7 +38,7 @@ public static partial class WebArticleEpubCapture {
         string? ogUrl = Meta(document, "property", "og:url");
         string? ogLocale = Meta(document, "property", "og:locale");
 
-        foreach (IElement element in document.QuerySelectorAll(Boilerplate)) element.Remove();
+        var boilerplate = new HashSet<IElement>(document.QuerySelectorAll(Boilerplate));
         IElement body = document.Body!;
         IElement selected = body;
         double best = double.NegativeInfinity;
@@ -43,6 +46,9 @@ public static partial class WebArticleEpubCapture {
         if (text.Characters == 0 || text.Characters == text.Linked)
             throw new InvalidDataException("The web page contains no readable static article text.");
 
+        // Accessible names may refer to a label outside the article or hidden in the source.
+        IReadOnlyDictionary<IElement, string> imageNames = CaptureImageNames(selected, token);
+        foreach (IElement element in boilerplate) element.Remove();
         IElement scope = selected.Closest("article") ?? selected.Closest("main") ?? selected;
         title = FirstValue(title, structured.Title, ElementValue(scope, "[itemprop~=headline]"),
             ElementValue(scope, "h1"), document.Title, responseUrl.IdnHost)!;
@@ -57,10 +63,11 @@ public static partial class WebArticleEpubCapture {
         site = FirstValue(site, structured.SiteName, ElementValue(scope, "[itemprop~=publisher] [itemprop~=name]"),
             ElementValue(scope, "[itemprop~=publisher]"));
         return new ArticleSelection(selected, new WebArticleMetadata(title, author, published, language,
-            AttributionUri(canonicalUrl, includeQuery), site), FindDirection(selected));
+            AttributionUri(canonicalUrl, includeQuery), site), FindDirection(selected), imageNames);
 
         ArticleText Score(IElement element) {
             token.ThrowIfCancellationRequested();
+            if (boilerplate.Contains(element)) return default;
             int characters = 0, linked = 0, elements = 1, paragraphs = 0;
             foreach (INode child in element.ChildNodes) {
                 if (child is IElement nested) {
@@ -83,7 +90,8 @@ public static partial class WebArticleEpubCapture {
                 "body" => 0.7,
                 _ => 0
             };
-            if (element.GetAttribute("itemprop")?.Split(' ').Contains("articleBody", StringComparer.Ordinal) == true)
+            if ((semantic > 0 || KeepSelectedContainer(element)) &&
+                element.GetAttribute("itemprop")?.Split(' ').Contains("articleBody", StringComparer.Ordinal) == true)
                 semantic = 1.85;
             if (semantic > 0 && characters > linked && (element == body || characters - linked >= 20)) {
                 double prose = characters - linked;
@@ -94,6 +102,9 @@ public static partial class WebArticleEpubCapture {
             return new ArticleText(characters, linked, elements, paragraphs);
         }
     }
+
+    private static bool KeepSelectedContainer(IElement element) =>
+        element.LocalName is "blockquote" or "dl" or "figure" or "ol" or "p" or "pre" or "table" or "ul";
 
     private static string? FindLanguage(IElement element) {
         for (IElement? parent = element; parent != null; parent = parent.ParentElement) {
@@ -119,7 +130,9 @@ public static partial class WebArticleEpubCapture {
         IElement? heading = article.Content.QuerySelector("h1");
         if (heading == null || !string.Equals(heading.TextContent.Trim(), article.Metadata.Title, StringComparison.Ordinal))
             return false;
-        if (heading.HasAttribute("id") || heading.QuerySelector("[id],a[name]") != null) return true;
+        if (heading.HasAttribute("id") || heading.HasAttribute("lang") || heading.HasAttribute("xml:lang") ||
+            heading.HasAttribute("dir") || heading.QuerySelector("[id],a[name],[lang],[xml\\:lang],[dir]") != null)
+            return true;
         heading.Remove();
         return false;
     }
@@ -127,6 +140,15 @@ public static partial class WebArticleEpubCapture {
     private static async Task<int> PrepareContentAsync(ArticleSelection article, Uri baseUrl, Uri responseUrl, string chapterId,
         int remainingReferences, ArticleImages images, CancellationToken token) {
         IElement content = article.Content;
+        foreach (IElement equation in content.QuerySelectorAll("math")) {
+            token.ThrowIfCancellationRequested();
+            if (equation.NamespaceUri != "http://www.w3.org/1998/Math/MathML" || equation.ParentElement?.Closest("math") != null)
+                continue;
+            images.Skip(responseUrl, "A MathML equation was omitted from the static article.");
+            string? description = FirstValue(equation.GetAttribute("aria-label"), equation.GetAttribute("alttext"));
+            if (description == null) equation.Remove();
+            else equation.Replace(equation.Owner!.CreateTextNode(description));
+        }
         foreach (IElement element in content.QuerySelectorAll("iframe,object,embed,canvas,svg,video,audio,track,input,textarea,button,select,meta")) {
             if (element.LocalName is "iframe" or "object" or "embed" or "canvas" or "svg" or "video" or "audio" &&
                 element.ParentElement != null)
@@ -146,7 +168,12 @@ public static partial class WebArticleEpubCapture {
         }
         var anchors = new Dictionary<string, string>(StringComparer.Ordinal);
         var destinationIds = new Dictionary<IElement, string>();
-        if (content.GetAttribute("id") is string containerId && containerId.Length > 0) anchors.Add(containerId, chapterId);
+        bool keepContainer = KeepSelectedContainer(content);
+        if (content.GetAttribute("id") is string containerId && containerId.Length > 0) {
+            string destination = keepContainer ? chapterId + "-content" : chapterId;
+            anchors.Add(containerId, destination);
+            if (keepContainer) destinationIds.Add(content, destination);
+        }
         foreach (IElement element in content.QuerySelectorAll("[id],a[name]")) {
             token.ThrowIfCancellationRequested();
             if (!ArticleElements.Contains(element.LocalName)) continue;
@@ -156,7 +183,9 @@ public static partial class WebArticleEpubCapture {
             anchors.Add(original, id);
             destinationIds.Add(element, id);
         }
-        foreach (IElement element in content.QuerySelectorAll("*")) {
+        IEnumerable<IElement> elements = content.QuerySelectorAll("*");
+        if (keepContainer) elements = new[] { content }.Concat(elements);
+        foreach (IElement element in elements) {
             token.ThrowIfCancellationRequested();
             if (!ArticleElements.Contains(element.LocalName)) {
                 element.Replace(element.ChildNodes.ToArray());
@@ -165,7 +194,13 @@ public static partial class WebArticleEpubCapture {
             string? uri = null;
             string? alt = null;
             if (element.LocalName == "img") {
-                alt = element.GetAttribute("alt");
+                article.ImageNames.TryGetValue(element, out alt);
+                int addedCharacters = (alt?.Length ?? 0) - (element.GetAttribute("alt")?.Length ?? 0);
+                if (addedCharacters > 0) {
+                    remainingReferences -= addedCharacters;
+                    if (remainingReferences < 0)
+                        throw new InvalidDataException("Expanded image names exceed the collection character limit.");
+                }
                 pictures.TryGetValue(element, out IElement[]? choices);
                 uri = await CaptureImageAsync(element, choices, baseUrl, responseUrl, images, token).ConfigureAwait(false);
                 if (uri == null) {
@@ -184,7 +219,7 @@ public static partial class WebArticleEpubCapture {
             // Keep the semantic HTML and the limited attributes with reflowable meaning.
             foreach (IAttr attribute in element.Attributes.ToArray()) {
                 string name = attribute.Name;
-                if (name == "lang" && Epub.EpubLanguageTag.IsWellFormed(attribute.Value)) continue;
+                if (name is "lang" or "xml:lang" && Epub.EpubLanguageTag.IsWellFormed(attribute.Value)) continue;
                 if (name == "dir" && NormalizeDirection(attribute.Value) is string direction) {
                     element.SetAttribute(name, direction);
                     continue;
@@ -217,9 +252,13 @@ public static partial class WebArticleEpubCapture {
 
     private static string? ResolveArticleLink(string? href, Uri baseUrl, Uri responseUrl, Uri canonicalUrl,
         IReadOnlyDictionary<string, string> anchors) {
-        Uri? absolute = ResolveWebUri(baseUrl, href);
+        if (href == null || href.Length > MaximumUrlCharacters) return null;
+        string allowed = HtmlUrlPolicyEvaluator.ResolveUrl(href, baseUrl, ArticleLinkPolicy);
+        if (Uri.TryCreate(allowed, UriKind.Absolute, out Uri? contact) && contact.Scheme is "mailto" or "tel")
+            return allowed;
+        Uri? absolute = ResolveWebUri(baseUrl, allowed);
         if (absolute == null) return null;
-        if (absolute.Fragment.Length != 0 && (href!.TrimStart().StartsWith("#", StringComparison.Ordinal) ||
+        if (absolute.Fragment.Length != 0 && (allowed.StartsWith("#", StringComparison.Ordinal) ||
             Uri.Compare(absolute, responseUrl, UriComponents.HttpRequestUrl, UriFormat.UriEscaped, StringComparison.Ordinal) == 0)) {
             string fragment = Uri.UnescapeDataString(absolute.Fragment.Substring(1));
             if (anchors.TryGetValue(fragment, out string? destination)) return "#" + destination;
