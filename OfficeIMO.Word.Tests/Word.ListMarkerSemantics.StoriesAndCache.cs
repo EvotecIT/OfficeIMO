@@ -67,10 +67,10 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void RemovingLevelInvalidatesStyleLinkedListMembership() {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510RemovableLevel" }));
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510RemovableLevel" });
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node,
+            level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510RemovableLevel" }));
         WordParagraph item = document.AddParagraph("Linked item");
         item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RemovableLevel" }));
 
@@ -85,10 +85,10 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void ReplacingAbstractDefinitionInvalidatesStyleLinkedListMembership() {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510ReplaceDefinition" }));
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510ReplaceDefinition" });
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node,
+            level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510ReplaceDefinition" }));
         WordParagraph item = document.AddParagraph("Linked item");
         item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510ReplaceDefinition" }));
 

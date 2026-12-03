@@ -1,4 +1,3 @@
-using System.Text;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
@@ -9,12 +8,11 @@ using Color = OfficeIMO.OfficeColor;
 namespace OfficeIMO.Tests {
     public partial class Word {
 
-        private static Hyperlink ReadHyperlinkXml(WordHyperLink hyperlink) =>
-            hyperlink.ElementNode.SdkElement as Hyperlink ?? new Hyperlink(Encoding.UTF8.GetString(hyperlink.ElementNode.OuterXml()));
+        private static Hyperlink ReadHyperlinkXml(WordHyperLink hyperlink) => WordNodeXml.Read<Hyperlink>(hyperlink.ElementNode);
 
         private static RunProperties? ReadHyperlinkProperties(WordHyperLink hyperlink) {
             var properties = hyperlink.PropertiesNode;
-            return properties.IsNone ? null : properties.SdkElement as RunProperties ?? new RunProperties(Encoding.UTF8.GetString(properties.OuterXml()));
+            return properties.IsNone ? null : WordNodeXml.Read<RunProperties>(properties);
         }
 
         [Fact]

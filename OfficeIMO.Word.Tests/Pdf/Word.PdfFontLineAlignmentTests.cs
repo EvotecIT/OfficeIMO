@@ -17,12 +17,11 @@ public partial class Word {
     public void SaveAsPdf_ExactLineAlignmentKeepsUniformListMarkersWithTheirBody(string alignment) {
         const string family = "OfficeIMO list device alignment";
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         var list = document.AddCustomList();
         var level = new WordListLevel(WordListLevelKind.DecimalDot) { LevelText = "A", LevelSuffix = WordListLevelSuffix.Tab };
         list.Numbering.AddLevel(level);
-        level.OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
-            new RunFonts { Ascii = family, HighAnsi = family }, new FontSize { Val = "16" });
+        WordNodeXml.Edit<Level>(document, level.Node, markup => markup.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+            new RunFonts { Ascii = family, HighAnsi = family }, new FontSize { Val = "16" }));
         var paragraph = list.AddItem("B");
         paragraph.FontFamily = family; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(8);
         paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30));

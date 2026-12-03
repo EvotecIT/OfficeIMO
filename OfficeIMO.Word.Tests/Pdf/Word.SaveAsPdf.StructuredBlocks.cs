@@ -34,9 +34,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageToc.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            // On the owned package AddTableOfContent lands before a cover block added through raw markup, so this stays on the SDK.
-            _ = document._wordprocessingDocument;
-            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlock("Native cover title", "Native cover subtitle")));
+            WordPartXml.EditBody(document, body => body.InsertBefore(CreateNativeCoverPageBlock("Native cover title", "Native cover subtitle"),
+                body.GetFirstChild<SectionProperties>()));
             document.AddTableOfContent();
             document.AddPageBreak();
             document.AddParagraph("Native heading after cover").SetStyle(WordParagraphStyles.Heading1);
@@ -740,9 +739,9 @@ public partial class Word {
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("OrderNativeVmlCoverChildren", BindingFlags.NonPublic | BindingFlags.Static)!;
 
         var ordered = ((IEnumerable<OfficeXmlNode>)method.Invoke(null, new object[] { new[] { OfficeXmlNode.FromSdk(firstWrapper), OfficeXmlNode.FromSdk(secondWrapper) } })!)
-            .Select(node => (OpenXmlElement)node.SdkElement!).ToList();
+            .ToList();
 
-        Assert.Equal(new[] { "low", "middle", "high" }, ordered.Select(element => element.GetAttribute("id", string.Empty).Value).ToArray());
+        Assert.Equal(new[] { "low", "middle", "high" }, ordered.Select(node => node.Attribute("id")).ToArray());
     }
 
     [Fact]

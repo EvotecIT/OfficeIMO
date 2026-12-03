@@ -213,11 +213,10 @@ public partial class Word {
 
     private static byte[] TextBoxTableFixture() {
         using var source = WordDocument.Create();
-        _ = source._wordprocessingDocument;
         WordTextBox box = source.AddTextBox("Box text");
-        box.SdkTextBoxContent().Append(new Table(new TableProperties(),
+        WordNodeXml.Edit<TextBoxContent>(source, box.BoxContentNode, content => content.Append(new Table(new TableProperties(),
             new TableGrid(new GridColumn { Width = "1600" }),
-            new TableRow(new TableCell(new Paragraph(new Run(new Text("Original")))))));
+            new TableRow(new TableCell(new Paragraph(new Run(new Text("Original"))))))));
         return source.ToBytes();
     }
 

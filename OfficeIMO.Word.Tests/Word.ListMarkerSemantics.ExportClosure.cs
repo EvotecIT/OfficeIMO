@@ -32,12 +32,11 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void DirectListLevelOutranksLinkedLevelWhenNumberIdIsInherited() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         for (int level = 0; level <= 3; level++) {
             list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         }
-        list.Numbering.Levels[1].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "DirectLevelWins" });
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[1].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "DirectLevelWins" }));
         WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
             new NumberingId { Val = list.NumberId }))) {
             Type = StyleValues.Paragraph,
@@ -54,12 +53,11 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void OmittedNumberingSuffixUsesTabSemantics() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
-        level.OpenXmlLevel().GetFirstChild<LevelSuffix>()?.Remove();
+        WordNodeXml.Edit<Level>(document, level.Node, markup => markup.GetFirstChild<LevelSuffix>()?.Remove());
         WordParagraph item = document.AddParagraph("DefaultTabSuffix");
         AttachToList(item, list.NumberId);
 
@@ -98,10 +96,8 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfHeaderNestedTextBoxMarkerStylesFollowFlattenedTextOrder() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
-        _ = document._wordprocessingDocument;
         WordList nestedList = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(18));
-        nestedList.Numbering.Levels[0].OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()?.Append(new Bold());
+        WordNodeXml.Edit<Level>(document, nestedList.Numbering.Levels[0].Node, level => level.GetFirstChild<NumberingSymbolRunProperties>()?.Append(new Bold()));
         WordList laterList = document.AddCustomBulletList('◆', "Arial", OfficeColor.Parse("0000FF"), global::OfficeIMO.OfficeLength.Points(10));
         WordList outerList = document.AddCustomBulletList('•', "Arial", OfficeColor.Parse("000000"), global::OfficeIMO.OfficeLength.Points(9));
         WordParagraph host = document.PageSetup.Header.AddParagraph("Before ");
@@ -110,7 +106,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         AttachToList(outer.Paragraphs[0], outerList.NumberId);
         WordTextBox nested = outer.Paragraphs[0].AddTextBox("Nested styled", WordImageTextWrapping.Square);
         AttachToList(nested.Paragraphs[0], nestedList.NumberId);
-        outer.SdkTextBoxContent().Append(new Paragraph(new Run(new Text("Later styled"))));
+        WordNodeXml.Edit<TextBoxContent>(document, outer.BoxContentNode, content => content.Append(new Paragraph(new Run(new Text("Later styled")))));
         WordParagraph later = outer.Paragraphs.Last();
         AttachToList(later, laterList.NumberId);
         document.AddParagraph("Body");
@@ -187,12 +183,12 @@ public sealed partial class WordListMarkerSemanticsTests {
     [InlineData(WordListLevelSuffix.Space, "* HeaderSuffix")]
     public void PdfHeaderListMarkerHonorsNumberingSuffix(WordListLevelSuffix suffix, string expected) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         _ = document.PageSetup.Header;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
-        Level level = list.Numbering.Levels[0].OpenXmlLevel();
-        level.GetFirstChild<LevelSuffix>()?.Remove();
-        level.Append(new LevelSuffix { Val = suffix.ToOpenXml() });
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node, level => {
+            level.GetFirstChild<LevelSuffix>()?.Remove();
+            level.Append(new LevelSuffix { Val = suffix.ToOpenXml() });
+        });
         WordParagraph header = document.PageSetup.Header.AddParagraph("HeaderSuffix");
         AttachToList(header, list.NumberId);
         document.AddParagraph("Body");
@@ -204,9 +200,8 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfHeaderListMarkerPreservesMarkerSpecificFormatting() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(18));
-        list.Numbering.Levels[0].OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()?.Append(new Bold());
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node, level => level.GetFirstChild<NumberingSymbolRunProperties>()?.Append(new Bold()));
         WordParagraph header = document.PageSetup.Header.AddParagraph("HeaderStyledMarker");
         header.FontSize = global::OfficeIMO.OfficeLength.Points(9);
         AttachToList(header, list.NumberId);
@@ -250,7 +245,6 @@ public sealed partial class WordListMarkerSemanticsTests {
     [InlineData(WordListLevelAlignment.Center)]
     public void PdfHeaderNumberingHonorsLevelJustification(WordListLevelAlignment alignment) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         _ = document.PageSetup.Header;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(9));
@@ -259,9 +253,11 @@ public sealed partial class WordListMarkerSemanticsTests {
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = alignment;
         level.LevelSuffix = WordListLevelSuffix.Nothing;
-        NumberingSymbolRunProperties markerProperties = level.OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>() ??
-            level.OpenXmlLevel().AppendChild(new NumberingSymbolRunProperties());
-        markerProperties.Append(new Bold(), new FontSize { Val = "36" });
+        WordNodeXml.Edit<Level>(document, level.Node, markup => {
+            NumberingSymbolRunProperties markerProperties = markup.GetFirstChild<NumberingSymbolRunProperties>() ??
+                markup.AppendChild(new NumberingSymbolRunProperties());
+            markerProperties.Append(new Bold(), new FontSize { Val = "36" });
+        });
         WordParagraph nineItem = document.PageSetup.Header.AddParagraph("HeaderNine");
         nineItem.FontSize = global::OfficeIMO.OfficeLength.Points(9);
         AttachToList(nineItem, list.NumberId);
@@ -302,9 +298,8 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfHeaderTextBoxPreservesInnerMarkerStyle() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(18));
-        list.Numbering.Levels[0].OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()?.Append(new Bold());
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node, level => level.GetFirstChild<NumberingSymbolRunProperties>()?.Append(new Bold()));
         WordParagraph host = document.PageSetup.Header.AddParagraph("Before ");
         WordTextBox box = host.AddTextBox("StyledHeaderBox", WordImageTextWrapping.Square);
         host.AddText(" After");
@@ -344,8 +339,6 @@ public sealed partial class WordListMarkerSemanticsTests {
     [InlineData(WordListLevelAlignment.Center)]
     public void TextBoxNumberingHonorsLevelJustificationInPdf(WordListLevelAlignment alignment) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
@@ -353,13 +346,15 @@ public sealed partial class WordListMarkerSemanticsTests {
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = alignment;
         level.LevelSuffix = WordListLevelSuffix.Nothing;
-        NumberingSymbolRunProperties markerProperties = level.OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>() ??
-            level.OpenXmlLevel().AppendChild(new NumberingSymbolRunProperties());
-        markerProperties.Append(new Bold(), new FontSize { Val = "36" });
+        WordNodeXml.Edit<Level>(document, level.Node, markup => {
+            NumberingSymbolRunProperties markerProperties = markup.GetFirstChild<NumberingSymbolRunProperties>() ??
+                markup.AppendChild(new NumberingSymbolRunProperties());
+            markerProperties.Append(new Bold(), new FontSize { Val = "36" });
+        });
         WordTextBox box = document.AddTextBox("TextBoxNine");
         box.Width = OfficeLength.Centimeters(12D);
         box.RelativeWidthPercentage = 0;
-        box.SdkTextBoxContent().Append(new Paragraph(new Run(new Text("TextBoxTen"))));
+        WordNodeXml.Edit<TextBoxContent>(document, box.BoxContentNode, content => content.Append(new Paragraph(new Run(new Text("TextBoxTen")))));
         AttachToList(box.Paragraphs[0], list.NumberId);
         AttachToList(box.Paragraphs[1], list.NumberId);
 
@@ -481,7 +476,6 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void TextBoxListIndentationIsKeptPerParagraphInPdfLayout() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList bulletList = document.AddCustomBulletList('◆', "Arial", OfficeColor.Parse("000000"));
         bulletList.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D);
         bulletList.Numbering.Levels[0].IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
@@ -491,8 +485,10 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordTextBox box = document.AddTextBox("PlainBox");
         box.Width = OfficeLength.Centimeters(12D);
         box.RelativeWidthPercentage = 0;
-        box.SdkTextBoxContent().Append(new Paragraph(new Run(new Text("BulletBox"))));
-        box.SdkTextBoxContent().Append(new Paragraph(new Run(new Text("UnmarkedBox"))));
+        WordNodeXml.Edit<TextBoxContent>(document, box.BoxContentNode, content => {
+            content.Append(new Paragraph(new Run(new Text("BulletBox"))));
+            content.Append(new Paragraph(new Run(new Text("UnmarkedBox"))));
+        });
         AttachToList(box.Paragraphs[1], bulletList.NumberId);
         AttachToList(box.Paragraphs[2], markerlessList.NumberId);
 
@@ -539,11 +535,11 @@ public sealed partial class WordListMarkerSemanticsTests {
     [InlineData(WordListLevelSuffix.Tab, 10D, 15D)]
     public void PdfTableCellListMarkerHonorsNumberingSuffix(WordListLevelSuffix suffix, double minimumGap, double maximumGap) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
-        Level level = list.Numbering.Levels[0].OpenXmlLevel();
-        level.GetFirstChild<LevelSuffix>()?.Remove();
-        level.Append(new LevelSuffix { Val = suffix.ToOpenXml() });
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node, level => {
+            level.GetFirstChild<LevelSuffix>()?.Remove();
+            level.Append(new LevelSuffix { Val = suffix.ToOpenXml() });
+        });
         WordTable table = document.AddTable(1, 1);
         WordParagraph cell = table.Rows[0].Cells[0].Paragraphs[0];
         cell.Text = "SuffixCell";

@@ -60,16 +60,17 @@ public sealed class WordPdfBarTabTests {
     [InlineData("cleared", false)]
     public void SaveAsPdf_BarPaintAndLossUseTheSameNumberingOriginWinners(string origin, bool visible) {
         using WordDocument document = CreateDocument();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(54D);
-        level.OpenXmlLevel().PreviousParagraphProperties!.InsertAt(new W.Tabs(Tab(W.TabStopValues.Number)), 0);
-        level.OpenXmlLevel().NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
-            new W.RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
-            new W.FontSize { Val = "24" });
+        WordNodeXml.Edit<W.Level>(document, level.Node, xml => {
+            xml.PreviousParagraphProperties!.InsertAt(new W.Tabs(Tab(W.TabStopValues.Number)), 0);
+            xml.NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
+                new W.RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
+                new W.FontSize { Val = "24" });
+        });
         WordParagraph paragraph = list.AddItem("FIRST\nSECOND");
         ConfigureParagraph(paragraph, "FIRST\nSECOND");
         if (origin is "style-masked" or "style-inherited") {
@@ -347,12 +348,11 @@ public sealed class WordPdfBarTabTests {
         ConfigureParagraph(middle, string.Empty);
         middle.AddTextBox("INNER", WordImageTextWrapping.Square);
         if (kind == "marker") {
-            _ = document._wordprocessingDocument;
             WordList list = document.AddCustomList();
             list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-            list.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
+            WordNodeXml.Edit<W.Level>(document, list.Numbering.Levels[0].Node, xml => xml.NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
                 new W.RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
-                new W.FontSize { Val = "24" });
+                new W.FontSize { Val = "24" }));
             WordParagraph seed = list.AddItem("SEED");
             W.NumberingProperties numbering = (W.NumberingProperties)seed.Xml().ParagraphProperties!.NumberingProperties!.CloneNode(true);
             middle.Edit(p => p.ParagraphProperties!.AddChild(numbering, true));

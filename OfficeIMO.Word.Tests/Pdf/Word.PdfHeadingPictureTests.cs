@@ -96,7 +96,6 @@ public partial class Word {
             });
         }
         WordParagraph paragraph = document.AddParagraph().SetStyleId(style);
-        _ = document._wordprocessingDocument; // The picture and control fixtures below use SDK elements.
         W.ParagraphStyleId styleId = (W.ParagraphStyleId)paragraph.Xml().ParagraphProperties!.ParagraphStyleId!.CloneNode(true);
         paragraph.Edit(p => p.ParagraphProperties = new W.ParagraphProperties(styleId,
             new W.SpacingBetweenLines { Before = atDocumentStart ? "400" : "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto },
@@ -106,15 +105,17 @@ public partial class Word {
         if (content == "whitespace") paragraph.AddText(" \t ");
         byte[] picture = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(64, 32, OfficeColor.Green), OfficeImageExportFormat.Png);
         using (var image = new MemoryStream(picture)) {
-            WordImage inserted = paragraph.AddImage(image, "heading-picture.png", OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(32));
+            paragraph.AddImage(image, "heading-picture.png", OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(32));
             if (content == "picture-control") {
                 // Exercise the separately owned picture-SDT path with the same
                 // valid inline image, without a temporary filesystem asset.
-                W.Run imageRun = (W.Run)inserted.SdkDrawing().Parent!;
-                imageRun.Remove();
-                paragraph.Edit(p => p.Append(new W.SdtRun(
-                    new W.SdtProperties(new W.SdtId { Val = 731 }, new W.SdtContentPicture()),
-                    new W.SdtContentRun(imageRun))));
+                paragraph.Edit(p => {
+                    W.Run imageRun = (W.Run)p.Descendants<W.Drawing>().Single().Parent!;
+                    imageRun.Remove();
+                    p.Append(new W.SdtRun(
+                        new W.SdtProperties(new W.SdtId { Val = 731 }, new W.SdtContentPicture()),
+                        new W.SdtContentRun(imageRun)));
+                });
             }
         }
         if (content == "anchor") {
@@ -128,7 +129,7 @@ public partial class Word {
         }
         if (content == "date-control") {
             WordDatePicker date = paragraph.AddDatePicker(new DateTime(2026, 10, 20), tag: "HeadingPictureDate");
-            ((W.SdtRun)date.Node.SdkElement!).SdtContentRun = new W.SdtContentRun(new W.Run(new W.Text("CACHED")));
+            WordNodeXml.Edit<W.SdtRun>(document, date.Node, sdt => sdt.SdtContentRun = new W.SdtContentRun(new W.Run(new W.Text("CACHED"))));
         }
         if (content is "text" or "date-control") paragraph.AddText(" TAIL");
         paragraph.Edit(p => {

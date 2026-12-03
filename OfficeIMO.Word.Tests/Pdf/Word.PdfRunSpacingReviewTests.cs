@@ -112,7 +112,6 @@ public sealed class WordPdfRunSpacingReviewTests {
 
     private static Letter[] RenderList(string route, int scale, int spacing, int? markerScale = null, int? markerSpacing = null, bool fullOverride = false) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddList(WordListStyle.Numbered);
         WordListLevel level = list.Numbering.Levels[0];
         level.StartNumberingValue = 12;
@@ -124,13 +123,14 @@ public sealed class WordPdfRunSpacingReviewTests {
         if (markerScale.HasValue) {
             var properties = new NumberingSymbolRunProperties(new Spacing { Val = markerSpacing }, new CharacterScale { Val = markerScale.Value });
             if (fullOverride) {
-                level.OpenXmlLevel().AddChild(new NumberingSymbolRunProperties(new Spacing { Val = 20 }, new CharacterScale { Val = 200L }), true);
-                var effective = (Level)level.OpenXmlLevel().CloneNode(true);
+                WordNodeXml.Edit<Level>(document, level.Node, xml =>
+                    xml.AddChild(new NumberingSymbolRunProperties(new Spacing { Val = 20 }, new CharacterScale { Val = 200L }), true));
+                var effective = (Level)WordNodeXml.Read<Level>(level.Node).CloneNode(true);
                 effective.RemoveAllChildren<NumberingSymbolRunProperties>();
                 effective.AddChild(properties, true);
-                document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-                    .Elements<NumberingInstance>().First().Append(new LevelOverride(effective) { LevelIndex = 0 });
-            } else level.OpenXmlLevel().AddChild(properties, true);
+                WordPartXml.EditNumbering(document, numbering =>
+                    numbering.Elements<NumberingInstance>().First().Append(new LevelOverride(effective) { LevelIndex = 0 }));
+            } else WordNodeXml.Edit<Level>(document, level.Node, xml => xml.AddChild(properties, true));
         }
         WordParagraph item = list.AddItem("BODY");
         WordParagraph paragraph = item;

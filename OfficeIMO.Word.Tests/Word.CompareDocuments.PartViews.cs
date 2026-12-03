@@ -49,7 +49,6 @@ namespace OfficeIMO.Tests {
 
             using WordDocument owned = WordDocument.Load(path);
             using WordDocument sdk = WordDocument.Load(path);
-            _ = sdk._wordprocessingDocument;
 
             string[] ownedAttributes = FirstBodyParagraphAttributes(WordPackageView.For(owned));
             string[] sdkAttributes = FirstBodyParagraphAttributes(WordPackageView.For(sdk));

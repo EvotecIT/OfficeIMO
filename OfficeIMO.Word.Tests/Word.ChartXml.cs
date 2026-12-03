@@ -17,9 +17,8 @@ internal static class WordChartXml {
     /// </summary>
     internal static C.ChartSpace Read(WordChart chart) {
         OfficeXmlNode space = chart.ChartSpaceRoot;
-        if (space.SdkElement is C.ChartSpace live) return live;
         Assert.True(space.Exists, "The chart has no chart space.");
-        return new C.ChartSpace(Encoding.UTF8.GetString(space.OuterXml()));
+        return WordNodeXml.Read<C.ChartSpace>(space);
     }
 
     /// <summary>
@@ -28,8 +27,8 @@ internal static class WordChartXml {
     /// </summary>
     internal static void Edit(WordDocument document, WordChart chart, Action<C.ChartSpace> edit) {
         OfficeXmlNode space = chart.ChartSpaceRoot;
-        if (space.SdkElement is C.ChartSpace live) {
-            edit(live);
+        if (space.IsSdk) {
+            WordNodeXml.Edit(document, space, edit);
             return;
         }
         Assert.True(space.Exists, "The chart has no chart space.");

@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -19,21 +21,22 @@ public partial class Word {
         WordParagraph paragraph = document.AddParagraph(leadingText ? "BeforeDrawable" : string.Empty);
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
         paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
-        _ = document._wordprocessingDocument; // The chart and shape fixtures below use SDK elements.
-        W.Run drawableRun;
+        OfficeXmlNode drawableRun;
         if (kind == "chart") {
             WordChart chart = document.AddChart("MixedRunChart",false,OfficeIMO.OfficeLength.Pixels(240),OfficeIMO.OfficeLength.Pixels(160));
             chart.AddPie("One", 3);
             chart.AddPie("Two", 4);
-            drawableRun = chart.Drawing!.Ancestors<W.Run>().Single();
+            drawableRun = document.Paragraphs.Last().ParagraphNode.Child(WordXml.W, "r");
+            Assert.True(drawableRun.Child(WordXml.W, "drawing").Exists);
         } else {
             WordShape shape = document.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(18), OfficeIMO.OfficeColor.Parse("#CCB399"), OfficeIMO.OfficeColor.Parse("#1A334D"), OfficeIMO.OfficeLength.Points(2.5));
-            drawableRun = shape.SdkShapeRun();
+            drawableRun = shape.ShapeRunNode;
         }
-        W.Paragraph drawableParagraph = drawableRun.Ancestors<W.Paragraph>().Single();
-        OpenXmlElement[] moved = drawableRun.ChildElements.Where(child => child is not W.RunProperties).ToArray();
-        foreach (var child in moved) child.Remove();
-        drawableParagraph.Remove();
+        // The drawable's paragraph is the last body paragraph; its run content moves into the picture's run.
+        Assert.Equal(document.Paragraphs.Last().ParagraphNode, drawableRun.Parent);
+        OpenXmlElement[] moved = WordNodeXml.Read<W.Run>(drawableRun).ChildElements
+            .Where(child => child is not W.RunProperties).Select(child => child.CloneNode(true)).ToArray();
+        WordPartXml.EditBody(document, body => body.Elements<W.Paragraph>().Last().Remove());
         paragraph.EditRun(sourceRun => {
             sourceRun.Append(moved);
             sourceRun.Append(new W.Text("AfterDrawable"));

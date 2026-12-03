@@ -162,16 +162,19 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "DocumentWithContentControlFormListItemValues.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                _ = document._wordprocessingDocument;
                 WordDropDownList country = document.AddParagraph("Country:").AddDropDownList(new[] { "United States" }, "Country Alias", "Country");
-                ListItem countryItem = ((SdtRun)country.Node.SdkElement!).SdtProperties!.GetFirstChild<SdtContentDropDownList>()!.Elements<ListItem>().Single();
-                countryItem.Value = "US";
-                countryItem.DisplayText = "United States";
+                WordNodeXml.Edit<SdtRun>(document, country.Node, control => {
+                    ListItem countryItem = control.SdtProperties!.GetFirstChild<SdtContentDropDownList>()!.Elements<ListItem>().Single();
+                    countryItem.Value = "US";
+                    countryItem.DisplayText = "United States";
+                });
 
                 WordComboBox status = document.AddParagraph("Status:").AddComboBox(new[] { "In progress" }, "Status Alias", "Status", defaultValue: "In progress");
-                ListItem statusItem = ((SdtRun)status.Node.SdkElement!).SdtProperties!.GetFirstChild<SdtContentComboBox>()!.Elements<ListItem>().Single();
-                statusItem.Value = "IP";
-                statusItem.DisplayText = "In progress";
+                WordNodeXml.Edit<SdtRun>(document, status.Node, control => {
+                    ListItem statusItem = control.SdtProperties!.GetFirstChild<SdtContentComboBox>()!.Elements<ListItem>().Single();
+                    statusItem.Value = "IP";
+                    statusItem.DisplayText = "In progress";
+                });
 
                 WordContentControlFormValidationResult validation = document.ValidateContentControlValues(new Dictionary<string, object?> {
                     ["Country"] = "US",

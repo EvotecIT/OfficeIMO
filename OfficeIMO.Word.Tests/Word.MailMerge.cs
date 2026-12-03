@@ -54,16 +54,17 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ProcessesTextBoxComplexFieldOnlyInItsOwningParagraph() {
             using var document = WordDocument.Create();
-            _ = document._wordprocessingDocument;
             WordTextBox textBox = document.AddTextBox("placeholder");
-            Paragraph textBoxParagraph = textBox.SdkTextBoxContent().Descendants<Paragraph>().Single();
-            textBoxParagraph.RemoveAllChildren();
-            textBoxParagraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" MERGEFIELD  \"Name\" ")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("placeholder")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            WordNodeXml.Edit<TextBoxContent>(document, textBox.BoxContentNode, content => {
+                Paragraph textBoxParagraph = content.Descendants<Paragraph>().Single();
+                textBoxParagraph.RemoveAllChildren();
+                textBoxParagraph.Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" MERGEFIELD  \"Name\" ")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("placeholder")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -72,6 +73,7 @@ namespace OfficeIMO.Tests {
 
             WordMailMergeFieldResult field = Assert.Single(report.Fields);
             Assert.Equal(WordMailMergeFieldStatus.Merged, field.Status);
+            Paragraph textBoxParagraph = WordNodeXml.Read<TextBoxContent>(textBox.BoxContentNode).Descendants<Paragraph>().Single();
             Assert.Contains("Alice", textBoxParagraph.InnerText, System.StringComparison.Ordinal);
         }
 

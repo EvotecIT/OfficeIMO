@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -6,6 +7,7 @@ using A = DocumentFormat.OpenXml.Drawing;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using W14 = DocumentFormat.OpenXml.Office2010.Word.Drawing;
 using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
+using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
 namespace OfficeIMO.Tests;
@@ -41,17 +43,18 @@ public partial class Word {
     [InlineData("warp")]
     public void SaveAsPdf_UnsupportedRunningTextBoxBodyLayoutRetainsWarnedContent(string layout) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
-        _ = document._wordprocessingDocument;
         WordTextBox box = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single();
-        Wps.TextBodyProperties body = box.SdkTextBoxAnchor().Descendants<Wps.TextBodyProperties>().Single();
         // This run fits the full frame but exceeds one of two equal-width columns.
         // The fixed canvas would otherwise retain a single full-width line.
         WordParagraph paragraph = box.Paragraphs.Single();
         paragraph.Text = "BOX ONE TWO THREE FOUR FIVE SIX";
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
-        if (layout == "columns") body.ColumnCount = 2;
-        else body.GetFirstChild<A.PresetTextWarp>()!.Preset = A.TextShapeValues.TextArchUp;
+        WordNodeXml.Edit<DW.Anchor>(document, box.AnchorNode, anchor => {
+            Wps.TextBodyProperties body = anchor.Descendants<Wps.TextBodyProperties>().Single();
+            if (layout == "columns") body.ColumnCount = 2;
+            else body.GetFirstChild<A.PresetTextWarp>()!.Preset = A.TextShapeValues.TextArchUp;
+        });
         AssertRunningTextBoxPaintIsExplicitlyApproximated(document,
             new[] { "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX" });
     }
@@ -78,14 +81,15 @@ public partial class Word {
 
     private static WordDocument CreateCompactRunningTextBoxPaintControl() {
         WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        _ = document._wordprocessingDocument;
         // Keep the 51.84pt frame and its ordinary 2pt outline above the body.
         // Unsupported paint, rather than the body-overlap guard, must decide admission.
-        var anchor = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().SdkTextBoxAnchor();
-        anchor.Elements<W14.RelativeHeight>().Single().PercentageHeight!.Text = "8000";
-        Wps.TextBodyProperties body = anchor.Descendants<Wps.TextBodyProperties>().Single();
-        body.ColumnCount = 1;
-        body.AddChild(new A.PresetTextWarp(new A.AdjustValueList()) { Preset = A.TextShapeValues.TextNoShape }, true);
+        WordTextBox box = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single();
+        WordNodeXml.Edit<DW.Anchor>(document, box.AnchorNode, anchor => {
+            anchor.Elements<W14.RelativeHeight>().Single().PercentageHeight!.Text = "8000";
+            Wps.TextBodyProperties body = anchor.Descendants<Wps.TextBodyProperties>().Single();
+            body.ColumnCount = 1;
+            body.AddChild(new A.PresetTextWarp(new A.AdjustValueList()) { Preset = A.TextShapeValues.TextNoShape }, true);
+        });
         return document;
     }
 
@@ -102,8 +106,12 @@ public partial class Word {
     }
 
     private static void ConfigureRunningTextBoxPaint(WordDocument document, string paint) {
-        Wps.ShapeProperties shape = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().SdkTextBoxAnchor()
-            .Descendants<Wps.ShapeProperties>().Single();
+        WordTextBox box = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single();
+        WordNodeXml.Edit<DW.Anchor>(document, box.AnchorNode, anchor => ConfigureRunningTextBoxPaint(anchor, paint));
+    }
+
+    private static void ConfigureRunningTextBoxPaint(DW.Anchor anchor, string paint) {
+        Wps.ShapeProperties shape = anchor.Descendants<Wps.ShapeProperties>().Single();
         Wps.ShapeStyle? style = shape.Parent!.GetFirstChild<Wps.ShapeStyle>();
         if (paint.StartsWith("theme", StringComparison.Ordinal) && style == null) {
             style = new Wps.ShapeStyle(

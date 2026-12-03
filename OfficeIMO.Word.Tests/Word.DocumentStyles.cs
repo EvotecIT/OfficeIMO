@@ -39,7 +39,6 @@ public partial class Word {
         Assert.True(reopened.Styles.Contains("ImportAfterEnumeration"));
 
         IEnumerable<string> GetRequestedIds() {
-            _ = target._wordprocessingDocument;
             yield return "ImportAfterEnumeration";
         }
     }

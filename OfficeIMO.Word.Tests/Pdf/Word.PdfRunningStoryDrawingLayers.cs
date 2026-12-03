@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -244,10 +245,12 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeLength.Points(left);
         image.VerticalPositionOffset = OfficeLength.Points(top);
-        image.SdkDrawing().Anchor!.RelativeHeight = zOrder;
-        // Rectangular wrapping needs zero effect extents.
-        image.SdkDrawing().Anchor.GetFirstChild<DW.EffectExtent>()!.BottomEdge = 0L;
-        image.SdkDrawing().Anchor.BehindDoc = false;
+        WordNodeXml.Edit<DW.Anchor>(paragraph._document, image.ImageDrawingNode.Child(WordXml.Wp, "anchor"), anchor => {
+            anchor.RelativeHeight = zOrder;
+            // Rectangular wrapping needs zero effect extents.
+            anchor.GetFirstChild<DW.EffectExtent>()!.BottomEdge = 0L;
+            anchor.BehindDoc = false;
+        });
     }
 
     // Counts dark text pixels inside a word's box on a 792pt page rendered at 72 dpi.

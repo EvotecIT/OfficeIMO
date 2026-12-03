@@ -19,12 +19,13 @@ public sealed partial class WordPdfInlineContentControlTests {
         using WordDocument source = CreateDocument(inTable, out WordParagraph paragraph);
         AddText(paragraph, "LEAD ", 10);
         WordDatePicker date = paragraph.AddDatePicker(new DateTime(2026, 2, 21), tag: "InlineDate");
-        ((W.SdtRun)date.Node.SdkElement!).SdtProperties!.PrependChild(new W.RunProperties(new W.FontSize { Val = "20" }));
-        ((W.SdtRun)date.Node.SdkElement!).SdtProperties.InsertBefore(new W.ShowingPlaceholder(),
-            ((W.SdtRun)date.Node.SdkElement!).SdtProperties.GetFirstChild<W.SdtContentDate>());
-        ((W.SdtRun)date.Node.SdkElement!).SdtContentRun = new W.SdtContentRun(new W.Run(
-            new W.RunProperties(new W.Color { Val = "808080" }),
-            new W.Text("Choose a date") { Space = SpaceProcessingModeValues.Preserve }));
+        WordNodeXml.Edit<W.SdtRun>(source, date.Node, sdt => {
+            sdt.SdtProperties!.PrependChild(new W.RunProperties(new W.FontSize { Val = "20" }));
+            sdt.SdtProperties.InsertBefore(new W.ShowingPlaceholder(), sdt.SdtProperties.GetFirstChild<W.SdtContentDate>());
+            sdt.SdtContentRun = new W.SdtContentRun(new W.Run(
+                new W.RunProperties(new W.Color { Val = "808080" }),
+                new W.Text("Choose a date") { Space = SpaceProcessingModeValues.Preserve }));
+        });
         AddText(paragraph, " TAIL", 10);
         AddText(source.AddParagraph(), "FOLLOW", 10);
 
@@ -75,10 +76,14 @@ public sealed partial class WordPdfInlineContentControlTests {
         string[] labels = { "FIRST", "SECOND", "THIRD" };
         for (int index = 0; index < labels.Length; index++) {
             WordCheckBox checkBox = paragraph.AddCheckBox(isChecked, tag: "InlineCheck" + index);
-            W.Run symbol = ((W.SdtRun)checkBox.Node.SdkElement!).SdtContentRun!.Elements<W.Run>().Single();
-            symbol.RunProperties ??= new W.RunProperties();
-            symbol.RunProperties.FontSize = new W.FontSize { Val = "20" };
-            referenceParagraph.Edit(p => p.Append(symbol.CloneNode(true)));
+            W.Run? symbol = null;
+            WordNodeXml.Edit<W.SdtRun>(source, checkBox.Node, sdt => {
+                symbol = sdt.SdtContentRun!.Elements<W.Run>().Single();
+                symbol.RunProperties ??= new W.RunProperties();
+                symbol.RunProperties.FontSize = new W.FontSize { Val = "20" };
+                symbol = (W.Run)symbol.CloneNode(true);
+            });
+            referenceParagraph.Edit(p => p.Append(symbol!.CloneNode(true)));
             AddText(paragraph, " " + labels[index] + " ", 10);
             AddText(referenceParagraph, " " + labels[index] + " ", 10);
         }
@@ -125,26 +130,30 @@ public sealed partial class WordPdfInlineContentControlTests {
         using WordDocument source = CreateDocument(inTable, out WordParagraph paragraph);
         AddText(paragraph, "LEAD ", 10);
         WordCheckBox control = paragraph.AddCheckBox(isChecked, tag: "GlyphCheck");
-        W14.SdtContentCheckBox properties = ((W.SdtRun)control.Node.SdkElement!).SdtProperties!.GetFirstChild<W14.SdtContentCheckBox>()!;
-        properties.GetFirstChild<W14.CheckedState>()!.Val = char.ConvertToUtf32(checkedGlyph, 0)
-            .ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
-        properties.GetFirstChild<W14.CheckedState>()!.Font = "Arial";
-        properties.GetFirstChild<W14.UncheckedState>()!.Val = char.ConvertToUtf32(uncheckedGlyph, 0)
-            .ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
-        properties.GetFirstChild<W14.UncheckedState>()!.Font = "Arial";
-        W.Run cache = ((W.SdtRun)control.Node.SdkElement!).SdtContentRun!.GetFirstChild<W.Run>()!;
-        cache.RunProperties = new W.RunProperties(new W.RunFonts {
-            Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial"
-        }, new W.FontSize { Val = "20" });
         string currentGlyph = isChecked ? checkedGlyph : uncheckedGlyph;
         string nextGlyph = isChecked ? uncheckedGlyph : checkedGlyph;
-        cache.GetFirstChild<W.Text>()!.Text = currentGlyph;
+        W.Run? cache = null;
+        WordNodeXml.Edit<W.SdtRun>(source, control.Node, sdt => {
+            W14.SdtContentCheckBox properties = sdt.SdtProperties!.GetFirstChild<W14.SdtContentCheckBox>()!;
+            properties.GetFirstChild<W14.CheckedState>()!.Val = char.ConvertToUtf32(checkedGlyph, 0)
+                .ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
+            properties.GetFirstChild<W14.CheckedState>()!.Font = "Arial";
+            properties.GetFirstChild<W14.UncheckedState>()!.Val = char.ConvertToUtf32(uncheckedGlyph, 0)
+                .ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
+            properties.GetFirstChild<W14.UncheckedState>()!.Font = "Arial";
+            W.Run run = sdt.SdtContentRun!.GetFirstChild<W.Run>()!;
+            run.RunProperties = new W.RunProperties(new W.RunFonts {
+                Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial"
+            }, new W.FontSize { Val = "20" });
+            run.GetFirstChild<W.Text>()!.Text = currentGlyph;
+            cache = (W.Run)run.CloneNode(true);
+        });
         AddText(paragraph, " TAIL", 10);
         AddText(source.AddParagraph(), "FOLLOW", 10);
 
         using WordDocument reference = CreateDocument(inTable, out WordParagraph referenceParagraph);
         AddText(referenceParagraph, "LEAD ", 10);
-        referenceParagraph.Edit(p => p.Append(cache.CloneNode(true)));
+        referenceParagraph.Edit(p => p.Append(cache!.CloneNode(true)));
         AddText(referenceParagraph, " TAIL", 10);
         AddText(reference.AddParagraph(), "FOLLOW", 10);
 
@@ -201,7 +210,7 @@ public sealed partial class WordPdfInlineContentControlTests {
         using WordDocument source = CreateDocument(inTable, out WordParagraph paragraph);
         AddText(paragraph, "LABEL", 10);
         WordCheckBox control = paragraph.AddCheckBox(true, tag: "EmptyCachedCheck");
-        ((W.SdtRun)control.Node.SdkElement!).SdtContentRun = new W.SdtContentRun(new W.Run());
+        WordNodeXml.Edit<W.SdtRun>(source, control.Node, sdt => sdt.SdtContentRun = new W.SdtContentRun(new W.Run()));
         byte[] bytes = ConvertSavedDocument(source);
         PdfCore.PdfFormField field = Assert.Single(PdfCore.PdfInspector.Inspect(bytes).FormFields);
         Assert.Equal("EmptyCachedCheck", field.Name);
@@ -225,18 +234,19 @@ public sealed partial class WordPdfInlineContentControlTests {
         AddText(paragraph, "LEAD ", 10);
         const string choiceValue = "Blue option";
         string display = kind == "date" ? "29 May 2026" : choiceValue;
-        W.SdtRun control;
+        OfficeIMO.OpenXml.Internal.OfficeXmlNode control;
         if (kind == "date") {
-            control = (W.SdtRun)paragraph.AddDatePicker(new DateTime(2026, 5, 29), tag: "SelectedControl").Node.SdkElement!;
-            control.SdtProperties!.GetFirstChild<W.SdtContentDate>()!.Append(new W.DateFormat { Val = "dd MMM yyyy" });
+            control = paragraph.AddDatePicker(new DateTime(2026, 5, 29), tag: "SelectedControl").Node;
+            WordNodeXml.Edit<W.SdtRun>(source, control, sdt =>
+                sdt.SdtProperties!.GetFirstChild<W.SdtContentDate>()!.Append(new W.DateFormat { Val = "dd MMM yyyy" }));
         } else if (kind == "dropdown") {
             WordDropDownList dropdown = paragraph.AddDropDownList(new[] { "Red option", choiceValue }, tag: "SelectedControl");
             dropdown.SelectedValue = choiceValue;
-            control = ((W.SdtRun)dropdown.Node.SdkElement!);
+            control = dropdown.Node;
         } else {
-            control = (W.SdtRun)paragraph.AddComboBox(new[] { "Red option", choiceValue }, tag: "SelectedControl", defaultValue: choiceValue).Node.SdkElement!;
+            control = paragraph.AddComboBox(new[] { "Red option", choiceValue }, tag: "SelectedControl", defaultValue: choiceValue).Node;
         }
-        control.SdtContentRun = new W.SdtContentRun(new W.Run(new W.Text(display)));
+        WordNodeXml.Edit<W.SdtRun>(source, control, sdt => sdt.SdtContentRun = new W.SdtContentRun(new W.Run(new W.Text(display))));
         AddText(paragraph, " TAIL", 10);
         AddText(source.AddParagraph(), "FOLLOW", 10);
 
@@ -278,13 +288,14 @@ public sealed partial class WordPdfInlineContentControlTests {
         string selected = first + second;
         using WordDocument source = CreateDocument(inTable, out WordParagraph paragraph, tableWidth: 2800);
         AddText(paragraph, "LEAD ", 10);
-        W.SdtRun control = (W.SdtRun)paragraph.AddComboBox(new[] { selected, "Other option" },
-            tag: "WrappedControl", defaultValue: selected).Node.SdkElement!;
+        WordComboBox control = paragraph.AddComboBox(new[] { selected, "Other option" },
+            tag: "WrappedControl", defaultValue: selected);
         var firstRun = new W.Run(new W.RunProperties(new W.FontSize { Val = "20" }),
             new W.Text(first) { Space = SpaceProcessingModeValues.Preserve });
         var secondRun = new W.Run(new W.RunProperties(new W.Bold(), new W.FontSize { Val = "28" }),
             new W.Text(second));
-        control.SdtContentRun = new W.SdtContentRun(firstRun, secondRun);
+        WordNodeXml.Edit<W.SdtRun>(source, control.Node, sdt =>
+            sdt.SdtContentRun = new W.SdtContentRun(firstRun.CloneNode(true), secondRun.CloneNode(true)));
         AddText(paragraph, " TAIL", 10);
         AddText(source.AddParagraph(), "FOLLOW", 10);
 
@@ -344,7 +355,6 @@ public sealed partial class WordPdfInlineContentControlTests {
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         } else paragraph = document.AddParagraph();
         paragraph.Edit(p => p.RemoveAllChildren());
-        _ = document._wordprocessingDocument; // The tests read the controls through their SDK elements.
         return document;
     }
 

@@ -37,7 +37,6 @@ namespace OfficeIMO.Tests {
             loaded.Dispose();
             Assert.Equal("Updated through Open XML", stored.TextNoContent);
 
-            _ = document._wordprocessingDocument;
             document.Dispose();
             Assert.Equal("No headings", toc.TextNoContent);
         }

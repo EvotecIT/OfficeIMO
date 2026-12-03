@@ -186,7 +186,6 @@ namespace OfficeIMO.Tests {
             Assert.True(loaded.IsSdkDeferred);
 #endif
 
-            _ = loaded._wordprocessingDocument;
             Assert.Equal(new[] { WordFieldType.Author, WordFieldType.FileName },
                 loaded.InspectFields().Select(field => field.FieldType!.Value));
         }
@@ -225,7 +224,6 @@ namespace OfficeIMO.Tests {
             Assert.True(document.IsSdkDeferred);
 #endif
 
-            _ = document._wordprocessingDocument;
             field.Text = "kept result";
             field.LockField = true;
 
