@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="book-id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="book-id">urn:uuid:bbab3d0c-52e1-4cc7-8102-997616348d36</dc:identifier>
+    <dc:title>Paper Observatory</dc:title>
+    <dc:language>en</dc:language>
+    <dc:creator>OfficeIMO</dc:creator>
+    <meta name="fixed-layout" content="true"/>
+    <meta name="original-resolution" content="640x480"/>
+    <meta name="orientation-lock" content="landscape"/>
+    <meta name="primary-writing-mode" content="horizontal-rl"/>
+  </metadata>
+  <manifest>
+    <item id="page" href="page.xhtml" media-type="application/xhtml+xml"/>
+    <item id="style" href="page.css" media-type="text/css"/>
+    <item id="chart" href="chart.svg" media-type="image/svg+xml"/>
+    <item id="type" href="OfficeIMOBaselineSans-Regular.ttf" media-type="application/x-font-ttf"/>
+  </manifest>
+  <spine page-progression-direction="rtl"><itemref idref="page"/></spine>
+</package>

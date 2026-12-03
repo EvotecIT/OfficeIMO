@@ -1,8 +1,9 @@
 # OfficeIMO.Mobi
 
-Read PalmDOC, Mobipocket and Kindle Format 8 ebooks. The reader selects the
-KF8 section when a dual-format file contains MOBI and KF8. Write standalone,
-unencrypted AZW3 from EPUB for USB delivery.
+Read unencrypted PalmDOC, Mobipocket and Kindle Format 8 ebooks, including
+HUFF/CDIC-compressed books. The reader selects KF8 in dual-format files and
+carries linked CSS, static SVG, embedded fonts and fixed-layout metadata into
+EPUB. Write standalone, unencrypted AZW3 from EPUB for USB delivery.
 
 Install the package from NuGet.
 

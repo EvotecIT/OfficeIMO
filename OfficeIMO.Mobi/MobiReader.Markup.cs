@@ -9,12 +9,13 @@ namespace OfficeIMO.Mobi;
 
 public static partial class MobiReader {
     private sealed partial class Projection {
-        private void AddMarkup(EpubPublication book, byte[] text) {
-            Kf8Content? kindle = selected.IsKf8 ? new Kf8Content(database, selected, text, token) : null;
-            if (kindle?.HasSeparateFlows == true)
-                Warn("MOBI_FLOWS_OMITTED", "Separate Kindle flows such as CSS, SVG and fonts are outside the static content projection.");
+        private void AddMarkup(EpubPublication book, byte[] text, (int Start, int Length)[] flows) {
+            Kf8Content? kindle = selected.IsKf8 ? new Kf8Content(database, selected, text, flows, token) : null;
+            _kindle = kindle;
+            _flowBook = book;
             byte[][] inputs = kindle?.Parts ?? new[] { text };
             var parts = new MarkupPart[inputs.Length];
+            var heads = new IElement?[inputs.Length];
             var originalMarkup = new string[inputs.Length];
             var textRuns = new List<MarkupTextRun>[inputs.Length];
             var currentRuns = new List<MarkupTextRun>();
@@ -70,11 +71,12 @@ public static partial class MobiReader {
                 }
                 originalMarkup[i] = html;
                 textRuns[i] = currentRuns;
-                if (document.Head is { } head && (head.QuerySelector("link[rel=stylesheet]") != null ||
+                heads[i] = document.Head;
+                if (kindle == null && document.Head is { } head && (head.QuerySelector("link[rel=stylesheet]") != null ||
                     head.QuerySelectorAll("style").Any(style => !string.IsNullOrWhiteSpace(style.TextContent))))
                     Warn("MOBI_STYLE_OMITTED", "Source stylesheets are omitted. Semantic formatting is retained.");
                 parts[i] = new MarkupPart(i, document.Body ?? throw new InvalidDataException("Mobipocket markup has no document body."),
-                    XmlText(document.Title ?? string.Empty), inputs[i].Length, insertedClosers, token);
+                    XmlText(document.Title ?? string.Empty), inputs[i].Length, insertedClosers, kindle != null, token);
                 positions[i] = new HashSet<int>();
             }
 
@@ -100,8 +102,10 @@ public static partial class MobiReader {
             for (int i = 0; i < parts.Length; i++) {
                 MarkupPart part = parts[i];
                 IElement? root = part.Body.ParentElement;
-                if (HasInlineStyle(root)) WarnApproximateMarkup("html");
-                if (HasInlineStyle(part.Body)) WarnApproximateMarkup("body");
+                if (kindle == null) {
+                    if (HasInlineStyle(root)) WarnApproximateMarkup("html");
+                    if (HasInlineStyle(part.Body)) WarnApproximateMarkup("body");
+                }
                 string? hiddenRoot = root?.HasAttribute("hidden") == true ? "html" :
                     part.Body.HasAttribute("hidden") ? "body" : null;
                 projected[i] = new XElement("div");
@@ -112,6 +116,7 @@ public static partial class MobiReader {
                     projected[i].Add(part.Body.ChildNodes.Select(node => Render(node, i, parts, kindle)));
                 }
                 if (part.Anchor(part.Body) is { } id) projected[i].SetAttributeValue("id", id);
+                if (kindle != null) ApplyKindlePresentation(part.Body, projected[i], part.File);
                 projected[i].SetAttributeValue("dir", TextDirection(part.Body) ?? TextDirection(root));
                 SetMarkupLanguage(projected[i], MarkupLanguage(part.Body) ?? MarkupLanguage(root));
             }
@@ -125,6 +130,8 @@ public static partial class MobiReader {
                         var coverBody = new XElement("div", new XElement("img",
                             new XAttribute("alt", book.Title + " cover"), new XAttribute("src", image.Href)));
                         book.AddChapter("cover", "EPUB/cover.xhtml", "Cover", coverBody.ToString(SaveOptions.DisableFormatting));
+                        if (_resolution is { } coverSize) SetChapterViewport(book, coverSize, "cover");
+                        else if (_fixedLayout) UseReflowablePage(book, "cover", "cover");
                     }
                 } else Warn("MOBI_COVER_UNAVAILABLE", "The declared cover was not a supported embedded raster image.");
             }
@@ -132,8 +139,16 @@ public static partial class MobiReader {
             for (int i = 0; i < parts.Length; i++) {
                 token.ThrowIfCancellationRequested();
                 MarkupPart part = parts[i];
-                book.AddChapter("part-" + Number(i + 1), "EPUB/" + part.File,
+                string id = "part-" + Number(i + 1);
+                book.AddChapter(id, "EPUB/" + part.File,
                     string.IsNullOrWhiteSpace(part.Title) ? book.Title : part.Title, projected[i].ToString(SaveOptions.DisableFormatting));
+                if (kindle != null) ApplyKindleChapter(book, id, part, heads[i]);
+            }
+            if (kindle != null) {
+                for (int i = 1; i < kindle.FlowCount; i++) {
+                    if (!_flowItems.ContainsKey(i) && !kindle.Flow(i).IsEmpty)
+                        Warn("MOBI_FLOWS_OMITTED", "An unreferenced Kindle flow could not be associated with EPUB content.", Number(i));
+                }
             }
             var contents = BuildNavigation(navigation, parts);
             if (contents.Count > 0) book.SetNavigation(contents);
@@ -188,6 +203,15 @@ public static partial class MobiReader {
                 WarnHiddenMarkup(tag);
                 return part.OmittedAnchors(source, token);
             }
+            if (kindle != null && source.NamespaceUri == Svg.NamespaceName && tag == "svg")
+                return RenderInlineSvg(source, part);
+            if (kindle != null && tag == "style") {
+                string css = RewriteCss(source.TextContent, part.File);
+                XElement? stylesheet = css.Length == 0 ? null : new XElement(EpubPublication.Html + "style", XmlText(css));
+                return part.Anchor(source) is { } anchor
+                    ? new object?[] { new XElement("span", new XAttribute("id", anchor)), stylesheet }
+                    : stylesheet;
+            }
             if (IsOmittedMarkup(tag)) {
                 if (tag != "style" || !string.IsNullOrWhiteSpace(source.TextContent))
                     Warn("MOBI_ELEMENT_OMITTED", "An unsupported active, media or styling element was omitted.", tag);
@@ -207,9 +231,10 @@ public static partial class MobiReader {
                 "center" => "div",
                 _ => "span"
             };
-            if (tag != targetTag || HasInlineStyle(source)) WarnApproximateMarkup(tag);
+            if (tag != targetTag || (kindle == null && HasInlineStyle(source))) WarnApproximateMarkup(tag);
 
             var target = new XElement(targetTag);
+            if (kindle != null) ApplyKindlePresentation(source, target, part.File);
             if (part.Anchor(source) is { } id) target.SetAttributeValue("id", id);
             target.SetAttributeValue("dir", TextDirection(source));
             SetMarkupLanguage(target, MarkupLanguage(source));
@@ -249,20 +274,15 @@ public static partial class MobiReader {
             }
             if (tag == "img") {
                 string? reference = source.GetAttribute("src");
-                int index = 0;
-                const string prefix = "kindle:embed:";
-                if (reference != null && reference.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) {
-                    int end = reference.IndexOf('?');
-                    if (end < 0) end = reference.Length;
-                    if (end < prefix.Length || !TryBase32(reference.AsSpan(prefix.Length, end - prefix.Length), out index)) index = 0;
-                } else {
-                    index = LegacyImageIndex(source);
+                EpubManifestItem? image = ResolveImage(reference);
+                if (image == null && LegacyImageIndex(source) is > 0 and var legacyIndex) {
+                    _usedImages.Add(legacyIndex);
+                    image = _images[legacyIndex];
                 }
-                if (index <= 0 || !_images.TryGetValue(index, out EpubManifestItem? image)) {
-                    Warn("MOBI_IMAGE_UNAVAILABLE", "A Mobipocket image does not resolve to a supported embedded raster.", reference ?? source.GetAttribute("recindex") ?? source.GetAttribute("hirecindex") ?? source.GetAttribute("lowrecindex"));
+                if (image == null) {
+                    Warn("MOBI_IMAGE_UNAVAILABLE", "A Mobipocket image does not resolve to a supported embedded image.", reference ?? source.GetAttribute("recindex") ?? source.GetAttribute("hirecindex") ?? source.GetAttribute("lowrecindex"));
                     return new XElement("span", target.Attribute("id"), new XText((string?)target.Attribute("alt") ?? ""));
                 }
-                _usedImages.Add(index);
                 target.SetAttributeValue("src", image.Href);
                 target.SetAttributeValue("alt", (string?)target.Attribute("alt") ?? "");
             }
@@ -301,10 +321,12 @@ public static partial class MobiReader {
         private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
         private readonly Dictionary<int, string> _positions = new();
         private readonly List<IElement> _elements = new();
+        private readonly bool _keepIds;
         private readonly List<(int Offset, int Length)>? _insertedClosers;
 
         internal MarkupPart(int index, IElement body, string title, int length,
-            List<(int Offset, int Length)>? insertedClosers, CancellationToken token) {
+            List<(int Offset, int Length)>? insertedClosers, bool keepIds, CancellationToken token) {
+            _keepIds = keepIds;
             Body = body;
             Length = length;
             Title = title;
@@ -349,7 +371,10 @@ public static partial class MobiReader {
 
         private string EnsureAnchor(IElement element) {
             if (!_anchors.TryGetValue(element, out string? id)) {
-                id = "mobi-" + Number(_anchors.Count + 1);
+                string? original = element.GetAttribute("id");
+                id = _keepIds && original is { } && !original.StartsWith("mobi-", StringComparison.Ordinal) &&
+                    !_ids.ContainsKey(original) && Projection.IsXmlId(original)
+                    ? original : "mobi-" + Number(_anchors.Count + 1);
                 _anchors.Add(element, id);
             }
             return id;

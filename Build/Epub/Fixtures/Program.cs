@@ -100,6 +100,11 @@ WriteFixture("merge-body-scopes-source", MergeBodyScopeFixture.Create(false));
 WriteFixture("merge-body-scopes", MergeBodyScopeFixture.Create(true));
 WriteFixture("merge-matter-source", MergeMatterFixture.Create(false));
 WriteFixture("merge-matter", MergeMatterFixture.Create(true));
+foreach (string name in new[] { "paper-observatory-huff.mobi", "paper-observatory-calibre.azw3" }) {
+    using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Kindle", name));
+    var imported = OfficeIMO.Mobi.MobiReader.Import(source, name);
+    WriteFixture("kindle-" + Path.GetFileNameWithoutExtension(name), imported.Value, hasReviewedAccessibilityMetadata: false);
+}
 WriteFixture("embedded-fonts", EmbeddedFontFixture.Create());
 EpubPublication fontBook = EmbeddedFontFixture.Create();
 EpubWriteResult obfuscated = fontBook.Write(new EpubSaveOptions { ObfuscateFonts = true,
@@ -115,11 +120,11 @@ File.WriteAllText(Path.Combine(outputDirectory, "manifest.json"), JsonSerializer
 }, new JsonSerializerOptions { WriteIndented = true }));
 Console.WriteLine(Path.Combine(outputDirectory, "manifest.json"));
 
-void WriteFixture(string name, EpubPublication publication) {
+void WriteFixture(string name, EpubPublication publication, bool hasReviewedAccessibilityMetadata = true) {
     byte[] bytes = publication.Write(new EpubSaveOptions {
         ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
     }).Bytes;
-    WriteFixtureBytes(name, bytes, publication);
+    WriteFixtureBytes(name, bytes, publication, hasReviewedAccessibilityMetadata);
 }
 
 void WriteFixtureBytes(string name, byte[] bytes, EpubPublication publication, bool hasReviewedAccessibilityMetadata = true) {

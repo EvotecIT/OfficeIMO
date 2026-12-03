@@ -35,6 +35,10 @@ internal sealed class MobiHeader {
         Encoding = GetEncoding(Number(data, 28));
         Locale = size >= 80 ? U32(data, 92) : 0;
         FirstImage = size >= 96 ? ReadReference(data, 108) : null;
+        if (Compression == 17_480 && size >= 104) {
+            HuffIndex = Number(data, 112);
+            HuffCount = Number(data, 116);
+        }
         NavigationIndex = size >= 232 ? ReadReference(data, 244) : null;
         ExtraFlags = size >= 228 ? U16(data, 242) : 0;
         if (Version == 8) {
@@ -70,6 +74,8 @@ internal sealed class MobiHeader {
     internal Encoding Encoding { get; }
     internal uint Locale { get; }
     internal int ExtraFlags { get; }
+    internal int HuffIndex { get; }
+    internal int HuffCount { get; }
     internal string? HeaderTitle { get; }
     internal bool HeaderTitleInvalidEncoding { get; }
     internal bool HeaderTitleInvalidRange { get; }

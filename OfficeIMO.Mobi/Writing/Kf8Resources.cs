@@ -37,9 +37,9 @@ internal sealed class Kf8Resources(EpubDocument book, long outputLimit, Action<s
         if (_embedded.TryGetValue(resource.Path, out string? uri)) return uri;
         token.ThrowIfCancellationRequested();
         byte[]? data = resource.LengthBytes <= 8 * 1024 * 1024 ? resource.Data : null;
-        if (data != null && font && OfficeFontMime(data) is { } fontMime) {
+        if (data != null && font && Kf8FontRecord.MediaType(data) is { } fontMime) {
             mime = fontMime;
-            data = FontRecord(data);
+            data = Kf8FontRecord.Write(data);
         } else if (data != null && EpubImportedPublication.TryReadRaster(data, null, token, out OfficeImageInfo image) &&
             image.MimeType is "image/png" or "image/jpeg" or "image/gif") {
             mime = image.MimeType;
@@ -103,20 +103,4 @@ internal sealed class Kf8Resources(EpubDocument book, long outputLimit, Action<s
         Records.Add(data);
     }
 
-    private static string? OfficeFontMime(byte[] data) {
-        if (data.Length < 12) return null;
-        if (PalmDatabase.HasSignature(data, "OTTO")) return "font/otf";
-        if (PalmDatabase.U32(data, 0) == 0x00010000 || PalmDatabase.HasSignature(data, "true")) return "font/ttf";
-        return null;
-    }
-
-    private static byte[] FontRecord(byte[] data) {
-        // A KF8 FONT record can contain plain sfnt bytes. Compression and XOR flags are clear.
-        byte[] record = Header("FONT", 24 + data.Length);
-        Number(record, 4, data.Length);
-        Number(record, 12, 24);
-        Number(record, 20, 24);
-        data.CopyTo(record, 24);
-        return record;
-    }
 }

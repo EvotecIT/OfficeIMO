@@ -344,11 +344,12 @@ public sealed class MobiWriterTests {
         var report = MobiWriter.WriteAzw3(source, azw3);
         Assert.Contains(report.Diagnostics, item => item.Code == "AZW3_IMAGE_OMITTED");
 
-        // Inspect the written KF8 artifact before the reader projects it to EPUB and drops CSS.
+        // Inspect the written KF8 artifact before the reader omits explicitly hidden markup.
         var database = new PalmDatabase(azw3.ToArray(), CancellationToken.None);
         var header = new MobiHeader(database, 0, CancellationToken.None);
-        byte[] text = PalmDocText.Read(database, header, CancellationToken.None);
-        var content = new Kf8Content(database, header, text, CancellationToken.None);
+        var flows = Kf8Content.ReadFlowTable(database, header);
+        byte[] text = PalmDocText.Read(database, header, header.Length, CancellationToken.None);
+        var content = new Kf8Content(database, header, text, flows, CancellationToken.None);
         XNamespace html = "http://www.w3.org/1999/xhtml";
         var spans = XDocument.Parse(Encoding.UTF8.GetString(Assert.Single(content.Parts)))
             .Descendants(html + "span").ToDictionary(element => element.Attribute("id")!.Value);

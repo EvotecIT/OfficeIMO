@@ -10,7 +10,7 @@ internal static class EpubImportedPublication {
         EpubPublication.Create(title, language, identifier);
 
     private static readonly XNamespace Xhtml = "http://www.w3.org/1999/xhtml";
-    internal static EpubDocument Open(EpubPublication publication, CancellationToken token) {
+    internal static EpubDocument Open(EpubPublication publication, CancellationToken token, bool includePresentationResources = false) {
         using var package = new MemoryStream();
         var saveOptions = new EpubSaveOptions();
         publication.WriteStaged(package, saveOptions, token);
@@ -18,7 +18,8 @@ internal static class EpubImportedPublication {
         EpubDocument document = EpubDocument.Load(package, new EpubLoadOptions {
             IncludeRawHtml = true,
             IncludeResourceData = true,
-            ResourceDataFilter = static (_, mediaType) => IsRasterMediaType(mediaType),
+            ResourceDataFilter = (_, mediaType) => IsRasterMediaType(mediaType) ||
+                (includePresentationResources && mediaType is "text/css" or "image/svg+xml" or "font/ttf" or "font/otf"),
             MaxResources = saveOptions.MaxEntries,
             IncludeNonLinearSpineItems = true,
             FallbackToHtmlScan = false,
@@ -80,16 +81,31 @@ internal static class EpubImportedPublication {
         }
         foreach (EpubChapter chapter in book.Chapters) {
             token.ThrowIfCancellationRequested();
+            string chapterId = chapters[chapter.Path];
             writer.WriteStartElement("section");
-            if (markdownAnchors) WriteAnchor(chapters[chapter.Path]);
-            else writer.WriteAttributeString("id", chapters[chapter.Path]);
+            if (!markdownAnchors) writer.WriteAttributeString("id", chapterId);
+            XElement? body = null;
             if (chapter.Html is { Length: > 0 } markup) {
                 using var input = XmlReader.Create(new StringReader(markup), new XmlReaderSettings {
                     DtdProcessing = DtdProcessing.Ignore, XmlResolver = null
                 });
                 XDocument content = XDocument.Load(input, LoadOptions.PreserveWhitespace);
-                XElement? body = content.Root?.Element(Xhtml + "body");
-                foreach (XNode node in body?.Nodes() ?? Enumerable.Empty<XNode>()) WriteNode(node, chapter.Path);
+                body = content.Root?.Element(Xhtml + "body");
+                if ((string?)body?.Attribute("lang") is { } language) writer.WriteAttributeString("lang", language);
+                if ((string?)body?.Attribute("dir") is { } direction) {
+                    if (markdownAnchors) Omit("EBOOK_MARKDOWN_DIRECTION_OMITTED", "Explicit text direction is omitted from Markdown.", chapter.Path);
+                    else writer.WriteAttributeString("dir", direction);
+                }
+                XElement? head = content.Root?.Element(Xhtml + "head");
+                if (content.Root?.Attribute("style") != null || body?.Attribute("style") != null ||
+                    (head != null && head.Elements().Any(element => element.Name == Xhtml + "style" ||
+                        element.Name == Xhtml + "link" && (string?)element.Attribute("rel") == "stylesheet")))
+                    Omit("EBOOK_HTML_STYLE_OMITTED", "The static projection omits chapter stylesheets and page styles.", chapter.Path);
+            }
+            if (markdownAnchors) WriteAnchor(chapterId);
+            if ((string?)body?.Attribute("id") is { } bodyId) WriteAnchor(Anchor(chapterId, bodyId));
+            if (body != null) {
+                foreach (XNode node in body.Nodes()) WriteNode(node, chapter.Path);
             } else {
                 writer.WriteElementString("p", chapter.Text);
             }

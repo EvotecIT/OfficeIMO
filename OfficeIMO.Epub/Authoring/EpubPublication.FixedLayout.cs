@@ -71,12 +71,8 @@ public sealed partial class EpubPublication {
     private void ConfigureXhtmlCanvas(XDocument document, EpubFixedLayoutPage page, CancellationToken cancellationToken) {
         XElement head = document.Root!.Element(Html + "head") ?? throw new InvalidDataException("Content has no XHTML head.");
         if (document.Root.Element(Html + "body") == null) throw new InvalidDataException("Content has no XHTML body.");
-        XElement[] viewports = head.Elements(Html + "meta").Where(meta => string.Equals((string?)meta.Attribute("name"), "viewport", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (viewports.Length > 1) throw new InvalidDataException("Content has multiple viewport declarations.");
-        XElement viewport = viewports.SingleOrDefault() ?? new XElement(Html + "meta", new XAttribute("name", "viewport"));
+        SetXhtmlViewport(head, page.Width, page.Height);
         string width = page.Width.ToString(CultureInfo.InvariantCulture), height = page.Height.ToString(CultureInfo.InvariantCulture);
-        viewport.SetAttributeValue("content", "width=" + width + ", height=" + height);
-        if (viewport.Parent == null) head.Add(viewport);
         XElement[] matchingIds = document.Root.DescendantsAndSelf().Where(element => (string?)element.Attribute("id") == FixedLayoutStyleId ||
             (string?)element.Attribute(XNamespace.Xml + "id") == FixedLayoutStyleId).ToArray();
         if (matchingIds.Length > 1 || matchingIds.Length == 1 && (matchingIds[0].Name != Html + "style" ||
@@ -87,6 +83,15 @@ public sealed partial class EpubPublication {
             FixedLayoutRegionCss(document, page, cancellationToken);
         if (style.Parent != null) style.Remove();
         head.Add(style);
+    }
+
+    /// <summary>Sets the canonical pixel viewport on a fixed-layout XHTML head.</summary>
+    internal static void SetXhtmlViewport(XElement head, int width, int height) {
+        XElement[] viewports = head.Elements(Html + "meta").Where(meta => string.Equals((string?)meta.Attribute("name"), "viewport", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (viewports.Length > 1) throw new InvalidDataException("Content has multiple viewport declarations.");
+        XElement viewport = viewports.SingleOrDefault() ?? new XElement(Html + "meta", new XAttribute("name", "viewport"));
+        viewport.SetAttributeValue("content", "width=" + width.ToString(CultureInfo.InvariantCulture) + ", height=" + height.ToString(CultureInfo.InvariantCulture));
+        if (viewport.Parent == null) head.Add(viewport);
     }
 
     private static bool IsFixedLayoutOverride(string token, IReadOnlyDictionary<string, string> prefixes) {

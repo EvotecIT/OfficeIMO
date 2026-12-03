@@ -22621,10 +22621,10 @@
       "operation":"Convert",
       "state":"Partial",
       "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
-      "evidence":"Calibre-produced PalmDOC, MOBI, AZW3 and dual-format samples exercise decompression, metadata, cover, navigation and links, with encryption rejection controls.",
+      "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and reflowable KF8 with stored or PalmDOC-compressed text. Dual-format books use the shared legacy raster resources. Separate Kindle styling and font flows are omitted with a conversion warning. HUFF/CDIC, scripting and Kindle fixed-layout presentation are outside the reader profile. See OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-mobi-html",
@@ -22635,10 +22635,10 @@
       "operation":"Convert",
       "state":"Partial",
       "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
-      "evidence":"Calibre-produced PalmDOC, MOBI, AZW3 and dual-format samples exercise decompression, metadata, cover, navigation and links, with encryption rejection controls.",
+      "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and reflowable KF8 with stored or PalmDOC-compressed text. Dual-format books use the shared legacy raster resources. Separate Kindle styling and font flows are omitted with a conversion warning. HUFF/CDIC, scripting and Kindle fixed-layout presentation are outside the reader profile. See OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-mobi-markdown",
@@ -22649,10 +22649,10 @@
       "operation":"Convert",
       "state":"Partial",
       "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
-      "evidence":"Calibre-produced PalmDOC, MOBI, AZW3 and dual-format samples exercise decompression, metadata, cover, navigation and links, with encryption rejection controls.",
+      "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and reflowable KF8 with stored or PalmDOC-compressed text. Dual-format books use the shared legacy raster resources. Separate Kindle styling and font flows are omitted with a conversion warning. HUFF/CDIC, scripting and Kindle fixed-layout presentation are outside the reader profile. See OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-mobi-pdf",
@@ -22663,10 +22663,10 @@
       "operation":"Convert",
       "state":"Partial",
       "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
-      "evidence":"Calibre-produced PalmDOC, MOBI, AZW3 and dual-format samples exercise decompression, metadata, cover, navigation and links, with encryption rejection controls.",
+      "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and reflowable KF8 with stored or PalmDOC-compressed text. Dual-format books use the shared legacy raster resources. Separate Kindle styling and font flows are omitted with a conversion warning. HUFF/CDIC, scripting and Kindle fixed-layout presentation are outside the reader profile. See OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:odt-epub",

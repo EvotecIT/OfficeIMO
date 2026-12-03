@@ -3,19 +3,23 @@ using static OfficeIMO.Mobi.PalmDatabase;
 namespace OfficeIMO.Mobi;
 
 internal static class PalmDocText {
-    internal static byte[] Read(PalmDatabase database, MobiHeader header, CancellationToken token) {
-        if (header.Compression == 17_480) throw new NotSupportedException("Mobipocket HUFF/CDIC compression is outside the supported profile.");
-        if (header.Compression is not (1 or 2)) throw new NotSupportedException("This PalmDOC compression method is unsupported.");
-        var raw = new byte[header.Length];
+    internal static byte[] Read(PalmDatabase database, MobiHeader header, int expandedLength, CancellationToken token) {
+        if (header.Compression is not (1 or 2 or 17_480)) throw new NotSupportedException("This PalmDOC compression method is unsupported.");
+        var huff = header.Compression == 17_480 ? new HuffCdicText(database, header, token) : null;
+        var raw = new byte[expandedLength];
         var buffer = new byte[header.RecordSize];
         int written = 0;
         for (int i = 0; i < header.TextRecords; i++) {
             token.ThrowIfCancellationRequested();
             ReadOnlySpan<byte> record = StripTrailers(database.Record(header.Record + i + 1), header.ExtraFlags);
-            int count = header.Compression == 2 ? ExpandRecord(record, buffer) : record.Length;
+            int count = header.Compression switch {
+                2 => ExpandRecord(record, buffer),
+                17_480 => huff!.Expand(record, buffer),
+                _ => record.Length
+            };
             if (count > buffer.Length || count > raw.Length - written)
                 throw new InvalidDataException("A PalmDOC text record exceeds its declared decompressed size.");
-            (header.Compression == 2 ? buffer.AsSpan(0, count) : record).CopyTo(raw.AsSpan(written));
+            (header.Compression == 1 ? record : buffer.AsSpan(0, count)).CopyTo(raw.AsSpan(written));
             written += count;
         }
         if (written != raw.Length) throw new InvalidDataException("The PalmDOC text length does not match its header.");
