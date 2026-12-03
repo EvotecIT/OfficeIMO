@@ -22,7 +22,7 @@ public static partial class WebArticleEpubCapture {
     private static readonly HtmlUrlPolicy ArticleLinkPolicy = HtmlUrlPolicy.CreateWebOnlyProfile();
 
     private sealed record ArticleSelection(IElement Content, WebArticleMetadata Metadata, string? Direction,
-        IReadOnlyDictionary<IElement, string> ImageNames, IReadOnlyDictionary<IElement, string> TaskNames);
+        IReadOnlyDictionary<IElement, string?> ImageNames, IReadOnlyDictionary<IElement, string> TaskNames);
     private readonly record struct ArticleText(int Characters, int Linked, int Elements, int Paragraphs);
 
     private static ArticleSelection SelectArticle(IHtmlDocument document, Uri baseUrl, Uri responseUrl,
@@ -47,7 +47,7 @@ public static partial class WebArticleEpubCapture {
             throw new InvalidDataException("The web page contains no readable static article text.");
 
         // Accessible names may refer to a label outside the article or hidden in the source.
-        IReadOnlyDictionary<IElement, string> imageNames = CaptureImageNames(selected, token);
+        IReadOnlyDictionary<IElement, string?> imageNames = CaptureImageNames(selected, token);
         IReadOnlyDictionary<IElement, string> taskNames = CaptureTaskNames(selected, token);
         foreach (IElement element in boilerplate) element.Remove();
         IElement scope = selected.Closest("article") ?? selected.Closest("main") ?? selected;
@@ -215,16 +215,17 @@ public static partial class WebArticleEpubCapture {
             anchors.Add(containerId, destination);
             if (keepContainer) destinationIds.Add(content, destination);
         }
-        foreach (IElement element in content.QuerySelectorAll("[id],a[name]")) {
+        foreach (IElement element in content.QuerySelectorAll("[id]")) {
             token.ThrowIfCancellationRequested();
             if (!ArticleElements.Contains(element.LocalName)) continue;
-            string? original = element.GetAttribute("id") ?? element.GetAttribute("name");
-            if (string.IsNullOrEmpty(original) || original!.Length > MaximumUrlCharacters || anchors.ContainsKey(original)) continue;
-            string id = chapterId + "-anchor-" + anchors.Count.ToString(CultureInfo.InvariantCulture);
-            anchors.Add(original, id);
-            destinationIds.Add(element, id);
-            if (element.LocalName == "th" && element.Closest("table") is IElement table)
+            if (element.Id is string original && RegisterAnchor(element, original) is string id && element.LocalName == "th" &&
+                element.Closest("table") is IElement table)
                 tableHeaders.Add(original, (element, table, id));
+        }
+        // A real ID takes precedence over a legacy name regardless of document order.
+        foreach (IElement anchor in content.QuerySelectorAll("a[name]")) {
+            token.ThrowIfCancellationRequested();
+            RegisterAnchor(anchor, anchor.GetAttribute("name"));
         }
         IEnumerable<IElement> elements = content.QuerySelectorAll("*");
         if (keepContainer) elements = new[] { content }.Concat(elements);
@@ -246,7 +247,13 @@ public static partial class WebArticleEpubCapture {
                         throw new InvalidDataException("Expanded image names exceed the collection character limit.");
                 }
                 pictures.TryGetValue(element, out IElement[]? choices);
-                uri = await CaptureImageAsync(element, choices, baseUrl, responseUrl, images, token).ConfigureAwait(false);
+                if (alt == null) {
+                    Uri location = ImageCandidates(element, choices).Select(candidate => ResolveWebUri(baseUrl, candidate.Url))
+                        .FirstOrDefault(candidate => candidate != null) ?? responseUrl;
+                    images.Skip(location, "An image without a source description or decorative designation was omitted.");
+                } else {
+                    uri = await CaptureImageAsync(element, choices, baseUrl, responseUrl, images, token).ConfigureAwait(false);
+                }
                 if (uri == null) {
                     if (destinationIds.TryGetValue(element, out string? imageId)) {
                         IElement replacement = element.Owner!.CreateElement("span");
@@ -314,6 +321,17 @@ public static partial class WebArticleEpubCapture {
             if (element.LocalName == "img") element.SetAttribute("alt", alt ?? string.Empty);
         }
         return AppendTaskNameFallbacks(article, remainingReferences, token);
+
+        string? RegisterAnchor(IElement element, string? original) {
+            if (original == null || original.Length == 0 || original.Length > MaximumUrlCharacters ||
+                anchors.ContainsKey(original)) return null;
+            if (!destinationIds.TryGetValue(element, out string? id)) {
+                id = chapterId + "-anchor-" + anchors.Count.ToString(CultureInfo.InvariantCulture);
+                destinationIds.Add(element, id);
+            }
+            anchors.Add(original, id);
+            return id;
+        }
     }
 
     private static string ResolveTableHeaders(IElement cell, string value,

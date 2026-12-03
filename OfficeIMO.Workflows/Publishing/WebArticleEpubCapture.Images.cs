@@ -7,8 +7,8 @@ using System.Net.Http;
 namespace OfficeIMO.Workflows;
 
 public static partial class WebArticleEpubCapture {
-    private static IReadOnlyDictionary<IElement, string> CaptureImageNames(IElement article, CancellationToken token) {
-        var names = new Dictionary<IElement, string>();
+    private static IReadOnlyDictionary<IElement, string?> CaptureImageNames(IElement article, CancellationToken token) {
+        var names = new Dictionary<IElement, string?>();
         var captions = new Dictionary<IElement, string>();
         var context = new HtmlAccessibilitySemantics.HtmlAccessibleNameContext();
         foreach (IElement image in article.QuerySelectorAll("img")) {
@@ -17,9 +17,16 @@ public static partial class WebArticleEpubCapture {
             string name = alt != null && !image.HasAttribute("aria-label") && !image.HasAttribute("aria-labelledby")
                 ? alt
                 : HtmlAccessibilitySemantics.GetAccessibleName(image, includeTextFallback: false, context);
-            if (name.Length == 0) name = alt ?? string.Empty;
-            if (name.Length == 0 && alt == null && !HtmlAccessibilitySemantics.IsDecorativeImage(image) &&
-                image.Closest("figure") is IElement figure) {
+            if (string.IsNullOrWhiteSpace(name)) name = alt ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(name)) {
+                names.Add(image, name);
+                continue;
+            }
+            if (HtmlAccessibilitySemantics.IsDecorativeImage(image)) {
+                names.Add(image, string.Empty);
+                continue;
+            }
+            if (image.Closest("figure") is IElement figure) {
                 if (!captions.TryGetValue(figure, out string? caption)) {
                     IElement? label = figure.Children.FirstOrDefault(child => child.LocalName == "figcaption");
                     caption = label != null && !label.HasAttribute("hidden") && !HtmlAccessibilitySemantics.IsAriaHidden(label) &&
@@ -30,7 +37,7 @@ public static partial class WebArticleEpubCapture {
                 }
                 name = caption;
             }
-            names.Add(image, name);
+            names.Add(image, string.IsNullOrWhiteSpace(name) ? null : name);
         }
         return names;
     }

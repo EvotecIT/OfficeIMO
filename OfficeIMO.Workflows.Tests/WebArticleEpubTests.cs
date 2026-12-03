@@ -148,6 +148,30 @@ public sealed class WebArticleEpubTests {
         Assert.Equal("Field notes", Assert.Single(chapter.Descendants(xhtml + "h1")).Value);
     }
 
+    [Fact]
+    public async Task CapturedLinksKeepLegacyAliasesAndPreferElementIds() {
+        const string html = """
+            <article><h1>Field notes</h1><p>The field observations describe the north ridge.</p>
+            <p><a id="note" name="legacy-note">Field observation</a></p>
+            <p><a name="station">Legacy station note</a></p>
+            <p id="station">Actual station note</p>
+            <p><a href="#note">Modern link</a> <a href="#legacy-note">Legacy link</a>
+            <a href="#station">Station link</a></p></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        var links = chapter.Descendants(xhtml + "a").Where(link => link.Attribute("href") != null).ToDictionary(link => link.Value);
+        XElement note = Assert.Single(chapter.Descendants(xhtml + "a"), anchor => anchor.Value == "Field observation");
+        XElement station = Assert.Single(chapter.Descendants(xhtml + "p"), anchor => anchor.Value == "Actual station note");
+        Assert.NotNull(note.Attribute("id"));
+        Assert.NotNull(station.Attribute("id"));
+        Assert.Equal("#" + (string?)note.Attribute("id"), (string?)links["Modern link"].Attribute("href"));
+        Assert.Equal("#" + (string?)note.Attribute("id"), (string?)links["Legacy link"].Attribute("href"));
+        Assert.Equal("#" + (string?)station.Attribute("id"), (string?)links["Station link"].Attribute("href"));
+    }
+
     [Theory]
     [InlineData(1200, "/landing", false)]
     [InlineData(8200, "/landing", false)]
@@ -221,6 +245,30 @@ public sealed class WebArticleEpubTests {
         Assert.Contains("Map of the east orchard", chapter.Root.Value);
         Assert.Contains(result.Report.Diagnostics, item => item.Location == WebArticleEpubFixture.Origin + "/unavailable.png" &&
             item.LossKind == OfficeConversionLossKind.Omission);
+    }
+
+    [Fact]
+    public async Task UndescribedImagesAreReportedAndExplicitDecorationIsRetained() {
+        const string html = """
+            <article><p>The field team published photographs from the ridge survey.</p>
+            <img src="/journal/images/tree.png?campaign=morning">
+            <img src="/journal/images/tree.png" role="presentation">
+            <img src="/journal/images/tree.png" alt=""></article>
+            """;
+        using var handler = new WebArticleEpubFixture();
+        using var client = new HttpClient(handler);
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) },
+            new WebArticleEpubOptions { HttpClient = client });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        Assert.Equal(new[] { "", "" }, chapter.Descendants(xhtml + "img").Select(image => (string?)image.Attribute("alt")));
+        var skipped = Assert.Single(result.Report.Diagnostics, item => item.Code == "WEB_EPUB_RESOURCE_SKIPPED");
+        Assert.Equal(WebArticleEpubFixture.Origin + "/journal/images/tree.png", skipped.Location);
+        Assert.Contains("description", skipped.Message);
+        Assert.Equal(OfficeConversionLossKind.Omission, skipped.LossKind);
+        Assert.Single(handler.Requests);
+        Assert.Throws<OfficeConversionException>(() => result.Report.ThrowIfLoss());
     }
 
     [Fact]

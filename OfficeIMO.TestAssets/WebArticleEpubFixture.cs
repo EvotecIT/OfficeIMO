@@ -18,8 +18,9 @@ internal sealed class WebArticleEpubFixture : HttpMessageHandler {
         <body><header>Gazette masthead</header><nav><a href="/weather">Weather navigation</a></nav>
         <main><article><h1>Restoring the old harbour</h1><p class="byline">Ada Rivera</p>
         <p>Engineers restored the old harbour wall with stone from the original quarry.</p>
-        <p><a href="#revision">See the repair note</a>.</p>
-        <h2 id="revision">Work on the eastern pier</h2><p>The crew reassembled the pier from surviving stones.</p>
+        <p><a href="#old-revision">See the repair note</a>.</p>
+        <h2><a id="revision" name="old-revision">Work on the eastern pier</a></h2>
+        <p>The crew reassembled the pier from surviving stones.</p>
         <ol start="5" reversed><li>Number the stones.</li><li value="-2">Mark replacement stones.</li></ol>
         <fieldset disabled><ul><li><input type="checkbox" checked aria-label="Numbered the stones."></li>
         <li><input type="checkbox">Logged the replacement stones.</li></ul></fieldset>

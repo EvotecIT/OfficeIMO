@@ -232,9 +232,10 @@ data. Script-rendered articles, publisher styles and interactive media are
 outside the static capture profile. Image collection recognizes common lazy
 attributes and tries responsive candidates and their image fallback in order. Valid PNG, JPEG and
 GIF images are embedded with names from alternative text, accessibility labels,
-or a caption for a single-image figure. Tiny, blocked,
-unavailable and unsupported resources are reported, and skipped images retain
-their available descriptions as prose. MathML equations produce an omission
+or a caption for a single-image figure. Explicitly decorative images can have
+empty alternative text. The report lists omitted images that are tiny, blocked,
+unavailable, unsupported or undescribed. Skipped images retain any available
+description as prose. MathML equations produce an omission
 diagnostic and keep any authored description. Email and telephone links remain
 clickable in the EPUB.
 
@@ -244,7 +245,7 @@ and 200,000 nodes in the assembled manuscript. Images are limited to 128 distinc
 download attempts, 5 MiB per image, 32 MiB of image responses and 32 megapixels per image. A lower
 `Web.MaxResponseBytes` applies to both pages and images. Resolved links and
 image URLs are limited to 8,192 characters each. Resolved references and
-expanded image names share a 2,097,152-character collection limit. An unreadable article
+expanded image and task names share a 2,097,152-character collection limit. An unreadable article
 fails the collection. Use `capture.Report.ThrowIfLoss()` before saving when
 omitted resources should stop publication. Customize the resulting cover and
 reader output using the existing EPUB authoring and save APIs.
