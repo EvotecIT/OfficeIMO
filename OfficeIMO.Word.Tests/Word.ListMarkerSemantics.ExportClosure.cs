@@ -187,7 +187,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node, level => {
             level.GetFirstChild<LevelSuffix>()?.Remove();
-            level.Append(new LevelSuffix { Val = suffix.ToOpenXml() });
+            level.Append(new LevelSuffix { Val = suffix switch { WordListLevelSuffix.Space => LevelSuffixValues.Space, WordListLevelSuffix.Nothing => LevelSuffixValues.Nothing, _ => LevelSuffixValues.Tab } });
         });
         WordParagraph header = document.PageSetup.Header.AddParagraph("HeaderSuffix");
         AttachToList(header, list.NumberId);
@@ -538,7 +538,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node, level => {
             level.GetFirstChild<LevelSuffix>()?.Remove();
-            level.Append(new LevelSuffix { Val = suffix.ToOpenXml() });
+            level.Append(new LevelSuffix { Val = suffix switch { WordListLevelSuffix.Space => LevelSuffixValues.Space, WordListLevelSuffix.Nothing => LevelSuffixValues.Nothing, _ => LevelSuffixValues.Tab } });
         });
         WordTable table = document.AddTable(1, 1);
         WordParagraph cell = table.Rows[0].Cells[0].Paragraphs[0];

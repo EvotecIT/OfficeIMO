@@ -27,7 +27,6 @@ internal sealed partial class WordPartView {
         PartRelationshipType(id) == DiagramRelationship(kind) ? GetPartById(id) : null;
 
     internal string AddDiagramPart(WordDiagramPartKind kind, byte[] content) {
-        if (SdkPart != null) return Added(WordPackageView.SdkAddDiagramPart(SdkPart, kind, content));
 
         (string file, string contentType) = kind switch {
             WordDiagramPartKind.Layout => ("layout", DrawingContentTypePrefix + "diagramLayout+xml"),
@@ -55,7 +54,6 @@ internal sealed partial class WordPartView {
     internal XDocument ReadDiagramData() {
         using Stream stream = OpenRead();
         if (stream.Length > 0) return XDocument.Load(stream);
-        if (SdkPart != null) return WordPackageView.SdkReadEmptyDiagramData(SdkPart);
         throw new InvalidOperationException("SmartArt data part is empty.");
     }
 }

@@ -26,10 +26,8 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             string documentPath = Path.Combine(directory, "without.docx");
             document.SaveCopy(macroPath);
             document.SaveCopy(documentPath);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
             Assert.Equal(binary, project.ToBytes());
             using WordDocument withMacros = WordDocument.Load(macroPath);
-            Assert.True(withMacros.IsSdkDeferred);
             Assert.NotNull(digest);
             Assert.Equal(digest, withMacros.InspectVbaProject(includeSha256: true)?.Sha256);
             Assert.Equal(binary, withMacros.ExtractMacros());
@@ -71,7 +69,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         }
         fixture.Position = 0;
         using WordDocument document = WordDocument.Load(fixture);
-        Assert.True(document.IsSdkDeferred);
         Assert.Equal(new byte[] { 11 }, document.ExtractMacros());
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-owned-vba-" + Guid.NewGuid().ToString("N") + ".docx");
         try {
@@ -128,7 +125,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.True(document.InspectVbaProjectMetadata()?.HasSignature);
         document.SetVbaProject(edited, new OfficeVbaWriteOptions { AllowSignatureRemoval = true });
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.False(reopened.InspectVbaProjectMetadata()?.HasSignature);
         Assert.Contains(reopened.Paragraphs, item => item.Text == "Pending VBA document edit");

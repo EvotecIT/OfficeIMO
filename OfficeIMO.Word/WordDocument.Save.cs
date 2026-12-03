@@ -1,16 +1,11 @@
 using OfficeIMO.Core.Internal;
-using DocumentFormat.OpenXml.Experimental;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word.LegacyDoc.Write;
 using OfficeIMO.Core.Internal.OpenXml;
-using System.Text.RegularExpressions;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     // Provides functionality for creating, loading and manipulating Word documents.
     public partial class WordDocument : IDisposable {
-        private bool? _packageContentTypesAdvertiseXmlSignatures;
-
         /// <summary>Opens the associated document in the operating system's registered application.</summary>
         public void OpenInApplication(string? filePath = null) {
             string? target = string.IsNullOrEmpty(filePath) ? FilePath : filePath;
@@ -26,40 +21,10 @@ namespace OfficeIMO.Word {
             }
             string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
                 ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
-            if (_ownedModel != null) {
-                if (TryCreateOwnedPathBytes(target, options, "Save", out byte[] ownedBytes, out string? ownedPassword)) {
-                    OfficeFileCommit.WriteAllBytes(target, ownedBytes);
-                    FilePath = target;
-                    _loadedPassword = ownedPassword;
-                    return;
-                }
-                if (TryCreateLegacyDocFileBytesWithoutSdk(target, options, out byte[] legacyDocBytes)) {
-                    OfficeFileCommit.WriteAllBytes(target, legacyDocBytes);
-                    FilePath = target;
-                    _loadedPassword = null;
-                    return;
-                }
-            }
-            ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, "Save");
-            PreSaving();
-
-            if (this._wordprocessingDocument == null) {
-                throw new InvalidOperationException("Document couldn't be saved as WordDocument wasn't provided.");
-            }
-
-            if (ResolveSavePassword(options) is string password) {
-                if (IsLegacyDocPath(target)) throw new NotSupportedException("Password-protected DOC output is not supported.");
-                SaveEncrypted(target, password, options);
-                _loadedPassword = password;
-                return;
-            }
-            if (IsLegacyDocPath(target)) {
-                SaveLegacyDocFile(target, options: options);
-                _loadedPassword = null;
-                return;
-            }
-            SaveOpenXmlFile(target, updateFilePath: true, options);
-            _loadedPassword = null;
+            byte[] bytes = CreatePathBytes(target, options, "Save", out string? password);
+            OfficeFileCommit.WriteAllBytes(target, bytes);
+            FilePath = target;
+            _loadedPassword = password;
         }
 
         /// <summary>
@@ -147,34 +112,7 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
             ArgumentException.ThrowIfNullOrEmpty(filePath);
-            if (TryCreateOwnedPathBytes(filePath, options, "SaveCopy", out byte[] bytes, out _)) {
-                OfficeFileCommit.WriteAllBytes(filePath, bytes);
-                return;
-            }
-            if (TryCreateLegacyDocFileBytesWithoutSdk(filePath, options, out byte[] legacyDocBytes)) {
-                OfficeFileCommit.WriteAllBytes(filePath, legacyDocBytes);
-                return;
-            }
-
-            ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, "SaveCopy");
-            PreSaving();
-
-            if (_wordprocessingDocument == null) {
-                throw new InvalidOperationException("Document couldn't be saved as WordDocument wasn't provided.");
-            }
-
-            if (ResolveSavePassword(options) is string password) {
-                if (IsLegacyDocPath(filePath)) throw new NotSupportedException("Password-protected DOC output is not supported.");
-                EnsureDestinationFileWritable(filePath);
-                OfficeFileCommit.WriteAllBytes(filePath, OfficeEncryption.EncryptPackage(ToWordBytes(WordFileFormat.Docx, options), password));
-                return;
-            }
-            if (IsLegacyDocPath(filePath)) {
-                SaveLegacyDocFile(filePath, updateFilePath: false, options);
-                return;
-            }
-
-            SaveOpenXmlFile(filePath, updateFilePath: false, options);
+            OfficeFileCommit.WriteAllBytes(filePath, CreatePathBytes(filePath, options, "SaveCopy", out _));
         }
 
         /// <summary>Saves an independent copy without changing this document's associated destination.</summary>
@@ -196,29 +134,8 @@ namespace OfficeIMO.Word {
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            if (TryCreateOwnedPathBytes(filePath, options, "SaveCopyAsync", out byte[] ownedBytes, out _, alignEncryptedType: true)) {
-                await OfficeFileCommit.WriteAllBytesAsync(filePath, ownedBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
-                return;
-            }
-            if (TryCreateLegacyDocFileBytesWithoutSdk(filePath, options, out byte[] legacyDocBytes)) {
-                await OfficeFileCommit.WriteAllBytesAsync(filePath, legacyDocBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
-                return;
-            }
-
-            ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, "SaveCopyAsync");
-            PreSaving();
-            if (_wordprocessingDocument == null) {
-                throw new InvalidOperationException("Document couldn't be saved as WordDocument wasn't provided.");
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-            byte[] bytes = CreatePathBytesAfterPreflight(filePath, options);
-            if (ResolveSavePassword(options) is string password) {
-                if (IsLegacyDocPath(filePath)) throw new NotSupportedException("Password-protected DOC output is not supported.");
-                bytes = OfficeEncryption.EncryptPackage(bytes, password);
-            }
-            await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
+            byte[] bytes = CreatePathBytes(filePath, options, "SaveCopyAsync", out _, alignEncryptedType: true);
+            await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Encodes the document in the selected physical format.</summary>
@@ -235,28 +152,10 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
 
-            if (format == WordFileFormat.Docx && TryCreateBytesWithoutSdk(null, options, "ToBytes", out byte[] ownedBytes)) {
-                // Callers can change the returned bytes. Keep the owned package buffer private.
-                return (byte[])ownedBytes.Clone();
-            }
-            if (format == WordFileFormat.Doc && TryCreateLegacyDocBytesWithoutSdk(options, isTemplate: false, out byte[] legacyDocBytes)) {
-                return legacyDocBytes;
-            }
-
-            ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, "ToBytes");
-            PreSaving();
-
-            if (_wordprocessingDocument == null) {
-                throw new InvalidOperationException("Document couldn't be saved as WordDocument wasn't provided.");
-            }
-
-            if (format == WordFileFormat.Doc) {
-                return LegacyDocWriter.WriteDocument(this, options);
-            }
-
-            EnsureLegacyDocSaveDoesNotDropImportedContent(options);
-
-            return CreateOpenXmlBytesAfterSave();
+            // Callers can change the returned bytes. Keep the package buffer private.
+            return format == WordFileFormat.Doc
+                ? CreateLegacyDocBytes(options, isTemplate: false, "ToBytes")
+                : (byte[])CreateOwnedBytes(null, options, "ToBytes").Clone();
         }
 
         /// <summary>
@@ -278,36 +177,10 @@ namespace OfficeIMO.Word {
             string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
                 ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
             cancellationToken.ThrowIfCancellationRequested();
-            if (_ownedModel != null) {
-                if (TryCreateOwnedPathBytes(target, options, "SaveAsync", out byte[] ownedBytes, out string? ownedPassword, alignEncryptedType: true)) {
-                    await OfficeFileCommit.WriteAllBytesAsync(target, ownedBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    FilePath = target;
-                    _loadedPassword = ownedPassword;
-                    return;
-                }
-                if (TryCreateLegacyDocFileBytesWithoutSdk(target, options, out byte[] legacyDocBytes)) {
-                    await OfficeFileCommit.WriteAllBytesAsync(target, legacyDocBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    FilePath = target;
-                    _loadedPassword = null;
-                    return;
-                }
-            }
-            ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, "SaveAsync");
-            PreSaving();
-
-            if (this._wordprocessingDocument == null) {
-                throw new InvalidOperationException("Document couldn't be saved as WordDocument wasn't provided.");
-            }
-
-            byte[] bytes = CreatePathBytesAfterPreflight(target, options);
-            string? outputPassword = ResolveSavePassword(options);
-            if (outputPassword != null) {
-                if (IsLegacyDocPath(target)) throw new NotSupportedException("Password-protected DOC output is not supported.");
-                bytes = OfficeEncryption.EncryptPackage(bytes, outputPassword);
-            }
+            byte[] bytes = CreatePathBytes(target, options, "SaveAsync", out string? password, alignEncryptedType: true);
             await OfficeFileCommit.WriteAllBytesAsync(target, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
             FilePath = target;
-            _loadedPassword = outputPassword;
+            _loadedPassword = password;
         }
 
         /// <summary>
@@ -391,24 +264,10 @@ namespace OfficeIMO.Word {
                 SaveEncrypted(outputStream, password, options);
                 return;
             }
-            if (format == WordFileFormat.Docx && TryCreateBytesWithoutSdk(null, options, "Save", out byte[] ownedBytes)) {
-                OfficeStreamWriter.WriteAllBytes(outputStream, ownedBytes);
-                return;
-            }
-            if (format == WordFileFormat.Doc && TryCreateLegacyDocBytesWithoutSdk(options, isTemplate: false, out byte[] legacyDocBytes)) {
-                OfficeStreamWriter.WriteAllBytes(outputStream, legacyDocBytes);
-                return;
-            }
-            ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, "Save");
-            PreSaving();
-
-            if (TrySaveNativeLegacyDocToStream(outputStream, format, options)) {
-                return;
-            }
-
-            EnsureLegacyDocSaveDoesNotDropImportedContent(options);
-            byte[] packageBytes = CreateOpenXmlBytesAfterSave();
-            OfficeStreamWriter.WriteAllBytes(outputStream, packageBytes);
+            byte[] bytes = format == WordFileFormat.Doc
+                ? CreateLegacyDocBytes(options, isTemplate: false, "Save")
+                : CreateOwnedBytes(null, options, "Save");
+            OfficeStreamWriter.WriteAllBytes(outputStream, bytes);
         }
 
         /// <summary>Asynchronously saves the document to a stream as DOCX.</summary>
@@ -442,31 +301,14 @@ namespace OfficeIMO.Word {
             if (!outputStream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(outputStream));
             if (FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("Document is read only, and cannot be saved.");
             cancellationToken.ThrowIfCancellationRequested();
-            if (format == WordFileFormat.Docx && TryCreateBytesWithoutSdk(null, options, "SaveAsync", out byte[] ownedBytes)) {
-                if (ResolveSavePassword(options) is string ownedPassword)
-                    ownedBytes = OfficeEncryption.EncryptPackage(ownedBytes, ownedPassword);
-                await OfficeStreamWriter.WriteAllBytesAsync(outputStream, ownedBytes, cancellationToken).ConfigureAwait(false);
-                return;
-            }
-            if (format == WordFileFormat.Doc && TryCreateLegacyDocBytesWithoutSdk(options, isTemplate: false, out byte[] legacyDocBytes)) {
-                await OfficeStreamWriter.WriteAllBytesAsync(outputStream, legacyDocBytes, cancellationToken).ConfigureAwait(false);
-                return;
-            }
-
-            ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, "SaveAsync");
-            PreSaving();
-            cancellationToken.ThrowIfCancellationRequested();
+            string? password = ResolveSavePassword(options);
             byte[] bytes;
             if (format == WordFileFormat.Doc) {
-                bytes = LegacyDocWriter.WriteDocument(this, options);
+                if (password != null) throw new NotSupportedException("Password-protected DOC output is not supported.");
+                bytes = CreateLegacyDocBytes(options, isTemplate: false, "SaveAsync");
             } else {
-                EnsureLegacyDocSaveDoesNotDropImportedContent(options);
-                bytes = CreateOpenXmlBytesAfterSave();
-            }
-
-            if (ResolveSavePassword(options) is string password) {
-                if (format != WordFileFormat.Docx) throw new NotSupportedException("Password-protected DOC output is not supported.");
-                bytes = OfficeEncryption.EncryptPackage(bytes, password);
+                bytes = CreateOwnedBytes(null, options, "SaveAsync");
+                if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
             }
             await OfficeStreamWriter.WriteAllBytesAsync(outputStream, bytes, cancellationToken).ConfigureAwait(false);
         }
@@ -483,136 +325,28 @@ namespace OfficeIMO.Word {
                 || string.Equals(extension, ".dot", StringComparison.OrdinalIgnoreCase);
         }
 
-        private void SaveLegacyDocFile(string filePath, bool updateFilePath = true, WordSaveOptions? options = null) {
-            byte[] legacyDocBytes = CreateLegacyDocBytesAfterPreflight(filePath, options);
-            OfficeFileCommit.WriteAllBytes(filePath, legacyDocBytes);
-
-            if (updateFilePath) {
-                FilePath = filePath;
-            }
-        }
-
-        private void SaveOpenXmlFile(string filePath, bool updateFilePath, WordSaveOptions? options) {
-            EnsureDestinationFileWritable(filePath);
-
-            EnsureLegacyDocSaveDoesNotDropImportedContent(options);
-            if (_legacyValidationLivePackageStream != null || _ownedZipPackage != null) {
-                OfficeFileCommit.WriteAllBytes(filePath, CreateOpenXmlBytesAfterSave(filePath));
-                if (updateFilePath) {
-                    FilePath = filePath;
-                }
-                return;
-            }
-            OfficeFileCommit.Write(filePath, stream => WritePackageCopy(stream, filePath));
-
-            if (updateFilePath) {
-                FilePath = filePath;
-            }
-        }
-
-        private byte[] CreateOpenXmlBytesAfterSave(string? filePath = null) {
-            if (_legacyValidationLivePackageStream != null) {
-                return CreateLegacyRuntimeOpenXmlBytesAfterSave(filePath);
-            }
-            if (_ownedPackageStream != null) {
-                // System.IO.Packaging on .NET Framework cannot be flushed reliably in place, so its packages are copied.
-                return OfficeRuntime.IsNetFramework && _ownedZipPackage == null
-                    ? CreateClonedPackageSnapshot(filePath)
-                    : CreateOwnedPackageSnapshot(filePath);
-            }
-            return CreateClonedPackageSnapshot(filePath);
-        }
-
-        private byte[] CreateClonedPackageSnapshot(string? filePath) {
-            using var memoryStream = new MemoryStream();
-            WritePackageCopy(memoryStream, filePath);
-            return memoryStream.ToArray();
-        }
-
         /// <summary>
-        /// Writes a copy of the package to <paramref name="destination"/>. The copy is reopened through the SDK only
-        /// when its document type must follow <paramref name="filePath"/> or a Strict main relationship needs
-        /// translating, and relationships are normalized only when a target would change.
+        /// The bytes a save to <paramref name="path"/> writes: binary DOC for a .doc or .dot path, otherwise the package with
+        /// the content type the extension names, encrypted when the options carry a password.
         /// </summary>
-        private void WritePackageCopy(Stream destination, string? filePath) {
-            bool align = !string.IsNullOrEmpty(filePath) && NeedsDocumentTypeAlignment(filePath!);
-            if (!align && WordPackageSnapshot.TryWriteFinalCopy(_wordprocessingDocument, destination, out bool needsNormalization)) {
-                if (needsNormalization) {
-                    destination.Seek(0, SeekOrigin.Begin);
-                    WordPackageCompatibility.NormalizeOpenOfficeRelationships(destination);
-                }
-                return;
+        private byte[] CreatePathBytes(string path, WordSaveOptions? options, string operation, out string? password,
+            bool alignEncryptedType = false) {
+            password = ResolveSavePassword(options);
+            if (IsLegacyDocPath(path)) {
+                if (password != null) throw new NotSupportedException("Password-protected DOC output is not supported.");
+                EnsureDestinationFileWritable(path);
+                return CreateLegacyDocBytes(options, IsLegacyDocTemplatePath(path), operation);
             }
-            using (var clone = WordPackageSnapshot.Clone(_wordprocessingDocument, destination)) {
-                if (!string.IsNullOrEmpty(filePath)) {
-                    AlignDocumentTypeWithFilePath(clone, filePath!);
-                }
-            }
-
-            destination.Seek(0, SeekOrigin.Begin);
-            WordPackageCompatibility.NormalizeOpenOfficeRelationships(destination);
+            string? typePath = password == null || alignEncryptedType ? path : null;
+            byte[] bytes = CreateOwnedBytes(typePath, options, operation);
+            EnsureDestinationFileWritable(path);
+            return password != null ? OfficeEncryption.EncryptPackage(bytes, password) : bytes;
         }
 
-#pragma warning disable OOXML0001
-        private byte[] CreateOwnedPackageSnapshot(string? filePath) {
-            _wordprocessingDocument.Save();
-            // Writes the parts that changed into the owned stream; nothing is written when the save already did.
-            _ownedZipPackage?.Flush();
-            _ownedPackageStream!.Flush();
-            byte[] packageBytes = OfficePackageLoadSource.ReadPackageBytes(_ownedPackageStream);
-            // Aligning and normalizing reopen and rewrite the package, so each runs only when it changes something.
-            // Changing the document type rewrites the main relationship, so normalization follows it. Saves to a path,
-            // and saves on .NET Framework, where the SDK writes absolute targets, always normalized, so they still do.
-            bool align = !string.IsNullOrEmpty(filePath) && NeedsDocumentTypeAlignment(filePath!);
-            bool normalize = align ||
-                (_normalizeOpenOfficeRelationshipsOnSave || OfficeRuntime.IsNetFramework || !string.IsNullOrEmpty(filePath)) &&
-                WordPackageSnapshot.NeedsOpenOfficeNormalization(_wordprocessingDocument);
-            if (!normalize && !align) {
-                return packageBytes;
-            }
-            using var output = new MemoryStream(packageBytes.Length + 4096);
-            output.Write(packageBytes, 0, packageBytes.Length);
-            output.Position = 0;
-            if (align) {
-                using WordprocessingDocument savedDocument = WordprocessingDocument.Open(output, true);
-                AlignDocumentTypeWithFilePath(savedDocument, filePath!);
-            }
-            if (normalize) {
-                output.Position = 0;
-                WordPackageCompatibility.NormalizeOpenOfficeRelationships(output);
-            }
-            return output.ToArray();
-        }
-#pragma warning restore OOXML0001
-
-#pragma warning disable OOXML0001
-        private byte[] CreateLegacyRuntimeOpenXmlBytesAfterSave(string? filePath) {
-            _wordprocessingDocument.Save();
-            _wordprocessingDocument.GetPackage().Save();
-            _legacyValidationLivePackageStream!.Flush();
-            byte[] packageBytes = _legacyValidationLivePackageStream.ToArray();
-            using var memoryStream = new MemoryStream();
-            memoryStream.Write(packageBytes, 0, packageBytes.Length);
-            memoryStream.Position = 0;
-            if (!string.IsNullOrEmpty(filePath)) {
-                using WordprocessingDocument savedDocument = WordprocessingDocument.Open(memoryStream, true);
-                AlignDocumentTypeWithFilePath(savedDocument, filePath!);
-            }
-            memoryStream.Position = 0;
-            WordPackageCompatibility.NormalizeOpenOfficeRelationships(memoryStream);
-            return memoryStream.ToArray();
-        }
-#pragma warning restore OOXML0001
-
-        private bool TrySaveNativeLegacyDocToStream(Stream destination, WordFileFormat format, WordSaveOptions? options) {
-            if (format != WordFileFormat.Doc) {
-                return false;
-            }
-
-            byte[] legacyDocBytes = LegacyDocWriter.WriteDocument(this, options);
-            OfficeStreamWriter.WriteAllBytes(destination, legacyDocBytes);
-
-            return true;
+        /// <summary>Writes the document as binary DOC, after applying the signature policy to a signed package.</summary>
+        private byte[] CreateLegacyDocBytes(WordSaveOptions? options, bool isTemplate, string operation) {
+            if (Model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
+            return LegacyDocWriter.WriteDocument(this, options, isTemplate);
         }
 
         private void EnsureDestinationFileWritable(string filePath) {
@@ -631,25 +365,6 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private byte[] CreateLegacyDocBytesAfterPreflight(string filePath, WordSaveOptions? options) {
-            EnsureDestinationFileWritable(filePath);
-
-            return LegacyDocWriter.WriteDocument(
-                this,
-                options,
-                isTemplate: string.Equals(Path.GetExtension(filePath), ".dot", StringComparison.OrdinalIgnoreCase));
-        }
-
-        private byte[] CreatePathBytesAfterPreflight(string filePath, WordSaveOptions? options) {
-            if (IsLegacyDocPath(filePath)) {
-                return CreateLegacyDocBytesAfterPreflight(filePath, options);
-            }
-
-            EnsureDestinationFileWritable(filePath);
-            EnsureLegacyDocSaveDoesNotDropImportedContent(options);
-            return CreateOpenXmlBytesAfterSave(filePath);
-        }
-
         private void ApplySignatureMutationPolicy(OfficeSignatureMutationPolicy? requestedPolicy, string operation) {
             if (EnsureSignatureMutationAllowed(requestedPolicy, operation)
                 == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) {
@@ -659,100 +374,24 @@ namespace OfficeIMO.Word {
 
         /// <summary>Blocks a signed-package mutation under <see cref="OfficeSignatureMutationPolicy.BlockSave"/> and returns the effective policy.</summary>
         private OfficeSignatureMutationPolicy? EnsureSignatureMutationAllowed(OfficeSignatureMutationPolicy? requestedPolicy, string operation) {
-            if (_ownedModel is { } model) {
-                if (!model.HasSignatureMarkup) return null;
-                OfficeSignatureMutationPolicy ownedPolicy = requestedPolicy ?? OfficeSignatureMutationPolicy.BlockSave;
-                if (ownedPolicy == OfficeSignatureMutationPolicy.BlockSave) {
-                    throw new WordSignatureSavePolicyException(operation, InspectSignatures());
-                }
-                return ownedPolicy;
-            }
-
-            bool hasLiveSignatureSignal = _wordprocessingDocument.DigitalSignatureOriginPart != null ||
-                _wordprocessingDocument.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null;
-            bool hasPackageSignatureContentType = false;
-            if (!hasLiveSignatureSignal) {
-                hasPackageSignatureContentType = PackageContentTypesAdvertiseXmlSignatures();
-                if (!hasPackageSignatureContentType) {
-                    return null;
-                }
-            }
-
-            WordSignatureInfo signatureInfo = InspectSignatures();
-            if (!signatureInfo.HasSignatures && !hasPackageSignatureContentType) {
-                return null;
-            }
-
+            if (!Model.HasSignatureMarkup) return null;
             OfficeSignatureMutationPolicy policy = requestedPolicy ?? OfficeSignatureMutationPolicy.BlockSave;
             if (policy == OfficeSignatureMutationPolicy.BlockSave) {
-                throw new WordSignatureSavePolicyException(operation, signatureInfo);
+                throw new WordSignatureSavePolicyException(operation, InspectSignatures());
             }
-
             return policy;
         }
 
         private void RemovePackageSignatures() {
-            if (_ownedModel is { } model) {
-                using OfficeOpcEditablePackage.Edit edit = model.Package.BeginEdit();
-                WordPackageSignatureMarkup.Remove(model.Package);
-                if (model.HasApplicationSignatureMetadata) ApplicationProperties.HasDigitalSignatureMetadata = false;
-                edit.Commit();
-                model.HasPackageSignatureMarkup = false;
-                model.MarkChanged();
-                return;
-            }
-
-            DigitalSignatureOriginPart? originPart = _wordprocessingDocument.DigitalSignatureOriginPart;
-            if (originPart != null) {
-                _wordprocessingDocument.DeletePart(originPart);
-            }
-
-            if (_wordprocessingDocument.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null) {
-                _wordprocessingDocument.ExtendedFilePropertiesPart.Properties.DigitalSignature = null;
-                _wordprocessingDocument.ExtendedFilePropertiesPart.Properties.Save();
-            }
-
-            // The rewritten package no longer carries signature parts, so its content types stop advertising them.
-            _packageContentTypesAdvertiseXmlSignatures = false;
+            WordPackageModel model = Model;
+            using OfficeOpcEditablePackage.Edit edit = model.Package.BeginEdit();
+            WordPackageSignatureMarkup.Remove(model.Package, firstOriginOnly: true);
+            if (model.HasApplicationSignatureMetadata) ApplicationProperties.HasDigitalSignatureMetadata = false;
+            edit.Commit();
+            model.HasPackageSignatureMarkup = false;
+            // The rewritten package stops counting declared signature content types.
+            model.AdvertisesXmlSignatures = false;
+            model.MarkChanged();
         }
-
-        private bool PackageContentTypesAdvertiseXmlSignatures() {
-            const string signatureContentType =
-                "application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml";
-            if (_packageContentTypesAdvertiseXmlSignatures.HasValue) {
-                return _packageContentTypesAdvertiseXmlSignatures.Value;
-            }
-            if (_ownedPackageStream == null) {
-                return true;
-            }
-
-            long originalPosition = _ownedPackageStream.Position;
-            try {
-                _ownedPackageStream.Flush();
-                _ownedPackageStream.Position = 0;
-                using var archive = new System.IO.Compression.ZipArchive(
-                    _ownedPackageStream,
-                    System.IO.Compression.ZipArchiveMode.Read,
-                    leaveOpen: true);
-                System.IO.Compression.ZipArchiveEntry? contentTypes = archive.GetEntry("[Content_Types].xml");
-                if (contentTypes == null) {
-                    return true;
-                }
-
-                using Stream contentTypesStream = contentTypes.Open();
-                using var reader = new StreamReader(contentTypesStream, Encoding.UTF8, true, 4096, leaveOpen: false);
-                bool advertisesSignature = reader.ReadToEnd()
-                    .IndexOf(signatureContentType, StringComparison.OrdinalIgnoreCase) >= 0;
-                _packageContentTypesAdvertiseXmlSignatures = advertisesSignature;
-                return advertisesSignature;
-            } catch (InvalidDataException) {
-                return true;
-            } catch (IOException) {
-                return true;
-            } finally {
-                _ownedPackageStream.Position = originalPosition;
-            }
-        }
-
     }
 }

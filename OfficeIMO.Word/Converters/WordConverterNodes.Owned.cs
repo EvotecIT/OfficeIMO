@@ -115,6 +115,21 @@ internal static partial class WordConverterNodes {
         return roots;
     }
 
+    /// <summary>
+    /// The first identifier the owned main part gives the story's header part (<paramref name="header"/>) or footer part,
+    /// or null when the story has no such part or the main part doesn't reference it.
+    /// </summary>
+    private static string? OwnedMainPartRelationshipId(WordHeaderFooter story, bool header) {
+        if (story.StoryPartName is not { } partName || WordPackageView.For(story.Document).Main is not { } main) return null;
+        string relationshipType = header ? WordPackageView.HeaderRelationshipType : WordPackageView.FooterRelationshipType;
+        foreach (WordPartRelationship relationship in main.Relationships) {
+            if (!string.Equals(relationship.Type, relationshipType, StringComparison.Ordinal)) continue;
+            if (main.GetPartById(relationship.Id) is { } part && string.Equals(part.PartName, partName, StringComparison.OrdinalIgnoreCase))
+                return relationship.Id;
+        }
+        return null;
+    }
+
     /// <summary>The target of an external hyperlink relationship from the owned part that holds the paragraph, or null.</summary>
     private static Uri? OwnedExternalHyperlinkTarget(WordParagraph paragraph, string? relationshipId) {
         if (string.IsNullOrEmpty(relationshipId)) return null;

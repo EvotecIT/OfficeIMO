@@ -26,6 +26,7 @@ internal static class WordOwnedEdits {
     /// Ensures final section properties are present before the first body edit.
     /// </summary>
     internal static void PrepareBodyEdit(WordPackageModel model) {
+        if (model.IsDisposedReadCopy) throw new ObjectDisposedException("WordDocument");
         if (model.BodyPrepared) return;
         WordOwnedSave.EnsureBodySectionProperties(model);
         model.BodyPrepared = true;

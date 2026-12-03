@@ -28,8 +28,11 @@ public static class WordDocumentConverter {
         DateTimeOffset.MaxValue.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 
     public static async Task<ConversionResult> Convert(WordDocument document, IReadOnlyDictionary<string, object> context) {
-        _ = document.ToBytes();
-        var wordprocessingDocument = document._wordprocessingDocument;
+        var savedPackage = new MemoryStream();
+        byte[] saved = document.ToBytes();
+        savedPackage.Write(saved, 0, saved.Length);
+        savedPackage.Position = 0;
+        using var wordprocessingDocument = WordprocessingDocument.Open(savedPackage, true);
         NormalizeWord(wordprocessingDocument);
 
         var result = new StringBuilder();

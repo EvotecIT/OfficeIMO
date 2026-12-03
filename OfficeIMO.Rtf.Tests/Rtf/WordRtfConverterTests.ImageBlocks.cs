@@ -14,7 +14,7 @@ public partial class WordRtfConverterTests {
         using (var stream = new MemoryStream(png, writable: false)) {
             paragraph.AddImage(stream, "first.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "First run image" });
         }
-        var secondRun = new WordParagraph(word, paragraph._paragraph, newRun: true);
+        var secondRun = paragraph.AddText(string.Empty);
         using (var stream = new MemoryStream(png, writable: false)) {
             secondRun.AddImage(stream, "second.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "Second run image" });
         }
@@ -39,7 +39,7 @@ public partial class WordRtfConverterTests {
         using (var stream = new MemoryStream(png, writable: false)) {
             paragraph.AddImage(stream, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "Inline image" });
         }
-        new WordParagraph(word, paragraph._paragraph, newRun: true).AddText("After image");
+        paragraph.AddText(string.Empty).AddText("After image");
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 

@@ -1,42 +1,17 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
     // Adds public operations for working with sections.
     public partial class WordSection {
-        internal static WordSection AddSdkSection(WordDocument document, WordSectionBreakType breakType) {
-            var paragraph = new Paragraph();
-            ParagraphProperties paragraphProperties = paragraph.ParagraphProperties ??= new ParagraphProperties();
-
-            SectionProperties sectionProperties = WordHeadersAndFooters.CreateSectionProperties();
-
-            paragraphProperties.AddChild(sectionProperties, true);
-            document.AppendBlockToBody(paragraph);
-
-            WordSection wordSection = new WordSection(document, paragraph);
-            // Section properties describe how their own section starts, not the following one.
-            // Let the constructor preserve the preceding section before setting the new start.
-            wordSection.BreakType = breakType;
-            PageNumberType? pageNumberType = wordSection._sectionProperties.GetFirstChild<PageNumberType>();
-            if (pageNumberType != null) pageNumberType.Start = null;
-
-            return wordSection;
-        }
-
         /// <summary>
         /// Adds a new paragraph to the section.
         /// </summary>
         /// <param name="newRun">Whether to create a run within the paragraph.</param>
         /// <returns>The created paragraph.</returns>
         public WordParagraph AddParagraph(bool newRun) {
-            if (AddOwnedSectionParagraph(newRun) is { } owned) return owned;
-            var wordParagraph = new WordParagraph(_document, newParagraph: true, newRun: newRun);
-            AppendParagraphToSection(wordParagraph);
-            return wordParagraph;
+            return AddOwnedSectionParagraph(newRun);
         }
 
         /// <summary>
@@ -45,107 +20,9 @@ namespace OfficeIMO.Word {
         /// <param name="text">Text to place in the paragraph.</param>
         /// <returns>The created paragraph.</returns>
         public WordParagraph AddParagraph(string text = "") {
-            if (AddOwnedSectionParagraph(newRun: false) is { } owned) {
-                if (!string.IsNullOrEmpty(text)) owned.Text = text;
-                return owned;
-            }
-            WordParagraph paragraph = new WordParagraph(_document, newParagraph: true, newRun: false);
-            if (!string.IsNullOrEmpty(text)) {
-                paragraph.Text = text;
-            }
-
-            AppendParagraphToSection(paragraph);
+            WordParagraph paragraph = AddOwnedSectionParagraph(newRun: false);
+            if (!string.IsNullOrEmpty(text)) paragraph.Text = text;
             return paragraph;
-        }
-
-        /// <summary>
-        /// Appends the provided paragraph to the end of this section in the document body.
-        /// </summary>
-        /// <param name="wordParagraph">Paragraph to append.</param>
-        internal void AppendParagraphToSection(WordParagraph wordParagraph) {
-            ArgumentNullException.ThrowIfNull(wordParagraph);
-
-            if (wordParagraph._paragraph == null) {
-                throw new InvalidOperationException("Paragraph does not contain an OpenXml representation.");
-            }
-
-            if (wordParagraph._paragraph.Parent != null) {
-                wordParagraph._paragraph.Remove();
-            }
-            wordParagraph._document = _document;
-            AppendElementToSection(wordParagraph._paragraph);
-            wordParagraph.Parent = this;
-        }
-
-        private void AppendElementToSection(OpenXmlElement element) {
-            var body = _document._wordprocessingDocument?.MainDocumentPart?.Document?.Body
-                ?? throw new InvalidOperationException("Document body is missing.");
-
-            var insertBefore = GetInsertionBoundaryElement();
-            if (insertBefore != null && insertBefore.Parent == body) {
-                _document.InsertBodyBlockBefore(body, element, insertBefore);
-                return;
-            }
-
-            if (_sectionProperties.Parent == body) {
-                _document.InsertBodyBlockBefore(body, element, _sectionProperties);
-                return;
-            }
-
-            body.Append(element);
-        }
-
-        private OpenXmlElement? GetInsertionBoundaryElement() {
-            var sections = _document.Sections;
-            var currentIndex = sections.IndexOf(this);
-            if (currentIndex < 0) {
-                return GetSectionBoundaryElement() ?? GetFinalSectionBoundaryElement();
-            }
-
-            if (currentIndex == sections.Count - 1) {
-                return GetFinalSectionBoundaryElement() ?? GetSectionBoundaryElement();
-            }
-
-            return GetSectionBoundaryElement() ?? GetNextSectionBoundaryElement(currentIndex);
-        }
-
-        private OpenXmlElement? GetNextSectionBoundaryElement(int currentIndex) {
-            var sections = _document.Sections;
-            if (currentIndex < 0) {
-                return null;
-            }
-
-            for (int i = currentIndex + 1; i < sections.Count; i++) {
-                var boundary = sections[i].GetSectionBoundaryElement();
-                if (boundary != null) {
-                    return boundary;
-                }
-            }
-
-            return null;
-        }
-
-        private OpenXmlElement? GetFinalSectionBoundaryElement() {
-            return _document.GetBodyInsertionBoundary()
-                ?? (_sectionProperties.Parent is Body ? _sectionProperties : null);
-        }
-
-        private OpenXmlElement? GetSectionBoundaryElement() {
-            if (_sectionProperties.Parent is Body) {
-                return _sectionProperties;
-            }
-
-            if (_sectionProperties.Parent is ParagraphProperties paragraphProperties
-                && paragraphProperties.Parent is Paragraph paragraph
-                && paragraph.Parent is Body) {
-                return paragraph;
-            }
-
-            if (_paragraph != null && _paragraph.Parent is Body) {
-                return _paragraph;
-            }
-
-            return null;
         }
 
         /// <summary>
@@ -155,19 +32,12 @@ namespace OfficeIMO.Word {
         /// <param name="columns">Number of columns.</param>
         /// <param name="tableStyle">Table style to apply.</param>
         public WordTable AddTable(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
-            if (_document._ownedModel is { } model && !_ownedSectionNode.IsNone) {
-                WordOwnedEdits.PrepareBodyEdit(model);
-                OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
-                OfficeXmlNode boundary = FindOwnedBodyBoundary(body);
-                if (boundary.Exists) {
-                    if (boundary.Is(SectionNamespace, "sectPr")) PlaceFinalSection(body, boundary);
-                    return WordTable.InsertAuthoredTable(_document, body, boundary, rows, columns, tableStyle);
-                }
-            }
-
-            var table = WordTable.Create(_document, rows, columns, tableStyle);
-            AppendElementToSection(table._table);
-            return table;
+            WordPackageModel model = _document.Model;
+            WordOwnedEdits.PrepareBodyEdit(model);
+            OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
+            OfficeXmlNode boundary = RequireOwnedBodyBoundary(body);
+            if (boundary.Is(SectionNamespace, "sectPr")) PlaceFinalSection(body, boundary);
+            return WordTable.InsertAuthoredTable(_document, body, boundary, rows, columns, tableStyle);
         }
 
         /// <summary>
@@ -381,54 +251,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <returns>The cloned <see cref="WordSection"/>.</returns>
         public WordSection CloneSection() {
-            if (CloneOwnedSection() is { } owned) return owned;
-            var body = _document._wordprocessingDocument!.MainDocumentPart!.Document!.Body!;
-            OpenXmlElement sectionEnd;
-            if (_sectionProperties.Parent is ParagraphProperties pPr && pPr.Parent is Paragraph para) {
-                sectionEnd = para;
-            } else {
-                sectionEnd = _sectionProperties;
-            }
-            var bodyElements = body.ChildElements.ToList();
-            int endIndex = bodyElements.IndexOf(sectionEnd);
-            int startIndex = endIndex;
-
-            while (startIndex > 0) {
-                var previous = bodyElements[startIndex - 1];
-                if (previous is Paragraph p && p.ParagraphProperties?.SectionProperties != null) {
-                    break;
-                }
-                if (previous is SectionProperties) {
-                    break;
-                }
-                startIndex--;
-            }
-
-            OpenXmlElement reference = sectionEnd;
-            for (int i = startIndex; i < endIndex; i++) {
-                var clone = bodyElements[i].CloneNode(true);
-                WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(bodyElements[i]), OfficeXmlNode.FromSdk(clone));
-                reference = reference.InsertAfterSelf(clone);
-            }
-
-            WordSection newSection;
-            if (sectionEnd is Paragraph paragraph) {
-                var clonedParagraph = (Paragraph)paragraph.CloneNode(true);
-                WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(paragraph), OfficeXmlNode.FromSdk(clonedParagraph));
-                reference = reference.InsertAfterSelf(clonedParagraph);
-                var sectPr = clonedParagraph.ParagraphProperties?.SectionProperties;
-                newSection = new WordSection(_document, sectPr, clonedParagraph);
-            } else {
-                var clonedSectionProperties = (SectionProperties)_sectionProperties.CloneNode(true);
-                reference = reference.InsertAfterSelf(clonedSectionProperties);
-                newSection = new WordSection(_document, clonedSectionProperties, null);
-            }
-
-            int index = _document.Sections.IndexOf(this);
-            _document.Sections.Remove(newSection);
-            _document.Sections.Insert(index + 1, newSection);
-
-            return newSection;
+            return CloneOwnedSection();
         }
 
         /// <summary>
@@ -437,138 +260,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         public void RemoveSection() {
             if (TryRemovePlainOwnedSection() || TryRemoveOwnedSection()) return;
-            HashSet<int> numberingIds = CollectReferencedNumberingIds();
-
-            foreach (var element in this.ElementsByType.ToList()) {
-                switch (element) {
-                    case WordParagraph paragraph:
-                        paragraph.Remove();
-                        break;
-                    case WordTable table:
-                        table.Remove();
-                        break;
-                    case WordTextBox textBox:
-                        textBox.Remove();
-                        break;
-                    case WordImage image:
-                        image.Remove();
-                        break;
-                    case WordEmbeddedDocument embedded:
-                        embedded.Remove();
-                        break;
-                }
-            }
-
-            foreach (var headerRef in _sectionProperties.Elements<HeaderReference>().ToList()) {
-                var id = headerRef.Id?.Value;
-                if (id != null) {
-                    bool usedElsewhere = _document.Sections
-                        .Where(s => s != this)
-                        .Any(s => s._sectionProperties.Elements<HeaderReference>().Any(hr => hr.Id == id));
-                    if (!usedElsewhere) {
-                        var mainDocumentPart = _document._wordprocessingDocument?.MainDocumentPart;
-                        var part = mainDocumentPart?.Parts
-                            .FirstOrDefault(candidate => candidate.RelationshipId == id)
-                            .OpenXmlPart as HeaderPart;
-                        if (part != null) {
-                            mainDocumentPart!.DeletePart(part);
-                        }
-                    }
-                }
-                headerRef.Remove();
-            }
-
-            foreach (var footerRef in _sectionProperties.Elements<FooterReference>().ToList()) {
-                var id = footerRef.Id?.Value;
-                if (id != null) {
-                    bool usedElsewhere = _document.Sections
-                        .Where(s => s != this)
-                        .Any(s => s._sectionProperties.Elements<FooterReference>().Any(fr => fr.Id == id));
-                    if (!usedElsewhere) {
-                        var mainDocumentPart = _document._wordprocessingDocument?.MainDocumentPart;
-                        var part = mainDocumentPart?.Parts
-                            .FirstOrDefault(candidate => candidate.RelationshipId == id)
-                            .OpenXmlPart as FooterPart;
-                        if (part != null) {
-                            mainDocumentPart!.DeletePart(part);
-                        }
-                    }
-                }
-                footerRef.Remove();
-            }
-
-            if (_sectionProperties.Parent is Paragraph p) {
-                p.Remove();
-            } else if (_sectionProperties.Parent != null) {
-                _sectionProperties.Remove();
-            }
-
-            _document.Sections.Remove(this);
-            RemoveOrphanedNumbering(numberingIds);
-        }
-
-        private void RemoveOrphanedNumbering(IEnumerable<int> numberingIds) {
-            NumberingDefinitionsPart? numberingPart =
-                _document._wordprocessingDocument?.MainDocumentPart?.NumberingDefinitionsPart;
-            Numbering? numbering = numberingPart?.Numbering;
-            if (numbering == null) {
-                return;
-            }
-
-            HashSet<int> referencedIds = CollectReferencedNumberingIds();
-
-            foreach (int numberingId in numberingIds.Where(id => !referencedIds.Contains(id))) {
-                NumberingInstance? instance = numbering.Elements<NumberingInstance>()
-                    .FirstOrDefault(candidate => candidate.NumberID?.Value == numberingId);
-                int? abstractId = instance?.AbstractNumId?.Val?.Value;
-                instance?.Remove();
-
-                if (abstractId.HasValue &&
-                    !numbering.Elements<NumberingInstance>()
-                        .Any(candidate => candidate.AbstractNumId?.Val?.Value == abstractId.Value)) {
-                    numbering.Elements<AbstractNum>()
-                        .FirstOrDefault(candidate => candidate.AbstractNumberId?.Value == abstractId.Value)
-                        ?.Remove();
-                }
-            }
-
-            if (!numbering.Elements<AbstractNum>().Any() &&
-                !numbering.Elements<NumberingInstance>().Any() &&
-                !numbering.Elements<NumberingPictureBullet>().Any() &&
-                numberingPart != null) {
-                _document._wordprocessingDocument!.MainDocumentPart!.DeletePart(numberingPart);
-            }
-        }
-
-        private HashSet<int> CollectReferencedNumberingIds() {
-            var numberingIds = new HashSet<int>();
-            MainDocumentPart? mainPart = _document._wordprocessingDocument?.MainDocumentPart;
-            if (mainPart == null) {
-                return numberingIds;
-            }
-
-            var visited = new HashSet<OpenXmlPart>();
-            void Visit(OpenXmlPart part) {
-                if (!visited.Add(part)) {
-                    return;
-                }
-
-                OpenXmlPartRootElement? root = part.RootElement;
-                if (root != null) {
-                    foreach (NumberingId numberingId in root.Descendants<NumberingId>()) {
-                        if (numberingId.Val?.Value is int value) {
-                            numberingIds.Add(value);
-                        }
-                    }
-                }
-
-                foreach (IdPartPair child in part.Parts) {
-                    Visit(child.OpenXmlPart);
-                }
-            }
-
-            Visit(mainPart);
-            return numberingIds;
+            if (_document.IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
+            if (_document.IsOwnedReadOnly) throw new InvalidOperationException("A read-only document's sections cannot be removed.");
+            throw new InvalidOperationException("The section is no longer part of the document.");
         }
     }
 }

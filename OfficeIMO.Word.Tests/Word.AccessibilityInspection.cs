@@ -74,7 +74,6 @@ namespace OfficeIMO.Tests {
             Assert.Contains(document.InspectAccessibility().Findings,
                 finding => finding.Code == OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle);
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
 
             OfficeAccessibilityReport report = document.FixAccessibility(new WordAccessibilityFixOptions {
@@ -82,7 +81,6 @@ namespace OfficeIMO.Tests {
             });
             Assert.DoesNotContain(report.Findings, finding => finding.Code == OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle);
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
 
             using var bytes = new MemoryStream(document.ToBytes(), writable: false);

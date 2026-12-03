@@ -13,7 +13,11 @@ internal static class WordPackageSignatureMarkup {
     private const string ApplicationRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties";
     private const int RelationshipsNamespace = OfficeXmlNamespaces.PackageRelationships;
 
-    internal static bool Remove(OfficeOpcEditablePackage package, Action<Stream>? validateApplication = null) {
+    /// <param name="package">The package to remove signature markup from.</param>
+    /// <param name="validateApplication">Checks the application properties before they are read.</param>
+    /// <param name="firstOriginOnly">Removes the first origin and its chain only, as a document save does; a package
+    /// with more origin relationships keeps the others.</param>
+    internal static bool Remove(OfficeOpcEditablePackage package, Action<Stream>? validateApplication = null, bool firstOriginOnly = false) {
         var pending = new Stack<string>();
         var candidates = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
         OfficeXmlNode applicationSignature = FindApplicationSignature(package, validateApplication);
@@ -24,6 +28,7 @@ internal static class WordPackageSignatureMarkup {
             if (type == OriginRelationshipType && EnqueueTarget(null, relationship, OriginContentType)) {
                 relationship.Remove();
                 changed = true;
+                if (firstOriginOnly) break;
             }
         }
 

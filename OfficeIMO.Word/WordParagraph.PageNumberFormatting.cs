@@ -7,10 +7,9 @@ namespace OfficeIMO.Word;
 
 public partial class WordParagraph {
     private static readonly ConditionalWeakTable<OfficeXmlTree, Dictionary<int, List<OfficeXmlNode>>> OwnedPageNumberRuns = new();
-    private static readonly ConditionalWeakTable<object, List<OfficeXmlNode>> SdkPageNumberRuns = new();
 
     private OfficeXmlNode EditPageNumberSourceRun() {
-        if (OwnedModel is not { } model) return OfficeXmlNode.FromSdk(VerifyRun());
+        if (OwnedModel is not { } model) throw new ObjectDisposedException(nameof(WordDocument));
         WordOwnedEdits.PrepareBodyEdit(model);
         model.MarkChanged();
         return new OfficeXmlNode(_ownedTree!, EnsureOwnedRun(_ownedTree!));
@@ -28,9 +27,7 @@ public partial class WordParagraph {
             }
             return runs;
         }
-        if (run.SdkElement is not { } element) return null;
-        if (create) return SdkPageNumberRuns.GetValue(element, _ => new List<OfficeXmlNode>());
-        return SdkPageNumberRuns.TryGetValue(element, out var group) ? group : null;
+        return null;
     }
 
     private static void InheritPageNumberFormatting(OfficeXmlNode source, OfficeXmlNode previous) {
@@ -78,16 +75,4 @@ public partial class WordParagraph {
         }
     }
 
-    // The live package retains run identity when an interop caller opens the SDK.
-    internal static void BindPageNumberFormatting(OfficeXmlTree tree, object?[] elements) {
-        if (!OwnedPageNumberRuns.TryGetValue(tree, out var groups)) return;
-        foreach (var group in groups) {
-            if (group.Key >= elements.Length || elements[group.Key] is not { } source) continue;
-            List<OfficeXmlNode> runs = GetPageNumberRuns(OfficeXmlNode.FromSdk(source), create: true)!;
-            foreach (OfficeXmlNode run in group.Value) {
-                if (run.Node < elements.Length && elements[run.Node] is { } item) runs.Add(OfficeXmlNode.FromSdk(item));
-            }
-        }
-        OwnedPageNumberRuns.Remove(tree);
-    }
 }

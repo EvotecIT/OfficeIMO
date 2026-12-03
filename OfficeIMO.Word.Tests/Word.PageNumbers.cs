@@ -247,7 +247,6 @@ namespace OfficeIMO.Tests {
             page.AppendText("after the page field");
             held.Text = "Pending note body";
             Assert.Contains("Pending note body", document.FindFootnoteNode(note.ReferenceId).InnerText);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
 
             using var saved = new MemoryStream(document.ToBytes());
             using WordDocument reopened = WordDocument.Load(saved);
@@ -259,7 +258,6 @@ namespace OfficeIMO.Tests {
                 .SelectMany(part => part.Root.DescendantElements(WordXml.W, "sdtPr"))
                 .Select(properties => properties.Child(WordXml.W, "id").WAttr("val")).OfType<string>();
             Assert.Contains("9000001", controls);
-            Assert.Empty(reopened.OpenXmlSdkFallbacks);
 
             static XElement Control(int id) => new(W + "sdt",
                 new XElement(W + "sdtPr", new XElement(W + "id", new XAttribute(W + "val", id))),

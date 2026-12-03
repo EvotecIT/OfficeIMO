@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
@@ -89,7 +88,7 @@ namespace OfficeIMO.Word {
             return visibility;
         }
 
-        private static object? IdentityOwner(OfficeXmlNode node) => node.Tree ?? node.SdkElement;
+        private static object? IdentityOwner(OfficeXmlNode node) => node.Tree;
 
         private static IEnumerable<OfficeXmlNode> EnumerateStoryParagraphs(OfficeXmlNode story, bool isTextBoxStory) {
             foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(story)) {
@@ -107,7 +106,6 @@ namespace OfficeIMO.Word {
         // edit of runs, fields, revisions and paragraphs reaches the tree. (Changing an existing
         // field character's type in place, which nothing here does, raises no such event.)
         private sealed class StoryIndex {
-            private readonly OpenXmlElementContext? _context;
             private readonly OfficeXmlTree? _tree;
             private readonly int _version;
             private readonly Dictionary<OfficeXmlNode, FieldState?> _prefixes = new();
@@ -115,15 +113,10 @@ namespace OfficeIMO.Word {
             private IEnumerator<OfficeXmlNode>? _remaining;
             private bool _isCurrent = true;
 
-            private StoryIndex(OfficeXmlNode story, bool isTextBoxStory, OpenXmlElementContext? context) {
-                _context = context;
+            private StoryIndex(OfficeXmlNode story, bool isTextBoxStory) {
                 _tree = story.Tree;
                 _version = _tree?.Version ?? 0;
                 _remaining = EnumerateStoryParagraphs(story, isTextBoxStory).GetEnumerator();
-                if (_context != null) {
-                    _context.ElementInserted += OnChanged;
-                    _context.ElementRemoved += OnChanged;
-                }
             }
 
             internal static bool TryGetPrefix(OfficeXmlNode story, bool isTextBoxStory, OfficeXmlNode paragraph, out FieldState? prefix) {
@@ -133,19 +126,8 @@ namespace OfficeIMO.Word {
                 }
                 var stories = StoryIndexes.GetValue(identity, _ => new Dictionary<OfficeXmlNode, StoryIndex>());
                 if (!stories.TryGetValue(story, out StoryIndex? index) || !index._isCurrent || (index._tree?.Version ?? 0) != index._version) {
-                    OpenXmlElementContext? context = null;
-                    if (story.IsSdk) {
-                        // Only a story inside an existing SDK part reports its edits. Detached content is walked.
-                        OfficeXmlNode root = story.Ancestors().LastOrDefault();
-                        if (root.IsNone) root = story;
-                        context = (root.SdkElement as OpenXmlPartRootElement)?.OpenXmlElementContext;
-                        if (context == null) {
-                            prefix = null;
-                            return false;
-                        }
-                    }
                     index?._remaining?.Dispose();
-                    index = new StoryIndex(story, isTextBoxStory, context);
+                    index = new StoryIndex(story, isTextBoxStory);
                     stories[story] = index;
                 }
                 return index.TryGetPrefix(paragraph, out prefix);
@@ -170,13 +152,6 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            private void OnChanged(object? sender, ElementEventArgs e) {
-                _isCurrent = false;
-                _remaining?.Dispose();
-                _remaining = null;
-                _context!.ElementInserted -= OnChanged;
-                _context.ElementRemoved -= OnChanged;
-            }
         }
 
         /// <summary>Tests an instruction's visibility in its containing field and source story.</summary>
@@ -334,7 +309,7 @@ namespace OfficeIMO.Word {
             visibleSourceChildren = null;
             if (source.Child(W, "fldChar").IsNone) return IsVisible ? source : default;
 
-            OfficeXmlNode factory = source.IsSdk ? source.Parent : OfficeXmlNode.None;
+            OfficeXmlNode factory = OfficeXmlNode.None;
             OfficeXmlNode visible = factory.CreateElement(W, "r");
             var sources = new List<OfficeXmlNode>();
             bool hasContent = false;

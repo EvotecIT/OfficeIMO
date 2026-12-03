@@ -43,11 +43,13 @@ public sealed class HtmlAllSeverityBatch16SecurityTests {
     [Fact]
     public void WordToHtmlIgnoresMissingAndDuplicateStyleIds() {
         using WordDocument document = WordDocument.Create();
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(
-            new Style { Type = StyleValues.Paragraph, StyleId = "Collision" },
-            new Style { Type = StyleValues.Paragraph, StyleId = "collision" },
-            new Style { Type = StyleValues.Paragraph });
+        WordPartXml.EditStyles(document, stylesXml => {
+            Styles styles = stylesXml;
+            styles.Append(
+                new Style { Type = StyleValues.Paragraph, StyleId = "Collision" },
+                new Style { Type = StyleValues.Paragraph, StyleId = "collision" },
+                new Style { Type = StyleValues.Paragraph });
+        });
         document.AddParagraph("styled").SetStyleId("Collision");
 
         Exception? exception = Record.Exception(() =>
@@ -69,17 +71,36 @@ public sealed class HtmlAllSeverityBatch16SecurityTests {
 
     [Fact]
     public void WordToHtmlExpandsDeepTableCellWrappersWithoutRecursion() {
-        const int depth = 5_000;
-        using WordDocument document = WordDocument.Create();
-        WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
-        cell.SdkCell().RemoveAllChildren();
-        OpenXmlElement nested = new Paragraph(new Run(new Text("deep-table-cell")));
-        for (int index = 0; index < depth; index++) {
-            var content = new SdtContentBlock();
-            content.Append(nested);
-            nested = new SdtBlock(new SdtProperties(), content);
+        // Each wrapper nests two elements; this is as deep as a part may nest (1,024 elements) under the cell.
+        const int depth = 505;
+        byte[] package;
+        using (WordDocument created = WordDocument.Create()) {
+            created.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "deep-table-cell";
+            package = created.ToBytes();
         }
-        cell.SdkCell().Append(nested);
+        // Written as text: building or copying a tree this deep with the SDK recurses once per level.
+        var nested = new System.Text.StringBuilder();
+        for (int index = 0; index < depth; index++) nested.Append("<w:sdt><w:sdtPr/><w:sdtContent>");
+        nested.Append("<w:p><w:r><w:t>deep-table-cell</w:t></w:r></w:p>");
+        for (int index = 0; index < depth; index++) nested.Append("</w:sdtContent></w:sdt>");
+        using var stream = new MemoryStream();
+        stream.Write(package, 0, package.Length);
+        using (var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry("word/document.xml")!;
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            int text = xml.IndexOf("deep-table-cell", StringComparison.Ordinal);
+            int start = xml.LastIndexOf("<w:p>", text, StringComparison.Ordinal) is int plain and >= 0
+                && plain > xml.LastIndexOf("<w:p ", text, StringComparison.Ordinal)
+                ? plain : xml.LastIndexOf("<w:p ", text, StringComparison.Ordinal);
+            int end = xml.IndexOf("</w:p>", text, StringComparison.Ordinal) + "</w:p>".Length;
+            xml = xml.Substring(0, start) + nested + xml.Substring(end);
+            entry.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open());
+            writer.Write(xml);
+        }
+        stream.Position = 0;
+        using WordDocument document = WordDocument.Load(stream);
 
         string html = document.ToHtml(new WordHtmlExportOptions {
             MaxDocumentElements = 100_000
@@ -104,7 +125,7 @@ public sealed class HtmlAllSeverityBatch16SecurityTests {
             parent = numerator;
         }
         parent.Append(new M.Run(new M.Text("x")));
-        document.AddParagraph()._paragraph.Append(equation);
+        document.AddParagraph().Edit(xml => xml.Append(equation));
 
         HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
             document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {

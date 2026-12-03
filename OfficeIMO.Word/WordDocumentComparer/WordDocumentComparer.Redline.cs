@@ -751,7 +751,7 @@ namespace OfficeIMO.Word {
                 revision.SetAttribute(W, "author", author);
             }
 
-            revision.SetAttribute(W, "date", WordPackageView.FormatDateTime(date));
+            revision.SetAttribute(W, "date", WordNumberingSignatures.FormatDateTime(date));
             revision.SetAttribute(W, "id", WordHeadersAndFooters.GenerateRevisionId());
         }
 

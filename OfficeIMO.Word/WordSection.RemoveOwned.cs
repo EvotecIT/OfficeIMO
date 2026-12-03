@@ -70,8 +70,10 @@ public partial class WordSection {
         while (pending.Count > 0) {
             string part = pending.Pop();
             if (!visited.Add(part) || !model.Package.PartExists(part)) continue;
+            // An embedded Word package shares the prefix but is a ZIP; every WordprocessingML XML part ends in +xml.
             if (model.Package.GetContentType(part) is { } contentType &&
-                contentType.StartsWith(WordprocessingContentTypePrefix, StringComparison.OrdinalIgnoreCase)) {
+                contentType.StartsWith(WordprocessingContentTypePrefix, StringComparison.OrdinalIgnoreCase) &&
+                contentType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase)) {
                 OfficeXmlTree tree = model.Package.GetXml(part);
                 foreach (OfficeXmlNode node in WordXmlNodes.Descendants(new OfficeXmlNode(tree, tree.Root))) {
                     if (node.Is(SectionNamespace, "numId") && int.TryParse(node.Attribute(SectionNamespace, "val"),

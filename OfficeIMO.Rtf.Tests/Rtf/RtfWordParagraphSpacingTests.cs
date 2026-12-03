@@ -20,7 +20,7 @@ public class RtfWordParagraphSpacingTests {
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
 
-        AssertSpacing(Assert.Single(reopened._document.Body!.Elements<Paragraph>()), Math.Abs(line), rule);
+        AssertSpacing(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()), Math.Abs(line), rule);
         Assert.Empty(reopened.ValidateDocument());
     }
 
@@ -37,7 +37,7 @@ public class RtfWordParagraphSpacingTests {
 
         if (!rule.HasValue) {
             paragraph.NativeLineSpacingRule = null;
-            Assert.Null(paragraph._paragraph.ParagraphProperties!.SpacingBetweenLines!.LineRule);
+            Assert.Null(paragraph.Xml().ParagraphProperties!.SpacingBetweenLines!.LineRule);
         }
 
         string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -48,7 +48,7 @@ public class RtfWordParagraphSpacingTests {
         Assert.Equal(expectedMultiple, mapped.LineSpacingMultiple);
         using WordDocument roundTrip = parsed.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(roundTrip.ToBytes()));
-        AssertSpacing(Assert.Single(reopened._document.Body!.Elements<Paragraph>()), 360, rule ?? WordLineSpacingRule.Auto);
+        AssertSpacing(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()), 360, rule ?? WordLineSpacingRule.Auto);
     }
 
     [Theory]
@@ -66,13 +66,13 @@ public class RtfWordParagraphSpacingTests {
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
-        Styles styles = reopened._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+        Styles styles = WordPartXml.Styles(reopened);
         Style mappedParent = Assert.Single(styles.Elements<Style>(), style => style.StyleId?.Value == "RtfP7");
         Style mappedChild = Assert.Single(styles.Elements<Style>(), style => style.StyleId?.Value == "RtfP8");
         AssertSpacing(mappedParent.StyleParagraphProperties!.SpacingBetweenLines!, Math.Abs(line), rule);
         Assert.Null(mappedChild.StyleParagraphProperties?.SpacingBetweenLines);
         Assert.Equal("RtfP7", mappedChild.BasedOn?.Val?.Value);
-        AssertSpacing(Assert.Single(reopened._document.Body!.Elements<Paragraph>()), Math.Abs(line), rule);
+        AssertSpacing(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()), Math.Abs(line), rule);
 
         RtfDocument returned = RtfDocument.ParseResult(reopened.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false })).Document;
         RtfStyle returnedParent = Assert.Single(returned.Styles, style => style.Name == "RtfP7");
@@ -89,7 +89,7 @@ public class RtfWordParagraphSpacingTests {
         using WordDocument word = WordDocument.Create();
         Style style = new Style { Type = StyleValues.Paragraph, StyleId = "AutomaticSpacing" };
         style.StyleParagraphProperties = new StyleParagraphProperties(new SpacingBetweenLines { Line = "360" });
-        word._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(word, partXml => partXml.Append(style));
         word.AddParagraph("Styled").SetStyleId("AutomaticSpacing");
 
         RtfStyle mapped = Assert.Single(word.ToRtf().Styles, item => item.Name == "AutomaticSpacing");
@@ -106,8 +106,8 @@ public class RtfWordParagraphSpacingTests {
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
-        Assert.Null(Assert.Single(reopened._document.Body!.Elements<Paragraph>()).ParagraphProperties?.SpacingBetweenLines);
-        Style style = Assert.Single(reopened._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>(),
+        Assert.Null(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()).ParagraphProperties?.SpacingBetweenLines);
+        Style style = Assert.Single(WordPartXml.Styles(reopened).Elements<Style>(),
             item => item.StyleId?.Value == "RtfP7");
         Assert.Null(style.StyleParagraphProperties?.SpacingBetweenLines);
         RtfDocument returned = reopened.ToRtf();
@@ -128,7 +128,7 @@ public class RtfWordParagraphSpacingTests {
         var child = new Style { Type = StyleValues.Paragraph, StyleId = "RuleOnlyChild" };
         child.BasedOn = new BasedOn { Val = "ExactParent" };
         child.StyleParagraphProperties = new StyleParagraphProperties(new SpacingBetweenLines { LineRule = LineSpacingRuleValues.Auto });
-        word._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(parent, child);
+        WordPartXml.EditStyles(word, partXml => partXml.Append(parent, child));
         WordParagraph paragraph = word.AddParagraph("Inherited").SetStyleId("RuleOnlyChild");
         paragraph.NativeLineSpacingRule = WordLineSpacingRule.AtLeast;
 
@@ -149,7 +149,7 @@ public class RtfWordParagraphSpacingTests {
         Assert.False(Assert.Single(mapped.Paragraphs).LineSpacingMultiple);
         using WordDocument returned = mapped.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(returned.ToBytes()));
-        AssertSpacing(Assert.Single(reopened._document.Body!.Elements<Paragraph>()), 360, WordLineSpacingRule.Exact);
+        AssertSpacing(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()), 360, WordLineSpacingRule.Exact);
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public class RtfWordParagraphSpacingTests {
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
-        var main = reopened._wordprocessingDocument.MainDocumentPart!;
+        var main = WordPackageXml.OpenSaved(reopened).MainDocumentPart!;
         Document mainDocument = Assert.IsType<Document>(main.Document);
         AssertSpacing(Assert.Single(mainDocument.Descendants<Paragraph>(), item => item.InnerText == "Body"), 360, WordLineSpacingRule.AtLeast);
         AssertSpacing(Assert.Single(mainDocument.Descendants<Paragraph>(), item => item.InnerText == "Cell"), 360, WordLineSpacingRule.Exact);

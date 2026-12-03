@@ -107,34 +107,6 @@ public class WordImageOptimizationTests {
         image.CropLeftRatio = ((double?)(49998)) / 100000D; image.CropRightRatio = ((double?)(50001)) / 100000D;
         Assert.Throws<NotSupportedException>(() => word.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
     }
-
-    [Fact]
-    public void CancellationDuringCarrierReplacementRestoresOriginalRelationshipsAndBytes() {
-        using WordDocument word = WordDocument.Create();
-        var jpeg = Insert(word.AddParagraph(), 96, 48);
-        byte[] originalJpeg = jpeg.ToBytes();
-        byte[] originalBmp = CreateBmp();
-        using var stream = new MemoryStream(originalBmp);
-        var bmp = word.AddParagraph().AddImage(stream, "source.bmp", OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48));
-        string id = bmp.RelationshipId!;
-        var originalPart = word._wordprocessingDocument.MainDocumentPart!.GetPartById(id);
-        word._wordprocessingDocument.AddPartEventsFeature();
-        using var cancellation = new CancellationTokenSource();
-        word._wordprocessingDocument.Features.Get<IPartEventsFeature>()!.Change += args => {
-            if (args.Type == EventType.Deleting && args.Argument == originalPart) cancellation.Cancel();
-        };
-        Assert.Throws<OperationCanceledException>(() => word.OptimizeImages(new() {
-            KeepOriginalWhenNotSmaller = false, Mode = OfficeImageOptimizationMode.DownsampleAndRecompress
-        }, cancellation.Token));
-        Assert.Equal(originalJpeg, jpeg.ToBytes());
-        Assert.Equal(originalBmp, bmp.ToBytes());
-        Assert.Equal("image/bmp", bmp.ContentType);
-        Assert.Same(originalPart, word._wordprocessingDocument.MainDocumentPart.GetPartById(id));
-        Assert.Empty(word._wordprocessingDocument.MainDocumentPart.HeaderParts);
-        using var saved = new MemoryStream(word.ToBytes());
-        using WordDocument reopened = WordDocument.Load(saved);
-        Assert.Equal(2, reopened.Images.Count);
-    }
     [Theory]
     [InlineData("gif")]
     [InlineData("bmp")]

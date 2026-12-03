@@ -34,7 +34,6 @@ public partial class Word {
         document.Settings.DecimalSymbol = ",";
         document.CompatibilitySettings.DoNotBalanceTextColumns = true;
         using var saved = new MemoryStream(document.ToBytes());
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using var reopened = new ZipArchive(saved, ZipArchiveMode.Read);
         using Stream part = reopened.GetEntry("word/settings.xml")!.Open();
@@ -73,7 +72,6 @@ public partial class Word {
 
         Assert.Equal(WordCompatibilityMode.None, document.CompatibilitySettings.CompatibilityMode);
         Assert.Throws<IOException>(() => { document.Settings.ProtectionPassword = "password"; });
-        Assert.Empty(document.OpenXmlSdkFallbacks);
     }
 
     [Theory]
@@ -108,7 +106,6 @@ public partial class Word {
         Assert.Null(document.GetDocumentVariable("Owner"));
         document.SetDocumentVariable("Owner", "Document");
         using var saved = new MemoryStream(document.ToBytes());
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using var archive = new ZipArchive(saved, ZipArchiveMode.Read);
         using Stream part = archive.GetEntry("word/settings.xml")!.Open();

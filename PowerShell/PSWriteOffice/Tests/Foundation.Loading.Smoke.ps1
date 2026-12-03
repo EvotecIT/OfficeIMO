@@ -10,7 +10,7 @@ $context = [System.Runtime.Loader.AssemblyLoadContext]::GetLoadContext($command.
 $wordType = [OfficeIMO.Word.WordDocument]
 $word = [OfficeIMO.Word.WordDocument]::Create()
 try { $word.AddParagraph('Isolated document') | Out-Null } finally { $word.Dispose() }
-$moduleOpenXml = @($context.Assemblies | Where-Object { $_.GetName().Name -eq 'DocumentFormat.OpenXml' })[0]
+$moduleOpenXml = @($context.Assemblies | Where-Object { $_.GetName().Name -eq 'DocumentFormat.OpenXml' })
 # Exercise the retired command through its replacement hint in this disposable process.
 $records = @(& { try { & 'ExcelNew' } catch { } } 3>&1)
 $hint = @($records | Where-Object { $_ -is [Management.Automation.WarningRecord] } | ForEach-Object Message)
@@ -23,7 +23,7 @@ $restored = [object]::ReferenceEquals($ExecutionContext.InvokeCommand.CommandNot
     WordIsolated = [object]::ReferenceEquals([System.Runtime.Loader.AssemblyLoadContext]::GetLoadContext($wordType.Assembly), $context)
     ModuleIsDefault = [object]::ReferenceEquals($context, [System.Runtime.Loader.AssemblyLoadContext]::Default)
     ConflictVersion = $conflict.GetName().Version.ToString()
-    ModuleOpenXmlVersion = $moduleOpenXml.GetName().Version.ToString()
+    ModuleLoadsOpenXml = $moduleOpenXml.Count -gt 0
     ConflictIsDefault = [object]::ReferenceEquals([System.Runtime.Loader.AssemblyLoadContext]::GetLoadContext($conflict), [System.Runtime.Loader.AssemblyLoadContext]::Default)
     Hint = $hint
     PriorWasCalled = $priorWasCalled

@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
 using System.Text.RegularExpressions;
@@ -11,8 +9,6 @@ namespace OfficeIMO.Word {
         /// <summary>Whether this document has released its package and owned resources.</summary>
         public bool IsDisposed => _disposed;
 
-        private void MoveSectionProperties() => GetBodyInsertionBoundary();
-
         /// <summary>
         /// Releases resources associated with this <see cref="WordDocument"/> instance.
         /// </summary>
@@ -22,116 +18,14 @@ namespace OfficeIMO.Word {
             }
 
             Exception? persistenceFailure = null;
-            if (_ownedModel != null) {
-                if (_persistenceMode == DocumentPersistenceMode.SaveOnDispose && !IsOwnedReadOnly) {
-                    try {
-                        Save();
-                    } catch (Exception ex) {
-                        persistenceFailure = ex;
-                    }
-                }
-                if (FinishDisposeWithoutSdk(persistenceFailure)) return;
-            }
-            var wordProcessingDocument = this._wordprocessingDocumentValue;
-            if (wordProcessingDocument != null) {
-                if (persistenceFailure == null && _persistenceMode == DocumentPersistenceMode.SaveOnDispose && wordProcessingDocument.FileOpenAccess != FileAccess.Read) {
-                    try {
-                        Save();
-                    } catch (Exception ex) {
-                        persistenceFailure = ex;
-                    }
-                }
-
-                // Closing a package held in memory this document owns only rewrites (and recompresses) the archive
-                // into a buffer that is dropped next, so it is left to the garbage collector. A System.IO.Packaging
-                // package on .NET Framework can keep large parts in isolated-storage files, so it is still closed there.
-                bool packageReleased = _ownedPackageStream != null && _legacyValidationLivePackageStream == null
-                    && (!OfficeRuntime.IsNetFramework || _ownedZipPackage != null);
+            if (_ownedModel != null && _persistenceMode == DocumentPersistenceMode.SaveOnDispose && !IsOwnedReadOnly) {
                 try {
-                    RetainColorContextForInspection();
+                    Save();
                 } catch (Exception ex) {
-                    persistenceFailure ??= ex;
+                    persistenceFailure = ex;
                 }
-
-                if (!packageReleased) {
-                    try {
-                        wordProcessingDocument.Dispose();
-                    } catch (Exception ex) {
-                        persistenceFailure ??= ex;
-                    }
-                }
-
-                this._wordprocessingDocument = null!;
-                _ownedZipPackage = null;
             }
-
-            var ownedPackageStream = _ownedPackageStream;
-            var legacyValidationLivePackageStream = _legacyValidationLivePackageStream;
-            if (legacyValidationLivePackageStream != null &&
-                !ReferenceEquals(legacyValidationLivePackageStream, ownedPackageStream)) {
-                try {
-                    legacyValidationLivePackageStream.Dispose();
-                } catch (ObjectDisposedException) {
-                    // Disposing an already disposed detached live package stream is harmless.
-                } catch (Exception ex) {
-                    persistenceFailure ??= ex;
-                }
-                _legacyValidationLivePackageStream = null;
-            }
-            if (ownedPackageStream != null) {
-                try {
-                    ownedPackageStream.Dispose();
-                } catch (ObjectDisposedException) {
-                    // Disposing an already disposed owned stream is harmless.
-                } catch (Exception ex) {
-                    persistenceFailure ??= ex;
-                }
-
-                _ownedPackageStream = null;
-            }
-            _legacyValidationEncodedPackageBytes = null;
-
-            if (this.OriginalStream != null) {
-                // Original stream is owned by the caller and should remain open.
-            }
-
-            this._disposed = true;
-            GC.SuppressFinalize(this);
-            if (persistenceFailure != null) {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(persistenceFailure).Throw();
-            }
-        }
-
-        /// <summary>
-        /// Finishes disposing a document that never opened the SDK package. Returns false when the save on dispose opened
-        /// it, so the usual disposal runs; the persistence policy has been applied either way.
-        /// </summary>
-        private bool FinishDisposeWithoutSdk(Exception? persistenceFailure) {
-            if (_ownedModel == null) {
-                _persistenceMode = DocumentPersistenceMode.Explicit;
-                return false;
-            }
-            if (_ownedModel.ParagraphsHandedOut) {
-                // Paragraphs read after disposal, as PowerShell output and using blocks do, read this copy.
-                try {
-                    _disposedPackageBytes = _ownedModel.CurrentBytes();
-                    _disposedElementPositions = _ownedModel.ElementPositions();
-                    CaptureRunningStoryPositions();
-                } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException) {
-                    // A document that can't be written keeps no copy; its paragraphs then fail as on a disposed document.
-                    _disposedPackageBytes = null;
-                }
-                _disposedOpenSettings = _sdkDeferredLoad?.OpenSettings;
-            }
-            _ownedModel.Dispose();
-            _ownedModel = null;
-            _sdkDeferredLoad = null;
-            this._disposed = true;
-            GC.SuppressFinalize(this);
-            if (persistenceFailure != null) {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(persistenceFailure).Throw();
-            }
-            return true;
+            FinishDispose(persistenceFailure);
         }
 
         /// <summary>
@@ -143,87 +37,42 @@ namespace OfficeIMO.Word {
             }
 
             Exception? persistenceFailure = null;
-            if (_ownedModel != null) {
-                if (_persistenceMode == DocumentPersistenceMode.SaveOnDispose && !IsOwnedReadOnly) {
-                    try {
-                        if (string.IsNullOrEmpty(FilePath) && OriginalStream != null) {
-                            await SaveAsync(OriginalStream).ConfigureAwait(false);
-                        } else {
-                            await SaveAsync().ConfigureAwait(false);
-                        }
-                    } catch (Exception ex) {
-                        persistenceFailure = ex;
-                    }
-                }
-                if (FinishDisposeWithoutSdk(persistenceFailure)) return;
-            }
-            var wordProcessingDocument = this._wordprocessingDocumentValue;
-            if (wordProcessingDocument != null) {
-                if (persistenceFailure == null && _persistenceMode == DocumentPersistenceMode.SaveOnDispose && wordProcessingDocument.FileOpenAccess != FileAccess.Read) {
-                    try {
-                        if (string.IsNullOrEmpty(FilePath) && OriginalStream != null) {
-                            await SaveAsync(OriginalStream).ConfigureAwait(false);
-                        } else {
-                            await SaveAsync().ConfigureAwait(false);
-                        }
-                    } catch (Exception ex) {
-                        persistenceFailure = ex;
-                    }
-                }
-
-                // Closing a package held in memory this document owns only rewrites (and recompresses) the archive
-                // into a buffer that is dropped next, so it is left to the garbage collector. A System.IO.Packaging
-                // package on .NET Framework can keep large parts in isolated-storage files, so it is still closed there.
-                bool packageReleased = _ownedPackageStream != null && _legacyValidationLivePackageStream == null
-                    && (!OfficeRuntime.IsNetFramework || _ownedZipPackage != null);
+            if (_ownedModel != null && _persistenceMode == DocumentPersistenceMode.SaveOnDispose && !IsOwnedReadOnly) {
                 try {
-                    RetainColorContextForInspection();
-                } catch (Exception ex) {
-                    persistenceFailure ??= ex;
-                }
-
-                if (!packageReleased) {
-                    try {
-                        wordProcessingDocument.Dispose();
-                    } catch (Exception ex) {
-                        persistenceFailure ??= ex;
+                    if (string.IsNullOrEmpty(FilePath) && OriginalStream != null) {
+                        await SaveAsync(OriginalStream).ConfigureAwait(false);
+                    } else {
+                        await SaveAsync().ConfigureAwait(false);
                     }
-                }
-
-                this._wordprocessingDocument = null!;
-                _ownedZipPackage = null;
-            }
-
-            var ownedPackageStream = _ownedPackageStream;
-            var legacyValidationLivePackageStream = _legacyValidationLivePackageStream;
-            if (legacyValidationLivePackageStream != null &&
-                !ReferenceEquals(legacyValidationLivePackageStream, ownedPackageStream)) {
-                try {
-                    legacyValidationLivePackageStream.Dispose();
-                } catch (ObjectDisposedException) {
-                    // Disposing an already disposed detached live package stream is harmless.
                 } catch (Exception ex) {
-                    persistenceFailure ??= ex;
+                    persistenceFailure = ex;
                 }
-                _legacyValidationLivePackageStream = null;
             }
-            if (ownedPackageStream != null) {
-                try {
-                    ownedPackageStream.Dispose();
-                } catch (ObjectDisposedException) {
-                    // Disposing an already disposed owned stream is harmless.
-                } catch (Exception ex) {
-                    persistenceFailure ??= ex;
+            FinishDispose(persistenceFailure);
+        }
+
+        /// <summary>
+        /// Releases the package once the persistence policy has been applied, keeping a copy for paragraphs that are read
+        /// after disposal. The caller's original stream stays open.
+        /// </summary>
+        private void FinishDispose(Exception? persistenceFailure) {
+            var model = _ownedModel;
+            if (model != null) {
+                if (model.ParagraphsHandedOut) {
+                    // Paragraphs read after disposal, as PowerShell output and using blocks do, read this copy.
+                    try {
+                        _disposedPackageBytes = model.CurrentBytes();
+                        _disposedElementPositions = model.ElementPositions();
+                        CaptureRunningStoryPositions();
+                    } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException) {
+                        // A document that can't be written keeps no copy; its paragraphs then fail as on a disposed document.
+                        _disposedPackageBytes = null;
+                    }
+                    _disposedOpenSettings = _loadState?.OpenSettings;
                 }
-
-                _ownedPackageStream = null;
+                model.Dispose();
+                _ownedModel = null;
             }
-            _legacyValidationEncodedPackageBytes = null;
-
-            if (this.OriginalStream != null) {
-                // Original stream is owned by the caller and should remain open.
-            }
-
             this._disposed = true;
             GC.SuppressFinalize(this);
             if (persistenceFailure != null) {
@@ -231,41 +80,9 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void InitialiseStyleDefinitions(
-            WordprocessingDocument wordDocument,
-            bool readOnly) {
-            // In read-only mode we don't touch styles.
-            if (readOnly) return;
-
-            // Guard against malformed packages missing a main document part.
-            var mainPart = wordDocument.MainDocumentPart;
-            if (mainPart == null) {
-                // Nothing we can do; leave silently to avoid NREs when loading odd files.
-                return;
-            }
-
-            var styleDefinitionsPart = mainPart
-                .GetPartsOfType<StyleDefinitionsPart>()
-                .FirstOrDefault();
-            if (styleDefinitionsPart != null) {
-                // Safe-guard missing Styles root element.
-                styleDefinitionsPart.Styles ??= new Styles();
-                ApplyLibraryStyleOverrides(OfficeXmlNode.FromSdk(styleDefinitionsPart.Styles));
-                styleDefinitionsPart.Styles.Save();
-            } else {
-                // Create Styles part if it doesn't exist yet.
-                var styleDefinitionsPart1 = mainPart.AddNewPart<StyleDefinitionsPart>();
-                GenerateStyleDefinitionsPart1Content(styleDefinitionsPart1);
-            }
-        }
-
         internal void EnsureStyleDefinitionsInitialized() {
             if (FileOpenAccess == FileAccess.Read) return;
-            if (_ownedModel != null && this.StylesNode().Exists) return;
-            var mainPart = _wordprocessingDocument.MainDocumentPart;
-            if (mainPart == null) return;
-            var part = mainPart.StyleDefinitionsPart ?? mainPart.AddNewPart<StyleDefinitionsPart>();
-            part.Styles ??= new Styles();
+            GetStyleDefinitionsRoot(create: true);
         }
 
         internal WordSection _currentSection => this.Sections.Last();

@@ -115,10 +115,12 @@ public sealed class ReaderLoadedNativeProjectionTests {
 
     private static Fixture Create(string format) {
         if (format == "word") {
-            WordDocument document = WordDocument.Create();
-            using var picture = new MemoryStream(Pixel, writable: false);
-            document.AddParagraph("Current model evidence").AddImage(picture, "pixel.png", OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1));
-            AddPayload(document._wordprocessingDocument.MainDocumentPart!);
+            WordDocument document;
+            using (WordDocument created = WordDocument.Create()) {
+                using var picture = new MemoryStream(Pixel, writable: false);
+                created.AddParagraph("Current model evidence").AddImage(picture, "pixel.png", OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1));
+                document = WordPackageXml.EditSavedAndLoad(created, package => AddPayload(package.MainDocumentPart!));
+            }
             return new Fixture(document, (options, token) => document.ReadDocument("archive!/current-model", options, cancellationToken: token), () => document.InspectEmbeddedPayloads());
         }
         if (format == "excel") {

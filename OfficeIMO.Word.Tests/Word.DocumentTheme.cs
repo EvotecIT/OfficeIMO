@@ -72,7 +72,6 @@ public partial class Word {
         Assert.Null(document.Theme.GetColor(WordThemeColor.Accent6));
         document.Theme.SetColor(WordThemeColor.Accent6, OfficeColor.Parse("123456"));
         using var saved = new MemoryStream(document.ToBytes());
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using var result = new ZipArchive(saved, ZipArchiveMode.Read);
         using Stream theme = result.GetEntry("word/theme/theme1.xml")!.Open();
@@ -91,7 +90,6 @@ public partial class Word {
             .First(style => style != WordTableStyle.OfficeIMOModern && !document.Styles.Contains(WordTableStyles.GetStyleId(style)));
 
         document.Theme.SetColor(WordThemeColor.Accent1, OfficeColor.Parse("123456"));
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         string before = ReadHeadingColor(document.ToBytes());
 
         document.AddTable(2, 2, additional);

@@ -94,7 +94,6 @@
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Pdf.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Html.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Markdown.wasm" />
-    <BlazorWebAssemblyLazyLoad Include="DocumentFormat.OpenXml.wasm" />
     <BlazorWebAssemblyLazyLoad Include="AngleSharp.wasm" />
     <BlazorWebAssemblyLazyLoad Include="AngleSharp.Css.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Pdf.Word.wasm" />

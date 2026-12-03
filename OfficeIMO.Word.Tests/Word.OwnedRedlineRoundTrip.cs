@@ -34,8 +34,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
                 new WordComparisonRedlineOptions { Mode = WordComparisonRedlineMode.InPlaceTarget });
             Assert.Contains(findings.Findings, finding => finding.Scope == WordComparisonScope.Table &&
                 finding.ChangeKind == WordComparisonChangeKind.Deleted);
-            Assert.Empty(source.OpenXmlSdkFallbacks);
-            Assert.Empty(target.OpenXmlSdkFallbacks);
 
             using WordDocument reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
             Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Pending target edit");
@@ -81,7 +79,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             WordComparisonResult findings = WordDocumentComparer.CreateRedlineDocument(source, target, output,
                 new WordComparisonRedlineOptions { Mode = WordComparisonRedlineMode.InPlaceTarget });
             Assert.Contains(findings.Findings, finding => finding.Scope == WordComparisonScope.Image && finding.ChangeKind == WordComparisonChangeKind.Deleted);
-            Assert.Empty(target.OpenXmlSdkFallbacks);
             using var package = ZipFile.OpenRead(output);
             using Stream xml = package.GetEntry(part)!.Open();
             XDocument main = XDocument.Load(xml);

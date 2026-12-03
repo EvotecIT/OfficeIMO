@@ -28,7 +28,6 @@ namespace OfficeIMO.Word {
             }
             _runs.Clear();
             _runs.Add(replacement);
-            _authoringParagraph?.UpdateAuthoredSdkField(this);
             model?.MarkChanged();
         }
 

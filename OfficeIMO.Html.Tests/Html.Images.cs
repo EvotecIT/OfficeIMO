@@ -942,7 +942,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             Assert.Collection(doc.Images, _ => { }, _ => { });
             Assert.Equal(doc.Images[0].RelationshipId, doc.Images[1].RelationshipId);
-            var wordDoc = doc._wordprocessingDocument;
+            var wordDoc = WordPackageXml.OpenSaved(doc);
             Assert.NotNull(wordDoc);
             var mainPart = wordDoc.MainDocumentPart;
             Assert.NotNull(mainPart);
@@ -983,7 +983,7 @@ namespace OfficeIMO.Tests {
                 .ToWord(HtmlWordExportOptions.CreateTrustedDocumentProfile());
             Assert.Equal(2, doc.Images.Count);
             Assert.Equal(doc.Images[0].RelationshipId, doc.Images[1].RelationshipId);
-            var wordDoc = doc._wordprocessingDocument;
+            var wordDoc = WordPackageXml.OpenSaved(doc);
             Assert.NotNull(wordDoc);
             var mainPart = wordDoc.MainDocumentPart;
             Assert.NotNull(mainPart);
@@ -1085,7 +1085,7 @@ namespace OfficeIMO.Tests {
             var img = Assert.Single(doc.Images);
             Assert.True(img.IsExternal);
             Assert.Equal(new Uri(uri), img.ExternalUri);
-            var mainPart = doc._wordprocessingDocument?.MainDocumentPart;
+            var mainPart = WordPackageXml.OpenSaved(doc).MainDocumentPart;
             Assert.NotNull(mainPart);
             Assert.Empty(mainPart!.ImageParts);
         }

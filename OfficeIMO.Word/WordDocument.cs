@@ -20,17 +20,9 @@ namespace OfficeIMO.Word {
         internal WordTableOfContentsStyle? _tableOfContentStyle;
         // The table of contents this instance created, refreshed on save; loaded TOCs keep their stored entries.
         internal WordTableOfContent? _generatedTableOfContent;
-        private Stream? _ownedPackageStream;
-        // On .NET Framework, validation detaches the immutable encoded baseline from the
-        // writable package stream so later unsaved edits can be flushed without corrupting it.
-        private MemoryStream? _legacyValidationLivePackageStream;
-        // System.IO.Packaging can rewrite the writable stream immediately after a part removal.
-        // Retain the validated load-time bytes until validation detaches that live stream.
-        private byte[]? _legacyValidationEncodedPackageBytes;
         private bool _tableOfContentUpdateQueued;
         private bool _tableOfContentEnabledUpdateFieldsOnOpen;
         private bool _tableNormalizationRequired = true;
-        private bool _normalizeOpenOfficeRelationshipsOnSave = true;
         private bool _disposed;
         private DocumentPersistenceMode _persistenceMode = DocumentPersistenceMode.Explicit;
     }

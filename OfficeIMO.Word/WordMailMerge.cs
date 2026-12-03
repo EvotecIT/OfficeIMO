@@ -185,7 +185,6 @@ namespace OfficeIMO.Word {
                 }
                 templateRow.Remove();
             } finally {
-                table.InvalidateRowElements();
                 table.Document._ownedModel?.MarkChanged();
             }
             return rowValues.Count;
@@ -237,7 +236,6 @@ namespace OfficeIMO.Word {
                 detailTemplateRow.Remove();
                 groupTemplateRow.Remove();
             } finally {
-                table.InvalidateRowElements();
                 table.Document._ownedModel?.MarkChanged();
             }
             return new WordMailMergeTableRowGroupResult(groupList.Count, detailRowCount);

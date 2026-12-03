@@ -32,7 +32,14 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
                 WordPartXml.EditStyles(document, styles => {
                     W.Style headingStyle = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == target.StyleId);
                     headingStyle.StyleParagraphProperties ??= new W.StyleParagraphProperties();
-                    headingStyle.StyleParagraphProperties.Justification = new W.Justification { Val = authoredAlignment.ToOpenXml() };
+                    headingStyle.StyleParagraphProperties.Justification = new W.Justification { Val = authoredAlignment switch {
+                        WordParagraphAlignment.Left => W.JustificationValues.Left,
+                        WordParagraphAlignment.HighKashida => W.JustificationValues.HighKashida,
+                        WordParagraphAlignment.MediumKashida => W.JustificationValues.MediumKashida,
+                        WordParagraphAlignment.LowKashida => W.JustificationValues.LowKashida,
+                        WordParagraphAlignment.ThaiDistribute => W.JustificationValues.ThaiDistribute,
+                        _ => throw new ArgumentOutOfRangeException(nameof(authoredAlignment))
+                    } };
                 });
                 target.ParagraphAlignment = null;
                 Assert.Null(target.ParagraphAlignment);

@@ -2,7 +2,6 @@ using System.Globalization;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Word {
@@ -199,24 +198,12 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal Table _table {
-            get {
-                if (TableNode.Tree != null) {
-                    if (_document.IsDisposed) _document.OpenSdkPackageAfterDispose();
-                    else _ = _document._wordprocessingDocument;
-                }
-                return (Table)TableNode.SdkElement!;
-            }
-        }
         private readonly OfficeXmlNode _tableNode;
         internal OfficeXmlNode TableNode => _document.ReadRetainedNode(_tableNode);
         // Conversion views read valid omitted properties without provisioning the
         // editing defaults used by ordinary public table wrappers.
         internal bool IsReadOnlyView { get; }
         private readonly WordNodeWrapperCache<WordTableRow> _rowCache = new(static row => row.RowNode);
-        // Multiple wrappers can point to the same table. Share the index so edits through any
-        // wrapper invalidate it. Direct package access makes structural edits unobservable.
-        private static readonly ConditionalWeakTable<Table, List<OfficeXmlNode>> IndexedRows = new();
 
         internal void TrackRow(WordTableRow row) => _rowCache.Remember(row);
 
@@ -286,7 +273,9 @@ namespace OfficeIMO.Word {
             string styleId = WordTableStyles.GetStyleId(tableStyle);
             document.MarkTableNormalizationRequired();
             WordInlineStyles.Ensure(document, styleId);
-            OfficeXmlNode table = parent.IsNone ? OfficeXmlNode.FromSdk(new Table()) : parent.CreateElement(W, "tbl");
+            // A detached table of a document on its own package is built in the document's tree.
+            OfficeXmlNode table = !parent.IsNone ? parent.CreateElement(W, "tbl")
+                : new OfficeXmlNode(document.Model.Document, document.Model.Body).CreateElement(W, "tbl");
             SetDerivedGridState(table, true);
 
             OfficeXmlNode properties = WordTableXml.AppendContent(table, "tblPr");
@@ -300,18 +289,15 @@ namespace OfficeIMO.Word {
             for (int column = 0; column < columns; column++)
                 WordTableXml.AppendContent(grid, "gridCol").SetAttribute(W, "w", columnWidth);
 
-            List<OfficeXmlNode>? generatedRows = table.SdkElement is Table ? new List<OfficeXmlNode>(rows) : null;
             for (int index = 0; index < rows; index++) {
                 OfficeXmlNode row = WordTableXml.AppendContent(table, "tr");
                 if (index == 0 && tableStyle == WordTableStyle.OfficeIMOModern) {
                     OfficeXmlNode rowProperties = WordTableXml.AppendContent(row, "trPr");
                     WordTableXml.AppendContent(rowProperties, "tblHeader");
                 }
-                generatedRows?.Add(row);
                 for (int column = 0; column < columns; column++)
                     AddAuthoredCellContent(WordTableXml.AppendContent(row, "tc"), columnWidth, initializeParagraph: true);
             }
-            if (generatedRows != null) IndexedRows.Add((Table)table.SdkElement!, generatedRows);
             return table;
         }
 
@@ -340,18 +326,6 @@ namespace OfficeIMO.Word {
         // Prevents recursive RefreshTblGridFromColumnWidths() calls when setters adjust
         // table width/widthType during normalization.
         internal bool _suppressGridRefresh = false;
-
-        /// <summary>
-        /// Used during load of the document
-        /// </summary>
-        /// <param name="document"></param>
-        /// <param name="table"></param>
-        internal WordTable(WordDocument document, Table table) : this(document, table, initializeChildren: true) {
-        }
-
-        internal WordTable(WordDocument document, Table table, bool initializeChildren, bool readOnly = false)
-            : this(document, OfficeXmlNode.FromSdk(table), readOnly) {
-        }
 
         internal WordTable(WordDocument document, OfficeXmlNode table, bool readOnly = false) {
             IsReadOnlyView = readOnly;
@@ -403,20 +377,29 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
+        /// Inserts <paramref name="table"/>, which nothing holds yet, right after this table. A table built in another
+        /// tree is copied next to this one, and its wrappers follow the copy.
+        /// </summary>
+        internal WordTable InsertTableAfterSelf(WordTable table) {
+            ArgumentNullException.ThrowIfNull(table);
+            OfficeXmlNode host = TableNode;
+            if (host.Parent.IsNone) throw new InvalidOperationException("The table has no parent.");
+            if (table.TableNode.Parent.Exists) throw new InvalidOperationException("The table already has a parent.");
+            WordMovedNodes.Insert(table._document, _document, host.Parent, table.TableNode, host.NextSibling);
+            _document._ownedModel?.MarkChanged();
+            return table;
+        }
+
+        /// <summary>
         /// Add row to an existing table with the specified number of columns
         /// </summary>
         /// <param name="cellsCount"></param>
         public WordTableRow AddRow(int cellsCount = 0) {
             WordTableRow row = new WordTableRow(_document, this);
             TableNode.InsertBefore(row.RowNode, WordTableXml.TerminalExtension(TableNode));
-            InvalidateRowElements();
             // AddCells refreshes the grid once the cells exist.
             AddCells(row, cellsCount);
             return row;
-        }
-
-        internal void InvalidateRowElements() {
-            if (TableNode.SdkElement is Table table) IndexedRows.Remove(table);
         }
 
         /// <summary>
@@ -461,7 +444,6 @@ namespace OfficeIMO.Word {
         /// <param name="row"></param>
         private void AddRow(WordTableRow row) {
             TableNode.InsertBefore(row.RowNode, WordTableXml.TerminalExtension(TableNode));
-            InvalidateRowElements();
         }
 
         /// <summary>
@@ -473,14 +455,7 @@ namespace OfficeIMO.Word {
 
         private OfficeIMO.OpenXml.Internal.OfficeXmlNode GetIndexedRowNode(int rowIndex) {
             ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
-            OfficeXmlNode row;
-            if (TableNode.SdkElement is not Table sdkTable) {
-                row = WordTableXml.Rows(TableNode).ElementAtOrDefault(rowIndex);
-            } else {
-                List<OfficeXmlNode> rows = IndexedRows.GetValue(sdkTable, static table =>
-                    WordTableXml.Rows(OfficeXmlNode.FromSdk(table)).ToList());
-                row = rowIndex < rows.Count ? rows[rowIndex] : default;
-            }
+            OfficeXmlNode row = WordTableXml.Rows(TableNode).ElementAtOrDefault(rowIndex);
             if (row.IsNone) throw new ArgumentOutOfRangeException(nameof(rowIndex));
             return row;
         }

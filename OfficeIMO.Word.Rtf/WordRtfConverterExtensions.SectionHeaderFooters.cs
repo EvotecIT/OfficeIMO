@@ -41,11 +41,11 @@ public static partial class WordRtfConverterExtensions {
         bool isFooter = kind is RtfHeaderFooterKind.Footer or RtfHeaderFooterKind.FirstFooter or
             RtfHeaderFooterKind.LeftFooter or RtfHeaderFooterKind.RightFooter;
         if (isFooter) {
-            WordConverterNodes.AddFooterReference(document, section, type);
+            WordHeadersAndFooters.AddReference(section, header: false, type);
             return type == WordHeaderFooterType.First ? section.PageSetup.GetFooter(WordHeaderFooterType.First)! :
                 type == WordHeaderFooterType.Even ? section.PageSetup.GetFooter(WordHeaderFooterType.Even)! : section.PageSetup.GetFooter(WordHeaderFooterType.Default)!;
         }
-        WordConverterNodes.AddHeaderReference(document, section, type);
+        WordHeadersAndFooters.AddReference(section, header: true, type);
         return type == WordHeaderFooterType.First ? section.PageSetup.GetHeader(WordHeaderFooterType.First)! :
             type == WordHeaderFooterType.Even ? section.PageSetup.GetHeader(WordHeaderFooterType.Even)! : section.PageSetup.GetHeader(WordHeaderFooterType.Default)!;
     }

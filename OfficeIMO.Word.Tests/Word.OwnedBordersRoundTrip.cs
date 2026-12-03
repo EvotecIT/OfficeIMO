@@ -29,7 +29,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         held.AddHorizontalLine(WordBorderStyle.Double, OfficeColor.Red, size: 16, space: 3);
 
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal(WordBorder.Shadow, reopened.Sections[0].Borders.Type);
         Assert.Equal(WordBorder.Custom, reopened.Sections[1].Borders.Type);

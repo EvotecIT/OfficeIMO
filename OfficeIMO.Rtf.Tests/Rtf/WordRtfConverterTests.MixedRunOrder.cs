@@ -19,11 +19,11 @@ public partial class WordRtfConverterTests {
     public void Word_Rtf_Mixed_Run_Preserves_Text_Break_Order_In_Stories(string story) {
         using WordDocument source = WordDocument.Create();
         WordParagraph target = CreateMixedRunStory(source, story);
-        target._paragraph.RemoveAllChildren<Run>();
-        target._paragraph.Append(new Run(new RunProperties(new Bold()),
+        target.Edit(xml => xml.RemoveAllChildren<Run>());
+        target.Edit(xml => xml.Append(new Run(new RunProperties(new Bold()),
             new Break(), new Text("FIRST"), new TabChar(), new Text("SECOND"),
             new Break { Type = BreakValues.Page }, new Text("THIRD"),
-            new Break { Type = BreakValues.Column }, new Text("FOURTH"), new Break()));
+            new Break { Type = BreakValues.Column }, new Text("FOURTH"), new Break())));
         using WordDocument opened = ReopenMixedRunSource(source);
         Dictionary<string, string> before = SnapshotMixedRunSource(opened);
 
@@ -48,13 +48,13 @@ public partial class WordRtfConverterTests {
             target.AddFootNote("NOTE-FIRST");
             target.AddFootNote("NOTE-SECOND");
         }
-        OpenXmlElement[] references = target._paragraph.Descendants()
+        OpenXmlElement[] references = target.Xml().Descendants()
             .Where(element => element is FootnoteReference or EndnoteReference)
             .Select(element => element.CloneNode(true)).ToArray();
         Assert.Equal(2, references.Length);
-        target._paragraph.RemoveAllChildren<Run>();
-        target._paragraph.Append(new Run(new RunProperties(new Bold()),
-            new Text("BEFORE"), references[0], references[1], new Text("AFTER")));
+        target.Edit(xml => xml.RemoveAllChildren<Run>());
+        target.Edit(xml => xml.Append(new Run(new RunProperties(new Bold()),
+            new Text("BEFORE"), references[0], references[1], new Text("AFTER"))));
         using WordDocument opened = ReopenMixedRunSource(source);
         Dictionary<string, string> before = SnapshotMixedRunSource(opened);
 
@@ -90,17 +90,17 @@ public partial class WordRtfConverterTests {
         using (var image = new MemoryStream(png, writable: false)) {
             target.AddImage(image, "mixed-run.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText, AltText = "Mixed image" });
         }
-        WordDrawing drawing = Assert.Single(target._paragraph.Descendants<WordDrawing>());
-        drawing.Remove();
+        // The drawing's run is replaced below, so a detached copy carries the drawing into the new run.
+        var drawing = (WordDrawing)Assert.Single(target.Xml().Descendants<WordDrawing>()).CloneNode(true);
         OpenXmlElement? reference = null;
         if (noteOnly) {
             target.AddFootNote("IMAGE-NOTE");
-            reference = Assert.Single(target._paragraph.Descendants<FootnoteReference>()).CloneNode(true);
+            reference = Assert.Single(target.Xml().Descendants<FootnoteReference>()).CloneNode(true);
         }
-        target._paragraph.RemoveAllChildren<Run>();
-        target._paragraph.Append(noteOnly
+        target.Edit(xml => xml.RemoveAllChildren<Run>());
+        target.Edit(xml => xml.Append(noteOnly
             ? new Run(drawing, reference!)
-            : new Run(new RunProperties(new Bold()), new Text("BEFORE"), drawing, new Text("AFTER")));
+            : new Run(new RunProperties(new Bold()), new Text("BEFORE"), drawing, new Text("AFTER"))));
         using WordDocument opened = ReopenMixedRunSource(source);
         Dictionary<string, string> before = SnapshotMixedRunSource(opened);
 
@@ -236,14 +236,14 @@ public partial class WordRtfConverterTests {
     }
 
     private static WordDocument ReopenMixedRunSource(WordDocument source) {
-        Assert.Empty(new OpenXmlValidator().Validate(source._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator().Validate(WordPackageXml.OpenSaved(source)));
         using var bytes = new MemoryStream(source.ToBytes(), writable: false);
         return WordDocument.Load(bytes);
     }
 
     private static Dictionary<string, string> SnapshotMixedRunSource(WordDocument source) {
         var parts = new Dictionary<string, string>(StringComparer.Ordinal);
-        SnapshotMixedRunParts(source._wordprocessingDocument, parts);
+        SnapshotMixedRunParts(WordPackageXml.OpenSaved(source), parts);
         return parts;
     }
 
@@ -258,7 +258,7 @@ public partial class WordRtfConverterTests {
     }
 
     private static void AssertMixedRunSourceUnchanged(WordDocument source, Dictionary<string, string> before) {
-        Assert.Empty(new OpenXmlValidator().Validate(source._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator().Validate(WordPackageXml.OpenSaved(source)));
         Dictionary<string, string> after = SnapshotMixedRunSource(source);
         Assert.Equal(before.Keys.OrderBy(path => path), after.Keys.OrderBy(path => path));
         foreach (KeyValuePair<string, string> part in before) Assert.Equal(part.Value, after[part.Key]);

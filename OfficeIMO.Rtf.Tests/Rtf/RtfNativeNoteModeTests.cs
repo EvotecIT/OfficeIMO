@@ -128,8 +128,8 @@ public class RtfNativeNoteModeTests {
         using WordDocument word = source.ToWord();
         Assert.Equal(endnote ? 1 : 0, word.EndNotes.Count);
         Assert.Equal(endnote ? 0 : 1, word.FootNotes.Count);
-        Assert.Equal(2, endnote ? Assert.Single(word.EndNotes).Paragraphs!.Select(p => p._paragraph).Distinct().Count()
-            : Assert.Single(word.FootNotes).Paragraphs!.Select(p => p._paragraph).Distinct().Count());
+        Assert.Equal(2, endnote ? Assert.Single(word.EndNotes).Paragraphs!.Select(p => p.ParagraphNode).Distinct().Count()
+            : Assert.Single(word.FootNotes).Paragraphs!.Select(p => p.ParagraphNode).Distinct().Count());
     }
 
     [Fact]

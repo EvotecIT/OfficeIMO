@@ -19,12 +19,10 @@ namespace OfficeIMO.Word.Html {
                 IReadOnlyList<WordRevisionInfo>? reviewInfo = options.TrackedChangePolicy == WordTrackedChangeExportPolicy.Markup && exportInspection.HasRevisions
                     ? document.InspectReview().Revisions.Where(revision => IsSelectedReviewLocation(revision.LocationKind, options)).ToArray()
                     : null;
-                Action restoreReviewProjection = static () => { };
-                // A document read without the SDK is projected on a copy, so its own story handles stay as they are.
+                // The tracked-change policy is applied to a copy, so the document's own story handles stay as they are.
                 WordDocument? projection = CreateTrackedChangeProjection(document, options, exportInspection.HasRevisions);
                 WordDocument source = projection ?? document;
                 try {
-                    if (projection == null) restoreReviewProjection = PrepareTrackedChangeProjection(document, options, exportInspection.HasRevisions);
                     IReadOnlyList<WordFieldInfo>? fieldInfo = options.FieldPolicy == WordFieldExportPolicy.VisibleResultWithReviewMetadata && exportInspection.HasFields
                         ? source.InspectFields().Where(field => IsSelectedFieldLocation(field.LocationKind, options)).ToArray()
                         : null;
@@ -32,7 +30,6 @@ namespace OfficeIMO.Word.Html {
                     using (WordComplexFieldRunVisibility.BeginConversionScope())
                         return ConvertPrepared(source, options, reviewInfo, fieldInfo, exportInspection, cancellationToken);
                 } finally {
-                    restoreReviewProjection();
                     projection?.Dispose();
                 }
             }

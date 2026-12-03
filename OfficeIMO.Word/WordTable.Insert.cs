@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
@@ -26,7 +27,6 @@ public partial class WordTable {
             rowNode.Remove();
             OfficeXmlNode anchor = WordTableXml.InsertionAnchor(table, existing[index], before: true);
             anchor.Parent.InsertBefore(rowNode, anchor);
-            InvalidateRowElements();
             ContinueVerticalMerges(rowNode, existing[index]);
         }
         for (int column = 0; column < values.Length; column++) {
@@ -147,11 +147,14 @@ public partial class WordTable {
             OfficeXmlNode below = WordTableXml.CellAtColumn(rows[index + 1], column)?.Cell ?? default;
             if (cell.WChild("tcPr").WChild("vMerge").Exists && !WordTableXml.ContinuesMerge(cell, "vMerge")
                 && WordTableXml.ContinuesMerge(below, "vMerge")) {
-                foreach (OfficeXmlNode content in WordTableCell.PhysicalChildren(below).Where(IsCellContent).ToArray()) content.Remove();
-                foreach (OfficeXmlNode content in WordTableCell.PhysicalChildren(cell).Where(IsCellContent).ToArray()) {
-                    content.Remove();
-                    below.Append(content);
+                foreach (OfficeXmlNode content in OpenXml.WordXml.Elements(below).Where(IsCellContent).ToArray()) content.Remove();
+                // The anchor's comments and instructions move with its content: those before each element, and those
+                // after the last one.
+                OfficeXmlTree tree = below.Tree!;
+                foreach (OfficeXmlNode content in OpenXml.WordXml.Elements(cell).Where(IsCellContent).ToArray()) {
+                    tree.MoveWithLeadingMarkup(content.Node, below.Node);
                 }
+                tree.SetMarkupGap(below.Node, leading: false, tree.MarkupGap(cell.Node, leading: false));
                 SetCellMerge(below, "vMerge", "restart");
             }
             column += span;

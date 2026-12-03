@@ -55,14 +55,14 @@ public sealed class RtfWordTableCompatibilityGeometryTests {
         using WordDocument original = source.ToWord();
         original.CompatibilitySettings.CompatibilityMode = mode;
         WordTable table = Assert.Single(original.Tables);
-        table._table.TableProperties!.TableIndentation = new W.TableIndentation { Width = 1020, Type = W.TableWidthUnitValues.Dxa };
+        table.Edit(xml => xml.TableProperties!.TableIndentation = new W.TableIndentation { Width = 1020, Type = W.TableWidthUnitValues.Dxa });
 
         RtfDocument exported = original.ToRtf();
         RtfTableRow exportedRow = Assert.Single(Assert.Single(exported.Blocks.OfType<RtfTable>()).Rows);
         Assert.Equal(300, exportedRow.CellGapTwips);
         Assert.Equal(expectedRowIndent, exportedRow.LeftIndentTwips);
         Assert.Equal(mode, original.CompatibilitySettings.CompatibilityMode);
-        Assert.Equal(1020, table._table.TableProperties.TableIndentation.Width?.Value);
+        Assert.Equal(1020, table.Xml().TableProperties.TableIndentation.Width?.Value);
         using WordDocument returned = exported.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(returned.ToBytes()));
         using PdfPigDocument expected = PdfPigDocument.Open((original.ToPdf(Options())).ToBytes());
@@ -86,7 +86,7 @@ public sealed class RtfWordTableCompatibilityGeometryTests {
         RtfConversionResult<WordDocument> result = source.ConvertToWordWithEvidence();
         using WordDocument mapped = result.Value;
         Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "RtfWordTableCellGapFlattened");
-        Assert.Equal(rowIndent, Assert.Single(mapped.Tables)._table.TableProperties?.TableIndentation?.Width?.Value);
+        Assert.Equal(rowIndent, Assert.Single(mapped.Tables).Xml().TableProperties?.TableIndentation?.Width?.Value);
         RtfDocument exported = mapped.ToRtf();
         RtfTableRow exportedRow = Assert.Single(Assert.Single(exported.Blocks.OfType<RtfTable>()).Rows);
         Assert.Equal(gapTwips, exportedRow.CellGapTwips);

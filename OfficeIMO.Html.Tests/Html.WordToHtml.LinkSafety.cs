@@ -42,11 +42,14 @@ public sealed class HtmlWordToHtmlLinkSafetyTests {
 
     [Fact]
     public void UnsafeHyperlinkAroundAnEquationKeepsTheEquationWithoutTheLink() {
-        using WordDocument document = WordDocument.Create();
-        WordParagraph paragraph = document.AddParagraph();
-        string relationship = document._wordprocessingDocument!.MainDocumentPart!
-            .AddHyperlinkRelationship(new Uri("javascript:alert(1)"), isExternal: true).Id;
-        paragraph._paragraph.Append(new Hyperlink(new M.OfficeMath(new M.Run(new M.Text("linked-only")))) { Id = relationship });
+        using WordDocument created = WordDocument.Create();
+        created.AddParagraph();
+        using WordDocument document = WordPackageXml.EditSavedAndLoad(created, package => {
+            DocumentFormat.OpenXml.Packaging.MainDocumentPart main = package.MainDocumentPart!;
+            string relationship = main.AddHyperlinkRelationship(new Uri("javascript:alert(1)"), isExternal: true).Id;
+            main.Document!.Body!.Elements<Paragraph>().Last()
+                .Append(new Hyperlink(new M.OfficeMath(new M.Run(new M.Text("linked-only")))) { Id = relationship });
+        });
         var options = new WordHtmlExportOptions();
 
         HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(options);

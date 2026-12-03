@@ -213,7 +213,7 @@ public class RtfEffectiveNumberingRegressionTests {
         style.ListLevel = 2;
         document.AddParagraph("Styled").StyleId = 1;
         using WordDocument word = document.ToWord();
-        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(word._wordprocessingDocument));
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(WordPackageXml.OpenSaved(word)));
         using var bytes = new MemoryStream();
         word.Save(bytes);
         bytes.Position = 0;
@@ -228,5 +228,32 @@ public class RtfEffectiveNumberingRegressionTests {
         RtfDocument clone = document.Clone();
         clone.ListOverrides[0].LevelOverrides[0].Formatting!.Text = "Changed";
         Assert.Equal("%3)", item.Formatting.Text);
+    }
+
+    [Fact]
+    public void Word_Import_Writes_List_Numbering_Without_Opening_The_Sdk_Package() {
+        RtfDocument document = CreateNestedList();
+        document.AddParagraph("First").SetList(3);
+        document.AddParagraph("Nested").SetList(3, level: 1);
+        using WordDocument word = document.ToWord();
+
+        using var bytes = new MemoryStream();
+        word.Save(bytes);
+        bytes.Position = 0;
+        using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(bytes, false);
+        var numbering = package.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+        var instance = Assert.Single(numbering.Elements<DocumentFormat.OpenXml.Wordprocessing.NumberingInstance>());
+        Assert.Equal(3, instance.NumberID!.Value);
+        Assert.Equal(100, instance.AbstractNumId!.Val!.Value);
+        var definition = Assert.Single(numbering.Elements<DocumentFormat.OpenXml.Wordprocessing.AbstractNum>());
+        Assert.Equal(100, definition.AbstractNumberId!.Value);
+        var first = definition.Elements<DocumentFormat.OpenXml.Wordprocessing.Level>().First();
+        Assert.Equal(4, first.StartNumberingValue!.Val!.Value);
+        Assert.Equal("%1.", first.LevelText!.Val!.Value);
+        var numbered = package.MainDocumentPart.Document!.Body!.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>()
+            .Select(paragraph => paragraph.ParagraphProperties?.NumberingProperties)
+            .Where(properties => properties != null).ToList();
+        Assert.Equal(new[] { 0, 1 }, numbered.Select(properties => properties!.NumberingLevelReference!.Val!.Value));
+        Assert.All(numbered, properties => Assert.Equal(3, properties!.NumberingId!.Val!.Value));
     }
 }

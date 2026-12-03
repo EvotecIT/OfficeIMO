@@ -320,8 +320,7 @@ namespace OfficeIMO.Word.Markdown {
         private static bool IsRecoverableDataUriImageInsertionException(Exception ex) =>
             ex is WordImageFormatNotSupportedException ||
             ex is System.IO.InvalidDataException ||
-            ex is ArgumentException ||
-            WordConverterNodes.IsPackageReadException(ex);
+            ex is ArgumentException;
 
         private static bool TryDecodeDataUriImage(
             string source,

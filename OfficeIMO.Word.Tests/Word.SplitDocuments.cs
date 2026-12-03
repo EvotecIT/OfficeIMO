@@ -42,7 +42,6 @@ namespace OfficeIMO.Tests {
             IReadOnlyList<WordDocument> pieces = source.SplitByHeading();
             try {
 #if NET
-                Assert.True(source.IsSdkDeferred);
 #endif
                 Assert.Equal(2, pieces.Count);
                 Assert.Equal("Pending", pieces[0].DocumentVariables["Draft"]);
@@ -319,7 +318,6 @@ namespace OfficeIMO.Tests {
 
             IReadOnlyList<WordDocument> pieces = source.SplitBySection();
             try {
-                Assert.Empty(source.OpenXmlSdkFallbacks);
                 Assert.Equal(2, pieces.Count);
                 using var first = new MemoryStream(pieces[0].ToBytes());
                 using WordDocument reopened = WordDocument.Load(first);
@@ -329,7 +327,6 @@ namespace OfficeIMO.Tests {
                 var following = toc.NextSibling;
                 Assert.Equal("Retained body edit", following.InnerText);
                 Assert.Contains(pieces[1].Paragraphs, paragraph => paragraph.Text == "Second new heading");
-                Assert.Empty(reopened.OpenXmlSdkFallbacks);
             } finally {
                 foreach (WordDocument piece in pieces) piece.Dispose();
             }

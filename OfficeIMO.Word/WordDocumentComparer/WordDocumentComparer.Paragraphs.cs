@@ -93,7 +93,7 @@ namespace OfficeIMO.Word {
             properties = SetPropertyChild(resRun, properties, WRView.Order);
             OfficeXmlNode change = properties.CreateElement(W, "rPrChange");
             change.SetAttribute(W, "author", "Comparer");
-            change.SetAttribute(W, "date", WordPackageView.FormatDateTime(DateTime.Now));
+            change.SetAttribute(W, "date", WordNumberingSignatures.FormatDateTime(DateTime.Now));
             change = SetPropertyChild(properties, change, order: null);
             change.Append(srcProperties.IsNone ? change.CreateElement(W, "rPr") : srcProperties.Clone());
         }

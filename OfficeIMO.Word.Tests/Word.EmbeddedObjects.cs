@@ -117,6 +117,55 @@ public partial class Word {
     }
 
     [Fact]
+    public void Test_EmbeddedPayloadInspectionListsAndOpensPayloadsOfALoadedDocument() {
+        string filePath = Path.Combine(_directoryWithFiles, "EmbeddedPayloadInspection.docx");
+        string excelFilePath = Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx");
+        string imageFilePath = Path.Combine(_directoryDocuments, "SampleExcelIcon.png");
+        byte[] original = File.ReadAllBytes(excelFilePath);
+        File.Delete(filePath);
+        using (WordDocument document = WordDocument.Create(filePath)) {
+            document.AddEmbeddedObject(excelFilePath, imageFilePath);
+            document.Save();
+        }
+
+        using WordDocument loaded = WordDocument.Load(filePath);
+        OfficeEmbeddedPayloadInfo listed = Assert.Single(loaded.GetEmbeddedPayloads());
+        using (OfficeEmbeddedPayloadInspection inspection = loaded.InspectEmbeddedPayloads()) {
+            // The inventory names the same payload without reading it; its length stays unknown until it is opened.
+            OfficeEmbeddedPayloadInfo inspected = Assert.Single(inspection.Payloads);
+            Assert.Equal(listed.Id, inspected.Id);
+            Assert.Equal(listed.Kind, inspected.Kind);
+            Assert.Equal(listed.OwnerPartUri, inspected.OwnerPartUri);
+            Assert.Equal(listed.RelationshipId, inspected.RelationshipId);
+            Assert.Equal(listed.PartUri, inspected.PartUri);
+            Assert.Equal(listed.ContentType, inspected.ContentType);
+            Assert.Equal(listed.SuggestedFileName, inspected.SuggestedFileName);
+            Assert.Equal(-1, inspected.Length);
+            Assert.Equal(0, inspection.ReadBytes);
+            using Stream read = inspection.OpenRead(0);
+            Assert.Equal(original, ReadAll(read));
+        }
+
+        IReadOnlyList<OfficeEmbeddedPayloadInfo> hashed = loaded.GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true });
+        Assert.Equal(listed.Id, Assert.Single(hashed).Id);
+        Assert.Equal(original.Length, hashed[0].Length);
+        Assert.Equal(64, hashed[0].Sha256!.Length);
+        using (Stream payload = loaded.OpenEmbeddedPayload(listed.Id, original.Length)) Assert.Equal(original, ReadAll(payload));
+        OfficeInspectionResourceLimitException limit = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            loaded.OpenEmbeddedPayload(listed.Id, original.Length - 1));
+        Assert.Equal("MaxPayloadBytes", limit.LimitName);
+        Assert.Throws<KeyNotFoundException>(() => loaded.OpenEmbeddedPayload("/word/document.xml#missing", 10));
+        Assert.Throws<ArgumentException>(() => loaded.OpenEmbeddedPayload(" ", 10));
+        Assert.Throws<ArgumentOutOfRangeException>(() => loaded.OpenEmbeddedPayload(listed.Id, -1));
+
+        static byte[] ReadAll(Stream stream) {
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            return buffer.ToArray();
+        }
+    }
+
+    [Fact]
     public void Test_EmbeddedPayloadCanBeHashedReplacedAndRemoved() {
         string filePath = Path.Combine(_directoryWithFiles, "EmbeddedPayloadManagement.docx");
         string excelFilePath = Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx");

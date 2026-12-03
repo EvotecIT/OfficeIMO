@@ -44,23 +44,25 @@ public sealed class OpenDocumentTextFormattingConversionTests {
     [Fact]
     public void WordToOdtResolvesInheritedCapsForSpansAndHyperlinks() {
         using WordDocument source = WordDocument.Create(new MemoryStream());
-        W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(
-            new W.Style(
-                new W.StyleName { Val = "Inherited Caps Character" },
-                new W.StyleRunProperties(new W.Caps())) {
-                Type = W.StyleValues.Character,
-                StyleId = "InheritedCapsCharacter",
-                CustomStyle = true
-            },
-            new W.Style(
-                new W.StyleName { Val = "Inherited Caps Paragraph" },
-                new W.StyleRunProperties(new W.Caps())) {
-                Type = W.StyleValues.Paragraph,
-                StyleId = "InheritedCapsParagraph",
-                CustomStyle = true
-            });
-        styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.SmallCaps = new W.SmallCaps();
+        WordPartXml.EditStyles(source, stylesXml => {
+            W.Styles styles = stylesXml;
+            styles.Append(
+                new W.Style(
+                    new W.StyleName { Val = "Inherited Caps Character" },
+                    new W.StyleRunProperties(new W.Caps())) {
+                    Type = W.StyleValues.Character,
+                    StyleId = "InheritedCapsCharacter",
+                    CustomStyle = true
+                },
+                new W.Style(
+                    new W.StyleName { Val = "Inherited Caps Paragraph" },
+                    new W.StyleRunProperties(new W.Caps())) {
+                    Type = W.StyleValues.Paragraph,
+                    StyleId = "InheritedCapsParagraph",
+                    CustomStyle = true
+                });
+            styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.SmallCaps = new W.SmallCaps();
+        });
 
         source.AddParagraph("Character").SetCharacterStyleId("InheritedCapsCharacter");
         source.AddParagraph().AddHyperLink("Hyperlink", new Uri("https://example.test")).Paragraph

@@ -27,30 +27,29 @@ public partial class WordPageNumber {
 
     private WordPageNumber(WordDocument document, WordHeaderFooter story, WordPageNumberStyle style) {
         string name = style.ToString();
-        if (ReferenceEquals(document, story.Document) && document._ownedModel is { } model &&
-            story.StoryRoot is { Tree: not null } root) {
-            OfficeXmlNode template = Templates.GetOrAdd(style, _ => new Lazy<OfficeXmlNode>(() => {
-                byte[] markup = WordEmbeddedMarkup.GetBuildingBlockMarkup(WordEmbeddedMarkup.PageNumbers, name, nameof(style));
-                OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
-                return new OfficeXmlNode(tree, tree.Root);
-            })).Value;
-            if (CanInsertOwnedTemplate(template)) {
-                document.EnsureContentStyleDefinitions(template);
-                OfficeXmlTree storyTree = root.Tree!;
-                var block = new OfficeXmlNode(storyTree, storyTree.ImportElement(template.Tree!, template.Node));
-                document.AssignNewSdtIds(block);
-                WordDrawingIdAllocator.ReassignOwned(model, block);
-                DeclareGalleryNamespaces(block);
-                root.Append(block);
-                story.TrackOwnedParagraphs(root.Tree!);
-                model.MarkChanged();
-                _listParagraphs = WordOwnedParagraphs.ProjectFlatFieldParagraphs(document, block.Child(W, "sdtContent"));
-                _wordParagraph = _listParagraphs[0];
-                return;
-            }
+        if (!ReferenceEquals(document, story.Document)) {
+            throw new ArgumentException("The header or footer belongs to another document.", nameof(document));
         }
-
-        _listParagraphs = story.AppendSdkPageNumberTemplate(document, name);
+        WordPackageModel model = document.Model;
+        OfficeXmlNode root = story.StoryRoot;
+        if (root.Tree is not { } storyTree) throw new InvalidOperationException("The header or footer is no longer part of the document.");
+        OfficeXmlNode template = Templates.GetOrAdd(style, _ => new Lazy<OfficeXmlNode>(() => {
+            byte[] markup = WordEmbeddedMarkup.GetBuildingBlockMarkup(WordEmbeddedMarkup.PageNumbers, name, nameof(style));
+            OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+            return new OfficeXmlNode(tree, tree.Root);
+        })).Value;
+        document.EnsureContentStyleDefinitions(template);
+        var block = new OfficeXmlNode(storyTree, storyTree.ImportElement(template.Tree!, template.Node));
+        document.AssignNewSdtIds(block);
+        WordDrawingIdAllocator.ReassignOwned(model, block);
+        DeclareGalleryNamespaces(block);
+        root.Append(block);
+        story.TrackOwnedParagraphs(storyTree);
+        model.MarkChanged();
+        OfficeXmlNode content = block.Child(W, "sdtContent");
+        _listParagraphs = CanInsertOwnedTemplate(template)
+            ? WordOwnedParagraphs.ProjectFlatFieldParagraphs(document, content)
+            : WordSection.ConvertParagraphsToWordParagraphs(document, content.Children(W, "p").ToList());
         _wordParagraph = _listParagraphs[0];
     }
 

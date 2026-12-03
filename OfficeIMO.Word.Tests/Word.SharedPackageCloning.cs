@@ -32,11 +32,10 @@ public partial class Word {
         // Leave the physical grid stale: the clone must retain whether normalization may derive it.
         table.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeLength.Points(90));
         table.Rows[0].Cells[1].Width = WordTableWidth.Length(OfficeLength.Points(150));
-        WordprocessingDocument live = target._wordprocessingDocument;
-        ExtendedFilePropertiesPart lazyProperties = live.ExtendedFilePropertiesPart!;
-        Assert.False(lazyProperties.IsRootElementLoaded);
-        string before = live.MainDocumentPart!.Document.OuterXml;
-        string[] partsBefore = SharedClonePartUris(live);
+        string before = WordPartXml.Document(target).OuterXml;
+        string[] partsBefore;
+        using (WordprocessingDocument pending = WordprocessingDocument.Open(new MemoryStream(target.CurrentPackageBytes()), false))
+            partsBefore = SharedClonePartUris(pending);
 
         if (redline) {
             using WordDocument source = WordDocument.Create();
@@ -64,9 +63,9 @@ public partial class Word {
             Assert.True(assessment.EncodedByteCount > 0);
         }
 
-        Assert.Equal(before, live.MainDocumentPart.Document.OuterXml);
-        Assert.False(lazyProperties.IsRootElementLoaded);
-        AssertSharedData(live);
+        Assert.Equal(before, WordPartXml.Document(target).OuterXml);
+        using WordprocessingDocument current = WordprocessingDocument.Open(new MemoryStream(target.CurrentPackageBytes()), false);
+        AssertSharedData(current);
     }
 
     [Theory]
@@ -107,9 +106,6 @@ public partial class Word {
     public void SharedPackageCloning_StrictInputsKeepLazyXmlReadable(bool redline, bool sharedFirst) {
         using var input = new MemoryStream(CreateStrictSharedCloneInput(sharedFirst));
         using WordDocument target = WordDocument.Load(input);
-        WordprocessingDocument live = target._wordprocessingDocument;
-        Assert.True(live.StrictRelationshipFound);
-        Assert.False(live.ExtendedFilePropertiesPart!.IsRootElementLoaded);
         if (redline) {
             using WordDocument source = WordDocument.Create();
             source.AddParagraph("Before text");
@@ -124,8 +120,9 @@ public partial class Word {
             LegacyDocWriteAssessment result = target.AssessLegacyDocWrite();
             Assert.True(result.IsSupported, result.Message);
         }
-        Assert.False(live.ExtendedFilePropertiesPart.IsRootElementLoaded);
-        AssertSharedData(live);
+        using WordprocessingDocument current = WordprocessingDocument.Open(new MemoryStream(target.CurrentPackageBytes()), false);
+        AssertSharedData(current);
+        Assert.NotNull(current.ExtendedFilePropertiesPart);
     }
 
     private static byte[] CreateStrictSharedCloneInput(bool sharedFirst, int propertiesPadding = 0) {

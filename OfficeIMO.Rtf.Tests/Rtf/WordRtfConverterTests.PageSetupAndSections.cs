@@ -32,10 +32,12 @@ public partial class WordRtfConverterTests {
         word.Borders.BottomSize = OfficeLength.Points(2.25);
         word.Borders.BottomSpace = OfficeLength.Points(30);
         word.Borders.BottomColor = OfficeColor.Parse("0000FF");
-        PageBorders pageBorders = word.Sections[0]._sectionProperties.GetFirstChild<PageBorders>()!;
-        pageBorders.Display = PageBorderDisplayValues.NotFirstPage;
-        pageBorders.ZOrder = PageBorderZOrderValues.Front;
-        pageBorders.OffsetFrom = PageBorderOffsetValues.Page;
+        WordPartXml.EditSectionProperties(word.Sections[0], properties => {
+            PageBorders pageBorders = properties.GetFirstChild<PageBorders>()!;
+            pageBorders.Display = PageBorderDisplayValues.NotFirstPage;
+            pageBorders.ZOrder = PageBorderZOrderValues.Front;
+            pageBorders.OffsetFrom = PageBorderOffsetValues.Page;
+        });
         word.PageSetup.DifferentFirstPage = true;
         word.PageSetup.DifferentOddAndEvenPages = true;
         word.PageSetup.Header.AddParagraph().AddText("Header ").AddText("bold").SetBold();
@@ -121,9 +123,11 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         word.Settings.DefaultTabStop = 1440;
         word.Settings.ZoomPercentage = 125;
-        Settings settings = word._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
-        settings.RemoveAllChildren<DocumentProtection>();
-        settings.Append(new DocumentProtection { Edit = DocumentProtectionValues.ReadOnly });
+        WordPartXml.EditSettings(word, settingsXml => {
+            Settings settings = settingsXml;
+            settings.RemoveAllChildren<DocumentProtection>();
+            settings.Append(new DocumentProtection { Edit = DocumentProtectionValues.ReadOnly });
+        });
         word.AddParagraph("Body");
 
         RtfDocument rtfDocument = word.ToRtf();

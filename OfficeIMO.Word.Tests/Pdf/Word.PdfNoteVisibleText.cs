@@ -26,7 +26,7 @@ public partial class Word {
         Assert.Empty(document.ValidateDocument());
         string bodyBefore = WordPartXml.Document(document).OuterXml;
         string notesBefore = WordPartXml.Endnotes(document)!.OuterXml;
-        Assert.Equal("BODYREFERENCEBODYKEPT", WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(WordPartXml.Body(document).Elements<W.Paragraph>().First())));
+        Assert.Equal("BODYREFERENCEBODYKEPT", WordParagraph.ReadVisibleText(WordNodeXml.Node(WordPartXml.Body(document).Elements<W.Paragraph>().First())));
         var options = FootnoteDiagnosticOptions();
         options.TrackedChanges = view;
         var result = document.ConvertToPdfWithEvidence(options);

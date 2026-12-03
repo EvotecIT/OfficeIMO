@@ -155,8 +155,8 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetExcludesOpenXmlOnlyTextAttributes() {
             using WordDocument document = WordDocument.Create();
             for (int index = 0; index < 256; index++) {
-                document.AddParagraph()._paragraph.Append(
-                    new Run(new Text(" value ") { Space = SpaceProcessingModeValues.Preserve }));
+                document.AddParagraph().Edit(xml => xml.Append(
+                    new Run(new Text(" value ") { Space = SpaceProcessingModeValues.Preserve })));
             }
             var unboundedOptions = new WordHtmlExportOptions { IncludeDefaultCss = false };
             string expected = document.ConvertToHtmlWithEvidence(unboundedOptions).RequireValue();
@@ -274,13 +274,13 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetReservesGeneratedStyleCssBeforeDomAssignment() {
             using WordDocument document = WordDocument.Create();
             const string styleId = "BudgetedStyle";
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+            WordPartXml.EditStyles(document, partXml => partXml.Append(
                 new Style(
                     new StyleRunProperties(
                         new RunFonts { Ascii = new string('A', 8192) })) {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId
-                });
+                }));
             document.AddParagraph("Styled content").SetStyleId(styleId);
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
@@ -465,7 +465,7 @@ namespace OfficeIMO.Tests {
             paragraph.AddComment(new string('&', 256), "AB", "Review note");
             WordComment comment = Assert.Single(document.Comments);
             for (int index = 0; index < 8; index++) {
-                paragraph._paragraph.Append(new Run(new CommentReference { Id = comment.Id }));
+                paragraph.Edit(xml => xml.Append(new Run(new CommentReference { Id = comment.Id })));
             }
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
@@ -501,14 +501,14 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetExcludesFieldInstructionsThatAreNotRendered() {
             using WordDocument document = WordDocument.Create();
             string largeInstruction = " QUOTE \"" + new string('x', 8192) + "\" ";
-            document.AddParagraph()._paragraph.Append(
+            document.AddParagraph().Edit(xml => xml.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(largeInstruction) { Space = SpaceProcessingModeValues.Preserve }),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("Complex cached result")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-            document.AddParagraph()._paragraph.Append(
-                new SimpleField(new Run(new Text("Simple cached result"))) { Instruction = largeInstruction });
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+            document.AddParagraph().Edit(xml => xml.Append(
+                new SimpleField(new Run(new Text("Simple cached result"))) { Instruction = largeInstruction }));
 
             HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 IncludeDefaultCss = false,
@@ -524,9 +524,9 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetExcludesDisabledRunFontAttributes() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
-            paragraph._paragraph.Append(new Run(
+            paragraph.Edit(xml => xml.Append(new Run(
                 new RunProperties(new RunFonts { Ascii = new string('x', 8192) }),
-                new Text("Visible content")));
+                new Text("Visible content"))));
 
             HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 IncludeDefaultCss = false,
@@ -544,9 +544,9 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
             for (int index = 0; index < 12; index++) {
-                paragraph._paragraph.Append(new Run(
+                paragraph.Edit(xml => xml.Append(new Run(
                     new RunProperties(new Bold()),
-                    new Text("x")));
+                    new Text("x"))));
             }
             var options = new WordHtmlExportOptions {
                 FontFamily = new string('F', 512),
@@ -570,14 +570,14 @@ namespace OfficeIMO.Tests {
             WordSection firstSection = document.Sections[0];
             firstSection.PageSetup.Header
                 .AddParagraph(new string('H', 1024));
-            string relationshipId = firstSection._sectionProperties
+            string relationshipId = WordPartXml.SectionProperties(firstSection)
                 .GetFirstChild<HeaderReference>()!.Id!;
             for (int index = 0; index < 8; index++) {
                 WordSection section = document.AddSection(WordSectionBreakType.NextPage);
-                section._sectionProperties.InsertAt(new HeaderReference {
+                WordPartXml.EditSectionProperties(section, xml => xml.InsertAt(new HeaderReference {
                     Type = HeaderFooterValues.Default,
                     Id = relationshipId
-                }, 0);
+                }, 0));
                 section.Headers.Default = firstSection.PageSetup.GetHeader(WordHeaderFooterType.Default);
                 section.AddParagraph("Section " + index);
             }
@@ -602,17 +602,17 @@ namespace OfficeIMO.Tests {
             WordParagraph headerParagraph = firstSection
                 .PageSetup.Header
                 .AddParagraph();
-            headerParagraph._paragraph.Append(new Run(
+            headerParagraph.Edit(xml => xml.Append(new Run(
                 new RunProperties(new RunFonts { Ascii = new string('F', 2048) }),
-                new Text("Header")));
-            string relationshipId = firstSection._sectionProperties
+                new Text("Header"))));
+            string relationshipId = WordPartXml.SectionProperties(firstSection)
                 .GetFirstChild<HeaderReference>()!.Id!;
             for (int index = 0; index < 2; index++) {
                 WordSection section = document.AddSection(WordSectionBreakType.NextPage);
-                section._sectionProperties.InsertAt(new HeaderReference {
+                WordPartXml.EditSectionProperties(section, xml => xml.InsertAt(new HeaderReference {
                     Type = HeaderFooterValues.Default,
                     Id = relationshipId
-                }, 0);
+                }, 0));
                 section.Headers.Default = firstSection.PageSetup.GetHeader(WordHeaderFooterType.Default);
                 section.AddParagraph("Section " + index);
             }
@@ -633,8 +633,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_OutputBudgetBoundsEquationLabelBeforeMaterialization() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(
-                new M.OfficeMath(new M.Run(new M.Text(new string('&', 4096)))));
+            document.AddParagraph().Edit(xml => xml.Append(
+                new M.OfficeMath(new M.Run(new M.Text(new string('&', 4096))))));
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
@@ -653,12 +653,12 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetDoesNotRetainReplacedEquationFieldText() {
             using WordDocument document = WordDocument.Create();
             string cachedResult = new string('x', 4096);
-            document.AddParagraph()._paragraph.Append(
+            document.AddParagraph().Edit(xml => xml.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" EQ \\f(a,b) ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text(cachedResult)),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 IncludeDefaultCss = false
             }).RequireValue();
@@ -681,7 +681,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = document.AddParagraph("Notes");
             WordParagraph reference = paragraph.AddFootNote("shared note").Paragraph;
             for (int index = 0; index < 256; index++) {
-                paragraph._paragraph.Append(reference._run!.CloneNode(true));
+                paragraph.Edit(xml => xml.Append(reference.RunXml()!.CloneNode(true)));
             }
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>

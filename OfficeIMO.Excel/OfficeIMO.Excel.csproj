@@ -22,7 +22,6 @@
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>
         <LangVersion>Latest</LangVersion>
-        <DefineConstants>$(DefineConstants);OFFICEIMO_OWNED_XML</DefineConstants>
         <GenerateDocumentationFile>True</GenerateDocumentationFile>
         <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     </PropertyGroup>

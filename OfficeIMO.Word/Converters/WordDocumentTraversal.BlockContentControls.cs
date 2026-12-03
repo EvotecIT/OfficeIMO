@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Word.OpenXml.WordXml;
 
@@ -62,7 +61,6 @@ internal static partial class WordDocumentTraversal {
     }
 
     internal static WordElement ProjectBlockControl(WordDocument document, OfficeXmlNode block) {
-        if (block.SdkElement is SdtBlock) return WordSection.ConvertStdBlockToWordElements(document, block);
         return WordWatermark.IsWatermarkBlock(block)
             ? new WordWatermark(document, block)
             : new WordStructuredDocumentTag(document, block, isBlock: true);

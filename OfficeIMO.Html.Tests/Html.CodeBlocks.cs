@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
 
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-            var bodyParagraphs = doc._wordprocessingDocument!.MainDocumentPart!.Document!.Body!
+            var bodyParagraphs = WordPartXml.Body(doc)
                 .Elements<Paragraph>()
                 .Where(p => !string.IsNullOrEmpty(p.InnerText))
                 .ToArray();

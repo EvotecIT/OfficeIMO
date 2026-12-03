@@ -177,8 +177,8 @@ public sealed class HtmlThemeApplicationTests {
         });
         Assert.Equal((15840L, 12240L, 1440L),
             (fallback.PageSetup.Size.Width!.Value.ToTwips(), fallback.PageSetup.Size.Height!.Value.ToTwips(), fallback.PageSetup.Margins.Top!.Value.ToTwips()));
-        string sectionBeforeInsertion = fallback.Sections.Single()._sectionProperties.OuterXml;
+        string sectionBeforeInsertion = WordPartXml.SectionProperties(fallback.Sections.Single()).OuterXml;
         fallback.AddHtml("<style>@page{margin:1pt;size:A5}</style><p>Inserted content</p>", new HtmlWordExportOptions { Theme = CustomTheme() });
-        Assert.Equal(sectionBeforeInsertion, fallback.Sections.Single()._sectionProperties.OuterXml);
+        Assert.Equal(sectionBeforeInsertion, WordPartXml.SectionProperties(fallback.Sections.Single()).OuterXml);
     }
 }

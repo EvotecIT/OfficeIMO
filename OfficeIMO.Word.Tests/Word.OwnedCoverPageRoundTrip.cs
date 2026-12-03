@@ -14,7 +14,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         document.AddTableOfContent();
 
         using var saved = new MemoryStream(document.ToBytes());
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using var package = new ZipArchive(saved, ZipArchiveMode.Read);
         using Stream xml = package.GetEntry("word/document.xml")!.Open();
         XElement body = XDocument.Load(xml).Root!.Element(W + "body")!;
@@ -32,7 +31,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             document.CoverPageProperties.Abstract = "Initial abstract";
             document.AddCoverPage(WordCoverPageTemplate.Element);
             document.Save(prepared);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
         }
 
         string partName;
@@ -60,8 +58,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal("Updated abstract", reopened.CoverPageProperties.Abstract);
         Assert.NotNull(reopened.CoverPage);
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Edited after adding a section");
-        Assert.Empty(loaded.OpenXmlSdkFallbacks);
-        Assert.Empty(reopened.OpenXmlSdkFallbacks);
         using var saved = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         using Stream xml = saved.GetEntry(partName)!.Open();
         XElement publisher = XDocument.Load(xml).Descendants(Custom + "publisher").Single();

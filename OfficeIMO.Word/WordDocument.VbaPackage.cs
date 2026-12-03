@@ -27,7 +27,7 @@ public partial class WordDocument {
     }
 
     internal WordMacroProject InstallVbaBinary(byte[] data) {
-        if (_ownedModel is not { } model) return new WordMacroProject(this, ReplaceSdkVbaBinary(data));
+        WordPackageModel model = Model;
         EnsureOwnedVbaWritable();
         using OfficeOpcEditablePackage.Edit edit = model.Package.BeginEdit();
         DeleteOwnedVbaProject(model.Package, model.MainPartName, includePackageRoot: false);
@@ -38,10 +38,7 @@ public partial class WordDocument {
     }
 
     internal void UpdateVbaBinary(byte[]? data, OfficeVbaWriteOptions options, bool ensureVbaData = false) {
-        if (_ownedModel is not { } model) {
-            UpdateSdkVbaBinary(data, options, ensureVbaData);
-            return;
-        }
+        WordPackageModel model = Model;
 
         if (options.MaximumRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(options.MaximumRecoveryBytes));
         WordPartView? project = GetVbaPart(out _);
@@ -79,10 +76,7 @@ public partial class WordDocument {
     }
 
     internal void DeleteVbaBinary() {
-        if (_ownedModel is not { } model) {
-            DeleteSdkVbaBinary();
-            return;
-        }
+        WordPackageModel model = Model;
         if (GetVbaPart(out _) == null) return;
         EnsureOwnedVbaWritable();
         using OfficeOpcEditablePackage.Edit edit = model.Package.BeginEdit();

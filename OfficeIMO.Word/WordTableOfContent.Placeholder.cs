@@ -1,17 +1,9 @@
-using System.Runtime.CompilerServices;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     public partial class WordTableOfContent {
         private string? _retainedOwnedPlaceholderText;
         private const string PlaceholderPrefix = "OfficeIMO_TocPlaceholder_";
-
-        private sealed class RetainedPlaceholder {
-            internal OfficeXmlNode Part;
-        }
-
-        // Query APIs can return the same control through several wrappers, including after disposal.
-        private static readonly ConditionalWeakTable<object, RetainedPlaceholder> RetainedPlaceholders = new();
 
         private string GetPlaceholderText() {
             const int W = TocNamespace;
@@ -27,25 +19,10 @@ namespace OfficeIMO.Word {
             return string.Empty;
         }
 
-        internal static void RetainPlaceholdersAtSdkHandoff(WordDocument document) {
-            const int W = TocNamespace;
-            OfficeXmlNode body = WordFieldInventory.BodyNode(document);
-            foreach (OfficeXmlNode control in WordFieldInventory.EnumerateFieldContent(body)) {
-                if (control.Is(W, "sdt") && IsTocGallery(control) &&
-                    control.Child(W, "sdtPr").Child(W, "placeholder").Exists) {
-                    _ = WrapSdkControl(document, control);
-                }
-            }
-        }
 
         private OfficeXmlNode GetPlaceholderPart() {
             const int W = TocNamespace;
             OfficeXmlNode control = SdtNode;
-            if (_document.IsDisposed && control.SdkElement is { } live) {
-                if (RetainedPlaceholders.TryGetValue(live, out var retained)) return retained.Part;
-                // SDK access can first occur after disposal, over the retained package copy.
-                if (_document.DisposedReadModel == null) return default;
-            }
 
             string? name = control.Child(W, "sdtPr").Child(W, "placeholder").Child(W, "docPart").Attribute(W, "val");
             if (name != null) {
@@ -57,12 +34,7 @@ namespace OfficeIMO.Word {
         }
 
         private OfficeXmlNode RetainPlaceholderPart(OfficeXmlNode part) {
-            if (SdtNode.SdkElement is { } element) {
-                RetainedPlaceholders.GetValue(element, _ => new RetainedPlaceholder()).Part = part;
-                _retainedOwnedPlaceholderText = null;
-            } else {
-                _retainedOwnedPlaceholderText = part.Exists ? ReadPlaceholderText(part) : null;
-            }
+            _retainedOwnedPlaceholderText = part.Exists ? ReadPlaceholderText(part) : null;
             return part;
         }
 

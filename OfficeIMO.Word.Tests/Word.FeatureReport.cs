@@ -512,7 +512,6 @@ namespace OfficeIMO.Tests {
             held.AddHyperLink("Guide", new Uri("https://example.com/fixture"));
 
             var report = document.InspectFeatures();
-            Assert.Empty(document.OpenXmlSdkFallbacks);
             var pendingNotes = Assert.Single(report.FindFeatures("Footnotes"));
             Assert.True(pendingNotes.Count > 0);
             Assert.Contains(Assert.Single(report.FindFeatures("External hyperlinks")).Details,
@@ -521,11 +520,9 @@ namespace OfficeIMO.Tests {
             document.AddSection();
             held.Text = "Retained after feature inspection";
             using var saved = new MemoryStream(document.ToBytes());
-            Assert.Empty(document.OpenXmlSdkFallbacks);
             using WordDocument reopened = WordDocument.Load(saved);
             Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Retained after feature inspection");
             Assert.Equal(pendingNotes.Count, Assert.Single(reopened.InspectFeatures().FindFeatures("Footnotes")).Count);
-            Assert.Empty(reopened.OpenXmlSdkFallbacks);
             var rootNode = WordPackageView.For(reopened).Main!.Root;
             Assert.Equal(new[] { "choice", "fallback" }, rootNode.DescendantElements(excludeUnknownContent: false)
                 .Where(node => node.NamespaceUri == Custom.NamespaceName).Select(node => node.LocalName));

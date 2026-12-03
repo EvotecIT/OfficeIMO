@@ -33,13 +33,6 @@ namespace OfficeIMO.Word {
         /// This allocates the candidate DOC bytes so the assessment cannot drift from the writer used by <see cref="Save(Stream, WordFileFormat, WordSaveOptions?)"/>.
         /// </summary>
         public LegacyDocWriteAssessment AssessLegacyDocWrite(WordSaveOptions? options = null) {
-            if (_ownedModel == null && !HasMainDocumentBody()) {
-                return new LegacyDocWriteAssessment(
-                    false,
-                    null,
-                    "legacy-doc-write-unsupported",
-                    "Document couldn't be saved as legacy DOC because the main document part or document body is missing.");
-            }
             using WordDocument writableClone = CreateWritableSnapshot();
             CopyLegacyDocAssessmentStateTo(writableClone);
             return writableClone.AssessLegacyDocWriteCore(options);

@@ -5,48 +5,12 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
-        private static Action PrepareTrackedChangeProjection(WordDocument document, WordHtmlExportOptions options, bool hasRevisions) {
-            if (!hasRevisions) return static () => { };
-
-            var restore = new List<Action>();
-            try {
-                OfficeXmlNode body = document.BodyNode();
-                if (body.Exists) {
-                    OfficeXmlNode projectedBody = body.Clone();
-                    ApplyTrackedChangePolicy(projectedBody, options.TrackedChangePolicy);
-                    document.SetBodyNode(projectedBody);
-                    restore.Add(() => document.SetBodyNode(body));
-                }
-
-                if (options.ExportHeadersAndFooters) {
-                    var projectedRegions = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
-                    foreach (WordSection section in document.Sections) {
-                        ProjectHeaderFooter(section.PageSetup.GetHeader(WordHeaderFooterType.Default), projectedRegions, options.TrackedChangePolicy, restore);
-                        ProjectHeaderFooter(section.PageSetup.GetHeader(WordHeaderFooterType.First), projectedRegions, options.TrackedChangePolicy, restore);
-                        ProjectHeaderFooter(section.PageSetup.GetHeader(WordHeaderFooterType.Even), projectedRegions, options.TrackedChangePolicy, restore);
-                        ProjectHeaderFooter(section.PageSetup.GetFooter(WordHeaderFooterType.Default), projectedRegions, options.TrackedChangePolicy, restore);
-                        ProjectHeaderFooter(section.PageSetup.GetFooter(WordHeaderFooterType.First), projectedRegions, options.TrackedChangePolicy, restore);
-                        ProjectHeaderFooter(section.PageSetup.GetFooter(WordHeaderFooterType.Even), projectedRegions, options.TrackedChangePolicy, restore);
-                    }
-                }
-
-                if (options.ExportFootnotes) ProjectPartRoot(document.FootnotesNode(), options.TrackedChangePolicy, restore);
-                if (options.ExportEndnotes) ProjectPartRoot(document.EndnotesNode(), options.TrackedChangePolicy, restore);
-                if (options.ExportComments) ProjectPartRoot(document.CommentsNode(), options.TrackedChangePolicy, restore);
-            } catch {
-                RestoreProjectedRoots(restore);
-                throw;
-            }
-
-            return () => RestoreProjectedRoots(restore);
-        }
-
         /// <summary>
-        /// A copy of a document read without the SDK with the tracked-change policy applied to the stories the export
-        /// reads, or null when the document has no revisions or the SDK holds it.
+        /// A copy of the document with the tracked-change policy applied to the stories the export reads, or null when the
+        /// document has no revisions.
         /// </summary>
         private static WordDocument? CreateTrackedChangeProjection(WordDocument document, WordHtmlExportOptions options, bool hasRevisions) {
-            if (!hasRevisions || !document.IsSdkDeferred) return null;
+            if (!hasRevisions) return null;
             WordDocument snapshot = document.CreateWritableSnapshot();
             try {
                 snapshot.FilePath = document.FilePath;
@@ -63,41 +27,6 @@ namespace OfficeIMO.Word.Html {
                 snapshot.Dispose();
                 throw;
             }
-        }
-
-        private static void ProjectPartRoot(OfficeXmlNode root, WordTrackedChangeExportPolicy policy, List<Action> restore) {
-            if (root.IsNone) return;
-            OfficeXmlNode projected = root.Clone();
-            ApplyTrackedChangePolicy(projected, policy);
-            WordConverterNodes.ReplacePartRootNode(root, projected);
-            restore.Add(() => WordConverterNodes.ReplacePartRootNode(projected, root));
-        }
-
-        private static void RestoreProjectedRoots(IReadOnlyList<Action> restore) {
-            for (int index = restore.Count - 1; index >= 0; index--) restore[index]();
-        }
-
-        private static void ProjectHeaderFooter(WordHeaderFooter? region, Dictionary<OfficeXmlNode, OfficeXmlNode> projectedRegions,
-            WordTrackedChangeExportPolicy policy, List<Action> restore) {
-            if (region == null) return;
-            OfficeXmlNode root = region.Node();
-            if (root.IsNone) return;
-            bool header = root.IsW("hdr");
-            if (!projectedRegions.TryGetValue(root, out OfficeXmlNode existing)) {
-                OfficeXmlNode projectedRoot = root.Clone();
-                ApplyTrackedChangePolicy(projectedRoot, policy);
-                if (!WordConverterNodes.ReplacePartRootNode(root, projectedRoot)) {
-                    throw new InvalidOperationException(header
-                        ? "The header projection has no owning part."
-                        : "The footer projection has no owning part.");
-                }
-                restore.Add(() => WordConverterNodes.ReplacePartRootNode(projectedRoot, root));
-                projectedRegions.Add(root, projectedRoot);
-                projectedRegions.Add(projectedRoot, projectedRoot);
-                existing = projectedRoot;
-            }
-            region.SetRootNode(existing);
-            restore.Add(() => region.SetRootNode(root));
         }
 
         private static void ApplyTrackedChangePolicy(OfficeXmlNode root, WordTrackedChangeExportPolicy policy) {

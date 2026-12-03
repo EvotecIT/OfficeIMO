@@ -40,46 +40,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public async Task LoadAsync_SaveCopyPreservesCallerStreamAndDisposesOwnedPackageStream() {
-            byte[] sourceBytes;
-            using (WordDocument created = WordDocument.Create()) {
-                created.AddParagraph("Before");
-                sourceBytes = created.ToBytes();
-            }
-
-            using var source = new MemoryStream(sourceBytes);
-            // The package stream belongs to the SDK path; a load without the SDK holds no stream of its own.
-            WordDocument.DisableOwnedOpenXmlForTesting.Value = true;
-            WordDocument loaded;
-            try {
-                loaded = await WordDocument.LoadAsync(source);
-            } finally {
-                WordDocument.DisableOwnedOpenXmlForTesting.Value = false;
-            }
-            using var loadedScope = loaded;
-            FieldInfo ownedStreamField = typeof(WordDocument).GetField(
-                "_ownedPackageStream",
-                BindingFlags.Instance | BindingFlags.NonPublic)!;
-            Stream ownedPackageStream = Assert.IsAssignableFrom<Stream>(ownedStreamField.GetValue(loaded));
-            Assert.Single(loaded.Paragraphs).SetText("After");
-
-            using var output = new MemoryStream();
-            await loaded.SaveAsync(output);
-
-            output.Position = 0;
-            using (WordDocument packageCopy = WordDocument.Load(
-                       output,
-                       new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Equal("After", Assert.Single(packageCopy.Paragraphs).Text);
-            }
-
-            loaded.Dispose();
-            Assert.Throws<ObjectDisposedException>(() => ownedPackageStream.ReadByte());
-            Assert.True(source.CanRead);
-            Assert.Equal(sourceBytes, source.ToArray());
-        }
-
-        [Fact]
         public void Load_StreamExplicitPersistenceDoesNotMutateSourceUntilSave() {
             using var source = new MemoryStream();
             using (WordDocument created = WordDocument.Create(source)) {

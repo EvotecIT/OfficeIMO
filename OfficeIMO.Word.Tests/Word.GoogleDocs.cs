@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
             WordTable verticalTable = document.AddTable(2, 2);
             WordTableCell verticalRestart = verticalTable.Rows[0].Cells[1];
             verticalRestart.VerticalMerge = WordCellMerge.Restart;
-            verticalTable.Rows[1].AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridBefore { Val = 1 }));
+            verticalTable.Rows[1].AddTableRowProperties().Append(WordNodeXml.Node(new GridBefore { Val = 1 }));
             WordTableCell verticalContinuation = verticalTable.Rows[1].Cells[0];
             verticalTable.Rows[1].Edit(row => {
                 TableCell[] cells = row.Elements<TableCell>().ToArray();

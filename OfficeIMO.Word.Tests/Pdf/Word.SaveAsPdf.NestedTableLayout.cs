@@ -133,6 +133,7 @@ public partial class Word {
             new W.Paragraph(RichNoteRun("CELLAFTER")));
         note.Append(new W.Paragraph(NoteBodyMarker(endnote), RichNoteRun("NOTEBEFORE")), outer,
             new W.Paragraph(RichNoteRun("NOTEAFTER")));
+        CommitRichNote(source, endnote, note);
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string SourceXml() => WordPartXml.Document(document).OuterXml

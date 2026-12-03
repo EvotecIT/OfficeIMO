@@ -90,7 +90,6 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordSmartArt diagram = document.AddSmartArt(WordSmartArtType.BasicProcess);
             diagram.SetNodeText(0, "Original");
-            Assert.Empty(document.OpenXmlSdkFallbacks);
 
             if (formatted) diagram.ReplaceTexts(Texts(), bold: true, italic: false, underline: false);
             else diagram.ReplaceTexts(Texts());
@@ -121,7 +120,6 @@ namespace OfficeIMO.Tests {
 
             WordParagraph held = Assert.Single(document.Paragraphs.Single(p => p.ParagraphNode == paragraph).GetRuns());
             Assert.True(held.IsSmartArt);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
             Assert.False(document.HasMacros);
             Assert.True(held.IsSmartArt);
             Assert.Equal("Field result", held.SmartArt!.GetNodeText(0));
@@ -150,18 +148,15 @@ namespace OfficeIMO.Tests {
             body.AddNode("Pending body node");
             header.SetNodeText(0, "Pending header node");
             Assert.Contains(header.GetPersistedLayoutShapes(), shape => shape.Text == "Pending header node");
-            Assert.Empty(document.OpenXmlSdkFallbacks);
 
             using var saved = new MemoryStream(document.ToBytes());
             using WordDocument reopened = WordDocument.Load(saved);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
             WordSmartArt imported = Assert.Single(reopened.SmartArts);
             Assert.Equal("Pending body node", imported.GetNodeText(imported.NodeCount - 1));
             WordSmartArt importedHeader = Assert.Single(reopened.PageSetup.Header.SmartArts);
             Assert.Equal("Pending header node", importedHeader.GetNodeText(0));
             imported.SetNodeText(0, "Edited after reopening");
             Assert.Equal("Edited after reopening", imported.GetNodeText(0));
-            Assert.Empty(reopened.OpenXmlSdkFallbacks);
             Assert.Equal(new[] { "choice", "fallback" }, WordPackageView.For(reopened).Main!.Root.DescendantElements(excludeUnknownContent: false)
                 .Where(node => node.NamespaceUri == Custom.NamespaceName).Select(node => node.LocalName));
         }

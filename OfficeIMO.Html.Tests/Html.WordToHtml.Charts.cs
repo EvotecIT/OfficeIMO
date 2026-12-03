@@ -173,16 +173,24 @@ public sealed class HtmlWordChartTests {
             : first.PageSetup.Footer;
         region.AddParagraph().AddChart(OfficeChartType.ColumnClustered,Data());
         var paragraph = document.AddParagraph("Revision");
-        var run = paragraph.GetRuns().Single()._run!; run.Remove();
-        paragraph._paragraph.Append(new DocumentFormat.OpenXml.Wordprocessing.InsertedRun(run) { Id = "1", Author = "Review" });
+        paragraph.Edit(xml => {
+            var run = xml.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>().Single(); run.Remove();
+            xml.Append(new DocumentFormat.OpenXml.Wordprocessing.InsertedRun(run) { Id = "1", Author = "Review" });
+        });
         var second = document.AddSection();
         var third = document.AddSection();
-        if (header) {
-            second.Headers.Default = new WordHeader(document, DocumentFormat.OpenXml.Wordprocessing.HeaderFooterValues.Default, region._header!, second);
-            third.Headers.Default = first.PageSetup.GetHeader(WordHeaderFooterType.Default);
-        } else {
-            second.Footers.Default = new WordFooter(document, DocumentFormat.OpenXml.Wordprocessing.HeaderFooterValues.Default, region._footer!, second);
-            third.Footers.Default = first.PageSetup.GetFooter(WordHeaderFooterType.Default);
+        foreach (WordSection section in new[] { second, third }) {
+            if (header) {
+                string id = WordPartXml.SectionProperties(first).GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.HeaderReference>()!.Id!;
+                WordPartXml.EditSectionProperties(section, xml => xml.InsertAt(new DocumentFormat.OpenXml.Wordprocessing.HeaderReference {
+                    Type = DocumentFormat.OpenXml.Wordprocessing.HeaderFooterValues.Default, Id = id
+                }, 0));
+            } else {
+                string id = WordPartXml.SectionProperties(first).GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.FooterReference>()!.Id!;
+                WordPartXml.EditSectionProperties(section, xml => xml.InsertAt(new DocumentFormat.OpenXml.Wordprocessing.FooterReference {
+                    Type = DocumentFormat.OpenXml.Wordprocessing.HeaderFooterValues.Default, Id = id
+                }, 0));
+            }
         }
         var options = new WordHtmlExportOptions { ExportHeadersAndFooters = true, TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup };
         for (var attempt = 0; attempt < 2; attempt++) {

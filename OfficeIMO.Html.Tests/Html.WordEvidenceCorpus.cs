@@ -18,14 +18,14 @@ public partial class Html {
         Assert.Single(document.Tables);
         Assert.Equal("Regional results", document.Tables[0].Title);
         Assert.Equal("A nested table and list corpus", document.Tables[0].Description);
-        Assert.Equal(2, document._wordprocessingDocument.MainDocumentPart!.Document.Descendants<Ruby>().Count());
+        Assert.Equal(2, WordPartXml.Document(document).Descendants<Ruby>().Count());
         Assert.NotNull(document.Sections[0].PageSetup.GetHeader(OfficeIMO.Word.WordHeaderFooterType.Default));
         Assert.NotNull(document.Sections[0].PageSetup.GetFooter(OfficeIMO.Word.WordHeaderFooterType.Default));
         Assert.Contains(document.Sections[0].PageSetup.Header.Paragraphs, paragraph => paragraph.Text == "Evidence header");
         Assert.Contains(document.Sections[0].PageSetup.Footer.Paragraphs, paragraph => paragraph.Text == "Evidence footer");
         Assert.DoesNotContain(conversion.Report.Diagnostics, diagnostic => diagnostic.Code == "html-ruby-pairing-approximation");
         var validationErrors = new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2010)
-            .Validate(document._wordprocessingDocument)
+            .Validate(WordPackageXml.OpenSaved(document))
             .ToList();
         Assert.True(validationErrors.Count == 0, string.Join(Environment.NewLine, validationErrors.Select(error =>
             error.Description + " Path=" + error.Path?.XPath + " Node=" + error.Node?.OuterXml)));

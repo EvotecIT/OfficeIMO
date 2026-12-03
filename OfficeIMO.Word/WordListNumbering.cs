@@ -38,7 +38,6 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode Definition {
             get {
-                if (_document.IsDisposed && _abstractNum.IsSdk) return _abstractNum;
                 OfficeXmlNode numbering = _document.GetNumberingNode(create: false);
                 if (!numbering.IsNone && numbering == _numbering && _abstractNum.Parent == numbering) return _abstractNum;
                 OfficeXmlNode mapped = _document.ReadRetainedNode(_abstractNum);

@@ -5,13 +5,10 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void ParagraphXmlPreservesWhitespaceOnlyTextWithoutKeepingIndentation(bool openSdk) {
+        [Fact]
+        public void ParagraphXmlPreservesWhitespaceOnlyTextWithoutKeepingIndentation() {
             XNamespace word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
             using WordDocument document = WordDocument.Create();
-            if (openSdk) _ = document._wordprocessingDocument;
             WordParagraph paragraph = document.AddParagraphFromXml($"""
                 <w:p xmlns:w="{word}">
                   <w:r><w:t> </w:t></w:r>
@@ -31,7 +28,6 @@ namespace OfficeIMO.Tests {
         public void ParagraphXmlPreservesCarriageReturnCharacterReferences() {
             XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
             using WordDocument document = WordDocument.Create();
-            Assert.True(document.IsSdkDeferred);
             WordParagraph paragraph = document.AddParagraphFromXml($"""
                 <w:p xmlns:w="{w}"><w:r><w:t xml:space="preserve">A&#xD;B</w:t></w:r></w:p>
                 """);
@@ -63,7 +59,6 @@ namespace OfficeIMO.Tests {
             XElement written = XElement.Load(part).Descendants(XName.Get("p", w)).Single();
             AssertOwnedXml(written.ToString(SaveOptions.DisableFormatting));
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
 
             static void AssertOwnedXml(string xml) {
@@ -95,7 +90,6 @@ namespace OfficeIMO.Tests {
 
             source.Position = 0;
             using WordDocument document = WordDocument.Load(source);
-            Assert.True(document.IsSdkDeferred);
             document.AddParagraphFromXml($"""<w:p xmlns:w="{w}"><w:r><w:t>Added paragraph</w:t></w:r></w:p>""");
             using var saved = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
             using Stream documentPart = saved.GetEntry("word/document.xml")!.Open();

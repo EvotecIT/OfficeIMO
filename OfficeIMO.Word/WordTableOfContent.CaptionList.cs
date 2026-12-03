@@ -139,8 +139,9 @@ namespace OfficeIMO.Word {
 
         private static bool ContainsSequenceField(OfficeXmlNode paragraph, string sequenceIdentifier, bool includeTextBoxContent = true) {
             const int W = TocNamespace;
-            int depth = 0;
-            System.Text.StringBuilder? complex = null;
+            // Word can split one instruction over several instrText runs, so each complex field is matched on its whole
+            // instruction; a nested field keeps its own.
+            var instructions = new Stack<System.Text.StringBuilder>();
             foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(paragraph)) {
                 if (element.NamespaceId != W ||
                     !includeTextBoxContent && element.AncestorOrSelf(W, "txbxContent").Exists) continue;
@@ -148,16 +149,17 @@ namespace OfficeIMO.Word {
                     return true;
                 }
                 if (element.Is(W, "fldChar")) {
-                    if (element.Attribute(W, "fldCharType") == "begin") {
-                        if (depth++ == 0) complex?.Clear();
-                    } else if (element.Attribute(W, "fldCharType") == "end" && depth > 0 && --depth == 0 &&
-                               complex?.Length > 0 && IsSequenceInstruction(complex.ToString(), sequenceIdentifier)) {
+                    string? type = element.Attribute(W, "fldCharType");
+                    if (type == "begin") {
+                        instructions.Push(new System.Text.StringBuilder());
+                    } else if (type == "end" && instructions.Count > 0 &&
+                               IsSequenceInstruction(instructions.Pop().ToString(), sequenceIdentifier)) {
                         return true;
                     }
                 } else if (element.Is(W, "instrText")) {
                     string instruction = element.InnerText;
-                    if (IsSequenceInstruction(instruction, sequenceIdentifier)) return true;
-                    if (depth > 0) (complex ??= new System.Text.StringBuilder()).Append(instruction);
+                    if (instructions.Count > 0) instructions.Peek().Append(instruction);
+                    else if (IsSequenceInstruction(instruction, sequenceIdentifier)) return true;
                 }
             }
             return false;

@@ -40,8 +40,6 @@ namespace OfficeIMO.Tests {
             WordHeaderFooter updated = header ? saved.PageSetup.Header : saved.PageSetup.Footer;
             Assert.Equal("Updated", Assert.Single(updated.Fields).Text);
 #if NET
-            Assert.True(document.IsSdkDeferred);
-            Assert.True(saved.IsSdkDeferred);
 #endif
         }
 
@@ -66,8 +64,6 @@ namespace OfficeIMO.Tests {
             Assert.IsType<WordTableOfContent>(reopened.TableOfContent);
             Assert.Equal("Cached index", Assert.Single(reopened.InspectFields(), field => field.FieldType == WordFieldType.Index).ResultText);
 #if NET
-            Assert.True(document.IsSdkDeferred);
-            Assert.True(reopened.IsSdkDeferred);
 #endif
             Body body = WordPartXml.Body(reopened);
             SdtBlock block = Assert.Single(body.Elements<SdtBlock>());

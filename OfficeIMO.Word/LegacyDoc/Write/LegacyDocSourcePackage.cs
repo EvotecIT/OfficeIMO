@@ -66,7 +66,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
         /// <summary>Reads the package a document holds on OfficeIMO's own Open XML layer, without copying it.</summary>
         internal static LegacyDocSourcePackage FromModel(WordPackageModel model) =>
-            new(model.Package, model.MainPartName, ownsPackage: false, source: null);
+            new(model.Package, model.MainPartName, ownsPackage: false, source: null) { MaxCharactersInPart = model.MaximumCharactersInPart };
 
         internal string MainPartName { get; private set; }
 

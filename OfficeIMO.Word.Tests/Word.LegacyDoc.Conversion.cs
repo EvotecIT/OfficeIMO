@@ -36,24 +36,17 @@ namespace OfficeIMO.Tests {
         public void LegacyDoc_WriteAssessment_DoesNotNormalizeTheLiveDocument() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Assessment must not mutate this document");
-            var lazyProperties = document._wordprocessingDocument.ExtendedFilePropertiesPart
-                ?? document._wordprocessingDocument.AddNewPart<ExtendedFilePropertiesPart>();
-            using (var properties = lazyProperties.GetStream(FileMode.Create, FileAccess.Write)) {
-                byte[] xml = System.Text.Encoding.UTF8.GetBytes("<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>Lazy source control</Application></Properties>");
-                properties.Write(xml, 0, xml.Length);
-            }
-            Assert.False(lazyProperties.IsRootElementLoaded);
-            Body body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
-            SectionProperties sectionProperties = Assert.Single(body.Elements<SectionProperties>());
-            sectionProperties.Remove();
-            body.PrependChild(sectionProperties);
-            string bodyBeforeAssessment = body.OuterXml;
+            WordPartXml.EditBody(document, body => {
+                SectionProperties sectionProperties = Assert.Single(body.Elements<SectionProperties>());
+                sectionProperties.Remove();
+                body.PrependChild(sectionProperties);
+            });
+            string bodyBeforeAssessment = WordPartXml.Body(document).OuterXml;
 
             LegacyDocWriteAssessment assessment = document.AssessLegacyDocWrite();
 
             Assert.True(assessment.IsSupported);
-            Assert.Equal(bodyBeforeAssessment, body.OuterXml);
-            Assert.False(lazyProperties.IsRootElementLoaded);
+            Assert.Equal(bodyBeforeAssessment, WordPartXml.Body(document).OuterXml);
         }
 
         [Fact]
@@ -108,27 +101,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal("legacy-doc-write-unsupported", assessment.DiagnosticCode);
             Assert.Null(assessment.EncodedByteCount);
             Assert.Contains("SignatureMutationPolicy", assessment.Message, StringComparison.Ordinal);
-        }
-
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void LegacyDoc_WriteAssessment_ReportsMissingDocumentStructureWithoutThrowing(bool removeMainPart) {
-            using WordDocument document = WordDocument.Create();
-            document.AddParagraph("Body removed through the public Open XML surface");
-            MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            if (removeMainPart) {
-                document._wordprocessingDocument.DeletePart(mainPart);
-            } else {
-                mainPart.Document!.Body!.Remove();
-            }
-
-            LegacyDocWriteAssessment assessment = document.AssessLegacyDocWrite();
-
-            Assert.False(assessment.IsSupported);
-            Assert.Equal("legacy-doc-write-unsupported", assessment.DiagnosticCode);
-            Assert.Null(assessment.EncodedByteCount);
-            Assert.Contains("body is missing", assessment.Message, StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]

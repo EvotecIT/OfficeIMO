@@ -462,7 +462,7 @@ namespace OfficeIMO.Word.Html {
 
             OfficeXmlNode trailing = table.NextSiblingNamed(WordXml.W, "p");
             if (trailing.IsNone) {
-                trailing = table.InsertAfterSelf(WordConverterNodes.CreateDetachedParagraph());
+                trailing = table.InsertAfterSelf(WordConverterNodes.CreateDetachedParagraph(table));
             }
 
             return anchor._document.ParagraphView(trailing);

@@ -43,7 +43,6 @@ public class WordCreationThemeTables {
         document.AddParagraph("A new document");
         byte[] bytes = document.ToBytes();
 
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         var native = ReadNative(bytes);
         XName themeName = "name";
         Assert.Equal(theme.Name, (string?)native.Theme.Root!.Attribute(themeName));

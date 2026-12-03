@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml;
+﻿using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Rtf;
 using OfficeIMO.Word;
@@ -17,11 +17,12 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordList list = word.AddList(WordListStyle.Bulleted);
         list.AddItem("An aligned list item");
-        foreach (LevelJustification justification in word._wordprocessingDocument.MainDocumentPart!
-            .NumberingDefinitionsPart!.Numbering!.Descendants<LevelJustification>()) {
-            justification.SetAttribute(new OpenXmlAttribute("w", "val",
-                "http://schemas.openxmlformats.org/wordprocessingml/2006/main", token));
-        }
+        WordPartXml.EditNumbering(word, numbering => {
+            foreach (LevelJustification justification in numbering.Descendants<LevelJustification>()) {
+                justification.SetAttribute(new OpenXmlAttribute("w", "val",
+                    "http://schemas.openxmlformats.org/wordprocessingml/2006/main", token));
+            }
+        });
 
         RtfDocument converted = RtfDocument.Parse(word.ToRtf().ToRtf());
 

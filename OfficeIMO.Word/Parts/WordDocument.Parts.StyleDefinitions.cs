@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -17,27 +15,14 @@ namespace OfficeIMO.Word {
                 return root;
             }
 
-            MainDocumentPart? main = _wordprocessingDocumentValue?.MainDocumentPart;
-            StyleDefinitionsPart? part = main?.StyleDefinitionsPart;
-            if (create) {
-                if (main == null) throw new InvalidOperationException("The document has no main part.");
-                part ??= main.AddNewPart<StyleDefinitionsPart>();
-                part.Styles ??= new Styles();
-            }
-            return OfficeXmlNode.FromSdk(part?.Styles);
+            if (create) throw new ObjectDisposedException(nameof(WordDocument));
+            return default;
         }
 
         internal OfficeXmlNode GetStyleNumberingRoot(bool create) {
             if (_ownedModel is { } model) return model.NumberingRoot(create);
-
-            MainDocumentPart? main = _wordprocessingDocumentValue?.MainDocumentPart;
-            NumberingDefinitionsPart? part = main?.NumberingDefinitionsPart;
-            if (create) {
-                if (main == null) throw new InvalidOperationException("The document has no main part.");
-                part ??= main.AddNewPart<NumberingDefinitionsPart>();
-                part.Numbering ??= new Numbering();
-            }
-            return OfficeXmlNode.FromSdk(part?.Numbering);
+            if (create) throw new ObjectDisposedException(nameof(WordDocument));
+            return default;
         }
 
         private static readonly string[] OverriddenTextStyles = {
@@ -83,11 +68,6 @@ namespace OfficeIMO.Word {
             }
             ApplyLibraryStyleOverrides(root);
             MarkStyleDefinitionsEdited();
-        }
-
-        private static void GenerateStyleDefinitionsPart1Content(StyleDefinitionsPart part) {
-            using var content = new MemoryStream(WordDefaultPackage.DefaultStylesMarkup, writable: false);
-            part.FeedData(content);
         }
     }
 }

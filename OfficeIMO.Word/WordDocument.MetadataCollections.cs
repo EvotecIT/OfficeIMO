@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -109,12 +107,9 @@ namespace OfficeIMO.Word {
         public List<WordSection> Sections {
             get {
                 if (_ownedModel is { } model) return _ownedSections ??= WordSection.LoadOwnedSections(this, model);
-                if (IsDisposed && _wordprocessingDocumentValue == null && _ownedSections != null) return _ownedSections;
-                return _sections;
+                return _ownedSections ??= new List<WordSection>();
             }
         }
-
-        private List<WordSection> _sections = new List<WordSection>();
 
         /// <summary>
         /// Path to the file backing this document.
@@ -143,13 +138,7 @@ namespace OfficeIMO.Word {
                 if (IsOwnedReadOnly) throw new IOException("Cannot modify readonly container");
                 return model.SettingsRoot(create: true);
             }
-            MainDocumentPart? main = _wordprocessingDocumentValue?.MainDocumentPart;
-            DocumentSettingsPart? part = main?.DocumentSettingsPart;
-            if (create && main != null) {
-                part ??= main.AddNewPart<DocumentSettingsPart>();
-                part.Settings ??= new Settings();
-            }
-            return OfficeXmlNode.FromSdk(part?.Settings);
+            return default;
         }
 
         internal OfficeXmlNode GetDefaultRunProperties(bool edit) {
@@ -159,12 +148,8 @@ namespace OfficeIMO.Word {
                 defaults = edit && styles.Exists
                     ? styles.GetOrPrependChild(WordXml.W, "docDefaults")
                     : styles.WChild("docDefaults");
-            } else if (edit) {
-                EnsureStyleDefinitionsInitialized();
-                OfficeXmlNode styles = OfficeXmlNode.FromSdk(_wordprocessingDocumentValue?.MainDocumentPart?.StyleDefinitionsPart?.Styles);
-                defaults = styles.IsNone ? default : styles.GetOrPrependChild(WordXml.W, "docDefaults");
             } else {
-                defaults = WordStyleCatalog.ReadDocumentDefaults(_wordprocessingDocumentValue?.MainDocumentPart?.StyleDefinitionsPart);
+                defaults = default;
             }
             if (!edit || defaults.IsNone) return defaults.WChild("rPrDefault").WChild("rPr");
             return defaults.GetOrPrependChild(WordXml.W, "rPrDefault").GetOrPrependChild(WordXml.W, "rPr");
@@ -172,7 +157,7 @@ namespace OfficeIMO.Word {
 
         internal OfficeXmlNode SettingsDocumentRoot => _ownedModel is { } model
             ? new OfficeXmlNode(model.Document, model.Document.Root)
-            : OfficeXmlNode.FromSdk(_wordprocessingDocumentValue?.MainDocumentPart?.Document);
+            : default;
 
         /// <summary>
         /// Manages application related properties.
@@ -191,14 +176,7 @@ namespace OfficeIMO.Word {
                 if (IsOwnedReadOnly) throw new IOException("Cannot modify readonly container");
                 return model.ApplicationPropertiesRoot(create: true);
             }
-
-            WordprocessingDocument? package = _wordprocessingDocumentValue;
-            ExtendedFilePropertiesPart? part = package?.ExtendedFilePropertiesPart;
-            if (create && package != null) {
-                part ??= package.AddExtendedFilePropertiesPart();
-                part.Properties ??= new DocumentFormat.OpenXml.ExtendedProperties.Properties();
-            }
-            return OfficeXmlNode.FromSdk(part?.Properties);
+            return default;
         }
 
 
@@ -236,15 +214,7 @@ namespace OfficeIMO.Word {
                 if (IsOwnedReadOnly) throw new ArgumentException("Document is read only!");
                 return model.CustomPropertiesRoot(create: true);
             }
-
-            WordprocessingDocument? package = _wordprocessingDocumentValue;
-            CustomFilePropertiesPart? part = package?.CustomFilePropertiesPart;
-            if (create && part == null && package != null) {
-                if (FileOpenAccess == FileAccess.Read) throw new ArgumentException("Document is read only!");
-                part = package.AddCustomFilePropertiesPart();
-                part.Properties = new DocumentFormat.OpenXml.CustomProperties.Properties();
-            }
-            return OfficeXmlNode.FromSdk(part?.Properties);
+            return default;
         }
 
         /// <summary>
@@ -294,36 +264,10 @@ namespace OfficeIMO.Word {
         public bool AutoUpdateToc { get; set; }
 
 
-        private WordprocessingDocument? _wordprocessingDocumentValue;
-
-        /// <summary>The SDK package. A document loaded without it opens it here, through the bridge, on first use.</summary>
-        internal WordprocessingDocument _wordprocessingDocument {
-            get {
-                if (_ownedModel != null) OpenSdkPackage(null);
-                return _wordprocessingDocumentValue!;
-            }
-            set => _wordprocessingDocumentValue = value;
-        }
-
-        /// <summary>
-        /// Root document element.
-        /// </summary>
-        internal Document _document {
-            get {
-                if (_ownedModel != null) OpenSdkPackage(null);
-                return _documentValue!;
-            }
-            set => _documentValue = value;
-        }
-
-        private Document? _documentValue;
-
         /// <summary>
         /// FileOpenAccess of the document
         /// </summary>
-        public FileAccess FileOpenAccess => _ownedModel != null
-            ? IsOwnedReadOnly ? FileAccess.Read : FileAccess.ReadWrite
-            : _wordprocessingDocument.FileOpenAccess;
+        public FileAccess FileOpenAccess => IsOwnedReadOnly ? FileAccess.Read : FileAccess.ReadWrite;
 
         /// <summary>Gets whether the document was loaded for reading or editing.</summary>
         public DocumentAccessMode AccessMode => FileOpenAccess == FileAccess.Read

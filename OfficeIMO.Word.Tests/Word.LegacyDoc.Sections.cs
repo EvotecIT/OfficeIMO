@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Section extended page numbering");
-                    document.Sections[0].AddPageNumbering(expectedNfc, format.ToOfficeEnum());
+                    document.Sections[0].AddPageNumbering(expectedNfc, WordEnum<WordNumberFormat>(format));
 
                     document.Save(docPath);
                 }

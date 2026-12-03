@@ -327,8 +327,7 @@ namespace OfficeIMO.Word {
         }
 
         private static string GetListNumberingDefinitionSignature(WordPartView? numberingPart, string numberId, string level, WordComparisonOptions options) {
-            // The report text carries the definitions' markup as the SDK wrote it, so that markup is written the same way.
-            return NormalizeComparisonText(WordPackageView.SdkListNumberingSignature(numberingPart, numberId, level, options.CompareGeneratedIds), options);
+            return NormalizeComparisonText(WordNumberingSignatures.ListNumberingSignature(numberingPart, numberId, level, options.CompareGeneratedIds), options);
         }
 
         private static Dictionary<string, WordPartView> GetMainPartDescendantsByUri(WordPartView mainPart) {

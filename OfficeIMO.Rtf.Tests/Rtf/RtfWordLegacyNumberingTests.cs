@@ -104,7 +104,7 @@ public sealed class RtfWordLegacyNumberingTests {
         Assert.NotEqual(Id(cell), Id(header));
         Assert.Equal(3, LevelFor(word, Id(cell)).StartNumberingValue!.Val!.Value);
         Assert.Equal(1, LevelFor(word, Id(header)).StartNumberingValue!.Val!.Value);
-        Assert.Empty(new OpenXmlValidator().Validate(word._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator().Validate(WordPackageXml.OpenSaved(word)));
         using var bytes = new MemoryStream();
         word.Save(bytes);
         bytes.Position = 0;
@@ -147,7 +147,7 @@ public sealed class RtfWordLegacyNumberingTests {
         WordParagraphInfo visible = Assert.Single(word.Inspect().Sections
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>());
         Assert.Equal(expected + "Content", visible.Text);
-        Assert.All(word.Paragraphs, item => Assert.Null(item._paragraphProperties?.NumberingProperties));
+        Assert.All(word.Paragraphs, item => Assert.Null(item.Xml().ParagraphProperties?.NumberingProperties));
         Assert.True(conversion.Report.HasLoss);
         Assert.Contains(conversion.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RtfWordLegacyNumberingFlattened"
             && diagnostic.Action == RtfConversionAction.Flattened && diagnostic.Count == 1);
@@ -209,18 +209,18 @@ public sealed class RtfWordLegacyNumberingTests {
         using WordDocument word = conversion.Value;
         conversion.Report.ThrowIfLoss();
         AssertNoteBindings(word, kind);
-        Assert.Empty(new OpenXmlValidator().Validate(word._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator().Validate(WordPackageXml.OpenSaved(word)));
         using var bytes = new MemoryStream();
         word.Save(bytes);
         bytes.Position = 0;
         using WordDocument reopened = WordDocument.Load(bytes);
         AssertNoteBindings(reopened, kind);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator().Validate(WordPackageXml.OpenSaved(reopened)));
         Assert.Equal(before, Native(source));
     }
 
     private static void AssertNoteBindings(WordDocument word, RtfNoteKind kind) {
-        var main = word._wordprocessingDocument.MainDocumentPart!;
+        var main = WordPackageXml.OpenSaved(word).MainDocumentPart!;
         OpenXmlElement root = kind == RtfNoteKind.Footnote ? main.FootnotesPart!.Footnotes!
             : kind == RtfNoteKind.Endnote ? main.EndnotesPart!.Endnotes! : main.WordprocessingCommentsPart!.Comments!;
         Paragraph[] paragraphs = root.Descendants<Paragraph>().Where(paragraph => paragraph.InnerText.StartsWith("Note", StringComparison.Ordinal)).ToArray();
@@ -264,15 +264,15 @@ public sealed class RtfWordLegacyNumberingTests {
         using WordDocument word = conversion.Value;
         conversion.Report.ThrowIfLoss();
         AssertRtfInlineNote(word, kind, shape);
-        Assert.Empty(new OpenXmlValidator().Validate(word._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator().Validate(WordPackageXml.OpenSaved(word)));
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
         AssertRtfInlineNote(reopened, kind, shape);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator().Validate(WordPackageXml.OpenSaved(reopened)));
         Assert.Equal(before, Native(source));
     }
 
     private static void AssertRtfInlineNote(WordDocument word, RtfNoteKind kind, string shape) {
-        var main = word._wordprocessingDocument.MainDocumentPart!;
+        var main = WordPackageXml.OpenSaved(word).MainDocumentPart!;
         OpenXmlElement root = kind == RtfNoteKind.Footnote ? main.FootnotesPart!.Footnotes! : main.EndnotesPart!.Endnotes!;
         Paragraph paragraph = Assert.Single(root.Descendants<Paragraph>(), item => item.InnerText.StartsWith("Inline content", StringComparison.Ordinal));
         Assert.IsType<ParagraphProperties>(paragraph.ChildElements[0]);
@@ -300,14 +300,14 @@ public sealed class RtfWordLegacyNumberingTests {
     private static string Native(RtfDocument document) => document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
 
     private static int Id(WordParagraph paragraph) {
-        NumberingProperties? numbering = paragraph._paragraphProperties?.NumberingProperties;
+        NumberingProperties? numbering = paragraph.Xml().ParagraphProperties?.NumberingProperties;
         Assert.NotNull(numbering);
         Assert.NotNull(numbering.NumberingId?.Val);
         return numbering.NumberingId!.Val!.Value;
     }
 
     private static Level LevelFor(WordDocument word, int id) {
-        Numbering numbering = word._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+        Numbering numbering = WordPartXml.Numbering(word)!;
         NumberingInstance? instance = numbering.Elements<NumberingInstance>().SingleOrDefault(item => item.NumberID!.Value == id);
         Assert.True(instance != null, "Missing numbering instance " + id + ": " + numbering.OuterXml);
         int definition = instance!.AbstractNumId!.Val!.Value;
@@ -315,12 +315,12 @@ public sealed class RtfWordLegacyNumberingTests {
     }
 
     private static void AssertArtifact(WordDocument word, params string?[] markers) {
-        Assert.Empty(new OpenXmlValidator().Validate(word._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator().Validate(WordPackageXml.OpenSaved(word)));
         using var bytes = new MemoryStream();
         word.Save(bytes);
         bytes.Position = 0;
         using WordDocument reopened = WordDocument.Load(bytes);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator().Validate(WordPackageXml.OpenSaved(reopened)));
         Assert.Equal(markers, reopened.Inspect().Sections.SelectMany(section => section.Elements)
             .OfType<WordParagraphInfo>().Select(paragraph => paragraph.ListMarker));
     }

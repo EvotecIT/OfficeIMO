@@ -268,7 +268,7 @@ public sealed class WordChartProjectionQualificationTests {
         // The hidden-cell projection accepts it: nothing it keeps needs padding. (The flat Word projection still
         // declines series whose category caches differ, which is a separate rule.)
         Assert.True(OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSeriesReader.TryReadSourceVisibility(
-            OwnedChartPart(document, chart), OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(native), out _, out string? reason), reason);
+            OwnedChartPart(document, chart), WordNodeXml.Node(native), out _, out string? reason), reason);
     }
 
     [Fact]

@@ -140,14 +140,14 @@ public partial class Word {
             new W.BookmarkStart { Id = "21", Name = "AfterBreak" }, RichNoteRun("SECONDTARGET"), new W.BookmarkEnd { Id = "21" }));
         OpenXmlCompositeElement note = AddRichNoteFixture(source, endnote: false);
         WordParagraph noteTarget = source.AddParagraph("NOTETARGET");
-        // The note fixture holds the document on the SDK, so this is the live paragraph and moving it keeps the wrapper.
-        W.Paragraph moved = noteTarget.Xml();
-        moved.Remove();
-        note.Append(moved);
         noteTarget.AddBookmark("SupportedNote");
         noteTarget.Edit(p => p.Append(new W.BookmarkStart { Id = "22", Name = "SupportedNoteAlias" }, new W.BookmarkEnd { Id = "22" }));
+        // The bookmarked paragraph moves from the body into the note.
+        note.Append(noteTarget.Xml());
+        noteTarget.Remove();
         foreach (string name in new[] { "BeforeBreak", "AfterBreak", "SupportedNote", "SupportedNoteAlias" })
             source.AddParagraph(string.Empty).AddHyperLink("OPEN" + name.ToUpperInvariant(), name);
+        CommitRichNote(source, false, note);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string original = WordPartXml.Document(document).OuterXml + WordPartXml.Footnotes(document)!.OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());

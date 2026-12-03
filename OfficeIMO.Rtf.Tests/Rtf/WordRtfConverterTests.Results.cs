@@ -116,7 +116,7 @@ public partial class WordRtfConverterTests {
         RtfConversionResult<WordDocument> toWord = rtf.ConvertToWordWithEvidence();
         using WordDocument word = toWord.Value;
         Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator()
-            .Validate(word._wordprocessingDocument).Select(error => error.Description));
+            .Validate(WordPackageXml.OpenSaved(word)).Select(error => error.Description));
         WordParagraph wordParagraph = Assert.Single(word.Paragraphs);
         Assert.Equal("RtfP7", wordParagraph.StyleId);
         Assert.True(wordParagraph.IsListItem);
@@ -160,7 +160,7 @@ public partial class WordRtfConverterTests {
         RtfConversionResult<WordDocument> result = rtf.ConvertToWordWithEvidence();
         using WordDocument word = result.Value;
 
-        Numbering numbering = word._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+        Numbering numbering = WordPartXml.Numbering(word)!;
         NumberingInstance instance = Assert.Single(numbering.Elements<NumberingInstance>());
         Assert.Equal(7, instance.NumberID?.Value);
         AbstractNum definition = Assert.Single(numbering.Elements<AbstractNum>());
@@ -189,21 +189,23 @@ public partial class WordRtfConverterTests {
 
     [Fact]
     public void Word_Bridge_Preserves_Sparse_Numbering_Level_And_Positive_First_Line_Indent() {
-        using WordDocument word = WordDocument.Create();
-        MainDocumentPart main = word._wordprocessingDocument.MainDocumentPart!;
-        NumberingDefinitionsPart numberingPart = main.AddNewPart<NumberingDefinitionsPart>();
-        numberingPart.Numbering = new Numbering(
-            new AbstractNum(
-                new Level(
-                    new StartNumberingValue { Val = 1 },
-                    new NumberingFormat { Val = NumberFormatValues.Decimal },
-                    new LevelText { Val = "%3." },
-                    new PreviousParagraphProperties(
-                        new Indentation { Left = "720", FirstLine = "240" })) {
-                    LevelIndex = 2
-                }) {
-                AbstractNumberId = 10
-            });
+        using WordDocument created = WordDocument.Create();
+        using WordDocument word = WordPackageXml.EditSavedAndLoad(created, package => {
+            MainDocumentPart main = package.MainDocumentPart!;
+            NumberingDefinitionsPart numberingPart = main.NumberingDefinitionsPart ?? main.AddNewPart<NumberingDefinitionsPart>();
+            numberingPart.Numbering = new Numbering(
+                new AbstractNum(
+                    new Level(
+                        new StartNumberingValue { Val = 1 },
+                        new NumberingFormat { Val = NumberFormatValues.Decimal },
+                        new LevelText { Val = "%3." },
+                        new PreviousParagraphProperties(
+                            new Indentation { Left = "720", FirstLine = "240" })) {
+                        LevelIndex = 2
+                    }) {
+                    AbstractNumberId = 10
+                });
+        });
 
         RtfDocument rtf = word.ToRtf();
 
@@ -216,14 +218,16 @@ public partial class WordRtfConverterTests {
 
     [Fact]
     public void Word_Bridge_Rejects_Numbering_Levels_Outside_Word_Range() {
-        using WordDocument word = WordDocument.Create();
-        MainDocumentPart main = word._wordprocessingDocument.MainDocumentPart!;
-        NumberingDefinitionsPart numberingPart = main.AddNewPart<NumberingDefinitionsPart>();
-        numberingPart.Numbering = new Numbering(
-            new AbstractNum(
-                new Level(new NumberingFormat { Val = NumberFormatValues.Decimal }) { LevelIndex = 9 }) {
-                AbstractNumberId = 10
-            });
+        using WordDocument created = WordDocument.Create();
+        using WordDocument word = WordPackageXml.EditSavedAndLoad(created, package => {
+            MainDocumentPart main = package.MainDocumentPart!;
+            NumberingDefinitionsPart numberingPart = main.NumberingDefinitionsPart ?? main.AddNewPart<NumberingDefinitionsPart>();
+            numberingPart.Numbering = new Numbering(
+                new AbstractNum(
+                    new Level(new NumberingFormat { Val = NumberFormatValues.Decimal }) { LevelIndex = 9 }) {
+                    AbstractNumberId = 10
+                });
+        });
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() => word.ToRtf());
 
@@ -237,7 +241,7 @@ public partial class WordRtfConverterTests {
 
         using WordDocument word = rtf.ToWord();
 
-        Styles styles = word._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+        Styles styles = WordPartXml.Styles(word);
         Assert.Equal(1_000, styles.Elements<Style>().Count(style => style.StyleId?.Value?.StartsWith("RtfP", StringComparison.Ordinal) == true));
     }
 
@@ -245,8 +249,8 @@ public partial class WordRtfConverterTests {
     public void Word_ToRtf_Result_Reports_Unsupported_Content_Inside_Table_Cells() {
         using WordDocument word = WordDocument.Create();
         WordTable table = word.AddTable(1, 1);
-        table.Rows[0].Cells[0].SdkCell().Append(new SdtBlock(
-            new SdtContentBlock(new Paragraph(new Run(new Text("Controlled"))))));
+        table.Rows[0].Cells[0].Edit(cell => cell.Append(new SdtBlock(
+            new SdtContentBlock(new Paragraph(new Run(new Text("Controlled")))))));
 
         RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
 

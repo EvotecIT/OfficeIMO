@@ -39,7 +39,7 @@ public sealed class WordOdtTableContentTests {
             LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
         });
         using WordDocument result = converted.Value;
-        Table output = result._wordprocessingDocument!.MainDocumentPart!.Document!.Body!.Elements<Table>().Single();
+        Table output = WordPartXml.Body(result).Elements<Table>().Single();
         TableCell resultCell = output.Descendants<TableCell>().First();
         Assert.Equal(new[] { "Before", "List item", "Nested text", "After" },
             resultCell.Descendants<Paragraph>().Select(paragraph => paragraph.InnerText).Where(text => text.Length > 0));
@@ -48,6 +48,29 @@ public sealed class WordOdtTableContentTests {
         Assert.Single(resultCell.Elements<Table>());
         Assert.False(converted.Report.HasLoss);
         Assert.Empty(result.ValidateDocument());
+    }
+
+    [Fact]
+    public void CellListItemsConvertOnTheDocumentsOwnPackage() {
+        OdtDocument source = OdtDocument.Create();
+        OdtList list = source.AddList(true);
+        list.AddItem("First");
+        list.AddItem("Second");
+        XElement listElement = source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list").Single();
+        XElement cell = source.AddTable(1, 1).Cell(0, 0).Element;
+        cell.RemoveNodes();
+        listElement.Remove();
+        cell.Add(listElement);
+        source.Package.MarkXmlDirty("content.xml");
+
+        using WordDocument result = source.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
+            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }).Value;
+
+        using var saved = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(result.ToBytes()), false);
+        Paragraph[] items = saved.MainDocumentPart!.Document!.Body!.Elements<Table>().Single().Descendants<TableCell>().Single()
+            .Elements<Paragraph>().Where(paragraph => paragraph.InnerText.Length > 0).ToArray();
+        Assert.Equal(new[] { "First", "Second" }, items.Select(paragraph => paragraph.InnerText));
+        Assert.All(items, paragraph => Assert.NotNull(paragraph.ParagraphProperties?.NumberingProperties));
     }
 
     [Theory]
@@ -70,7 +93,7 @@ public sealed class WordOdtTableContentTests {
         source.Package.MarkXmlDirty("content.xml");
         using WordDocument result = source.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
             LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }).Value;
-        Paragraph[] paragraphs = result._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>()
+        Paragraph[] paragraphs = WordPartXml.Body(result).Descendants<Paragraph>()
             .Where(paragraph => paragraph.InnerText.Length > 0).ToArray();
         Assert.Equal(new[] { "Header", "Item", "Continuation", "Next", "Restart" }, paragraphs.Select(p => p.InnerText));
         Assert.Null(paragraphs[0].ParagraphProperties?.NumberingProperties);
@@ -110,14 +133,14 @@ public sealed class WordOdtTableContentTests {
         source.Package.MarkXmlDirty("content.xml");
         using WordDocument result = source.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
             LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }).Value;
-        Paragraph[] paragraphs = result._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>()
+        Paragraph[] paragraphs = WordPartXml.Body(result).Descendants<Paragraph>()
             .Where(paragraph => paragraph.InnerText.Length > 0).ToArray();
         Assert.Equal(new[] { "Parent", "Nested", "Continuation", "Next parent" }, paragraphs.Select(p => p.InnerText));
         Assert.Equal(1, paragraphs[1].ParagraphProperties!.NumberingProperties!.NumberingLevelReference!.Val!.Value);
         Assert.Null(paragraphs[2].ParagraphProperties?.NumberingProperties);
         Assert.Equal(paragraphs[0].ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value,
             paragraphs[3].ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value);
-        var numbering = result._wordprocessingDocument.MainDocumentPart.NumberingDefinitionsPart!.Numbering!;
+        var numbering = WordPartXml.Numbering(result)!;
         int nestedId = paragraphs[1].ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
         int abstractId = numbering.Elements<NumberingInstance>().Single(instance => instance.NumberID!.Value == nestedId)
             .AbstractNumId!.Val!.Value;

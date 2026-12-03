@@ -40,7 +40,6 @@ namespace OfficeIMO.Tests {
             })) {
                 section = Assert.Single(loaded.Sections);
 #if NET
-                Assert.True(loaded.IsSdkDeferred);
 #endif
             }
 
@@ -615,7 +614,6 @@ namespace OfficeIMO.Tests {
 
             middle.RemoveSection();
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
             using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
             Assert.Equal(2, loaded.Sections.Count);
@@ -639,7 +637,6 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(3, document.Sections.Count);
                 var clone = document.Sections[1].CloneSection();
 #if NET
-                Assert.True(document.IsSdkDeferred);
 #endif
                 document.Save();
                 Assert.Equal(4, document.Sections.Count);

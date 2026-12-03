@@ -40,8 +40,8 @@ public class WordRtfCharacterFormattingTests {
         WordParagraph paragraph = word.AddParagraph();
         paragraph.AddText("Visible ");
         WordParagraph hidden = paragraph.AddText("Hidden");
-        hidden._run!.RunProperties ??= new RunProperties();
-        hidden._run.RunProperties.Vanish = new Vanish();
+        hidden.EditRun(xml => xml.RunProperties ??= new RunProperties());
+        hidden.EditRun(xml => xml.RunProperties.Vanish = new Vanish());
         paragraph.AddText(" shown");
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -103,8 +103,8 @@ public class WordRtfCharacterFormattingTests {
         paragraph.AddText("Shadow").SetShadow();
         paragraph.AddText("Emboss").SetEmboss();
         WordParagraph imprint = paragraph.AddText("Imprint");
-        imprint._run!.RunProperties ??= new RunProperties();
-        imprint._run.RunProperties.Imprint = new Imprint();
+        imprint.EditRun(xml => xml.RunProperties ??= new RunProperties());
+        imprint.EditRun(xml => xml.RunProperties.Imprint = new Imprint());
         paragraph.AddText("Plain");
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -120,8 +120,8 @@ public class WordRtfCharacterFormattingTests {
         Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Outline" && run.Outline);
         Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Shadow" && run.Shadow);
         Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Emboss" && run.Emboss);
-        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Imprint" && run._run?.RunProperties?.Imprint != null);
-        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Plain" && !run.Outline && !run.Shadow && !run.Emboss && run._run?.RunProperties?.Imprint == null);
+        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Imprint" && run.RunXml().RunProperties?.Imprint != null);
+        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Plain" && !run.Outline && !run.Shadow && !run.Emboss && run.RunXml().RunProperties?.Imprint == null);
     }
 
     [Fact]
@@ -139,8 +139,8 @@ public class WordRtfCharacterFormattingTests {
         Assert.Contains(word.Paragraphs, run => run.Text == "Outline" && run.Outline);
         Assert.Contains(word.Paragraphs, run => run.Text == "Shadow" && run.Shadow);
         Assert.Contains(word.Paragraphs, run => run.Text == "Emboss" && run.Emboss);
-        Assert.Contains(word.Paragraphs, run => run.Text == "Imprint" && run._run?.RunProperties?.Imprint != null);
-        Assert.Contains(word.Paragraphs, run => run.Text == "Plain" && !run.Outline && !run.Shadow && !run.Emboss && run._run?.RunProperties?.Imprint == null);
+        Assert.Contains(word.Paragraphs, run => run.Text == "Imprint" && run.RunXml().RunProperties?.Imprint != null);
+        Assert.Contains(word.Paragraphs, run => run.Text == "Plain" && !run.Outline && !run.Shadow && !run.Emboss && run.RunXml().RunProperties?.Imprint == null);
     }
 
     [Fact]

@@ -39,7 +39,7 @@ public sealed class WordPerfectImportTests {
         Assert.Equal("Header Type A", string.Concat(result.Value.Sections[0].PageSetup.Header.Paragraphs.Select(paragraph => paragraph.Text)));
         Assert.Equal("Header Type A but changed", string.Concat(result.Value.Sections[1].PageSetup.Header.Paragraphs.Select(paragraph => paragraph.Text)));
         Assert.Equal(WordSectionBreakType.NextPage, result.Value.Sections[1].BreakType);
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(result.Value._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(WordPackageXml.OpenSaved(result.Value)));
     }
 
     [Theory]
@@ -59,11 +59,11 @@ public sealed class WordPerfectImportTests {
         Assert.Equal(0, result.Content.Paragraphs[0].Runs.Single(run => run.NoteIndex.HasValue).NoteIndex);
         Assert.True(result.Content.Notes[0].IsAnchored);
         Assert.Equal("Note", result.Content.Notes[0].Text);
-        var xml = result.Value._wordprocessingDocument.MainDocumentPart!.Document;
+        var xml = WordPackageXml.OpenSaved(result.Value).MainDocumentPart!.Document;
         Assert.Single(xml!.Descendants<FootnoteReference>());
-        Assert.Contains("Note", result.Value._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.InnerText);
+        Assert.Contains("Note", WordPartXml.Footnotes(result.Value)!.InnerText);
         Assert.DoesNotContain("Recovered Footnote", xml.InnerText);
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(result.Value._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(WordPackageXml.OpenSaved(result.Value)));
     }
 
     [Theory]
@@ -100,7 +100,7 @@ public sealed class WordPerfectImportTests {
         Assert.Equal("Visible", result.PlainText);
         Assert.Null(Assert.Single(result.Content.Paragraphs[0].Runs).FontSize);
         Assert.Contains(result.Report.Findings, finding => finding.Code == "wordperfect-font-size");
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(result.Value._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(WordPackageXml.OpenSaved(result.Value)));
     }
 
     [Theory]
@@ -130,7 +130,7 @@ public sealed class WordPerfectImportTests {
         Assert.Equal("B2", string.Concat(table.Rows[1].Cells[1].Paragraphs.Select(paragraph => paragraph.Text)));
         Assert.Equal(2880, table.Rows[0].Cells[0].Width?.ToNativeValue());
         Assert.Equal("Before\nA1\nB1\nA2\nB2\nAfter", result.PlainText);
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(result.Value._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(WordPackageXml.OpenSaved(result.Value)));
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public sealed class WordPerfectImportTests {
         Assert.Contains(result.Report.Findings, finding => finding.Code == "wordperfect-graphic-layout");
         using var docx = new MemoryStream(); result.Value.Save(docx); docx.Position = 0;
         using WordDocument loaded = WordDocument.Load(docx); Assert.Single(loaded.Images);
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(result.Value._wordprocessingDocument));
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(WordPackageXml.OpenSaved(result.Value)));
     }
 
     [Fact]

@@ -22,7 +22,7 @@ public partial class Word {
             var savedSize = package.MainDocumentPart!.Document.Body!.Descendants<PageSize>().Single();
             Assert.Equal(width, savedSize.Width!.Value);
             Assert.Equal(height, savedSize.Height!.Value);
-            Assert.Equal((orientation ?? OfficePageOrientation.Landscape).ToOpenXml(), savedSize.Orient!.Value);
+            Assert.Equal(orientation == OfficePageOrientation.Portrait ? PageOrientationValues.Portrait : PageOrientationValues.Landscape, savedSize.Orient!.Value);
             Assert.Null(savedSize.Code);
             Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(package));
         }

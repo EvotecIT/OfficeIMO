@@ -41,7 +41,7 @@ public partial class Word {
             definition.AvoidWidowAndOrphan = definition.ContextualSpacing = definition.SuppressLineNumbers = true;
             definition.SuppressAutoHyphens = definition.MirrorIndents = true;
             definition.OutlineLevel = 2;
-            foreach (OnOffType property in CreateAdditionalParagraphFlags(true)) definition.Node.WChild("pPr").InsertOrdered(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(property), WPPrView.Order);
+            foreach (OnOffType property in CreateAdditionalParagraphFlags(true)) definition.Node.WChild("pPr").InsertOrdered(WordNodeXml.Node(property), WPPrView.Order);
             document.AddParagraph("Before styled override");
             WordParagraph paragraph = document.AddParagraph("Styled direct off").SetStyle(definition);
             SetParagraphOverrides(paragraph, false);

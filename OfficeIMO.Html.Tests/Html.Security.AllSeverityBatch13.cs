@@ -32,16 +32,13 @@ public sealed class HtmlAllSeverityBatch13SecurityTests {
     public void WordToHtmlNormalizesUntrustedStyleIdentifiersInClassesAndCss() {
         const string hostileStyle = "x} body { background:url(javascript:alert(1))";
         using WordDocument document = WordDocument.Create();
-        StyleDefinitionsPart stylePart = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart
-            ?? document._wordprocessingDocument.MainDocumentPart.AddNewPart<StyleDefinitionsPart>();
-        stylePart.Styles ??= new Styles();
-        stylePart.Styles.Append(new Style(
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(
             new StyleRunProperties(
                 new RunFonts { Ascii = "Evil</style><style>body{background:url(https://attacker.test/)}" },
                 new Color { Val = "00ff00; background:url(https://attacker.test/)" })) {
             Type = StyleValues.Paragraph,
             StyleId = hostileStyle
-        });
+        }));
         document.AddParagraph("safe").SetStyleId(hostileStyle);
         document.AddParagraph().AddText("run-safe").SetCharacterStyleId(hostileStyle);
 

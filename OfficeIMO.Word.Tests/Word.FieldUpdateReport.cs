@@ -15,26 +15,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_AuthoredSimpleFieldKeepsFormattingThroughSdkParagraphAccess() {
-            using WordDocument document = WordDocument.Create();
-            WordParagraph paragraph = document.AddParagraph();
-            WordField field = paragraph.AddField(WordFieldType.Page);
-            field.Text = "3";
-#if NET
-            Assert.True(document.IsSdkDeferred);
-#endif
-
-            SimpleField simple = Assert.IsType<SimpleField>(paragraph._simpleField);
-            Run result = Assert.Single(simple.Elements<Run>());
-            var formatted = new WordParagraph(document, paragraph._paragraph, result);
-            formatted.Bold = true;
-
-            Assert.Equal("3", result.InnerText);
-            Assert.True(result.RunProperties?.Bold?.Val?.Value);
-            Assert.Equal("3", field.Text);
-        }
-
-        [Fact]
         public void Test_NestedFieldCanChangeTheOuterCommandToAComputedStatistic() {
             byte[] bytes;
             using (WordDocument source = WordDocument.Create()) {
@@ -50,8 +30,6 @@ namespace OfficeIMO.Tests {
             WordFieldUpdateResult outer = Assert.Single(report.Results, result => result.FieldType == WordFieldType.NumWords);
             Assert.Equal(WordFieldUpdateStatus.Updated, outer.Status);
             Assert.True(int.TryParse(outer.ResultText, out int wordCount) && wordCount >= 2);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
-            Assert.True(document.IsSdkDeferred);
             using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
             Assert.Contains(reopened.InspectFields(), field => field.FieldType == WordFieldType.NumWords && field.ResultText == outer.ResultText);
         }
@@ -177,7 +155,6 @@ namespace OfficeIMO.Tests {
             WordFieldUpdateReport report = loaded.UpdateFieldsAndGetReport();
             Assert.Equal(new[] { "Quarterly review", "1234", "North" }, report.Results.Select(result => result.ResultText));
 #if NET
-            Assert.True(loaded.IsSdkDeferred);
 #endif
         }
 
@@ -2456,7 +2433,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(WordFieldUpdateStatus.Updated, result.Status);
             Assert.Equal("2", result.ResultText);
 #if NET
-            Assert.True(loaded.IsSdkDeferred);
 #endif
         }
 
@@ -2894,7 +2870,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void SetGridBefore(WordTableRow row, int value) {
-            row.AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridBefore { Val = value }));
+            row.AddTableRowProperties().Append(WordNodeXml.Node(new GridBefore { Val = value }));
         }
 
         private static void AddReferenceNumberingLevel(WordList list, string levelText) {

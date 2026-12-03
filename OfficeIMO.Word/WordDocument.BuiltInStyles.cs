@@ -15,9 +15,6 @@ public partial class WordDocument {
     /// <returns>The document's identifier, or <see langword="null"/> when the document defines neither.</returns>
     internal string? FindBuiltInStyleId(string builtInStyleId) {
         if (_ownedModel is { } model) return model.Styles.FindBuiltInStyleId(builtInStyleId);
-        if (GetUnparsedDefaultPackageStyles() is { } defaults) {
-            return defaults.Dependencies.ContainsKey(builtInStyleId) ? builtInStyleId : null;
-        }
         BuiltInStyleLookup lookup = GetBuiltInStyleLookup();
         if (lookup.TryGetStyleIdForBuiltInName(builtInStyleId, out string? styleId)) return styleId;
         // A definition under the English identifier counts only when it has the built-in style's type.
@@ -46,7 +43,7 @@ public partial class WordDocument {
     /// and its library definition is added when the document lacks it.
     /// </summary>
     internal string UseStyleId(string styleId) {
-        if (WordBuiltInStyleNames.IsBuiltInId(styleId) && GetUnparsedDefaultPackageStyles() == null &&
+        if (WordBuiltInStyleNames.IsBuiltInId(styleId) &&
             !GetBuiltInStyleLookup().TryGetDefinition(styleId, out _, out _)) {
             return UseBuiltInStyle(styleId);
         }
@@ -63,9 +60,6 @@ public partial class WordDocument {
     internal string? GetBuiltInStyleId(string? styleId) {
         if (string.IsNullOrEmpty(styleId)) return null;
         if (_ownedModel is { } model) return model.Styles.GetBuiltInStyleId(styleId);
-        if (GetUnparsedDefaultPackageStyles() != null) {
-            return WordBuiltInStyleNames.IsBuiltInId(styleId) ? styleId : null;
-        }
         if (GetBuiltInStyleLookup().TryGetDefinition(styleId!, out string? name, out string? type)) {
             return WordBuiltInStyleNames.Classify(styleId, name, type);
         }
@@ -86,7 +80,7 @@ public partial class WordDocument {
             chain = EnumerateOwnedParagraphStyleChain(styles, styleId);
         } else {
             WordStyleCatalog catalog = WordStyleCatalog.For(this);
-            defaults = catalog.DocumentDefaultsNode();
+            defaults = catalog.DocumentDefaultsNode;
             chain = catalog.StyleChainNodes(styleId, "paragraph");
             if (!string.IsNullOrEmpty(styleId) && !chain.Any()) chain = catalog.StyleChainNodes(null, "paragraph");
         }
@@ -132,7 +126,6 @@ public partial class WordDocument {
     /// definitions of those styles, so a localized template keeps one definition per built-in style.
     /// </summary>
     internal void LocalizeBuiltInStyleReferences(OfficeXmlNode root) {
-        if (_ownedModel == null && GetUnparsedDefaultPackageStyles() != null) return;
         foreach (OfficeXmlNode reference in root.DescendantElements(excludeUnknownContent: true)) {
             // A reference to an identifier the document defines, such as an English Quote, is kept as written.
             if (reference.Is(WordXml.W, "pStyle") && reference.WVal() is { } styleId &&
@@ -159,17 +152,9 @@ public partial class WordDocument {
 
     private BuiltInStyleLookup GetBuiltInStyleLookup() {
         WordPartView? part = WordPackageView.For(this).Main?.FirstPart(WordPackageView.StylesRelationshipType);
-        // While the styles part is unloaded, the shared style catalog answers from its identifier and name indexes,
-        // so reading and inspecting a document never loads the styles DOM.
-        if (part != null && part.RootIfLoaded.IsNone) {
-            WordStyleCatalog catalog = WordStyleCatalog.For(this);
-            if (catalog.IsStreamed) return new CatalogLookup(catalog);
-        }
-        // Once the raw package is handed out, edits to the styles DOM can't be observed, so the index is not reused.
         BuiltInStyleIndex? index = _builtInStyleIndex;
         OfficeXmlNode styles = part?.Root ?? default;
-        // Over the loaded DOM the catalog scans every style per lookup, and paragraph styles are classified for every
-        // paragraph, so a small index is kept. Adding, removing and renaming styles through OfficeIMO invalidates it,
+        // Paragraph styles are classified for every paragraph, so a small index is kept. Adding, removing and renaming styles through OfficeIMO invalidates it,
         // and a replaced part rebuilds it.
         if (index != null && index.Styles == styles) return index;
         index = new BuiltInStyleIndex(styles);
@@ -184,28 +169,6 @@ public partial class WordDocument {
 
         /// <summary>The identifier of the first definition named after this built-in style, with the built-in style's type.</summary>
         internal abstract bool TryGetStyleIdForBuiltInName(string builtInStyleId, out string? styleId);
-    }
-
-    private sealed class CatalogLookup : BuiltInStyleLookup {
-        private readonly WordStyleCatalog _catalog;
-
-        internal CatalogLookup(WordStyleCatalog catalog) => _catalog = catalog;
-
-        internal override bool TryGetDefinition(string styleId, out string? name, out string? type) {
-            WordStyleDefinitionsReader.StyleDefinition? definition = _catalog.FindDefinitionById(styleId);
-            name = definition?.Name;
-            type = definition?.Type;
-            return definition != null;
-        }
-
-        internal override bool TryGetStyleIdForBuiltInName(string builtInStyleId, out string? styleId) {
-            styleId = null;
-            if (!WordBuiltInStyleNames.TryGetName(builtInStyleId, out string name)) return false;
-            // The first referenceable style with the built-in name and the built-in style's type, as the loaded index picks it.
-            styleId = _catalog.FindReferenceableByName(name, definition =>
-                WordBuiltInStyleNames.Classify(definition.StyleId, definition.Name, definition.Type) == builtInStyleId)?.StyleId;
-            return styleId != null;
-        }
     }
 
     private sealed class BuiltInStyleIndex : BuiltInStyleLookup {

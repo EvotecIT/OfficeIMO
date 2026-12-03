@@ -102,7 +102,7 @@ public sealed class LegacyWordImportTests {
         Assert.Equal(12d, first.LineSpacing?.ToPoints());
         Assert.Contains(imported.Content.Paragraphs, paragraph => paragraph.Alignment == OfficeIMO.Word.WordParagraphAlignment.Center);
 
-        DocumentFormat.OpenXml.Wordprocessing.Style projectedStyle = imported.Value._wordprocessingDocument.MainDocumentPart!
+        DocumentFormat.OpenXml.Wordprocessing.Style projectedStyle = WordPackageXml.OpenSaved(imported.Value).MainDocumentPart!
             .StyleDefinitionsPart!.Styles!.Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
             .Single(candidate => candidate.StyleName?.Val?.Value == "Body Text");
         Assert.Equal("Arial", projectedStyle.StyleRunProperties!.RunFonts!.Ascii!.Value);
@@ -157,7 +157,7 @@ public sealed class LegacyWordImportTests {
             Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n<+!>First\nSecond<-!>\n"),
             new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
-        DocumentFormat.OpenXml.Wordprocessing.Body? body = imported.Value._wordprocessingDocument.MainDocumentPart?
+        DocumentFormat.OpenXml.Wordprocessing.Body? body = WordPackageXml.OpenSaved(imported.Value).MainDocumentPart?
             .Document?.Body;
         Assert.NotNull(body);
         DocumentFormat.OpenXml.Wordprocessing.Run[] textRuns = body!
@@ -172,7 +172,7 @@ public sealed class LegacyWordImportTests {
         using LegacyWordImportResult formattingOnly = LegacyWordImporter.Import(
             Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n<+!>\n<-!>\n"),
             new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
-        DocumentFormat.OpenXml.Wordprocessing.Body? formattingOnlyBody = formattingOnly.Value._wordprocessingDocument
+        DocumentFormat.OpenXml.Wordprocessing.Body? formattingOnlyBody = WordPackageXml.OpenSaved(formattingOnly.Value)
             .MainDocumentPart?.Document?.Body;
         Assert.NotNull(formattingOnlyBody);
         Assert.Single(formattingOnlyBody!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Break>());
@@ -219,7 +219,7 @@ public sealed class LegacyWordImportTests {
             new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
         WordDocument document = Assert.IsType<WordDocument>(imported.Value);
-        DocumentFormat.OpenXml.Wordprocessing.Run resetRun = document._wordprocessingDocument!
+        DocumentFormat.OpenXml.Wordprocessing.Run resetRun = WordPackageXml.OpenSaved(document)
             .MainDocumentPart!.Document!.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>()
             .Single(run => run.InnerText == " reset");
         DocumentFormat.OpenXml.Wordprocessing.RunProperties properties = resetRun.RunProperties!;

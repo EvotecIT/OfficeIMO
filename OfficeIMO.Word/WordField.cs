@@ -209,11 +209,11 @@ namespace OfficeIMO.Word {
             get {
                 if (_authoringParagraph != null) return _authoringParagraph;
                 ResolveNodes();
-                return WordParagraph.WrapSdkField(_document, _paragraph, _simpleField, _runs);
+                return WordParagraph.WrapField(_document, _paragraph, _simpleField, _runs);
             }
         }
 
-        private readonly WordDocument _document;
+        private WordDocument _document;
         private OfficeXmlNode _paragraph;
         private OfficeXmlNode _simpleField;
         private readonly List<OfficeXmlNode> _runs;
@@ -376,35 +376,33 @@ namespace OfficeIMO.Word {
 
         // Field wrappers may outlive the owned package, just like their containing paragraphs.
         private WordPackageModel? ResolveNodes() {
+            if (_document._movedNodes != null) FollowMovedNodes();
             if (_paragraph.Tree is not { } tree) return null;
             if (_document._ownedModel is { } model && _document.OwnsWordTree(model, tree)) return model;
 
             WordPackageModel? copy = _document.DisposedReadModel;
-            object?[]? elements = _document.FindSdkWordNodeMap(tree);
-            OfficeXmlTree? copyTree = copy == null || elements != null ? null : _document.GetDisposedWordTree(copy, tree);
-            if (copyTree != null) {
-                if (!ReferenceEquals(copyTree, tree)) {
-                    _paragraph = CopyOf(_paragraph);
-                    _simpleField = CopyOf(_simpleField);
-                    for (int index = 0; index < _runs.Count; index++) _runs[index] = CopyOf(_runs[index]);
-                }
-                elements = _document.FindSdkWordNodeMap(copyTree);
-                if (elements == null) return copy;
+            OfficeXmlTree? copyTree = copy == null ? null : _document.GetDisposedWordTree(copy, tree);
+            if (copyTree == null) throw new InvalidOperationException("The field is no longer part of the document.");
+            if (!ReferenceEquals(copyTree, tree)) {
+                _paragraph = CopyOf(_paragraph);
+                _simpleField = CopyOf(_simpleField);
+                for (int index = 0; index < _runs.Count; index++) _runs[index] = CopyOf(_runs[index]);
             }
-
-            if (elements is not { } resolved) {
-                throw new InvalidOperationException("The field is no longer part of the document.");
-            }
-            _paragraph = SdkNode(_paragraph);
-            _simpleField = SdkNode(_simpleField);
-            for (int index = 0; index < _runs.Count; index++) _runs[index] = SdkNode(_runs[index]);
-            return null;
+            return copy;
 
             OfficeXmlNode CopyOf(OfficeXmlNode node) => node.IsNone
                 ? default : new OfficeXmlNode(copyTree!, _document.DisposedCopyNode(tree, node.Node));
+        }
 
-            OfficeXmlNode SdkNode(OfficeXmlNode node) => node.Node >= 0 && node.Node < resolved.Length
-                ? OfficeXmlNode.FromSdk(resolved[node.Node]) : default;
+        // A field authored in a paragraph that was later attached in another tree follows the copy of its elements.
+        private void FollowMovedNodes() {
+            while (_paragraph.Tree is { } tree && _document._movedNodes is { } moves &&
+                moves.TryFollow(tree, _paragraph.Node, out WordMovedNodes.Destination destination)) {
+                _paragraph = new OfficeXmlNode(destination.Tree, destination.Node);
+                _simpleField = moves.Map(tree, _simpleField);
+                for (int index = 0; index < _runs.Count; index++) _runs[index] = moves.Map(tree, _runs[index]);
+                _document = destination.Document;
+            }
         }
 
         internal void SetAuthoringParagraph(WordParagraph paragraph) => _authoringParagraph = paragraph;

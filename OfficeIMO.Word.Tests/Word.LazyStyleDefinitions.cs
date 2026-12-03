@@ -36,8 +36,6 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var input = CreateMinimalDocument(additionalStyles: authored);
 
         using WordDocument document = WordDocument.Load(input, new WordLoadOptions { OverrideStyles = true });
-        Assert.Empty(document.OpenXmlSdkFallbacks);
-        Assert.True(document.IsSdkDeferred);
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);

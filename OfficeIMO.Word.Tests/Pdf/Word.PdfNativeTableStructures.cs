@@ -90,7 +90,7 @@ public partial class Word {
         if (wrappedRow) {
             OfficeXmlNode row = table.Rows[0].RowNode;
             var control = new W.SdtRow(new W.SdtProperties(new W.Tag { Val = "inert-row" }), new W.SdtContentRow());
-            OfficeXmlNode inserted = row.Parent.InsertBefore(OfficeXmlNode.FromSdk(control), row);
+            OfficeXmlNode inserted = row.Parent.InsertBefore(WordNodeXml.Node(control), row);
             inserted.WChild("sdtContent").Append(row.Clone());
             row.Remove();
         }

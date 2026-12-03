@@ -21,8 +21,6 @@ namespace OfficeIMO.Tests {
 
             using WordDocument loaded = WordDocument.Load(path);
             WordPackageView package = WordPackageView.For(loaded);
-            // A load that goes straight to the SDK package, as on .NET Framework, has no owned part names to compare.
-            if (package.IsSdk) return;
 
             WordPartView plain = package.OwnedPart("/word/header1.xml");
             WordPartView escaped = package.OwnedPart("/word/%68eader1.xml");
@@ -32,7 +30,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void PartViewAttributesIncludeMarkupCompatibilityAttributesOnBothBackings() {
+        public void PartViewAttributesIncludeMarkupCompatibilityAttributes() {
             string path = Path.Combine(_directoryWithFiles, "part_view_markup_compatibility_attributes.docx");
             using (WordDocument document = WordDocument.Create(path)) {
                 document.AddParagraph("Body");
@@ -47,14 +45,11 @@ namespace OfficeIMO.Tests {
                 package.Save();
             }
 
-            using WordDocument owned = WordDocument.Load(path);
-            using WordDocument sdk = WordDocument.Load(path);
+            using WordDocument loaded = WordDocument.Load(path);
 
-            string[] ownedAttributes = FirstBodyParagraphAttributes(WordPackageView.For(owned));
-            string[] sdkAttributes = FirstBodyParagraphAttributes(WordPackageView.For(sdk));
+            string[] attributes = FirstBodyParagraphAttributes(WordPackageView.For(loaded));
 
-            Assert.Contains("http://schemas.openxmlformats.org/markup-compatibility/2006 Ignorable=w14", ownedAttributes);
-            Assert.Equal(sdkAttributes, ownedAttributes);
+            Assert.Contains("http://schemas.openxmlformats.org/markup-compatibility/2006 Ignorable=w14", attributes);
         }
 
         private static string[] FirstBodyParagraphAttributes(WordPackageView package) {
@@ -80,7 +75,7 @@ namespace OfficeIMO.Tests {
                 "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"/></a:graphic>" +
                 "</wp:inline></w:drawing>");
 
-            Assert.True(WordDrawingLayoutReader.TryRead(drawing, out WordDrawingLayoutInfo layout));
+            Assert.True(WordDrawingLayoutReader.TryRead(WordNodeXml.Node(drawing), out WordDrawingLayoutInfo layout));
             Assert.False(layout.IsGroup);
         }
 

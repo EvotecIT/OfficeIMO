@@ -48,7 +48,7 @@ public partial class WordRtfConverterTests {
             Assert.Equal(new[] { "First", "Second", "Third" },
                 roundTrip.Sections.Select(section => string.Concat(section.Paragraphs.Select(paragraph => paragraph.Text))));
             var errors = new DocumentFormat.OpenXml.Validation.OpenXmlValidator()
-                .Validate(roundTrip._wordprocessingDocument).Select(error => error.Description).ToArray();
+                .Validate(WordPackageXml.OpenSaved(roundTrip)).Select(error => error.Description).ToArray();
             Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
             using var returnedStream = new MemoryStream();
             roundTrip.Save(returnedStream);

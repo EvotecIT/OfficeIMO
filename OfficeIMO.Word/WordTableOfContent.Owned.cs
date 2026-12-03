@@ -14,7 +14,7 @@ public partial class WordTableOfContent {
         _document = document;
         _ownedSdt = control;
         Style = WordTableOfContentsStyle.Template1;
-        document._ownedModel!.ParagraphsHandedOut = true;
+        if (document._ownedModel is { } model) model.ParagraphsHandedOut = true;
         GetPlaceholderPart();
     }
 
@@ -22,18 +22,12 @@ public partial class WordTableOfContent {
         if (_ownedSdt.IsNone) return default;
         OfficeXmlTree original = _ownedSdt.Tree!;
         if (_document._ownedModel != null) return _ownedSdt;
-        object?[]? elements = _document.FindSdkWordNodeMap(original);
-        if (elements == null) {
-            if (_document.DisposedReadModel is not { } copy) return default;
-            if (!ReferenceEquals(original, copy.Document)) {
-                int node = _document.DisposedCopyNode(_ownedSdt.Node);
-                _ownedSdt = new OfficeXmlNode(copy.Document, node);
-            }
-            elements = _document.FindSdkWordNodeMap(copy.Document);
-            if (elements == null) return _ownedSdt;
+        if (_document.DisposedReadModel is not { } copy) return default;
+        if (!ReferenceEquals(original, copy.Document)) {
+            int node = _document.DisposedCopyNode(_ownedSdt.Node);
+            _ownedSdt = new OfficeXmlNode(copy.Document, node);
         }
-        int index = _ownedSdt.Node;
-        return index >= 0 && index < elements.Length ? OfficeXmlNode.FromSdk(elements[index]) : default;
+        return _ownedSdt;
     }
 
     private void RecordOwnedTocEdit() {
@@ -46,7 +40,7 @@ public partial class WordTableOfContent {
 
     internal static WordTableOfContent? WrapGalleryControl(WordDocument document, OfficeXmlNode block) {
         if (!IsTocGallery(block)) return null;
-        return block.Tree != null ? new WordTableOfContent(document, block) : WrapSdkControl(document, block);
+        return block.Tree != null ? new WordTableOfContent(document, block) : null;
     }
 
     private static bool IsBlockTocControl(OfficeXmlNode control) {
@@ -147,7 +141,8 @@ public partial class WordTableOfContent {
         const int W = TocNamespace;
         foreach (OfficeXmlNode reference in WordFieldInventory.EnumerateFieldContent(root)) {
             if (!(reference.Is(W, "pStyle") || reference.Is(W, "rStyle") || reference.Is(W, "tblStyle"))) continue;
-            if (reference.Attribute(W, "val") is { } id && WordBuiltInStyleNames.IsBuiltInId(id) &&
+            // A reference to an identifier the document defines, such as an English Quote, is kept as written.
+            if (reference.Attribute(W, "val") is { } id && WordBuiltInStyleNames.IsBuiltInId(id) && !model.Styles.Contains(id) &&
                 model.Styles.FindBuiltInStyleId(id) is { } localized && localized != id)
                 reference.SetAttribute(W, "val", localized);
         }
@@ -180,9 +175,8 @@ public partial class WordTableOfContent {
         if (index < 0 || index >= siblings.Count) return null;
         OfficeXmlNode copy = siblings[index];
         if (!copy.Is(TocNamespace, "sdt")) return null;
-        WordTableOfContent? table = copy.Tree != null ? new WordTableOfContent(snapshot, copy)
-            : WrapSdkControl(snapshot, copy);
-        if (table != null) CopyGeneratedRefreshStateTo(table);
+        var table = new WordTableOfContent(snapshot, copy);
+        CopyGeneratedRefreshStateTo(table);
         return table;
     }
 

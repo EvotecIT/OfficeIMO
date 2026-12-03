@@ -20,11 +20,6 @@ internal sealed partial class WordImagePartReplacement {
 
     internal static void Apply(WordPackageView packageView, IReadOnlyList<WordImagePartReplacement> staged, CancellationToken token) {
         if (staged.Count == 0) return;
-        if (packageView.IsSdk) {
-            ApplySdk(packageView.Main!.SdkPart!, staged, token);
-            return;
-        }
-
         OfficeOpcEditablePackage package = packageView.OwnedPackage;
         using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
         var movedParts = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);

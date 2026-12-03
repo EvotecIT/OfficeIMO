@@ -2633,7 +2633,7 @@ namespace OfficeIMO.Tests {
         private static void WrapRowInRowContentControl(WordTableRow row, string alias) {
             OfficeXmlNode target = row.RowNode;
             var control = new SdtRow(new SdtProperties(new SdtAlias { Val = alias }), new SdtContentRow());
-            OfficeXmlNode inserted = target.Parent.InsertBefore(OfficeXmlNode.FromSdk(control), target);
+            OfficeXmlNode inserted = target.Parent.InsertBefore(WordNodeXml.Node(control), target);
             inserted.WChild("sdtContent").Append(target.Clone());
             target.Remove();
         }

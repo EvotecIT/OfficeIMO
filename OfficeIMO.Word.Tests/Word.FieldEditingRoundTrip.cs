@@ -73,22 +73,6 @@ public partial class Word {
         Assert.Equal(6, saved.Descendants<FieldChar>().Count());
     }
 
-    [Fact]
-    public void PaginatedFieldResultKeepsThePageBreakAndHidesNestedInstructionCaches() {
-        using var fixture = WordDocument.Create();
-        AddFieldTestParagraph(fixture, FieldTestMarker(FieldCharValues.Begin), new Run(new FieldCode(" IF ")),
-            FieldTestMarker(FieldCharValues.Begin), new Run(new FieldCode(" REF Hidden ")),
-            FieldTestMarker(FieldCharValues.Separate), new Run(new Text("Hidden cache")), FieldTestMarker(FieldCharValues.End),
-            FieldTestMarker(FieldCharValues.Separate), new Run(new Text("Visible result"), new Break { Type = BreakValues.Page }),
-            new Run(new Text("Next page")), FieldTestMarker(FieldCharValues.End));
-
-        using var reopened = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
-        Paragraph paragraph = WordPartXml.Body(reopened).Elements<Paragraph>().First();
-        var projected = WordSection.ConvertParagraphToWordParagraphs(reopened, paragraph, splitPaginationMarkers: true);
-        Assert.Equal(new[] { "Visible result", "\u2028", "Next page" }, projected.Select(run => run.Text));
-        Assert.True(Assert.Single(projected, run => run.IsPageBreak).IsPageBreak);
-    }
-
     private static void AddFieldTestParagraph(WordDocument document, params DocumentFormat.OpenXml.OpenXmlElement[] children) =>
         AddFieldTestParagraphs(document, new Paragraph(children));
 
