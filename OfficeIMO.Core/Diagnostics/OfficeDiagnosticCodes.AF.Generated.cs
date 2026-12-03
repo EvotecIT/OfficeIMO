@@ -302,6 +302,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string EffectiveFormattingThemeResolution = "effective-formatting-theme-resolution";
     /// <summary>Stable code: <c>embedded-image-limit</c>.</summary>
     public const string EmbeddedImageLimit = "embedded-image-limit";
+    /// <summary>Stable code: <c>embedded-objects-omitted</c>.</summary>
+    public const string EmbeddedObjectsOmitted = "embedded-objects-omitted";
     /// <summary>Stable code: <c>empty-collection-dropped</c>.</summary>
     public const string EmptyCollectionDropped = "empty-collection-dropped";
     /// <summary>Stable code: <c>empty-table</c>.</summary>
@@ -524,6 +526,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string FontToUnicodeReview = "font-to-unicode-review";
     /// <summary>Stable code: <c>footnotes-omitted</c>.</summary>
     public const string FootnotesOmitted = "footnotes-omitted";
+    /// <summary>Stable code: <c>form-controls-omitted</c>.</summary>
+    public const string FormControlsOmitted = "form-controls-omitted";
     /// <summary>Stable code: <c>free-text-annotation-canvas-clip-paint-clipped</c>.</summary>
     public const string FreeTextAnnotationCanvasClipPaintClipped = "free-text-annotation-canvas-clip-paint-clipped";
     /// <summary>Stable code: <c>free-text-annotation-content-omitted</c>.</summary>

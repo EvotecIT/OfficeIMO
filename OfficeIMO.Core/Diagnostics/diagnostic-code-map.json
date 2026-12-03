@@ -11389,6 +11389,30 @@
       "origins": [
         "OfficeIMO.Word/WordDocument.Accessibility.cs"
       ]
+    },
+    {
+      "oldCode": "sparklines-omitted",
+      "catalogCode": "sparklines-omitted",
+      "member": "SparklinesOmitted",
+      "origins": [
+        "OfficeIMO.Excel.Pdf/ExcelPdfConverterExtensions.ContentOmissions.cs"
+      ]
+    },
+    {
+      "oldCode": "embedded-objects-omitted",
+      "catalogCode": "embedded-objects-omitted",
+      "member": "EmbeddedObjectsOmitted",
+      "origins": [
+        "OfficeIMO.Excel.Pdf/ExcelPdfConverterExtensions.ContentOmissions.cs"
+      ]
+    },
+    {
+      "oldCode": "form-controls-omitted",
+      "catalogCode": "form-controls-omitted",
+      "member": "FormControlsOmitted",
+      "origins": [
+        "OfficeIMO.Excel.Pdf/ExcelPdfConverterExtensions.ContentOmissions.cs"
+      ]
     }
   ],
   "dynamicPatterns": [

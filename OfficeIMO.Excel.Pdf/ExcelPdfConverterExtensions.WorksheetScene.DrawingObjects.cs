@@ -15,12 +15,14 @@ namespace OfficeIMO.Excel.Pdf {
                 if ((drawing.ToColumn is int toColumn && !ExcelImageExportLimits.IsValidMarkerSpan(drawing.Column - 1, toColumn - 1, 16384))
                     || (drawing.ToRow is int toRow && !ExcelImageExportLimits.IsValidMarkerSpan(drawing.Row - 1, toRow - 1, 1048576))) {
                     AddWarning(options, sheetName, "WorksheetDrawingObject",
-                        $"Worksheet drawing '{drawing.Name}' was not exported: its anchor exceeds the supported span.");
+                        $"Worksheet drawing '{drawing.Name}' was not exported: its anchor exceeds the supported span.",
+                        OfficeConversionLossKind.Omission);
                     continue;
                 }
                 if (!drawing.IsRenderable || options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas) {
                     AddWarning(options, sheetName, "worksheet-drawing-object",
-                        $"Worksheet drawing '{drawing.Name}' was not exported: {drawing.UnsupportedReason ?? "drawing shapes require worksheet-canvas layout"}.");
+                        $"Worksheet drawing '{drawing.Name}' was not exported: {drawing.UnsupportedReason ?? "drawing shapes require worksheet-canvas layout"}.",
+                        OfficeConversionLossKind.Omission);
                     continue;
                 }
                 result.Add(drawing);
