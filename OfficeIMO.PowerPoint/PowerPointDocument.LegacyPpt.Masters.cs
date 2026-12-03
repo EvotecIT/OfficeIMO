@@ -78,10 +78,10 @@ namespace OfficeIMO.PowerPoint {
             if (!slideMaster.Is(LegacyP, "sldMaster")) {
                 throw new InvalidDataException("The native PowerPoint scaffold has no slide master.");
             }
-            OfficeXmlNode commonSlideData = slideMaster.SetChild(LegacyP, "cSld", LegacyPptImportXml.SlideMasterOrder).Set("name", name);
+            OfficeXmlNode commonSlideData = slideMaster.SetChild(LegacyP, "cSld", PSlideMasterView.Order).Set("name", name);
             WriteLegacyShapeTree(commonSlideData.AddP("spTree"));
             string? relationshipId = parts.RelationshipIdTo(masterPart, blankLayout);
-            slideMaster.SetChild(LegacyP, "sldLayoutIdLst", LegacyPptImportXml.SlideMasterOrder)
+            slideMaster.SetChild(LegacyP, "sldLayoutIdLst", PSlideMasterView.Order)
                 .AddP("sldLayoutId").Set("id", 2147483649L).SetRelationship("id", relationshipId);
             blankLayout.MarkEdited();
             masterPart.MarkEdited();
@@ -192,7 +192,7 @@ namespace OfficeIMO.PowerPoint {
             if (!slideMaster.Is(LegacyP, "sldMaster")) {
                 throw new InvalidDataException("The projected PowerPoint package has no slide master.");
             }
-            OfficeXmlNode commonSlideData = slideMaster.SetChild(LegacyP, "cSld", LegacyPptImportXml.SlideMasterOrder)
+            OfficeXmlNode commonSlideData = slideMaster.SetChild(LegacyP, "cSld", PSlideMasterView.Order)
                 .Set("name", GetLegacyMasterName(master));
             WriteLegacyShapeTree(commonSlideData.AddP("spTree"), masterPart, master.Shapes,
                 master.ConnectorRules, soundContext: soundContext,
@@ -265,7 +265,7 @@ namespace OfficeIMO.PowerPoint {
             if (!slideMaster.Is(LegacyP, "sldMaster")) {
                 throw new InvalidDataException("The projected PowerPoint package has no slide master.");
             }
-            OfficeXmlNode layoutIds = slideMaster.GetOrAddChild(LegacyP, "sldLayoutIdLst", LegacyPptImportXml.SlideMasterOrder);
+            OfficeXmlNode layoutIds = slideMaster.GetOrAddChild(LegacyP, "sldLayoutIdLst", PSlideMasterView.Order);
             // Layout ids are unique across the presentation's masters and layouts, not only within one master.
             uint layoutId = NextLegacyMasterOrLayoutId(parts.PresentationPart, excludedLayoutIds: null);
             layoutIds.AddP("sldLayoutId").Set("id", (long)layoutId).SetRelationship("id", relationshipId);
@@ -280,7 +280,7 @@ namespace OfficeIMO.PowerPoint {
         private static void ProjectLegacySlideDesign(LegacyPptImportParts parts, PowerPointSlide slide, LegacyPptSlide source) {
             PowerPointPartRef slidePart = slide.PartRef;
             OfficeXmlNode slideRoot = slidePart.Root;
-            OfficeXmlNode commonSlideData = slideRoot.GetOrAddChild(LegacyP, "cSld", LegacyPptImportXml.SlideOrder);
+            OfficeXmlNode commonSlideData = slideRoot.GetOrAddChild(LegacyP, "cSld", PSlideView.Order);
             ApplyLegacyRoundTripTheme(parts, slidePart,
                 source.RoundTripTheme);
             if (!source.FollowsMasterObjects) slideRoot.Set("showMasterSp", false);
@@ -312,10 +312,10 @@ namespace OfficeIMO.PowerPoint {
                 themePart = PowerPointPartRef.Package(parts.Document, added.PartName!);
             }
             OfficeXmlNode theme = themePart.Root;
-            OfficeXmlNode elements = theme.GetOrAddChild(LegacyPptXml.A, "themeElements", LegacyPptImportXml.ThemeOrder);
+            OfficeXmlNode elements = theme.GetOrAddChild(LegacyPptXml.A, "themeElements", AOfficeStyleSheetView.Order);
             OfficeXmlNode scheme = elements.Child(LegacyPptXml.A, "clrScheme");
             if (scheme.IsNone) {
-                scheme = elements.AddOrdered(LegacyPptXml.A, "clrScheme", LegacyPptImportXml.ThemeElementsOrder).Set("name", "Office");
+                scheme = elements.AddOrdered(LegacyPptXml.A, "clrScheme", ABaseStylesView.Order).Set("name", "Office");
             }
             SetLegacyThemeColors(scheme, source);
             themePart.MarkEdited();
@@ -586,7 +586,7 @@ namespace OfficeIMO.PowerPoint {
                             OfficeXmlNode current = FindLegacyShapeById(ownerPart.Root, shapeId);
                             if (current.IsNone) return;
                             LegacyPptTextProjection.WriteTextBody(
-                                current.SetChild(LegacyP, "txBody", LegacyPptImportXml.ShapeOrder),
+                                current.SetChild(LegacyP, "txBody", PShapeView.Order),
                                 source.TextBody,
                                 source.TextFrame,
                                 CreateLegacyTextInteractionProjector(ownerPart,

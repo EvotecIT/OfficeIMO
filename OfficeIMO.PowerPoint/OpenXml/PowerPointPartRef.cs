@@ -37,18 +37,13 @@ namespace OfficeIMO.PowerPoint.OpenXml {
 
     /// <summary>Identifies a part by its name and owning presentation.</summary>
     internal readonly struct PowerPointPartRef : IEquatable<PowerPointPartRef> {
-        internal const string HyperlinkRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink";
-        internal const string SlideRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide";
-        internal const string NotesSlideRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide";
-        internal const string SlideLayoutRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout";
-        internal const string SlideMasterRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster";
-        internal const string ThemeRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme";
-        internal const string ThemeOverrideRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/themeOverride";
-        private const string SlideContentType = "application/vnd.openxmlformats-officedocument.presentationml.slide+xml";
-        private const string LayoutContentType = "application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml";
-        private const string MasterContentType = "application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml";
-        private const string NotesContentType = "application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml";
-        private const string NotesMasterContentType = "application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml";
+        internal const string HyperlinkRelationshipType = OfficeOpcRelationshipTypes.Hyperlink;
+        internal const string SlideRelationshipType = OfficeOpcRelationshipTypes.Slide;
+        internal const string NotesSlideRelationshipType = OfficeOpcRelationshipTypes.NotesSlide;
+        internal const string SlideLayoutRelationshipType = OfficeOpcRelationshipTypes.SlideLayout;
+        internal const string SlideMasterRelationshipType = OfficeOpcRelationshipTypes.SlideMaster;
+        internal const string ThemeRelationshipType = OfficeOpcRelationshipTypes.Theme;
+        internal const string ThemeOverrideRelationshipType = OfficeOpcRelationshipTypes.ThemeOverride;
 
         private readonly PowerPointDocument? _document;
         private readonly string? _name;
@@ -71,11 +66,11 @@ namespace OfficeIMO.PowerPoint.OpenXml {
         internal PowerPointPartKind Kind {
             get {
                 return _document?.ReadablePackage?.GetContentType(_name!) switch {
-                    SlideContentType => PowerPointPartKind.Slide,
-                    LayoutContentType => PowerPointPartKind.SlideLayout,
-                    MasterContentType => PowerPointPartKind.SlideMaster,
-                    NotesContentType => PowerPointPartKind.NotesSlide,
-                    NotesMasterContentType => PowerPointPartKind.NotesMaster,
+                    OfficeOpcContentTypes.Slide => PowerPointPartKind.Slide,
+                    OfficeOpcContentTypes.SlideLayout => PowerPointPartKind.SlideLayout,
+                    OfficeOpcContentTypes.SlideMaster => PowerPointPartKind.SlideMaster,
+                    OfficeOpcContentTypes.NotesSlide => PowerPointPartKind.NotesSlide,
+                    OfficeOpcContentTypes.NotesMaster => PowerPointPartKind.NotesMaster,
                     _ => PowerPointPartKind.Other
                 };
             }
@@ -362,7 +357,7 @@ namespace OfficeIMO.PowerPoint.OpenXml {
 
         // Whether any relationship in the package still targets the part.
         private static bool IsTargeted(OfficeOpcEditablePackage package, string partName) {
-            string identity = PartIdentity(partName);
+            string identity = OfficeOpcPackage.GetPartIdentity(partName);
             foreach (string name in package.PartNames.ToList()) {
                 if (!name.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)) continue;
                 OfficeXmlTree tree = package.GetXml(name);
@@ -370,13 +365,11 @@ namespace OfficeIMO.PowerPoint.OpenXml {
                     node = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
                     if (string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase)) continue;
                     string? target = OfficeOpcPartNames.ResolveRelationshipTarget(name, tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target"));
-                    if (target != null && OfficeAsciiIgnoreCaseComparer.Instance.Equals(PartIdentity(target), identity)) return true;
+                    if (target != null && OfficeAsciiIgnoreCaseComparer.Instance.Equals(OfficeOpcPackage.GetPartIdentity(target), identity)) return true;
                 }
             }
             return false;
         }
-
-        private static string PartIdentity(string name) => name.IndexOf('%') < 0 ? name : OfficeOpcPackage.GetPartIdentity(name);
 
         private static int FindRelationship(OfficeXmlTree tree, string id) {
             for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;

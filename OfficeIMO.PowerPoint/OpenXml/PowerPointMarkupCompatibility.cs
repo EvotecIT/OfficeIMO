@@ -10,22 +10,14 @@ internal static partial class PowerPointMarkupCompatibility {
     internal static bool SupportsChoice(OfficeXmlNode choice, string[] supportedExtensions) =>
         SupportsChoice(choice, uri => Understands(uri, supportedExtensions));
 
-    private static OfficeXmlNode SelectBranch(OfficeXmlNode alternate, Func<string?, bool> understands) {
-        const int mc = OfficeXmlNamespaces.MarkupCompatibility;
-        foreach (OfficeXmlNode choice in alternate.Children(mc, "Choice")) {
-            if (SupportsChoice(choice, understands)) return choice;
-        }
-        return alternate.Child(mc, "Fallback");
-    }
+    private static OfficeXmlNode SelectBranch(OfficeXmlNode alternate, Func<string?, bool> understands) =>
+        alternate.Tree is { } tree
+            ? new OfficeXmlNode(tree, OfficeMarkupCompatibility.SelectBranch(tree, alternate.Node, understands))
+            : default;
 
-    private static bool SupportsChoice(OfficeXmlNode choice, Func<string?, bool> understands) {
-        string? requires = choice.Attribute("Requires");
-        if (string.IsNullOrWhiteSpace(requires)) return false;
-        string[] prefixes = requires!.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        return prefixes.All(prefix => understands(choice.LookupNamespace(prefix)));
-    }
+    private static bool SupportsChoice(OfficeXmlNode choice, Func<string?, bool> understands) =>
+        choice.Tree is { } tree && OfficeMarkupCompatibility.SupportsChoice(tree, choice.Node, understands);
 
     private static bool Understands(string? uri, string[] supportedExtensions) =>
-        uri != null && (Array.IndexOf(supportedExtensions, uri) >= 0 ||
-            OfficeXmlNamespaces.TryGetKnownId(uri, out int id) && OfficeXmlNamespaces.IsEcma376(id));
+        uri != null && (Array.IndexOf(supportedExtensions, uri) >= 0 || OfficeMarkupCompatibility.IsEcma376(uri));
 }

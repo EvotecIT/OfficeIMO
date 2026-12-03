@@ -354,7 +354,7 @@ namespace OfficeIMO.PowerPoint {
                     ApplyLegacyShapeStyle(projectedProperties, shape);
                 }
                 ApplyLegacyShapeTransform(projectedProperties.GetOrAddChild(LegacyPptXml.A, "xfrm",
-                    LegacyPptImportXml.ShapePropertiesOrder), shape);
+                    AShapePropertiesView.Order), shape);
                 OfficeXmlNode preset = projectedProperties.Child(LegacyPptXml.A, "prstGeom");
                 if (!preset.IsNone) {
                     LegacyPptShapeGeometryMapper.ApplyExactPresetAdjustments(shape.OfficeArtShapeType,

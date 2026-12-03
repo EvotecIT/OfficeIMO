@@ -36,7 +36,7 @@ namespace OfficeIMO.PowerPoint {
                 || part.RelatedPart(LegacyThemeRelationshipType).IsNone) {
                 throw new InvalidDataException("The native PowerPoint scaffold has no notes master.");
             }
-            OfficeXmlNode commonSlideData = target.SetChild(LegacyPptXml.P, "cSld", LegacyPptImportXml.NotesMasterOrder);
+            OfficeXmlNode commonSlideData = target.SetChild(LegacyPptXml.P, "cSld", PNotesMasterView.Order);
             WriteLegacySpecialMasterCommonSlideData(part, commonSlideData, source,
                 "Binary Notes Master", soundContext, deferredInteractions);
             ApplyLegacyMasterRoundTripTheme(parts, part, source.RoundTripTheme);
@@ -134,10 +134,10 @@ namespace OfficeIMO.PowerPoint {
             if (themePart.IsNone || source == null) return;
             OfficeXmlNode theme = themePart.Root;
             if (theme.IsNone) return;
-            OfficeXmlNode elements = theme.GetOrAddChild(LegacyPptXml.A, "themeElements", LegacyPptImportXml.ThemeOrder);
+            OfficeXmlNode elements = theme.GetOrAddChild(LegacyPptXml.A, "themeElements", AOfficeStyleSheetView.Order);
             OfficeXmlNode target = elements.Child(LegacyPptXml.A, "clrScheme");
             if (target.IsNone) {
-                target = elements.AddOrdered(LegacyPptXml.A, "clrScheme", LegacyPptImportXml.ThemeElementsOrder)
+                target = elements.AddOrdered(LegacyPptXml.A, "clrScheme", ABaseStylesView.Order)
                     .Set("name", "Binary PowerPoint");
             }
             SetLegacyThemeColors(target, source);

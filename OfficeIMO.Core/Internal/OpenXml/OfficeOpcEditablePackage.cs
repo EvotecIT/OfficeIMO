@@ -17,7 +17,7 @@ namespace OfficeIMO.Core.Internal.OpenXml;
 /// content-types catalog and relationship parts are ordinary XML parts here; the helpers below edit them as trees.</remarks>
 internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal const string ContentTypesPartName = "/[Content_Types].xml";
-    internal const string RelationshipContentType = "application/vnd.openxmlformats-package.relationships+xml";
+    internal const string RelationshipContentType = OfficeOpcContentTypes.Relationships;
 
     private readonly OfficeZipPackageReader? _zip;
     private readonly List<Part> _parts = new();
@@ -85,7 +85,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             };
             for (int index = 0; index < zip.Count; index++) {
                 string member = zip.GetName(index);
-                string identity = Identity("/" + member);
+                string identity = OfficeOpcPackage.GetPartIdentity("/" + member);
                 if (package._byIdentity.ContainsKey(identity)) throw new InvalidDataException("The package stores the part '" + identity + "' more than once.");
                 // The part keeps the member's spelling; only the lookup key is decoded.
                 package.Add(new Part("/" + member, member) { FromSource = true });
@@ -109,7 +109,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return package;
     }
 
-    internal bool PartExists(string partName) => _byIdentity.TryGetValue(Identity(partName), out Part? part) && !part.Deleted;
+    internal bool PartExists(string partName) => _byIdentity.TryGetValue(OfficeOpcPackage.GetPartIdentity(partName), out Part? part) && !part.Deleted;
 
     /// <summary>Checks whether the effective contents differ from the package opened for editing.</summary>
     internal bool HasContentChanges() {
@@ -496,7 +496,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>A part's content type: its override, or the default for its extension; null when neither is declared.</summary>
     internal string? GetContentType(string partName) {
-        partName = Identity(partName);
+        partName = OfficeOpcPackage.GetPartIdentity(partName);
         if (Overrides().TryGetValue(partName, out int node)) return ContentTypes.GetAttribute(node, OfficeXmlNamespaces.None, "ContentType");
         int dot = partName.LastIndexOf('.');
         if (dot < 0 || dot < partName.LastIndexOf('/')) return null;
@@ -544,7 +544,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal void SetOverride(string partName, string contentType) {
         OfficeXmlTree types = ContentTypes;
         Dictionary<string, int> overrides = Overrides();
-        string identity = Identity(partName);
+        string identity = OfficeOpcPackage.GetPartIdentity(partName);
         if (!overrides.TryGetValue(identity, out int node)) {
             node = types.CreateElement(OfficeXmlNamespaces.ContentTypes, "Override");
             types.SetAttribute(node, OfficeXmlNamespaces.None, "PartName", partName);
@@ -557,7 +557,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     private void RemoveOverride(string partName) {
         Dictionary<string, int> overrides = Overrides();
-        string identity = Identity(partName);
+        string identity = OfficeOpcPackage.GetPartIdentity(partName);
         if (!overrides.TryGetValue(identity, out int node)) return;
         ContentTypes.Remove(node);
         overrides.Remove(identity);
@@ -574,7 +574,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             node = types.FindNextSibling(node, OfficeXmlNamespaces.ContentTypes, "Override")) {
             string? name = types.GetAttribute(node, OfficeXmlNamespaces.None, "PartName");
             // The first Override for a part is the one readers apply.
-            if (name != null && !overrides.ContainsKey(Identity(name))) overrides.Add(Identity(name), node);
+            if (name != null && !overrides.ContainsKey(OfficeOpcPackage.GetPartIdentity(name))) overrides.Add(OfficeOpcPackage.GetPartIdentity(name), node);
         }
         return _overrides = overrides;
     }
@@ -659,7 +659,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     }
 
     private RelationshipIds RelationshipIdsOf(string relationshipsPart, OfficeXmlTree tree) {
-        string identity = Identity(relationshipsPart);
+        string identity = OfficeOpcPackage.GetPartIdentity(relationshipsPart);
         // Callers can edit the relationships through their tree, so cached ids hold only while it is as they left it.
         if (_relationshipIds.TryGetValue(identity, out RelationshipIds? ids) && ids.Tree == tree && ids.Version == tree.Version) return ids;
         ids = new RelationshipIds { Tree = tree, Version = tree.Version };
@@ -681,7 +681,6 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     }
 
     // Part names without percent-encoding are already their identity, which spares a copy per lookup.
-    private static string Identity(string partName) => partName.IndexOf('%') < 0 ? partName : OfficeOpcPackage.GetPartIdentity(partName);
 
     // ---- Save -----------------------------------------------------------------------------------------------
 
@@ -812,7 +811,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     private Part AddPart(string partName, string? contentType) {
         if (partName.Length < 2 || partName[0] != '/') throw new ArgumentException("A part name starts with '/'.", nameof(partName));
-        string identity = Identity(partName);
+        string identity = OfficeOpcPackage.GetPartIdentity(partName);
         if (_byIdentity.TryGetValue(identity, out Part? existing) && !existing.Deleted) throw new InvalidOperationException("The package already has the part '" + partName + "'.");
         CaptureForEdit(existing, partName);
         var part = new Part(partName, partName.Substring(1));
@@ -830,11 +829,11 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     private void Add(Part part) {
         _parts.Add(part);
-        _byIdentity[Identity(part.Name)] = part;
+        _byIdentity[OfficeOpcPackage.GetPartIdentity(part.Name)] = part;
     }
 
     private Part? Find(string partName) =>
-        _byIdentity.TryGetValue(Identity(partName), out Part? part) && !part.Deleted ? part : null;
+        _byIdentity.TryGetValue(OfficeOpcPackage.GetPartIdentity(partName), out Part? part) && !part.Deleted ? part : null;
 
     internal sealed class Part {
         internal Part(string name, string member) {

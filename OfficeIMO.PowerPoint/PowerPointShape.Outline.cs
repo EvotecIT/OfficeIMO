@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public abstract partial class PowerPointShape {
@@ -132,7 +133,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode properties = ShapePropertiesElement(create);
             if (properties.IsNone) return default;
             OfficeXmlNode outline = properties.Child(D, "ln");
-            if (outline.IsNone && create) outline = properties.InsertOrdered(properties.CreateElement(D, "ln"), ShapePropertyOrder);
+            if (outline.IsNone && create) outline = properties.InsertOrdered(properties.CreateElement(D, "ln"), AShapePropertiesView.Order);
             return outline;
         }
 
@@ -166,7 +167,7 @@ namespace OfficeIMO.PowerPoint {
             }
             if (outline.IsNone && hasFixedThemeFill) {
                 OfficeXmlNode properties = ShapePropertiesElement(create: true);
-                outline = properties.InsertOrdered(themeOutline, ShapePropertyOrder);
+                outline = properties.InsertOrdered(themeOutline, AShapePropertiesView.Order);
                 foreach (OfficeXmlNode fillColor in FillColorChoices(outline)) SetColorAlphaOverride(fillColor, opacity);
                 OwnerPartRef.MarkEdited();
                 return;

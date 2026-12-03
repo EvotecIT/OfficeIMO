@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public abstract partial class PowerPointShape {
@@ -194,7 +195,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode properties = ShapePropertiesElement(create);
             if (properties.IsNone) return default;
             OfficeXmlNode effects = properties.Child(D, "effectLst");
-            if (effects.IsNone && create) effects = properties.InsertOrdered(properties.CreateElement(D, "effectLst"), ShapePropertyOrder);
+            if (effects.IsNone && create) effects = properties.InsertOrdered(properties.CreateElement(D, "effectLst"), AShapePropertiesView.Order);
             return effects;
         }
 

@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+
 namespace OfficeIMO.Excel.OpenXml {
     /// <summary>
     /// How a new part of one kind is named and typed: the folder relative to the part it is added to, the file name
@@ -36,12 +38,12 @@ namespace OfficeIMO.Excel.OpenXml {
         internal const string MacroEnabledWorkbookContentType = "application/vnd.ms-excel.sheet.macroEnabled.main+xml";
         internal const string MacroEnabledTemplateContentType = "application/vnd.ms-excel.template.macroEnabled.main+xml";
         internal const string AddInContentType = "application/vnd.ms-excel.addin.macroEnabled.main+xml";
-        internal const string OfficeDocumentRelationshipType = Officedocument + "officeDocument";
-        internal const string HyperlinkRelationshipType = Officedocument + "hyperlink";
-        internal const string CorePropertiesRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties";
-        internal const string DigitalSignatureOriginRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin";
-        internal const string DigitalSignatureRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/signature";
-        internal const string ThumbnailRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail";
+        internal const string OfficeDocumentRelationshipType = OfficeOpcRelationshipTypes.OfficeDocument;
+        internal const string HyperlinkRelationshipType = OfficeOpcRelationshipTypes.Hyperlink;
+        internal const string CorePropertiesRelationshipType = OfficeOpcRelationshipTypes.CoreProperties;
+        internal const string DigitalSignatureOriginRelationshipType = OfficeOpcRelationshipTypes.DigitalSignatureOrigin;
+        internal const string DigitalSignatureRelationshipType = OfficeOpcRelationshipTypes.DigitalSignature;
+        internal const string ThumbnailRelationshipType = OfficeOpcRelationshipTypes.Thumbnail;
 
         private static readonly ExcelPackagePartType[] Types = {
             new(ExcelPartKind.Workbook, "xl", "workbook", false, ".xml", WorkbookContentType, OfficeDocumentRelationshipType),
@@ -59,8 +61,8 @@ namespace OfficeIMO.Excel.OpenXml {
             new(ExcelPartKind.Image, "../media", "image", false, ".bin", null, Officedocument + "image"),
             new(ExcelPartKind.EmbeddedPackage, "embeddings", "package", false, ".bin", null, Officedocument + "package"),
             new(ExcelPartKind.EmbeddedObject, "embeddings", "embeddedObject", false, ".bin", null, Officedocument + "oleObject"),
-            new(ExcelPartKind.Theme, "theme", "theme", true, ".xml", "application/vnd.openxmlformats-officedocument.theme+xml", Officedocument + "theme"),
-            new(ExcelPartKind.ThemeOverride, "theme", "themeoverride", true, ".xml", "application/vnd.openxmlformats-officedocument.themeOverride+xml", Officedocument + "themeOverride"),
+            new(ExcelPartKind.Theme, "theme", "theme", true, ".xml", OfficeOpcContentTypes.Theme, OfficeOpcRelationshipTypes.Theme),
+            new(ExcelPartKind.ThemeOverride, "theme", "themeoverride", true, ".xml", OfficeOpcContentTypes.ThemeOverride, OfficeOpcRelationshipTypes.ThemeOverride),
             new(ExcelPartKind.Pivot, "../pivotTables", "pivotTable", false, ".xml", SpreadsheetMl + "pivotTable+xml", Officedocument + "pivotTable"),
             new(ExcelPartKind.PivotCacheDefinition, "../pivotCache", "pivotCacheDefinition", true, ".xml", SpreadsheetMl + "pivotCacheDefinition+xml", Officedocument + "pivotCacheDefinition"),
             new(ExcelPartKind.PivotCacheRecords, ".", "pivotCacheRecords", true, ".xml", SpreadsheetMl + "pivotCacheRecords+xml", Officedocument + "pivotCacheRecords"),
