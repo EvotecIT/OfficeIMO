@@ -108,14 +108,14 @@ public partial class WordSection {
             if (referenced.Contains(numberingId)) continue;
             OfficeXmlNode instance = default;
             foreach (OfficeXmlNode candidate in numbering.Children(W, "num")) {
-                if (ParseInt(candidate.Attribute(W, "numId")) == numberingId) { instance = candidate; break; }
+                if (OfficeXmlViewValues.ParseInt32(candidate.Attribute(W, "numId")) == numberingId) { instance = candidate; break; }
             }
             if (instance.IsNone) continue;
-            int? abstractId = ParseInt(instance.Child(W, "abstractNumId").Attribute(W, "val"));
+            int? abstractId = OfficeXmlViewValues.ParseInt32(instance.Child(W, "abstractNumId").Attribute(W, "val"));
             instance.Remove();
             if (abstractId is not int value || FindNumberingChild(numbering, "num", candidate =>
-                    ParseInt(candidate.Child(W, "abstractNumId").Attribute(W, "val")) == value).Exists) continue;
-            FindNumberingChild(numbering, "abstractNum", candidate => ParseInt(candidate.Attribute(W, "abstractNumId")) == value).Remove();
+                    OfficeXmlViewValues.ParseInt32(candidate.Child(W, "abstractNumId").Attribute(W, "val")) == value).Exists) continue;
+            FindNumberingChild(numbering, "abstractNum", candidate => OfficeXmlViewValues.ParseInt32(candidate.Attribute(W, "abstractNumId")) == value).Remove();
         }
 
         if (numbering.Child(W, "abstractNum").IsNone && numbering.Child(W, "num").IsNone && numbering.Child(W, "numPicBullet").IsNone) {
@@ -129,9 +129,6 @@ public partial class WordSection {
             return default;
         }
 
-        static int? ParseInt(string? value) =>
-            int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int parsed)
-                ? parsed : null;
     }
 }
 

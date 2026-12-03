@@ -79,25 +79,20 @@ namespace OfficeIMO.Word {
         // ---- Typed values ---------------------------------------------------------------------------------------
 
         /// <summary>An integer attribute as the SDK's typed value reads it: null when absent, a format error when invalid.</summary>
-        private static int? ParseInt32(string? text) => text == null ? null : XmlConvert.ToInt32(text);
+        private static int? ParseInt32(string? text) => text == null ? null : OfficeXmlViewValues.ParseInt32(text) ?? throw InvalidNumber(text);
 
-        private static long? ParseInt64(string? text) => text == null ? null : XmlConvert.ToInt64(text);
+        private static long? ParseInt64(string? text) => text == null ? null : OfficeXmlViewValues.ParseInt64(text) ?? throw InvalidNumber(text);
 
-        private static uint? ParseUInt32(string? text) => text == null ? null : XmlConvert.ToUInt32(text);
+        private static uint? ParseUInt32(string? text) => text == null ? null : OfficeXmlViewValues.ParseUInt32(text) ?? throw InvalidNumber(text);
+
+        private static FormatException InvalidNumber(string text) => new("'" + text + "' is not a valid integer value.");
 
         private static string? Int32Text(string? text) => ParseInt32(text)?.ToString(CultureInfo.InvariantCulture);
 
         private static string? Int64Text(string? text) => ParseInt64(text)?.ToString(CultureInfo.InvariantCulture);
 
         /// <summary>An on/off attribute value: null when absent, a format error for a value the SDK doesn't parse.</summary>
-        private static bool? ParseOnOff(string? text) {
-            switch (text) {
-                case null: return null;
-                case "true": case "1": case "on": return true;
-                case "false": case "0": case "off": return false;
-                default: throw new FormatException("The text value is invalid. It can be only 'true', 'false', 'on', 'off', '0', '1'.");
-            }
-        }
+        private static bool? ParseOnOff(string? text) => OfficeXmlViewValues.ParseOnOffStrict(text);
 
         /// <summary>An enumeration attribute: null when absent, the token when the SDK maps it, a format error otherwise.</summary>
         private static string? EnumToken(string? text, params string[] tokens) {
@@ -343,7 +338,7 @@ namespace OfficeIMO.Word {
             internal string? BasedOn { get; }
             internal bool IsParagraphStyle => string.Equals(Type, "paragraph", StringComparison.Ordinal);
 
-            private static bool TryReadOnOff(string? text) => text is "true" or "1" or "on";
+            private static bool TryReadOnOff(string? text) => OfficeXmlViewValues.ParseOnOff(text) == true;
         }
 
         /// <summary>The styles of one styles part, in document order, and its document defaults.</summary>

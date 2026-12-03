@@ -117,7 +117,7 @@ public sealed class WordTableStyleRegionFormat {
     private OfficeXmlNode EnsureProperties(string name) {
         OfficeXmlNode style = StyleNode;
         string? type = OverrideType;
-        if (type == null) return style.GetOrAddChild(W, name, WordStyle.StyleOrder);
+        if (type == null) return style.GetOrAddChild(W, name, WordXml.StyleOrder);
 
         OfficeXmlNode region = FindRegion();
         if (region.IsNone) {

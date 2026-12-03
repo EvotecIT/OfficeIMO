@@ -202,7 +202,7 @@ public sealed partial class WordStyleCollection {
                 OfficeXmlNode copy = style.Clone();
                 copy.SetAttribute(W, "styleId", id);
                 if (name != null) {
-                    copy.GetOrAddChild(W, "name", WordStyle.StyleOrder).SetAttribute(W, "val", name);
+                    copy.GetOrAddChild(W, "name", WordXml.StyleOrder).SetAttribute(W, "val", name);
                     copy.SetAttribute(W, "customStyle", "true");
                 }
                 foreach (string reference in ReferenceNames) RemapStyleReference(copy.WChild(reference));

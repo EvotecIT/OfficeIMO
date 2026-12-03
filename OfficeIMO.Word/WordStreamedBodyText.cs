@@ -1063,5 +1063,5 @@ internal static class WordStreamedBodyText {
         "element outside WordprocessingML: " + reader.Namespaces.GetUri(reader.NamespaceId) + " " + reader.LocalName;
 
     private static bool IsOn(OfficeXmlPullReader reader) =>
-        !reader.TryGetAttribute(W, "val", out string value) || value is "1" or "true" or "on";
+        !reader.TryGetAttribute(W, "val", out string value) || OfficeXmlViewValues.ParseOnOff(value) == true;
 }

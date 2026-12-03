@@ -313,4 +313,15 @@ public partial class Word {
         document.Sections[0].RtlGutter = true;
         Assert.Empty(validator.Validate(WordPartXml.SectionProperties(document.Sections[0])));
     }
+
+    [Theory]
+    [InlineData(" true ", true)]
+    [InlineData("\t0\n", false)]
+    public void PageLayoutSettingsReadOnOffValuesWithSchemaWhitespace(string value, bool expected) {
+        using WordDocument document = WordDocument.Create();
+        document.Settings.MirrorMargins = true;
+        document.GetSettingsRoot().WChild("mirrorMargins").SetAttribute(WordXml.W, "val", value);
+
+        Assert.Equal(expected, document.Settings.MirrorMargins);
+    }
 }
